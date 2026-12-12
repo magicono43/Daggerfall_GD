@@ -77,6 +77,8 @@ func packet(ns := 16666667) -> void:
 func run() -> void:
 	root.add_child(scene)
 	box(scene,Vector3(0,-0.5,0),Vector3(40,1,40))
+	box(scene,Vector3(1.4,1,-6),Vector3(0.2,2,4))
+	box(scene,Vector3(1.6,0.12,6),Vector3(2,0.24,4))
 	c._state.session = "course"; c._state.ready = true; c._state.status = "alive"; c._snapshot_view = {}
 	c.gates.session = "course"; c.gates.ready = true
 	var definitions := preload("res://scripts/data/definition_registry.gd").new()
@@ -187,3 +189,129 @@ func exercise() -> void:
 	check("mode change releases a wait",true,m._advance_actor("one").ok and s.mode == "ground" and s.retry == 0 and one.sequence == 8)
 	packet(); s.retry = m._elapsed+100000000; s.target = "former"
 	check("target change releases a wait immediately",true,m._advance_actor("one").ok and s.target == "goal" and s.retry == 0 and one.sequence == 9)
+	if failures.is_empty(): exercise_search()
+
+class Routed extends Extension:
+	var routes := 0
+	func movement_route(request: Dictionary) -> Dictionary:
+		routes += 1
+		request.layout_ticket.clear()
+		request.destination.clear()
+		if invalidate.is_valid(): invalidate.call()
+		return {"ok":true,"points":[request.from+Vector3.BACK*2]}
+
+func arrange_search(x: float) -> void:
+	m._states.clear()
+	c.sensing.enhanced = false
+	for id in ["one","two"]:
+		var state: Dictionary = physical._bodies[id]
+		reset(state)
+		state.node.position.x = x if id == "two" else 0.0
+		state.node.basis = Basis.looking_at(Vector3.LEFT if id == "two" else Vector3.RIGHT,Vector3.UP)
+		state.node.force_update_transform()
+		state.position = state.node.position
+		physical._index_body(id)
+	pursue("one",9); pursue("two",-9)
+	physical.measure_motion = true; physical.motion_costs.clear()
+	packet()
+
+func exercise_search() -> void:
+	var one: Dictionary = physical._bodies.one
+	var two: Dictionary = physical._bodies.two
+	var p: Dictionary = m._profiles.stock
+	arrange_search(0.68)
+	var clear: Dictionary = m._advance_actor("one")
+	check("unobstructed approach",["moved","approach",1],[clear.get("kind"),clear.get("tactic"),one.sequence])
+	if not failures.is_empty(): return
+	check("one atomic step without a search",[1,0],[physical.motion_costs.one.segments,physical.motion_costs.one.searches])
+	check("clear travel",true,is_equal_approx(clear.travel.x,4.0/60))
+	arrange_search(0.68)
+	var first: Dictionary = m._advance_actor("two")
+	check("earlier mover closes the direct lane",true,first.get("kind") == "moved" and two.position.x < 0.62)
+	if not failures.is_empty(): return
+	source.reads = 0
+	var moved: Dictionary = m._advance_actor("one")
+	check("same-packet obstruction selects a detour",["moved","detour"],[moved.get("kind"),moved.get("tactic")])
+	if not failures.is_empty(): return
+	var counts: Dictionary = physical.motion_costs.one
+	var state: Dictionary = m._states.one
+	check("six rejected options, seventh clear, one actual step",[1,7,9,7,7],[counts.searches,counts.candidates,counts.segments,counts.long_calls,counts.results.get("occupied")])
+	check("pose, WORLD, direct, one search admission and short commit",5,source.reads-1)
+	check("ordered +90 degree route, original facing and short travel",true,state.has_route and is_equal_approx(state.route.z,-2.0) and is_equal_approx(moved.travel.z,-4.0/60) and state.forward.is_equal_approx(Vector3.RIGHT) and (-one.node.basis.z).is_equal_approx(state.forward))
+	check("one delivered cursor, no live sweep",[1,1,{},null,null],[one.sequence,state.sequence,one.last,one.motor._motion_parameters,one.motor._motion_result])
+	check("exact retry keeps the same step",moved,m._advance_actor("one"))
+	check("retry does not touch collision or pose",[9,1,moved.position],[counts.segments,one.sequence,one.node.position])
+	packet(); physical.motion_costs.clear()
+	var followed: Dictionary = m._advance_actor("one")
+	check("following probes the short step only",["detour",1,0,2],[followed.get("tactic"),physical.motion_costs.one.segments,physical.motion_costs.one.searches,one.sequence])
+	check("continuing travel",true,followed.get("travel",Vector3.ZERO).z < -0.066)
+	if not failures.is_empty(): return
+
+	# A shorter resolved search budget has no viable candidate in this lane.
+	arrange_search(0.62); p.detour_probes = 6
+	var before: Transform3D = one.node.global_transform
+	var blocked: Dictionary = m._advance_actor("one")
+	check("exhaustion retains direct rejection",["blocked_wait","occupied"],[blocked.get("kind"),blocked.get("reason")])
+	if not failures.is_empty(): return
+	state = m._states.one
+	check("no speculative travel, yaw, route or cursor",[before,false,0,0,{},7],[one.node.global_transform,state.has_route,state.sequence,one.sequence,one.last,physical.motion_costs.one.segments])
+	check("deadline uses resolved retry",m._elapsed+int(p.retry_ns),state.retry)
+	packet(int(p.retry_ns)-16666667); physical.motion_costs.clear()
+	check("one tick early skips collision",["wait",{}],[m._advance_actor("one").kind,physical.motion_costs])
+	p.detour_probes = 8
+	packet()
+	var due: Dictionary = m._advance_actor("one")
+	check("first due packet retries once",["detour",1,9],[due.get("tactic"),one.sequence,physical.motion_costs.one.segments])
+	if not failures.is_empty(): return
+
+	var custom := Routed.new(c,shell); custom._scope = "course"; m._provider = weakref(custom)
+	arrange_search(0.62)
+	var routed: Dictionary = m._advance_actor("one")
+	check("extension controls the route and keeps rechecks",true,routed.get("tactic") == "detour" and routed.travel.z > 0.066 and physical.motion_costs.one.searches == 0 and physical.motion_costs.one.segments == 4 and custom.routes == 1)
+	if not failures.is_empty(): return
+	arrange_search(0.62); custom.invalidate = func(): one.layout_ticket = {}
+	var stale: Dictionary = m._advance_actor("one")
+	check("route callback invalidates all borrowed facts",["stale",2,1,0,before,0],[stale.get("kind"),custom.routes,physical.motion_costs.one.segments,physical.motion_costs.one.searches,one.node.global_transform,one.sequence])
+	check("route request was detached",[1,Vector3(9,0.44,0)],[ticket.request.content_ticket,c.sensing._tracks.one.goal.destination.position])
+	one.layout_ticket = ticket; m._provider = weakref(facts)
+	if failures.is_empty(): exercise_ground_proposals()
+	physical.measure_motion = false; physical.motion_costs.clear()
+
+func exercise_ground_proposals() -> void:
+	arrange_search(10.0)
+	var one: Dictionary = physical._bodies.one
+	var tuning: Dictionary = m._profiles.stock.surface
+	var bounds := AABB(Vector3(-20,-2,-20),Vector3(40,8,40))
+	one.node.position.z = -6.0; one.node.force_update_transform(); physical._index_body("one")
+	var start: Vector3 = one.node.global_position
+	var options: Array[Vector3] = [Vector3(2,0,0.5),Vector3.BACK*2]
+	var slide: Dictionary = physical.probe_motion(m,"course","one",ticket,options[0],tuning,"ground")
+	check("performed motion may slide at the wall",true,slide.ok and slide.deflected)
+	if not failures.is_empty(): return
+	var route: Dictionary = physical.first_ground_route(m,"course","one",ticket,start,options,tuning,bounds)
+	check("clear proposals reject that slide and try the next direction",true,route.has("route") and is_equal_approx(route.route.z,-4.0) and physical.motion_costs.one.results.get("route_deflected") == 1)
+	var narrow := AABB(Vector3(-4,-2,-8),Vector3(8,6,4.1))
+	check("whole capsule fits inside media bounds or route rejects",false,physical.first_ground_route(m,"course","one",ticket,start,options,tuning,narrow).has("route"))
+	# The player is absent from the NPC registry. A live player crossing
+	# the second option changes the result, without waiting for a frame.
+	var player := CharacterBody3D.new(); var shape := CollisionShape3D.new()
+	player.collision_layer = 0; shape.shape = one.motor._shape.shape.duplicate()
+	player.add_child(shape); scene.add_child(player)
+	c.player_actor = "goal"; c.placement._actor_scope = "course"; c.placement._state = {"ticket":ticket}
+	c.placement._actor = player; c.placement._shape = shape
+	player.position = start+Vector3.BACK
+	check("player blocks candidate midway",false,physical.first_ground_route(m,"course","one",ticket,start,options,tuning,bounds).has("route"))
+	player.position.x = -3
+	check("next search observes vacated player space",route,physical.first_ground_route(m,"course","one",ticket,start,options,tuning,bounds))
+	c.player_actor = ""; c.placement._actor = null; c.placement._shape = null; player.free()
+	check("proposals leave physical state untouched",[start,0,{}],[one.node.global_position,one.sequence,one.last])
+	one.node.position.z = 6.0; one.node.force_update_transform(); physical._index_body("one")
+	start = one.node.global_position
+	options = [Vector3.RIGHT*1.3]
+	var step: Dictionary = physical.probe_motion(m,"course","one",ticket,options[0],tuning,"ground")
+	check("native obstacle permits a real step",true,step.ok and step.position.y > start.y+0.2 and not step.get("deflected",false))
+	if not failures.is_empty(): return
+	route = physical.first_ground_route(m,"course","one",ticket,start,options,tuning,bounds)
+	check("step opportunity precedes deflection rejection",step.position,route.get("route"))
+	check("stale start rejects","pose_changed",physical.first_ground_route(m,"course","one",ticket,start+Vector3.RIGHT,options,tuning,bounds).get("kind"))
+	check("stale ticket rejects","stale",physical.first_ground_route(m,"course","one",{},start,options,tuning,bounds).get("kind"))

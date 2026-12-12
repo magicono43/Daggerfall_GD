@@ -8,6 +8,50 @@
 
 # NPC movement and positioning — IMP-020 Increment 3
 
+### PH ground detours and collision · 2026-12-12
+
+The [point 10 checks](evidence/PH-NPC-MOVEMENT-COLLISION-2026-12-12.md) extend the first
+fragment rule below. An unsuccessful direct attempt consumes its physical
+admission. NPC may still use the *planning* context for a ground approach
+or a blocked retained route within the same clean stock fragment. This
+requires qualified M2 dry facts, no eligible height adjustment, neither
+door capability, no route provider and a nonzero horizontal direction.
+Other paths retain ordinary monitored dispatch and rechecks. The final
+door query on blockage and the door check after an eligible slide remain.
+
+* NPC supplies the resolved number, order and length of local proposals.
+  MOVE's `first_ground_route` admits the current body afresh. It lends
+  its starting volume check, floor normal, live player capsule and native
+  sweep scratch to the ordered candidates only. They share one start,
+  shape, tuning and space. The first viable waypoint ends the query.
+  No authorization or contact passes back to NPC. Rejection, exhaustion
+  and success all release the scratch. No callback, yield, geometry move,
+  body mutation or fragment change can intervene.
+* A candidate still attempts the native stair step before a blocking hit
+  makes deflection inevitable. A deflected proposal cannot be chosen, so
+  the motor may end that proposal before computing a slide. Direct travel
+  and the performed step retain slide, recovery and floor following. An
+  ordinary walkable centre ray needs no connector exception unless a wall
+  contact or a support report needs the grant. Custom LOC calls remain.
+* The long route never certifies the short step. NPC stores the selected
+  waypoint and deadline, then submits the actual displacement and original
+  desired facing through the atomic path with fresh MOVE admission. A failed
+  short step retains the route and uses its own rejection for the wait.
+  Exhaustion uses the original direct rejection. A committed dry step
+  consumes the same empty contact proof as direct travel, advances one
+  sequence and releases the delivery. Changed geometry or occupancy must
+  qualify again even on the next fragment of this packet.
+* MOVE still tests both bounds and every swept segment against live
+  capsules. Equal boxes need one containment test. Unchanged inclusive
+  cell limits preserve membership only. Even a one-cell query reads live
+  poses, including earlier commits this tick. A stationary turn still
+  checks overlap and full support and has no swept segment.
+
+Opt-in MOVE counts belong to the current diagnostic sample. The measuring
+caller clears them between samples and on exit. No search, admission,
+diagnostic or physical proof enters SAVE. The settled full-height, pending
+delivery and reconstruction rules below are unchanged.
+
 ### PH first-fragment preparation · 2026-12-12
 
 [Point 2 evidence](evidence/PH-NPC-MOVEMENT-PIPELINE-2026-12-12.md) follows

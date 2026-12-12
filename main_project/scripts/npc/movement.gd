@@ -397,6 +397,32 @@ func _probe(actor: String, ticket: Dictionary, motion: Vector3, p: Dictionary, m
 	var medium := _media(actor,ticket,physical.path[0],physical.position,mode,p,true,physical.path,physical.shape)
 	return physical.merged({"media":medium},true) if medium.ok else medium
 
+static func _detour_motion(direct: Vector3, index: int, metres: float) -> Vector3:
+	var angle := (1 if index%2 == 0 else -1)*float(index/2+1)*PI/8.0
+	return direct.rotated(Vector3.UP,angle)*metres
+
+static func _can_resize(a: Dictionary, p: Dictionary) -> bool:
+	return p.automatic_clearance and float(a.body.height) > float(p.clearance_height) and float(p.clearance_height) >= float(a.body.radius)*2
+
+## After a failed dry step, only a callback-free first fragment may keep
+## planning facts. Door, clearance and provider routes retain priority.
+func _stock_ground_route(actor: String, a: Dictionary, p: Dictionary, start: Vector3, destination: Vector3, bounds: AABB) -> Dictionary:
+	var delta := destination-start
+	delta.y = 0
+	if (delta.length_squared() <= 1e-12 or p.detour_probes == 0 or _can_resize(a,p)
+			or p.open_doors or p.bash_doors or _provider.get_ref().has_method("movement_route")):
+		return {"ok":true,"available":false}
+	var direct := delta.normalized()
+	var options: Array[Vector3] = []
+	for index in int(p.detour_probes): options.append(_detour_motion(direct,index,p.detour_metres))
+	return _core.get_ref().enemies.placement.first_ground_route(self,_scope,actor,a.layout_ticket,start,options,p.surface,bounds)
+
+func _blocked(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: Dictionary, destination: Vector3, checked: Dictionary) -> Dictionary:
+	var door := _doors(actor,s,intent,p,a,destination)
+	if not door.ok: return door
+	s.retry = _elapsed+int(p.retry_ns)
+	return _finish(s,{"ok":true,"kind":"blocked_wait","reason":checked.get("kind","blocked"),"door":door})
+
 func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: Dictionary, destination: Vector3) -> Dictionary:
 	_bash_intents.erase(actor)
 	var core: RefCounted = _core.get_ref()
@@ -574,6 +600,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	var last := {"ok":true,"kind":"hold"}
 	var first_fragment := true
 	while s.done < int(_packet.elapsed_ns):
+		var stock_start := first_fragment and stock
 		if not first_fragment or not stock:
 			pose = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
 			if not pose.ok: return pose
@@ -615,13 +642,30 @@ func _advance_actor(actor: String) -> Dictionary:
 		elif s.has_route: motion = motion.limit_length(pose.position.distance_to(s.route))
 		if tactic.kind == "approach": motion = motion.limit_length(maxf(0,pose.position.distance_to(destination)-float(p.spacing)))
 		var attempt := _try_direct(actor,a,s,intent,fragment.media,p,mode,motion,ns,tactic.forward,pose,clean_intent)
-		fragment.media = {} # Authorization is consumed before any fallback callback.
 		if not attempt.ok: return attempt
+		if (stock_start and attempt.get("available",false) and not attempt.committed
+				and mode == "ground" and tactic.kind in ["approach","detour"]):
+			var search := _stock_ground_route(actor,a,p,pose.position,destination,fragment.media.bounds)
+			if not search.ok: return search
+			if search.available:
+				s.has_route = search.has("route"); s.erase("air_route"); s.erase("route_until")
+				if not s.has_route: return _blocked(actor,s,intent,p,a,destination,attempt.checked)
+				s.route = search.route; s.route_until = _elapsed+Data.route_interval(p)
+				# The first step can fail even on a clear long route. Preserve the
+				# original desired facing, including on a route refresh.
+				var route_delta: Vector3 = s.route-pose.position
+				route_delta.y = 0
+				motion = route_delta.normalized()*speed*(float(ns)/1e9)
+				attempt = _try_direct(actor,a,s,intent,fragment.media,p,mode,motion,ns,tactic.forward,pose,true)
+				if not attempt.ok: return attempt
+				if not attempt.committed: return _blocked(actor,s,intent,p,a,destination,attempt.checked)
+				tactic.kind = "detour"
+		fragment.media = {} # Authorization is consumed before any fallback callback.
 		var forward: Vector3 = attempt.get("forward",tactic.forward)
 		var checked: Dictionary = attempt.checked if attempt.get("available",false) else _probe(actor,a.layout_ticket,motion,p,mode)
 		if attempt.get("committed",false): last = attempt.result
 		else:
-			if not checked.ok and p.automatic_clearance and float(a.body.height) > float(p.clearance_height) and float(p.clearance_height) >= float(a.body.radius)*2:
+			if not checked.ok and _can_resize(a,p):
 				var smaller := _probe(actor,a.layout_ticket,motion,p,mode,float(p.clearance_height))
 				if smaller.ok:
 					var resized: Dictionary = core.enemies.placement.clearance(self,_scope,actor,a.layout_ticket,float(p.clearance_height),p.surface)
@@ -656,9 +700,7 @@ func _advance_actor(actor: String) -> Dictionary:
 					# be level; rotating the pitched 3D vector preserves its blocked Y.
 					if mode == "air": direct = Vector3(direct.x,0,direct.z).normalized()
 					for index in int(p.detour_probes):
-						var angle := (1 if index%2 == 0 else -1)*float(index/2+1)*PI/8.0
-						var direction := direct.rotated(Vector3.UP,angle)
-						var candidate := _probe(actor,a.layout_ticket,direction*float(p.detour_metres),p,mode,0.0,true)
+						var candidate := _probe(actor,a.layout_ticket,_detour_motion(direct,index,p.detour_metres),p,mode,0.0,true)
 						if candidate.ok and candidate.position.distance_to(pose.position) > 0.3: s.route = candidate.position; s.has_route = true; s.route_until = _elapsed+Data.route_interval(p); break
 				if s.has_route:
 					var route_delta: Vector3 = Vector3(s.route)-pose.position
@@ -667,11 +709,7 @@ func _advance_actor(actor: String) -> Dictionary:
 					if mode == "air": motion = motion.limit_length(route_delta.length())
 					checked = _probe(actor,a.layout_ticket,motion,p,mode)
 					if checked.ok: tactic.kind = "detour"
-			if not checked.ok:
-				var door := _doors(actor,s,intent,p,a,destination)
-				if not door.ok: return door
-				s.retry = _elapsed+int(p.retry_ns)
-				return _finish(s,{"ok":true,"kind":"blocked_wait","reason":checked.get("kind","blocked"),"door":door})
+			if not checked.ok: return _blocked(actor,s,intent,p,a,destination,checked)
 			var actual: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
 			if not actual.ok: return actual
 			var latest: Dictionary = core.sensing.movement_intent(_scope,actor)

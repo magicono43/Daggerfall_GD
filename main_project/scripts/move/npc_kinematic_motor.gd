@@ -59,7 +59,7 @@ func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tu
 	var contact := space.get_rest_info(q)
 	return {"blocked":true,"travel":motion*fractions[0],"normal":contact.get("normal",Vector3.ZERO),"point":contact.get("point",Vector3.ZERO),"collider":instance_from_id(contact.get("collider_id",0)) if contact.get("collider_id",0) else null}
 
-func _footing(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
+func _footing(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float, report_connector := true) -> Dictionary:
 	var hit := _sweep(space,position,Vector3.DOWN*depth,tuning)
 	if not _actor.is_inside_tree():
 		# cast_motion ignores a collider already touching the query, including a
@@ -78,14 +78,15 @@ func _footing(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dicti
 			var contact := space.get_rest_info(query)
 			hit = {"blocked":true,"travel":Vector3.DOWN*depth*fractions[0],"normal":contact.get("normal",Vector3.ZERO),"point":contact.get("point",Vector3.ZERO),"collider":instance_from_id(contact.get("collider_id",0)) if contact.get("collider_id",0) else null}
 	if not hit.blocked or not hit.collider is StaticBody3D or hit.normal.y <= 0.001: return {"ok":false,"reason":"missing_static_support"}
-	var floor := _floor(space,position,tuning,depth)
+	var wall: bool = hit.normal.y < cos(deg_to_rad(float(tuning.walk_degrees))) and hit.point.y > position.y-_shape.shape.height*0.5+_shape.shape.radius
+	var floor := _floor(space,position,tuning,depth,report_connector or wall)
 	if not floor.ok: return floor
 	# A rounded lower cap can rest at a finite tread edge; a cylinder-side wall
 	# contact cannot supply ground support. The centre must still have a floor.
-	if hit.normal.y < cos(deg_to_rad(float(tuning.walk_degrees))) and not floor.connector and hit.point.y > position.y-_shape.shape.height*0.5+_shape.shape.radius: return {"ok":false,"reason":"wall_support"}
+	if wall and not floor.connector: return {"ok":false,"reason":"wall_support"}
 	return {"ok":true,"normal":floor.normal,"contact_normal":hit.normal,"travel":hit.travel,"ground_y":floor.ground_y,"connector":floor.connector}
 
-func _floor(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
+func _floor(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float, report_connector := true) -> Dictionary:
 	# The capsule can rest on the next tread before its centre crosses the riser.
 	# Short restore casts still require real capsule contact, while this floor ray
 	# may reach the preceding tread within the declared step height.
@@ -93,9 +94,18 @@ func _floor(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Diction
 	ray.exclude = [_actor.get_rid()]
 	var floor := space.intersect_ray(ray)
 	if floor.is_empty(): return {"ok":false,"reason":"centre_support_missing"}
-	var connector: bool = _connector(floor)
-	if not _walkable(floor.normal,tuning) and not connector: return {"ok":false,"reason":"slope"}
+	# A walkable centre ray already qualifies for travel. Only steep floors,
+	# possible wall support and explicit support reports need the LOC grant.
+	var walkable := _walkable(floor.normal,tuning)
+	# Custom LOC owners retain their original dispatch even on level floors.
+	var connector: bool = (report_connector or not walkable or not _stock_floor_queries()) and _connector(floor)
+	if not walkable and not connector: return {"ok":false,"reason":"slope"}
 	return {"ok":true,"normal":floor.normal,"ground_y":floor.position.y,"connector":connector}
+
+func _stock_floor_queries() -> bool:
+	if assembly == null: return false
+	var script: Script = assembly.get_script()
+	return script != null and script.resource_path in ["res://scripts/loc/dungeon_assembly.gd","res://scripts/loc/location_assembly.gd"]
 
 func certify_ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
 	return _footing(space,position,tuning,depth)
@@ -104,6 +114,7 @@ func _supported_path(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector
 	# Long route proposals get bounded centre-floor samples, rather than a full
 	# support/step solver every 5 cm. Native sweeps still cover the whole capsule.
 	var pieces := maxi(1,ceili(from.distance_to(to)/maxf(0.025,minf(_shape.shape.radius*0.5,0.25))))
+	if pieces == 1: return true # No intermediate samples. _follow still proves the endpoint.
 	var ray := PhysicsRayQueryParameters3D.new(); ray.exclude = [_actor.get_rid()]
 	# Endpoint support is certified by _follow; only intermediate points remain.
 	for index in range(1,pieces):
@@ -127,7 +138,7 @@ func _follow(space: PhysicsDirectSpaceState3D, point: Vector3, tuning: Dictionar
 	return followed
 
 func _follow_once(space: PhysicsDirectSpaceState3D, point: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
-	var support := _footing(space,point,tuning,depth)
+	var support := _footing(space,point,tuning,depth,false)
 	if not support.ok: return {"ok":false,"kind":"unsafe_drop"}
 	# Native recovery may include an upward/sideways component at a tread edge.
 	# Keep that vector instead of turning its length into downward displacement.
@@ -160,14 +171,22 @@ func _step(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tun
 
 func ground_route(start: Vector3, displacement: Vector3, tuning: Dictionary) -> Dictionary:
 	var space := _actor.get_world_3d().direct_space_state
-	if not contact_volume_clear(space,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
 	var stationary := displacement.length_squared() < 1e-12
+	var support := _ground_start(space,start,tuning,stationary)
+	if not support.ok: return support
+	if stationary: return {"ok":true,"position":start,"path":[start]}
+	return _ground_travel(space,start,displacement,tuning,support.normal,false)
+
+func _ground_start(space: PhysicsDirectSpaceState3D, start: Vector3, tuning: Dictionary, stationary: bool) -> Dictionary:
+	if not contact_volume_clear(space,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
 	# Observe the current floor for direction. Actual full-capsule support is
 	# required after movement, so a second full start cast adds no route proof.
-	var support := _footing(space,start,tuning,float(tuning.step_down)+float(tuning.contact_gap)*2) if stationary else _floor(space,start,tuning,float(tuning.step_down)+float(tuning.contact_gap)*2)
-	if not support.ok: return {"ok":false,"kind":"support_lost"}
-	if stationary: return {"ok":true,"position":start,"path":[start]}
-	var remaining := _surface_tangent(displacement,support.normal)
+	var depth := float(tuning.step_down)+float(tuning.contact_gap)*2
+	var support := _footing(space,start,tuning,depth,false) if stationary else _floor(space,start,tuning,depth,false)
+	return support if support.ok else {"ok":false,"kind":"support_lost"}
+
+func _ground_travel(space: PhysicsDirectSpaceState3D, start: Vector3, displacement: Vector3, tuning: Dictionary, normal: Vector3, require_clear: bool) -> Dictionary:
+	var remaining := _surface_tangent(displacement,normal)
 	if remaining.length_squared() > 1e-12: remaining = remaining.normalized()*displacement.length()
 	var position := start; var path: Array = [start]; var deflected := false
 	# Bound wall/slope resolution. Each iteration uses the engine's full capsule
@@ -180,6 +199,9 @@ func ground_route(start: Vector3, displacement: Vector3, tuning: Dictionary) -> 
 			if not step.is_empty():
 				path.append_array(step.path.slice(1))
 				return {"ok":true,"position":step.position,"path":path,"deflected":deflected}
+		# After the step opportunity this hit irrevocably marks a deflection.
+		# Only a clear-only proposal may stop here. Performed steps still slide.
+		if hit.blocked and require_clear: return {"ok":false,"kind":"route_deflected"}
 		var travel: Vector3 = hit.travel
 		if travel.length_squared() > 1e-12:
 			var next := position+travel
@@ -200,6 +222,15 @@ func ground_route(start: Vector3, displacement: Vector3, tuning: Dictionary) -> 
 	# Floor settling/recovery is not forward progress through a blocking door.
 	if requested.length_squared() > 1e-12 and progress.dot(requested.normalized()) < minf(float(tuning.motion_margin),requested.length()*0.1): return {"ok":false,"kind":"blocked"}
 	return {"ok":true,"position":followed.position,"path":path,"deflected":deflected}
+
+## Private to MOVE's synchronous search. No search object is stored on the
+## body. As in segment(), restore any outer scratch even on rejection.
+func _ground_candidate(search: Dictionary, displacement: Vector3, tuning: Dictionary) -> Dictionary:
+	var previous_parameters := _motion_parameters; var previous_result := _motion_result
+	_motion_parameters = search.parameters; _motion_result = search.hit
+	var result := _ground_travel(search.space,search.start,displacement,tuning,search.normal,true)
+	_motion_parameters = previous_parameters; _motion_result = previous_result
+	return result
 
 func segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded: bool) -> Dictionary:
 	# Scratch allocations belong only to this synchronous plan. Each native call

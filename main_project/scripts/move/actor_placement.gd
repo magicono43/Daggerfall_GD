@@ -471,10 +471,13 @@ func _index_body(actor: String) -> void:
 	var limits := _cell_range(AABB(state.node.global_position-extent,extent*2))
 	var cells := []
 	if state.node.collision_layer != 0:
+		# Membership is the complete inclusive box in XYZ order. A short
+		# step within those same limits needs no replacement cell list.
+		var prior: Array = _body_cells.get(actor,[])
+		if not prior.is_empty() and prior.front() == limits[0] and prior.back() == limits[1]: return
 		for x in range(limits[0].x,limits[1].x+1):
 			for y in range(limits[0].y,limits[1].y+1):
 				for z in range(limits[0].z,limits[1].z+1): cells.append(Vector3i(x,y,z))
-	if _body_cells.has(actor) and cells == _body_cells[actor]: return
 	_unindex_body(actor)
 	_body_cells[actor] = cells
 	for cell: Vector3i in cells:
@@ -484,6 +487,7 @@ func _nearby_bodies(bounds: AABB) -> Array:
 	# Controlled/legacy compositions without indexed construction stay complete.
 	if _body_cells.size() != _bodies.size(): return _bodies.keys()
 	var limits := _cell_range(bounds)
+	if limits[0] == limits[1]: return _cell_bodies.get(limits[0],{}).keys()
 	var size: Vector3i = limits[1]-limits[0]+Vector3i.ONE
 	if size.x*size.y*size.z >= maxi(1,ceili(_bodies.size()*0.5)): return _bodies.keys()
 	var actors := {}
@@ -603,11 +607,13 @@ func probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dicti
 	_record_probe(actor,displacement,started,result)
 	return result
 func _record_probe(actor: String, displacement: Vector3, started: int, result: Dictionary) -> void:
-	if not motion_costs.has(actor): motion_costs[actor] = {"calls":0,"long_calls":0,"usec":0,"segments":0,"motor_usec":0,"results":{}}
-	var sample: Dictionary = motion_costs[actor]
+	var sample := _motion_sample(actor)
 	sample.calls += 1; sample.long_calls += int(displacement.length() > 0.5); sample.usec += Time.get_ticks_usec()-started
 	var kind: String = result.get("kind","clear" if result.ok else "unavailable")
 	sample.results[kind] = int(sample.results.get(kind,0))+1
+func _motion_sample(actor: String) -> Dictionary:
+	if not motion_costs.has(actor): motion_costs[actor] = {"calls":0,"long_calls":0,"usec":0,"segments":0,"motor_usec":0,"results":{},"searches":0,"candidates":0}
+	return motion_costs[actor]
 func _probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
 	var prepared := _motion_context(owner,scope,actor,ticket)
 	if not prepared.ok: return failure("stale")
@@ -663,44 +669,90 @@ func probe_air_route(owner: RefCounted, scope: String, actor: String, ticket: Di
 		path.append_array(checked.path.slice(1)); position = checked.position; shape = checked.shape
 	return {"ok":true,"position":position,"path":path,"shape":shape}
 
-func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3, prepared: Dictionary = {}) -> Dictionary:
+## Only NPC's qualified dry, nonstationary ground proposals enter here.
+## One fresh admission after the failed direct step. Return a waypoint only,
+## never a commitment or proof for the next (usually much shorter) step.
+func first_ground_route(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3, motions: Array[Vector3], tuning: Dictionary, bounds: AABB) -> Dictionary:
+	if motions.size() > 16: return failure("invalid_segment")
+	var prepared := _motion_context(owner,scope,actor,ticket)
+	if not prepared.ok: return failure("stale")
 	var state: Dictionary = _bodies[actor]
+	var motor: Node = state.motor
+	var player: Node = _core.get_ref().placement
+	if (not prepared.get("prepared",false) or motor.get_script() != preload("res://scripts/move/actor_motor.gd")
+			or motor.assembly != assembly or not motor._stock_floor_queries()
+			or not is_instance_valid(player) or player.get_script() != preload("res://scripts/move/placement_authority.gd")):
+		return {"ok":true,"available":false}
+	if (not is_instance_valid(state.node) or state.node != motor._actor or state.node.get_world_3d().direct_space_state != prepared.space
+			or not is_instance_valid(motor._shape) or motor._shape.get_parent() != state.node or not motor._shape.shape is CapsuleShape3D):
+		return failure("stale")
+	if state.node.global_position != start: return failure("pose_changed")
+	var loaded: Dictionary = prepared.environment
+	if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
+	if measure_motion: _motion_sample(actor).searches += 1
+	var support: Dictionary = motor._ground_start(prepared.space,start,tuning,false)
+	if not support.ok: return {"ok":true,"available":true}
+	prepared.search = {
+		"space":prepared.space,"start":start,"normal":support.normal,
+		"parameters":PhysicsTestMotionParameters3D.new(),"hit":PhysicsTestMotionResult3D.new(),
+		"player":_player_capsule(scope,ticket,prepared)
+	}
+	for motion: Vector3 in motions:
+		if motion.length_squared() < 1e-12: return {"ok":true,"available":false}
+		if measure_motion: _motion_sample(actor).candidates += 1
+		var checked := _admitted_probe(scope,actor,motion,tuning,"ground",prepared)
+		if checked.ok and checked.position.distance_to(start) > 0.3 and _dry_bounds(checked,loaded.bounds,bounds).ok:
+			return {"ok":true,"available":true,"route":checked.position}
+	return {"ok":true,"available":true}
+
+func _player_capsule(scope: String, ticket: Dictionary, prepared: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var player := {}
 	if is_instance_valid(core.placement) and not core.player_actor.is_empty():
 		var script: Script = core.placement.get_script()
 		var stock: bool = script != null and script.resource_path == "res://scripts/move/placement_authority.gd"
-		player = core.placement._sensory_pose(scope,state.layout_ticket,prepared.space) if prepared.get("prepared",false) and stock else core.placement.sensory_pose(scope,state.layout_ticket)
+		return core.placement._sensory_pose(scope,ticket,prepared.space) if prepared.get("prepared",false) and stock else core.placement.sensory_pose(scope,ticket)
+	return {}
+
+func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tuning: Dictionary, mode: String, position: Vector3, prepared: Dictionary = {}) -> Dictionary:
+	var state: Dictionary = _bodies[actor]
+	var candidate := prepared.has("search")
+	var player: Dictionary = prepared.search.player if candidate else _player_capsule(scope,state.layout_ticket,prepared)
 	var started: int = Time.get_ticks_usec() if measure_motion else 0
-	var checked: Dictionary = state.motor.segment(position,displacement,tuning,mode == "ground")
+	var checked: Dictionary = state.motor._ground_candidate(prepared.search,displacement,tuning) if candidate else state.motor.segment(position,displacement,tuning,mode == "ground")
 	if measure_motion:
-		if not motion_costs.has(actor): motion_costs[actor] = {"calls":0,"long_calls":0,"usec":0,"segments":0,"motor_usec":0,"results":{}}
-		motion_costs[actor].segments += 1; motion_costs[actor].motor_usec += Time.get_ticks_usec()-started
+		var sample := _motion_sample(actor)
+		sample.segments += 1; sample.motor_usec += Time.get_ticks_usec()-started
 	if not checked.ok: return checked
 	# The engine handles static contacts. MOVE's current registry additionally
 	# catches neighboring actors moved earlier in this same physics packet.
-	var occupants := []
-	var route_bounds := AABB(checked.path[0],Vector3.ZERO)
-	for point: Vector3 in checked.path: route_bounds = route_bounds.expand(point)
-	var moving_shape: CapsuleShape3D = state.motor._shape.shape
-	var query_extent := Vector3(moving_shape.radius+float(tuning.motion_margin),moving_shape.height*0.5+float(tuning.motion_margin),moving_shape.radius+float(tuning.motion_margin))
-	for other in _nearby_bodies(AABB(route_bounds.position-query_extent,route_bounds.size+query_extent*2)):
-		if other == actor or _bodies[other].session != scope: continue
-		var occupied: Dictionary = _bodies[other]
-		if occupied.node.collision_layer == 0: continue
-		var radius: float = moving_shape.radius+float(occupied.body.radius)+float(tuning.motion_margin)
-		var height: float = (moving_shape.height+occupied.motor._shape.shape.height)*0.5+float(tuning.motion_margin)
-		var centre: Vector3 = occupied.node.global_position
-		if centre.x < route_bounds.position.x-radius or centre.x > route_bounds.end.x+radius or centre.z < route_bounds.position.z-radius or centre.z > route_bounds.end.z+radius: continue
-		if centre.y < route_bounds.position.y-height or centre.y > route_bounds.end.y+height: continue
-		occupants.append([centre,occupied.motor._shape.shape.height,occupied.body.radius])
 	var shape: CapsuleShape3D = state.motor._shape.shape
-	for index in range(1,checked.path.size()):
-		var from: Vector3 = checked.path[index-1]; var to: Vector3 = checked.path[index]
-		if player.get("ok",false) and capsule_route_overlaps(from,to,shape.height,shape.radius,player.position,player.shape.height,player.shape.radius,float(tuning.motion_margin)): return failure("occupied")
-		for occupied: Array in occupants:
-			if capsule_route_overlaps(from,to,shape.height,shape.radius,occupied[0],occupied[1],occupied[2],float(tuning.motion_margin)): return failure("occupied")
+	if checked.path.size() > 1 and _route_occupied(scope,actor,checked.path,shape,player,float(tuning.motion_margin)): return failure("occupied")
 	return {"ok":true,"position":checked.position,"path":checked.path,"deflected":checked.get("deflected",false),"shape":{"radius":float(shape.radius),"height":float(shape.height)}}
+
+func _route_occupied(scope: String, actor: String, path: Array, shape: CapsuleShape3D, player: Dictionary, margin: float) -> bool:
+	var height := shape.height
+	var radius := shape.radius
+	if player.get("ok",false) and _path_overlaps(path,height,radius,player.position,player.shape.height,player.shape.radius,margin): return true
+	var route_bounds := AABB(path[0],Vector3.ZERO)
+	for point: Vector3 in path: route_bounds = route_bounds.expand(point)
+	var query_extent := Vector3(radius+margin,height*0.5+margin,radius+margin)
+	for other in _nearby_bodies(AABB(route_bounds.position-query_extent,route_bounds.size+query_extent*2)):
+		if other == actor: continue
+		var occupied: Dictionary = _bodies[other]
+		if occupied.session != scope or occupied.node.collision_layer == 0: continue
+		var combined: float = radius+float(occupied.body.radius)+margin
+		var centre: Vector3 = occupied.node.global_position
+		if centre.x < route_bounds.position.x-combined or centre.x > route_bounds.end.x+combined or centre.z < route_bounds.position.z-combined or centre.z > route_bounds.end.z+combined: continue
+		var other_height: float = occupied.motor._shape.shape.height
+		var vertical := (height+other_height)*0.5+margin
+		if centre.y < route_bounds.position.y-vertical or centre.y > route_bounds.end.y+vertical: continue
+		if _path_overlaps(path,height,radius,centre,other_height,occupied.body.radius,margin): return true
+	return false
+
+static func _path_overlaps(path: Array, height: float, radius: float, centre: Vector3, other_height: float, other_radius: float, margin: float) -> bool:
+	for i in range(1,path.size()):
+		if capsule_route_overlaps(path[i-1],path[i],height,radius,centre,other_height,other_radius,margin): return true
+	return false
 
 ## Each sequence has one physical result. Retrying cannot repeat travel.
 func advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary) -> Dictionary:
@@ -735,13 +787,17 @@ func try_advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary, bou
 	# perform callbacks, so retain fresh admission after their handoff.
 	if not pure_facts and not _motion_current(owner,r.session,r.actor,r.layout_ticket): return failure("stale")
 	var checked := _admitted_probe(r.session,r.actor,r.motion,tuning,r.mode,valid.context if pure_facts else {})
-	if checked.ok:
-		var extent := Vector3(float(checked.shape.radius),float(checked.shape.height)*0.5,float(checked.shape.radius))
-		for position: Vector3 in checked.path:
-			if not loaded.bounds.has_point(position-extent) or not loaded.bounds.has_point(position+extent): checked = failure("outside_loaded_geometry"); break
-			if not bounds.has_point(position-extent) or not bounds.has_point(position+extent): checked = failure("outside_media_scope"); break
+	if checked.ok: checked = _dry_bounds(checked,loaded.bounds,bounds)
 	if not checked.ok: return {"ok":true,"available":true,"committed":false,"checked":checked}
 	return {"ok":true,"available":true,"committed":true,"checked":checked,"result":_commit_motion(_bodies[r.actor],r,checked,tuning)}
+
+func _dry_bounds(checked: Dictionary, loaded: AABB, bounds: AABB) -> Dictionary:
+	var extent := Vector3(float(checked.shape.radius),float(checked.shape.height)*0.5,float(checked.shape.radius))
+	var distinct := bounds != loaded
+	for position: Vector3 in checked.path:
+		if not loaded.has_point(position-extent) or not loaded.has_point(position+extent): return failure("outside_loaded_geometry")
+		if distinct and (not bounds.has_point(position-extent) or not bounds.has_point(position+extent)): return failure("outside_media_scope")
+	return checked
 
 ## The consumer has advanced its cursor and owns any copied media/contact work.
 ## Keep a physical result only until that handoff, never for the body's lifetime.
@@ -754,16 +810,20 @@ func release_motion(owner: RefCounted, scope: String, actor: String, sequence: i
 	return true
 
 func _commit_motion(s: Dictionary, r: Dictionary, checked: Dictionary, tuning: Dictionary) -> Dictionary:
-	var start: Vector3 = s.node.global_position
-	var basis: Basis = s.node.basis
-	var performed := {"position":start,"path":[start],"blocked":true}
+	var node: CharacterBody3D = s.node
+	var start := node.global_position
+	var basis := node.basis
+	var performed: Dictionary
 	if checked.ok:
 		performed = s.motor.perform(checked,tuning)
-		s.position = s.node.global_position
+		s.position = node.global_position
 		_index_body(r.actor)
-	s.node.basis = Basis.looking_at(r.forward,Vector3.UP)
-	if s.node.global_position != start or s.node.basis != basis: _invalidate_pose(r.actor)
-	var result := {"ok":true,"kind":"moved" if checked.ok else checked.get("kind","blocked"),"position":s.node.global_position,"travel":s.node.global_position-start,"blocked":performed.blocked}
+	else:
+		performed = {"path":[start],"blocked":true}
+	node.basis = Basis.looking_at(r.forward,Vector3.UP)
+	var position := node.global_position
+	if position != start or node.basis != basis: _invalidate_pose(r.actor)
+	var result := {"ok":true,"kind":"moved" if checked.ok else checked.get("kind","blocked"),"position":position,"travel":position-start,"blocked":performed.blocked}
 	result.path = performed.path.duplicate()
 	result.shape = {"radius":float(s.motor._shape.shape.radius),"height":float(s.motor._shape.shape.height)}
 	s.sequence = r.sequence

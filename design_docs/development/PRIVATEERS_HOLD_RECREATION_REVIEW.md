@@ -1,3 +1,10 @@
+**PH pursuit and collision, 2026-12-12.** Point 10 kept 60 Hz and
+all five pursuing rats. Movement averaged 3.043 ms, down from 3.316.
+Ticks over 5 ms fell from 82 of 2,401 to 7 of 2,400. The two final
+chases averaged 54.91 FPS. Fixed gameplay and settled activity matched.
+See the [evidence and doorway review](evidence/PH-NPC-MOVEMENT-COLLISION-2026-12-12.md).
+Human review and parent, joint and milestone gates stay open.
+
 **PH automap discovery, 2026-12-12.** Point 9 retained 60 Hz. In two
 five-rat runs map p99 fell from 4.94 to 1.05 ms and physics overruns
 fell from 84 to 38 per 2,400 updates. Frame p99 was about flat. The
