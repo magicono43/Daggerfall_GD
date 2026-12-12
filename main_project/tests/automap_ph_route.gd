@@ -9,7 +9,10 @@ func run(harness: RefCounted) -> void:
 	walking = preload("res://tests/ph_lift_cases.gd").new()
 	walking.host = h.host; walking.shell = shell; walking.core = core; walking.sandbox = h.sandbox
 	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
-	for key in ["placement-00001/record-00091","placement-00001/record-00231","placement-00001/record-00230","placement-00001/record-00301","placement-00001/record-00304"]:
+	var required := ["placement-00001/record-00091"]
+	if h.stage != "cave":
+		required.append_array(["placement-00001/record-00231","placement-00001/record-00230","placement-00001/record-00301","placement-00001/record-00304"])
+	for key in required:
 		h.check("route prerequisite actual source "+key,true,mechanisms._states.has(key))
 		if not mechanisms._states.has(key): return
 	var cave: Dictionary = mechanisms._states["placement-00001/record-00091"]
@@ -28,6 +31,7 @@ func run(harness: RefCounted) -> void:
 	if target.get("target",{}).get("id") != cave.id: return
 	var closed_ray: Dictionary = shell.dungeon_assembly.automap_ray(core.automap._ticket,shell.view_camera.global_position,center+Vector3(2,0,0),core.placement.automap_context(core.snapshot().session,core.automap._ticket).excluded)
 	h.observations.closed_door_ray = closed_ray.duplicate(true); h.observations.closed_door_ray.erase("ticket")
+	var closed_count: int = core.automap.memory.current().discovery.size()
 	await show_map("automap-closed-cave")
 	await walking.activate_door(); await h.frames(100)
 	h.check("actual ordinary control opens the source door",true,cave.open)
@@ -35,6 +39,13 @@ func run(harness: RefCounted) -> void:
 	await h.frames(70)
 	await show_map("automap-open-cave")
 	h.check("ordinary exploration earns additional geometry",true,core.automap.memory.current().discovery.size() > before)
+	if h.stage == "cave":
+		var opened_count: int = core.automap.memory.current().discovery.size()
+		h.observations.cave_counts = [before,closed_count,opened_count]
+		h.check("walking with map closed earns cave geometry",true,closed_count > before)
+		h.check("exploration after opening the door earns more surfaces",true,opened_count > closed_count)
+		h.check("closing releases the map viewport",true,shell.automap_view._viewport == null)
+		return
 	# Already delivered source stairs, walked here once only for map integration.
 	for waypoint: Vector3 in [Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(3.2,13.72,-11.7),Vector3(25,13.72,-25.6),Vector3(38.8,26.52,-25.6)]:
 		h.write(h.sandbox.path_join("progress.json"),JSON.stringify({"phase":"ordinary stair approach","target":str(waypoint)}))

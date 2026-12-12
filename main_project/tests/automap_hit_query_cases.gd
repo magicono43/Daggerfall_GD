@@ -26,7 +26,7 @@ func reference(index: RefCounted, hit: Dictionary) -> String:
 	if matches.is_empty(): return ""
 	matches.sort(); return matches[0]
 func layered_reference(index: RefCounted, hit: Dictionary) -> String:
-	# Prior two-stage hot path, independent of the grafted lookup.
+	# Prior two-stage hot path, independent of the local grid.
 	var key: String = hit.record.placement+"/"+hit.record.record
 	var candidates := []; var branches: Array = [index.sources[key].collision_index.tree]
 	while not branches.is_empty():
@@ -43,7 +43,42 @@ func layered_reference(index: RefCounted, hit: Dictionary) -> String:
 	if matches.is_empty(): return ""
 	matches.sort(); return matches[0]
 func _init() -> void: call_deferred("run")
+func grid_checks() -> void:
+	var points := PackedVector3Array([Vector3(-9,0,-9),Vector3(3,0,-9),Vector3(-9,0,3)])
+	var shape := ConcavePolygonShape3D.new(); shape.set_faces(points)
+	var index := Index.new()
+	var prototype := {"shape":shape,"points":points,"kind":"replacement","climb_mesh":MeshQuery.new(points)}
+	check("negative local geometry prepares",true,index.prepare({"ok":true,"sources":{"placed/negative":{"prototype":prototype,"transform":Transform3D.IDENTITY}}}).ok)
+	if not failures.is_empty(): return
+	var cells: Dictionary = index.hit_grids["placed/negative"].cells
+	var count := 0
+	for offsets: Array in cells.values(): count += offsets.size()
+	check("grid membership is bounded per triangle",true,count > 0 and count <= 27*index.segments.size())
+	for x: float in [-8.001,-8,-7.999,-4,-2.001,-2,-1.999,-0.001,0,0.001,2]:
+		for y: float in [-0.0021,-0.002,-0.0019,0,0.0019,0.002,0.0021]:
+			var hit := {"ok":true,"found":true,"record":{"placement":"placed","record":"negative"},"face":-1,"local_position":Vector3(x,y,-8)}
+			check("cell seam "+str([x,y]),layered_reference(index,hit),index.hit_segment(hit))
+
+func survey_checks() -> void:
+	var index := Index.new()
+	var ids := []
+	for i in 260:
+		var id := "part-%03d" % (259-i)
+		ids.append(id)
+		index.segments[id] = {"center":Vector3(0,0,-3.000001 if i%2 else -3.0)}
+	for id: String in ["behind","distant","near"]:
+		ids.append(id)
+		index.segments[id] = {"center":Vector3(0,0,{"behind":4,"distant":-20,"near":1}[id])}
+	index.source_segments["placed"] = ids
+	var expected := ["near"]
+	for i in range(1,256): expected.append("part-%03d" % i)
+	var poses := {"placed":{"ok":true,"transform":Transform3D.IDENTITY}}
+	var actual: Array = index.survey_candidates({"placed":true},poses,Vector3.ZERO,Vector3.FORWARD,18,{"part-000":true})
+	check("range, near radius, highlights and stable ties spanning the 256 limit",expected,actual)
+
 func run() -> void:
+	grid_checks()
+	survey_checks()
 	var points := PackedVector3Array([Vector3.ZERO,Vector3(48,0,0),Vector3(0,0,48),Vector3(48,0,48),Vector3(0,0,48),Vector3(48,0,0)])
 	var shape := ConcavePolygonShape3D.new(); shape.set_faces(points)
 	var prototype := {"shape":shape,"points":points,"kind":"replacement","climb_mesh":MeshQuery.new(points)}
@@ -52,7 +87,7 @@ func run() -> void:
 	check("large subdivided model prepares",true,index.prepare(input).ok)
 	check("realistic large face has many subdivision leaves",true,index.faces["placement-a/record-a"][0].size() >= 256)
 	check("placed occurrences share immutable prototype lookup",true,is_same(index.face_trees["placement-a/record-a"],index.face_trees["placement-b/record-a"]))
-	check("placed occurrences share the prepared collision/leaf traversal",true,is_same(index.hit_trees["placement-a/record-a"],index.hit_trees["placement-b/record-a"]))
+	check("placed occurrences share the prepared lookup",true,is_same(index.hit_grids["placement-a/record-a"],index.hit_grids["placement-b/record-a"]))
 	var tests := []
 	for position: Vector3 in [Vector3.ZERO,Vector3(1,0,1),Vector3(12,0,12),Vector3(24,0,24),Vector3(47,0,47),Vector3(48,0,48),Vector3(-0.001,0,0),Vector3(49,0,1),Vector3(24,0.0019,24),Vector3(24,0.0021,24)]:
 		for face: int in [-1,0,1,999]:
@@ -83,9 +118,9 @@ func run() -> void:
 			for y: float in [-0.0021,-0.002,-0.0019,0,0.0019,0.002,0.0021]:
 				var hit := {"ok":true,"found":true,"record":{"placement":"grid","record":"record"},"face":-1,"local_position":Vector3(x,y,z)}
 				grid_hits.append(hit)
-				check("grafted traversal keeps prior boundary/tie result "+str(grid_hits.size()),layered_reference(grid_index,hit),grid_index.hit_segment(hit))
-	var lookup_usec := {"layered":0,"grafted":0}
-	for path: String in ["layered","grafted","grafted","layered"]:
+				check("local grid keeps prior boundary/tie result "+str(grid_hits.size()),layered_reference(grid_index,hit),grid_index.hit_segment(hit))
+	var lookup_usec := {"layered":0,"grid":0}
+	for path: String in ["layered","grid","grid","layered"]:
 		var clock := Time.get_ticks_usec()
 		for hit: Dictionary in grid_hits:
 			if path == "layered": layered_reference(grid_index,hit)
@@ -95,7 +130,7 @@ func run() -> void:
 	var custom_index := Index.new()
 	check("custom collision index prepares",true,custom_index.prepare({"ok":true,"sources":{"custom/record":{"prototype":prototype.merged({"climb_mesh":custom},true),"transform":Transform3D.IDENTITY}}}).ok)
 	check("custom collision getter is not called during preparation",0,custom.reads)
-	check("custom collision index keeps ordinary lookup",true,custom_index.hit_trees["custom/record"].is_empty())
+	check("custom collision index keeps ordinary lookup",true,custom_index.hit_grids["custom/record"].is_empty())
 	var custom_hit := {"ok":true,"found":true,"record":{"placement":"custom","record":"record"},"face":-1,"local_position":Vector3(1,0,1)}
 	check("custom tree yields the same exact segment",reference(custom_index,custom_hit),custom_index.hit_segment(custom_hit))
 	check("custom getter dispatches for the current query",1,custom.reads)

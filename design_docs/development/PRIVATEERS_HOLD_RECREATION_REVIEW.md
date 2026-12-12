@@ -1,3 +1,10 @@
+**PH automap discovery, 2026-12-12.** Point 9 retained 60 Hz. In two
+five-rat runs map p99 fell from 4.94 to 1.05 ms and physics overruns
+fell from 84 to 38 per 2,400 updates. Frame p99 was about flat. The
+[evidence and review route](evidence/PH-AUTOMAP-DISCOVERY-2026-12-12.md)
+cover the changed peripheral sampling, cave door and separate-process
+restores. Human review and parent, joint and milestone gates stay open.
+
 **PH physics rate, 2026-12-12.** Recommend keeping 60 Hz with moderate
 confidence. At 50 Hz the five-rat chase improved from 51.77 to 58.16 FPS
 and frame p99 fell from 34.71 to 23.05 ms. In the lighter cave, camera

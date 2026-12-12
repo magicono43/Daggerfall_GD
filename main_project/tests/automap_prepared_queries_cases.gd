@@ -4,6 +4,11 @@ extends SceneTree
 const Fixture = preload("res://tests/automap_disclosure_cases.gd")
 var checks := 0
 var failures := []
+class ScheduledWorld extends Fixture.World:
+	func native_layout_ticket(_layout: String) -> Dictionary: return {"id":"unit-ticket"}
+class ScheduledCore extends Fixture.Core:
+	var player_actor := "unit-player"
+	func _init() -> void: world = ScheduledWorld.new()
 class Assembly extends "res://scripts/loc/dungeon_assembly.gd":
 	var reads := 0
 	var retire_after_first := false
@@ -29,11 +34,18 @@ class CustomAssembly extends "res://scripts/loc/dungeon_assembly.gd":
 class ScanAssembly extends Fixture.Assembly:
 	var prepared := false
 	var batches := 0
+	var requests_per_step := 0
+	var batches_per_step := []
+	var first_direction := Vector3.ZERO
 	var reject_batch := -1
 	var after_batch: Callable
 	func prepared_automap_queries() -> bool: return prepared
 	func automap_query_batch(ticket: Dictionary, requests: Array, excluded: Array[RID]) -> Dictionary:
 		batches += 1
+		if requests_per_step == 0 and not requests.is_empty():
+			first_direction = (requests[0].to-requests[0].from).normalized()
+		requests_per_step += requests.size()
+		batches_per_step.append(requests.duplicate())
 		if batches == reject_batch: return {"ok":false}
 		var hits := []
 		for request: Dictionary in requests:
@@ -99,13 +111,22 @@ func scan_checks() -> void:
 	assembly.add_source("placed/solid-ceiling",Vector3(14,0.2,20),Vector3(0,3.1,-4))
 	assembly.add_source("placed/upper-floor",Vector3(8,0.2,7),Vector3(0,5,-6.6))
 	await physics_frame; await physics_frame
-	var core := Fixture.Core.new(); core.placement.assembly = assembly
+	var core := ScheduledCore.new(); core.placement.assembly = assembly
 	var view_source := Fixture.View.new()
 	var ordinary := scan_owner(core,view_source); var prepared := scan_owner(core,view_source)
+	var staged := scan_owner(core,view_source)
+	var crossing := scan_owner(core,view_source)
+	assembly.prepared = true
+	fan_boundaries(core,view_source,assembly)
+	crossing.advance(0.25)
+	check("first bearing starts against closed geometry",true,crossing._fan.sources.has("placed/closed-door"))
 	for opened: bool in [false,true]:
 		if opened:
 			assembly.bodies["placed/closed-door"].collision_layer = 0; assembly.bodies["placed/closed-door"].position.y += 5; assembly.revision += 1
 			await physics_frame; await physics_frame
+			crossing.advance(1.0/60)
+			check("an opening door drops previous source hints",false,crossing._fan.sources.has("placed/closed-door"))
+			check("fresh side bearing can see past the changed door",true,crossing._fan.sources.has("placed/hidden-floor"))
 		assembly.prepared = false; var old: Dictionary = ordinary.scan(view_source.value,empty)
 		assembly.prepared = true; var current: Dictionary = prepared.scan(view_source.value,empty)
 		check("ordinary/prepared scan commits exact result "+str(opened),old,current)
@@ -113,11 +134,34 @@ func scan_checks() -> void:
 		check("same first hit and local source point "+str(opened),ordinary.measurements.last_down,prepared.measurements.last_down)
 		check("same required witness ray count "+str(opened),ordinary.measurements.scan_rays,prepared.measurements.scan_rays)
 		check("same unfinished bounded sweep "+str(opened),ordinary._survey,prepared._survey)
+		var ray_count := 0
+		for bearing in 5:
+			assembly.requests_per_step = 0
+			assembly.batches_per_step.clear()
+			var previous: Dictionary = staged.memory.current().highlights.duplicate()
+			var hints: Dictionary = staged._fan.get("sources",{}).duplicate()
+			staged.advance(0.25 if bearing == 0 else 1.0/60)
+			check_witnesses(staged,assembly,previous,hints)
+			check("one bearing per update "+str([opened,bearing]),bearing+1,staged._fan.get("next"))
+			check("bounded wall, floors, selected rays and witnesses "+str([opened,bearing]),true,assembly.requests_per_step <= 25)
+			ray_count += assembly.requests_per_step
+			if bearing == 0:
+				check("downward hit is earned on the first eligible update "+str(opened),ordinary.measurements.last_down,staged.measurements.last_down)
+				check("first bearing earns closed-map discovery "+str(opened),true,staged.memory.current().discovery.size() > 0)
+		if not opened: check("repeated highlights actually save witness queries",true,ray_count < ordinary.measurements.scan_rays+20)
+		else: check("newly visible geometry retains all witnesses",ordinary.measurements.scan_rays+20,ray_count)
+		check("held view earns identical geometry and highlights "+str(opened),ordinary.memory.state,staged.memory.state)
+		assembly.requests_per_step = 0
+		staged.advance(1.0/60)
+		check("selection has no rays or outstanding fan "+str(opened),true,assembly.requests_per_step == 0 and staged._fan.is_empty())
+		check("held view retains candidate order "+str(opened),ordinary._survey,staged._survey)
 		for index in 34:
 			assembly.prepared = false
 			if not ordinary._survey.is_empty(): ordinary.advance_survey(view_source.value,empty)
 			assembly.prepared = true
 			if not prepared._survey.is_empty(): prepared.advance_survey(view_source.value,empty)
+			if not staged._survey.is_empty(): staged.advance(1.0/60)
+			check("scheduled survey earns same knowledge "+str([opened,index]),ordinary.memory.state,staged.memory.state)
 			check("same earned order after each survey batch "+str([opened,index]),ordinary.memory.state,prepared.memory.state)
 			check("same remaining survey after each batch "+str([opened,index]),ordinary._survey,prepared._survey)
 		check("subsequent surface sweep remains exact "+str(opened),ordinary.memory.state,prepared.memory.state)
@@ -135,3 +179,65 @@ func scan_checks() -> void:
 		check("failed/stale batch releases unfinished sweep "+failure,true,stale._survey.is_empty())
 		assembly.reject_batch = -1; core.world.context.visit = "unit-visit"
 	assembly.free()
+
+func check_witnesses(owner: RefCounted, assembly: ScanAssembly, previous: Dictionary, hints: Dictionary) -> void:
+	# Independently replay all selected rays on unchanged test geometry.
+	# Omit only redundant witnesses that cannot earn an ID or a source hint.
+	var batches: Array = assembly.batches_per_step
+	check("five batches per bearing",5,batches.size())
+	if batches.size() != 5: return
+	var first := []; var second := []
+	var empty: Array[RID] = []
+	for ray: Dictionary in batches[2]:
+		var hit: Dictionary = assembly.automap_ray({},ray.from,ray.to,empty)
+		var id: String = owner._index.hit_segment(hit)
+		if id.is_empty() or (previous.has(id) and hints.has(owner._index.segments[id].source)): continue
+		var dir: Vector3 = (ray.to-ray.from).normalized()
+		var side := dir.cross(Vector3.UP).normalized()
+		if side.length_squared() < 0.5: side = Vector3.RIGHT
+		var offset: Vector3 = side*float(owner._policy.scan.protection_m)
+		first.append(ray.from+offset)
+		var witness := assembly.geometry_ray({},ray.from+offset,ray.to+offset,empty)
+		if owner._same_scan_surface(witness,hit):
+			second.append(ray.from+dir.cross(side).normalized()*float(owner._policy.scan.protection_m))
+	for index in 2:
+		var expected: Array = [first,second][index]
+		var actual: Array = batches[3+index]
+		check("exact required witness count "+str(index),expected.size(),actual.size())
+		for i in mini(expected.size(),actual.size()):
+			check("required witness starts at correct offset",true,expected[i].is_equal_approx(actual[i].from))
+
+func fan_boundaries(core: ScheduledCore, view: Fixture.View, assembly: ScanAssembly) -> void:
+	var owner := scan_owner(core,view)
+	owner._policy.scan.interval_s = 0.5
+	owner.advance(0.25)
+	check("respects modified interval before starting a fan",true,owner._fan.is_empty())
+	owner.advance(0.25)
+	check("first bearing faces forward",1,owner._fan.get("next"))
+	view.value.forward = Vector3.RIGHT
+	view.value.right = Vector3.BACK
+	assembly.requests_per_step = 0
+	owner.advance(1.0/60)
+	check("brief turn uses current aim for the scheduled side bearing",true,assembly.first_direction.is_equal_approx(Vector3.RIGHT.rotated(Vector3.UP,deg_to_rad(-20))))
+	view.value.forward = Vector3.FORWARD
+	view.value.right = Vector3.RIGHT
+	for reason: String in ["pause","save","failure","mechanism","visit","view"]:
+		var partial := scan_owner(core,view)
+		partial.advance(0.25)
+		var before: Dictionary = partial.memory.state.duplicate(true)
+		match reason:
+			"pause": core.gates.allowed = false
+			"save": core._save_capture = true
+			"failure": assembly.reject_batch = assembly.batches+4
+			"mechanism": assembly.after_batch = func(): assembly.revision += 1
+			"visit": assembly.after_batch = func(): core.world.context.visit = "other"
+			"view": assembly.after_batch = func(): view.value = view.value.merged({"eye":Vector3.ONE},true)
+		partial.advance(1.0/60)
+		check("interrupted fan grants nothing "+reason,before,partial.memory.state)
+		check("interrupted fan releases work "+reason,true,partial._fan.is_empty() and partial._survey.is_empty())
+		core.gates.allowed = true; core._save_capture = false; assembly.reject_batch = -1
+		core.world.context.visit = "unit-visit"; view.value.eye = Vector3(0,1.6,0)
+		partial.advance(1.0/60)
+		check("released work cannot resume "+reason,true,partial._fan.is_empty())
+	owner.retire("unit-scope")
+	check("retirement releases fan and index",true,owner._fan.is_empty() and owner._index == null)

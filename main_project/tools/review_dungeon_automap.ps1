@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('smoke','controls','reopen','modes','styles','child-reopen','exploration','bookshelf','writer','reader','mod','mod-preview','invalid','invalid-assets','incompatible','preview')][string]$Stage='preview',
+    [ValidateSet('smoke','controls','reopen','modes','styles','child-reopen','cave','exploration','bookshelf','writer','reader','mod','mod-preview','invalid','invalid-assets','incompatible','preview')][string]$Stage='preview',
     [switch]$Interactive,
     [string]$RunRoot='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',

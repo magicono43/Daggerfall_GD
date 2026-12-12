@@ -41,6 +41,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	observations.index = owner.measurements.duplicate(true); observations.geometry = shell.dungeon_assembly.measurements.duplicate(true); observations.preparation = host.controller.providers.preparation_timings.duplicate(true)
 	check("five placed sources have an independent segment index",365,owner._index.sources.size())
 	check("closed map earns ordinary discovery",true,owner.memory.current().discovery.size() > 0)
+	if stage == "cave":
+		check("closed map has no live rendering viewport",true,shell.automap_view._viewport == null)
+		check("stock discovery uses the prepared scan",true,owner.measurements.get("prepared_queries",false))
 	var before: Dictionary = owner.memory.state.duplicate(true)
 	started = Time.get_ticks_usec(); await press(KEY_V)
 	observations.open_usec = Time.get_ticks_usec()-started
@@ -79,7 +82,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("note editor return and renderer reopen",true,map.active())
 	if stage in ["mod","mod-preview"]: await automap_mod_checks()
 	if stage == "writer": await automap_writer()
-	if stage == "exploration": map.close(); await automap_exploration()
+	if stage in ["cave","exploration"]: map.close(); await automap_exploration()
 	if stage == "incompatible": await incompatible_checks()
 	if map.active(): map.close()
 	await return_title()

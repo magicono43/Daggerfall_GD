@@ -5,6 +5,7 @@ const Memory = preload("res://scripts/loc/automap_memory.gd")
 const Index = preload("res://scripts/loc/automap_index.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const C = preload("res://scripts/save/native_context.gd")
+const FAN_YAWS := [0.0,-20.0,20.0,-40.0,40.0]
 var memory = Memory.new()
 var _core: WeakRef
 var _view: WeakRef
@@ -14,6 +15,7 @@ var _index: RefCounted
 var _content = -1
 var _policy = {}
 var _elapsed = 0.0
+var _fan := {} # Pending bearings and source keys for survey selection only. Never retain ray results.
 var _survey = {} # One unfinished bounded visible-surface sweep; never SAVE.
 var _index_failure = {} # Same-incarnation failure, until inputs change or retire.
 var _failed_ticket = {}
@@ -40,12 +42,12 @@ func ensure() -> Dictionary:
 		_scope = session; _policy = p.value; _content = int(p.content)
 	var new_visit: bool = memory.state.active != context.context
 	if new_visit:
-		_survey.clear(); _elapsed = 0
+		_cancel_scan()
 		var visited = memory.visit(c.player_actor,context.context,_policy.retention)
 		if not visited.ok: return visited
 		revision += 1
-	var ticket: Dictionary = c.world.native_layout_ticket(context.context.layout)
-	if _ticket != ticket or _index == null:
+	if _index == null or not c.world.layout_ticket_matches(context.context.layout,_ticket):
+		var ticket: Dictionary = c.world.native_layout_ticket(context.context.layout)
 		if ticket == _failed_ticket: return _index_failure.duplicate(true)
 		var prepared = prepare_index(ticket)
 		if not prepared.ok: return prepared
@@ -63,7 +65,7 @@ func prepare_index(ticket: Dictionary) -> Dictionary:
 		_failed_ticket = ticket.duplicate(true); _index_failure = result.duplicate(true); return result
 	_failed_ticket.clear(); _index_failure.clear()
 	_ticket = ticket.duplicate(true); _index = candidate
-	_survey.clear()
+	_cancel_scan()
 	memory.reconcile(_index); revision += 1
 	measurements = result.duplicate(true)
 	return {"ok":true}
@@ -72,22 +74,65 @@ func current(scope: String) -> bool:
 	if scope != _scope or scope != c.snapshot().session or _index == null or not c.world.layout_ticket_matches(memory.state.active.get("layout",""),_ticket) or c.actors.definitions.content_ticket() != _content: return false
 	var committed: Dictionary = c.world.automap_context(scope)
 	return committed.get("ok",false) and committed.context == memory.state.active and _assembly().geometry_context(_ticket).get("ok",false)
+func _cancel_scan() -> void:
+	_elapsed = 0.0
+	_fan.clear()
+	_survey.clear()
+
 func advance(delta: float) -> void:
 	var c: RefCounted = _core.get_ref()
-	if not c.snapshot().ready or c.busy(): return
+	if not c.snapshot().ready or c.busy() or c._save_capture:
+		_cancel_scan()
+		return
 	var ready = ensure()
-	if not ready.ok or not c.gates.simulation(): _elapsed = 0; _survey.clear(); return
-	if _view == null or _view.get_ref() == null: return
+	if not ready.ok or not c.gates.simulation() or _view == null or _view.get_ref() == null:
+		_cancel_scan()
+		return
 	var view: Dictionary = _view.get_ref().automap_context(_scope)
 	var body: Dictionary = c.placement.automap_context(_scope,_ticket)
-	if not view.ok or not body.ok: return
+	if not view.ok or not body.ok:
+		_cancel_scan()
+		return
 	if not _survey.is_empty():
 		advance_survey(view,body.excluded)
 		if not _survey.is_empty(): return
 	_elapsed += delta
+	if not _fan.is_empty():
+		_advance_fan(view,body.excluded)
+		return
 	if _elapsed < float(_policy.scan.interval_s): return
 	_elapsed = 0
-	scan(view,body.excluded)
+	var assembly := _assembly()
+	if assembly.has_method("prepared_automap_queries") and assembly.prepared_automap_queries() == true:
+		_fan = {"next":0,"sources":{},"eye":view.eye,"forward":view.forward,"mechanisms":assembly.automap_revision(_ticket)}
+		_advance_fan(view,body.excluded)
+	else:
+		scan(view,body.excluded)
+
+## Each bearing earns its own hits immediately from the current eye. Survey
+## selection gets a separate update. Its hints never authorize a disclosure.
+func _advance_fan(view: Dictionary, excluded: Array[RID]) -> void:
+	var assembly := _assembly()
+	if not eligible_context(view,excluded) or not assembly.has_method("prepared_automap_queries") or assembly.prepared_automap_queries() != true:
+		_cancel_scan()
+		return
+	var mechanisms: int = assembly.automap_revision(_ticket)
+	if mechanisms != _fan.mechanisms or view.eye.distance_to(_fan.eye) > 0.5 or view.forward.dot(_fan.forward) < 0.99:
+		_fan.sources.clear()
+		_fan.eye = view.eye
+		_fan.forward = view.forward
+		_fan.mechanisms = mechanisms
+	var next: int = _fan.next
+	if next == FAN_YAWS.size():
+		_prepare_survey(_fan.sources,view.eye,view.forward)
+		_fan.clear()
+		return
+	var result := _scan_prepared(view,excluded,next)
+	if not result.ok:
+		_cancel_scan()
+		return
+	_fan.next = next+1
+
 func scan(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 	if not eligible_context(view,excluded): return fail("Actual eligible MOVE exploration context required.")
 	var assembly: Node = _assembly()
@@ -123,25 +168,32 @@ func _scan_ordinary(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 			if not witness.get("found",false) or witness.get("record") != hit.record or witness.position.distance_to(hit.position) > float(_policy.scan.protection_m)*6.0: valid = false; break
 		if valid: hits[id] = _index.segments[id].compatibility; hit_sources[_index.segments[id].source] = true
 	return _finish_scan(started,hits,hit_sources,rays,eye,forward,fence)
-func _finish_scan(started: int, hits: Dictionary, hit_sources: Dictionary, rays: int, eye: Vector3, forward: Vector3, fence: Dictionary, prepared := false) -> Dictionary:
+func _finish_scan(started: int, hits: Dictionary, hit_sources: Dictionary, rays: int, eye: Vector3, forward: Vector3, fence: Dictionary, prepared := false, partial := false) -> Dictionary:
 	if not current(_scope) or fence != _core.get_ref().world.geometry(_scope): return fail("Exploration context changed before disclosure.")
 	var changed = false
 	for id: String in hits: changed = memory.discover(id,hits[id]) or changed
 	if changed: revision += 1
+	if partial: _fan.sources.merge(hit_sources)
+	else: _prepare_survey(hit_sources,eye,forward)
+	measurements.scan_usec = Time.get_ticks_usec()-started; measurements.scan_rays = rays; measurements.disclosed = memory.current().discovery.size()
+	measurements.scan_physics_frame = Engine.get_physics_frames(); measurements.prepared_queries = prepared
+	return {"ok":true,"changed":changed,"count":hits.size()}
+func _prepare_survey(hit_sources: Dictionary, eye: Vector3, forward: Vector3) -> void:
 	var poses = {}
 	for key: String in hit_sources: poses[key] = _assembly().automap_transform(_ticket,key)
 	var candidates: Array = _index.survey_candidates(hit_sources,poses,eye,forward,float(_policy.scan.range_m),memory.current().highlights)
 	if not candidates.is_empty(): _survey = {"eye":eye,"forward":forward,"visit":memory.state.active.visit,"mechanisms":_assembly().automap_revision(_ticket),"candidates":candidates,"cursor":0}
-	measurements.scan_usec = Time.get_ticks_usec()-started; measurements.scan_rays = rays; measurements.disclosed = memory.current().discovery.size()
-	measurements.scan_physics_frame = Engine.get_physics_frames(); measurements.prepared_queries = prepared
-	return {"ok":true,"changed":changed,"count":hits.size()}
-func _scan_prepared(view: Dictionary, excluded: Array[RID]) -> Dictionary:
+
+func _scan_prepared(view: Dictionary, excluded: Array[RID], bearing := -1) -> Dictionary:
 	var started := Time.get_ticks_usec()
+	var partial := bearing >= 0
+	var down := bearing <= 0
+	var yaws := [FAN_YAWS[bearing]] if partial else [-40.0,-20.0,0.0,20.0,40.0]
 	var fence: Dictionary = _core.get_ref().world.geometry(_scope)
 	var assembly: Node = _assembly()
 	var eye: Vector3 = view.eye; var forward: Vector3 = view.forward; var right: Vector3 = view.right
 	var directions := []; var requests := []
-	for yaw: float in [-40.0,-20.0,0.0,20.0,40.0]:
+	for yaw: float in yaws:
 		var direction: Vector3 = forward.rotated(Vector3.UP,deg_to_rad(yaw)); directions.append(direction)
 		requests.append({"from":eye,"to":eye+direction*float(_policy.scan.range_m),"map":false})
 	var walls: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
@@ -155,7 +207,8 @@ func _scan_prepared(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 			requests.append({"from":origin,"to":origin+Vector3.DOWN*float(_policy.scan.down_m),"map":false})
 	var floors: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
 	if not floors.ok: return floors
-	var selected: Array = [[eye,Vector3.DOWN,float(_policy.scan.down_m)]]
+	var selected: Array = []
+	if down: selected.append([eye,Vector3.DOWN,float(_policy.scan.down_m)])
 	for index in directions.size():
 		var direction: Vector3 = directions[index]
 		for pitch: float in [-25.0,0.0,25.0]: selected.append([eye,direction.rotated(right,deg_to_rad(pitch)),float(_policy.scan.range_m)])
@@ -166,12 +219,18 @@ func _scan_prepared(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 	for ray: Array in selected: requests.append({"from":ray[0],"to":ray[0]+ray[1]*ray[2],"map":true})
 	var mapped: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
 	if not mapped.ok: return mapped
-	measurements.last_down = mapped.hits[0].duplicate(true); measurements.eye = eye
+	if down:
+		measurements.last_down = mapped.hits[0].duplicate(true); measurements.eye = eye
 	var rays: int = selected.size()
+	var highlights: Dictionary = memory.current().highlights
 	var candidates := []; requests.clear()
 	for index in selected.size():
 		var hit: Dictionary = mapped.hits[index]; var id: String = _index.hit_segment(hit)
 		if id.is_empty(): continue
+		# No knowledge to grant and this source is already a survey hint.
+		# First sightings, including remembered but unlit surfaces, always
+		# require both independent witnesses before anything can be learned.
+		if partial and highlights.has(id) and _fan.get("sources",{}).has(_index.segments[id].source): continue
 		var direction: Vector3 = selected[index][1]; var length_: float = selected[index][2]
 		var side: Vector3 = direction.cross(Vector3.UP).normalized()
 		if side.length_squared() < 0.5: side = Vector3.RIGHT
@@ -195,7 +254,9 @@ func _scan_prepared(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 		var candidate: Dictionary = protected[index]
 		if _same_scan_surface(second.hits[index],candidate.hit):
 			hits[candidate.id] = _index.segments[candidate.id].compatibility; hit_sources[_index.segments[candidate.id].source] = true
-	return _finish_scan(started,hits,hit_sources,rays,eye,forward,fence,true)
+	if partial and (not eligible_context(view,excluded) or _fan.is_empty() or assembly.automap_revision(_ticket) != _fan.mechanisms):
+		return fail("Exploration context changed during map scan.")
+	return _finish_scan(started,hits,hit_sources,rays,eye,forward,fence,true,partial)
 func _same_scan_surface(witness: Dictionary, hit: Dictionary) -> bool:
 	return witness.get("found",false) and witness.get("record") == hit.record and witness.position.distance_to(hit.position) <= float(_policy.scan.protection_m)*6.0
 func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
@@ -208,7 +269,7 @@ func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
 		var id: String = _survey.candidates[_survey.cursor]; _survey.cursor += 1
 		var s: Dictionary = _index.segments[id]; var pose: Dictionary = _assembly().automap_transform(_ticket,s.source)
 		if not pose.ok: _survey.clear(); break
-		var p: PackedVector3Array = s.points; var target: Vector3 = pose.transform*((p[0]+p[1]+p[2])/3)
+		var target: Vector3 = pose.transform*s.center
 		var eye: Vector3 = view.eye; var direction: Vector3 = (target-eye).normalized(); var distance_: float = eye.distance_to(target)
 		var hit: Dictionary = _assembly().automap_ray(_ticket,eye,target+direction*0.01,excluded)
 		if _index.hit_segment(hit) != id: continue
@@ -232,17 +293,22 @@ func _advance_survey_prepared(view: Dictionary, excluded: Array[RID]) -> void:
 		if not poses.has(s.source): poses[s.source] = assembly.automap_transform(_ticket,s.source)
 		var pose: Dictionary = poses[s.source]
 		if not pose.ok: finished = true; break
-		var p: PackedVector3Array = s.points; var target: Vector3 = pose.transform*((p[0]+p[1]+p[2])/3)
+		var target: Vector3 = pose.transform*s.center
 		var eye: Vector3 = view.eye; var direction: Vector3 = (target-eye).normalized()
 		var side := direction.cross(Vector3.UP).normalized()
 		if side.length_squared() < 0.5: side = Vector3.RIGHT
-		candidates.append({"id":id,"eye":eye,"target":target,"direction":direction,"side":side,"distance":eye.distance_to(target)})
+		candidates.append({"id":id,"segment":s,"eye":eye,"target":target,"direction":direction,"side":side,"distance":eye.distance_to(target)})
 		requests.append({"from":eye,"to":target+direction*0.01,"map":true})
 	var mapped: Dictionary = assembly.automap_query_batch(_ticket,requests,excluded)
 	if not mapped.ok: _survey.clear(); return
 	var first_candidates := []; requests.clear()
 	for index in candidates.size():
 		var candidate: Dictionary = candidates[index]; var hit: Dictionary = mapped.hits[index]
+		# An obstruction can't win the requested segment. Avoid a full tree
+		# traversal for obvious misses, then apply the exact seam rule.
+		if not hit.get("found",false) or not hit.get("ok",false): continue
+		if hit.record.placement+"/"+hit.record.record != candidate.segment.source: continue
+		if not candidate.segment.hit_bounds.has_point(hit.local_position): continue
 		if _index.hit_segment(hit) != candidate.id: continue
 		candidate.hit = hit; first_candidates.append(candidate)
 		var offset: Vector3 = candidate.side*float(_policy.scan.protection_m)
@@ -324,7 +390,8 @@ func notes_archive(scope: String, visit: String) -> Dictionary:
 	return {"ok":true,"notes":notes}
 func retire(scope: String) -> void:
 	if scope != _scope: return
-	_scope = ""; _ticket.clear(); _index = null; _policy.clear(); _content = -1; _elapsed = 0; _survey.clear(); revision = 0; measurements.clear(); memory = Memory.new()
+	_cancel_scan()
+	_scope = ""; _ticket.clear(); _index = null; _policy.clear(); _content = -1; revision = 0; measurements.clear(); memory = Memory.new()
 	_failed_ticket.clear(); _index_failure.clear()
 func save_revision(_scope_: String) -> String: return Hash.digest(memory.state)
 func save_capture(request: Dictionary) -> Dictionary:

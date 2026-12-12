@@ -21,7 +21,9 @@ self-exclusion and viewing direction; no map camera supplies scan input.
 | Notes | Player text, typed identity and segment-local anchor / UI, SAVE | Explicit removal or character retirement; eviction/incompatibility preserve text |
 | Learned directed routes | Successful authored-route knowledge / disclosed on-demand presentation, SAVE | Eviction or incompatible endpoints; real provider remains pending |
 | Actual arrival cue | Current visit's committed physical entry support / UI, SAVE | New committed visit, capacity eviction or incompatible disclosure; never inferred from an exit marker |
-| Scan hits | Same-call candidates awaiting current scope/visit/geometry validation / LOC only | End of synchronous scan; no completed receipts or ray journal |
+| Scan hits | Same-call candidates awaiting current scope/visit/geometry validation / LOC only | End of each synchronous bearing or query |
+| Unfinished fan | LOC uses the next bearing and current source keys to select a survey | Selection, failure, interruption, visit or layout change, retirement |
+| Unfinished survey | LOC tests up to eight more candidates from the current player view | Completion, stale view, changed mechanism, interruption or scope loss |
 | UI camera, selection, focus and draft | Current opening and child return / UI only | Full close or scope retirement; Cancel discards the draft |
 | Map meshes/materials and independent render world | Present authorized geometry / UI/AV only | View close/retirement; immutable subdivision arrays end with index |
 
@@ -34,19 +36,18 @@ requires the current route binding as well as disclosed compatible endpoints.
 
 ## Geometry and scanning
 
-**Prepared hit traversal, 2026-12-11:** Each immutable prototype/stock collision
-index now prepares a grafted traversal of its existing collision BVH and subdivision
-trees. It keeps the original 2mm/2.1mm broad-phase padding, exact 2mm closest-point
-test, face-hint semantics and lexicographic segment winner. Placed instances share
-this lookup; cached query bounds and segment centres end with the index. Stable
-segment/compatibility identities and native knowledge are unchanged. Custom
-collision indexes retain the original live tree getter/traversal on each query;
-their getters/replacements are not presumed immutable at preparation. A survey
-shares repeated source-pose reads only while building its current eight-candidate
-pure packet; final scope/view/visit/mechanism fences remain. No rays, witnesses,
-survey cadence or disclosure policy are removed. `lookup_build_usec` reports only
-the current index's preparation. See
-[measurements and exact-query checks](../../../design_docs/development/evidence/PH-PREPARATION-AUTOMAP-2026-12-11.md).
+**Local hit lookup, 2026-12-12.** Each immutable stock collision prototype
+shares a grid in model space. Cells are two metres wide. A padded subdivision
+spans at most three cells per axis. Offsets index each placement's own segment
+IDs. Preparation intersects the original collision and subdivision path bounds
+(2 mm and 2.1 mm padding) with the padded triangle bounds. A ray without a
+face hint looks in one cell and checks those bounds before testing exact 2 mm
+closest-point distance and resolving seams by smallest ID. A cell alone grants
+no discovery. Custom collision indexes retain their current tree getter and
+traversal. The grid, centres and bounds belong to the index and die with it.
+`lookup_build_usec` measures preparation of these lookup structures. See
+[point 9 evidence](../../../design_docs/development/evidence/PH-AUTOMAP-DISCOVERY-2026-12-12.md)
+and the [previous traversal](../../../design_docs/development/evidence/PH-PREPARATION-AUTOMAP-2026-12-11.md).
 
 The pure batch path also serves each eight-candidate survey: ordered centroid
 hits, passing first witnesses and passing second witnesses. Exact segment/tie
@@ -64,14 +65,25 @@ local position, without an unused ticket copy. A final layout check rejects
 retirement before publication. Temporary native space, requests, hits and poses
 end with the call and never enter SAVE.
 
-Stock scans batch walls, receiving floors, ordered selected hits, first witnesses
-and passing second witnesses separately. They preserve the same ray directions,
-protection tests, early rejection, earned IDs/order and bounded survey. Cadence,
-disclosure policy and native knowledge format are unchanged. Custom/derived
-providers keep original point-query dispatch/order unless they explicitly opt
-into the complete pure batch contract. Latest-only scan diagnostics identify the
-physics frame and prepared path. See the
-[focused evidence](../../../design_docs/development/evidence/PH-GPU-QUERY-PERFORMANCE-2026-12-11.md).
+The configured interval starts a stock scan. Check down and straight ahead
+first, then one bearing per eligible update at −20°, +20°, −40° and +40°.
+The sixth update selects survey candidates. The interval timer advances during
+these steps and waits while the follow-up survey is unfinished. Each bearing
+uses the current gameplay eye, basis, self-exclusion and collision. Its wall,
+floor, selected rays and witnesses finish together. A quick turn or opening
+the UI can change peripheral discovery compared with sampling all angles at
+once. Eligibility loss, pause, capture, visit or layout replacement, failed
+queries and retirement release pending work. There is no catch-up replay.
+
+Only sources that passed both witnesses can suggest survey targets. A current
+highlight on an already suggested source needs no further witnesses for that
+hit. Remembered surfaces without the highlight still require both. A change of
+mechanism revision, eye displacement over 0.5 m or forward dot below 0.99
+discards old suggestions. No prior ray authorizes a later discovery. Direct
+`scan` remains synchronous. Providers outside the pure batch contract retain
+their point-query order. Latest-only scan diagnostics refer to the most recent
+bearing for scheduled scans. See the
+[original batch contract](../../../design_docs/development/evidence/PH-GPU-QUERY-PERFORMANCE-2026-12-11.md).
 
 `automap-triangles-3m-v1` splits the longest edge until every edge is at most
 three metres, in the effective model's local coordinate system. Each segment
@@ -86,11 +98,11 @@ Subdivision is bounded at32,768 leaves per resource and65,536 per layout, matchi
 the native collection envelope. Oversized layouts fail explicitly. A failed
 incarnation is cached until its inputs change or retirement; frames do not retry
 the same expensive failing build. Classic resources share prototype subdivision
-and existing immutable collision BVHs. Godot/Jolt's absent face hint is resolved
-through that BVH, without enabling a global physics setting.
+and derive the grid from existing immutable collision BVHs. Global physics
+settings are unchanged.
 
 Each prototype also shares a local AABB tree over the existing subdivisions of
-each original face. A ray hit queries that tree before the unchanged exact 2mm
+each original face. A ray with a face hint queries that tree before the exact 2mm
 triangle-distance test and lexical segment-ID tie break. Conservative bounds
 include subdivision seams. This lookup does not alter subdivision, identity,
 compatibility, discovery cadence or protection rays. Trees belong to the current
@@ -114,8 +126,10 @@ incarnation, and moving geometry uses narrow current-node pose reads. Preparatio
 opening, camera navigation, fitting, picking and annotation create no visits,
 discovery or RNG draws. Foreign colliders fail closed.
 
-After a ray fan, at most256 nearby triangles from hit sources form one unfinished
-sweep, at most8 candidates per frame. Each earns disclosure only after its own
+After a ray fan, up to 256 nearby triangles from hit sources form one unfinished
+sweep. The index sorts by squared distance and resolves approximate ties against
+each group's nearest distance by segment ID before the cutoff. LOC tests at
+most eight candidates per physics update. Each earns disclosure only after its own
 true-geometry ray and protection witnesses. View/pose, visit, pause or mechanism
 revision changes discard the unfinished sweep. The projection copies only earned
 triangle arrays. UI batches them by placed part and current/prior style; undisclosed
