@@ -4,6 +4,23 @@ const Data = preload("res://scripts/data/npc_relevance.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const CharacterRead = preload("res://scripts/char/runtime_actor_read.gd")
+
+## Rebuilt by prepare on membership or owner changes. Keep the hot fields
+## typed for both resident scans. Only the next band boundary is mutable.
+class Binding:
+	var info: Dictionary
+	var sensory: Dictionary
+	var character: Object
+	var band: Dictionary
+	var distance_limit: float
+	var probe_ns: int
+	var full_senses: bool
+	var full := true
+	var cadence := 0
+	var band_offset := 0
+	var probe_offset := 0
+	var next_band := 0
+
 var _core: WeakRef
 var _sensing: WeakRef
 var _scope := ""
@@ -100,7 +117,9 @@ func prepare(roster: Array) -> Dictionary:
 		if not prepared.ok: return prepared
 		var selected: Dictionary = core.actors.definitions.point_query(Data.DOMAIN,{"archetype":info.archetype})
 		if not selected.ok: return selected
-		var binding := {"info":info,"sensory":sense._profiles[actor],"policy":{},"band":0,"full":true}
+		var binding := Binding.new()
+		binding.info = info
+		binding.sensory = sense._profiles[actor]
 		binding.character = core.actors.runtime_read(_scope,actor) if core.actors.has_method("runtime_read") else null
 		if selected.bound:
 			var policy: Dictionary = selected.value
@@ -109,16 +128,18 @@ func prepare(roster: Array) -> Dictionary:
 				var source: Dictionary = core.enemies.placement.assembly.enemy_distance_index(info.layout_ticket,info.slot)
 				if not source.ok: return source
 				if int(source.index) >= 0 and int(source.index) < policy.bands.size(): index = int(source.index)
-			binding.policy = policy; binding.band = index
 			binding.cadence = Data.band_interval(policy)
 			binding.full = policy.mode == "always"
 			if not binding.full:
+				binding.band = policy.bands[index]
+				binding.distance_limit = float(policy.distance_limit)
+				binding.probe_ns = int(policy.probe_ns)
+				binding.full_senses = binding.sensory.alternate != "none" or binding.sensory.noise_acquisition
 				var key := _phase_key(actor)
 				binding.band_offset = key % binding.cadence if binding.cadence > 0 else 0
-				binding.probe_offset = key % int(policy.probe_ns)
+				binding.probe_offset = key % binding.probe_ns
 				# Rebuild the derived band date from pre-packet time. A saved
 				# probe (including an older aligned date) is already authoritative.
-				binding.next_band = 0
 				if binding.cadence > 0 and (_near.has(actor) or _probes.has(actor)):
 					binding.next_band = _next_window(sense._elapsed,binding.cadence,binding.band_offset)
 			_actors[actor] = selected.profile; _policies[selected.profile] = policy
@@ -188,7 +209,7 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		_next_check = 0 # A partial/failed classification cannot certify quiet time.
 		diagnostics.due_scans = 1
 		for actor: String in roster:
-			var binding: Dictionary = _bindings[actor]
+			var binding: Binding = _bindings[actor]
 			if binding.full: continue
 			if elapsed >= binding.next_band:
 				requested[actor] = binding.info.layout_ticket
@@ -205,25 +226,25 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 	var poses: Dictionary = core.enemies.placement.sensory_poses(_scope,requested) if batch else {}
 	var broad: bool = sense.infighting or not sense._bounded_candidates or sense._candidate_targets != [core.player_actor]
 	for actor: String in roster:
-		var b: Dictionary = _bindings[actor]
+		var b: Binding = _bindings[actor]
 		# Unbound/legacy actors and broader relationships/senses stay conservative.
 		if b.full:
 			_scheduled.append(actor); continue
-		var conservative: bool = broad or b.sensory.alternate != "none" or b.sensory.noise_acquisition
+		var required := forced.has(actor)
+		var conservative := required or broad or b.full_senses
 		# Observe current CHAR restrictions even before the first tactical record.
 		# Otherwise a sleeping actor's first cooldown phase could skip a frozen
 		# period. Unknown capability extensions take the normal owner path.
-		if not forced.has(actor):
-			var flags: int = b.character.encounter_status() if b.get("character") != null else CharacterRead.STALE
+		if not required:
+			var flags: int = b.character.encounter_status() if b.character != null else CharacterRead.STALE
 			if flags >= 0:
 				if (flags&CharacterRead.VOLUNTARY) == 0: conservative = true
 			else:
 				var status: Dictionary = core.actors.encounter_capabilities(_scope,actor)
 				if not status.ok or not status.voluntary: conservative = true
 		if not requested.has(actor):
-			if conservative or _near.has(actor) or forced.has(actor): _scheduled.append(actor)
+			if conservative or _near.has(actor): _scheduled.append(actor)
 			continue
-		var policy: Dictionary = b.policy
 		var ticket: Dictionary = b.info.layout_ticket
 		var pose := {}
 		var near: bool = _near.has(actor)
@@ -233,7 +254,7 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 				if not player.ok: return player
 			pose = poses[actor] if batch else core.enemies.placement.sensory_pose(_scope,actor,ticket)
 			if not pose.ok: return pose
-			near = within_band(pose.position-player.position,policy.bands[b.band],near,float(policy.distance_limit))
+			near = within_band(pose.position-player.position,b.band,near,b.distance_limit)
 			if near: _near[actor] = true
 			else: _near.erase(actor)
 			if b.cadence > 0: b.next_band = _next_window(elapsed,b.cadence,b.band_offset)
@@ -241,13 +262,13 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 			diagnostics.band_checks += 1
 		if near: _scheduled.append(actor); continue
 		var deadline := int(_probes.get(actor,0))
-		if conservative or forced.has(actor) or elapsed < deadline:
+		if conservative or elapsed < deadline:
 			# Suppression doesn't pay a probe. A missing/overdue deadline
 			# must be reconsidered immediately if the obligation clears.
 			# Until the first far probe there is no native band fact either.
 			if deadline == 0: b.next_band = 0
 			next_check = mini(next_check,deadline)
-			if conservative or forced.has(actor): _scheduled.append(actor)
+			if conservative: _scheduled.append(actor)
 			continue
 		if ticket != player_ticket:
 			player = core.placement.sensory_pose(_scope,ticket); player_ticket = ticket
@@ -256,7 +277,7 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		if not pose.ok: return pose
 		var probe := _probe(actor,b.sensory,ticket,pose,player)
 		if not probe.ok: return probe
-		_probes[actor] = _next_window(elapsed,int(policy.probe_ns),b.probe_offset)
+		_probes[actor] = _next_window(elapsed,b.probe_ns,b.probe_offset)
 		next_check = mini(next_check,int(_probes[actor]))
 		diagnostics.probes += 1
 		if probe.opportunity: _scheduled.append(actor)
@@ -305,7 +326,8 @@ func scheduled(scope: String, packet: Dictionary) -> Array:
 			result.insert(result.bsearch(actor),actor)
 	return result
 func attack_profile(actor: String) -> String:
-	return str(_bindings.get(actor,{}).get("info",{}).get("attack",""))
+	var binding: Binding = _bindings.get(actor)
+	return str(binding.info.get("attack","")) if binding != null else ""
 
 func initial_phase(actor: String, opportunity_ns: int, elapsed_ns: int) -> int:
 	if not _phase_origins.has(actor): return 0 # Legacy/unbound first-update behavior.

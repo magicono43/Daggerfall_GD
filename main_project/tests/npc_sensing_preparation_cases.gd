@@ -3,8 +3,26 @@ extends SceneTree
 var checks := 0
 var failures := []
 class Geometry extends Node:
+	var clear := true
+	var on_context: Callable
+	func geometry_context(_ticket: Dictionary) -> Dictionary:
+		if on_context.is_valid():
+			var callback := on_context
+			on_context = Callable()
+			callback.call()
+		return {"collision_ready":true,"geometry_version":1,"context_version":1}
 	func sensory_path(_ticket: Dictionary, _from: Vector3, _to: Vector3, _skip: Array[RID], _acoustic: bool, opportunity := true) -> Dictionary:
-		return {"ok":true,"clear":opportunity}
+		return {"ok":true,"clear":clear and opportunity}
+class Shell extends RefCounted:
+	var ground := {"last":{}}
+class Inherited extends "res://scripts/session/m2_encounter_facts.gd":
+	var calls := 0
+	var malformed := false
+	func perception_pairs(request: Dictionary) -> Dictionary:
+		calls += 1
+		var result := super.perception_pairs(request)
+		if malformed: result.pairs.erase("npc-b")
+		return result
 class Poses extends Node3D:
 	var assembly: Node
 	var batches := 0
@@ -21,9 +39,11 @@ class Poses extends Node3D:
 		return {"ok":true,"position":Vector3.ZERO,"eye":Vector3.UP,"shape":{"height":2.0,"radius":0.4},"forward":Vector3.RIGHT,"rid":RID()}
 class Player extends Node3D:
 	var reads := 0
+	var assembly: Node
+	var point := Vector3(5,0,0)
 	func sensory_pose(_scope: String, _ticket: Dictionary) -> Dictionary:
 		reads += 1
-		return {"ok":true,"position":Vector3(5,0,0),"eye":Vector3(5,1,0),"forward":Vector3.LEFT,"rid":RID()}
+		return {"ok":true,"position":point,"eye":point+Vector3.UP,"forward":Vector3.LEFT,"rid":RID()}
 func _init() -> void: call_deferred("run")
 func check(label: String, expected: Variant, actual: Variant) -> void:
 	checks += 1
@@ -34,16 +54,19 @@ func run() -> void:
 	var definitions := preload("res://scripts/data/definition_registry.gd").new(); definitions._active = {"ticket":1}; core.actors.definitions = definitions
 	var npc: RefCounted = core.enemies; var requester := RefCounted.new(); var ticket := {"request":{"content_ticket":1}}; var slots := {}
 	for actor: String in ["npc-a","npc-b","player"]:
-		core.actors._actors[actor] = {"record":{"session":"course","content":1,"revision":1,"current":{"health":10}},"derived":{"skills":{"stealth":{"live":20}}}}
+		core.actors._actors[actor] = {"record":{"session":"course","content":1,"revision":1,"current":{"health":10,"fatigue":10},"required_sources":{}},"derived":{"skills":{"stealth":{"live":20}}}}
 		if actor == "player": continue
 		slots[actor] = true; npc._actors[actor] = actor
 		npc._residents[actor] = {"actor":actor,"available":true,"activated":true,"phase":"committed","owner":weakref(requester),"content":1,"archetype":{"team":"enemy","reaction":"hostile","sensing":"stock"},"request":{"session":"course","context":"dungeon","slot":actor,"operation":actor,"layout_ticket":ticket}}
+		npc._residents[actor].archetype.merge({"policy":"monster","body":"controlled"})
+		npc._residents[actor].body = {"height":2.0,"radius":0.4,"group":"none","illusion_counters":["invisibility"] if actor == "npc-a" else []}
+		npc._residents[actor].assignment = {"level":1}
 	core._enemy_requesters[requester.get_instance_id()] = {"owner":weakref(requester),"contexts":{"dungeon":slots}}
 	var geometry := Geometry.new(); root.add_child(geometry)
 	var poses := Poses.new(); root.add_child(poses); poses.assembly = geometry; npc.placement = poses
 	var player := Player.new(); root.add_child(player); core.placement = player
 	var sense: RefCounted = core.sensing; sense._scope = "course"
-	var shell := RefCounted.new(); var facts := preload("res://scripts/session/m2_encounter_facts.gd").new(core,shell)
+	var shell := Shell.new(); var facts := preload("res://scripts/session/m2_encounter_facts.gd").new(core,shell)
 	check("stock ordinary perception can share current owner preparation",true,facts._prepared_perception_queries({}))
 	check("stock concealment counter is a qualified pure read",true,facts._prepared_perception_queries({"invisibility":true}))
 	var stock_utility: RefCounted = core.timed_effects.utility; core.timed_effects.utility = RefCounted.new()
@@ -71,6 +94,7 @@ func run() -> void:
 	sense._geometry("npc-a","player",true,ordinary_read)
 	check("custom point provider is actually called",[previous_points+1,1],[poses.points,poses.batches])
 	poses.pure = true
+	stock_batch(core,shell,facts,geometry,player,policy,slots)
 	core.actors._actors["npc-b"].record.current.health = 0
 	var fresh: Dictionary = sense._prepare_pair_reads(["npc-a","npc-b"])
 	check("next operation sees current CHAR death",false,fresh.actors["npc-b"].ok)
@@ -87,3 +111,89 @@ func run() -> void:
 	npc.placement = null; core.placement = null; poses.free(); player.free(); geometry.free(); core.dispose()
 	print(JSON.stringify({"suite":"npc-sensing-preparation","ok":failures.is_empty(),"checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)
+
+func stock_batch(core: SessionLifecycle, shell: Shell, facts: RefCounted, geometry: Geometry, player: Player, policy: Dictionary, slots: Dictionary) -> void:
+	# Use the real sensing, M2, NPC, CHAR and TIME reads with controlled
+	# readiness, settled interval receipts and current physical observations.
+	var sense: RefCounted = core.sensing
+	var ordinary := preload("res://scripts/npc/sensing.gd").new(core)
+	var inherited := Inherited.new(core,shell)
+	core.gates.ready = true; core.gates.session = "course"
+	core.items._scope = "course"; core.world._scope = "course"
+	core.world._ticket = {"id":1}; player.assembly = geometry
+	core.world._state = {"scenario":{"capability":"dungeon-doors-native-v1"},"claims":[],"ownership":{"claims":[]},"access":{"barriers":[],"permitted":true,"revision":1},"layout":"room","visit":{"id":"visit"},"location":"ph"}
+	core.calendar._scope = "course"
+	core.calendar._policy = {"rate_units":1,"weekday":{"rule":"monthly"},"seasons":{"spring":0}}
+	for owner: RefCounted in [sense,ordinary]:
+		var provider: RefCounted = facts if owner == sense else inherited
+		provider._scope = "course"
+		var binding: Dictionary = owner.bind("course",[{"npc_perception":true,"npc_perception_pair":true,"npc_perception_batch":true,"npc_perception_targets":["player"],"owner":"NPC","lifetime":"session","ready":true,"provider":provider}])
+		check("perception binding",true,binding.ok)
+		if not binding.ok: return
+		owner._content = 1; owner._policies.stock = policy
+	var actors := ["npc-a","npc-b"]
+	var batch: Dictionary = sense._pair_samples(actors)
+	check("real stock batch available",true,batch.ok)
+	if not batch.ok: return
+	var public: Dictionary = facts.perception_pairs({"session":"course","observers":actors})
+	check("public batch shape unchanged",["ok","pairs"],public.keys())
+	check("stock results match ordinary provider",public.pairs,batch.pairs)
+	check("one internal unconcealed context",true,is_same(batch.pairs["npc-a"].context,batch.pairs["npc-b"].context))
+	check("public contexts remain independent",false,is_same(public.pairs["npc-a"].context,public.pairs["npc-b"].context))
+	var port: RefCounted = core.enemies.runtime_actor("course","npc-a")
+	check("consumed detached M2 header instead of reacquiring runtime view",false,is_same(batch.read.actors["npc-a"],port.sensory))
+	check("unchanged actor facts",port.sensory,batch.read.actors["npc-a"])
+	core.timed_effects._states.player = {"veil":{"order":1,"model":{"action":"invisibility","stacking":"extend"}}}
+	batch = sense._pair_samples(actors)
+	check("active concealment keeps distinct counters",true,batch.ok)
+	if not batch.ok: return
+	var first: Dictionary = batch.pairs["npc-a"].context
+	var second: Dictionary = batch.pairs["npc-b"].context
+	check("one counter cannot reveal the player to both actors",[true,false,false,true],[first.counter,first.invisibility,second.counter,second.invisibility])
+	check("countered batch matches public facts",facts.perception_pairs({"session":"course","observers":actors}).pairs,batch.pairs)
+	core.timed_effects._states.erase("player")
+	for step in 4:
+		geometry.clear = step == 0 or step == 3
+		var ns := int(policy.pursuit_ns) if step == 2 else 16666667
+		core._calendar_current = {"session":"course","interval":step+1,"elapsed_ns":ns,"eligibility":core._calendar_eligibility,"provider":0}
+		core.calendar._ordinary_receipts = {step+1:PackedInt64Array([ns,core._calendar_eligibility,0])}
+		for owner: RefCounted in [sense,ordinary]:
+			var result: Dictionary = owner.advance(core._calendar_current)
+			check("settled packet "+str(step),true,result.ok)
+			if not result.ok: return
+		check("identical tracks, intent, alerts and deadlines "+str(step),[ordinary._tracks,ordinary._targets,ordinary._alerts,ordinary._next_reassessment],[sense._tracks,sense._targets,sense._alerts,sense._next_reassessment])
+		var track: Dictionary = sense._tracks["npc-a"].player
+		if step == 0:
+			check("one accepted sample serves sight and pursuit",true,is_same(track.observation,track.destination) and is_same(track.visual,track.observation))
+			var history: Dictionary = sense.history("course","npc-a","player").track
+			history.observation.layout_ticket.request.content_ticket = 99
+			check("public sample detached from siblings and live memory",[1,1],[history.visual.layout_ticket.request.content_ticket,track.observation.layout_ticket.request.content_ticket])
+		if step == 1: check("loss retains the last destination",true,not track.visual_sequence and track.remaining > 0)
+		if step == 2: check("expiry clears destination but preserves prior contact",[{},0,true],[track.destination,track.remaining,track.prior])
+		if step == 3: check("fresh sight restores pursuit",true,track.visual_sequence and track.remaining == int(policy.pursuit_ns))
+		var reads := player.reads
+		check("exact retry succeeds",true,sense.advance(core._calendar_current).ok)
+		check("no repeated pose on retry",reads,player.reads)
+	check("inherited batch override always dispatched",4,inherited.calls)
+	sense._provider = weakref(inherited)
+	inherited.malformed = true
+	check("malformed inherited result rejected","invalid_perception_batch",sense._pair_samples(actors).get("kind"))
+	check("stock owner calls inherited override",5,inherited.calls)
+	sense._provider = weakref(facts)
+	# A monitored handoff changes the current target pose between observers.
+	sense._operation = {"geometry":sense._geometry_generation}
+	batch = sense._pair_samples(actors)
+	check("first observer reads current pose",true,sense._observe_pair("npc-a",0,false,batch).ok)
+	geometry.on_context = func(): player.point.x = 7
+	check("intervening provider runs",true,sense._call("perception_relevance",{"session":"course"}).ok)
+	check("second observer reacquires after handoff",true,sense._observe_pair("npc-b",0,false,batch).ok)
+	check("old batch released and new pose consumed",[{},5.0,7.0],[batch,sense._tracks["npc-a"].player.observation.position.x,sense._tracks["npc-b"].player.observation.position.x])
+	sense._operation.clear()
+	slots.erase("npc-b")
+	batch = sense._pair_samples(actors)
+	check("next stock batch rejects missing grant",false,batch.read.actors["npc-b"].ok)
+	slots["npc-b"] = true
+	core.actors._actors["npc-b"].derived.skills.erase("stealth")
+	batch = sense._pair_samples(actors)
+	check("encounter does not certify perception",[true,false],[batch.pairs["npc-b"].relation.ok,batch.read.actors["npc-b"].ok])
+	core.actors._actors["npc-b"].derived.skills.stealth = {"live":20}

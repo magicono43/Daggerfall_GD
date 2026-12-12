@@ -4,6 +4,8 @@ const Policy = preload("res://scripts/data/sensing_policy.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const Stealth = preload("res://scripts/rule/stealth_formula.gd")
 const Mapping = preload("res://scripts/rule/random_mapping.gd")
+const RELATION_FIELDS := ["ok","allowed","hostile","ally","suppressed_observer","suppressed_target","protection","quest_allowed","provenance"]
+const CONTEXT_FIELDS := ["ok","active","speed_fraction","invisibility","chameleon","shadow","counter","alternate","noise","dungeon","provenance"]
 var _core: WeakRef
 var _provider: WeakRef
 var _candidate_targets := [] # Optional declared relationship domain; runtime only.
@@ -149,7 +151,7 @@ func _relation(observer: String, target: String) -> Dictionary:
 func _checked_relation(r: Dictionary) -> Dictionary:
 	if typeof(r.get("ok")) != TYPE_BOOL: return failure("invalid_relationship")
 	if not r.ok: return r
-	if not E.keys(r,["ok","allowed","hostile","ally","suppressed_observer","suppressed_target","protection","quest_allowed","provenance"]): return failure("invalid_relationship")
+	if r.size() != RELATION_FIELDS.size() or not r.has_all(RELATION_FIELDS): return failure("invalid_relationship")
 	for key in ["allowed","hostile","ally","suppressed_observer","suppressed_target","protection","quest_allowed"]:
 		if typeof(r[key]) != TYPE_BOOL: return failure("invalid_relationship")
 	if not r.provenance is String or r.provenance.is_empty(): return failure("missing_relationship_provenance")
@@ -186,19 +188,38 @@ func _invalidate_targets(observers: Variant = null) -> Dictionary:
 
 func _can_pair(observer: String) -> bool:
 	var player: String = _core.get_ref().player_actor
-	return _paired_perception and _bounded_candidates and _candidate_targets == [player] and _targets.get(observer,player) == player and _retaliation.get(observer,{}).keys().all(func(target): return target == player)
+	if not _paired_perception or not _bounded_candidates or _candidate_targets.size() != 1: return false
+	if _candidate_targets[0] != player or _targets.get(observer,player) != player: return false
+	if not _retaliation.has(observer): return true
+	var targets: Dictionary = _retaliation[observer]
+	return targets.is_empty() or (targets.size() == 1 and targets.has(player))
 
 ## One explicitly pure provider snapshot followed by current owner eligibility
 ## and geometry. No provider handoff occurs before its context is consumed.
 ## Broader target domains/retaliation keep the ordinary reassessment path.
 func _pair_samples(observers: Array) -> Dictionary:
 	if not _batch_perception or observers.is_empty(): return {"ok":true}
-	var sample := _call("perception_pairs",{"session":_scope,"observers":observers.duplicate()})
+	# Only the actual M2 collaborator for this sensing owner can supply the
+	# current NPC headers it already needs for allegiance. _call still monitors
+	# the provider, detaches the request and checks session and geometry.
+	var provider: Object = _provider.get_ref() if _provider != null else null
+	var core: RefCounted = _core.get_ref()
+	var stock: bool = (get_script().resource_path == "res://scripts/npc/sensing.gd"
+		and is_instance_valid(provider) and provider.get_script() == preload("res://scripts/session/m2_encounter_facts.gd")
+		and provider.prepared_sensing_queries(core) and core.sensing == self)
+	var sample := _call("_sensing_pairs" if stock else "perception_pairs",{"session":_scope,"observers":observers})
 	if not sample.ok: return sample
+	var headers := {}
+	if stock and sample.has("headers"):
+		if not sample.headers is Dictionary or sample.headers.size() != observers.size() or not sample.headers.has_all(observers): return failure("invalid_perception_batch")
+		headers = sample.headers
+		sample.erase("headers")
 	if not E.keys(sample,["ok","pairs"]) or not sample.pairs is Dictionary or sample.pairs.size() != observers.size(): return failure("invalid_perception_batch")
 	for actor: String in observers:
 		if not sample.pairs.get(actor) is Dictionary or typeof(sample.pairs[actor].get("ok")) != TYPE_BOOL: return failure("invalid_perception_batch")
-	return {"ok":true,"pairs":sample.pairs,"epoch":_read_epoch,"geometry":_geometry_generation,"read":_prepare_pair_reads(observers)}
+	var batch := {"ok":true,"pairs":sample.pairs,"epoch":_read_epoch,"geometry":_geometry_generation}
+	batch.read = _prepare_pair_reads(observers) if headers.is_empty() else _prepare_observers(observers,headers)
+	return batch
 
 ## Fresh owner reads after the provider returns. Only qualified stock owners
 ## can share requester/LOC preparation; custom actor/pose overrides keep points.
@@ -206,13 +227,22 @@ func _pair_samples(observers: Array) -> Dictionary:
 func _prepare_pair_reads(observers: Array) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if get_script().resource_path != "res://scripts/npc/sensing.gd" or not core.enemies.has_method("_prepared_residency_queries") or not core.enemies._prepared_residency_queries(core): return {}
+	return _prepare_observers(observers,{})
+
+func _prepare_observers(observers: Array, headers: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
 	var actors := {}; var requested := {}
 	for observer: String in observers:
+		# Encounter eligibility doesn't establish current DATA and live Stealth.
 		var vital: Dictionary = core.actors.perception_capabilities(_scope,observer)
-		var runtime: RefCounted = core.enemies.runtime_actor(_scope,observer)
-		var npc: Dictionary = runtime.sensory if runtime != null else core.enemies.sensory_actor(_scope,observer,true)
+		var npc: Dictionary
+		if headers.is_empty():
+			var runtime: RefCounted = core.enemies.runtime_actor(_scope,observer)
+			npc = runtime.sensory if runtime != null else core.enemies.sensory_actor(_scope,observer,true)
+		else:
+			npc = headers[observer]
 		if not vital.ok or not vital.living or not npc.ok or not npc.activated: actors[observer] = failure("actor_unavailable"); continue
-		if runtime == null: npc.player = false
+		if not npc.has("player"): npc.player = false
 		actors[observer] = npc; requested[observer] = npc.layout_ticket
 	var read := {"actors":actors}
 	var placement: Object = core.enemies.placement
@@ -348,7 +378,7 @@ func _context(observer: String, target: String) -> Dictionary:
 func _checked_context(c: Dictionary) -> Dictionary:
 	if typeof(c.get("ok")) != TYPE_BOOL: return failure("invalid_capabilities")
 	if not c.ok: return c
-	if not E.keys(c,["ok","active","speed_fraction","invisibility","chameleon","shadow","counter","alternate","noise","dungeon","provenance"]): return failure("invalid_capabilities")
+	if c.size() != CONTEXT_FIELDS.size() or not c.has_all(CONTEXT_FIELDS): return failure("invalid_capabilities")
 	for key in ["active","invisibility","chameleon","shadow","counter","noise"]:
 		if typeof(c[key]) != TYPE_BOOL: return failure("invalid_capabilities")
 	if not E.number(c.speed_fraction,0,16) or c.alternate not in ["none","presence","area","exact"] or not c.dungeon is String or not c.provenance is String or c.provenance.is_empty(): return failure("invalid_capabilities")
@@ -433,19 +463,21 @@ func _observation(sense: String, precision: String, position: Vector3, minute: i
 	return result
 func _accept(track: Dictionary, observation: Dictionary, observer_pose: Dictionary = {}) -> void:
 	track.prior = true
+	# One detached sample. All internal consumers replace their references
+	# independently on refresh/loss, never edit a past observation in place.
 	track.observation = observation.duplicate(true)
 	if observation.sense == "sight":
 		var due: bool = not track.visual_sequence or track.visual.is_empty() or observation.simulation_ns-int(track.visual.simulation_ns) >= preload("res://scripts/data/sensing_policy.gd").prediction_interval(_policy)
 		if due:
-			if track.visual_sequence and not track.visual.is_empty() and observation.simulation_ns-track.visual.simulation_ns <= int(_policy.prediction_ns): track.previous_visual = track.visual.duplicate(true)
+			if track.visual_sequence and not track.visual.is_empty() and observation.simulation_ns-track.visual.simulation_ns <= int(_policy.prediction_ns): track.previous_visual = track.visual
 			else: track.previous_visual = {}
-			track.visual = observation.duplicate(true)
+			track.visual = track.observation
 			track.prediction = _predict(track,observation.observer,observer_pose)
 		track.visual_sequence = true
 	else:
 		track.visual_sequence = false; track.erase("prediction")
 	if observation.precision != "presence":
-		track.destination = observation.duplicate(true)
+		track.destination = track.observation
 		track.remaining = maxi(0,int(_policy.pursuit_ns)-(_elapsed-int(observation.simulation_ns)))
 		if track.remaining == 0: track.destination = {}; track.erase("prediction"); track.visual_sequence = false
 	track.reason = "accepted-"+observation.sense
@@ -475,7 +507,7 @@ func _observe(observer: String, target: String, geometry: Dictionary, minute: in
 	if not accepted.is_empty():
 		accepted.observer = observer
 		accepted.target = target
-		accepted.layout_ticket = geometry.ticket.duplicate(true)
+		accepted.layout_ticket = geometry.ticket # Detached with the sample in _accept.
 		# Supplied context was sampled before this geometry, with no subsequent
 		# provider handoff on accepted sight. Legacy context callbacks reread pose.
 		_accept(track,accepted,geometry.get("observer_pose",{}) if not supplied_context.is_empty() and accepted.sense == "sight" else {})

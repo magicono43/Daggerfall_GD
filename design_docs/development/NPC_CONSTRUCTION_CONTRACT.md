@@ -247,6 +247,15 @@ See [playtest evidence](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).
 
 ## Current runtime reads — 2026-12-11
 
+**PH sensing follow-up, 2026-12-12.** In the stock roster scan a committed
+resident can supply its own operation request after checking its current
+session. A shadowing operation or different operation key still requires
+the independently resolved request and scope. Actor, availability, phase,
+content, requester slot and native admission checks remain live. This local
+request reference ends with the iteration. The [sensing contract](NPC_SENSING_CONTRACT.md#ph-observer-preparation-2026-12-12)
+also allows NPC and M2 to use the same detached observer facts within
+one qualified batch. No positive admission survives that call.
+
 Stock NPC optionally supplies `runtime_actor(session, actor)`: an owner-backed
 read port for immutable sensory, locomotion, attack-profile, body and layout
 bindings. Every acquisition checks current resident/operation identity,

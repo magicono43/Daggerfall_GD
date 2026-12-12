@@ -1,3 +1,11 @@
+**PH NPC sensing, 2026-12-12.** Point 11 retained 60 Hz, 45 residents
+and five pursuing rats. Across two fresh chases per version, mean
+sensing fell 9.6% and physics overruns fell from 41 to 15 per 2,401
+ticks. Final runs averaged 58.17 FPS. Fixed gameplay, mod cadence and
+settled continuation checks passed. See the [measurements, limits and
+player check](evidence/PH-NPC-SENSING-ARCHITECTURE-2026-12-12.md).
+Human review, PH acceptance, joint and milestone gates remain open.
+
 **PH pursuit and collision, 2026-12-12.** Point 10 kept 60 Hz and
 all five pursuing rats. Movement averaged 3.043 ms, down from 3.316.
 Ticks over 5 ms fell from 82 of 2,401 to 7 of 2,400. The two final

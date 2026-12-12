@@ -72,6 +72,35 @@ real MAGIC, death/rest/streaming owners and native NPC SAVE remain separate gate
 
 ## Composition and authorization
 
+### PH observer preparation, 2026-12-12
+
+The stock M2 provider and the session's own sensing script can use a
+private monitored batch for the same player-only domain. M2 needs current
+NPC admission for allegiance. After reading WORLD, ITEM and the player,
+it can return that same observer header to NPC when the remaining owner
+reads are qualified and pure. Each header is detached, including an already
+frozen layout ticket. No runtime port or grant passes through the result.
+Without concealment these observers can read one immutable player context.
+Active concealment still resolves MAGIC counters for each observer in order.
+The public batch keeps independent contexts and its original shape.
+
+Encounter capabilities check effects, obligations and living state. NPC
+still requests perception capabilities separately for current content,
+living state and live Stealth. Preparation failures remain ordered by
+observer. Derived providers, unqualified owner combinations, additional
+targets and retaliation retain their original dispatch. The callback,
+formula and geometry fences below apply to the whole bundle, including
+lazy poses. Discard it on invalidation, failure or return. Every new batch
+checks live owners, tickets and membership again.
+
+NPC detaches each accepted observation once. Observation, destination and
+timed visual history can reference that sample until each independently
+replaces or releases it. None edits the sample. Loss, expiry and prediction
+still operate on separate track fields. Public projections, history and
+native encoding detach their values. No new retention, SAVE fields or
+changes to spell checks, RNG, practice delivery or sensing cadence.
+See [point 11 evidence](evidence/PH-NPC-SENSING-ARCHITECTURE-2026-12-12.md).
+
 ### Pure crowd reads, 2026-12-07
 
 An optional strict service capability `npc_perception_batch:true` requires the

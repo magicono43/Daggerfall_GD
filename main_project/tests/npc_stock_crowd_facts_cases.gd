@@ -20,7 +20,13 @@ class World extends RefCounted:
 	func layout_ticket_matches(layout: String, ticket: Dictionary) -> bool: return layout == "room" and ticket == {"id":1}
 class NPCs extends RefCounted:
 	func sensory_actor(_scope: String, _actor: String, _readonly := false) -> Dictionary: return {"ok":true,"reaction":"hostile"}
+class Peace extends RefCounted:
+	func protects(_observer: String, _target: String) -> bool: return false
+class Utility extends RefCounted:
+	func concealment(_actor: String) -> Dictionary: return {"invisibility":false,"chameleon":false}
 class Core extends RefCounted:
+	var sensing := Peace.new()
+	var timed_effects := {"utility":Utility.new()}
 	var actors := Actors.new()
 	var items := Items.new()
 	var world := World.new()

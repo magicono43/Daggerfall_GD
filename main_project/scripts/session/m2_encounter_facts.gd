@@ -148,6 +148,18 @@ func perception_pair(r: Dictionary) -> Dictionary:
 ## NPC consumes these only until its next formula/provider callback, then falls
 ## back to ordinary pairs. Individual failures remain individual ordered results.
 func perception_pairs(r: Dictionary) -> Dictionary:
+	return _perception_pairs(r,false)
+
+## Internal NPC batch only. Attest the owner pairing, never a grant. Actual
+## observer admission follows the WORLD/ITEM and player reads in the call.
+func prepared_sensing_queries(c: RefCounted) -> bool:
+	return (c != null and c == _core.get_ref() and c.get_script() == SessionLifecycle
+		and c.enemies != null and c.enemies.get_script() == preload("res://scripts/npc/enemy_construction.gd"))
+
+func _sensing_pairs(r: Dictionary) -> Dictionary:
+	return _perception_pairs(r,true)
+
+func _perception_pairs(r: Dictionary, include_headers: bool) -> Dictionary:
 	if not r.get("observers") is Array: return fail("Explicit unique observer IDs required.")
 	var seen := {}
 	for observer: Variant in r.observers:
@@ -166,15 +178,31 @@ func perception_pairs(r: Dictionary) -> Dictionary:
 		for observer: String in r.observers:
 			var runtime: RefCounted = core.enemies.runtime_actor(_scope,observer)
 			npcs[observer] = runtime.sensory if runtime != null else core.enemies.sensory_actor(_scope,observer,true)
+	var share: bool = (include_headers and not npcs.is_empty()
+		and core.timed_effects.get_script() == preload("res://scripts/magic/timed_effects.gd")
+		and core.timed_effects.utility.get_script() == preload("res://scripts/magic/utility_effects.gd"))
+	# Without concealment the context is identical for all observers. Never
+	# expose this shared value to public pair consumers or a counter override.
+	var common: bool = share and shared.ok and not (shared.invisibility or shared.chameleon or shared.shadow)
+	if common: shared.make_read_only()
 	var pairs := {}
 	for observer: String in r.observers:
 		var a: Dictionary = core.actors.encounter_capabilities(_scope,observer)
 		var request := {"session":_scope,"observer":observer,"target":target}
-		var observer_context: Dictionary = shared.duplicate() if a.ok and b.ok else fail()
-		if observer_context.ok: observer_context.counter = _illusion_counter(observer,observer_context)
+		var observer_context := shared
+		if not a.ok or not b.ok:
+			observer_context = fail()
+		elif not common:
+			observer_context = shared.duplicate()
+			if observer_context.ok: observer_context.counter = _illusion_counter(observer,observer_context)
 		var pair := {"a":a,"b":b,"context":context}
 		if npcs.has(observer): pair.observer_npc = npcs[observer]
 		pairs[observer] = {"ok":true,"relation":_relation_facts(request,pair),"context":observer_context}
+		if share:
+			# The nested layout ticket is already detached and recursively frozen.
+			# Do not return a port, resident, or a live grant to the caller.
+			npcs[observer] = npcs[observer].duplicate()
+	if share: return {"ok":true,"pairs":pairs,"headers":npcs}
 	return {"ok":true,"pairs":pairs}
 func _prepared_perception_queries(shared: Dictionary) -> bool:
 	var c: RefCounted = _core.get_ref()

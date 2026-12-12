@@ -618,21 +618,30 @@ func _stock_members(c: RefCounted, scope: String, requested: Array, views: Varia
 		if _defeated.has(actor) or _banished.has(actor) or not _actors.has(actor): continue
 		var key: String = _actors[actor]
 		var resident: Dictionary = _residents.get(key,ABSENT)
-		if resident.is_empty() or resident.request.session != scope or not resident.available: continue
-		var operation: String = resident.request.operation
-		var state: Dictionary = _operations.get(operation,resident if operation == key else _residents.get(operation,ABSENT))
-		if state.is_empty() or state.actor != actor or state.request.session != scope or state.phase in INACTIVE_PHASES or state.content != content: continue
+		if resident.is_empty() or not resident.available: continue
+		var request: Dictionary = resident.request
+		if request.session != scope: continue
+		var operation: String = request.operation
+		# A committed resident normally supplies its own operation. An explicit
+		# live operation still takes precedence and must qualify independently.
+		var state := resident
+		if operation != key or _operations.has(operation):
+			state = _operations.get(operation,_residents.get(operation,ABSENT))
+			if state.is_empty(): continue
+			request = state.request
+			if request.session != scope: continue
+		if state.actor != actor or state.phase in INACTIVE_PHASES or state.content != content: continue
 		if not (native_current and operation == key and resident.actor == actor):
 			var owner: Object = state.owner.get_ref()
 			if not is_instance_valid(owner): continue
-			if owner != last_owner or last_context != state.request.context:
+			if owner != last_owner or last_context != request.context:
 				last_owner = owner
-				last_context = state.request.context
+				last_context = request.context
 				var id: int = owner.get_instance_id()
 				if not contexts.has(id): contexts[id] = {}
 				if not contexts[id].has(last_context): contexts[id][last_context] = c.enemy_requester_context_slots(owner,scope,last_context)
 				slots = contexts[id][last_context]
-			if not slots.has(state.request.slot): continue
+			if not slots.has(request.slot): continue
 		if views != null: views[actor] = _sensory_actor_view(scope,actor,readonly_ticket)
 		else: result.append(actor)
 	return result

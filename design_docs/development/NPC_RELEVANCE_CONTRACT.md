@@ -177,6 +177,16 @@ the call or becomes a new persistence field.
 
 ### Ordered selection and eligible deadlines
 
+**PH observer preparation, 2026-12-12.** Each runtime binding now holds
+the resolved band, distance limit, probe period and whether the published
+senses require full scheduling. Both resident scans use the same typed
+binding. It has the same membership, owner and content lifetime as the
+prepared order below. CHAR status, forced work, infighting, target domain,
+due poses and probes stay live. Only the next band boundary changes inside
+the binding. Native state still carries the existing probe deadlines,
+membership and phase facts. Restore rebuilds bindings. See the
+[point 11 comparison](evidence/PH-NPC-SENSING-ARCHITECTURE-2026-12-12.md).
+
 The [PH scheduling follow-up](evidence/PH-NPC-SCHEDULING-2026-12-12.md) retains
 live admission, provider and CHAR checks. The following projections are runtime
 only. They carry no grant or independent gameplay authority.
