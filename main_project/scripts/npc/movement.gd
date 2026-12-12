@@ -28,6 +28,10 @@ var _impulse_receipts := {}
 func knocked_back(actor: String) -> bool:
 	return float(_impulses.get(actor,{}).get("strength",0)) > 0
 
+## Every possible route, choice, delivery and impulse already has a consumer.
+## Recheck live keys each time, including work admitted by earlier owners.
+func updates_covered_by(selected: Dictionary) -> bool:
+	return get_script().resource_path == "res://scripts/npc/movement.gd" and selected.has_all(_states.keys()) and selected.has_all(_impulses.keys())
 func required_updates() -> Array:
 	var actors: Array = _impulses.keys()
 	for actor: String in _states:

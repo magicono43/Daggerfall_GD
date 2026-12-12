@@ -149,7 +149,7 @@ new effects, quest claims, forms, streaming, arbitrary mod runtime or save phase
 Comprehensive verification and Windows exports remain deferred awaiting explicit
 user instruction and authorization; no PH row, parent or milestone is accepted.
 
-## Current roster query preparation — 2026-12-11
+## Current roster query preparation — 2026-12-12
 
 Stock NPC/CORE/CHAR/DATA/native owners share requester-context slot projections,
 content identity and native publication scope within one synchronous full-roster
@@ -169,3 +169,21 @@ does not need an unused fresh-entry requester projection. Native and requester
 admission remain alternatives after all existing resident/operation checks;
 custom compositions keep ordinary dispatch. No native admission proof survives
 the call or becomes a new persistence field.
+
+### Ordered selection and eligible deadlines
+
+The [PH scheduling follow-up](evidence/PH-NPC-SCHEDULING-2026-12-12.md) retains
+live admission, provider and CHAR checks. The following projections are runtime
+only. They carry no grant or independent gameplay authority.
+
+| Owner and projection | Consumers and validity | Release |
+| --- | --- | --- |
+| NPC construction sorted candidate IDs | Stock roster reads filter the current actor keys in order. Availability, defeat, banishment, session, operation, content, requester slots and native association are checked on each read. Spell binding pruning still asks for current members. | Key insertion/removal, runtime port invalidation or scope disposal. Verify size and keys before reuse, including native reconstruction. |
+| NPC relevance prepared order and owner IDs | Reuse immutable scheduling bindings only after comparing the freshly admitted roster and checking NPC, CHAR, DATA, placement identity and content ticket. CHAR ports still read current state and fall back on unsupported or retired reads. | Reconcile on changed membership. Invalidate on removal, owner/content change, geometry notification, bind, hydration or retirement. |
+| NPC distinct band periods and earliest possible pose check | The scheduler computes each period's crossed eligible window once per due pass. The minimum next band boundary and far probe deadline permits skipping only the pose request scan. Missing or overdue suppressed probes and zero cadence force reconsideration. | Replace on a successful due pass. Invalidate before a fallible pass and on preparation changes. Restore from elapsed time, near and probes on first use. |
+| NPC interval base and read-only membership | Sensing, spells, physical activity guard when applicable, melee and movement. Reconcile current wake, useful tracks and owner obligations on each request. A stock owner may skip inspecting details only if the base covers every possible source key. Custom dispatch and late work remain live. Insert unique additions in order in the detached result. | Remove unavailable actors immediately. Replace on the next interval, invalidate on geometry or binding change, release on retirement. Additions last for one call. |
+
+The base includes initial forced work for the whole packet. A later addition
+falls out when its last reason clears. No consumer freezes the next consumer's
+list. Existing sleeping COMBAT phase/restriction handling, first-use origins,
+v3/v2 boundaries, mod precedence and 60 Hz physics remain unchanged.

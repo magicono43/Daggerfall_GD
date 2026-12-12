@@ -12,11 +12,14 @@ var elapsed := 0
 var interval := 0
 
 class Definitions extends RefCounted:
+	var ticket := 1
 	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/relevance.json")).entries[0].value
 	var bound := true
 	var identity := {"domain":"npc.relevance","package":"@course","local":"profiles#dungeon-ground","record":"dungeon-ground"}
-	func content_ticket() -> int: return 1
+	func content_ticket() -> int: return ticket
 	func point_query(_domain: String, _context: Dictionary) -> Dictionary:
+		if _context.archetype == "slow":
+			return {"ok":true,"bound":true,"profile":"slow","value":policy.merged({"band_ns":90000000,"probe_ns":130000000},true),"identity":identity.merged({"record":"slow"},true)}
 		return {"ok":true,"bound":true,"profile":"dungeon-ground","value":policy.duplicate(true),"identity":identity.duplicate(true)} if bound else {"ok":true,"bound":false}
 	func query(_domain: String, _path: String, id: String) -> Dictionary:
 		return {"ok":true,"record":{"value":policy.duplicate(true),"identity":identity.duplicate(true)}} if id == "dungeon-ground" else {"ok":false}
@@ -51,16 +54,16 @@ class Player extends Node:
 class Enemies extends RefCounted:
 	var placement: Node
 	func scheduling_actor(_scope: String, _actor: String) -> Dictionary:
-		return {"ok":true,"archetype":"dungeon-rat","context":"dungeon-population","slot":"source","layout_ticket":{"id":"course"},"attack":"stock"}
+		return {"ok":true,"archetype":"slow" if _actor == "slow" else "dungeon-rat","context":"dungeon-population","slot":"source","layout_ticket":{"id":"course"},"attack":"stock"}
 	func sensory_roster(_scope: String) -> Array: return ["enemy"]
 class Core extends RefCounted:
 	var actors := Actors.new()
 	var enemies := Enemies.new()
 	var placement: Node
 	var player_actor := "player"
-	var movement := Required.new()
-	var combat := Required.new()
-	var enemy_spells := Required.new()
+	var movement: RefCounted = Required.new()
+	var combat: RefCounted = Required.new()
+	var enemy_spells: RefCounted = Required.new()
 	var sensing: RefCounted
 class Sense extends RefCounted:
 	var relevance: RefCounted
@@ -73,11 +76,13 @@ class Sense extends RefCounted:
 	var infighting := false
 	var always := []
 	var reject := false
+	var remove_on_call := ""
 	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value
 	func _prepare(actor: String) -> Dictionary:
 		_profiles[actor] = policy.duplicate(true)
 		return {"ok":true}
 	func _call(_method: String, _packet: Dictionary) -> Dictionary:
+		if not remove_on_call.is_empty(): relevance.remove(remove_on_call)
 		return {"ok":false,"kind":"provider_unavailable"} if reject else {"ok":true,"always":always.duplicate(),"provenance":"controlled current owner wake requests"}
 class IdleCombat extends "res://scripts/combat/enemy_attacks.gd":
 	var restricted := false
@@ -98,18 +103,129 @@ func reset() -> void:
 	owner = Relevance.new(core,sense); owner.bind("course",true)
 	core.sensing = sense; sense.relevance = owner
 	elapsed = 0; interval = 0
-func tick(ns := 16666667) -> Dictionary:
+func tick(ns := 16666667, roster := ["enemy"]) -> Dictionary:
 	interval += 1
 	sense._elapsed = elapsed
 	elapsed += ns
 	sense._last_packet = {"session":"course","interval":interval,"elapsed_ns":ns}
-	var prepared: Dictionary = owner.prepare(["enemy"])
+	var prepared: Dictionary = owner.prepare(roster)
 	sense._elapsed = elapsed
-	return owner.advance(sense._last_packet,["enemy"],elapsed) if prepared.ok else prepared
+	return owner.advance(sense._last_packet,roster,elapsed) if prepared.ok else prepared
 func active() -> bool: return "enemy" in owner.scheduled("course",sense._last_packet)
 func rebuild() -> void: owner.geometry_changed()
 
+func scheduling_changes() -> void:
+	reset()
+	core.actors.definitions.policy.band_ns = 50000000
+	var mixed := ["slow","enemy"]
+	tick(1,mixed)
+	check("both periods first check",[2,2],[owner.diagnostics.band_checks,owner.diagnostics.probes])
+	tick(50000000-elapsed,mixed)
+	check("only short band due",[1,0],[owner.diagnostics.band_checks,owner.diagnostics.probes])
+	sense.always = mixed
+	tick(62500000-elapsed,mixed)
+	check("custom unsorted base returns ordered selection",["enemy","slow"],owner.scheduled("course",sense._last_packet))
+	check("forced probe remains unpaid",62500000,owner._probes.enemy)
+	sense.always = []
+	tick(1,mixed)
+	check("release promptly checks overdue probe",[0,1,125000000],[owner.diagnostics.band_checks,owner.diagnostics.probes,owner._probes.enemy])
+	tick(90000000-elapsed,mixed)
+	check("only longer band due",[1,0],[owner.diagnostics.band_checks,owner.diagnostics.probes])
+	tick(130000000-elapsed,mixed)
+	check("independent deadlines survive same packet",[1,2,260000000],[owner.diagnostics.band_checks,owner.diagnostics.probes,owner._probes.slow])
+	reset()
+	var policy: Dictionary = core.actors.definitions.policy
+	policy.band_ns = 100000000
+	policy.probe_ns = 37000000
+	tick(1)
+	check("first band and probe",[1,1],[owner.diagnostics.band_checks,owner.diagnostics.probes])
+	for i in 8:
+		tick(1000000)
+		check("quiet packet skips preparation, due traversal and sort",[1,0,0],[owner.preparation_passes,owner.diagnostics.due_scans,owner.diagnostics.selection_sorts])
+	core.actors.voluntary = false
+	tick(1)
+	check("quiet restriction goes through tactical owner",true,active())
+	core.actors.voluntary = true
+	tick(37000000-elapsed)
+	check("independent probe boundary",[0,1,74000000],[owner.diagnostics.band_checks,owner.diagnostics.probes,owner._probes.enemy])
+	tick(63000000)
+	check("crossing both deadlines",[1,1],[owner.diagnostics.band_checks,owner.diagnostics.probes])
+	tick(700000000)
+	check("long packet has no catch-up",[1,1],[owner.diagnostics.band_checks,owner.diagnostics.probes])
+	tick(1,["a","enemy","z"])
+	check("only added actors get first checks",[2,2,800000000],[owner.diagnostics.band_checks,owner.diagnostics.probes,owner._phase_origins.a])
+	var packet: Dictionary = sense._last_packet
+	owner.wake("enemy")
+	core.combat.actors = ["z","a","enemy","foreign"]
+	core.movement.actors = ["enemy"]
+	check("late work is ordered and unique",["a","enemy","z"],owner.scheduled("course",packet))
+	owner.observed(["enemy"]); core.combat.actors.clear()
+	check("remaining reason survives settlement",["enemy"],owner.scheduled("course",packet))
+	core.movement.actors.clear()
+	check("released late work leaves no sticky addition",[],owner.scheduled("course",packet))
+	sense.always = ["enemy"]
+	tick(1,["a","enemy","z"])
+	sense.always.clear()
+	var detached: Array = owner.scheduled("course",sense._last_packet)
+	detached.clear()
+	check("base survives until next packet",["enemy"],owner.scheduled("course",sense._last_packet))
+	check("obsolete packet uses ordinary roster",["enemy"],owner.residents("course",packet))
+	sense.remove_on_call = "enemy"
+	check("removal during provider callback rejects",false,tick().ok)
+	check("removed callback binding released",false,owner._bindings.has("enemy"))
+	sense.remove_on_call = ""
+	tick()
+	policy.mode = "always"; core.actors.definitions.ticket += 1
+	tick()
+	check("publication replaces prepared policy",true,active())
+	core.actors = Actors.new()
+	core.actors.definitions.ticket = 2
+	tick()
+	check("replacement with same ticket refreshes binding",false,active())
+	owner.bind("course",false)
+	check("undeclared provider uses full roster",["enemy"],owner.scheduled("course",sense._last_packet))
+
+func live_obligations() -> void:
+	reset()
+	var c := preload("res://scripts/session/session_lifecycle.gd").new()
+	core.movement = c.movement; core.combat = c.combat; core.enemy_spells = c.enemy_spells
+	sense.always = ["z"]
+	tick(1,["enemy","z"])
+	var packet: Dictionary = sense._last_packet
+	var motion := {"complete":true,"pending":{},"pending_media":{},"choice":{},"has_route":false}
+	c.movement._states.z = motion
+	c.combat._states.z = {"attack":{},"draws":{}}
+	c.enemy_spells._states.z = {"intent":{}}
+	for source in [c.movement,c.combat,c.enemy_spells]:
+		check("base covers current owner state",true,source.updates_covered_by(owner._base))
+	c.movement._states.enemy = motion.duplicate(true)
+	for field in ["pending","pending_media","choice","has_route","complete"]:
+		c.movement._states.enemy[field] = {"delivery":1} if motion[field] is Dictionary else not motion[field]
+		check("live movement "+field,["enemy","z"],owner.scheduled("course",packet))
+		c.movement._states.enemy[field] = motion[field]
+	c.movement._impulses.enemy = {}
+	check("late impulse",true,active())
+	c.movement._impulses.clear()
+	c.combat._states.enemy = {"attack":{},"draws":{}}
+	for field in ["attack","admission","draws"]:
+		c.combat._states.enemy[field] = {"pending":{"delivery":1}}
+		check("live combat "+field,true,active())
+		c.combat._states.enemy[field].clear()
+	c.enemy_spells._decision = {"actor":"enemy"}
+	check("late spell choice",true,active())
+	c.enemy_spells._decision.clear()
+	c.enemy_spells._states.enemy = {"intent":{"kind":"bow"}}
+	check("late bow",true,active())
+	c.casting._casts.enemy = {}
+	c.enemy_spells._states.enemy.intent.clear()
+	check("live casting remains",true,active())
+	c.casting._casts.clear()
+	check("no completed work retained",false,active())
+	c.dispose()
+
 func run() -> void:
+	scheduling_changes()
+	live_obligations()
 	reset()
 	check("legacy effective activation cadence is DFU-inspired",62500000,Policy.band_interval({}))
 	core.actors.definitions.policy.band_ns = 62500000
@@ -242,6 +358,10 @@ func run() -> void:
 	check("failed clock owner is not silently ignored",false,combat._advance_idle("enemy",clock).ok)
 	check("failed clock delivery preserves remaining time",975000000,combat._states.enemy.remaining_ns)
 	combat.reject = false; combat.restricted = false
+	check("failed clock retries once",true,combat._advance_idle("enemy",clock).ok)
+	combat._advance_idle("enemy",clock)
+	check("clock retry consumes only one duration",950000000,combat._states.enemy.remaining_ns)
+	clock.interval += 1
 	combat._states.enemy.attack = {"pending":true}
 	check("unfinished attack cannot take idle path",false,combat._advance_idle("enemy",clock).ok)
 	combat = null

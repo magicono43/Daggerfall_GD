@@ -31,6 +31,19 @@ func run() -> void:
 	npc._actors[actor] = "spawn-a"; npc._residents["spawn-a"] = resident
 	c.actors._actors[actor] = {"record":{"actor":actor,"session":"course","content":1,"revision":1,"required_sources":{},"obligations":[],"current":{"health":10,"fatigue":10,"magicka":0},"progression":{"actual_level":3}},"derived":{"skills":{"stealth":{"live":20}},"attributes":{"speed":{"live":50,"permanent":50}},"limits":{"health":10,"fatigue":10,"magicka":0},"units":{}}}
 	grant(c,requester,[actor])
+	var roster: Array = npc.sensory_roster("course")
+	check("initial stable order",[actor],roster)
+	roster.clear()
+	check("stock roster detached",[actor],npc.sensory_roster("course"))
+	check("unchanged roster sorts once",1,npc.roster_sorts)
+	npc._operations["spawn-a"] = resident.duplicate(true)
+	npc._operations["spawn-a"].phase = "cancelled"
+	check("shadowing terminal operation is live",[],npc.sensory_roster("course"))
+	npc._operations.clear()
+	npc._banished[actor] = {}
+	check("banished candidate is excluded",[],npc.sensory_roster("course"))
+	npc._banished.clear()
+	check("live checks do not rebuild order",1,npc.roster_sorts)
 	var read: RefCounted = npc.runtime_actor("course",actor)
 	check("qualified current NPC creates a runtime read",true,read != null)
 	if read == null: c.dispose(); finish(); return
@@ -75,6 +88,7 @@ func run() -> void:
 	check("invalid permanent Speed rejects waiting",CharacterRead.UNSUPPORTED,character.waiting_status())
 	speed.live = 50; speed.permanent = 50
 	resident.available = false
+	check("current roster observes unavailable",[],npc.sensory_roster("course"))
 	check("availability change invalidates held NPC port",false,read.current())
 	check("unavailable actor cannot reacquire a port",null,npc.runtime_actor("course",actor))
 	check("invalidated setup releases its retained metadata",{},read.sensory)
@@ -90,6 +104,7 @@ func run() -> void:
 	check("revoked requester cannot acquire setup",null,npc.runtime_actor("course",actor))
 	grant(c,requester,[actor]); read = npc.runtime_actor("course",actor)
 	c._enemy_requesters[requester.get_instance_id()].contexts.dungeon.clear()
+	check("same directory roster observes slot revocation",[],npc.sensory_roster("course"))
 	check("live slot revocation is visible even on the same directory",false,read.current())
 	check("slot revocation also fails current point admission",false,npc.sensory_actor("course",actor).ok)
 	grant(c,requester,[actor]); read = npc.runtime_actor("course",actor)
@@ -103,16 +118,19 @@ func run() -> void:
 	definitions._active.ticket = 1
 	check("native-only binding setup publishes",true,c._bind_enemy_requesters([]).ok)
 	npc.persistence._published = {"scope":"course"}; read = npc.runtime_actor("course",actor)
+	check("native admission after requester removal",[actor],npc.sensory_roster("course"))
 	check("actual native scope admits without a requester",true,read != null and read.current())
 	c.gates.safe = false
 	check("native availability preserves its existing covered semantics",true,read.current())
 	c.gates.safe = true; npc.persistence._published.clear()
+	check("retired native roster",[],npc.sensory_roster("course"))
 	check("native publication retirement is visible immediately",false,read.current())
 	grant(c,requester,[actor]); read = npc.runtime_actor("course",actor)
 	var replacement: Dictionary = resident.duplicate(true); replacement.archetype.attack = "mod-attack"; npc._residents["spawn-a"] = replacement
 	check("owner record replacement invalidates held metadata",false,read.current())
 	check("new resolved setup retains the authored profile", "mod-attack",npc.runtime_actor("course",actor).movement.attack)
 	read = npc.runtime_actor("course",actor); npc._defeated[actor] = {}
+	check("defeat retires roster membership",[],npc.sensory_roster("course"))
 	check("defeat blocks a current handle immediately",false,read.current()); npc._defeated.clear()
 	var observed := []
 	var observe := func(_previous: Dictionary, _current: Dictionary, _reason: String):

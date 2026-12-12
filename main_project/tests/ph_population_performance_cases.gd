@@ -4,9 +4,28 @@ const Vectors = preload("res://scripts/save/native_vectors.gd")
 var _trace_enabled := false
 var _trace := []
 var _gear: RefCounted
+var scheduling_only := false
+
+# Observe real selections in the fixed course only. No extra scheduled() read
+# or instrumentation in the production frame course.
+class TraceScheduler extends "res://scripts/npc/relevance.gd":
+	var capture := false
+	var selections := []
+	func scheduled(scope: String, packet: Dictionary) -> Array:
+		var ids := super.scheduled(scope,packet)
+		if capture:
+			var c: RefCounted = _core.get_ref()
+			var consumer := "spells"
+			if c.sensing._busy: consumer = "sensing"
+			elif c.combat._busy: consumer = "melee"
+			elif c.movement._busy: consumer = "movement"
+			elif c.enemy_spells._packet == packet and not selections.is_empty() and selections[-1].consumer == "spells": consumer = "activity"
+			selections.append({"consumer":consumer,"actors":ids.duplicate(),"wake":_wake.duplicate(),"claims":c.enemy_spells._claims.duplicate(true)})
+		return ids
 func active_profile() -> bool: return stage == "performance-active"
 
 func before_population_prepare(_fixture: Dictionary) -> bool:
+	scheduling_only = _fixture.get("scheduling_only",false)
 	if stage == "performance-mod":
 		write(host.controller.mods.root.path_join("Overrides/performance-ranges.json"),JSON.stringify({"domain":"npc.sensing","path":"policies","operation":"patch","entries":[{"id":"stock","value":{"sight_range":6.5,"hearing_range":70,"stealth_range":2.25,"full_cone_degrees":60}}]}))
 	return true
@@ -15,6 +34,8 @@ func population_entry_label() -> String:
 	return "Survey: Upper central hall" if active_profile() else super.population_entry_label()
 
 func before_population_entry() -> void:
+	if stage in ["performance-active","relevance-mod"]:
+		core.sensing.relevance = TraceScheduler.new(core,core.sensing)
 	if not active_profile(): return
 	_gear = preload("res://tests/ph_population_play_cases.gd").new()
 	_gear.host = host; _gear.shell = shell; _gear.core = core; _gear.sandbox = sandbox
@@ -48,7 +69,7 @@ func population_gameplay() -> void:
 	var actor: String = core.enemies.sensory_roster(scope)[0]
 	var ticket: Dictionary = core.enemies.sensory_actor(scope,actor).layout_ticket
 	var pair := {"session":scope,"observer":actor,"target":core.player_actor}
-	check_projection_boundaries(scope,ticket)
+	if not scheduling_only: check_projection_boundaries(scope,ticket)
 	var before: Dictionary = core.randomness.snapshot()
 	var probes := {
 		"core_snapshot":func(): return core.snapshot(),
@@ -72,9 +93,11 @@ func population_gameplay() -> void:
 	var previous: Dictionary = observations.update_compute.duplicate()
 	var phases: Dictionary = observations.update_phase_totals.duplicate()
 	_trace_enabled = true
+	if core.sensing.relevance is TraceScheduler: core.sensing.relevance.capture = true
 	var profile_delta := 1.0/float(Engine.physics_ticks_per_second)
 	await tick(32,profile_delta)
 	_trace_enabled = false
+	if core.sensing.relevance is TraceScheduler: core.sensing.relevance.capture = false
 	observations.profile_updates = {"count":32,"delta_seconds":profile_delta,"physics_hz":Engine.physics_ticks_per_second,"usec":observations.update_compute.total_usec-previous.total_usec,"phases":{}}
 	observations.profile_updates.relevance = core.sensing.relevance.diagnostics.duplicate()
 	for phase: String in observations.update_phase_totals:
@@ -132,4 +155,17 @@ func tick(count := 1, delta := 0.05) -> void:
 			pose.erase("rid")
 			poses[actor] = pose
 			vitals[actor] = core.actors.vital_projection(scope,actor)
-		_trace.append(Vectors.portable({"tracks":core.sensing._tracks,"targets":core.sensing._targets,"motion":core.movement._states,"combat":core.combat._states,"random":core.randomness.snapshot(),"poses":poses,"vitals":vitals},scope,core.actors.definitions.content_ticket()))
+		var state := {"tracks":core.sensing._tracks,"targets":core.sensing._targets,"motion":core.movement._states,"combat":core.combat._states,"random":core.randomness.snapshot(),"poses":poses,"vitals":vitals}
+		var scheduler: RefCounted = core.sensing.relevance
+		if scheduler is TraceScheduler:
+			check("ordinary consumer order",["sensing","spells","melee","movement"],scheduler.selections.map(func(s): return s.consumer))
+			state.selections = scheduler.selections
+			scheduler.selections = []
+			state.relevance = scheduler.native_capture()
+			state.base = scheduler._scheduled
+			state.elapsed = core.sensing._elapsed
+			state.spells = core.enemy_spells._states
+			state.decision = core.enemy_spells._decision
+			state.spell_result = core.enemy_spells.last_result
+			state.player_position = shell.placement.snapshot().position
+		_trace.append(Vectors.portable(state,scope,core.actors.definitions.content_ticket()))

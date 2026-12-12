@@ -10,6 +10,13 @@ var _scope := ""
 var _enabled := false
 var _content := -1
 var _bindings := {} # Current immutable setup/profile reads, released with residency.
+var _prepared := [] # Exact ordered inputs of the last successful preparation.
+var _owners := []
+var _next_check := 0 # Earliest possible pose work, in eligible ns. Zero forces a scan.
+var _ordered := true
+var _cadences := {} # Distinct current band periods -> due in this pass.
+var _base := {} # Membership of the immutable interval choice, except removals.
+var preparation_passes := 0
 var _policies := {}
 var _origins := {} # Origin identity is distinct from winner/override values.
 var _actors := {} # Actor -> selected policy. Also validates native associations.
@@ -28,18 +35,24 @@ func fail(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
 func bind(scope: String, enabled: bool) -> void:
 	if scope != _scope: retire()
 	_scope = scope; _enabled = enabled
-	_bindings.clear(); _packet.clear(); _residents.clear(); _scheduled.clear()
+	geometry_changed()
 func retire() -> void:
 	_scope = ""; _content = -1; _enabled = false
 	for d in [_bindings,_policies,_origins,_actors,_near,_probes,_wake,_phase_origins,_packet,diagnostics]: d.clear()
-	_residents.clear(); _scheduled.clear()
+	geometry_changed()
 func geometry_changed() -> void:
 	_bindings.clear(); _packet.clear(); _residents.clear(); _scheduled.clear()
+	_prepared.clear(); _owners.clear(); _base = {}; _next_check = 0; _cadences.clear()
 func remove(actor: String) -> void:
 	var id: String = str(_actors.get(actor,""))
 	for d in [_bindings,_actors,_near,_probes,_wake,_phase_origins]: d.erase(actor)
 	if not id.is_empty() and id not in _actors.values(): _policies.erase(id); _origins.erase(id)
 	_residents.erase(actor); _scheduled.erase(actor)
+	if _base.has(actor):
+		_base = _base.duplicate()
+		_base.erase(actor)
+		_base.make_read_only()
+	_prepared.clear(); _next_check = 0; _cadences.clear()
 func wake(actor: String) -> void:
 	if _enabled: _wake[actor] = true
 func observed(actors: Array) -> void:
@@ -54,7 +67,17 @@ func prepare(roster: Array) -> Dictionary:
 		return {"ok":true}
 	var core: RefCounted = _core.get_ref()
 	var content: int = core.actors.definitions.content_ticket()
-	if _content != content: _bindings.clear(); _content = content
+	# Stock request/layout headers are immutable for one incarnation. Removal,
+	# geometry, bind and hydration invalidate this order. Admission itself was
+	# just checked by sensory_roster, even on the unchanged path.
+	var owners := [core.enemies.get_instance_id(),core.actors.get_instance_id(),
+		core.actors.definitions.get_instance_id(),core.enemies.placement.get_instance_id() if is_instance_valid(core.enemies.placement) else 0]
+	if _content != content or owners != _owners:
+		_bindings.clear(); _prepared.clear(); _content = content; _owners = owners
+	elif not _prepared.is_empty() and roster == _prepared:
+		return {"ok":true}
+	_prepared.clear(); _next_check = 0
+	preparation_passes += 1
 	var present := {}
 	for actor: String in roster: present[actor] = true
 	for actor: String in _bindings.keys():
@@ -69,7 +92,7 @@ func prepare(roster: Array) -> Dictionary:
 		if not prepared.ok: return prepared
 		var selected: Dictionary = core.actors.definitions.point_query(Data.DOMAIN,{"archetype":info.archetype})
 		if not selected.ok: return selected
-		var binding := {"info":info,"sensory":sense._profiles[actor],"policy":{},"band":0}
+		var binding := {"info":info,"sensory":sense._profiles[actor],"policy":{},"band":0,"full":true}
 		binding.character = core.actors.runtime_read(_scope,actor) if core.actors.has_method("runtime_read") else null
 		if selected.bound:
 			var policy: Dictionary = selected.value
@@ -79,6 +102,8 @@ func prepare(roster: Array) -> Dictionary:
 				if not source.ok: return source
 				if int(source.index) >= 0 and int(source.index) < policy.bands.size(): index = int(source.index)
 			binding.policy = policy; binding.band = index
+			binding.cadence = Data.band_interval(policy)
+			binding.full = policy.mode == "always"
 			_actors[actor] = selected.profile; _policies[selected.profile] = policy
 			_origins[selected.profile] = selected.identity.duplicate(true)
 			if not core.combat._states.has(actor) and not _phase_origins.has(actor): _phase_origins[actor] = sense._elapsed
@@ -87,19 +112,32 @@ func prepare(roster: Array) -> Dictionary:
 		_bindings[actor] = binding
 	for id: String in _policies.keys():
 		if id not in _actors.values(): _policies.erase(id); _origins.erase(id)
+	_prepared = roster.duplicate()
+	_cadences.clear()
+	for binding: Dictionary in _bindings.values():
+		if not binding.full: _cadences[binding.cadence] = false
+	_ordered = true
+	for i in range(1,roster.size()):
+		if roster[i-1] > roster[i]: _ordered = false; break
 	return {"ok":true}
 
-func _forced() -> Dictionary:
+func _forced(reconcile := false) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var sense: RefCounted = _sensing.get_ref()
 	var result: Dictionary = _wake.duplicate()
-	for actor: String in sense._tracks:
-		for track: Dictionary in sense._tracks[actor].values():
-			if int(track.remaining) > 0 and not track.destination.is_empty(): result[actor] = true; break
-	for actor: String in core.movement.required_updates(): result[actor] = true
-	for actor: String in core.combat.required_updates(): result[actor] = true
-	for actor: String in core.enemy_spells.required_updates(): result[actor] = true
+	if not reconcile or not _base.has_all(sense._tracks.keys()):
+		for actor: String in sense._tracks:
+			if reconcile and _base.has(actor): continue
+			for track: Dictionary in sense._tracks[actor].values():
+				if int(track.remaining) > 0 and not track.destination.is_empty(): result[actor] = true; break
+	_collect(result,core.movement,reconcile)
+	_collect(result,core.combat,reconcile)
+	_collect(result,core.enemy_spells,reconcile)
 	return result
+
+func _collect(result: Dictionary, owner: RefCounted, reconcile: bool) -> void:
+	if reconcile and owner.has_method("updates_covered_by") and owner.updates_covered_by(_base): return
+	for actor: String in owner.required_updates(): result[actor] = true
 
 static func within_band(delta: Vector3, band: Dictionary, retained: bool, limit: float) -> bool:
 	var prefix := "retain_" if retained else "enter_"
@@ -109,20 +147,17 @@ static func within_band(delta: Vector3, band: Dictionary, retained: bool, limit:
 	var vertical := Vector2(float(band[prefix+"lower"]),float(band[prefix+"upper"]))
 	return delta.length_squared() < Vector3(limit,0,0).length_squared() and Vector2(delta.x,delta.z).length_squared() <= radius_squared and delta.y >= vertical.x and delta.y <= vertical.y
 
-func _band_due(actor: String, policy: Dictionary, elapsed: int, duration: int) -> bool:
-	var cadence := Data.band_interval(policy)
-	if cadence == 0 or (not _near.has(actor) and not _probes.has(actor)): return true
-	@warning_ignore("integer_division")
-	return elapsed/cadence != maxi(0,elapsed-duration)/cadence
-
 func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 	_packet = packet.duplicate(true); _residents = roster.duplicate(); _scheduled.clear()
-	diagnostics = {"residents":roster.size(),"scheduled":0,"near":0,"probes":0,"band_checks":0}
+	_base = {}
+	diagnostics = {"residents":roster.size(),"scheduled":0,"near":0,"probes":0,"band_checks":0,
+		"due_scans":0,"selection_sorts":0,"preparation_passes":preparation_passes}
 	if not _enabled:
 		_scheduled = roster.duplicate(); diagnostics.scheduled = roster.size(); return {"ok":true}
 	var sense: RefCounted = _sensing.get_ref()
 	var context: Dictionary = sense._call("perception_relevance",{"session":_scope})
 	if not context.ok: return context
+	if not current(_scope,packet) or roster != _residents: return fail("stale_relevance_context")
 	if not E.keys(context,["ok","always","provenance"]) or not E.ids(context.always) or not context.provenance is String or context.provenance.is_empty(): return fail("invalid_relevance_context")
 	var forced := _forced()
 	for actor: String in context.always:
@@ -134,22 +169,39 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 	# No callbacks can commit actor motion in the pure band/ray loop below.
 	var requested := {}
 	var bands := {}
-	for actor: String in roster:
-		var policy: Dictionary = _bindings[actor].policy
-		if policy.is_empty() or policy.mode == "always": continue
-		bands[actor] = _band_due(actor,policy,elapsed,int(packet.elapsed_ns))
-		# An ongoing pursuit/owner obligation still runs every eligible update.
-		# Sleeping bodies only need poses for a due band or visibility check.
-		if bands[actor] or (not _near.has(actor) and not forced.has(actor) and elapsed >= int(_probes.get(actor,0))): requested[actor] = _bindings[actor].info.layout_ticket
+	var due := not _cadences.is_empty() and elapsed >= _next_check
+	var next_check := 9223372036854775807
+	if due:
+		_next_check = 0 # A partial/failed classification cannot certify quiet time.
+		diagnostics.due_scans = 1
+		var previous := maxi(0,elapsed-int(packet.elapsed_ns))
+		for cadence: int in _cadences:
+			if cadence == 0:
+				_cadences[cadence] = true
+				next_check = 0
+				continue
+			@warning_ignore("integer_division")
+			var window := elapsed/cadence
+			@warning_ignore("integer_division")
+			_cadences[cadence] = window != previous/cadence
+			next_check = mini(next_check,(window+1)*cadence)
+		for actor: String in roster:
+			var binding: Dictionary = _bindings[actor]
+			if binding.full: continue
+			if _cadences[binding.cadence] or (not _near.has(actor) and not _probes.has(actor)):
+				bands[actor] = true
+				requested[actor] = binding.info.layout_ticket
+			elif not _near.has(actor) and not forced.has(actor) and elapsed >= int(_probes.get(actor,0)):
+				requested[actor] = binding.info.layout_ticket
 	var batch: bool = core.enemies.placement.has_method("sensory_poses")
 	var poses: Dictionary = core.enemies.placement.sensory_poses(_scope,requested) if batch else {}
+	var broad: bool = sense.infighting or not sense._bounded_candidates or sense._candidate_targets != [core.player_actor]
 	for actor: String in roster:
 		var b: Dictionary = _bindings[actor]
-		var policy: Dictionary = b.policy
 		# Unbound/legacy actors and broader relationships/senses stay conservative.
-		if policy.is_empty() or policy.mode == "always":
+		if b.full:
 			_scheduled.append(actor); continue
-		var conservative: bool = sense.infighting or not sense._bounded_candidates or sense._candidate_targets != [core.player_actor] or b.sensory.alternate != "none" or b.sensory.noise_acquisition
+		var conservative: bool = broad or b.sensory.alternate != "none" or b.sensory.noise_acquisition
 		# Observe current CHAR restrictions even before the first tactical record.
 		# Otherwise a sleeping actor's first cooldown phase could skip a frozen
 		# period. Unknown capability extensions take the normal owner path.
@@ -160,10 +212,14 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 			else:
 				var status: Dictionary = core.actors.encounter_capabilities(_scope,actor)
 				if not status.ok or not status.voluntary: conservative = true
+		if not due:
+			if conservative or _near.has(actor) or forced.has(actor): _scheduled.append(actor)
+			continue
+		var policy: Dictionary = b.policy
 		var ticket: Dictionary = b.info.layout_ticket
 		var pose := {}
 		var near: bool = _near.has(actor)
-		if bands[actor]:
+		if bands.has(actor):
 			if ticket != player_ticket:
 				player = core.placement.sensory_pose(_scope,ticket); player_ticket = ticket
 				if not player.ok: return player
@@ -173,8 +229,14 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 			if near: _near[actor] = true
 			else: _near.erase(actor)
 			diagnostics.band_checks += 1
-		if conservative or near or forced.has(actor): _scheduled.append(actor); continue
-		if elapsed < int(_probes.get(actor,0)): continue
+		if near: _scheduled.append(actor); continue
+		var deadline := int(_probes.get(actor,0))
+		if conservative or forced.has(actor) or elapsed < deadline:
+			# Suppression doesn't pay a probe. A missing/overdue deadline
+			# must be reconsidered immediately if the obligation clears.
+			next_check = mini(next_check,deadline)
+			if conservative or forced.has(actor): _scheduled.append(actor)
+			continue
 		if ticket != player_ticket:
 			player = core.placement.sensory_pose(_scope,ticket); player_ticket = ticket
 			if not player.ok: return player
@@ -185,8 +247,15 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		# Absolute eligible windows retain cadence without accumulating drift/debt.
 		@warning_ignore("integer_division")
 		_probes[actor] = (elapsed/int(policy.probe_ns)+1)*int(policy.probe_ns)
+		next_check = mini(next_check,int(_probes[actor]))
 		diagnostics.probes += 1
 		if probe.opportunity: _scheduled.append(actor)
+	if due: _next_check = next_check
+	if not _ordered:
+		_scheduled.sort()
+		diagnostics.selection_sorts += 1
+	for actor: String in _scheduled: _base[actor] = true
+	_base.make_read_only()
 	diagnostics.near = _near.size(); diagnostics.scheduled = _scheduled.size()
 	return {"ok":true}
 
@@ -219,9 +288,11 @@ func residents(scope: String, packet: Dictionary) -> Array:
 func scheduled(scope: String, packet: Dictionary) -> Array:
 	if not _enabled or not current(scope,packet): return _core.get_ref().enemies.sensory_roster(scope)
 	var result: Array = _scheduled.duplicate()
-	for actor: String in _forced():
-		if actor in _residents and actor not in result: result.append(actor)
-	result.sort()
+	# Only the base is sticky. Rebuild additions from live owner facts, so a
+	# settled delivery disappears unless another reason still needs the actor.
+	for actor: String in _forced(true):
+		if not _base.has(actor) and actor in _residents:
+			result.insert(result.bsearch(actor),actor)
 	return result
 func attack_profile(actor: String) -> String:
 	return str(_bindings.get(actor,{}).get("info",{}).get("attack",""))

@@ -3,6 +3,7 @@ extends "res://tests/ph_population_performance_cases.gd"
 var branches := []
 func active_profile() -> bool: return stage == "relevance-writer"
 func before_population_prepare(fixture: Dictionary) -> bool:
+	scheduling_only = fixture.get("scheduling_only",false)
 	if stage == "relevance-definitions":
 		await_definition_checks(fixture.classic_source)
 		return false
@@ -62,9 +63,10 @@ func population_gameplay() -> void:
 		return
 	if stage != "relevance-writer": return
 	check("dormant opening retains all body identities",enabled_population_count(),core.enemies.placement._bodies.size())
-	check("dormant landing schedules no unrelated brains",0,core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size())
-	check("never-awake actors need no combat phase record",0,core.combat._states.size())
-	await save_relevance_branch("sleeping")
+	if not scheduling_only:
+		check("dormant landing schedules no unrelated brains",0,core.sensing.relevance.scheduled(core.snapshot().session,core._calendar_current).size())
+		check("never-awake actors need no combat phase record",0,core.combat._states.size())
+		await save_relevance_branch("sleeping")
 	await super.population_gameplay()
 	var actor: String = observations.get("active_target","")
 	check("active source actor recorded",true,not actor.is_empty())
@@ -79,7 +81,20 @@ func population_gameplay() -> void:
 	if not settled: return
 	check("near membership is a current gameplay fact",true,core.sensing.relevance.native_capture().near.has(actor))
 	check("pursuit/contact remains useful",true,core.sensing._tracks.get(actor,{}).get(core.player_actor,{}).get("remaining",0) > 0)
-	await save_relevance_branch("engaged",actor)
+	if scheduling_only:
+		# One real generation contains an engaged actor, a sleeper and a
+		# different sleeper with a controlled, still undelivered wake.
+		var current: Dictionary = core.sensing.relevance.native_capture()
+		var sleeping: Array = current.phase_origins.keys().filter(func(id): return current.probes.has(id) and not current.near.has(id))
+		check("two untouched sleepers available",true,sleeping.size() >= 2)
+		if sleeping.size() < 2: return
+		core.sensing.relevance.wake(sleeping[0])
+		await save_relevance_branch("mixed",actor)
+		branches.back().woken = sleeping[0]
+		branches.back().sleeping = sleeping[1]
+		check("pending wake captured",true,branches.back().state.rules.payload.owners.sensing.relevance.wake.has(sleeping[0]))
+	else:
+		await save_relevance_branch("engaged",actor)
 	write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"branches":branches}).get_string_from_utf8())
 
 func save_relevance_branch(label: String, actor := "") -> void:
@@ -93,13 +108,37 @@ func save_relevance_branch(label: String, actor := "") -> void:
 	close_picker()
 
 func population_reader() -> void:
-	await super.population_reader()
+	var replay := [0,0,0]
+	if scheduling_only:
+		core.enemies.actor_available.connect(func(_f): replay[0] += 1)
+		core.enemies.encounter_activated.connect(func(_f): replay[1] += 1)
+		core.enemies.actor_defeated.connect(func(_f): replay[2] += 1)
+	else:
+		await super.population_reader()
 	var decoded: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("population-expected.json")))
-	var branch: Dictionary = decoded.value.branches[-1]
+	var saved: Array = decoded.get("value",{}).get("branches",[])
+	var matches: bool = not saved.is_empty() and saved.back().has("woken") == scheduling_only
+	check("matching continuation input",true,matches)
+	if not matches: return
+	var branch: Dictionary = saved.back()
 	await load_slot(branch.identity)
 	check("engaged continuation ready for actual update",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	var actor: String = branch.actor
+	if scheduling_only:
+		var expected: Dictionary = branch.state.rules.payload.owners
+		var actual := {"sensing":core.sensing.native_capture(),"enemy":core.combat.native_capture()}
+		check("no availability, activation or defeat replay",[0,0,0],replay)
+		for key in ["sensing","enemy"]:
+			check("cold exact "+key,true,actual[key].ok and Equal.equal_input(expected[key],actual[key].payload))
+			if not actual[key].ok: return
+		var paused: int = core.gates.acquire("scheduler-observation",core.snapshot().session,["simulation","input"])
+		var elapsed: int = core.sensing._elapsed
+		await tick(1,1.0/60.0)
+		check("paused tick keeps clocks and wake",[elapsed,actual.sensing.payload.relevance],[core.sensing._elapsed,core.sensing.relevance.native_capture()])
+		core.gates.release(paused,"scheduler-observation")
+		check("no borrowed bindings survive load",{},core.sensing.relevance._bindings)
+		check("restored sleeper has no phase",false,core.combat._states.has(branch.sleeping))
 	var before: int = int(core.combat._states.get(actor,{}).get("remaining_ns",0))
 	check("positive cooldown restored before advancing",true,before > 200000000)
 	check("restored near membership retained",true,core.sensing.relevance.native_capture().near.has(actor))
@@ -111,4 +150,23 @@ func population_reader() -> void:
 	check("continuation uses one normal physics step",true,elapsed_ns >= 16666666 and elapsed_ns <= 16666667)
 	check("restored cooldown advances exactly once",before-elapsed_ns,int(core.combat._states.get(actor,{}).get("remaining_ns",-1)))
 	check("restored pursuit resumes through ordinary sensing",true,core.sensing.projection(core.snapshot().session,actor).ok)
+	if scheduling_only:
+		var scheduler: RefCounted = core.sensing.relevance
+		var prior: Dictionary = branch.state.rules.payload.owners.sensing.relevance
+		var now: Dictionary = scheduler.native_capture()
+		var scope: String = core.snapshot().session
+		var roster: Array = core.enemies.sensory_roster(scope)
+		check("first packet rebuilds current membership",roster,scheduler.residents(scope,core._calendar_current))
+		check("all residents rebound",true,scheduler._bindings.size() == roster.size() and scheduler._bindings.has_all(roster))
+		check("ordinary wake delivered once",true,now.wake.is_empty() and core.combat._states.has(branch.woken) and not now.phase_origins.has(branch.woken))
+		check("sleeping origin retained",prior.phase_origins[branch.sleeping],now.phase_origins.get(branch.sleeping))
+		var deadline := int(prior.probes[branch.sleeping])
+		var cadence := int(prior.policies[prior.actors[branch.sleeping]].probe_ns)
+		@warning_ignore("integer_division")
+		if core.sensing._elapsed >= deadline: deadline = (int(core.sensing._elapsed)/cadence+1)*cadence
+		check("restored sleeper keeps its eligible window",deadline,now.probes[branch.sleeping])
+		var phase := int(core.combat._states[actor].phase_ns)
+		check("same packet settles again",true,core.sensing.advance(core._calendar_current).ok and core.combat.advance(core._calendar_current).ok)
+		check("no repeated phase or wake",[phase,now],[core.combat._states[actor].phase_ns,scheduler.native_capture()])
 	await return_title()
+	if scheduling_only: check("session releases scheduler",[{},{}],[core.sensing.relevance._bindings,core.sensing.relevance.native_capture()])

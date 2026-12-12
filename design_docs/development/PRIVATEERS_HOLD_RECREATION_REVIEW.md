@@ -1,3 +1,9 @@
+**PH NPC scheduling, 2026-12-12.** At 60 Hz with five pursuing rats, mean
+sensing went from 3.580 to 3.363 ms and physics from 13.593 to 13.521 ms.
+Stock and modded fixed steps matched exactly. See the [timing distributions,
+native limits and player review](evidence/PH-NPC-SCHEDULING-2026-12-12.md).
+PH review remains open.
+
 **PH static traits and creature audio, 2026-12-12.** The 60 Hz five-rat
 course measured 3.049 → 2.831 ms/tick for player motion and 1.019 → 0.946
 for presentation. Final FPS measured 26.46 versus 24.54 before. See

@@ -18,6 +18,8 @@ var _read_ticket := {} # One detached immutable layout identity; no grants cache
 var _ticket_source := {} # Last immutable resident binding used by that projection.
 var _runtime_reads := {} # Current immutable setup/read ports; never SAVE.
 var _defeated := {}
+var _ordered_actors := [] # Candidate IDs only. Admission is live on every read.
+var roster_sorts := 0
 var _banished := {} # Current durable absence, never a kill history.
 var _banishment := {} # Accepted removal whose owner handoffs are unfinished.
 var _banished_slots := {}
@@ -353,6 +355,7 @@ func _publish(s: Dictionary) -> Dictionary:
 	var fact := {"session":r.session,"operation":r.operation,"actor":s.actor,"slot":r.slot,"placed_slot":{"layout":s.slot.layout,"placement":s.slot.placement,"record":s.slot.record},"layout_ticket":r.layout_ticket.duplicate(true),"origin":"authored-placement","content":s.content,"definition":s.definition.duplicate(true)}
 	s.result = {"ok":true,"kind":"committed","actor":s.actor,"available":true,"activated":true,"fact":fact.duplicate(true)}
 	_actors[s.actor] = r.operation
+	_ordered_actors.clear()
 	_visual_revision += 1
 	_settle_resident(s)
 	actor_available.emit(fact.duplicate(true))
@@ -390,6 +393,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	_forget_runtime_actor(s.actor)
 	if _actors.has(s.actor): _visual_revision += 1
 	_actors.erase(s.actor)
+	_ordered_actors.clear()
 	_read_ticket = {}; _ticket_source = {}
 	if is_instance_valid(placement): placement.remove(s.request.session,s.actor)
 	if was_available and core.sensing != null: core.sensing.actor_unavailable(self,s.request.session,s.actor,phase)
@@ -549,6 +553,7 @@ func _forget_runtime_actor(actor: String) -> void:
 	if not _runtime_reads.has(actor): return
 	_runtime_reads[actor].retire(); _runtime_reads.erase(actor)
 func _retire_runtime_reads() -> void:
+	_ordered_actors.clear()
 	for read: RefCounted in _runtime_reads.values(): read.retire()
 	_runtime_reads.clear()
 func _sensory_actor_view(scope: String, actor: String, readonly_ticket: bool) -> Dictionary:
@@ -565,9 +570,17 @@ func sensory_actors(scope: String, requested: Array, readonly_ticket := false) -
 	return result
 
 func sensory_roster(scope: String) -> Array:
-	var result := _sensory_roster_current(scope)
-	result.sort()
-	return result
+	if not _prepared_residency_queries(_core.get_ref()):
+		var ordinary := _sensory_roster_current(scope)
+		ordinary.sort()
+		return ordinary
+	# Filtering sorted candidates preserves order. No positive admission,
+	# operation, requester or native publication proof crosses this call.
+	if _ordered_actors.size() != _actors.size() or not _actors.has_all(_ordered_actors):
+		_ordered_actors = _actors.keys()
+		_ordered_actors.sort()
+		roster_sorts += 1
+	return _stock_members(_core.get_ref(),scope,_ordered_actors,null,false)
 
 ## Stock immutable bindings share ready CORE/content checks only inside this
 ## synchronous roster read. Custom owners keep all individual query dispatch.
@@ -586,29 +599,42 @@ func _sensory_members_current(scope: String, requested: Array, views: Variant = 
 			if views != null: views[actor] = sensory_actor(scope,actor,readonly_ticket)
 			elif _sensory_current(scope,actor): ordinary.append(actor)
 		return ordinary
+	return _stock_members(c,scope,requested,views,readonly_ticket)
+
+const INACTIVE_PHASES := ["cancelled","retired","rejected","exhausted"]
+const ABSENT := {}
+func _stock_members(c: RefCounted, scope: String, requested: Array, views: Variant, readonly_ticket: bool) -> Array:
 	var content: int = c.actors.definitions.content_ticket()
-	var contexts := {}; var result := []
+	var result := []
+	var last_owner: Object
+	var last_context := ""
+	var slots := {}
+	var contexts := {}
 	# Native admission is an alternative to requester grants, not an additional
 	# requirement. Resolve this pure scope fact first to skip empty fresh-entry
 	# context projections for every restored resident. Associations stay current.
 	var native_current: bool = persistence.native_scope_current(scope)
 	for actor: String in requested:
 		if _defeated.has(actor) or _banished.has(actor) or not _actors.has(actor): continue
-		var resident: Dictionary = _residents.get(_actors[actor],{})
+		var key: String = _actors[actor]
+		var resident: Dictionary = _residents.get(key,ABSENT)
 		if resident.is_empty() or resident.request.session != scope or not resident.available: continue
 		var operation: String = resident.request.operation
-		var state: Dictionary = _operations.get(operation,_residents.get(operation,{}))
-		if state.is_empty() or state.actor != actor or state.request.session != scope or state.phase in ["cancelled","retired","rejected","exhausted"] or state.content != content: continue
-		var owner: Object = state.owner.get_ref()
-		var admitted: bool = native_current and resident.request.operation == _actors[actor] and resident.actor == actor
-		if not admitted and is_instance_valid(owner):
-			var id: int = owner.get_instance_id()
-			if not contexts.has(id): contexts[id] = {}
-			if not contexts[id].has(state.request.context): contexts[id][state.request.context] = c.enemy_requester_context_slots(owner,scope,state.request.context)
-			admitted = contexts[id][state.request.context].has(state.request.slot)
-		if admitted:
-			if views != null: views[actor] = _sensory_actor_view(scope,actor,readonly_ticket)
-			else: result.append(actor)
+		var state: Dictionary = _operations.get(operation,resident if operation == key else _residents.get(operation,ABSENT))
+		if state.is_empty() or state.actor != actor or state.request.session != scope or state.phase in INACTIVE_PHASES or state.content != content: continue
+		if not (native_current and operation == key and resident.actor == actor):
+			var owner: Object = state.owner.get_ref()
+			if not is_instance_valid(owner): continue
+			if owner != last_owner or last_context != state.request.context:
+				last_owner = owner
+				last_context = state.request.context
+				var id: int = owner.get_instance_id()
+				if not contexts.has(id): contexts[id] = {}
+				if not contexts[id].has(last_context): contexts[id][last_context] = c.enemy_requester_context_slots(owner,scope,last_context)
+				slots = contexts[id][last_context]
+			if not slots.has(state.request.slot): continue
+		if views != null: views[actor] = _sensory_actor_view(scope,actor,readonly_ticket)
+		else: result.append(actor)
 	return result
 
 ## Current membership for a caller's small retained binding set. No roster or
@@ -678,6 +704,7 @@ func banish(owner: Object, scope: String, actor: String, operation: String) -> D
 		if is_instance_valid(placement): placement.remove(scope,actor); placement.release_construction(resident.request)
 		_forget_runtime_actor(actor)
 		_actors.erase(actor); _instances.erase(actor); _residents.erase(resident.request.operation); _slots.erase(scope+":"+resident.request.slot)
+		_ordered_actors.clear()
 		_read_ticket = {}; _ticket_source = {}; _visual_revision += 1
 		_banishment.clear()
 	return {"ok":true,"changed":true}

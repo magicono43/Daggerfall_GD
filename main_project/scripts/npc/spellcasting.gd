@@ -107,6 +107,13 @@ func _binding(actor: String) -> Dictionary:
 		if not granted.ok: return granted
 	if not _states.has(actor): _states[actor] = {"phase_ns":0,"policy":b.policy,"signature":Hash.digest(policy.value),"intent":{},"progressed":-1,"offsets":[],"offset_index":0}
 	return {"ok":true,"enabled":true,"binding":b,"policy":policy.value}
+func updates_covered_by(selected: Dictionary) -> bool:
+	if get_script().resource_path != "res://scripts/npc/spellcasting.gd": return false
+	if not _decision.is_empty() and not selected.has(_decision.actor): return false
+	if _states.is_empty(): return true
+	# Custom casting reads may call out even for already selected actors.
+	var casting: RefCounted = _core.get_ref().casting
+	return casting != null and casting.get_script() != null and casting.get_script().resource_path == "res://scripts/magic/casting.gd" and selected.has_all(_states.keys())
 func required_updates() -> Array:
 	var result := []
 	for actor: String in _states:

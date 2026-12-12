@@ -528,9 +528,11 @@ func advance(packet: Dictionary) -> Dictionary:
 	var selected: Array = relevance.scheduled(_scope,packet) if schedule.ok else []
 	var paired: Array = selected.filter(_can_pair)
 	var invalidated := _invalidate_targets(selected.filter(func(observer): return observer not in paired)) if schedule.ok else schedule
-	var candidates := roster.duplicate()
-	if not core.player_actor.is_empty(): candidates.append(core.player_actor)
-	candidates.sort()
+	var candidates := []
+	if not _bounded_candidates:
+		candidates = roster.duplicate()
+		if not core.player_actor.is_empty(): candidates.append(core.player_actor)
+		candidates.sort()
 	var result := {"ok":true,"kind":"settled","interval":packet.interval}
 	if not invalidated.ok: result = invalidated
 	var batch := _pair_samples(paired) if result.ok else {}

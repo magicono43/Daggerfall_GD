@@ -15,6 +15,7 @@ param(
     [switch]$AIDetails,
     [ValidateSet('all','pursuers')][string]$CrowdAIControl='all',
     [switch]$SetupOnly,
+    [switch]$SchedulingOnly,
     [ValidateSet(0,50,60)][int]$DiagnosticPhysicsHz=0,
     [ValidateRange(4,5)][int]$CrowdCount=4,
     [ValidateSet('flat','stairs')][string]$CrowdTerrain='flat',
@@ -30,6 +31,7 @@ $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 . "$PSScriptRoot/run_artifacts.ps1"
 $baselineHash=''
 $activityHash=''
+if($SchedulingOnly -and $Focus -notin @('performance-active','relevance-mod','relevance-writer','relevance-reader')){throw 'Scheduling isolation requires a fixed-step or relevance course.'}
 $traceName=if($Focus.StartsWith('kiting-')){'kiting-behavior-trace.json'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}
 if($RenderPaced -and ($Mode -ne 'rendered' -or $Focus -notin @('performance-combat','performance-combat-hidden'))){throw 'Render pacing is only for the focused rendered combat comparison.'}
 if($HideEnemySprites -and $Focus -notin @('frames-one','frames-two')){throw 'Sprite isolation is only for the natural-frame rat course.'}
@@ -148,6 +150,7 @@ try {
         $fixture.crowd_count=$CrowdCount
         $fixture.crowd_ai_control=$CrowdAIControl
         $fixture.crowd_setup_only=[bool]$SetupOnly
+        $fixture.scheduling_only=[bool]$SchedulingOnly
         $fixture.diagnostic_physics_hz=$DiagnosticPhysicsHz
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)

@@ -51,6 +51,9 @@ func settlement_request_current(owner: Object, request: Dictionary) -> bool:
 	var a: Dictionary = _states.get(request.get("intent",{}).get("actor"),{}).get("attack",{})
 	return owner == _core.get_ref().physical and _real_settlement and _scope == request.get("session") and not a.is_empty() and a.pending == request
 func available() -> bool: return _provider != null and is_instance_valid(_provider.get_ref())
+## Attacks, admission, draws and pending deliveries all belong to these states.
+func updates_covered_by(selected: Dictionary) -> bool:
+	return get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" and selected.has_all(_states.keys())
 func required_updates() -> Array:
 	var result := []
 	for actor: String in _states:
