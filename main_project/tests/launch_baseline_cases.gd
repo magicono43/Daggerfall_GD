@@ -84,12 +84,65 @@ func estimate_cache(registry: RefCounted) -> Dictionary:
 		result[key] = {"bytes":encoded.size(),"sha256":identity,"encode":built-start,"hash":verified-built,"decode":end-verified,"equal":decoded == payload}
 	return result
 
+func selected_references(registry: RefCounted, audit: RefCounted) -> void:
+	# Stock selector callbacks with a small cross-package dependency graph.
+	var layouts := "layout.inputs:packs/a"
+	var blocks := "layout.inputs:packs/b"
+	var geo := "geography.inputs:packs/c"
+	var resources := {
+		layouts:{"records":{
+			"site":{"value":{"kind":"layout","data":{"location":"packs/c#city","placements":[{"id":"door","block":"packs/b#hall"}]}}},
+			"other":{"value":{"kind":"layout","data":{"location":"packs/c#city"}}},
+			"unused":{"value":{"kind":"layout","data":{}}}}},
+		blocks:{"records":{"hall":{"value":{"kind":"block","data":{"mode":"classic-source","format":"RDB"}}},"unrelated":{"value":{}}}},
+		geo:{"records":{"city":{"value":{"kind":"location"}},"distant":{"value":{"kind":"location"}}}},
+		"npc.archetypes:catalog":{"records":{"npc":{"identity":{"domain":"npc.archetypes","record":"npc"},"winner":{"provider":"probe.npcs"},"value":{"kind":"slot","layout":"packs/a#site","archetypes":[],"record":"one","placement":"door"}}}},
+		"session.scenarios:catalog":{"records":{"scene":{"value":{"layout":"packs/a#site"}}}},
+		"world.variants:packs/a":{"records":{"change":{"value":{"kind":"variant","target":{"scope":"location-layout","layout":"packs/a#site","location":"packs/c#city"},"alternate":"packs/a#other"},"winner":{"provider":"example"}}}}
+	}
+	var npc: Dictionary = registry._adapters["npc.archetypes"]
+	var projected: Dictionary = registry.reference_projection(resources,npc.declaration)
+	audit.check("nested block resolves across packages",["hall"],projected.get(blocks,{}).get("records",{}).keys())
+	if not projected.has(blocks): return
+	audit.check("nested placement and slot accepted",[],npc.adapter.validate_references(projected))
+	projected[blocks].records.hall.value.data.clear()
+	audit.check("mutable selected result isolated","RDB",resources[blocks].records.hall.value.data.format)
+	resources[blocks].records.erase("hall")
+	var missing: Array = npc.adapter.validate_references(registry.reference_projection(resources,npc.declaration))
+	audit.check("removed block still rejects",true,not missing.is_empty())
+	if missing.is_empty(): return
+	audit.check("slot failure retains origin","probe.npcs",missing[0].provider.provider)
+	audit.check("missing block reports identical issue",npc.adapter.validate_references(resources),missing)
+	var scenes: Dictionary = registry.reference_projection(resources,registry._adapters["session.scenarios"].declaration)
+	audit.check("only selected scenario layout",["site"],scenes.get(layouts,{}).get("records",{}).keys())
+	var variants: Dictionary = registry._adapters["world.variants"]
+	var selected: Dictionary = registry.reference_projection(resources,variants.declaration)
+	audit.check("alternate and target selected",["site","other"],selected.get(layouts,{}).get("records",{}).keys())
+	audit.check("only referenced geography",["city"],selected.get(geo,{}).get("records",{}).keys())
+	audit.check("variant target references intact",[],variants.adapter.validate_references(selected))
+	resources[layouts].records.erase("other")
+	missing = variants.adapter.validate_references(registry.reference_projection(resources,variants.declaration))
+	audit.check("removed alternate still rejects",true,not missing.is_empty())
+	audit.check("alternate diagnostic and provider intact",variants.adapter.validate_references(resources),missing)
+
+func publication_signature(registry: RefCounted) -> String:
+	# Hash one resource at a time, preserving full ordered intake without
+	# making an extra copy of the complete catalog.
+	var signatures := {}
+	for key: String in registry._candidate.resources:
+		signatures[key] = digest(registry._candidate.resources[key])
+	return digest(signatures)
+
 func compare(c: RefCounted, audit: RefCounted) -> void:
 	var registry: RefCounted = c.providers.definitions
 	var direct: Array = registry.timings.contributions.filter(func(item: Dictionary): return item.direct)
 	audit.check("only three typed shipped inputs",3,direct.size())
 	audit.check("both scenario contributions retained",2,registry.timings.contributions.filter(func(item: Dictionary): return item.file in ["m2_layout.json","ph_geometry_layout.json"] and not item.direct).size())
 	audit.observations.cache_probe = estimate_cache(registry)
+	var signature := publication_signature(registry)
+	if OS.get_processor_count() >= 4:
+		for local in ["faction-quest.inputs","item.construction"]:
+			audit.check(local+" overlaps the two independent adapters",2,registry.timings.groups.get(local,{}).get("workers",0))
 	var first := snapshot(registry,audit)
 	var edits := overrides(registry,audit)
 	var original: int = registry._candidate.ticket
@@ -99,6 +152,8 @@ func compare(c: RefCounted, audit: RefCounted) -> void:
 	audit.check("fresh byte-only candidate validates",true,checked.ok and checked.ticket != original)
 	if not checked.ok: return
 	audit.check("canonical replay uses only byte readers",true,registry.timings.contributions.all(func(item: Dictionary): return not item.direct))
+	audit.check("byte-only pass stays sequential",true,registry.timings.groups.is_empty())
+	audit.check("complete ordered publication including attachments",signature,publication_signature(registry))
 	var canonical := snapshot(registry,audit)
 	for key in KEYS:
 		audit.check(key+" exact values, types, order, provenance, SAVE and index",canonical[key],first[key])

@@ -152,12 +152,22 @@ An asynchronous adapter needs its own checked ticket contract before integration
 Required resource names use the shared MOD relative-path validator. Combined
 reference validation runs after all selected contributions. Legacy declarations
 receive a detached full catalog; `reference_domains` scopes that detached input.
-Optional `reference_projection` maps a subset of those domains to `full`, `values`
-or `kinds`. `full` is the default complete resource/record contract. `values`
+Optional `reference_projection` maps a subset of those domains to `full`, `values`,
+`selected_values` or `kinds`. `full` is the default complete resource/record contract. `values`
 provides resource domain/path and record IDs with complete detached `value`
 objects; `kinds` provides only detached `value.kind` facts. Unknown modes or
 undeclared domains reject adapter registration. These are trusted adapter read
 contracts, not an authored-mod operation or permission to omit validation.
+
+`selected_values` requires an external dependency domain and a trusted
+`reference_targets(domain, detached)` selector. Only winning records in the
+detached input may drive the requested path#ID list. Copy matching values
+once. An optional `nested_reference_targets` step can follow one more link
+in that domain, such as blocks placed in an NPC slot's layout. Omit absent
+targets so the existing validator reports the missing reference and provider.
+Scenarios select their layout. Variants select targets, alternates and
+locations. Expand selectors with any future validator dependencies and
+compare valid and broken inputs to the full projection.
 
 The projection cases cover geography, layouts, variants, holidays, NPC archetypes,
 M2 scenarios, NPC relevance, archery, timed magic, casting, health, spell
@@ -237,6 +247,23 @@ Matching replacements/patches preserve the original definition key and separatel
 record replacing/contributing provider identity.
 
 ## Shipped baselines
+
+At ordinary launch on four or more logical processors, DATA checks the
+actual shipped adapter scripts before allowing helper threads. Geography
+and layout independently prepare private first-add resources alongside the
+faction/quest owner. Run all normal row checks. Join before ordered intake
+and apply against existing state if an earlier file already targeted that
+key. Attachments and every MOD and loose contribution retain their ordinary
+reader, validation and order. Cache reads share only synchronized metrics.
+
+Once intake is closed, geography and layout can validate references and
+build their own indexes alongside ITEM's appearance reads. Each uses a
+detached projection. Join before delivering issues in sorted domain order.
+Neither group dispatches third-party code. Synchronous callers and other
+compositions retain the sequential route. Failed thread creation falls back
+to local work. Interrupts remain visible until the request is retired.
+Neither group can publish, hold a ticket after the request, or outlive
+the worker. See [measurements and limits](../../../design_docs/development/evidence/LAUNCH-PERFORMANCE-PASS-2-2026-12-12.md).
 
 The geography, layout and faction/quest generators can transfer an owned
 `shipped_baseline.gd` envelope into the same checked add operation. Normalize

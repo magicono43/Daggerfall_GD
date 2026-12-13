@@ -18,7 +18,7 @@ func bundled_contributions() -> Array:
 	return [{"root":ROOT,"file":"baseline.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+"baseline.json")}]
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,L.DOMAIN,G.DOMAIN],"reference_projection":{"layout.inputs":"values","geography.inputs":"kinds"},"operations":["add","replace","patch"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,L.DOMAIN,G.DOMAIN],"reference_projection":{"layout.inputs":"selected_values","geography.inputs":"selected_values"},"operations":["add","replace","patch"],"capabilities":["data."+VERSION]}
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_ticket = ticket
@@ -98,6 +98,19 @@ static func catalog(resources: Dictionary, domain: String) -> Dictionary:
 		if not key.begins_with(domain+":"): continue
 		for id: String in resources[key].records: result[key.substr(domain.length()+1)+"#"+id] = resources[key].records[id]
 	return result
+
+
+func reference_targets(domain: String, resources: Dictionary) -> Array:
+	var targets := []
+	for record: Dictionary in catalog(resources,DOMAIN).values():
+		var value: Dictionary = record.value
+		if domain == G.DOMAIN:
+			if value.target.has("location"): targets.append(value.target.location)
+		else:
+			for field in ["layout","block"]:
+				if value.target.has(field): targets.append(value.target[field])
+			if value.kind == "variant": targets.append(value.alternate)
+	return targets
 
 func validate_references(resources: Dictionary) -> Array:
 	var variants := catalog(resources,DOMAIN)

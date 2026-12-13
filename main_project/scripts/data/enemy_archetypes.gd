@@ -9,7 +9,7 @@ const Health = preload("res://scripts/rule/enemy_health.gd")
 var include_m2 := false
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.archery","combat.physical","magic.conditions","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","npc.spellcasting","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs","magic.definitions"],"reference_projection":{"layout.inputs":"values","item-spell.inputs":"kinds","magic.definitions":"kinds"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"combat.archery","combat.physical","magic.conditions","combat.corpses","av.enemy-visuals","npc.sensing","npc.movement","npc.spellcasting","combat.enemy-attacks","layout.inputs","item.construction","item.loot","item.equipment","item-spell.inputs","magic.definitions"],"reference_projection":{"layout.inputs":"selected_values","item-spell.inputs":"kinds","magic.definitions":"kinds"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "catalog" else "Enemy construction uses catalog."
 func bundled_contributions() -> Array:
@@ -142,6 +142,22 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		_: return "Unknown required enemy definition kind."
 	if not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Definition provenance required."
 	return ""
+
+
+func reference_targets(_domain: String, resources: Dictionary) -> Array:
+	var layouts := []
+	for record: Dictionary in resources.get(DOMAIN+":catalog",{}).get("records",{}).values():
+		if record.value.kind == "slot": layouts.append(record.value.layout)
+	return layouts
+
+func nested_reference_targets(domain: String, resources: Dictionary) -> Array:
+	var blocks := []
+	for key: String in resources:
+		if not key.begins_with(domain+":"): continue
+		for layout: Dictionary in resources[key].records.values():
+			for placement: Dictionary in layout.value.data.get("placements",[]):
+				blocks.append(placement.block)
+	return blocks
 
 func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})

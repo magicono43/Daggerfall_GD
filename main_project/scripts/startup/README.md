@@ -12,9 +12,10 @@ the session's normal focus gate. No play/load action is available until the
 controller has committed the checked menu transaction.
 
 The main thread owns controls, provider registration, trusted factory calls,
-companion staging, session construction and publication. One worker at a time
-owns unpublished classic checks, DATA preparation or input rechecking. Keep
-those operations independent of the scene tree. The shell admits only the
+companion staging, session construction and publication. One request at a time
+owns unpublished classic checks, DATA preparation or input rechecking. During
+DATA work its worker may [join two independent helpers](../data/DEFINITION_PUBLICATION.md#shipped-baselines).
+All three stay independent of the scene tree. The shell admits only the
 latest pending choice, interrupts superseded preparation, joins before reusing
 the owners and discards stale results. Teardown joins before disposing adapters.
 The pending route grants no readiness. Requests and worker results are released

@@ -49,7 +49,7 @@ static func captured_actor(v: Dictionary) -> Dictionary:
 		for key in actor[group]: actor[group][key] = int(actor[group][key])
 	return actor
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","magic.conditions","combat.player-attacks","combat.corpses","loc.mechanisms","item.construction","item.equipment","item.loot","item.capacity-tender"],"reference_projection":{"layout.inputs":"values"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","magic.conditions","combat.player-attacks","combat.corpses","loc.mechanisms","item.construction","item.equipment","item.loot","item.capacity-tender"],"reference_projection":{"layout.inputs":"selected_values"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Scenario catalog required."
 func bundled_contributions() -> Array:
 	var result := []
@@ -116,6 +116,13 @@ func _combat_reference_error(resources: Dictionary, combat: Dictionary, models: 
 	if resources.get("combat.physical:profiles",{}).get("records",{}).get(combat.policy,{}).get("value",{}).get("kind") != "policy": return "Required physical policy unavailable."
 	if resources.get("combat.player-attacks:profiles",{}).get("records",{}).get(combat.profile,{}).get("value",{}).get("schema") != "player-attacks-v2": return "Required player attack profile unavailable."
 	return ""
+
+func reference_targets(_domain: String, resources: Dictionary) -> Array:
+	var layouts := []
+	for record: Dictionary in resources.get(DOMAIN+":catalog",{}).get("records",{}).values():
+		layouts.append(record.value.layout)
+	return layouts
+
 func validate_references(resources: Dictionary) -> Array:
 	var issues := []
 	for id in resources.get(DOMAIN+":catalog",{}).get("records",{}):

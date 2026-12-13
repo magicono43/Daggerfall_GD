@@ -130,6 +130,7 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 		check("fresh installation requires selection","mandatory_setup",c.route)
 		check("registration does not load a session",false,flow.measurements.lifecycle_loaded)
 		check("wrong invocation type rejects",false,c.providers.formulas._context(RefCounted.new(),self,"bad","",{}))
+		load("res://tests/launch_baseline_cases.gd").new().selected_references(c.providers.definitions,self)
 		check("invalid view provider is staged",true,c.providers.stage_inventory_view("invalid","1",Callable()).ok)
 		check("invalid view provider rejected before DATA",false,c.providers.begin_preparation(c.mods).ok)
 		check("preflight failure leaves DATA unpublished",-1,c.providers.definitions.content_ticket())
@@ -139,6 +140,10 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 		if c.route != "mandatory_setup": return result()
 		c.settings.effective["startup/show_setup"] = true
 		var started := Time.get_ticks_usec()
+		var dispatched: Semaphore
+		if fixture.stage in ["controls","interrupt"] and OS.get_processor_count() >= 4:
+			dispatched = Semaphore.new()
+			c.providers.definitions.faults.helpers_started = dispatched
 		c.select_folder(fixture.classic_source)
 		if fixture.stage in ["controls","interrupt"]:
 			while flow.busy and flow._phase in ["selection","classic"]:
@@ -147,12 +152,19 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 			check("selection starts preparation",true,flow.busy)
 			check("repeat continue blocked","busy",c.continue_to_menu().get("kind"))
 			if not flow.busy: return result()
+			if dispatched != null:
+				while flow.busy and not dispatched.try_wait():
+					await host.get_tree().process_frame
+					sample()
+				check("request active after helper dispatch",true,flow.busy)
+				if not flow.busy: return result()
 			if fixture.stage == "interrupt":
 				control("Quit").pressed.emit()
 				check("quit with work in flight",true,flow._quitting and not c.menu_entered)
 				return result()
 			flow.select_folder(fixture.sandbox.path_join("invalid"))
 			await wait_route()
+			c.providers.definitions.faults.erase("helpers_started")
 			check("superseded preparation cannot publish",true,c.route == "mandatory_setup" and not c.menu_entered and c.providers.definitions.content_ticket() == -1)
 			c.check_content()
 			control("Cancel Preparation").pressed.emit()

@@ -10,6 +10,7 @@ const GENERATORS := ["actor_input_formats","bsa_reader","classic_access","geogra
 const GENERATOR_HASH := "400782c925e1d5323c6cc316a743103d9809cb95eb20242710db5e36ee9e8de9"
 var storage: StartupStorageAdapter
 var metrics := {}
+var _read_lock := Mutex.new()
 var _root := ""
 var _writer: Thread
 var _writing := ""
@@ -44,7 +45,10 @@ func read(domain: String) -> Dictionary:
 	if _root.is_empty() or not PINS.has(domain): return {}
 	var started := Time.get_ticks_usec()
 	var data := _read(domain)
+	# Independent geography and layout reads can complete concurrently.
+	_read_lock.lock()
 	metrics[domain] = {"hit":not data.is_empty(),"read_usec":Time.get_ticks_usec()-started}
+	_read_lock.unlock()
 	return data
 
 func _read(domain: String) -> Dictionary:
