@@ -36,10 +36,17 @@ Include the information needed to execute and judge this increment:
 - Owner/interface constraints, supported data/mod paths and relevant user decisions.
 - Explicit exclusions and later integration obligations that could be mistaken
   for requirements of this increment.
-- Observable acceptance criteria and a small-check-first workflow: setup smoke,
-  focused owner/validator/retry cases, then the affected real integration course.
-  Name current fast stages when available so one rejection need not replay an
-  entire journey. Batch compatible repairs before expensive courses.
+- Observable acceptance criteria. Smoke test setup, then check the smallest
+  owner, rejection and retry cases before the affected real route. Identify
+  current fast stages and batch fixes.
+- For recurring, high-volume or expensive changes, name the caller, frequency,
+  growth factor and idle obligation. Give the next agent a concrete cost
+  comparison and a behavior that must stay true. Link a valid baseline with
+  its limits or tell them what to measure before editing. For architecture
+  changes include viable alternatives and one representative growth case.
+  Leave routine changes on the normal cadence. In Daggerfall_GD refer to
+  `design_docs/development/PERFORMANCE_ENGINEERING.md`. Preparing the prompt
+  does not run the game or establish new performance evidence.
 - Reusable passing evidence with its actual identities, covered behavior and
   freshness limits. State which observations the next increment could invalidate;
   retain other valid evidence. Carry forward the existing ledger, independent-mode

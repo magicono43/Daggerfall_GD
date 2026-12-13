@@ -25,14 +25,14 @@ desired appearance; they do not authorize unrelated functional changes.
   Check preview setup before a long launcher. Reuse unaffected control/owner
   evidence when its relevant inputs remain unchanged, and record why it still
   applies. A changed shared-file hash alone does not require the whole course.
-- Prefer a direct launcher for the affected screen. A launcher that first runs
-  thousands of assertions is not a fast preview. If none exists, add a narrowly
-  scoped preview path when it materially shortens the requested iteration;
-  preserve the normal verification entry points.
-- Do not automatically run full creation suites, Windows debug/release exports,
-  broad regressions, or whole-history artifact scans for every visual adjustment.
-  Keep a short record of what changed, what was checked and which checks are
-  deferred to the batch checkpoint.
+- Use a direct preview when available. Add a narrow preview path only when
+  it materially shortens the iteration. Preserve normal verification entries.
+- For changes to refresh, drawing or resource use, check the affected states
+  in the same preview. Does a static screen keep rebuilding? Does closing stop
+  presentation work while required background facts stay current? Reopen and
+  check for stale content or duplicate callbacks. Count redraws, decodes or
+  rebuilds if needed. Pure appearance changes need no separate benchmark.
+- Keep a short record of what changed, what was checked and what is deferred.
 - Aim for roughly 5–15 minutes for ordinary tweaks, often less for simple edits.
   This is a feedback-loop target, not a guarantee. Explain material extra work
   when the change turns out to require new infrastructure or functional repair.

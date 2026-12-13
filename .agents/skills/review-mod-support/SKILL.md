@@ -45,9 +45,13 @@ Inspect the applicable boundaries:
 - Persistence/restore, resource lifetime and script permissions remain consistent
   with the supported identities and trust model where those systems are in scope.
 
-Use only the checks relevant to the promised feature. A table format need not
-support arbitrary pairwise exceptions if the agreed extension point is narrower;
-state that limitation clearly rather than calling it unrestricted customization.
+When an extension changes workload, trace what grows with packages, registered
+definitions or active instances. Compare a representative supported addition
+with the baseline, keeping unrelated inputs fixed. Check publication and the
+real consumer separately. Verify changed winners invalidate stale preparation
+and rejected replacements leave the prior publication usable. Preserve
+deterministic results and diagnostics. Never hide a cost by imposing a new
+mod limit. Keep the review within the promised extension points.
 
 ## Gather proportionate evidence
 

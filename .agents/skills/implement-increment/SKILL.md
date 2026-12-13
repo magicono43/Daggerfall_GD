@@ -1,28 +1,42 @@
 ---
 name: implement-increment
-description: Deliver an increment within a larger Implementation task using targeted verification, fresh evidence reuse, and an explicit deferred-check ledger. Use for incremental delivery and its final checkpoint, alongside project-specific engineering instructions.
+description: Deliver a scoped implementation increment with cost-aware design, targeted verification, evidence reuse and an explicit record of open gates. Use for incremental delivery or an authorized checkpoint.
 ---
 
 # Implement increment
 
-Deliver a usable increment without repeatedly qualifying the entire Implementation.
-Use small checks while editing and the affected real-integration courses when
-ready. Keep broader regression/export obligations for a separately authorized
-checkpoint; finishing an increment does not authorize that checkpoint.
-It does not reduce the increment's required functionality or allow building later
-work on an unverified prerequisite.
+Read the assignment, relevant owner contracts, approved decisions and delivered
+prerequisites. Follow project instructions for timing, implementation, Git and
+acceptance. Define what must work through the actual entry point and which
+earlier gates this delivery needs. Distinguish an intermediate increment from
+a final checkpoint. Neither grants permission for comprehensive verification
+or user acceptance.
 
-## Establish scope and the finish line
+## Plan the cost before editing
 
-Read the assigned increment/handoff, the task's relevant specifications, approved
-decisions and prerequisite delivery evidence. Use existing project instructions
-for architecture, ownership, coding, timing, Git and acceptance rules; do not
-duplicate the whole project catalog in the working context.
+Trace the operation from caller to consumer. What triggers it, how often, at
+what volume and with what idle obligations? Check hidden dependencies and
+work repeated for each actor, record, frame or open screen.
 
-Identify the increment's deliverables, affected interfaces and acceptance checks.
-Determine whether this is an intermediate increment or the final Implementation
-checkpoint. Use existing records before asking the user; do not mistake a final
-increment for permission to accept the parent task on the user's behalf.
+- **Routine** with unchanged cost needs only inspection and normal checks.
+- **Targeted** recurring or expensive work needs a behavior to protect, a
+  measurable cost and a starting case. Capture or verify a comparable baseline
+  now. For a new feature, compare the existing path with the added work or
+  use idle and active cases. State any missing baseline.
+- **Architectural** changes also need a comparison of viable designs under
+  the same assumptions. Choose a representative increase in one relevant
+  input. Include preparation, peak work, memory and recovery in the decision.
+
+Keep targeted and architectural plans in existing task notes. Consult the
+project's performance guide where available.
+
+## Implement through the real owners
+
+Keep repeated work proportional to relevant changes. Check for repeated full
+reads, nested scans, allocation, unnecessary wakeups and hidden presentation.
+Preserve mandatory background behavior. Define invalidation and release before
+reusing preparation. Keep measurements bounded and opt-in. Prefer a simpler
+design when the added complexity has no demonstrated payoff.
 
 ## Verify the increment proportionately
 
@@ -36,25 +50,22 @@ increment for permission to accept the parent task on the user's behalf.
   through real interfaces. Establish the required success, rejection, interruption
   and retry behavior without replaying every scenario after each local repair.
   Identify controlled providers and unavailable real integrations honestly.
-- Default to deferring broad cross-system regressions.
-  An increment number, shared filename or handoff template alone is not a reason
-  to repeat the entire suite or rebuild every platform artifact.
-- Expand checks earlier when a concrete dependency or risk warrants it: shared
-  startup/publication, persistence or restore, native/build changes, input or
-  resource lifetime, cross-owner commitment, or a platform result needed before
-  the next increment can safely proceed. Select the relevant boundary checks;
-  a shared path selects an impact assessment and relevant boundary check, not
-  an automatic repeat of every journey, restore case, suite and export.
-- Preserve explicitly named earlier gates and checks needed to establish delivered
-  prerequisites. General regression/export boilerplate should use this cadence;
-  a concrete required earlier gate must not be silently waived. Preserve the
-  project's execution-authorization rules: a required checkpoint is not permission
-  to run it. Explain the actual coverage gap and leave unauthorized broader work
-  pending instead of adding a blanket permission request.
+- Expand focused checks when a prerequisite depends on shared startup,
+  publication, persistence, native builds, platform behavior, input, lifetime or
+  cross-owner commitment. Preserve named real integrations and earlier gates.
+  Record unavailable checks and separately authorized broader work as pending.
+  Fix failures within scope or report them. Keep assertions intact.
 
-Do not skip a failing relevant check because a final checkpoint is planned. Fix
-the defect or report the actual limitation. Never weaken an assertion to avoid
-testing the behavior the increment is supposed to establish.
+## Check the final cost
+
+Review the final diff and callers. For targeted or architectural work, compare
+the chosen signal with matched inputs, including idle, first use and repeated
+or peak activity as relevant. For architecture, vary the selected input and
+compare how the work grows. Confirm equivalent outcomes. Look for stalls
+moved to another consumer, spikes hidden by averages or state surviving release.
+For a new regression, isolate its cause, fix avoidable cost introduced within
+scope and repeat the affected check. Add maintained coverage for escaped
+defects. Report any unresolved tradeoff or missing measurement.
 
 ## Reuse evidence and preparation carefully
 
@@ -75,17 +86,10 @@ or prepared artifact itself is reusable only when its relevant inputs and requir
 outputs still match. None of this waives named real integrations or makes a failed,
 interrupted, unavailable or invalidated result pass.
 
-Maintain a compact verification ledger in the task's existing progress/evidence
-record. Add a separate small record only if none exists. Capture:
-
-| Check or scope | Code/input identity and result | Remaining obligation |
-| --- | --- | --- |
-| Targeted increment checks | Command/report reference; passed, failed or unavailable | Affected follow-up, if any |
-| Reused preparation/evidence | What matches and why reuse is valid | Freshness limits |
-
-Use commits plus relevant working-tree/input hashes where needed. Keep this light:
-no mandatory whole-history artifact scan, exhaustive repository audit or separate
-framework for each increment. Avoid overlapping ledgers with contradictory status.
+Keep one compact ledger in the existing progress record. Identify the code,
+inputs, checks, outcomes, evidence reused and open obligations. Include
+relevant working-tree changes. For measured work give the workload, units,
+before/after or control comparison, behavior verified and remaining risk.
 
 ## Handoff, cleanup and acceptance
 
@@ -116,9 +120,9 @@ authorization that is actually absent.
 
 ## Daggerfall_GD context
 
-Follow AGENTS.md and design_docs/development/tasks/IMP-NNN.md plus the issued
-increment handoff. Keep the existing owner/mod boundaries and Windows-first
-requirements. Record deferred regressions and exports in the task evidence, and
-use the repository fast-ui-polish skill for suitable presentation iterations.
-Do not claim playable entry, native SAVE, parent acceptance or milestone readiness
+In this repository follow AGENTS.md, the assigned IMP task and handoff.
+Use `design_docs/development/PERFORMANCE_ENGINEERING.md` for the applicable
+cost checks, including realistic full composition on shared paths. Preserve
+owner and mod boundaries, Windows-first requirements and the focused UI
+workflow. Never infer playable entry, native SAVE or milestone readiness
 from a controlled fixture or an intermediate increment's passing checks.

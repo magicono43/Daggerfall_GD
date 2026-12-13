@@ -145,11 +145,47 @@ for a policy audit. Respect tighter user exclusions for the assigned task.
 
 ### Integration and performance checks
 
-- When changing shared startup, publication or query paths, assess their cost with focused checks using the complete current adapter composition and realistic data volumes. Small fixtures alone do not establish acceptable scaling. This requirement does not authorize a comprehensive checkpoint or broad regression/performance matrix.
-- Avoid whole-catalog copying or repeated graph construction for point queries. Prefer owner-maintained, validated lookup indexes and narrowly scoped detached projections. Preserve ownership, atomic publication, candidate tickets and content locking.
-- Before repeating expensive preparation, identify what could have changed since the previous validation. Reuse preparation only within a verified scope that preserves freshness and failure handling.
-- For preference UI changes, verify the actual stock control handler through its owner interface. Check application outcome independently from persistence, including rejection, failed saving and fresh-process relaunch.
-- When an integration defect or performance problem escapes existing tests, add maintained coverage at the boundary that missed it. Record before/after measurements without inventing budgets or weakening assertions.
+**Before implementation**, trace the changed operation through its callers.
+Identify when it runs, how often, how much data or how many objects it touches,
+what must still happen while idle and what could make the work grow. Choose the
+level by the cost of the affected path, even for a one-line change. Follow the
+relevant parts of [Performance engineering](design_docs/development/PERFORMANCE_ENGINEERING.md).
+
+- **Routine** covers changes with no plausible runtime cost change. Inspect the
+  diff and use the normal checks. No separate benchmark or performance report.
+- **Targeted** covers recurring work, loading, shared reads, growing collections
+  and expensive interactions. Pick one observable cost and a behavior to protect.
+  Establish a comparable baseline before editing or use fresh evidence. For new
+  work, compare meaningful states such as idle and active.
+- **Architectural** covers changes to scheduling, ownership or scaling across
+  systems. Also compare viable designs before coding and check how work changes
+  with a representative increase in content, actors or callers. Use the
+  [performance review skill](.agents/skills/review-performance/SKILL.md) for
+  dedicated reviews or when deeper analysis is needed.
+
+**During implementation**, keep recurring work proportional to relevant changes.
+Separate background obligations from hidden presentation. Check allocations,
+broad scans and physics queries. Prefer validated owner indexes and narrow
+detached reads over copying catalogs or rebuilding graphs for point queries.
+Reuse preparation only when freshness, invalidation, release and recovery are
+defined. Preserve mod support, gameplay timing, ordering, collision, validation,
+candidate tickets, atomic publication, content locks and SAVE guarantees.
+
+**Before delivery** of targeted or architectural work, check the selected costs
+and behavior. Look for spikes and work shifted to startup, first use or another
+owner. Investigate regressions and correct avoidable costs introduced within
+scope. Record comparisons, tradeoffs and any unmeasured risk in the existing
+task evidence. The verification limits below still apply.
+
+- For shared startup, publication or query changes, assess cost with the complete
+  current adapter composition and realistic data volumes. A small fixture alone
+  cannot establish scaling. Do not invent timing budgets.
+- For preference UI changes, verify the actual stock control handler through
+  its owner interface. Check application independently from persistence,
+  including rejection, failed saving and fresh-process relaunch.
+- When an integration defect or performance problem escapes existing tests, add
+  maintained coverage at the boundary that missed it. Record before/after
+  measurements and preserve existing assertions.
 
 ## Git workflow
 

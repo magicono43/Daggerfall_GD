@@ -52,10 +52,15 @@ Explain how original resources and behavior fit the existing data/mod replacemen
 paths, stable identities, lifecycle and timing interfaces. Prefer reuse over a
 parallel source of authority or a speculative framework.
 
-DFU is evidence, not automatic approval of gameplay or architecture. Apply the
-project's standing source/correction policy: routine permitted data choices do
-not require separate approval, while a material design conflict still needs a
-decision. Keep intentional differences explicit and replaceable.
+When recurring work matters, distinguish the observable timing requirement
+from the Unity implementation. Trace poll frequency, objects visited, hidden
+work and resource lifetime. Identify a suitable Godot update trigger, what
+must stay current and a parity check for a cheaper design. Cite observed cost
+only when measured. Source structure alone cannot establish a speedup.
+
+Follow the project's source and correction policy. Routine permitted choices
+need no new approval. Keep differences explicit and replaceable. Resolve
+material design conflicts with the user. DFU alone grants no design approval.
 
 Deliver a concise trace: trigger and call path; key assets/data/timing; completion
 and cancellation behavior; source evidence; proposed project mapping; and remaining

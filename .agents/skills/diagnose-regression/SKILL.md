@@ -37,14 +37,17 @@ across the boundary that owns the result, including lifecycle, stale callbacks,
 publication/override precedence, persistence or retry ordering when relevant.
 Inspect adjacent changes only when evidence points there.
 
-Use Git history/diffs read-only to compare behavior. Do not reset, switch branches,
-bisect the user's checkout, discard work or mutate historical evidence without
-authorization. If executing an old version is necessary, use a disposable isolated
-snapshot consistent with project rules and record its identity.
+For a slowdown, match workload, build mode, cache state and useful outcomes.
+Compare calls per operation and cost per call. A caller can double the work
+without slowing the helper. Separate cold start, steady cost and individual
+spikes as relevant. Vary one suspected cause and check both the affected stage
+and its caller. For retained memory, compare equivalent settled points after
+release. Separate observed changes from plausible explanations and name
+the smallest check that would distinguish competing causes.
 
-Separate the root cause from symptoms and incidental warnings. If causation is
-not established, say what is known and what evidence would resolve it; do not
-invent a confident explanation from temporal proximity alone.
+Use Git history and diffs read-only. Preserve the checkout and historical
+evidence. If needed and authorized, use an isolated snapshot for comparisons.
+Avoid inferring causation from a nearby commit or incidental warning.
 
 ## Repair and verify when authorized
 
@@ -53,10 +56,10 @@ behavior, domain ownership and user changes. Avoid unrelated refactoring. Fix a
 test helper only when its expectations or invocation conflict with the approved
 behavior, retaining the original intent of the check.
 
-For an escaped functional regression, add or update maintained coverage at the
-boundary that missed it. Assert the contract, including the relevant rejected,
-interrupted, repeated or restored outcome; do not merely mirror the implementation.
-A cosmetic tweak needs proportionate presentation checks, not automatic new tests.
+For an escaped functional or performance regression, add maintained coverage
+at the boundary that missed it. Check the relevant rejection, interruption,
+retry or restore. For wasted work, prefer a repeatable work count paired with
+a behavior check. Keep cosmetic verification proportionate.
 
 Show the focused reproduction passing and check directly affected callers. Batch
 compatible repairs before repeating a long route or cold-load course. Identify
@@ -73,16 +76,12 @@ mode/generation because one validator or fixture changed.
 
 ## Report and clean up
 
-Explain what failed, why, what changed and how the result was verified. Identify
-whether recent work caused the defect, whether it predates those changes, or
-whether that remains uncertain. For leaks/performance claims, name the resource
-or operation and report observed before/after evidence rather than assuming
-that a warning proves a leak or that a quiet log proves all allocations are sound.
+Explain the trigger, cause, change and verification. Say whether the defect
+predates recent work or remains unattributed. For performance claims give
+the operation, workload, sample count, units, limits and any cost shifted.
 
-Record real failures and unavailable checks accurately. Track exact repro/build
-roots created by this task and clean only its understood inactive outputs under
-existing authorization, preserving compact evidence and unique inputs. Do not
-scan historical run trees or refresh repository-wide storage/hashes for cleanup;
-older evidence used for diagnosis remains protected input unless assigned otherwise. Leave changes uncommitted unless instructed otherwise. Do not add
-approval steps for already-authorized diagnostics, repairs or routine cleanup;
-respect actual host permissions and material scope/design conflicts.
+Record exact output roots and clean only understood inactive outputs created
+by this task under existing authorization. Preserve evidence and unique inputs.
+Avoid historical scans, global storage totals and rehashing untouched evidence.
+Leave edits uncommitted unless instructed otherwise. Respect host permissions.
+Proceed with authorized work unless a material decision is missing.
