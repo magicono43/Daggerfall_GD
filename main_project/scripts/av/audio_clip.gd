@@ -23,8 +23,12 @@ static func resolve(sound: Variant, classic: RefCounted, media: RefCounted = nul
 	if not read.get("value") is RefCounted: return {"ok":false,"kind":"invalid-audio-resource"}
 	var value: Dictionary = read.value.projection()
 	if value.get("encoding") != "pcm-u8" or value.get("channels") not in [1,2] or not value.get("sample_rate_hz") is int or value.sample_rate_hz <= 0 or not value.get("samples") is PackedInt32Array or value.samples.size() != value.frame_count*value.channels: return {"ok":false,"kind":"unsupported-pcm"}
-	var pcm := PackedByteArray(); pcm.resize(value.samples.size()*2)
-	for index in value.samples.size(): pcm.encode_s16(index*2,value.samples[index]*256)
+	# Resolve the packed array once. Looking up a Variant per sample dominates
+	# first playback of longer classic clips.
+	var samples: PackedInt32Array = value.samples
+	var pcm := PackedByteArray()
+	pcm.resize(samples.size()*2)
+	for index in samples.size(): pcm.encode_s16(index*2,samples[index]*256)
 	var stream := AudioStreamWAV.new(); stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = value.sample_rate_hz; stream.stereo = value.channels == 2; stream.data = pcm
 	return {"ok":true,"stream":stream,"provenance":value.provenance}

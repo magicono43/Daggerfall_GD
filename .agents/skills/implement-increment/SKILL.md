@@ -15,8 +15,9 @@ or user acceptance.
 ## Plan the cost before editing
 
 Trace the operation from caller to consumer. What triggers it, how often, at
-what volume and with what idle obligations? Check hidden dependencies and
-work repeated for each actor, record, frame or open screen.
+what volume and with what idle obligations? Separate preparation and
+candidate selection from first use, ongoing work and release. A cheap
+lookup can still trigger a costly decode for each selected item.
 
 - **Routine** with unchanged cost needs only inspection and normal checks.
 - **Targeted** recurring or expensive work needs a behavior to protect, a
@@ -34,8 +35,8 @@ In Daggerfall_GD the Local profiling section of
 `design_docs/development/PERFORMANCE_ENGINEERING.md` lists supported courses.
 For a targeted change, reuse a relevant owner counter and assertion or add
 a gated sample to that fixture. Match `-CapturePerformance` on both runs and
-retain the ordinary behavior trace. For scaling, keep the active work fixed
-and compare levels with `-Growth`. Routine changes need no profiler run.
+retain the ordinary behavior trace. Reserve `-Growth` for population changes
+on the same code. Routine changes need no profiler run.
 
 ## Implement through the real owners
 
@@ -49,13 +50,17 @@ design when the added complexity has no demonstrated payoff.
 
 - Start with the smallest meaningful owner/interface check. Smoke test fixture
   startup, resources, preconditions and the intended branch before a long route,
-  simulation or cold-load course. Stop dependent assertions if setup fails.
+  simulation or cold-load course. When content or shared providers change,
+  check affected fixture assumptions, including stock counts and cache state.
+  Stop dependent assertions if setup fails.
 - Isolate failures in short maintained tests or selectable stages sharing the
   existing assertions. Repair and retest a bad fixture at that level before
   replaying its long journey; keep product and fixture failures distinct.
 - Batch compatible fixes, pass their small checks, then run the affected course
   through real interfaces. Establish the required success, rejection, interruption
   and retry behavior without replaying every scenario after each local repair.
+  For cancellable operations, check what survives suspension and resumes
+  after cancellation, then what replacement or retirement must release.
   Identify controlled providers and unavailable real integrations honestly.
 - Expand focused checks when a prerequisite depends on shared startup,
   publication, persistence, native builds, platform behavior, input, lifetime or

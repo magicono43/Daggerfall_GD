@@ -36,6 +36,12 @@ func fault(resources: Dictionary, domain: String) -> Dictionary:
 		changed.erase("npc.archetypes:catalog")
 	elif domain == "combat.archery":
 		changed.erase("item.equipment:profiles")
+	elif domain == "av.local-audio":
+		var key := "av.local-audio:dungeon-scenery"
+		changed[key] = resources[key].duplicate(true)
+		var row: Dictionary = changed[key].records["flat-210-1"]
+		row.value.sound = {"provider":"test.audio","key":"missing"}
+		row.fields.sound = {"provider":"test.audio","token":"test-audio-reference"}
 	elif domain == "magic.timed":
 		changed.erase("magic.definitions:catalog")
 	elif domain in ["magic.casting","magic.health","av.spells","npc.spellcasting"]:
@@ -105,7 +111,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check(domain+" missing reference still rejects",true,narrow.count > 0)
 		validate(registration.adapter,base.resources,registry,base.ticket,declaration)
 	magic.adapter.finish_candidate(base.resources,true)
-	check("original six and seven subsequent projections exercised",13,opted)
+	check("all opted-in reference projections exercised",14,opted)
 	check("validators never mutate authoritative definitions",original,digest(registry.projection().resources))
 	var resource := {"sample:catalog":{"domain":"sample","path":"catalog","records":{"a":{"value":{"kind":"sample","data":{"list":[1,2]}},"identity":{"record":"a"},"winner":{"provider":"mod.a"}}}}}
 	var untouched := digest(resource)

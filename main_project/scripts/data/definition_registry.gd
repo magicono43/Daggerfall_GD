@@ -13,6 +13,7 @@ var _commit_ticket := -1
 var _omission_revision := -1
 var timings: Dictionary = {} # Diagnostic microseconds; no latency acceptance budget.
 var profile_launch := OS.get_cmdline_user_args().has("--profile-launch")
+var measure_reference_inputs := false # Opt-in fixture diagnostic, set before prepare.
 var faults: Dictionary = {} # Isolated verification seams, not player settings.
 var _validation_monitor: Logger
 var launch_cache := false # Normal launch only, and never on a rebuild.
@@ -278,17 +279,34 @@ func _stage_shipped(cache: RefCounted, domain: String) -> Dictionary:
 		entry.stage_usec = Time.get_ticks_usec()-built
 	return {"ok":true,"entries":entries,"bundle_usec":built-started}
 
+# Keep the iterator in its own frame. A live iterator would retain the
+# projection past input = {} and move destruction outside the release timer.
+static func _count_input(input: Dictionary, declaration: Dictionary, supplied: Dictionary) -> void:
+	supplied.declared_domains = declaration.reference_domains.size() if declaration.has("reference_domains") else null
+	supplied.resources = input.size()
+	supplied.records = 0
+	for key: String in input:
+		supplied.records += input[key].records.size()
+
 func _references(resources: Dictionary, domain: String) -> Dictionary:
 	if interrupted(): return failure("canceled","definitions","Preparation canceled.")
 	var registered: Dictionary = _adapters[domain]
+	var supplied: Variant = {"requested_targets":0} if measure_reference_inputs else null
 	var started := Time.get_ticks_usec()
-	var input := reference_projection(resources,registered.declaration)
+	var input := reference_projection(resources,registered.declaration,supplied)
 	var copied := Time.get_ticks_usec()
+	var validation_start := copied
+	if supplied != null:
+		_count_input(input,registered.declaration,supplied)
+		validation_start = Time.get_ticks_usec()
 	var error_count: int = _validation_monitor.error_count()
 	var references: Variant = registered.adapter.validate_references(input)
 	var validated := Time.get_ticks_usec()
 	input = {}
-	var costs := {"copy_usec":copied-started,"validate_usec":validated-copied,"release_usec":Time.get_ticks_usec()-validated}
+	var costs := {"copy_usec":copied-started,"validate_usec":validated-validation_start,"release_usec":Time.get_ticks_usec()-validated}
+	if supplied != null:
+		costs.supplied = supplied
+		costs.count_usec = validation_start-copied
 	return {"ok":true,"timings":costs,"issues":references if _validation_monitor.error_count() == error_count else null}
 
 func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> Dictionary:
@@ -465,7 +483,7 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 	timings.projection_usec = Time.get_ticks_usec()-started-int(timings.prepare_usec)
 	return projected
 
-func reference_projection(resources: Dictionary, declaration: Dictionary) -> Dictionary:
+func reference_projection(resources: Dictionary, declaration: Dictionary, supplied: Variant = null) -> Dictionary:
 	# Detached mutable inputs. Legacy declarations retain the full record contract.
 	if not declaration.has("reference_domains"): return resources.duplicate(true)
 	var result := {}
@@ -491,12 +509,13 @@ func reference_projection(resources: Dictionary, declaration: Dictionary) -> Dic
 	# slots resolve their layout's placed blocks without a full layout copy.
 	for domain: String in selected:
 		var adapter: RefCounted = _adapters[declaration.domain].adapter
-		_project_targets(resources,result,domain,adapter.reference_targets(domain,result))
+		_project_targets(resources,result,domain,adapter.reference_targets(domain,result),supplied)
 		if adapter.has_method("nested_reference_targets"):
-			_project_targets(resources,result,domain,adapter.nested_reference_targets(domain,result))
+			_project_targets(resources,result,domain,adapter.nested_reference_targets(domain,result),supplied)
 	return result
 
-func _project_targets(resources: Dictionary, result: Dictionary, domain: String, targets: Array) -> void:
+func _project_targets(resources: Dictionary, result: Dictionary, domain: String, targets: Array, supplied: Variant) -> void:
+	if supplied != null: supplied.requested_targets += targets.size()
 	for target: String in targets:
 		var parts := target.split("#")
 		if parts.size() != 2: continue

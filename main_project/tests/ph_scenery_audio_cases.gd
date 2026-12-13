@@ -1,6 +1,7 @@
 extends "res://tests/ph_geometry_cases.gd"
 ## Real Explore PH activation, classic fixtures, view, gates and local mixer.
 const AudioPolicy = preload("res://scripts/data/local_audio_policy.gd")
+const Costs = preload("res://tests/scenery_cost_cases.gd")
 const OpeningFire := "dungeon-scenery:placement-00001/record-00282"
 const OpeningPoint := Vector3(16.15,0.675,-42.15)
 const StockCounts := {0:3,1:3,6:13,16:3,17:10,18:10,19:6,20:5}
@@ -14,7 +15,14 @@ func result() -> Dictionary:
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	if stage == "references":
+		preload("res://tests/scenery_reference_cases.gd").run(self,host.controller.mods)
+		return result()
 	if stage == "mod": _install_mod()
+	if stage == "costs": Costs.install_range(self,host.controller.mods)
+	if stage in ["media-small","media-large"]:
+		Costs.publication(self,fixture.classic_source,stage == "media-large")
+		return result()
 	host.controller.select_folder(fixture.classic_source)
 	check("current startup composition prepares",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
@@ -64,6 +72,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			await _mod_checks(voice)
 		elif stage == "stock":
 			await _stock_checks(voice)
+		elif stage == "costs":
+			if result().ok: Costs.measure(self,ticket)
 		elif stage == "writer":
 			core.saves.terminal.connect(_record_save_terminal)
 			var identity := await save_named("PH fire audio opening")
@@ -74,6 +84,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("CORE retirement removes scheduler work and diagnostics",true,_scenery._cells.is_empty() and _scenery.diagnostics.is_empty() and not _scenery.is_processing())
 	check("title releases all voice nodes and buses",true,_audio.voices.is_empty() and AudioServer.bus_count == baseline_buses)
 	check("retired placement cannot bind new voices",false,shell.dungeon_assembly.dungeon_scenery_sources(ticket).ok)
+	_scenery.activate(ticket)
+	check("late activation cannot revive retired playback",true,_audio.voices.is_empty() and _scenery._ticket.is_empty() and not _scenery.is_processing())
 	return result()
 
 func _stock_checks(voice: Dictionary) -> void:
@@ -84,6 +96,7 @@ func _stock_checks(voice: Dictionary) -> void:
 		check("Burning numeric ID, sample count and rate",[242,27476,11025],[clip.provenance.classic_id,clip.frame_count,clip.sample_rate_hz])
 	check("linear opening falloff and cue gain",true,is_equal_approx(voice.effective_gain,0.7*(5.0-_audio.listener.global_position.distance_to(OpeningPoint))/4.0))
 	check("stock loop makes no obstruction queries",0,voice.sample_at)
+	if not await _cancel_return(voice): return
 	if DisplayServer.get_name() != "headless":
 		await _rendered_mix(voice)
 	var before: Vector3 = _audio.listener.global_position
@@ -103,6 +116,48 @@ func _stock_checks(voice: Dictionary) -> void:
 	_scenery._sample(active_point)
 	check("returning into hearing range starts a fresh loop",true,_audio.voices.has(OpeningFire) and _audio.voices[OpeningFire].serial != voice.serial)
 	_budget()
+
+func _cancel_return(voice: Dictionary) -> bool:
+	var ticket: Dictionary = _scenery._ticket.duplicate(true)
+	var scope: String = core.snapshot().session
+	var cells: int = _scenery._cells.size()
+	var buses := AudioServer.bus_count
+	var bus := AudioServer.get_bus_index(voice.filter_bus)
+	var capture := AudioEffectCapture.new()
+	if DisplayServer.get_name() != "headless":
+		AudioServer.add_bus_effect(bus,capture)
+	shell.pause()
+	shell.render()
+	await host.get_tree().create_timer(0.32).timeout
+	check("pause alone holds existing loop",true,voice.node.stream_paused and shell.ground.reason.is_empty())
+	if not select_control("Return to Title"): return false
+	await host.get_tree().create_timer(0.32).timeout
+	check("confirmation remains pending across three samples","confirmation",core.snapshot().phase)
+	if core.snapshot().phase != "confirmation": return false
+	check("operation withholds LOC and simulation",true,not core.gates.simulation() and shell.dungeon_assembly.activation_scope(ticket).is_empty())
+	check("held loop stays paused",true,is_instance_valid(voice.node) and voice.node.stream_paused)
+	observations.cells = [cells,_scenery._cells.size()]
+	shell.render()
+	if not select_control("Keep Playing"): return false
+	await frames(3)
+	shell.render()
+	if shell.windows.top().get("window") == "pause" and not select_control("Resume"): return false
+	await host.get_tree().create_timer(0.50).timeout
+	if not core.gates.simulation(): observations.ground = shell.ground.reason
+	observations.resume = {"phase":core.snapshot().phase,"simulation":core.gates.simulation(),"scope":shell.dungeon_assembly.activation_scope(ticket),"session":core.snapshot().session}
+	observations.cells.append(_scenery._cells.size())
+	check("same session and activation resume",true,core.gates.simulation() and core.snapshot().session == scope and shell.dungeon_assembly.activation_scope(ticket) == scope)
+	check("activation index survives confirmation and cancellation",[cells,cells,cells],observations.cells)
+	var current: Dictionary = _audio.voices.get(OpeningFire,{})
+	check("same loop resumes without restart",true,current.get("serial") == voice.serial and current.node == voice.node and current.node.playing and not current.node.stream_paused and current.effective_gain > 0)
+	check("one original filter bus",true,AudioServer.bus_count == buses and AudioServer.get_bus_index(voice.filter_bus) == bus)
+	if not result().ok: return false
+	if DisplayServer.get_name() != "headless":
+		var energy := await _energy(capture)
+		observations.resumed_energy = str(energy)
+		check("actual resumed bus has audio",true,energy.length() > 0.000001)
+		AudioServer.remove_bus_effect(bus,AudioServer.get_bus_effect_count(bus)-1)
+	return true
 
 func _budget() -> void:
 	var scope: String = core.snapshot().session

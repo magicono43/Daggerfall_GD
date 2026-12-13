@@ -5,6 +5,16 @@ and small work guards. The [evidence ledger](../../design_docs/development/evide
 records tested modes, controls and limitations. The existing commands keep
 their normal owner assertions and trace checks.
 
+For a stock DATA change run
+`& ./main_project/tools/profile_launch.ps1 -Mode headless -Stage stock`.
+The short course stops at a validated, unpublished candidate. The launch
+pair checks the same [reviewed counts](stock_composition.gd) after menu
+publication. Check every domain and resource delta against the intended
+source or adapter changes, including domains with zero resources. Edit
+only the affected entries in EXPECTED, record the reason and repeat the
+short check. A composition change also changes the comparison workload.
+See the [PH-19 example](../../design_docs/development/evidence/PH-19-WORKFLOW-FOLLOWUP-2026-12-13.md).
+
 **IMP-041 physical archery, 2026-12-10:** Maintained `verify_archery.ps1` uses the
 real normal PH composition, actual player input/ITEM/physical/SAVE owners and
 scoped controlled contact/observation branches. Run only the needed focused scope,

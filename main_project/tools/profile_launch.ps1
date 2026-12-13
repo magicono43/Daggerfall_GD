@@ -1,14 +1,16 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
-    [switch]$CapturePerformance
+    [switch]$CapturePerformance,
+    [switch]$CountInputs
 )
 # The first two timing launches preserve the original setup and direct-menu pair.
 # Two fresh processes then isolate each route with the opposite cache state.
 $ErrorActionPreference='Stop'
+if($CountInputs -and $Stage -ne 'stock'){throw 'Use -CountInputs with -Stage stock for a separate diagnostic run.'}
 if($Stage -eq 'capture' -and $Mode -ne 'rendered'){throw 'INCOMPLETE play capture needs rendered mode.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 . "$PSScriptRoot/run_artifacts.ps1"
@@ -19,6 +21,7 @@ if($CapturePerformance){
 $run=Join-Path $project ('tests/.runs/launch-audit-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
+$identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
 foreach($entry in @(Get-ChildItem "$project/scripts","$project/content","$project/config","$project/scenes" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.tscn','.gdshader','.csv','.txt','.ini','.ttf','.sf2','.bytes')})+@(Get-Item "$project/tests/launch_audit.gd","$project/tests/launch_baseline_cases.gd","$project/tests/launch_cache_cases.gd","$project/tests/launch_cost_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
@@ -61,6 +64,7 @@ try {
         $fixture=@{sandbox=$caseRoot.Replace('\','/');mode='m2-entry';fixture='launch-audit-v1';stage=$course;scripts=$scripts;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / Explore PH / focused HUD'}}
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         if($Stage -eq 'capture'){$fixture.play_control=$true}
+        if($CountInputs){$fixture.count_inputs=$true}
         if($CapturePerformance){$fixture.profile_data=$profileData}
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()
@@ -92,6 +96,13 @@ try {
         if(!(Test-Path -LiteralPath "$caseRoot/result.json")){throw "Missing Launch audit result: $run"}
         Copy-Item -LiteralPath "$caseRoot/result.json" -Destination "$run/$course-result.json"
         $result=Get-Content -LiteralPath "$run/$course-result.json" -Raw | ConvertFrom-Json -AsHashtable
+        if($result.observations.stock){
+            $stock=$result.observations.stock
+            Write-Output "Stock domains/resources/records expected $($stock.expected -join '/') observed $($stock.actual -join '/')"
+            foreach($change in $stock.changes){Write-Output "  $change"}
+        }elseif($course -in @('stock','fresh','saved','setup-hit','saved-miss')){
+            throw "INCOMPLETE missing stock composition check for $course in $run"
+        }
         if(!$result.ok -or $result.stage -ne $course -or $result.count -lt 1 -or $result.count -ne $result.checks.Count -or $result.fixture -ne 'launch-audit-v1' -or ($Mode -eq 'rendered' -and $result.display -eq 'headless') -or $process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "Launch audit failed: $run"}
         foreach($relative in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $relative)).Hash -cne $identity.files[$relative]){throw "Runtime input changed: $relative"}}
         if($course -eq 'capture'){
@@ -104,7 +115,7 @@ try {
             Publish-PerformanceReport $run $course $result $wall
         }
         Write-Output "PASS: $($result.count) launch-route $course assertions. Reports: $run"
-        if($course -eq 'capture' -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
+        if($course -in @('stock','capture') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
             Complete-DirectReviewArtifacts -Root $run -OwnedChild $process
         }
         $process.Dispose()

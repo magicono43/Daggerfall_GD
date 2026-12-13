@@ -166,12 +166,21 @@ once. An optional `nested_reference_targets` step can follow one more link
 in that domain, such as blocks placed in an NPC slot's layout. Omit absent
 targets so the existing validator reports the missing reference and provider.
 Scenarios select their layout. Variants select targets, alternates and
-locations. Expand selectors with any future validator dependencies and
-compare valid and broken inputs to the full projection.
+locations. Local audio retains full selector and profile field provenance
+and requests only exact media export values from live scenery bindings.
+The media owner still validates every export. Expand selectors with any
+future validator dependencies and compare valid and broken inputs to the
+full projection.
+
+Opt-in [publication measurements](../../../design_docs/development/PERFORMANCE_ENGINEERING.md#inspect-data-publication)
+report supplied counts per validator in the current preparation timings.
+Each worker counts its own detached resources before validation. No record,
+provider path, owner reference or additional history is retained. Reset
+with preparation timings. Counts have no role in tickets, commit or SAVE.
 
 The projection cases cover geography, layouts, variants, holidays, NPC archetypes,
 M2 scenarios, NPC relevance, archery, timed magic, casting, health, spell
-presentation and NPC spellcasting. Breath uses domain scoping alone and checks
+presentation, NPC spellcasting and local audio. Breath uses domain scoping alone and checks
 the player in its detached policy. Only audited dependencies are narrowed. Own error-attribution
 metadata and stored index facts remain available where consumed. No validator
 receives mutable DATA-owned data. Derived indexes still obey begin/finish/ticket

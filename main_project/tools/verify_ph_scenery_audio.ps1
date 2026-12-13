@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('stock','mod','restore')][string]$Stage='stock',
+    [ValidateSet('stock','mod','restore','references','costs','media-small','media-large')][string]$Stage='stock',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300
@@ -24,6 +24,9 @@ $inputs=@(
     'scripts/startup/startup_shell.gd','content/av/dungeon_scenery_audio.json','content/av/local_audio.json',
     'content/scenarios/ph_geometry_resources.json','tests/ph_scenery_audio_cases.gd','tests/ph_geometry_cases.gd',
     'tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/replacement_fixture.gd',
+    'scripts/data/definition_registry.gd','tests/scenery_reference_cases.gd','scripts/data/media_replacements.gd',
+    'tests/scenery_cost_cases.gd','scripts/data/classic_sound.gd','scripts/data/replacement_codec.gd',
+    'content/media/verification/tone.ogg.bytes','scripts/session/session_lifecycle.gd',
     'content/media/native/clicks.wav.bytes','project.godot','tools/verify_ph_scenery_audio.ps1'
 )
 foreach($relative in $inputs){
@@ -75,6 +78,7 @@ try {
             $result=Get-Content -LiteralPath "$run/result.json" -Raw | ConvertFrom-Json -AsHashtable
             Copy-Item -LiteralPath "$run/result.json" -Destination "$run/$course-result.json"
             if(!$result.ok -or $result.fixture -ne 'ph-scenery-audio-v1' -or $result.stage -ne $course -or
+                $result.count -lt 1 -or $result.count -ne $result.checks.Count -or
                 $process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){
                 throw "PH scenery audio check failed: $run"
             }

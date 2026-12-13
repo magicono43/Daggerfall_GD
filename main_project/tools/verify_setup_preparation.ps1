@@ -45,7 +45,7 @@ try{
     $errors=$stderr.GetAwaiter().GetResult();$errors | Set-Content -LiteralPath "$run/stderr.log"
     if(!(Test-Path -LiteralPath "$run/result.json")){throw "Missing setup result: $run"}
     $result=Get-Content "$run/result.json" -Raw | ConvertFrom-Json
-    $expected=if($Stage -eq 'boundaries'){53}elseif($Stage -eq 'projections'){85}elseif($Mode -eq 'headless'){111}else{117}
+    $expected=if($Stage -eq 'boundaries'){53}elseif($Stage -eq 'projections'){89}elseif($Mode -eq 'headless'){111}else{117}
     $fixtureId=if($Stage -eq 'boundaries'){'setup-preparation-v1'}elseif($Stage -eq 'projections'){'catalog-projections-v1'}else{'publication-v1'}
     if(!$result.ok -or $result.fixture -cne $fixtureId -or $result.count -ne $expected -or $result.checks.Count -ne $expected -or @($result.checks | Where-Object {$_.expected -cne $_.actual}).Count -or $process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)' -or ($Mode -eq 'rendered' -and $result.display -eq 'headless')){throw "Setup preparation failed: $run"}
     foreach($path in $identity.files.Keys){if((Get-FileHash -LiteralPath (Join-Path $project $path)).Hash -ne $identity.files[$path]){throw "Runtime input changed: $path"}}

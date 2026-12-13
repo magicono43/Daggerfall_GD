@@ -46,8 +46,9 @@ process polling and nested elapsed times separate.
 2. Estimate calls per operation, items visited per call and cost per item.
    Look for repeated setup, overlapping scans, deep copies, allocation,
    excessive exact queries, unnecessary invalidation and unbounded retention.
-   Pick a hypothesis that can be disproved. For example, if inactive entities
-   cause extra collision work, keep motion fixed and vary only idle count.
+   Test the assumption most likely to fail. Could one supported outlier
+   defeat a spatial index? Vary one radius while holding the other ranges,
+   population and listener path fixed. Compare visits and actual selections.
 3. Smoke test the input and assert the intended work occurred. Use existing
    counters or bounded, opt-in probes. Separate setup from steady state and
    waiting from computation. Use comparable builds, modes, data, settings

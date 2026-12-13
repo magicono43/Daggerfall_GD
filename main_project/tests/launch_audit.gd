@@ -15,6 +15,13 @@ var responses := 0
 func check(scenario: String, expected: Variant, actual: Variant) -> void:
 	checks.append({"scenario":scenario,"expected":expected,"actual":actual})
 
+func stock_check(registry: RefCounted, resources: Dictionary) -> bool:
+	var stock: Dictionary = load("res://tests/stock_composition.gd").compare(registry,resources)
+	observations.stock = stock
+	check("stock publication counts",stock.expected,stock.actual)
+	check("stock domains and resource sizes",[],stock.changes)
+	return stock.expected == stock.actual and stock.changes.is_empty()
+
 func result() -> Dictionary:
 	observations.launch = host.launch_flow.measurements.duplicate()
 	observations.launch.worst_frame_gap_usec = gap
@@ -184,10 +191,12 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 		check("invalid view provider rejected before DATA",false,c.providers.begin_preparation(c.mods).ok)
 		check("preflight failure leaves DATA unpublished",-1,c.providers.definitions.content_ticket())
 		return result()
-	if fixture.stage in ["fresh","setup-hit","controls","interrupt","baselines","costs"]:
+	if fixture.stage in ["fresh","setup-hit","controls","interrupt","baselines","costs","stock"]:
 		check("missing selection stays mandatory","mandatory_setup",c.route)
 		if c.route != "mandatory_setup": return result()
 		c.settings.effective["startup/show_setup"] = true
+		if fixture.stage == "stock":
+			c.providers.definitions.measure_reference_inputs = fixture.get("count_inputs",false)
 		var started := Time.get_ticks_usec()
 		var dispatched: Semaphore
 		if fixture.stage in ["controls","interrupt"] and OS.get_processor_count() >= 4:
@@ -228,6 +237,18 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 		if not c.prepared_content.get("ok",false):
 			observations.failure = c.result
 			return result()
+		if fixture.stage == "stock":
+			var registry: RefCounted = c.providers.definitions
+			check("stock candidate still unpublished",-1,registry.content_ticket())
+			stock_check(registry,registry._candidate.resources)
+			var measured: bool = fixture.get("count_inputs",false)
+			var validators: Dictionary = observations.setup_preparation.validators
+			check("all validator rows accounted for",registry._adapters.size(),validators.size())
+			check("input counting follows opt-in",true,validators.values().all(func(v: Dictionary): return v.has("supplied") == measured and v.has("count_usec") == measured))
+			if measured:
+				var breath: Dictionary = validators["actor.breath"].get("supplied",{})
+				check("breath receives one policy with one record",[1,1,0],[breath.get("resources"),breath.get("records"),breath.get("requested_targets")])
+			return result()
 		if fixture.stage == "costs":
 			load("res://tests/launch_cost_cases.gd").new().measure(c,self)
 			return result()
@@ -265,7 +286,7 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 		var cache: Dictionary = observations.menu_preparation.get("cache",{})
 		for domain in ["geography.inputs","layout.inputs"]:
 			check(domain+" cache hit",fixture.stage in ["saved","setup-hit"],cache.get(domain,{}).get("hit"))
-		check("stock publication counts",[68,84,39630],[observations.domains,counts.resources,counts.records])
+		if not stock_check(c.providers.definitions,c.providers.definitions._active.resources): return result()
 	host.render(); shell.synchronize_startup()
 	await host.get_tree().process_frame
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw

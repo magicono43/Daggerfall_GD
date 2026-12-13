@@ -35,7 +35,10 @@ Inspect the applicable boundaries:
 - Stable IDs survive reordering, label changes and supported additions/removals;
   defaults and fallbacks do not silently substitute another identity.
 - Schema/range/reference validation rejects unsupported combinations without
-  partial publication or an unintended baseline fallback.
+  partial publication or an unintended baseline fallback. If B patches an
+  unrelated field after A breaks a reference, check that the diagnostic
+  and recovery choice still identify A. Distinguish a broken target from
+  a bad reference and verify the rebuild preserves B's valid change.
 - Shipped, package and loose overrides use the approved deterministic precedence;
   corrections match their intended inputs and do not overwrite external changes.
 - Consumers use resolved definitions rather than copied vanilla tables. Owner

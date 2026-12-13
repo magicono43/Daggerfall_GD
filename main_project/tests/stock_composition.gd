@@ -1,0 +1,100 @@
+extends RefCounted
+## Reviewed stock DATA composition. Include registered domains with no resources.
+## Edit only after checking the source changes and the reported per-path deltas.
+const EXPECTED := {
+	"actor.baseline":{"activity":1,"death":2,"policy":1,"recovery":1,"vitals":1},
+	"actor.breath":{"policy":1},
+	"actor.inputs":{"catalog":500},
+	"actor.resource-consequences":{"profiles":1},
+	"av.combat-feedback":{"profiles":1},
+	"av.enemy-visuals":{"catalog":4043},
+	"av.first-person":{"profiles":1},
+	"av.local-audio":{"dungeon-scenery":8,"profiles":8},
+	"av.spells":{"profiles":6},
+	"av.view":{"catalog":12},
+	"av.world-presentation":{"catalog":91},
+	"char.biography":{"books":90,"policy":1,"texts":250},
+	"char.career":{"policy":1,"sources":1},
+	"char.creation":{"flows":1},
+	"char.identity":{"policy":1},
+	"char.starting":{"policy":1},
+	"combat.archery":{"profiles":1},
+	"combat.corpses":{"profiles":12},
+	"combat.enemy-attacks":{"profiles":1},
+	"combat.physical":{"profiles":31},
+	"combat.player-attacks":{"profiles":1},
+	"faction-quest.inputs":{"packs/dfu":643},
+	"geography.inputs":{"packs/classic":15325},
+	"item-spell.inputs":{"catalog":436},
+	"item.capacity-tender":{"profiles":8},
+	"item.collections":{"policies":11},
+	"item.construction":{"profiles":119},
+	"item.equipment":{"profiles":222},
+	"item.loot":{"catalog":62},
+	"layout.inputs":{"packs/classic":16546,"packs/m2":1,"packs/ph":1},
+	"loc.automap":{"profiles":1},
+	"loc.mechanisms":{"layouts":1,"profiles":1},
+	"loc.solidity":{"policy":1},
+	"magic.attribute":{"profiles":24},
+	"magic.casting":{"profiles":123},
+	"magic.conditions":{"profiles":68},
+	"magic.counter":{"profiles":4},
+	"magic.definitions":{"catalog":258},
+	"magic.health":{"profiles":17},
+	"magic.objects":{"profiles":45},
+	"magic.timed":{"profiles":40},
+	"media.assets":{},
+	"mod.preferences":{},
+	"move.air":{"policy":1},
+	"move.climb":{"policy":1},
+	"move.feedback":{"policy":1},
+	"move.ground":{"policy":1},
+	"move.interactions":{"profiles":2},
+	"move.mechanism":{"policy":3},
+	"move.traversal":{"policy":1},
+	"npc.archetypes":{"catalog":36},
+	"npc.movement":{"profiles":3},
+	"npc.relevance":{"profiles":1},
+	"npc.sensing":{"policies":1},
+	"npc.spellcasting":{"profiles":21},
+	"rule.holidays":{"annual":53},
+	"save.policy":{"policies":1},
+	"session.scenarios":{"catalog":3},
+	"text.catalogs":{"character":143,"creation":20,"currency":9,"recovery":11,"rest":24,
+		"save-publication":14,"save-slots":123,"spellbook":82,"status":32,"weapon-materials":15},
+	"text.fonts":{"installed":2},
+	"time.calendar":{"policy":1},
+	"time.rest":{"policies":1},
+	"ui.character":{"profiles":2},
+	"ui.hud":{"profiles":1},
+	"ui.spell-icons":{},
+	"ui.spellbook":{"profiles":1},
+	"ui.status":{"profiles":1},
+	"world.variants":{"packs/project":1},
+}
+
+static func compare(registry: RefCounted, resources: Dictionary) -> Dictionary:
+	var changes := []
+	var paths := 0
+	var records := 0
+	var counts: Dictionary = registry.catalog_counts()
+	for domain: String in registry._adapters:
+		if not EXPECTED.has(domain): changes.append("added domain "+domain)
+	for domain: String in EXPECTED:
+		if not registry._adapters.has(domain): changes.append("removed domain "+domain)
+		for path: String in EXPECTED[domain]:
+			var key := domain+":"+path
+			var expected: int = EXPECTED[domain][path]
+			paths += 1
+			records += expected
+			if not resources.has(key):
+				changes.append("removed %s (%+d records)" % [key,-expected])
+			else:
+				var actual: int = resources[key].records.size()
+				if actual != expected:
+					changes.append("%s %d -> %d (%+d records)" % [key,expected,actual,actual-expected])
+	for key: String in resources:
+		if not EXPECTED.get(key.get_slice(":",0),{}).has(key.get_slice(":",1)):
+			changes.append("added %s (%+d records)" % [key,resources[key].records.size()])
+	changes.sort()
+	return {"expected":[EXPECTED.size(),paths,records],"actual":[registry._adapters.size(),counts.resources,counts.records],"changes":changes}

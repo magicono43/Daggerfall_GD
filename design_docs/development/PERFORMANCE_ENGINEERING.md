@@ -122,6 +122,60 @@ architectural change compare designs first, then vary one relevant quantity.
 Use the existing evidence rules before repeating an expensive course.
 See [measured examples and limits](evidence/PERFORMANCE-TOOLING-2026-12-12.md).
 
+### Pick a comparison
+
+| Question | Hold fixed and compare |
+| --- | --- |
+| Did an optimization help? | Replay the same route with the same inputs, cache state, capture and useful result before and after the code change. Check the caller as well as the helper. |
+| What does new work cost? | On one build compare inactive and active states. For a nearby sound, count visits with no audible source, then verify the selected voice and time playback separately. |
+| Did stock content change? | Run the short check below. Declare the differences, such as eight selectors and one profile. Establish a new baseline when the workload changes. |
+| What grows? | Change one input. Add unrelated exports with the referenced keys fixed, or enlarge just one radius and check how many neighbors get visited. Reserve `-Growth` for population changes on the same code with other workload fields matched. |
+| Is the cost paid only once? | Separate index construction, first decode and player creation. Leave range and return with the same listener and clip. Verify release, cache reuse and equivalent playback. |
+
+`& ./main_project/tools/profile_launch.ps1 -Mode headless -Stage stock`
+compares the prepared catalog with the [reviewed stock composition](../../main_project/tests/stock_composition.gd).
+The launch pair repeats this at menu publication. Review per-resource
+deltas against the source changes before editing the expectation. For
+two-package reference and recovery checks use
+`& ./main_project/tools/verify_ph_scenery_audio.ps1 -Mode headless -Stage references`.
+These commands apply to the affected boundaries. Routine edits need no
+extra profiling.
+
+### Inspect DATA publication
+
+Run the stock check with optional counts and use the printed run directory
+as `$run`. The second command works offline on a single raw stock result.
+
+```powershell
+& ./main_project/tools/profile_launch.ps1 -Mode headless -Stage stock -CountInputs
+& ./main_project/tools/show_publication.ps1 "$run/stock-result.json"
+```
+
+Use `-AsObject` for the summary and its `Rows`. Retained launch-pair
+`fresh-result.json` and `saved-result.json` also work. Check the original
+launcher's exit and identity alongside the observations. These are raw
+engine results, separate from completed performance profiles. Missing and
+failed reports stop inspection. Older results show unavailable counts
+as n/a. A measured zero means none.
+
+Rows show projection, reference validation, release and optional counting
+in µs. Domains are declared, targets are requested by selected-value
+selectors (including repeats and misses), and resources and records count
+the detached input before validation. Actual reads are unmeasured.
+Compare costs with counting off too. Counting walks resources outside
+the three timers, with a counter per target list inside projection.
+Parallel validators overlap. Use the caller's preparation time separately.
+See the [stock example](evidence/PH-19-WORKFLOW-FOLLOWUP-2026-12-13.md#4-publication-measurements).
+
+For the [PH-19 comparison](evidence/PH-19-WORKFLOW-FOLLOWUP-2026-12-13.md#5-cost-decisions),
+use `& ./main_project/tools/verify_ph_scenery_audio.ps1 -Mode headless -Stage costs`.
+The stage reports the opening listener, a controlled single wide emitter,
+stable ties, first playback and a warm return. For mod publication choose
+`-Stage media-small` or `-Stage media-large` with the same command. Compare
+`observations.publication` in each raw result. The second case adds 512
+unrelated exports to the same referenced WAV. These controlled comparisons
+have their own observations and do not use the performance-v1 comparator.
+
 ### Investigate a hitch in ordinary play
 
 ```powershell

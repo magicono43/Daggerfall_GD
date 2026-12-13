@@ -125,11 +125,19 @@ fixture loops share the existing 16-source budget. Priority, distance-adjusted
 cue gain and stable placement identity order eligible fixtures. Foreground
 cues reclaim a fixture slot first. Range exit releases the voice and its
 filter bus. Pause preserves existing cursors and suppresses new admissions.
+While CORE withholds layout access, AV suspends sampling. Cancellation
+resumes the same activation and loop. CORE retirement and LOC geometry
+commit still release replaced state during a hold.
 Missing optional clips yield scoped silence with diagnostics shared by the
 failed clip for the activation. Geometry replacement or retirement releases
 the index, voices and failures. A native load derives new voices from the
 restored geometry and listener position. SAVE carries no scenery audio fields
 or cursors. See the [PH-19 source trace and evidence](evidence/PH-19-SCENERY-AUDIO-2026-12-13.md).
+
+DATA attributes a missing profile, missing export or incompatible selection
+to the selector's corresponding field. If a shipped binding now points at
+a non-world profile, the target routing field identifies the contribution
+that broke it. See the [recovery checks](evidence/PH-19-WORKFLOW-FOLLOWUP-2026-12-13.md).
 
 ## Settled view/capture agreement
 

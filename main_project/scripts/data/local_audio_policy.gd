@@ -7,7 +7,9 @@ const SCENERY_SCHEMA := "dungeon-scenery-audio-v1"
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const Clip = preload("res://scripts/av/audio_clip.gd")
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"media.assets"],
+		"reference_projection":{"media.assets":"selected_values"},"operations":["add","replace","patch"],
+		"required_resources":["profiles"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String:
 	return "" if path in ["profiles",SCENERY] else "Local audio uses profiles and dungeon-scenery."
 func bundled_contributions() -> Array:
@@ -38,6 +40,15 @@ func validate_source_record(_id: String, value: Dictionary, _fields: Dictionary,
 	if value.schema == expected: return {"ok":true}
 	return {"ok":false,"kind":"invalid","reason":"Incorrect schema for local audio resource path.","referring":identity,"provider":source}
 
+func reference_targets(_domain: String, resources: Dictionary) -> Array:
+	var targets := []
+	var scenery: Dictionary = resources.get(DOMAIN+":"+SCENERY,{}).get("records",{})
+	for id: String in scenery:
+		var sound: Variant = scenery[id].value.sound
+		if sound is Dictionary and sound.has("provider"):
+			targets.append("exports/"+sound.provider+"#"+sound.key)
+	return targets
+
 func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
 	var issues: Array = []
@@ -48,15 +59,23 @@ func validate_references(resources: Dictionary) -> Array:
 		var record: Dictionary = scenery[id]
 		var v: Dictionary = record.value
 		if v.sound == null: continue
-		if records.get(v.profile,{}).get("value",{}).get("routing") != "world":
-			issues.append(_scenery_issue(record,v.profile,"Dungeon scenery requires a world audio profile."))
+		var profile: Dictionary = records.get(v.profile,{})
+		if profile.is_empty():
+			issues.append(_scenery_issue(record,record.fields.profile,v.profile,"Required scenery profile is absent."))
+		elif profile.value.routing != "world":
+			# A replacement routing can break an unchanged shipped binding.
+			# A selector choosing a listener/interface profile owns that choice.
+			var source: Dictionary = record.fields.profile
+			if str(source.provider).begins_with("@shipped/"): source = profile.fields.routing
+			issues.append(_scenery_issue(record,source,v.profile,"Dungeon scenery requires a world audio profile."))
 		if v.sound is Dictionary and v.sound.has("provider"):
 			var target: String = v.sound.provider+"/"+v.sound.key
 			var exports: Dictionary = resources.get("media.assets:exports/"+v.sound.provider,{}).get("records",{})
-			if exports.get(v.sound.key,{}).get("value",{}).get("type") != "audio":
-				issues.append(_scenery_issue(record,target,"Required selected scenery audio export absent or wrong type."))
+			if not exports.has(v.sound.key):
+				issues.append(_scenery_issue(record,record.fields.sound,target,"Required scenery audio export is absent."))
+			elif exports[v.sound.key].value.type != "audio":
+				issues.append(_scenery_issue(record,record.fields.sound,target,"Selected scenery export is not audio."))
 	return issues
 
-static func _scenery_issue(record: Dictionary, target: String, reason: String) -> Dictionary:
-	var winner: Dictionary = record.winner
+static func _scenery_issue(record: Dictionary, winner: Dictionary, target: String, reason: String) -> Dictionary:
 	return {"source":record.identity.record,"referring":record.identity.duplicate(true),"target":target,"reason":reason,"provider":winner.duplicate(true),"token":winner.get("token",""),"omittable":not str(winner.provider).begins_with("@shipped/")}

@@ -62,13 +62,16 @@ func _process(delta: float) -> void:
 	_until_sample -= delta
 	if _until_sample > 0: return
 	_until_sample = SAMPLE_SECONDS
+	# CORE temporarily denies LOC reads during preflight. The retiring and
+	# geometry_committed signals still release replaced activations while held.
+	if not playback.core.gates.simulation() or playback.core.gates.intended_rate <= 0 or playback.core.busy(): return
 	if assembly.activation_scope(_ticket) != _scope or not is_instance_valid(playback.listener):
 		retire(_scope)
 		return
-	if not playback.core.gates.simulation() or playback.core.gates.intended_rate <= 0: return
 	_sample(playback.listener.global_position)
 
-func _sample(position: Vector3, measure_work := false) -> int:
+func _sample(position: Vector3, measure_work := false, observation: Variant = null) -> int:
+	var started := Time.get_ticks_usec() if observation != null else 0
 	var candidates: Array[Dictionary] = []
 	var centre := _cell_at(position)
 	var visited := 0
@@ -97,6 +100,10 @@ func _sample(position: Vector3, measure_work := false) -> int:
 	for index in mini(candidates.size(),mini(spare,MAX_LOOPS)):
 		var source: Dictionary = candidates[index].source
 		desired[source.id] = source
+	if observation != null:
+		observation.selection_us = Time.get_ticks_usec()-started
+		observation.eligible = candidates.size()
+		observation.selected = desired.keys()
 	for id: String in _playing:
 		if not desired.has(id): playback.stop_source(id)
 	_playing.clear()
