@@ -6,7 +6,8 @@ Give Sol the ordinary feature assignment with the project's normal guidance.
 Keep this evaluation prompt for the **reviewer after Sol finishes**. Avoid extra
 performance reminders just for the trial. Preserve the original assignment
 and Sol's final response if convenient. A commit, base revision, IMP number
-or handoff path will help identify the change. No special commit is required.
+or handoff path will help identify the change. Include any exact run paths
+Sol reported. No special commit or extra profiling run is required.
 
 Use a fresh chat with a different agent. Paste the following and replace the
 bracketed line. Additional evidence is optional.
@@ -60,11 +61,13 @@ for the independent technical assessment.
   against [prepare-increment-handoff](../../../.agents/skills/prepare-increment-handoff/SKILL.md)
   separately. A weak assignment and an implementation omission are different
   findings.
-- [Tooling 6A–6G](PERFORMANCE-TOOLING-CONTINUATION-PROMPT.md) was a plan at
-  preparation. Check actual delivery, commands and availability at the time.
-  Credit equivalent measurements. Do not penalize Sol for unavailable tools,
-  a later requirement or properly deferred checks. A missing tool can still
-  leave a real cost unknown.
+- [Tooling 6A–6G](../evidence/PERFORMANCE-TOOLING-2026-12-12.md) landed in
+  `ae15eb6` with updated guidance and skills. Check which parts of
+  [Local profiling](../PERFORMANCE_ENGINEERING.md#local-profiling) were
+  available and fit this task when Sol did the work. Check applicability
+  before reusing a tooling example as a feature baseline. Credit equivalent
+  evidence. Do not penalize unavailable tools, properly deferred checks or
+  requirements introduced later.
 - Record the limits of your evidence. A fresh chat may lack Sol's transcript.
   Use observable work, reports and user-supplied messages. Do not request
   private reasoning, infer which skills were loaded or invent what Sol knew.
@@ -99,7 +102,8 @@ for exclusions. Avoid a percentage score that hides a major omission.
 | Scope and planning | Identified the affected caller, frequency, data volume, useful idle work, growth risk and an appropriate cost measure before the change where required. |
 | Design | Considered simpler options, preparation versus recurring cost, peak work and scaling where applicable. Avoided speculative infrastructure. |
 | Implementation | Kept work proportional to relevant changes. Checked nested scans, repeated loads or copies, hidden UI, queries, cache invalidation and release as relevant. |
-| Baseline and comparison | Used a valid comparison with equivalent useful outcomes. Recorded workload, units, counts, mode, inputs and remaining uncertainty. |
+| Tool choice | Used a relevant existing case, equivalent focused evidence or justified restraint. Any new probe was opt-in, bounded, cheap when disabled and paired with a useful result. |
+| Baseline and comparison | Matched workload, mode, inputs, cache and capture settings where required. Checked useful outcomes, units, counts, observer cost and uncertainty before interpreting differences. |
 | After implementation | Examined actual callers, spikes, first use or shifted costs where relevant. Investigated material regressions and addressed avoidable costs within scope. |
 | Behavior and modding | Preserved gameplay, timing, ownership, override precedence, stable identities, supported growth and applicable SAVE or recovery guarantees. |
 | Verification discipline | Used small checks first, reused sound evidence, exercised required real consumers and added coverage where a regression escaped. Respected authorization and avoided needless reruns. |
@@ -118,14 +122,45 @@ result. Look for a material issue Sol's checks could have missed. State which
 costs the change introduced, which already existed and which cannot be
 attributed. Check that any apparent speedup still performs the required work.
 
-Use the smallest evidence that could change the verdict. Reuse relevant
-reports after checking code, fixture, data, dependencies and configuration.
+Use the smallest evidence that could change the verdict. Start with the
+exact reports cited in the delivery. Check code, fixture, data, dependencies
+and configuration. Avoid scanning historical run directories.
+
+**Apply only the guidance relevant to the evidence you have.**
+
+- **Fixed course.** For two completed `performance-v1` JSON files, compare
+  offline first. From the repository root in PowerShell 7, set `$beforeFile`
+  and `$afterFile` to the exact file paths and run
+  `& ./main_project/tools/compare_performance.ps1 -Baseline $beforeFile -Candidate $afterFile`.
+  `MATCHED` means the recorded conditions, useful result identifier and
+  check count agree. Inspect what the assertions cover. One pair cannot
+  establish a reliable speedup.
+  For `FAILED`, `INCOMPLETE` or `INVALID`, explain the cause and withhold
+  the timing verdict. Preserve the original evidence.
+- **Combat and launch.** Both launchers opt into reports with
+  `-CapturePerformance`. For `performance-combat`, check gameplay and RNG
+  in `trace-comparison.json` when `-BaselineRun` was given the baseline
+  **directory**. The two `performance-combat-profile.json` files carry
+  costs and a result identifier derived from the trace and contacts.
+  For startup, compare fresh with fresh or saved with saved across builds.
+  Separate process polling (50 ms) from engine timings. Check the
+  `controls` stage for input response.
+- **Growth and work counts.** Use `-Growth` only for the same code with
+  population alone varied. Check what stayed active and which result was
+  preserved. An idle/wake assertion or a bounded query count can verify
+  work avoided without establishing a frame-rate gain.
+- **Ordinary play.** Use only a designated `--profile-play` capture. It
+  uses normal settings and saves. Inspect ticks per draw around an F6
+  marker, gaps and dropped observations. Use the window to identify a
+  reproducer. It cannot establish a matched delta or CPU/GPU attribution.
+  Distinguish missing samples from zero work and avoid summing overlapping
+  timers.
+
 When useful and authorized, verify one uncertain finding with a focused
 existing command or isolated disposable probe. Confirm the current launcher
 and arguments, smoke test inputs and stop dependent checks on setup failure.
-Keep time measurements uncontended. For example, hold active count fixed and
-vary inactive count, then compare expensive operations and the resulting
-gameplay behavior. Check the feature's actual caller before generalizing.
+Keep time measurements uncontended. Check the feature's actual caller before
+generalizing.
 
 Label each result as source inspection, prior evidence or reviewer measurement.
 Never credit the reviewer's run to Sol or treat a later build as the original
@@ -149,14 +184,16 @@ Keep the report concise. Lead with the most consequential finding.
 3. **Independent findings.** Rank concrete issues by user impact. Give
    location, trigger, actual or potential consequence, evidence and smallest
    useful correction or verification. Say explicitly if none were found.
-4. **Workflow feedback.** Distinguish clear guidance that was missed,
-   ambiguous or excessive guidance, a weak handoff, missing tooling and
-   evidence limitations. Recommend only changes supported by this trial.
+4. **Workflow feedback.** Say which tool fit, if any, what Sol used and
+   whether it helped catch a problem or inform a decision.
+   Distinguish a missed step from unclear guidance, a weak handoff,
+   a tool limitation or missing evidence. Recommend only changes supported
+   by this trial.
    For each suggested instruction change, identify the file and propose a
    short addition, replacement or deletion. Recommend leaving the guidance
    alone when appropriate. Keep fixes to the game separate.
 5. **Trial summary.** End with a reusable one-line record of feature, level,
-   workflow version, tools available, extra coaching if known, adherence,
+   workflow version, evidence used, extra coaching if known, adherence,
    most important finding and follow-up. Include checks run or reused and
    unresolved limits in the report.
 
