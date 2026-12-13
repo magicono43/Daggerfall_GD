@@ -22,7 +22,19 @@ func run(harness: RefCounted) -> void:
 	h.check("closed-map cave route fixture prepares",true,not path.is_empty())
 	if path.is_empty(): return
 	var before: int = core.automap.memory.current().discovery.size()
+	var hidden := {"frames":0,"rendering":0}
+	var observe := func():
+		var view: Control = shell.automap_view
+		hidden.frames += 1
+		if is_instance_valid(view._viewport) or not view.model.is_empty() or not view._nodes.is_empty():
+			hidden.rendering += 1
+	if h.stage == "cave": h.host.get_tree().process_frame.connect(observe)
 	var reached: bool = await walking.walk_path(path)
+	if h.stage == "cave":
+		h.host.get_tree().process_frame.disconnect(observe)
+		h.observations.closed_walk = hidden
+		h.check("observed the closed walk",true,hidden.frames > 0)
+		h.check("closed walk leaves rendering and geometry released",0,hidden.rendering)
 	h.check("actual player walks toward closed source door",true,reached)
 	if not reached: h.observations.route_failure = walking.observations; return
 	walking.aim_at(center); await h.frames(65)
@@ -135,6 +147,11 @@ func show_map(capture_name: String) -> void:
 	h.check("real mapped route opens "+capture_name,true,map.active())
 	if not map.active(): return
 	h.check("opening never grants route knowledge "+capture_name,true,preload("res://scripts/data/actor_input_formats.gd").equal_input(facts,h.core.automap.memory.state))
+	if h.stage == "cave":
+		var known: Dictionary = h.core.automap.memory.current().discovery
+		var shown := {}
+		for entry: Dictionary in map.model.entries: shown[entry.id] = true
+		h.check("reopening presents the currently discovered segments "+capture_name,true,not known.is_empty() and shown.size() == known.size() and shown.has_all(known.keys()))
 	map.command("grid")
 	if DisplayServer.get_name() != "headless": await h.capture(h.host,capture_name)
 	map.close(); await h.frames(2)

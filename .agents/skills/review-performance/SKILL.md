@@ -28,6 +28,16 @@ sweeps and exports where required. In Daggerfall_GD use AGENTS.md and
   Choose one cause to test and one behavior that must survive. After the
   change, repeat the matched case and check the actual consumer.
 
+## Using the Daggerfall_GD tools
+
+See Local profiling in the performance guide. Choose one relevant selector.
+For hitches inspect F6 windows and the number of physics ticks between draws.
+For repeatable work compare completed profiles with
+`main_project/tools/compare_performance.ps1`. Check the owner outcome, trace
+and instrumentation cost before interpreting deltas. Reserve `-Growth` for
+a single population change on the same code. Keep manual observations,
+process polling and nested elapsed times separate.
+
 ## Find where the work comes from
 
 1. Trace trigger, callers, owner and visible result. Include indirect loads,

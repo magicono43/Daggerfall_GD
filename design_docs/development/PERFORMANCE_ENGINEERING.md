@@ -113,6 +113,162 @@ which earlier observations the change invalidates. Document unavailable
 measurements honestly. A controlled check cannot qualify an unobserved real
 integration. Broad performance sweeps and exports remain separately authorized.
 
+## Local profiling
+
+Use PowerShell 7 from the repository root. Choose the smallest relevant
+case. A routine edit ends with the usual checks. For a targeted change
+pair an observable cost with the result the player or owner needs. For an
+architectural change compare designs first, then vary one relevant quantity.
+Use the existing evidence rules before repeating an expensive course.
+See [measured examples and limits](evidence/PERFORMANCE-TOOLING-2026-12-12.md).
+
+### Investigate a hitch in ordinary play
+
+```powershell
+& C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe --path main_project -- --profile-play
+```
+
+The development game uses its ordinary settings and saves. Leave out the
+flag to disable capture. In focused gameplay press **F6** without modifiers
+just after a hitch. Let four draws complete. Press **F5** to write once
+and continue playing, or quit normally. The badge shows the filename.
+Pause, focused controls, text entry, modified keys and current bindings
+take precedence. If F5 is bound, normal exit still writes the report.
+No file is guaranteed after a crash, forced termination or write failure.
+
+Look under `%LOCALAPPDATA%\Daggerfall GD Development\logs\profiles`
+or `main_project/PortableAppdata/logs/profiles` in portable mode.
+Read a selected file with `$p = Get-Content -Raw -LiteralPath $file |
+ConvertFrom-Json`, then inspect `$p.summary` and
+`$p.windows.markers[-1].rows | Format-Table frame,ticks,interval_us,host_us,scheduled`
+if marked. Check the adjacent rows, including the one before the press.
+Each row joins host ticks since the previous post-draw signal. A draw can
+have zero or several ticks. A segment change flags a session boundary.
+Phase sums can overlap. Residual time can include waiting and unobserved
+work. These are elapsed wall observations with no CPU, GPU or native split.
+Use the window to choose a fixed reproducer.
+
+The [window](../../main_project/scripts/performance/frame_window.gd) retains
+120 recent rows, the last 8 markers and 4 slowest intervals. Each selected
+window has up to four earlier and four later rows. Check incomplete windows,
+dropped marks, unfinished ticks and evictions. Summary metrics retain at
+most 2,048 observations each. Interactive content and input are uncontrolled.
+Manual output is observational and cannot enter a matched comparison.
+
+### Compare a fixed course
+
+Run just the relevant command. Each launcher prints its isolated
+`main_project/tests/.runs/` directory. Set `$before` and `$after` to those
+two exact directory paths. Capture a baseline before editing or use a
+compatible retained one. After the intended change, repeat the same course.
+
+```powershell
+& ./main_project/tools/verify_ph_population.ps1 -Mode headless -Focus performance-combat -CapturePerformance
+# Set $before to the printed baseline directory. After the change run
+& ./main_project/tools/verify_ph_population.ps1 -Mode headless -Focus performance-combat -CapturePerformance -BaselineRun $before
+# Set $after to the candidate directory. The following reads files only.
+& ./main_project/tools/compare_performance.ps1 -Baseline "$before/performance-combat-profile.json" -Candidate "$after/performance-combat-profile.json"
+```
+
+`-BaselineRun` compares gameplay and RNG using the original trace. The
+offline command takes completed JSON **files**. Compare the same mode
+and pacing. For draw pacing use `-Mode rendered -RenderPaced` on both
+combat launches. The 256-tick course runs after entry and gear setup with
+zero additional warmup. The first draw starts the interval clock. Inspect
+the actual interval count. Scripted input, trace work and waits affect it.
+To estimate observer cost compare the outer fixture timer with the inner
+host timer, then check an otherwise identical disabled control when needed.
+Run-to-run noise may exceed this difference.
+
+For startup use
+`& ./main_project/tools/profile_launch.ps1 -Mode rendered -Stage pair -CapturePerformance`.
+Compare `fresh-profile.json` with fresh and `saved-profile.json` with saved
+across builds. These are separate processes, with different setup and cache
+conditions. Compare the same stage for `-Stage controls` input response.
+Each launch has one sample. Process markers poll every 50 ms. Keep the raw
+wall and engine reports. For a small tooling example use
+`& ./main_project/tools/verify_performance.ps1 -Case report` twice and
+compare the two `report.json` files.
+
+The [offline comparator](../../main_project/tools/compare_performance.ps1)
+requires complete performance-v1 reports with matching environment, work,
+checks, useful outcomes, metrics, units and counts. Review machine and
+background load separately. Changed code is allowed. FAILED means the
+behavior check failed. INCOMPLETE means required evidence is absent or
+truncated. INVALID includes incompatible inputs or malformed results.
+All three stop the comparison. MATCHED describes comparability only.
+A zero baseline has no relative percentage. Deltas are advisory. A single
+pair cannot establish significance. Private launcher files may contain
+machine paths. Share only reviewed public report fields.
+
+### Growth and work guards
+
+```powershell
+& ./main_project/tools/verify_performance.ps1 -Case scale
+# Set $run to the printed directory. Near and remote have separate files.
+& ./main_project/tools/compare_performance.ps1 "$run/active-3.json" "$run/active-12.json" -Growth
+```
+
+Growth requires identical code and a different population. The lift fixture
+uses 10 warmups and 100 measured calls per level. Remote validation can
+grow while proposed members stay at zero. In active mode check one moving
+trio and the actual exact queries alongside total and per-call costs.
+This is an isolated operation, independent of draw rate.
+
+Choose `verify_performance.ps1 -Case idle` for a solid idle lift and wake,
+`wait_revision` for blocked then cleared motion, or `breath` for a small
+real adapter check. `breath_failure` deliberately drops the disposable
+scope and must fail. An unknown case must be incomplete. For the real
+catalog use `verify_setup_preparation.ps1 -Mode headless -Stage projections`.
+For closed-map discovery, presentation release and reopening use
+`review_dungeon_automap.ps1 -Mode rendered -Stage cave`. These are choices
+for an affected boundary. They do not constitute a routine suite.
+
+### Add a feature
+
+Start from the [second workload example](../../main_project/tests/performance_cases.gd)
+or [lift fixture](../../main_project/tests/source_mechanism_cases.gd).
+Supply the [workload harness](../../main_project/tests/performance_workload.gd)
+with a named level, version and input identities, expected per-call work,
+warmup, sample count, setup returning the observed population, operation,
+result check and teardown. For instance, the array fixture increments
+`visited` inside its loop, returns `{"ok":true,"work":{"visited":visited}}`
+and independently checks that each sum equals three. Requiring three visits
+detects skipped work even if a stale sum survives. For an optimization
+that should reduce visits, hold useful output fixed and record visits as
+an observation instead of pinning the old implementation.
+
+For a live observer use one [collector](../../main_project/scripts/performance/collector.gd)
+per writer and clock. The caller owns the optional reference. Guard work
+before preparing arguments. Use fixed anonymous names and numeric values.
+
+```gdscript
+if probe != null and probe.enabled("search"):
+    probe.count_work("search", "visited", visited)
+# Verify the returned selection through the owner in the fixture.
+check("nearest eligible result", expected_id, selected_id)
+```
+
+Start with `probe.start("main","physics",["search"])`. Record one sample
+per intended unit, including observed zero work. Missing means unobserved.
+Use `elapsed_us` for existing timers, `gauge` for levels, or matched
+`begin` and `end` tokens on a single synchronous stack. Never mix threads,
+coroutines or clocks on a stack. Inclusive includes children, exclusive
+subtracts direct children. An invalid close clears open spans and flags an
+error. Reset after warmup, stop for a detached summary or retire to discard.
+Release the observer on failure and teardown. Each instance permits 12
+groups, 64 metric keys, depth 24 and up to 2,048 values per metric.
+Totals cover retained observations only. Gauges omit sums. Median averages
+the middle pair. p95 and p99 use nearest rank, rounding up. Below 100
+samples p99 is the maximum.
+
+For a new course, adapt the existing fixture's counts and assertion outcome
+after measurement using [the adapters](../../main_project/tests/performance_profiles.gd)
+and [report builder](../../main_project/scripts/performance/report.gd).
+Keep a public fixture version, workload and useful result identity. Keep
+paths, raw inputs, private data and save contents out. Publish only after
+process, trace, input and owner checks pass. No collector change is needed.
+
 ## Examples from this project
 
 - [Automap discovery](evidence/PH-AUTOMAP-DISCOVERY-2026-12-12.md).

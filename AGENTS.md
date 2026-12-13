@@ -163,6 +163,14 @@ relevant parts of [Performance engineering](design_docs/development/PERFORMANCE_
   [performance review skill](.agents/skills/review-performance/SKILL.md) for
   dedicated reviews or when deeper analysis is needed.
 
+For targeted and architectural work, prefer a matching existing selector
+from [Local profiling](design_docs/development/PERFORMANCE_ENGINEERING.md#local-profiling).
+Reuse owner assertions and traces. Compare completed reports offline with
+matching inputs and capture settings. Keep manual hitch windows, matched
+timings and population growth separate. If a feature needs a new counter,
+pair it with the useful result and keep its observer opt-in and bounded.
+These tools do not expand verification authorization.
+
 **During implementation**, keep recurring work proportional to relevant changes.
 Separate background obligations from hidden presentation. Check allocations,
 broad scans and physics queries. Prefer validated owner indexes and narrow

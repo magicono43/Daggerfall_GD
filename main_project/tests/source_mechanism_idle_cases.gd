@@ -80,11 +80,18 @@ func run() -> void:
 	loc.definition = "fixture-definition"
 	loc.plan = loc.Plan.build([{"key":"member","link":"","motion":state.motion_definition}],"fixture-layout")
 	var provider := Source.new(loc); loc.motion_provider = provider; helper.provider = weakref(provider)
-	check("actual source geometry admitted",true,provider.prepare_geometry().ok)
+	var admitted: Dictionary = provider.prepare_geometry()
+	check("actual source geometry admitted",true,admitted.ok)
+	if not admitted.ok:
+		assembly.free()
+		quit(1)
+		return
 	await physics_frame; await physics_frame
 	var checkpoint: Dictionary = provider.mechanism_checkpoint()
+	provider.measure_motion = true
 	var idle: Dictionary = helper.prepare(1,1,0.02)
 	check("remote idle group produces no motion work",[true,true],[idle.ok,idle.sample.is_empty()])
+	check("qualified idle avoids even discarded proposals",0,provider.costs.get("calls",0))
 	check("idle proof does not create a proposal or cursor",[true,0,0],[provider.proposal.is_empty(),provider.revision,provider.acknowledged])
 	check("idle leaves native checkpoint unchanged",true,provider.mechanism_checkpoint_current(checkpoint))
 	var ray := PhysicsRayQueryParameters3D.create(Vector3(0,4,0),Vector3(0,-4,0),1)
@@ -96,6 +103,9 @@ func run() -> void:
 		if not moving.ok: break
 		check("normal motion commits through existing protocol "+str(index),true,helper.commit(moving.sample).ok)
 	check("ordinary endpoint finishes exact source motion",[true,true],[state.open,state.motion.is_empty()])
+	check("activation produced and committed actual motion work",true,provider.costs.get("calls",0) > 0 and provider.costs.get("commit_calls",0) > 0)
+	provider.measure_motion = false
+	provider.costs.clear()
 	check("completed motion can become idle without losing checkpoint",[true,true],[helper.prepare(6,6,0.02).sample.is_empty(),not provider.mechanism_checkpoint().is_empty()])
 	player.global_position = Vector3(0,2.0005,0)
 	var near: Dictionary = helper.prepare(7,7,0.02)

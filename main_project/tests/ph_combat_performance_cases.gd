@@ -7,6 +7,12 @@ var fighting_trace := []
 var rendered_intervals := []
 var last_rendered_usec := 0
 var paced_render := false
+func result() -> Dictionary:
+	var r := super.result()
+	if r.ok and host.fixture.get("capture_performance",false) and observations.has("profile"):
+		r.profile_draft = load("res://tests/performance_profiles.gd").combat(host.fixture,r)
+	return r
+
 func before_population_prepare(fixture: Dictionary) -> bool:
 	paced_render = fixture.get("render_paced",false)
 	return super.before_population_prepare(fixture)
@@ -35,6 +41,8 @@ func population_gameplay() -> void:
 	shell.enemy_visuals.enabled = stage != "performance-combat-hidden"
 	if DisplayServer.get_name() != "headless": RenderingServer.frame_post_draw.connect(observe_rendered_frame)
 	measuring = true
+	if host.fixture.get("capture_performance",false):
+		host.physics_probe = load("res://scripts/performance/physics_probe.gd").new()
 	_gear.key(KEY_SHIFT,true)
 	for i in 256:
 		if not core.snapshot().ready or not core.gates.simulation() or core.snapshot().status == "dead": break
@@ -63,15 +71,17 @@ func population_gameplay() -> void:
 			var button := InputEventMouseButton.new(); button.button_index = MOUSE_BUTTON_RIGHT; button.pressed = i % 64 == 0
 			button.position = host.get_viewport_rect().get_center()
 			host.get_viewport().push_input(button)
-			# Release fences mouse look until the next view update. Consume that
-			# fence here so a draw between fixed ticks cannot decide whether
-			# the first post-gesture look packet is discarded.
-			if not button.pressed: shell.view.advance(1.0/60.0)
 		if i % 64 == 1:
 			var gesture := InputEventMouseMotion.new(); gesture.relative = Vector2(0,-160)
 			gesture.position = host.get_viewport_rect().get_center()
 			host.get_viewport().push_input(gesture)
 		await tick(1,1.0/60.0)
+		# The release is queued by push_input. Only deliver_input inside the
+		# host tick releases the gesture and sets the view fence. A draw may
+		# already have consumed it, or catch-up may run the next tick first.
+		if i % 64 == 2:
+			shell.view.advance(1.0/60.0)
+			check("post-release look is eligible before next packet",true,shell.view._gestures.is_empty() and not shell.view._fence)
 		var scope: String = core.snapshot().session
 		var poses := {}; var vitals := {core.player_actor:core.actors.vital_projection(scope,core.player_actor)}
 		for id: String in core.enemies.sensory_roster(scope):
@@ -81,9 +91,12 @@ func population_gameplay() -> void:
 		fighting_trace.append(Vectors.portable({"tracks":core.sensing._tracks,"targets":core.sensing._targets,"motion":core.movement._states,"combat":core.combat._states,"random":core.randomness.snapshot(),"poses":poses,"vitals":vitals,"player":shell.placement.snapshot().position},scope,core.actors.definitions.content_ticket()))
 		# One measured update per rendered frame prevents physics catch-up batching
 		# from turning the sprite comparison into eight updates per draw. Trace
-		# generation remains equal fixture overhead, outside the host CPU timer.
+		# generation remains equal fixture overhead, outside the host wall timer.
 		if paced_render: await RenderingServer.frame_post_draw
 	measuring = false
+	if host.physics_probe != null:
+		observations.profile = host.physics_probe.samples.stop()
+		host.physics_probe = null
 	if RenderingServer.frame_post_draw.is_connected(observe_rendered_frame): RenderingServer.frame_post_draw.disconnect(observe_rendered_frame)
 	core.physical.component_settled.disconnect(contact)
 	for code: Key in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_SHIFT]: _gear.key(code,false)

@@ -30,6 +30,14 @@ at its responsible boundary or a selectable stage. Reuse the original route
 observation while iterating on the short reproducer; stop downstream assertions
 when a prerequisite fails rather than collecting cascading symptoms.
 
+In Daggerfall_GD see Local profiling in
+`design_docs/development/PERFORMANCE_ENGINEERING.md`. For timing changes
+start with the applicable `verify_performance.ps1` case or an existing
+owner check. Use `compare_performance.ps1` offline when reports exist.
+A mismatch calls for checking inputs and the first divergent owner result.
+An incomplete window cannot clear a regression. Use a manual F6 marker
+to choose a reproducer when a hitch has no fixed course.
+
 ## Narrow the cause
 
 Form specific hypotheses and choose checks that distinguish them. Follow requests

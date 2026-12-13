@@ -26,15 +26,18 @@ param(
     [ValidateRange(0,0.25)][double]$MotionStride=0,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
-    [int]$TimeoutSeconds=300
+    [int]$TimeoutSeconds=300,
+    [switch]$CapturePerformance
 )
 # Focused ordinary PH population writer and independent cold reader. No copy/export.
 $ErrorActionPreference='Stop'
+if($CapturePerformance -and $Focus -ne 'performance-combat'){throw 'Capture requires the fixed performance-combat course.'}
 if($IndependentCadence -and ($Focus -ne 'relevance-mod' -or !$SchedulingOnly)){throw 'Independent cadence requires the scheduling mod trace.'}
 if($AlignedChecks -and (!$SchedulingOnly -or $Focus -notin @('performance-active','relevance-mod','relevance-reader'))){throw 'Alignment is a fixed scheduling control only.'}
 if($ProjectionOnly -and ($Focus -ne 'performance-active' -or $SchedulingOnly -or $BaselineRun)){throw 'Projection isolation requires the active walk without a trace comparison.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 . "$PSScriptRoot/run_artifacts.ps1"
+if($CapturePerformance){. "$PSScriptRoot/performance_report.ps1"}
 $baselineHash=''
 $activityHash=''
 $playerStepsHash=''
@@ -102,6 +105,7 @@ if($Focus -in @('reader','retrieve','relevance-reader','flight-mod-reader')){
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $extra=@('tests/ph_population_cases.gd','tests/ph_population_retry_cases.gd','tests/ph_population_mod_cases.gd','tests/ph_population_failure_cases.gd','tests/ph_population_play_cases.gd','tests/ph_population_door_cases.gd','tests/ph_population_type_cases.gd','tests/ph_population_opening_cases.gd','tests/state_lifetime_audit_cases.gd','tests/fixtures/population_two_blocks.json','tests/m2_custody_cases.gd','tests/m2_encounter_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tools/verify_ph_population.ps1','tools/run_artifacts.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
 $extra += @('tests/ph_population_performance_cases.gd','tests/ph_combat_performance_cases.gd','tests/ph_feedback_boundary_cases.gd')
+if($CapturePerformance){$extra+=@('tests/performance_profiles.gd','tools/performance_report.ps1')}
 $extra += @('tests/ph_rat_kiting_cases.gd')
 $extra += @('tests/ph_rat_frame_cases.gd','tests/ph_pursuit_crowd_cases.gd')
 if($Focus -in @('rate-walk-60','rate-walk-50')){$extra+='tests/ph_rate_walk_cases.gd'}
@@ -157,6 +161,7 @@ try {
         $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -eq 'types'){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture.render_paced=[bool]$RenderPaced
+        if($CapturePerformance){$fixture.capture_performance=$true}
         $fixture.hide_enemy_sprites=[bool]$HideEnemySprites
         $fixture.skip_world_draw=[bool]$SkipWorldDraw
         $fixture.instant_turning=[bool]$InstantTurning
@@ -226,6 +231,7 @@ try {
             $actual=(Get-FileHash -LiteralPath "$run/kiting-player-steps.json").Hash
             if($actual -cne $playerStepsHash){throw "Player motion, view or feedback differs from retained baseline: $run"}
         }
+        if($CapturePerformance){Publish-PerformanceReport $run $stage $result}
         Write-Output "PASS: $($result.count) $Mode $stage assertions."
         if($stage -eq $stages[-1]){Complete-DirectReviewArtifacts -Root $run -OwnedChild $process}
         $process.Dispose()

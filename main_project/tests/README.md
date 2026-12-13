@@ -1,3 +1,10 @@
+**IMP-003 local profiling, December 2026.** See
+[Local profiling](../../design_docs/development/PERFORMANCE_ENGINEERING.md#local-profiling)
+for opt-in ordinary play, matched combat and startup reports, growth checks
+and small work guards. The [evidence ledger](../../design_docs/development/evidence/PERFORMANCE-TOOLING-2026-12-12.md)
+records tested modes, controls and limitations. The existing commands keep
+their normal owner assertions and trace checks.
+
 **IMP-041 physical archery, 2026-12-10:** Maintained `verify_archery.ps1` uses the
 real normal PH composition, actual player input/ITEM/physical/SAVE owners and
 scoped controlled contact/observation branches. Run only the needed focused scope,

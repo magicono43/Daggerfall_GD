@@ -8,6 +8,10 @@ func _init(entries: Array = defaults()) -> void:
 		if not _index.has(key): _index[key] = []
 		_index[key].append(entry.duplicate(true))
 
+func uses_key(code: int) -> bool:
+	# Include every location and modified binding when reserving a diagnostic key.
+	return _index.has("key:%d" % code)
+
 func resolve(kind: String, code: int, location: int, modifiers: Array) -> String:
 	var plain := ""
 	for entry: Dictionary in _index.get("%s:%d" % [kind, code], []):

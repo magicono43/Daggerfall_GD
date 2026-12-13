@@ -541,7 +541,52 @@ func push() -> void:
 
 func scale() -> void:
 	await benchmark(3)
-	await benchmark(12)
+	if failures.is_empty(): await benchmark(12)
+
+func prepare_window(mode: String) -> Dictionary:
+	place._actor.position = Vector3(0,1.8999,0) if mode == "near" else Vector3(10,2,10)
+	if mode == "active":
+		var activated: bool = local._activate_chain("0").ok
+		check("start one",true,activated)
+		if not activated: return {"ok":false}
+	bridge.measure_motion = true
+	return {"ok":motion.provider != null and motion.provider.get_ref() == bridge,"population":bridge.states.size()}
+
+func scale_step(index: int, mode: String) -> Dictionary:
+	bridge.costs.clear()
+	var started := Time.get_ticks_usec()
+	var prepared: Dictionary = motion.prepare(index+1,index+1,DT)
+	var sampled := Time.get_ticks_usec()
+	if not prepared.ok or prepared.sample.is_empty() != (mode == "remote"):
+		return {"ok":false,"reason":prepared.get("reason","sample")}
+	var members: Array = prepared.sample.get("members",[])
+	if mode == "active":
+		var hit := Checks.overlap(view,members,place._actor.global_position,1.8,0.4,0.001,bridge.costs)
+		if not hit.is_empty(): return {"ok":false,"reason":"unexpected player overlap"}
+	var queried := Time.get_ticks_usec()
+	if not prepared.sample.is_empty() and not motion.commit(prepared.sample).ok:
+		return {"ok":false,"reason":"commit"}
+	var ended := Time.get_ticks_usec()
+	var costs: Dictionary = bridge.costs
+	var exact: int = costs.get("solid_cast_calls",0)+costs.get("solid_overlap_calls",0)+costs.get("player_queries",0)
+	# A successful remote idle proof visits every state. Proposed members
+	# count only the actual sample, not the wider residency/selection scan.
+	var work := {"proposal_members":members.size(),"moving":members.filter(func(m): return m.moving).size(),
+		"idle_validated":bridge.states.size() if mode == "remote" else 0,
+		"envelopes":costs.get("envelope_calls",0),"exact":exact,"commits":costs.get("commit_calls",0)}
+	return {"ok":true,"work":work,"elapsed":ended-started,"parts":{"prepare":sampled-started,"query":queried-sampled,"commit":ended-queried}}
+
+func verify_window(mode: String) -> bool:
+	for key: String in bridge.states:
+		var y: float = local._states[key].node.position.y
+		if mode == "active" and key in ["0","1","2"]:
+			if not is_equal_approx(y,110.0*DT): return false
+		elif y != 0.0: return false
+	return motion.provider != null and motion.provider.get_ref() == bridge and bridge.proposal.is_empty() and bridge.acknowledged == bridge.revision
+
+func release_window() -> void:
+	bridge.measure_motion = false
+	bridge.costs.clear()
 
 func benchmark(count: int) -> void:
 	setup()
@@ -550,36 +595,36 @@ func benchmark(count: int) -> void:
 		member(key,Vector3(i*4.0,0,0),4.0,str(i+1) if i%3!=2 else "")
 		for j in range(i+1,i-i%3+3): local.paths[key].append(str(j))
 	check("timing geometry",true,bind_sources().ok)
+	if not failures.is_empty():
+		finish()
+		return
 	await physics_frame; await physics_frame
 	var rows := {}
 	for i in 58: local._states["door"+str(i)] = {"motion_definition":{},"motion":{},"pending":false}
 	var scan := Time.get_ticks_usec()
 	for i in 1000: local._physics_process(DT)
 	rows.loc_idle_mean = (Time.get_ticks_usec()-scan)*0.001
+	var code := ""
+	for path: String in ["tests/source_mechanism_cases.gd","tests/performance_workload.gd","scripts/performance/collector.gd",
+		"scripts/move/source_mechanisms.gd","scripts/move/source_mechanism_collision.gd","scripts/move/mechanism_motion.gd","scripts/loc/mechanisms.gd"]:
+		code += FileAccess.get_sha256("res://"+path)
 	for mode: String in ["remote","near","active"]:
-		place._actor.position = Vector3(0,1.8999,0) if mode == "near" else Vector3(10,2,10)
-		if mode == "active": check("start one",true,local._activate_chain("0").ok)
-		var durations := []
-		var breakdown := [0,0,0]
-		for index in 110:
-			var started := Time.get_ticks_usec()
-			var prepared: Dictionary = motion.prepare(index+1,index+1,DT)
-			var sampled := Time.get_ticks_usec()
-			if not prepared.ok or prepared.sample.is_empty() != (mode == "remote"):
-				failures.append({"where":mode,"error":prepared.get("reason","sample")}); break
-			if mode == "active": Checks.overlap(view,prepared.sample.members,place._actor.global_position,1.8,0.4,0.001)
-			var queried := Time.get_ticks_usec()
-			if not prepared.sample.is_empty() and not motion.commit(prepared.sample).ok:
-				failures.append({"where":mode,"error":"commit"}); break
-			var ended := Time.get_ticks_usec()
-			if index < 10: continue
-			breakdown[0] += sampled-started
-			breakdown[1] += queried-sampled
-			breakdown[2] += ended-queried
-			durations.append(ended-started)
-		if durations.size() == 100:
-			durations.sort()
-			rows[mode] = {"n":100,"mean":durations.reduce(func(a,b): return a+b)*0.01,"median":durations[50],"p95":durations[94],"avg_parts":breakdown.map(func(value): return value*0.01)}
+		var expected := 0 if mode == "remote" else 3
+		var level := {"scenario":mode,"fixture":"lift-v2","population":count,"input":"60Hz,58 doors,one player",
+			"code":code.sha256_text(),"data":"triangle cubes,linked trios","warmup":10,"operations":100,
+			"required":{"proposal_members":expected,"moving":3 if mode == "active" else 0,"commits":0 if mode == "remote" else 1},
+			"useful":"trio translation and untouched peers" if mode == "active" else "all stationary"}
+		var result := preload("res://tests/performance_workload.gd").run(level,prepare_window.bind(mode),scale_step.bind(mode),verify_window.bind(mode),release_window)
+		check("verified window "+mode,"ok",result.get("reason","ok"))
+		if not result.ok:
+			finish()
+			return
+		var metrics: Dictionary = result.report.metrics
+		var total: Dictionary = metrics["fixture/operation/stage/total/elapsed"]
+		var parts := []
+		for part: String in ["prepare","query","commit"]: parts.append(metrics["fixture/operation/stage/"+part+"/elapsed"].mean)
+		rows[mode] = {"n":total.n,"mean":total.mean,"median":total.median,"p95":total.p95,"avg_parts":parts}
+		print("LEVEL ",JSON.stringify(result.report))
 	var begin := Time.get_ticks_usec()
 	for j in 100: bridge._members(DT)
 	rows.members_only_mean = (Time.get_ticks_usec()-begin)/100.0

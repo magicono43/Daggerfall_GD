@@ -47,6 +47,10 @@ Include the information needed to execute and judge this increment:
   Leave routine changes on the normal cadence. In Daggerfall_GD refer to
   `design_docs/development/PERFORMANCE_ENGINEERING.md`. Preparing the prompt
   does not run the game or establish new performance evidence.
+  For supported courses use the guide's Local profiling examples. Name the
+  actual baseline root, mode, workload, cache, capture options and outcome
+  check. Distinguish the trace directory for `-BaselineRun` from the two
+  JSON files for offline comparison. Keep growth experiments separate.
 - Reusable passing evidence with its actual identities, covered behavior and
   freshness limits. State which observations the next increment could invalidate;
   retain other valid evidence. Carry forward the existing ledger, independent-mode

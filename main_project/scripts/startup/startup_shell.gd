@@ -25,6 +25,8 @@ var npc_status: Label
 var npc_setting_message := ""
 var fps_counter: Label
 var fps_setting_message := ""
+var physics_probe: RefCounted # Opt-in observer. No profiler preload on ordinary launch.
+var play_capture: RefCounted
 
 func _ready() -> void:
 	var startup_started := Time.get_ticks_usec()
@@ -84,6 +86,16 @@ func _ready() -> void:
 func create_session(script: Script) -> void:
 	session_shell = script.new(self,Callable(self,"fixture_actor_material") if not fixture.is_empty() else Callable())
 	if _launch_unfocused: session_shell.focus_changed(false)
+	if OS.has_feature("editor") and OS.get_cmdline_user_args().has("--profile-play") and (fixture.is_empty() or fixture.get("fixture") == "launch-audit-v1"):
+		play_capture = load("res://scripts/performance/play_capture.gd").new()
+		physics_probe = play_capture
+		play_capture.attach(self)
+
+func finish_play_capture(reason: String) -> void:
+	if play_capture == null: return
+	physics_probe = null
+	play_capture.finish(controller,reason)
+	play_capture = null
 
 func register_providers() -> bool:
 	# Combined verification retains every ordinary registration; only roots differ.
@@ -617,13 +629,16 @@ func _input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	if launch_flow != null and launch_flow.busy: return
 	if session_shell != null:
+		var started := Time.get_ticks_usec() if physics_probe != null else 0
 		session_shell.refresh_control_labels()
 		# Controlled scheduler profiles have no qualified MOVE/CHAR interval bridge.
 		# Account/settle before any consequential input; independent recovery/menu
 		# input still uses _unhandled_input and the normal stock handlers.
 		var scheduled: bool = not session_shell.core.calendar.scheduler.bindings.is_empty() and not session_shell.core.calendar._continuous_effects
 		if not scheduled: session_shell.deliver_input()
-		if not session_shell.advance_calendar(_delta): return
+		if not session_shell.advance_calendar(_delta):
+			if physics_probe != null: physics_probe.observe(started,session_shell)
+			return
 		if scheduled: session_shell.deliver_input()
 		var ground_started := Time.get_ticks_usec()
 		if session_shell.ground != null: session_shell.ground.physics_step(_delta)
@@ -633,9 +648,13 @@ func _physics_process(_delta: float) -> void:
 		var map_started := Time.get_ticks_usec()
 		session_shell.core.automap.advance(_delta)
 		session_shell.update_costs.automap_usec = Time.get_ticks_usec()-map_started
+		if physics_probe != null: physics_probe.observe(started,session_shell)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if session_shell == null or (launch_flow != null and launch_flow.busy): return
+	if play_capture != null and play_capture.handle(event,self):
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
 		if is_instance_valid(preference_view) or is_instance_valid(authoring_view):
 			if event.pressed and not event.echo:
@@ -1023,7 +1042,9 @@ func run_fixture() -> void:
 	get_tree().quit(0 if checks.ok else 1)
 
 func _exit_tree() -> void:
+	physics_probe = null
 	if launch_flow != null: launch_flow.close()
+	finish_play_capture("exit")
 	if session_shell != null:
 		session_shell.dispose()
 	if controller.providers.has_method("dispose"):

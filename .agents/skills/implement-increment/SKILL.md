@@ -30,6 +30,13 @@ work repeated for each actor, record, frame or open screen.
 Keep targeted and architectural plans in existing task notes. Consult the
 project's performance guide where available.
 
+In Daggerfall_GD the Local profiling section of
+`design_docs/development/PERFORMANCE_ENGINEERING.md` lists supported courses.
+For a targeted change, reuse a relevant owner counter and assertion or add
+a gated sample to that fixture. Match `-CapturePerformance` on both runs and
+retain the ordinary behavior trace. For scaling, keep the active work fixed
+and compare levels with `-Growth`. Routine changes need no profiler run.
+
 ## Implement through the real owners
 
 Keep repeated work proportional to relevant changes. Check for repeated full

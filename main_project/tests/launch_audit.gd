@@ -19,7 +19,10 @@ func result() -> Dictionary:
 	observations.launch = host.launch_flow.measurements.duplicate()
 	observations.launch.worst_frame_gap_usec = gap
 	observations.launch.gap_phase = gap_phase
-	return {"ok":not checks.is_empty() and checks.all(func(c: Dictionary): return c.expected == c.actual),"fixture":"launch-audit-v1","stage":fixture.stage,"count":checks.size(),"checks":checks,"observations":observations,"engine":Engine.get_version_info(),"display":DisplayServer.get_name()}
+	var r := {"ok":not checks.is_empty() and checks.all(func(c: Dictionary): return c.expected == c.actual),"fixture":"launch-audit-v1","stage":fixture.stage,"count":checks.size(),"checks":checks,"observations":observations,"engine":Engine.get_version_info(),"display":DisplayServer.get_name()}
+	if fixture.has("profile_data") and r.ok and observations.has("menu_frame_tick_usec"):
+		r.profile_draft = load("res://tests/performance_profiles.gd").launch(fixture,r)
+	return r
 
 func marker(name: String) -> void:
 	var path: String = fixture.sandbox.path_join(fixture.stage+"-"+name+"-marker.json")
@@ -63,6 +66,52 @@ func control(text: String) -> Button:
 	for child in host.panel.get_children():
 		if child is Button and child.text == text: return child
 	return null
+
+func profile_key(code: Key) -> void:
+	for pressed in [true,false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.keycode = code
+		key.pressed = pressed
+		host.get_viewport().push_input(key)
+
+func check_play_capture() -> void:
+	var folder: String = host.controller.storage.context.logs.path_join("profiles")
+	if fixture.stage == "fresh":
+		profile_key(KEY_F6)
+		profile_key(KEY_F5)
+		check("disabled has no subscriber or files",true,host.physics_probe == null and host.play_capture == null and not DirAccess.dir_exists_absolute(folder))
+		check("disabled stays lazy",false,ResourceLoader.has_cached("res://scripts/performance/play_capture.gd"))
+		return
+	check("play observer installed",true,host.play_capture != null)
+	if host.play_capture == null: return
+	if host.session_shell._focus_hold != 0: host.session_shell.focus_changed(true)
+	for i in 6: await RenderingServer.frame_post_draw
+	var eligible: bool = host.session_shell.core.gates.gameplay_input() and host.get_viewport().gui_get_focus_owner() == null
+	check("ordinary gameplay input eligible",true,eligible)
+	if not eligible: return
+	profile_key(KEY_F6)
+	profile_key(KEY_F6)
+	check("both markers handled",2,host.play_capture.window.marker_count)
+	host.session_shell.pause()
+	host.session_shell.render()
+	profile_key(KEY_F6)
+	check("pause owns keys",2,host.play_capture.window.marker_count)
+	var resume := control("Resume")
+	check("pause offers Resume",true,resume != null)
+	if not resume: return
+	resume.pressed.emit()
+	for i in 8: await RenderingServer.frame_post_draw
+	profile_key(KEY_F5)
+	check("finish detaches observers",true,host.physics_probe == null and host.play_capture == null)
+	if not DirAccess.dir_exists_absolute(folder): return
+	var files := DirAccess.get_files_at(folder)
+	check("one publication",1,files.size())
+	if files.size() != 1: return
+	var raw := FileAccess.get_file_as_string(folder.path_join(files[0]))
+	var report: Dictionary = JSON.parse_string(raw)
+	check("sanitized",true,not raw.contains(fixture.sandbox) and not raw.contains(":/") and not raw.contains("keycode") and not raw.contains("session"))
+	check("real draws, host ticks and completed marker",true,report.windows.frames > 10 and report.windows.markers.size() == 2 and report.windows.markers[0].complete and report.metrics.has("main/physics/host/update/elapsed") and report.metrics.has("main/draw/frame/interval/elapsed"))
 
 func run(h: Control, context: Dictionary) -> Dictionary:
 	host = h
@@ -256,6 +305,9 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	if OS.get_processor_count() >= 4:
 		check("stock PH consumes the joined map index",true,observations.automap.has("join_usec") and core.automap._fresh.is_empty())
 	observations.ph_scripts = count_scripts()
+	if fixture.get("play_control",false):
+		await check_play_capture()
+		if not checks.all(func(row): return row.expected == row.actual): return result()
 	shell.pause(); shell.render(); play.select_control("Return to Title")
 	await play.confirm_discard(); await play.wait_entry(); shell.render()
 	check("session retired before exit",false,core.snapshot().ready)
