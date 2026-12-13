@@ -1,0 +1,111 @@
+{
+  "domain": "av.local-audio",
+  "path": "dungeon-scenery",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "flat-210-0",
+      "value": {
+        "schema": "dungeon-scenery-audio-v1",
+        "archive": 210,
+        "record": 0,
+        "sound": 420,
+        "profile": "dungeon-fire",
+        "provenance": {
+          "source": "DFU 1.1.1 RDBLayout.IsTorchFlat and AddTorchAudioSource; SoundClips.Burning selects pinned DAGGER.SND ordinal 420 (numeric ID 242)."
+        }
+      }
+    },
+    {
+      "id": "flat-210-1",
+      "value": {
+        "schema": "dungeon-scenery-audio-v1",
+        "archive": 210,
+        "record": 1,
+        "sound": 420,
+        "profile": "dungeon-fire",
+        "provenance": {
+          "source": "DFU 1.1.1 RDBLayout.IsTorchFlat and AddTorchAudioSource; SoundClips.Burning selects pinned DAGGER.SND ordinal 420 (numeric ID 242)."
+        }
+      }
+    },
+    {
+      "id": "flat-210-6",
+      "value": {
+        "schema": "dungeon-scenery-audio-v1",
+        "archive": 210,
+        "record": 6,
+        "sound": 420,
+        "profile": "dungeon-fire",
+        "provenance": {
+          "source": "DFU 1.1.1 RDBLayout.IsTorchFlat and AddTorchAudioSource; SoundClips.Burning selects pinned DAGGER.SND ordinal 420 (numeric ID 242)."
+        }
+      }
+    },
+    {
+      "id": "flat-210-16",
+      "value": {
+        "schema": "dungeon-scenery-audio-v1",
+        "archive": 210,
+        "record": 16,
+        "sound": 420,
+        "profile": "dungeon-fire",
+        "provenance": {
+          "source": "DFU 1.1.1 RDBLayout.IsTorchFlat and AddTorchAudioSource; SoundClips.Burning selects pinned DAGGER.SND ordinal 420 (numeric ID 242)."
+        }
+      }
+    },
+    {
+      "id": "flat-210-17",
+      "value": {
+        "schema": "dungeon-scenery-audio-v1",
+        "archive": 210,
+        "record": 17,
+        "sound": 420,
+        "profile": "dungeon-fire",
+        "provenance": {
+          "source": "DFU 1.1.1 RDBLayout.IsTorchFlat and AddTorchAudioSource; SoundClips.Burning selects pinned DAGGER.SND ordinal 420 (numeric ID 242)."
+        }
+      }
+    },
+    {
+      "id": "flat-210-18",
+      "value": {
+        "schema": "dungeon-scenery-audio-v1",
+        "archive": 210,
+        "record": 18,
+        "sound": 420,
+        "profile": "dungeon-fire",
+        "provenance": {
+          "source": "DFU 1.1.1 RDBLayout.IsTorchFlat and AddTorchAudioSource; SoundClips.Burning selects pinned DAGGER.SND ordinal 420 (numeric ID 242)."
+        }
+      }
+    },
+    {
+      "id": "flat-210-19",
+      "value": {
+        "schema": "dungeon-scenery-audio-v1",
+        "archive": 210,
+        "record": 19,
+        "sound": 420,
+        "profile": "dungeon-fire",
+        "provenance": {
+          "source": "DFU 1.1.1 RDBLayout.IsTorchFlat and AddTorchAudioSource; SoundClips.Burning selects pinned DAGGER.SND ordinal 420 (numeric ID 242)."
+        }
+      }
+    },
+    {
+      "id": "flat-210-20",
+      "value": {
+        "schema": "dungeon-scenery-audio-v1",
+        "archive": 210,
+        "record": 20,
+        "sound": 420,
+        "profile": "dungeon-fire",
+        "provenance": {
+          "source": "DFU 1.1.1 RDBLayout.IsTorchFlat and AddTorchAudioSource; SoundClips.Burning selects pinned DAGGER.SND ordinal 420 (numeric ID 242)."
+        }
+      }
+    }
+  ]
+}

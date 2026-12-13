@@ -942,6 +942,10 @@ func synchronize_startup() -> void:
 		host.add_child(dungeon_assembly)
 		core.retiring.connect(dungeon_assembly.retire_scope)
 		core.terminal.connect(dungeon_assembly.operation_terminal)
+		var scenery_audio := preload("res://scripts/av/dungeon_scenery_audio.gd").new()
+		scenery_audio.name = "DungeonSceneryAudio"
+		local_audio.add_child(scenery_audio)
+		scenery_audio.bind(local_audio,dungeon_assembly)
 		placement = preload("res://scripts/move/placement_authority.gd").new()
 		placement.core = core
 		placement.assembly = dungeon_assembly

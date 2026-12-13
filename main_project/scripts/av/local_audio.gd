@@ -36,7 +36,10 @@ func prepare_sound(sound: Variant) -> Dictionary:
 	var loaded := Clip.resolve(sound,providers.classic,providers.media)
 	if loaded.ok: _clips[key] = loaded.stream
 	return loaded
-func play(session: String, source: String, sound: Variant, profile_id: String, point := Vector3.ZERO, anchor := Callable(), ongoing := false, gain := 1.0, presentation_clock := false, priority_override := -1) -> Dictionary:
+func play_background_loop(session: String, source: String, sound: Variant, profile_id: String, point: Vector3) -> Dictionary:
+	return play(session,source,sound,profile_id,point,Callable(),true,1.0,false,-1,true)
+
+func play(session: String, source: String, sound: Variant, profile_id: String, point := Vector3.ZERO, anchor := Callable(), ongoing := false, gain := 1.0, presentation_clock := false, priority_override := -1, background := false) -> Dictionary:
 	if core == null or session != core.snapshot().session or not ensure_scope(session) or source.is_empty() or not point.is_finite() or not is_finite(gain) or gain < 0 or gain > 2: return {"ok":false,"kind":"stale-source"}
 	if not Clip.valid_reference(sound) or priority_override < -1 or priority_override > 8: return {"ok":false,"kind":"invalid-audio-request"}
 	if not ongoing and not presentation_clock and (not core.gates.simulation() or core.gates.intended_rate <= 0):
@@ -51,8 +54,14 @@ func play(session: String, source: String, sound: Variant, profile_id: String, p
 		if not loaded.ok: omissions += 1; return loaded
 	if voices.size() >= MAX_VOICES:
 		var victim := ""
-		for id: String in voices:
-			if voices[id].profile.priority < p.priority and (victim.is_empty() or voices[id].serial < voices[victim].serial): victim = id
+		# Continuous fixture beds only use spare voices. Foreground cues always
+		# reclaim a background voice first, regardless of the bed's tuning.
+		if not background:
+			for id: String in voices:
+				if voices[id].background and (victim.is_empty() or voices[id].serial < voices[victim].serial): victim = id
+		if victim.is_empty() and not background:
+			for id: String in voices:
+				if voices[id].profile.priority < p.priority and (victim.is_empty() or voices[id].serial < voices[victim].serial): victim = id
 		if victim.is_empty(): omissions += 1; return {"ok":false,"kind":"audio-budget-omitted"}
 		stop_source(victim)
 	var node: Node = AudioStreamPlayer3D.new() if p.routing == "world" else AudioStreamPlayer.new()
@@ -78,7 +87,7 @@ func play(session: String, source: String, sound: Variant, profile_id: String, p
 		filter = AudioEffectLowPassFilter.new(); filter.cutoff_hz = 20500; filter.resonance = 0.5; filter.db = AudioEffectFilter.FILTER_24DB
 		AudioServer.add_bus_effect(index,filter); AudioServer.set_bus_effect_enabled(index,0,false)
 		node.bus = filter_bus
-	voices[source] = {"node":node,"started":false,"finished":false,"profile":p,"filter":filter,"filter_bus":filter_bus,"filter_enabled":false,"anchor":anchor,"ongoing":ongoing,"elapsed":0.0,"gain":gain,"obstruction":0.0,"point":point,"serial":_serial,"presentation_clock":presentation_clock,"sample_at":0,"obstruction_target":0.0,"distance_gain":1.0,"effective_gain":0.0}
+	voices[source] = {"node":node,"started":false,"finished":false,"profile":p,"filter":filter,"filter_bus":filter_bus,"filter_enabled":false,"anchor":anchor,"ongoing":ongoing,"background":background,"elapsed":0.0,"gain":gain,"obstruction":0.0,"point":point,"serial":_serial,"presentation_clock":presentation_clock,"sample_at":0,"obstruction_target":0.0,"distance_gain":1.0,"effective_gain":0.0}
 	node.finished.connect(func():
 		if voices.has(source) and voices[source].node == node: voices[source].finished = true)
 	_update(source,0.0)

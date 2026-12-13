@@ -591,6 +591,12 @@ human acceptance remain open. Comprehensive checks/exports need separate authori
 | **PH-18 — Authored dungeon lighting and light sources** | Replace the uniform inspection-light experience with the intended source fixtures, fires, dark areas and usable visibility. Qualify the 71 source light records rather than blindly creating 71 unrestricted dynamic lights. If a carried torch/lantern is enabled, ITEM/TIME own fuel/lifetime and MAGIC owns effects; presented light cannot fabricate stealth facts. Check whole-layout cost and visual readability. | AV/LOC/ITEM/TIME/MAGIC; [IMP-035](tasks/IMP-035.md), [IMP-064](tasks/IMP-064.md), IMP-024 | PH-02; relevant item/effect prerequisites |
 | **PH-19 — Dungeon soundscape and music** | Connect real ongoing fire/fixture sources, per-type movement/idle/attack/death cues, door/lift sounds and dungeon music through the existing media/local-audio service. Tune near/far/mix, listener orientation and optional actual-door muffling. Respect pause, mute, source/session retirement and gameplay hearing separation. P5's working service is the foundation; no new global audio pool or ambient gameplay simulation is needed. | AV/LOC/NPC; IMP-024/035/008 | PH-03/05/07/18 |
 
+**PH-19 fixed fire contribution, 2026-12-13.** The eight DFU fire/torch flat
+selectors cover 53 qualified source placements in Privateer's Hold. Nearby
+fixtures use the existing positional mixer and DATA replacement chain. See the
+[source trace and verification](evidence/PH-19-SCENERY-AUDIO-2026-12-13.md).
+The broader soundscape and PH-18 remain open.
+
 ### Continuation, usability and acceptance
 
 | ID /work | Required result and review condition | Owners /existing task | PH dependencies |

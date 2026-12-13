@@ -108,6 +108,29 @@ and voice/accessibility choices remain independent. No sound history enters SAVE
 NPC noise/hearing, combat, activity and gameplay RNG never consult audible gain,
 omission or obstruction. Presentation cue selection retains its own RNG.
 
+### Fixed dungeon scenery loops
+
+The PH-19 fire contribution consumes LOC's detached flat selectors and world
+anchors from the current committed RDB activation. LOC supplies the effective
+placed geometry after classic or authored resolution. DATA
+`av.local-audio:dungeon-scenery` binds selectors such as `flat-210-1` to optional
+loop media and a world profile in `av.local-audio:profiles`. Each selector can
+be added, patched or replaced, with `sound: null` selecting silence. A live
+binding accepts a classic ordinal, a numeric `classic_id` or an exact
+`provider`/`key` audio export. Selected exports must validate at publication.
+
+AV indexes the matching static anchors once per activation and samples nearby
+cells at 100 ms intervals through the actual resolved camera. At most four
+fixture loops share the existing 16-source budget. Priority, distance-adjusted
+cue gain and stable placement identity order eligible fixtures. Foreground
+cues reclaim a fixture slot first. Range exit releases the voice and its
+filter bus. Pause preserves existing cursors and suppresses new admissions.
+Missing optional clips yield scoped silence with diagnostics shared by the
+failed clip for the activation. Geometry replacement or retirement releases
+the index, voices and failures. A native load derives new voices from the
+restored geometry and listener position. SAVE carries no scenery audio fields
+or cursors. See the [PH-19 source trace and evidence](evidence/PH-19-SCENERY-AUDIO-2026-12-13.md).
+
 ## Settled view/capture agreement
 
 `capture(request)` remains synchronous and owner-only, returning placeholder.

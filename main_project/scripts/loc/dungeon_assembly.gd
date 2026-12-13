@@ -813,6 +813,20 @@ func treasure_sources(ticket: Dictionary) -> Dictionary:
 	var view := _view(ticket)
 	return {"ok":true,"sources":view.get("treasure",{}).duplicate(true)} if not view.is_empty() else _result("stale")
 
+## Detached flat selectors and anchors from committed RDB placements. AV reads
+## this once per activation. Staged destinations cannot create emitters.
+func dungeon_scenery_sources(ticket: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	if not view.has("activation_session"): return _result("stale")
+	var sources: Array[Dictionary] = []
+	if not ticket.request.has("area"):
+		for key: String in view.bindings:
+			var binding: Dictionary = view.bindings[key]
+			var record: Dictionary = binding.record
+			if record.type != "flat" or not record.has("texture"): continue
+			sources.append({"id":key,"archive":int(record.texture.archive),"record":int(record.texture.record),"position":binding.transform.origin})
+	return {"ok":true,"session":view.activation_session,"sources":sources}
+
 func treasure_source(ticket: Dictionary, id: String) -> Dictionary:
 	var view := _view(ticket)
 	return {"ok":true,"source":view.treasure[id].duplicate(true)} if view.get("treasure",{}).has(id) else _result("missing_treasure_source")
