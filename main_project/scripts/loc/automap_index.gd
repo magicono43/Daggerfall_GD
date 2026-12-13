@@ -25,6 +25,11 @@ static func canonical(points: PackedVector3Array) -> Array:
 	keys.sort(); return keys
 static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, output: Array, limit: int = MAX_RESOURCE_PARTS) -> bool:
 	if limit <= 0 or output.size() >= limit: return false
+	# A finished leaf needs no longest-edge tie break or vertex formatting.
+	if (points[0].distance_squared_to(points[1]) <= EDGE_M*EDGE_M
+			and points[1].distance_squared_to(points[2]) <= EDGE_M*EDGE_M
+			and points[2].distance_squared_to(points[0]) <= EDGE_M*EDGE_M):
+		output.append({"points":points,"uv":uv,"uv2":uv2}); return true
 	var edge = 0; var longest = 0.0; var tie = ""
 	for i in 3:
 		var length_: float = points[i].distance_squared_to(points[(i+1)%3])
@@ -39,58 +44,125 @@ static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: Packe
 	var midpoint = (points[a]+points[b])*0.5; var u = (uv[a]+uv[b])*0.5; var u2 = (uv2[a]+uv2[b])*0.5
 	if not split(PackedVector3Array([points[a],midpoint,points[c]]),PackedVector2Array([uv[a],u,uv[c]]),PackedVector2Array([uv2[a],u2,uv2[c]]),output,limit): return false
 	return split(PackedVector3Array([midpoint,points[b],points[c]]),PackedVector2Array([u,uv[b],uv[c]]),PackedVector2Array([u2,uv2[b],uv2[c]]),output,limit)
+
+# Mesh readback and collision provider access stay on the main thread. The
+# builder sees only values and read-only arrays from immutable LOC prototypes.
+static func capture(input: Dictionary) -> Dictionary:
+	var models := {}
+	var records := {}
+	for key: String in input.sources:
+		var source: Dictionary = input.sources[key]
+		var p: Dictionary = source.prototype
+		var shape: int = p.shape.get_instance_id()
+		if not models.has(shape):
+			var uv := PackedVector2Array()
+			var uv2 := PackedVector2Array()
+			if p.kind == "classic":
+				var arrays: Array = p.mesh.surface_get_arrays(0)
+				uv = arrays[Mesh.ARRAY_TEX_UV]
+				uv2 = arrays[Mesh.ARRAY_TEX_UV2]
+			else:
+				uv.resize(p.points.size())
+				uv2.resize(p.points.size())
+			models[shape] = {"points":p.points,"uv":uv,"uv2":uv2}
+		var collision: RefCounted = p.get("climb_mesh")
+		var script: Script = collision.get_script() if collision != null else null
+		var record := {"shape":shape,"transform":source.transform,"collision":collision.get_instance_id() if collision != null else 0}
+		if script != null and script.resource_path == "res://scripts/loc/climb_mesh.gd":
+			record.tree = collision.tree
+		records[key] = record
+	return {"models":models,"sources":records}
+
+# Attach live materials and custom collision providers only after verifying the
+# same placed prototypes. Neither is held by a background job.
+func attach_sources(input: Dictionary) -> bool:
+	if not input.get("ok",false) or input.sources.size() != sources.size(): return false
+	for key: String in sources:
+		if not input.sources.has(key): return false
+		var source: Dictionary = input.sources[key]
+		var row: Dictionary = sources[key]
+		var collision: RefCounted = source.prototype.get("climb_mesh")
+		if row.transform != source.transform or row.shape != source.prototype.shape.get_instance_id(): return false
+		if row.collision != (collision.get_instance_id() if collision != null else 0): return false
+	for key: String in sources:
+		var row: Dictionary = sources[key]
+		row.erase("shape")
+		row.erase("collision")
+		row.material = input.sources[key].get("material")
+		row.collision_index = input.sources[key].prototype.get("climb_mesh")
+	return true
+
 func prepare(input: Dictionary) -> Dictionary:
 	if not input.get("ok",false): return input
+	var result := build(capture(input))
+	if result.ok and not attach_sources(input): return {"ok":false,"kind":"stale"}
+	return result
+
+func build(input: Dictionary) -> Dictionary:
 	var started = Time.get_ticks_usec(); var cache = {}; var tree_cache = {}; var hit_cache = {}
+	var endings := {}
 	lookup_build_usec = 0
 	for key: String in input.sources:
-		var s: Dictionary = input.sources[key]; var p: Dictionary = s.prototype
-		var cache_key: int = p.shape.get_instance_id()
+		var s: Dictionary = input.sources[key]
+		var cache_key: int = s.shape
 		if not cache.has(cache_key):
-			var data = []; var uv = PackedVector2Array(); var uv2 = PackedVector2Array(); var resource_parts = 0
-			if p.kind == "classic":
-				var arrays: Array = p.mesh.surface_get_arrays(0); uv = arrays[Mesh.ARRAY_TEX_UV]; uv2 = arrays[Mesh.ARRAY_TEX_UV2]
-			else: uv.resize(p.points.size()); uv2.resize(p.points.size())
+			var p: Dictionary = input.models[cache_key]
+			var uv: PackedVector2Array = p.uv
+			var uv2: PackedVector2Array = p.uv2
+			var data := []
+			var resource_parts := 0
 			for at in range(0,p.points.size(),3):
 				var leaves = []
 				if not split(p.points.slice(at,at+3),uv.slice(at,at+3),uv2.slice(at,at+3),leaves,MAX_RESOURCE_PARTS-resource_parts): return {"ok":false,"kind":"unsupported_automap_geometry","reason":"Model exceeds the supported three-metre map subdivision envelope."}
 				resource_parts += leaves.size()
 				data.append(leaves)
+			# The last field of both canonical JSON arrays is identical for all
+			# placements of this prototype. Only keep its encoding during this build.
+			var encoded := PackedStringArray()
+			for leaves: Array in data:
+				for leaf: Dictionary in leaves:
+					encoded.append(","+JSON.stringify(canonical(leaf.points))+"]")
+			endings[cache_key] = encoded
 			cache[cache_key] = data
 			var trees := []
 			for leaves: Array in data: trees.append(leaf_tree(leaves))
 			tree_cache[cache_key] = trees
-		sources[key] = {"transform":s.transform,"material":s.get("material"),"collision_index":p.get("climb_mesh"),"part":"map-part-"+Hash.digest(key)}
+		sources[key] = {"transform":s.transform,"shape":cache_key,"collision":s.collision,"part":"map-part-"+Hash.digest(key)}
 		faces[key] = []
 		face_trees[key] = tree_cache[cache_key]
-		var collision: RefCounted = p.get("climb_mesh")
-		var hit_key := str(cache_key)+":"+str(collision.get_instance_id() if collision != null else 0)
+		var hit_key := str(cache_key)+":"+str(s.collision)
 		if not hit_cache.has(hit_key):
 			var lookup_started := Time.get_ticks_usec()
 			var offsets := []; var offset := 0
 			for leaves: Array in cache[cache_key]: offsets.append(offset); offset += leaves.size()
-			var collision_script: Script = collision.get_script() if collision != null else null
-			var immutable_stock: bool = collision_script != null and collision_script.resource_path == "res://scripts/loc/climb_mesh.gd"
 			var grid := {}
-			if immutable_stock:
+			if s.has("tree"):
 				grid = {"cells":{},"low":[],"high":[]}
 				grid.low.resize(offset)
 				grid.high.resize(offset)
-				_index_collision(grid,collision.tree,tree_cache[cache_key],cache[cache_key],offsets,Vector3(-INF,-INF,-INF),Vector3(INF,INF,INF))
+				_index_collision(grid,s.tree,tree_cache[cache_key],cache[cache_key],offsets,Vector3(-INF,-INF,-INF),Vector3(INF,INF,INF))
 				grid.low = PackedVector3Array(grid.low)
 				grid.high = PackedVector3Array(grid.high)
 			hit_cache[hit_key] = grid
 			lookup_build_usec += Time.get_ticks_usec()-lookup_started
 		hit_grids[key] = hit_cache[hit_key]
+		# These arrays contain only scalar values and arrays. Reusing their
+		# exact JSON prefixes preserves the v1 Hash.digest bytes, including
+		# escaped source names and Godot's vector component formatting.
+		var pose: Transform3D = s.transform
+		var id_prefix := JSON.stringify([key]).trim_suffix("]")
+		var compatibility_prefix := JSON.stringify([VERSION,Frame.FRAME,key,C.vector(pose.origin),C.vector(pose.basis.x),C.vector(pose.basis.y),C.vector(pose.basis.z)]).trim_suffix("]")
+		var suffixes: PackedStringArray = endings[cache_key]
+		var part := 0
 		source_segments[key] = []
 		for leaves: Array in cache[cache_key]:
 			var ids = []
 			for leaf: Dictionary in leaves:
 				if segments.size() >= MAX_LAYOUT_PARTS: return {"ok":false,"kind":"unsupported_automap_geometry","reason":"Layout exceeds the supported native map collection envelope."}
-				var identity = canonical(leaf.points)
-				var id = "segment-"+Hash.digest([key,identity])
-				var pose: Transform3D = s.transform
-				var signature = Hash.digest([VERSION,Frame.FRAME,key,C.vector(pose.origin),C.vector(pose.basis.x),C.vector(pose.basis.y),C.vector(pose.basis.z),identity])
+				var suffix := suffixes[part]
+				part += 1
+				var id := "segment-"+(id_prefix+suffix).sha256_text()
+				var signature := (compatibility_prefix+suffix).sha256_text()
 				segments[id] = leaf.merged({"source":key,"compatibility":signature,"center":(leaf.points[0]+leaf.points[1]+leaf.points[2])/3})
 				source_segments[key].append(id)
 				ids.append(id)

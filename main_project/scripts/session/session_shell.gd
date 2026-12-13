@@ -146,7 +146,7 @@ func start_m2(route := "") -> Dictionary:
 	message = ""
 	return request("new",selected)
 
-func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layout: Dictionary) -> Dictionary:
+func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layout: Dictionary, appearance: RefCounted) -> Dictionary:
 	if not core.fresh_entry_current(owner,ticket) or not core.world.projection(ticket.scope).get("ok",false) or not placement.placement_ready(layout,ticket.scope) or not ground.reason.is_empty(): return {"ok":false,"reason":"Actual fresh WORLD, MOVE and runtime readiness required."}
 	if not vitals_view.bind(ticket.scope,actor) or not gameplay_hud.bind(ticket.scope): return {"ok":false,"reason":"Required fresh HUD unavailable."}
 	vitals_view.visible = false
@@ -158,7 +158,7 @@ func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layou
 	var result := _prepare_gameplay_view()
 	if not result.ok or not core.fresh_entry_current(owner,ticket): return {"ok":false,"reason":"Required fresh presentation unavailable."}
 	if is_instance_valid(enemy_visuals):
-		enemy_visuals.synchronize(ticket); enemy_visuals.render()
+		enemy_visuals.synchronize(ticket,appearance); enemy_visuals.render()
 		if not enemy_visuals.failures.is_empty(): return {"ok":false,"reason":"Required fresh enemy art unavailable."}
 	_native_reveal_scope = ticket.scope
 	return {"ok":true}

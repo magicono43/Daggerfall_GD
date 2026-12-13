@@ -235,9 +235,11 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	play.checks = checks
 	var entry_started := Time.get_ticks_usec()
 	observations.play_action_tick_usec = entry_started
-	play.select_control("Explore Privateer's Hold")
+	if not play.select_control("Explore Privateer's Hold"): return result()
+	observations.play_dispatch_usec = Time.get_ticks_usec()-entry_started
 	await play.wait_entry()
 	check("real PH ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: return result()
 	observations.ph_ready_usec = Time.get_ticks_usec()-entry_started
 	observations.entry = core.provider.timings.duplicate(true)
 	observations.geometry = shell.dungeon_assembly.measurements.duplicate(true)
@@ -246,8 +248,16 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	observations.ph_frame_tick_usec = Time.get_ticks_usec()
 	observations.play_to_draw_usec = observations.ph_frame_tick_usec-entry_started
 	marker("ph")
+	observations.automap = core.automap.measurements.duplicate(true)
+	var art: RefCounted = shell.enemy_visuals.resources
+	observations.enemy_images = {"reused":art.reused,"decoded_at_binding":art.decodes,"active":art._images.size()}
+	check("PH reuses preflight sprites for the active roster",true,art.reused > 0 and art.reused <= observations.entry.preflight_images and art.decodes == 0)
+	check("PH index prepared by first gameplay frame",true,observations.automap.get("ok",false) and observations.automap.get("segments",0) > 0)
+	if OS.get_processor_count() >= 4:
+		check("stock PH consumes the joined map index",true,observations.automap.has("join_usec") and core.automap._fresh.is_empty())
 	observations.ph_scripts = count_scripts()
 	shell.pause(); shell.render(); play.select_control("Return to Title")
 	await play.confirm_discard(); await play.wait_entry(); shell.render()
 	check("session retired before exit",false,core.snapshot().ready)
+	check("retirement releases PH visuals and index",true,art._textures.is_empty() and art._profiles.is_empty() and core.automap._index == null and core.automap._fresh.is_empty())
 	return result()

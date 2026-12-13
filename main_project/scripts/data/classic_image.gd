@@ -30,13 +30,21 @@ func rgba(image: Dictionary, colors: Dictionary, alpha_index: int) -> Dictionary
 	var indices: PackedByteArray = image.indices
 	var rgb: PackedByteArray = colors.rgb
 	if rgb.size() != 768: return failure("Invalid decoded palette.")
-	var output := PackedByteArray()
-	output.resize(indices.size() * 4)
+	# Pack each palette entry once, then copy one whole pixel per index.
+	# Both conversions use the same byte order. Transparent RGB is retained.
+	var table := PackedByteArray()
+	table.resize(256 * 4)
+	for entry in 256:
+		table[entry*4] = rgb[entry*3]
+		table[entry*4+1] = rgb[entry*3+1]
+		table[entry*4+2] = rgb[entry*3+2]
+		table[entry*4+3] = 0 if entry == alpha_index else 255
+	var palette_pixels := table.to_int32_array()
+	var output := PackedInt32Array()
+	output.resize(indices.size())
 	for index in indices.size():
-		var entry := int(indices[index])
-		for channel in 3: output[index * 4 + channel] = rgb[entry * 3 + channel]
-		output[index * 4 + 3] = 0 if entry == alpha_index else 255
-	return {"ok":true,"rgba":output,"width":image.width,"height":image.height,"alpha_index":alpha_index}
+		output[index] = palette_pixels[indices[index]]
+	return {"ok":true,"rgba":output.to_byte_array(),"width":image.width,"height":image.height,"alpha_index":alpha_index}
 
 func _header(cursor: RefCounted) -> Dictionary:
 	var at: int = cursor.position

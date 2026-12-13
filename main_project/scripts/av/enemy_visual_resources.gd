@@ -9,9 +9,19 @@ var _profiles := {}
 var _textures := {}
 var _ticket := -1
 var decodes := 0
+var reused := 0
+
+# A pending replacement must neither populate nor depend on the live session.
+func preparation() -> RefCounted:
+	var candidate: RefCounted = get_script().new()
+	candidate.definitions = definitions
+	candidate.classic = classic
+	candidate.media = media
+	return candidate
+
 func clear() -> void:
-	_images.clear(); _profiles.clear(); _textures.clear(); _ticket = -1; decodes = 0
-func profile(id: String) -> Dictionary:
+	_images.clear(); _profiles.clear(); _textures.clear(); _ticket = -1; decodes = 0; reused = 0
+func profile(id: String, prepared: RefCounted = null) -> Dictionary:
 	var ticket: int = definitions.content_ticket()
 	if ticket < 0: return {"ok":false,"kind":"unpublished_visual"}
 	if ticket != _ticket: clear(); _ticket = ticket
@@ -25,18 +35,26 @@ func profile(id: String) -> Dictionary:
 		for direction in state.directions:
 			for image_id in direction.images:
 				if images.has(image_id): continue
-				var result := image(image_id)
+				var result := image(image_id,prepared)
 				if not result.ok: return result.merged({"profile":id,"image":image_id,"profile_provider":read.record.winner},true)
 				images[image_id] = result
 	_profiles[id] = {"ok":true,"value":value,"images":images,"provider":read.record.winner,"content":ticket}
 	return _profiles[id]
-func image(id: String) -> Dictionary:
+func image(id: String, prepared: RefCounted = null) -> Dictionary:
 	if _images.has(id): return _images[id]
 	var read: Dictionary = definitions.query(Data.DOMAIN,"catalog",id)
 	if not read.ok: return read
 	var v: Dictionary = read.record.value
 	if v.get("kind") != "image": return {"ok":false,"kind":"wrong_visual_kind"}
 	var key := JSON.stringify([_ticket,v.source.kind,v.source.archive,v.source.record,v.source.frame]) if v.source.kind == "classic" else JSON.stringify([_ticket,v.source.kind,v.source.provider,v.source.key])
+	# Only the stock classic reader pins archive bytes and palette until
+	# restart. Resolve the current DATA winner above and always recheck media
+	# exports. Adopt just the textures the actual roster consumes.
+	if prepared != null and v.source.kind == "classic" and not _textures.has(key):
+		var same_content: bool = prepared._ticket == _ticket and prepared.definitions == definitions
+		if same_content and prepared.classic == classic and prepared._textures.has(key) and classic.get_script() == preload("res://scripts/data/classic_access.gd") and classic.ready():
+			_textures[key] = prepared._textures[key]
+			reused += 1
 	if _textures.has(key):
 		_images[id] = _textures[key].merged({"size":Vector2(v.world_size[0],v.world_size[1]),"pivot":Vector2(v.pivot[0],v.pivot[1]),"provider":read.record.winner},true)
 		return _images[id]

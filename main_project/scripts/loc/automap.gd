@@ -12,6 +12,7 @@ var _view: WeakRef
 var _scope = ""
 var _ticket = {}
 var _index: RefCounted
+var _fresh := {} # One private candidate until first use or destination retirement.
 var _content = -1
 var _policy = {}
 var _elapsed = 0.0
@@ -58,9 +59,48 @@ func ensure() -> Dictionary:
 			var id: String = _index.hit_segment(entry)
 			if not id.is_empty(): memory.current().entrance = {"segment":id,"compatibility":_index.segments[id].compatibility,"anchor":C.vector(entry.local_position)}
 	return {"ok":true}
+
+# Called in one non-yielding section of destination initialization. This work
+# grants no knowledge. Only ensure() can commit it for the current visit.
+func begin_fresh_index(owner: Object, operation: Dictionary, ticket: Dictionary) -> void:
+	var c: RefCounted = _core.get_ref()
+	if OS.get_processor_count() < 4 or not _fresh.is_empty() or not c.fresh_entry_current(owner,operation): return
+	var assembly := _assembly()
+	var script: Script = assembly.get_script()
+	if script == null or script.resource_path != "res://scripts/loc/location_assembly.gd": return
+	var source: Dictionary = assembly.automap_sources(ticket)
+	if not source.ok: return
+	var candidate := Index.new()
+	var thread := Thread.new()
+	if thread.start(candidate.build.bind(Index.capture(source))) != OK: return
+	_fresh = {"ticket":ticket.duplicate(true),"operation":operation.duplicate(true),"scope":operation.scope,
+		"version":source.version,"candidate":candidate,"thread":thread}
+
+func finish_fresh_index(owner: Object, operation: Dictionary, keep: bool) -> void:
+	if _fresh.get("operation") != operation or not _fresh.has("thread"): return
+	var started := Time.get_ticks_usec()
+	var result: Variant = _fresh.thread.wait_to_finish()
+	_fresh.erase("thread")
+	if not keep or not result is Dictionary or not result.has("ok") or not _core.get_ref().fresh_entry_current(owner,operation):
+		_fresh.clear()
+		return
+	result["join_usec"] = Time.get_ticks_usec()-started
+	_fresh.erase("operation")
+	_fresh.result = result
+
 func prepare_index(ticket: Dictionary) -> Dictionary:
-	var candidate = Index.new(); var source: Dictionary = _assembly().automap_sources(ticket)
-	var result: Dictionary = candidate.prepare(source)
+	var source: Dictionary = _assembly().automap_sources(ticket)
+	var candidate: RefCounted
+	var result := {}
+	if _fresh.has("result"):
+		if source.ok and _fresh.ticket == ticket and _fresh.scope == _scope and _fresh.version == source.get("version"):
+			if not _fresh.result.ok or _fresh.candidate.attach_sources(source):
+				candidate = _fresh.candidate
+				result = _fresh.result
+		_fresh.clear()
+	if candidate == null:
+		candidate = Index.new()
+		result = candidate.prepare(source)
 	if not result.ok:
 		_failed_ticket = ticket.duplicate(true); _index_failure = result.duplicate(true); return result
 	_failed_ticket.clear(); _index_failure.clear()
@@ -389,6 +429,9 @@ func notes_archive(scope: String, visit: String) -> Dictionary:
 	for id: String in ids: notes.append(memory.current().notes[id].text)
 	return {"ok":true,"notes":notes}
 func retire(scope: String) -> void:
+	if _fresh.get("scope") == scope:
+		if _fresh.has("thread"): _fresh.thread.wait_to_finish()
+		_fresh.clear()
 	if scope != _scope: return
 	_cancel_scan()
 	_scope = ""; _ticket.clear(); _index = null; _policy.clear(); _content = -1; revision = 0; measurements.clear(); memory = Memory.new()

@@ -90,7 +90,22 @@ func run() -> void:
 	var owner = Owner.new(core); owner._scope = "unit-scope"; owner._content = 1
 	owner._ticket = {"id":"unit-ticket"}; owner._policy = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/automap.json")).entries[0].value
 	owner.memory.visit("unit-player",{"site":"unit-site","layout":"unit-layout","visit":"unit-visit"},owner._policy.retention)
+	# Exercise discard, including retirement before the first eligible update.
+	var pending = Owner.new(core)
+	for cancel in [true,false]:
+		var candidate := Index.new()
+		var thread := Thread.new()
+		var operation := {"scope":"unit-scope","id":"start","generation":2}
+		var started := thread.start(candidate.build.bind(Index.capture(assembly.automap_sources(owner._ticket))))
+		check("candidate starts",started == OK)
+		if started != OK: continue
+		pending._fresh = {"thread":thread,"candidate":candidate,"operation":operation,"scope":"unit-scope"}
+		if cancel: pending.finish_fresh_index(core,operation,false)
+		else: pending.retire("unit-scope")
+		check("failed or retired entry joins and drops work",not thread.is_started() and pending._fresh.is_empty() and pending._index == null)
+	owner._fresh = {"scope":"unit-scope","ticket":{"id":"superseded"},"version":1,"candidate":Index.new(),"result":{"ok":false}}
 	check("controlled effective geometry index prepares",owner.prepare_index(owner._ticket).ok)
+	check("stale candidate falls back without carrying a failure",owner._fresh.is_empty() and owner._failed_ticket.is_empty() and not owner.measurements.has("join_usec"))
 	var view_source = View.new(); owner.bind_view(view_source); var view: Dictionary = view_source.value
 	sweep(owner,view)
 	check("occupied floor earns discovery",has_source(owner,"placed/near-floor"))

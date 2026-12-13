@@ -36,6 +36,22 @@ requires the current route binding as well as disclosed compatible endpoints.
 
 ## Geometry and scanning
 
+**Fresh entry, 2026-12-12.** After placement, stock LOC on machines with
+four or more logical processors can build one index alongside actor setup.
+The main thread captures immutable vertex, UV and stock collision-tree data.
+The worker has no scene, physics, material, gameplay or SAVE access. It joins
+before the readiness handoff, including failed setup. The first ordinary
+map update requires the same scope, ticket, layout version, placements,
+shapes and collision bindings before attaching current materials and providers.
+Otherwise it uses the normal synchronous path, also used for native restore.
+Discard the candidate on consumption, failure or retirement. Visiting,
+reconciliation, entrance support, scan eligibility and discovery stay in LOC.
+
+The build shares the JSON encoding of each prototype's sorted vertices and
+each placement's pose across leaves. The two v1 SHA-256 inputs still contain
+the same full canonical arrays. Temporary encodings expire with the build.
+See the [PH entry measurements](../../../design_docs/development/evidence/PH-ENTRY-PERFORMANCE-2026-12-12.md).
+
 **Local hit lookup, 2026-12-12.** Each immutable stock collision prototype
 shares a grid in model space. Cells are two metres wide. A padded subdivision
 spans at most three cells per axis. Offsets index each placement's own segment

@@ -99,6 +99,16 @@ validated data. Existing `av.enemy-visuals` identities and owner-captured COMBAT
 timelines remain authoritative for enemies; scenery selectors never construct an
 actor or infer gameplay from pictures.
 
+Fresh entry checks every required appearance in an isolated AV candidate
+held by the CORE operation. Binding reads the current DATA winners again.
+Only matching classic textures from the same locked reader, registry,
+content ticket, archive, record and frame can transfer to the selected
+roster. The stock reader pins the source bytes and palette until restart.
+Custom readers and media replacements still resolve at binding. The
+candidate expires when the operation ends, including cancellation and
+failure. Session retirement releases the live textures. Neither cache is
+saved. See the [PH entry checks](../../../design_docs/development/evidence/PH-ENTRY-PERFORMANCE-2026-12-12.md).
+
 ## Presets and materials
 
 The shipped `classic` and `enhanced` presets have a display `label`, `filter`

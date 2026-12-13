@@ -104,8 +104,9 @@ static func frame_index(direction: Dictionary, state: String, phase: float, atta
 			return mini(strike-1,int(float(attack.elapsed_ns)/float(attack.windup_ns)*strike))
 		return mini(count-1,strike+int(clampf(float(attack.elapsed_ns-attack.windup_ns)/maxf(1,float(attack.recovery_ns)),0,1)*(count-strike)))
 	return mini(count-1,int(clampf(phase,0,0.999999)*count))
-func synchronize(native_packet: Dictionary = {}) -> void:
+func synchronize(native_packet: Dictionary = {}, prepared: RefCounted = null) -> void:
 	if core == null or (not core.snapshot().ready and not core.fresh_entry_current(core.provider,native_packet) and not core.completion.participant_current(core.provider,native_packet,"presentation")): return
+	if prepared != null and not core.fresh_entry_current(core.provider,native_packet): return
 	var scope: String = core.snapshot().session
 	if _scope != scope:
 		retire_scope(_scope); _scope = scope; _generation += 1
@@ -134,7 +135,7 @@ func synchronize(native_packet: Dictionary = {}) -> void:
 		var binding: Dictionary = bindings[actor] if batched else core.enemies.visual_actor(scope,actor)
 		if not binding.ok or binding.profile == "none": continue
 		var generation := _generation
-		var profile := resources.profile(binding.profile)
+		var profile := resources.profile(binding.profile,prepared)
 		# Synchronous today. Preserve this check if loading becomes asynchronous.
 		if generation != _generation or binding != core.enemies.visual_actor(scope,actor) or resources._ticket != binding.content: continue
 		if not profile.ok:

@@ -68,6 +68,39 @@ func run() -> void:
 	check("Jolt no-face-index collision point resolves",false,index.hit_segment({"ok":true,"found":true,"record":{"placement":"placement-a","record":"record-1"},"face":-1,"local_position":Vector3(1,0,1)}).is_empty())
 	for s: Dictionary in index.segments.values():
 		for at in 3: check("segment has bounded three-metre edges",true,s.points[at].distance_to(s.points[(at+1)%3]) <= 3.00001)
+	# Compare against the original full-array wire format, independently of
+	# the builder. Include an escaped key and a nontrivial second placement.
+	var special := "mod/雪\\\"room"
+	var turned := Transform3D(Basis(Vector3.UP,0.32),Vector3(-0.125,1.25,-18.17))
+	var shared = Index.new()
+	var checked: Dictionary = shared.prepare({"ok":true,"sources":{special:{"prototype":prototype,"transform":turned},"other":input.sources["placement-b/record-1"]}})
+	check("placed prototype prepared",true,checked.ok)
+	if checked.ok:
+		var exact := true
+		for segment_id: String in shared.segments:
+			var part: Dictionary = shared.segments[segment_id]
+			var pose: Transform3D = turned if part.source == special else Transform3D.IDENTITY
+			var vertices := Index.canonical(part.points)
+			if segment_id != "segment-"+Index.Hash.digest([part.source,vertices]) or part.compatibility != Index.Hash.digest([Index.VERSION,Index.Frame.FRAME,part.source,Index.C.vector(pose.origin),Index.C.vector(pose.basis.x),Index.C.vector(pose.basis.y),Index.C.vector(pose.basis.z),vertices]):
+				exact = false
+		check("v1 segment and compatibility hashes are byte exact",true,exact and shared.segments.size() == index.segments.size())
+	var staged := Index.new()
+	var worker := Thread.new()
+	var started := worker.start(staged.build.bind(Index.capture(input)))
+	check("standalone index worker started",OK,started)
+	if started == OK:
+		var produced: Dictionary = worker.wait_to_finish()
+		check("detached index matches ordinary geometry",true,produced.ok and staged.segments == index.segments)
+		var modified: Dictionary = input.duplicate(true)
+		modified.sources["placement-a/record-1"].transform = turned
+		check("changed pose rejects detached geometry",false,staged.attach_sources(modified))
+		modified = input.duplicate(true)
+		modified.sources["placement-a/record-1"].prototype.shape = ConcavePolygonShape3D.new()
+		check("changed shape rejects detached geometry",false,staged.attach_sources(modified))
+		modified = input.duplicate(true)
+		modified.sources["placement-a/record-1"].prototype.climb_mesh = null
+		check("changed collision rejects detached geometry",false,staged.attach_sources(modified))
+		check("current providers attach",true,staged.attach_sources(input) and staged.sources == index.sources)
 	var reordered = input.duplicate(); reordered.sources = {"placement-b/record-1":input.sources["placement-b/record-1"],"placement-a/record-1":input.sources["placement-a/record-1"]}
 	var second = Index.new(); second.prepare(reordered)
 	var first_ids: Array = index.segments.keys(); first_ids.sort(); var second_ids: Array = second.segments.keys(); second_ids.sort()
