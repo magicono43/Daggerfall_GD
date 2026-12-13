@@ -595,7 +595,12 @@ human acceptance remain open. Comprehensive checks/exports need separate authori
 selectors cover 53 qualified source placements in Privateer's Hold. Nearby
 fixtures use the existing positional mixer and DATA replacement chain. See the
 [source trace and verification](evidence/PH-19-SCENERY-AUDIO-2026-12-13.md).
-The broader soundscape and PH-18 remain open.
+The broader soundscape remains open.
+
+**PH-18 fixed dungeon lighting, 2026-12-13.** The playable dungeon uses an
+authored ambient floor and a bounded pool of RDB/fixture lights on fresh entry
+and native restore. See the [source trace, verification and manual review](evidence/PH-18-DUNGEON-LIGHTING-2026-12-13.md).
+Player review and parent AV/IMP-035 gates remain open.
 
 ### Continuation, usability and acceptance
 

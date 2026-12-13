@@ -13,6 +13,7 @@ func finish_candidate(_resources: Dictionary, _valid: bool) -> void: _magic_tick
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Kit = preload("res://scripts/data/slice_item_kit.gd")
+const Lighting = preload("res://scripts/data/dungeon_lighting.gd")
 static func opponent_valid(value: Variant) -> bool:
 	var Enemy = preload("res://scripts/data/enemy_archetypes.gd")
 	return value is Dictionary and Enemy.keys(value,["slot","archetype"]) and Enemy.IDs.valid_id(value.get("slot")) and Enemy.IDs.valid_id(value.get("archetype"))
@@ -49,7 +50,7 @@ static func captured_actor(v: Dictionary) -> Dictionary:
 		for key in actor[group]: actor[group][key] = int(actor[group][key])
 	return actor
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs","actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","magic.conditions","combat.player-attacks","combat.corpses","loc.mechanisms","item.construction","item.equipment","item.loot","item.capacity-tender"],"reference_projection":{"layout.inputs":"selected_values"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"layout.inputs",Lighting.DOMAIN,"actor.inputs","actor.baseline","npc.archetypes","npc.movement","combat.physical","magic.conditions","combat.player-attacks","combat.corpses","loc.mechanisms","item.construction","item.equipment","item.loot","item.capacity-tender"],"reference_projection":{"layout.inputs":"selected_values",Lighting.DOMAIN:"selected_values"},"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Scenario catalog required."
 func bundled_contributions() -> Array:
 	var result := []
@@ -107,6 +108,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if not a.get("choices") is Dictionary or a.choices.size() != 4 or not a.choices.get("template") is String or not a.choices.get("answers") is Array or not a.choices.get("outcomes") is Array or a.choices.get("custom_career") != {}: return "Authored actor choices required."
 	if not a.get("attributes") is Dictionary or not a.get("skills") is Dictionary: return "Permanent actor assignments required."
 	var light: Variant = v.get("lighting")
+	if Lighting.E.keys(light,["profile"]) and Lighting.E.IDs.valid_id(light.profile): return ""
 	if not light is Dictionary or light.size() != 3 or not preload("res://scripts/data/enemy_archetypes.gd").number(light.get("ambient"),0.05,1.0) or not preload("res://scripts/data/enemy_archetypes.gd").number(light.get("energy"),0,3) or not preload("res://scripts/data/enemy_archetypes.gd").number(light.get("range"),2,20): return "Bounded presentation lighting required."
 	return ""
 func _combat_reference_error(resources: Dictionary, combat: Dictionary, models: Array) -> String:
@@ -117,10 +119,12 @@ func _combat_reference_error(resources: Dictionary, combat: Dictionary, models: 
 	if resources.get("combat.player-attacks:profiles",{}).get("records",{}).get(combat.profile,{}).get("value",{}).get("schema") != "player-attacks-v2": return "Required player attack profile unavailable."
 	return ""
 
-func reference_targets(_domain: String, resources: Dictionary) -> Array:
+func reference_targets(domain: String, resources: Dictionary) -> Array:
 	var layouts := []
 	for record: Dictionary in resources.get(DOMAIN+":catalog",{}).get("records",{}).values():
-		layouts.append(record.value.layout)
+		if domain == Lighting.DOMAIN:
+			if record.value.lighting.has("profile"): layouts.append(Lighting.PATH+"#"+record.value.lighting.profile)
+		else: layouts.append(record.value.layout)
 	return layouts
 
 func validate_references(resources: Dictionary) -> Array:
@@ -179,4 +183,8 @@ func validate_references(resources: Dictionary) -> Array:
 			for review: Dictionary in v.get("review_routes",[]):
 				if arrivals.get("routes",[]).filter(func(r: Dictionary): return r.id == review.id and r.kind == "general").size() != 1: reason = "Required explicit survey route absent."
 		if not reason.is_empty(): issues.append({"source":DOMAIN+":catalog","target":id,"reason":reason,"referring":record.identity,"provider":record.winner,"omittable":false})
+		var profile: String = v.lighting.get("profile","")
+		if not profile.is_empty() and not resources.get(Lighting.DOMAIN+":"+Lighting.PATH,{}).get("records",{}).has(profile):
+			var attribution: Dictionary = record.fields.lighting
+			issues.append({"source":DOMAIN+":catalog","target":profile,"reason":"Selected dungeon lighting profile is absent.","referring":record.identity,"provider":attribution,"token":attribution.get("token",""),"omittable":not str(attribution.provider).begins_with("@shipped/")})
 	return issues

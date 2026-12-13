@@ -363,9 +363,10 @@ replacement for the full dependency graph.
 | PH-22/23 controls, readability and feel | Actual implemented feature being polished | Many improvements can start now; avoid polishing a fake door/spell/rest result as if its missing owner were complete. |
 
 The [PH-19 fixed fire contribution](evidence/PH-19-SCENERY-AUDIO-2026-12-13.md)
-uses the delivered RDB placements and IMP-024 local audio independently of
-the PH-18 lighting work. The combined lighting and broader soundscape gates
-in this dependency row remain open.
+uses the delivered RDB placements and IMP-024 local audio. The
+[PH-18 fixed dungeon lighting contribution](evidence/PH-18-DUNGEON-LIGHTING-2026-12-13.md)
+uses the same committed layout with its own AV projection and current DATA
+profiles. The broader soundscape and parent environmental gates remain open.
 
 ## Why some tempting whole-task jumps are expensive
 

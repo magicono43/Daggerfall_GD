@@ -3,6 +3,8 @@ extends "res://scripts/session/native_local_provider.gd"
 ## Owners retain facts; this coordinator retains only captured work and receipts.
 const Scenario = preload("res://scripts/data/m2_scenarios.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
+const DungeonLighting = preload("res://scripts/av/dungeon_lighting.gd")
+const LightingData = preload("res://scripts/data/dungeon_lighting.gd")
 var _entry := {}
 var _m2_scope := ""
 var _lighting: Node3D
@@ -189,6 +191,7 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 			_mark("treasure")
 			if result.ok and not core.world.treasure.records.is_empty(): _inventory_services.append({"role":"dungeon-treasure","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":core.world,"item_contexts":core.world.treasure.contexts()})
 		if result.ok: result = shell.prepare_fresh_entry(self,ticket,v.actor.actor,_entry.layout,appearance)
+		if result.ok: result = _prepare_lighting(v.lighting,_entry.layout,ticket.scope)
 		_mark("view")
 		core.automap.finish_fresh_index(self,ticket,result.ok)
 		_mark("map_join")
@@ -198,7 +201,6 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 			if mechanisms != null and not mechanisms.empty():
 				_inventory_services.append(mechanisms.service_binding())
 				if mechanisms.motion_provider != null: _inventory_services.append(mechanisms.motion_provider.service_binding())
-			_prepare_lighting(v.lighting)
 			var actor: Dictionary = core.actors.service_binding(ticket.scope); actor.player_actor = v.actor.actor
 			timings.entry_usec = Time.get_ticks_usec()-int(_entry.started)
 			_entry.clear() # Captured preparation has been delivered to its owners.
@@ -209,8 +211,23 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		timings.initialization_failure = result.duplicate(true)
 		core.complete_readiness(ticket,{"ok":false,"reason":str(result.get("kind","Required fresh readiness failed."))+": "+str(result.get("reason",""))})
 
-func _prepare_lighting(policy: Dictionary) -> void:
+func _prepare_lighting(policy: Dictionary, layout: Dictionary, scope: String) -> Dictionary:
 	var shell: RefCounted = _shell.get_ref()
+	if is_instance_valid(_lighting): return {"ok":true} if _m2_scope == scope else unavailable("Previous lighting scope still active.")
+	if policy.has("profile"):
+		var data: Dictionary = lifecycle().actors.definitions.query(LightingData.DOMAIN,LightingData.PATH,policy.profile)
+		var sources: Dictionary = shell.dungeon_assembly.dungeon_light_sources(layout)
+		if not data.ok or not sources.ok or sources.session != scope:
+			return unavailable("Dungeon lighting requires its current profile and activated LOC sources.")
+		var lighting := DungeonLighting.new()
+		lighting.name = "DungeonLighting"
+		lighting.prepare(data.record.value,sources)
+		_lighting = lighting
+		shell.host.add_child(lighting)
+		lighting.update_anchor(shell.view.committed_eye)
+		shell.view.origin_committed.connect(lighting.update_anchor)
+		return {"ok":true}
+	# Existing M2 room fixtures and previously authored inspection overrides.
 	_lighting = Node3D.new(); _lighting.name = "M2Presentation"
 	var environment := WorldEnvironment.new(); environment.environment = Environment.new()
 	environment.environment.background_mode = Environment.BG_COLOR
@@ -222,6 +239,7 @@ func _prepare_lighting(policy: Dictionary) -> void:
 	_light = OmniLight3D.new(); _light.light_color = Color(1,0.85,0.67)
 	_light.light_energy = policy.energy; _light.omni_range = policy.range
 	shell.view.camera.add_child(_light)
+	return {"ok":true}
 func cancel_preparation(ticket: Dictionary) -> void:
 	if _entry.get("ticket") == ticket: _entry.clear()
 	super.cancel_preparation(ticket)
@@ -263,6 +281,7 @@ func save_complete(packet: Dictionary) -> Dictionary:
 		if not checked.ok: return checked
 		var saved: Dictionary = lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",state.scenario.key)
 		if not saved.ok: return unavailable("Saved scenario presentation unavailable.")
-		_prepare_lighting(saved.record.value.lighting)
+		var lighting := _prepare_lighting(saved.record.value.lighting,lifecycle().world.native_layout_ticket(packet.geometry.layout),packet.ticket.scope)
+		if not lighting.ok: return lighting
 		_m2_scope = packet.ticket.scope
 	return super.save_complete(packet)

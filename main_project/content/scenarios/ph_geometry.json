@@ -128,14 +128,12 @@
           }
         },
         "lighting": {
-          "ambient": 0.6,
-          "energy": 1.8,
-          "range": 14
+          "profile": "privateers-hold"
         },
         "provenance": {
           "source": "PH-01: all five pinned source placements, source geometry and authorized DFU north-facing opening baseline. Original-executable facing was not verified.",
           "actor": "Explicit level-one Warrior slice actor permits the declared melee review families through normal career restrictions; no M3 grants, biography obligations or opening quests.",
-          "lighting": "Presentation-only ambient and carried inspection light; no ITEM torch, stealth or weather semantics.",
+          "lighting": "PH-18 uses a replaceable AV profile with authored RDB lights and fire fixtures.",
           "resources": "ph_geometry_resources.json; classic bytes remain external and read-only under their source license."
         },
         "review_routes": [

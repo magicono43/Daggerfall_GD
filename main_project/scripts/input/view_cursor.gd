@@ -1,5 +1,6 @@
 extends RefCounted
 ## MOVE resolved facing; UI context owns eligibility. Degrees, seconds and UI pixels.
+signal origin_committed(eye: Vector3)
 const Configuration = preload("res://scripts/input/binding_configuration.gd")
 var input: RefCounted
 var viewport: Viewport
@@ -22,6 +23,7 @@ var _serial := 0
 var _gestures := {}
 var _death_scope := ""
 var _death_position := Vector3.ZERO
+var committed_eye := Vector3.ZERO
 var cosmetic_offset := Vector3.ZERO
 var _landing_offset := 0.0
 
@@ -63,6 +65,9 @@ func place_origin(baseline: Vector3, offset := Vector3.ZERO) -> void:
 	if not _death_scope.is_empty(): return
 	cosmetic_offset = offset
 	if is_instance_valid(camera): camera.position = baseline+offset
+	if baseline == committed_eye: return
+	committed_eye = baseline
+	origin_committed.emit(committed_eye)
 
 func death_lower(scope: String, progress: float) -> bool:
 	if scope != input.core.snapshot().session or input.core.snapshot().status != "dead" or not is_finite(progress) or progress < 0 or progress > 1: return false

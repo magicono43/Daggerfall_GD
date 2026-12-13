@@ -93,6 +93,7 @@ func _init(bindings: RefCounted = null) -> void:
 	automap_data = preload("res://scripts/data/automap_profile.gd").new(); automap_data.views = automap_views
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(automap_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/local_audio_policy.gd").new(),"",[])
+	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/dungeon_lighting.gd").new(),"",[])
 	view_composition.definitions = definitions
 	view_composition.classic = classic
 	world_materials.definitions = definitions

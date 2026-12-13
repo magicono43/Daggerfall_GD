@@ -827,6 +827,23 @@ func dungeon_scenery_sources(ticket: Dictionary) -> Dictionary:
 			sources.append({"id":key,"archive":int(record.texture.archive),"record":int(record.texture.record),"position":binding.transform.origin})
 	return {"ok":true,"session":view.activation_session,"sources":sources}
 
+## A one-time AV read at covered entry. These are original placed RDB anchors
+## and radii, independent of surface materials, audio and gameplay visibility.
+func dungeon_light_sources(ticket: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	if not view.has("activation_session") or ticket.request.has("area"): return _result("stale")
+	var lights: Array[Dictionary] = []
+	var fixtures: Array[Dictionary] = []
+	for id: String in view.bindings:
+		var binding: Dictionary = view.bindings[id]
+		var record: Dictionary = binding.record
+		var anchor: Vector3 = binding.transform.origin
+		if record.type == "light":
+			lights.append({"id":id,"placement":binding.identity.placement,"position":anchor,"radius_metres":float(record.radius)*Frame.CLASSIC_METRES})
+		elif record.type == "flat" and record.has("texture"):
+			fixtures.append({"id":id,"placement":binding.identity.placement,"position":anchor,"archive":int(record.texture.archive),"record":int(record.texture.record)})
+	return {"ok":true,"session":view.activation_session,"lights":lights,"fixtures":fixtures}
+
 func treasure_source(ticket: Dictionary, id: String) -> Dictionary:
 	var view := _view(ticket)
 	return {"ok":true,"source":view.treasure[id].duplicate(true)} if view.get("treasure",{}).has(id) else _result("missing_treasure_source")
