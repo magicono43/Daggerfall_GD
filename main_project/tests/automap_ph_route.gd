@@ -46,12 +46,18 @@ func run(harness: RefCounted) -> void:
 		h.check("exploration after opening the door earns more surfaces",true,opened_count > closed_count)
 		h.check("closing releases the map viewport",true,shell.automap_view._viewport == null)
 		return
-	# Already delivered source stairs, walked here once only for map integration.
+	# Recover before a long stair leg. Waiting until the top can leave
+	# too little health to survive the ordinary casting interval.
+	var leg := 0
+	h.observations.route_pools = []
 	for waypoint: Vector3 in [Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(3.2,13.72,-11.7),Vector3(25,13.72,-25.6),Vector3(38.8,26.52,-25.6)]:
 		h.write(h.sandbox.path_join("progress.json"),JSON.stringify({"phase":"ordinary stair approach","target":str(waypoint)}))
 		var walked: bool = await walking.ordinary_approach(waypoint)
 		h.check("ordinary mapped stair approach "+str(waypoint),true,walked)
 		if not walked: h.observations.route_failure = walking.observations; return
+		h.observations.route_pools.append(core.actors.vital_projection(core.snapshot().session,core.player_actor).current.duplicate())
+		if not await walking.prepare_crossing(h,170+leg*2): return
+		leg += 1
 		await h.frames(20)
 	await show_map("automap-stacked-central-hall")
 	var approach: bool = await walking.ordinary_approach(Vector3(43.0,26.52,-27.9))
@@ -62,10 +68,14 @@ func run(harness: RefCounted) -> void:
 	walking.aim_at(start+Vector3(0,0.64,4)); await h.frames(2); walking.key(KEY_W,true)
 	for tick in 210:
 		await h.host.get_tree().physics_frame
+		if not core.snapshot().ready: break
 		if shell.placement.snapshot().position.y > 27.3 and not shell.placement.air.airborne: break
 	walking.key(KEY_W,false); await h.frames(4)
-	h.check("source platform boarded with ordinary movement",true,shell.placement.snapshot().position.y > 27.3 and not shell.placement.air.airborne)
-	if shell.placement.snapshot().position.y < 27.3: return
+	var boarded: bool = core.snapshot().ready and shell.placement.snapshot().position.y > 27.3 and not shell.placement.air.airborne
+	h.check("source platform boarded with ordinary movement",true,boarded)
+	if not boarded:
+		h.observations.board_failure = {"session":core.snapshot(),"position":shell.placement.snapshot().get("position"),"message":shell.message}
+		return
 	var lever: Dictionary = mechanisms._states["placement-00001/record-00301"]
 	walking.aim_at(lever.node.global_transform*lever.centre); await h.frames(35)
 	await walking.activate_door(); await h.frames(65)
@@ -92,6 +102,10 @@ func run(harness: RefCounted) -> void:
 		map.edit_selection(); map._editor.text = "The throne lift leads upward"; map.submit_note()
 	if DisplayServer.get_name() != "headless": await h.capture(h.host,"automap-real-lift-live")
 	map.close(); shell.windows.no_ui_pause = false
+	var eligible: bool = await walking.wait_for_attack("moving_map")
+	h.check("moving map save waits for supported combat boundary",true,eligible and not plate.motion.is_empty())
+	if not eligible or plate.motion.is_empty(): return
+	h.observations.map_save_settle_frames = walking.observations.moving_map_settle_frames
 	shell.pause(); shell.render()
 	var knowledge: Dictionary = core.automap.memory.state.duplicate(true)
 	core.saves.terminal.connect(h._record_save_terminal)
@@ -134,12 +148,7 @@ func bookshelf_from_save(harness: RefCounted) -> void:
 	var plate: Dictionary = mechanisms._states["placement-00001/record-00304"]
 	h.check("bookshelf continuation resumes the actual travelling lift",true,not plate.motion.is_empty())
 	if plate.motion.is_empty(): return
-	# This journey's saved actor has 8 HP. Use its actual learned healing spell
-	# through MAGIC before continuing; never assign pools or suppress damage.
-	var magic = preload("res://tests/ph_lift_physics_cases.gd").new()
-	if not await magic.cast(h,"starter-lesser-healing",201): return
-	if core.actors.vital_projection(core.snapshot().session,core.player_actor).current.health < 30:
-		if not await magic.cast(h,"starter-lesser-healing",202): return
+	if not await walking.prepare_crossing(h,201): return
 	# Leave near the saved lower height. The upper lift ledge and bookcase stair
 	# are different routes; jumping from the endpoint can kill this real actor.
 	# No pools, source or collision state is directly assigned by this fixture.
@@ -168,6 +177,9 @@ func bookshelf_from_save(harness: RefCounted) -> void:
 	if path.is_empty(): return
 	var walked: bool = await walking.walk_path(path,0.08)
 	if not walked and core.snapshot().ready:
+		var eligible: bool = await walking.wait_for_attack("bookcase")
+		h.check("bookcase checkpoint waits for supported combat boundary",true,eligible)
+		if not eligible: return
 		core.saves.terminal.connect(h._record_save_terminal)
 		var checkpoint: Dictionary = await h.save_named("Automap ordinary bookshelf approach")
 		core.saves.terminal.disconnect(h._record_save_terminal)

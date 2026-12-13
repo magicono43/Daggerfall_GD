@@ -3,6 +3,7 @@ extends RefCounted
 const Data = preload("res://scripts/data/mechanisms.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
+const Plan = preload("res://scripts/data/mechanism_plan.gd")
 const Actions = preload("res://scripts/data/mechanism_actions.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 var _assembly: WeakRef
@@ -16,7 +17,8 @@ func _init(assembly: Node) -> void: _assembly = weakref(assembly)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_native_mechanisms","reason":reason}
 func save_revision(_scope: String) -> String:
 	var owner: Node = _assembly.get_ref().mechanism_owner()
-	return str(owner.revision) if owner != null else "absent"
+	if owner == null: return "absent"
+	return str(owner.revision)+"/"+str(owner.motion_provider.revision if owner.motion_provider != null else 0)
 func save_capture(request: Dictionary) -> Dictionary:
 	var a: Node = _assembly.get_ref(); var owner: Node = a.mechanism_owner()
 	if not a.core._save_capture or a.core.gates.simulation() or owner == null or owner.scope() != request.get("session"): return fail("Actual gated current LOC capture required.")
@@ -41,12 +43,13 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	if not layout.ok: return layout
 	var admission: Dictionary = a.registry.query(Data.DOMAIN,"layouts",payload.layout.get_slice("#",1))
 	var expected := {}
+	var plan := Plan.build(admission.record.value.secrets if admission.ok else [],payload.layout)
+	if not plan.ok: return fail(plan.reason)
 	if admission.ok:
 		if admission.record.value.layout != payload.layout: return fail("Layout mechanism identity differs.")
 		var read: Dictionary = a.registry.query(Data.DOMAIN,"profiles",admission.record.value.profile)
 		if not read.ok: return fail("Required mechanism policy absent.")
-		var secrets := {}
-		for s: Dictionary in admission.record.value.secrets: secrets[s.key] = s
+		var secrets: Dictionary = plan.nodes
 		var blocks := {}
 		var resource_identities := {}
 		var source_records := {}
@@ -67,7 +70,12 @@ func save_validate(payload: Dictionary) -> Dictionary:
 						var provenance: Dictionary = resource.value.provenance() if resource.has("value") else resource.get("provenance",{})
 						resource_identities[resource_key] = preload("res://scripts/loc/mechanisms.gd").resource_identity(provenance)
 					var identity := {"layout":layout.identity,"placement":p.id,"record":record.id}
-					var parts := [identity,record,resource_identities[resource_key],admission.record.value.overrides.get(key,{}),secrets.get(key,{}),read.record.value,admission.record.identity,read.record.identity]
+					var initial: Transform3D = Frame.placement(p)*Frame.pose(record.transform)
+					if secrets.has(key):
+						var target: String = record.get("action",{}).get("target","")
+						var issue := Plan.binding_reason(secrets[key],record,p.id+"/"+target if not target.is_empty() else "",resource_identities[resource_key])
+						if not issue.is_empty(): return fail(issue+" "+key)
+					expected[key] = Plan.fingerprint(a.registry,identity,record,resource_identities[resource_key],admission.record.value.overrides.get(key,{}),secrets.get(key,{}),read.record.value,admission.record.identity,read.record.identity,initial)
 					if secrets.get(key,{}).has("motion"):
 						var motion: Dictionary = secrets[key].motion
 						if not _source_meshes.has(resource_key):
@@ -77,17 +85,14 @@ func save_validate(payload: Dictionary) -> Dictionary:
 							var geometry := preload("res://scripts/loc/dungeon_geometry.gd").prepare(source)
 							if not geometry.ok: return geometry
 							_source_meshes[resource_key] = geometry.points
-						var initial: Transform3D = Frame.placement(p)*Frame.pose(record.transform)
-						parts.append(Actions.compatibility(a.registry,motion,initial))
 						var saved: Dictionary = payload.records.get(key,{})
 						if not _motion_valid(saved,motion): return fail("Invalid source motion progress or obstruction: "+key)
 						var progress: float = (1.0 if saved.open else 0.0) if saved.motion.is_empty() else lerpf(saved.motion.from,saved.motion.to,saved.motion.elapsed/saved.motion.duration)
 						# Translation is authored in the placement frame; local controls
 						# rotate about their actual model pivot.
 						var pose: Transform3D = Frame.placement(p)*Actions.pose(Frame.pose(record.transform),motion,progress)
-						prepared_geometry[key] = {"definition":"","motion":motion.duplicate(true),"pose":pose,"points":_source_meshes[resource_key],"support":"support-"+Hash.digest([payload.layout,key])}
+						prepared_geometry[key] = {"definition":"","motion":motion.duplicate(true),"pose":pose,"points":_source_meshes[resource_key],"support":plan.supports[key]}
 					elif payload.records.get(key,{}).has("motion"): return fail("Unsupported motion supplied for stationary owner: "+key)
-					expected[key] = Hash.digest(parts)
 					if prepared_geometry.has(key): prepared_geometry[key].definition = expected[key]
 					if secrets.has(key):
 						var state: Dictionary = payload.records.get(key,{})
@@ -105,31 +110,28 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	for key: String in expected:
 		if not payload.records.has(key) or payload.records[key].definition != expected[key]: return fail("Required saved mechanism definition changed: "+key)
 	if (Hash.digest(expected) if not expected.is_empty() else "") != payload.definition: return fail("Required mechanism binding-set fingerprint differs.")
-	var nodes := {}
-	if admission.ok:
-		for s: Dictionary in admission.record.value.secrets: nodes[s.key] = s
+	var nodes: Dictionary = plan.nodes
 	var covered := {}
 	for root: String in payload.motion.chains:
 		var chain: Variant = payload.motion.chains[root]
 		if not chain is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(chain,["members","waiting","age"]) or not chain.members is Array or not chain.waiting is Array or not preload("res://scripts/data/enemy_archetypes.gd").number(chain.age,0,7680): return fail("Invalid unfinished mechanism dispatch.")
-		var path := []; var at := root
-		while not at.is_empty():
-			if at in path or not nodes.has(at) or path.size() >= 64: return fail("Invalid unfinished mechanism graph.")
-			path.append(at); at = nodes[at].link
-		if path != chain.members or chain.waiting.size() > 1: return fail("Unfinished mechanism path differs from locked linear graph.")
-		var direction: Variant = null
+		var path: Array = plan.paths.get(root,[])
+		if path.is_empty() or path != chain.members or chain.waiting.size() > 1: return fail("Unfinished mechanism path differs from locked linear graph.")
+		var directions := {}
+		var sets: Dictionary = plan.directions[root]
 		for member: String in path:
 			var active: Dictionary = payload.records[member].get("motion",{})
 			if not active.is_empty():
-				if direction != null and direction != active.to: return fail("Linked source directions disagree.")
-				direction = active.to
-		if direction == null: return fail("Unfinished native chain needs current motion, not completed dispatch history.")
+				if directions.has(sets[member]) and directions[sets[member]] != active.to: return fail("Linked source directions disagree.")
+				directions[sets[member]] = active.to
+		if directions.is_empty(): return fail("Unfinished native chain needs current motion, not completed dispatch history.")
 		var dispatched := true
 		for member: String in path:
 			if nodes[member].has("motion"):
 				var current: Dictionary = payload.records[member]
 				if not dispatched and not current.motion.is_empty(): return fail("Undispatched source successor already has motion.")
-				if current.motion.is_empty() and current.open != (direction == 1.0 if dispatched else direction == 0.0): return fail("Source endpoint contradicts unfinished chain direction.")
+				var direction: Variant = directions.get(sets[member])
+				if direction != null and current.motion.is_empty() and current.open != (direction == 1.0 if dispatched else direction == 0.0): return fail("Source endpoint contradicts unfinished chain direction.")
 			if member in chain.waiting: dispatched = false
 		for member: String in path:
 			if covered.has(member): return fail("Conflicting active mechanism chains.")
@@ -146,6 +148,11 @@ func save_validate(payload: Dictionary) -> Dictionary:
 			if not member is String or waiting.has(member) or member not in path or nodes[member].get("motion",{}).get("link_timing") != "completion" or nodes[member].link.is_empty() or payload.records[member].motion.is_empty(): return fail("Infeasible pending completion link.")
 			waiting[member] = true
 		if chain.waiting.is_empty() and not path.any(func(key: String): return not payload.records[key].get("motion",{}).is_empty()): return fail("Completed mechanism work must be released.")
+	for group: Array in plan.groups.values():
+		var first: Dictionary = payload.records[group[0]]
+		for key: String in group:
+			var peer: Dictionary = payload.records[key]
+			if first.open != peer.open or first.motion != peer.motion or first.blocked != peer.blocked: return fail("Rigid follower disagrees with drive.")
 	for key: String in prepared_geometry:
 		if not payload.records[key].motion.is_empty() and not covered.has(key): return fail("Moving node lacks its current chain context.")
 	prepared_definition = payload.definition

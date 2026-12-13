@@ -587,11 +587,17 @@ func _apply_envelope(base: Dictionary, contribution: Dictionary, source: Diction
 		if (operation == "add" and target.records.has(entry.id)) or (operation == "patch" and not exists):
 			return failure("invalid", key, "Add collision or missing patch target: " + entry.id)
 		var value: Dictionary = entry.value if generated else entry.value.duplicate(true)
+		var field_paths: Variant = entry.value
+		var clear_prefix := ""
 		if operation == "patch":
 			var patched: Dictionary = registered.adapter.patch_record(prior.value.duplicate(true), value)
 			if not patched.get("ok", false):
 				return failure("invalid", key, str(patched.get("reason", "Adapter rejected patch.")))
 			value = patched.value.duplicate(true)
+			# A keyed patch may report the resolved leaf paths instead of the
+			# input directive. A later whole-field patch retires those winners.
+			field_paths = patched.get("field_paths",entry.value)
+			clear_prefix = patched.get("clear_field_prefix","")
 		var error_count: int = _validation_monitor.error_count()
 		var row_started := Time.get_ticks_usec() if measure else 0
 		var reason: Variant = registered.adapter.validate_record(entry.id, value)
@@ -602,7 +608,10 @@ func _apply_envelope(base: Dictionary, contribution: Dictionary, source: Diction
 		var validated := Time.get_ticks_usec() if measure else 0
 		var identity: Dictionary = prior.identity.duplicate(true) if exists else {"domain": domain, "package": source.provider, "local": str(path.path) + "#" + entry.id, "record": entry.id}
 		var fields: Dictionary = prior.fields.duplicate(true) if operation == "patch" else {}
-		for field: String in entry.value:
+		if not clear_prefix.is_empty():
+			for field: String in fields.keys():
+				if field.begins_with(clear_prefix): fields.erase(field)
+		for field: String in field_paths:
 			fields[field] = provenance if generated else source.duplicate(true)
 		var identified := Time.get_ticks_usec() if measure else 0
 		if registered.adapter.has_method("validate_source_record"):

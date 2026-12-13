@@ -123,9 +123,9 @@ func interaction_access(request: Dictionary) -> Dictionary:
 	var corpse: Dictionary = core.corpses.target_status(_scope,target.get("actor",""))
 	var valid_corpse: bool = target.get("category") == "corpse" and corpse.get("ready",false) and corpse.get("corpse") == target.get("id")
 	var mechanisms: Node = _assembly().mechanism_owner() if is_instance_valid(_assembly()) else null
-	var valid_door: bool = target.get("category") == "door" and mechanisms != null and mechanisms.target_current(target)
+	var valid_mechanism: bool = target.get("category") in ["door","mechanism"] and mechanisms != null and mechanisms.target_current(target)
 	var valid_pile: bool = pile_target_current(target)
-	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or not (valid_corpse or valid_door or valid_pile): return fail("Actual local scoped target access context required.")
+	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or not (valid_corpse or valid_mechanism or valid_pile): return fail("Actual local scoped target access context required.")
 	if not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty(): return fail("Required property/quest owner unavailable.")
 	return {"ok":true,"session":_scope,"actor":core.player_actor,"target":target.id,"revision":interaction_revision(),"quest":"none","property":"ordinary","allowed":_state.access.permitted,"required":[],"inspection":"none"}
 

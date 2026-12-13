@@ -174,7 +174,7 @@ func cancel_preparations(scope: String) -> Dictionary:
 func door(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	var c := core()
 	if owner != c.interactions or not owner.mechanism_request_current(target,mode): return fail("Exact MOVE door activation required.")
-	if mode not in ["grab","talk"] or _prepared.is_empty(): return {"ok":true,"kind":"not-applicable"}
+	if "open" not in target.get("capabilities",[]) or "lock" not in target.get("capabilities",[]) or mode not in ["grab","talk"] or _prepared.is_empty(): return {"ok":true,"kind":"not-applicable"}
 	if not _choice.is_empty(): return fail("Another utility operation requires completion.")
 	var loc: Node = c.placement.assembly.mechanism_owner()
 	var state: Dictionary = loc.projection(target.key)
@@ -190,7 +190,7 @@ func door(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	return {"ok":true,"kind":"choice","reason":"Choose Open or Lock."}
 func _operate_door(target: Dictionary, action: String) -> Dictionary:
 	var c := core()
-	if not c.interactions._current(target) or not c.interactions._access(target).ok: return fail("The original door or its access changed. Preparation remains available.")
+	if action not in target.get("capabilities",[]) or not c.interactions._current(target) or not c.interactions._access(target).ok: return fail("The original door or its access changed. Preparation remains available.")
 	var r: Dictionary = _prepared.get(action,{})
 	if r.is_empty(): return fail("The selected preparation is no longer current.")
 	var read := model(r.effect)

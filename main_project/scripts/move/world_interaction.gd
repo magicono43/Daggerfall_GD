@@ -27,14 +27,18 @@ var _following := false
 var _mechanism_request := {}
 func mechanism_request_current(target: Dictionary, selected: String) -> bool:
 	return not _mechanism_request.is_empty() and target == _mechanism_request.target and selected == _mechanism_request.mode and _current(target,selected == "info")
+func _reach_key(target: Dictionary) -> String:
+	# Existing DATA defines the same reach for all placed mechanism targets.
+	return "door" if target.category == "mechanism" else target.category
+
 func register_mechanism(owner: Node, key: String) -> bool:
 	var assembly: Node = _core.get_ref().placement.assembly
 	# Native LOC can become live before this owner's hydrate phase. Let the
 	# target synchronizer retry after binding; never publish empty/old scope IDs.
 	if owner != assembly.mechanism_owner() or not owner.live() or _scope.is_empty() or _scope != owner.scope(): return false
 	var s: Dictionary = owner.target_binding(self,key)
-	if not s.ok: return false
-	var target := {"session":_scope,"id":s.id,"key":key,"category":"door","ticket":owner.ticket.duplicate(true),"policy":"ordinary"}
+	if not s.ok or s.category not in ["door","mechanism"] or not s.capabilities is Array or "inspect" not in s.capabilities: return false
+	var target := {"session":_scope,"id":s.id,"key":key,"category":s.category,"capabilities":s.capabilities.duplicate(),"ticket":owner.ticket.duplicate(true),"policy":"ordinary"}
 	_targets[s.area.get_instance_id()] = target
 	_targets[s.body.get_instance_id()] = target
 	_bind_target(s.area,s.id)
@@ -43,9 +47,11 @@ func register_mechanism(owner: Node, key: String) -> bool:
 func _mechanism(t: Dictionary, selected: String) -> Dictionary:
 	var owner: Node = _core.get_ref().placement.assembly.mechanism_owner()
 	if owner == null or not _current(t,selected == "info"): return result("blocked","The mechanism changed.")
-	if selected != "info" and not _access(t).ok: return result("blocked","Required door access is unavailable.")
+	if selected != "info" and not _access(t).ok: return result("blocked","Required mechanism access is unavailable.")
 	_mechanism_request = {"target":t.duplicate(true),"mode":selected}
-	var outcome: Dictionary = _core.get_ref().object_spells.door(self,t,selected)
+	var outcome := {"ok":true,"kind":"not-applicable"}
+	if selected in ["grab","talk"] and ("open" in t.capabilities or "lock" in t.capabilities):
+		outcome = _core.get_ref().object_spells.door(self,t,selected)
 	if outcome.ok and outcome.kind == "not-applicable": outcome = owner.activate(self,t,selected)
 	_mechanism_request.clear()
 	var semantic := "mechanism."+str(outcome.get("kind","result"))
@@ -193,7 +199,7 @@ func target() -> Dictionary:
 		if not npc.ok or not npc.activated: return result("blocked")
 		s = {"session":_scope,"id":actor.actor,"actor":actor.actor,"category":"npc","ticket":npc.layout_ticket,"position":[hit.collider.global_position.x,hit.collider.global_position.y,hit.collider.global_position.z],"policy":"npc-visible","collider":hit.collider.get_instance_id()}
 	var resolved := s.duplicate(true)
-	if s.category == "door":
+	if s.category in ["door","mechanism"]:
 		var owner: Node = _core.get_ref().placement.assembly.mechanism_owner()
 		if owner == null: return result("blocked")
 		var current: Dictionary = owner.projection(s.key)
@@ -213,7 +219,7 @@ func _current(t: Dictionary, inspection := false) -> bool:
 		if binding.is_empty() or binding.incarnation != t.get("incarnation"): return false
 		var collider: Object = binding.collider.get_ref()
 		if not is_instance_valid(collider) or not collider.is_inside_tree(): return false
-		if t.category == "door":
+		if t.category in ["door","mechanism"]:
 			var owner: Node = _core.get_ref().placement.assembly.mechanism_owner()
 			if owner == null or not owner.target_current(t) or not owner.owns_target(t.key,collider): return false
 		elif collider.global_position != binding.position: return false
@@ -224,7 +230,7 @@ func _current(t: Dictionary, inspection := false) -> bool:
 	elif t.category == "ordinary":
 		if not _containers.has(t.id): return false
 		if _provider != null and _provider.get_ref() == core.world and not core.world.pile_target_current(t): return false
-	elif t.category == "door": pass
+	elif t.category in ["door","mechanism"]: pass
 	else:
 		var body: Object = instance_from_id(t.collider)
 		if not is_instance_valid(body) or core.enemies.placement.combat_actor(_scope,body).get("actor") != t.actor: return false
@@ -234,12 +240,12 @@ func _current(t: Dictionary, inspection := false) -> bool:
 	var aim: Dictionary = _shell.get_ref().view.combat_aim(_scope)
 	if not aim.ok: return false
 	var p := policy(t.policy)
-	if not p.ok or aim.origin.distance_to(point) > float((p.record.value.info_reach if inspection else p.record.value.reach)[t.category])+0.00001: return false
+	if not p.ok or aim.origin.distance_to(point) > float((p.record.value.info_reach if inspection else p.record.value.reach)[_reach_key(t)])+0.00001: return false
 	if t.category == "ordinary" and core.world.treasure.target_current(t):
 		# A cosmetic billboard/query box can project in front of a barrier. Reach
 		# and sight must also reach the actual source, independent of its artwork.
 		point = Vector3(t.position[0],t.position[1]+0.08,t.position[2])
-		if aim.origin.distance_to(point) > float((p.record.value.info_reach if inspection else p.record.value.reach)[t.category])+0.00001: return false
+		if aim.origin.distance_to(point) > float((p.record.value.info_reach if inspection else p.record.value.reach)[_reach_key(t)])+0.00001: return false
 	var q := PhysicsRayQueryParameters3D.create(aim.origin,point,0xFFFFFFFF & ~TARGET_LAYER,physics.exclude)
 	# Target Areas are ignored for sight checks; physical solids remain blocking.
 	var obstruction: Dictionary = physics.space.intersect_ray(q)
@@ -294,7 +300,7 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var p := policy(t.policy)
 	if not p.ok: return result("blocked","This is temporarily unavailable.")
 	var v: Dictionary = p.record.value
-	if t.distance > float((v.info_reach if selected == "info" else v.reach)[t.category]): return result("blocked",v.feedback.far,"too_far")
+	if t.distance > float((v.info_reach if selected == "info" else v.reach)[_reach_key(t)]): return result("blocked",v.feedback.far,"too_far")
 	if not _current(t,selected == "info"): return result("blocked",v.feedback.stale,"stale")
 	if _provider == null: return result("blocked",v.feedback.unavailable,"provider_unavailable")
 	if spell_state == "touch":
@@ -304,14 +310,16 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 		if spell.get("effect_free") != true: return result("blocked",v.feedback.unavailable)
 		if selected != "info" and not _current(t): return result("blocked",v.feedback.stale)
 	# Info cannot enter ordinary quest clicks, replacements or inventory routes.
-	if t.category == "door" and selected == "info": return _mechanism(t,selected)
+	# A linked-only surface may report busy, but cannot enter activation
+	# routes or consume a prepared door operation.
+	if t.category in ["door","mechanism"] and (selected == "info" or "activate" not in t.capabilities): return _mechanism(t,selected)
 	if selected == "info": return result("handled",v.description[t.category],"description")
-	if t.category != "door" and v.modes[selected] == "unavailable": return result("blocked",v.feedback.unavailable,"mode_unavailable")
+	if t.category not in ["door","mechanism"] and v.modes[selected] == "unavailable": return result("blocked",v.feedback.unavailable,"mode_unavailable")
 	_serial += 1
 	var packet := {"session":_scope,"operation":"activation-"+str(_serial),"target":t.duplicate(true),"mode":selected}
 	var routed := dispatch_routes(packet)
 	if routed.kind != "not_applicable": return routed
-	if t.category == "door":
+	if t.category in ["door","mechanism"]:
 		var operated := _mechanism(t,selected)
 		if operated.kind == "handled": observe_result(packet,operated)
 		return operated

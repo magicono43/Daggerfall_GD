@@ -18,6 +18,35 @@ native SAVE, live transit, WORLD residency or the M2 milestone.
 Machine qualification and human acceptance are recorded separately in execution
 evidence. Development implementation alone is not a passing verification claim.
 
+## Source motion follow-up · December 12, 2026
+
+The [LOC plan](../loc/MECHANISMS.md) supplies stable groups and candidate
+support identities. Actual contact selects support. Remote stationary meshes
+remain native solids and keep their pose and shape checks. Stock proposals
+include moving, attached and nearby assemblies. Uncertain and custom paths
+retain complete sampling. The bridge retains one proposal until replacement
+or commit. MOVE keeps only current continuity, actual attachment and any
+outstanding exact acknowledgement until settlement or scope retirement.
+
+All moving peers start from the same world state. A swept bounding box
+rejects disjoint pairs. Linear peers use the convex hull of each query
+primitive's start and relative end against the other original mesh. Angular
+peers use bounded relative transforms with an arc allowance. A 0.1 mm query
+skin and 1 mm broad-phase expansion cover contact and numerical precision.
+A conflict holds both affected chains at their last valid poses. Each retry
+removes at least one proposal. Recheck after the player clamps a group.
+An opposing deadlock remains a nonlethal wait until actual clearance, with
+no timeout, accumulated travel or priority by registration order.
+
+Full-capsule queries retry with unrelated colliders excluded, up to three
+128-hit pages. Uncertainty holds motion and cannot authorize a push. A
+confirmed push searches only the current surface displacement plus tolerance.
+Player broad-phase bounds include both postures, carriage, rotation and the
+possible push path. Only a clear swept envelope skips the multi-prism world
+sweep. Occupancy falls through to the actual primitives. NPC poses and
+simultaneous peer tests remain independent. Measurements are opt-in, scoped
+to the test window and excluded from SAVE.
+
 ## DATA and mechanism ownership
 
 The current stock source-mesh bridge may supply a same-call idle proof instead

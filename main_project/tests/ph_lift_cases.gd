@@ -89,9 +89,16 @@ func incompatible_native() -> void:
 func aim_at(point: Vector3) -> void: aim(point)
 func labelled_capture(name: String, label: String) -> void:
 	if DisplayServer.get_name() == "headless": return
+	# Readback waits for render frames. Keep ordinary physics inputs aligned
+	# with the headless course regardless of GPU speed or layout latency.
+	var hold: int = core.gates.acquire("lift-capture",core.snapshot().session,["simulation"])
 	var panel := PanelContainer.new(); panel.position = Vector2(12,12)
 	var caption := Label.new(); caption.text = label+"\n"+str(shell.placement.snapshot().position)+" m | PH throne lift"
 	panel.add_child(caption); host.add_child(panel); await capture(host,name); panel.free()
+	# The caller schedules input on physics_frame. Returning on a render
+	# frame would drop the first eligible interval of its next wait.
+	await host.get_tree().physics_frame
+	core.gates.release(hold,"lift-capture")
 func begin_cost_sample() -> void:
 	var provider: RefCounted = shell.dungeon_assembly.mechanism_owner().motion_provider
 	provider.costs.clear(); provider.measure_motion = true
@@ -103,11 +110,34 @@ func finish_cost_sample(label: String) -> void:
 	shell.ground.measure_source_motion = false; shell.ground.source_costs.clear()
 func ordinary_approach(destination: Vector3) -> bool:
 	for attempt in 3:
+		if not core.snapshot().ready or not core.gates.simulation(): return false
 		var route := plan(destination,0.18,0.2 if attempt == 0 else 0.1)
 		if not route.is_empty() and await walk_path(route,0.06 if attempt == 0 else 0.035): return true
 		# A fixed path can become occupied or round a finite stair corner poorly.
 		# Replan from the actual capsule; never move a body or suppress a collider.
 		await frames(2)
+	return false
+
+func prepare_crossing(course: RefCounted, sequence: int, threshold := 35) -> bool:
+	for attempt in 2:
+		if not core.snapshot().ready:
+			course.check("living ordinary route before crossing",true,false)
+			return false
+		var pools: Dictionary = core.actors.vital_projection(core.snapshot().session,core.player_actor).current
+		if pools.health >= threshold or pools.magicka < 5: break
+		if not await physical_course.cast(course,"starter-lesser-healing",sequence+attempt): return false
+	return true
+
+func wait_for_attack(label: String) -> bool:
+	# This population can have a live wind-up at a save point. Do not
+	# request capture until the attack owner reaches a supported boundary.
+	for tick in 181:
+		if not core.snapshot().ready: break
+		if core.combat.native_capture().ok:
+			observations[label+"_settle_frames"] = tick
+			return true
+		if tick < 180: await frames(1)
+	check("supported combat boundary before "+label,true,false)
 	return false
 
 func retain_save(identity: Dictionary, label: String) -> void:
@@ -133,6 +163,9 @@ func resume_play() -> void:
 
 func blocked_rider() -> void:
 	var loc: Node = shell.dungeon_assembly.mechanism_owner()
+	var transitions := []
+	var on_status := func(key: String,message: String): transitions.append([key,message])
+	loc.status.connect(on_status)
 	var position: Vector3 = shell.placement.snapshot().position
 	test_obstruction = ceiling_at(position+Vector3.UP*(shell.placement.snapshot().shape.height*0.5+0.3))
 	await resume_play()
@@ -141,18 +174,28 @@ func blocked_rider() -> void:
 	check("full capsule ceiling compression safely blocks ordinary lift",true,source.blocked and not source.motion.is_empty() and not source.open)
 	var elapsed: float = source.motion.get("elapsed",-1.0)
 	var pools: Dictionary = core.actors.vital_projection(core.snapshot().session,"player").current
+	begin_cost_sample()
 	await frames(20)
+	finish_cost_sample("wait_source_cost")
+	check("blocked lever reports the actual stop","Lift lever — blocked; waiting for clearance.",loc.inspect(loc._states["placement-00001/record-00301"]).reason)
 	check("blocked source retains last valid progress without catch-up",elapsed,source.motion.get("elapsed",-2.0))
 	check("ordinary source compression is nonlethal",pools.health,core.actors.vital_projection(core.snapshot().session,"player").current.health)
 	var throne: Dictionary = loc._states["placement-00001/record-00303"]
 	aim_at(throne.node.global_transform*throne.centre)
 	await labelled_capture("lift-blocked","Actual lift waits beneath a controlled solid ceiling")
+	if lift_stage == "writer" and not await wait_for_attack("blocked"): return
 	shell.pause(); await frames(2)
 	var identity := await save_named("Lift blocked rider")
 	retain_save(identity,"blocked")
 	check("stock blocked-rider save commits",true,not identity.is_empty())
 	test_obstruction.queue_free(); await frames(2); test_obstruction = null
+	begin_cost_sample()
 	await resume_play(); await frames(4)
+	finish_cost_sample("release_source_cost")
+	loc.status.disconnect(on_status)
+	check("one actual lift notice on stop and resume",[
+		["placement-00001/record-00304","Throne lift is blocked; waiting for clearance."],
+		["placement-00001/record-00304","Throne lift resumes moving."]],transitions)
 	check("clearance removal resumes current motion without catch-up",true,not source.blocked and source.motion.elapsed > elapsed and source.motion.elapsed-elapsed < 0.2)
 
 func lost_acknowledgement() -> void:
@@ -173,7 +216,26 @@ func lost_acknowledgement() -> void:
 	shell.focus_changed(true); await frames(2)
 	check("focus recovery still preserves independent pause",false,core.gates.simulation())
 
-func off_platform_and_return(identity: Dictionary) -> void:
+func wait_for_return(loc: Node, cycle: int) -> bool:
+	# Stock travel takes 312 ticks. A real flying actor may need additional
+	# time to clear the swept slab. Walk to the side of the hall if needed.
+	await frames(320)
+	for attempt in 4:
+		if not core.snapshot().ready or not is_instance_valid(loc):
+			observations.return_interrupted = {"cycle":cycle,"state":core.snapshot(),"message":shell.message}
+			check("repeated source course retains a living ordinary session",true,false)
+			return false
+		if loc.chains.is_empty(): break
+		observations["return_wait_%d_%d" % [cycle,attempt]] = {"obstruction":loc.motion_provider.obstruction.duplicate(true),"position":shell.placement.snapshot().position,"chain":loc.chains.duplicate(true),"reason":shell.ground.reason}
+		if attempt == 3: break
+		if attempt == 0:
+			await walk_path([Vector3(41.6,26.52,-29),Vector3(40.2,26.52,-29)],0.08)
+		await frames(180)
+	var settled: bool = loc.chains.is_empty() and loc._states.values().all(func(s: Dictionary): return s.motion.is_empty()) and shell.ground.mechanisms.pending_commit.is_empty()
+	check("completed repeated chain has no retained processing history "+str(cycle),true,settled)
+	return settled
+
+func off_platform_and_return(identity: Dictionary) -> bool:
 	await resume_play()
 	var loc: Node = shell.dungeon_assembly.mechanism_owner()
 	var before: float = loc._states["placement-00001/record-00304"].motion.elapsed
@@ -189,43 +251,50 @@ func off_platform_and_return(identity: Dictionary) -> void:
 	check("lift continues while player is physically elsewhere",true,loc._states["placement-00001/record-00304"].open or loc._states["placement-00001/record-00304"].motion.elapsed > before+0.5)
 	check("departing rider lands on the original lower hall",true,not shell.placement.air.airborne and shell.placement.snapshot().position.y < 28.0)
 	var path := plan(Vector3(43.0,26.52,-27.9),0.3,0.2)
-	check("lower control remains accessible after walk-off",true,not path.is_empty() and await walk_path(path))
+	var accessible := not path.is_empty() and await walk_path(path)
+	check("lower control remains accessible after walk-off",true,accessible)
+	if not accessible: return false
 	if core.actors.vital_projection(core.snapshot().session,core.player_actor).current.health < 35: await physical_course.cast(self,"starter-lesser-healing",110)
-	await frames(320)
+	if not await wait_for_return(loc,-1): return false
 	var lever: Dictionary = loc._states["placement-00001/record-00301"]
 	for cycle in 3:
 		if core.actors.vital_projection(core.snapshot().session,core.player_actor).current.health < 35: await physical_course.cast(self,"starter-lesser-healing",111+cycle)
+		if shell.placement.snapshot().position.x < 42.0:
+			await walk_path([Vector3(41.6,26.52,-29),Vector3(43,26.52,-29)],0.08)
 		await walk_path([Vector3(43,26.52,-27.9)],0.08)
 		aim_at(lever.node.global_transform*lever.centre); await frames(2); await activate_door()
-		check("later genuine activation reverses settled source "+str(cycle),true,not loc._states["placement-00001/record-00304"].motion.is_empty())
+		var started: bool = not loc._states["placement-00001/record-00304"].motion.is_empty()
+		check("later genuine activation reverses settled source "+str(cycle),true,started)
+		if not started: return false
 		# Ordinary retreat keeps the attracted bats outside the descending plate.
 		# Solid NPC occupancy still blocks the lift; no body is relocated by tests.
 		await walk_path([Vector3(43,26.52,-29.0)],0.08)
-		await frames(320)
-		if not core.snapshot().ready or not is_instance_valid(loc):
-			check("repeated source course retains a living ordinary session",true,false); return
-		check("completed repeated chain has no retained processing history "+str(cycle),true,loc.chains.is_empty() and loc._states.values().all(func(s: Dictionary): return s.motion.is_empty()) and shell.ground.mechanisms.pending_commit.is_empty())
+		if not await wait_for_return(loc,cycle): return false
 	check("source returns to authored lower endpoint",false,loc._states["placement-00001/record-00304"].open)
+	if loc._states["placement-00001/record-00304"].open: return false
+	if shell.placement.snapshot().position.x < 42.0:
+		await walk_path([Vector3(41.6,26.52,-29)],0.08)
 	await walk_path([Vector3(42.2,26.52,-27.6)],0.07)
 	aim_at(shell.placement.snapshot().position+Vector3(0,0.64,4)); await frames(1); key(KEY_W,true)
 	for tick in 210:
 		await host.get_tree().physics_frame
 		if shell.placement.snapshot().position.y > 27.3 and not shell.placement.air.airborne: break
 	key(KEY_W,false); await frames(4)
-	check("actual returned source can be reboarded",true,shell.placement.snapshot().position.y > 27.3 and not shell.placement.air.airborne)
+	var boarded: bool = shell.placement.snapshot().position.y > 27.3 and not shell.placement.air.airborne
+	check("actual returned source can be reboarded",true,boarded)
+	if not boarded: return false
 	# Ordinary enemy wind-up is intentionally outside native capture. Let its
 	# owner finish on eligible frames; never cancel or alter it for this save.
-	var settle_frames := 0
-	while not core.combat.native_capture().ok and settle_frames < 180:
-		await frames(1); settle_frames += 1
+	if not await wait_for_attack("lower_save"): return false
 	check("lower endpoint waits for supported enemy capture boundary",true,core.combat.native_capture().ok)
-	observations.lower_save_settle_frames = settle_frames
 	var lower := await save_named("Lift returned lower rider")
 	retain_save(lower,"lower-endpoint")
 	check("stock returned endpoint rider save",true,not lower.is_empty())
 	await load_slot(identity)
 	check("stock load resumes the earlier in-flight rider course",true,core.snapshot().ready)
+	if not core.snapshot().ready: return false
 	if shell.windows.top().get("window") != "pause": shell.pause()
+	return true
 
 func detached_rider() -> void:
 	var before: Vector3 = shell.placement.snapshot().position
@@ -282,7 +351,20 @@ func cold_saved(expected: Dictionary) -> void:
 	check("cold practice unchanged",true,preload("res://scripts/data/actor_input_formats.gd").equal_input(expected.practice,actor.progression.practice))
 	check("cold no mechanism sound replay",false,shell.local_audio.voices.keys().any(func(key: String): return key.begins_with("mechanism-")))
 	await labelled_capture("lift-cold-"+expected.label,"Cold native lift — "+expected.label+", no replay")
-	if expected.has("obstruction"): test_obstruction = ceiling_at(preload("res://scripts/save/native_context.gd").unpack(expected.obstruction))
+	if expected.has("obstruction"):
+		test_obstruction = ceiling_at(preload("res://scripts/save/native_context.gd").unpack(expected.obstruction))
+		# The controlled solid is external to SAVE. Keep simulation fenced
+		# until the native query space has registered its authored transform.
+		await frames(2)
+		var probe := PhysicsPointQueryParameters3D.new()
+		probe.position = test_obstruction.global_position
+		var hits := test_obstruction.get_world_3d().direct_space_state.intersect_point(probe)
+		var present := hits.any(func(hit: Dictionary): return hit.collider == test_obstruction)
+		check("cold ceiling registered before rider release",true,present)
+		if not present:
+			core.gates.release(hold[0],"lift-native-observe")
+			await return_title()
+			return
 	core.gates.release(hold[0],"lift-native-observe")
 	if shell.windows.top().get("window") != "pause": shell.pause()
 	shell.render(); select_control("Resume")
@@ -311,7 +393,19 @@ func mechanism_probe() -> void:
 	if lift_stage == "incompatible":
 		await incompatible_native()
 		return
-	select_control("Survey: Upper central hall" if lift_stage in ["source","mod-review","mod-speed"] else "Explore Privateer's Hold"); await wait_entry(); await frames(12)
+	select_control("Survey: Upper central hall" if lift_stage in ["source","mod-review","mod-speed"] else "Explore Privateer's Hold"); await wait_entry()
+	if lift_stage in ["source","writer"] and core.snapshot().ready:
+		# wait_entry returns on a render frame. A slow first frame can have
+		# already delivered several physics intervals to the live actors.
+		observations.entry_intervals = shell.ground._sequence
+		begin_cost_sample()
+		for tick in 24:
+			await frames(1)
+			if shell.ground._sequence >= 12: break
+		finish_cost_sample("remote_source_cost")
+		check("first approach input at fixed MOVE interval",12,shell.ground._sequence)
+		if shell.ground._sequence != 12: return
+	else: await frames(12)
 	check("source inspection ordinary entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	var a: Node = shell.dungeon_assembly
@@ -325,12 +419,20 @@ func mechanism_probe() -> void:
 		check("physical source "+record,true,not points.is_empty())
 		observations.lift_source.append({"record":b.record,"identity":b.identity,"link":b.get("action_target",""),"bounds":b.bounds,"node":shape.get_parent().get_parent().global_transform,"collision":shape.global_transform,"shape":shape.shape.get_class(),"triangles":points.size()/3,"provenance":b.geometry_provenance,"record_sha256":preload("res://scripts/data/variant_resolution.gd").digest(b.record)})
 	if lift_stage not in ["source","mod-review","mod-speed"]:
+		var leg := 0
+		observations.route_pools = []
 		for waypoint: Vector3 in [Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(3.2,13.72,-11.7),Vector3(25,13.72,-25.6),Vector3(38.8,26.52,-25.6)]:
 			var reached := await ordinary_approach(waypoint)
 			check("ordinary Explore approach "+str(waypoint),true,reached)
 			if not reached: await return_title(); return
-			if core.actors.vital_projection(core.snapshot().session,core.player_actor).current.health < 20:
-				await physical_course.cast(self,"starter-lesser-healing",100)
+			observations.route_pools.append(core.actors.vital_projection(core.snapshot().session,core.player_actor).current.duplicate())
+			# The extended approach and obstruction probes both expose
+			# the rider to attacks. Heal before each exposed stair leg.
+			if not await prepare_crossing(self,100+2*leg,40): return
+			leg += 1
+		if not core.snapshot().ready:
+			check("living ordinary hall approach",true,false)
+			return
 	var path := plan(Vector3(43.0,26.52,-27.9),0.3,0.2)
 	check("ordinary source control has a walkable approach",true,not path.is_empty())
 	observations.lift_approach = path
@@ -369,6 +471,12 @@ func mechanism_probe() -> void:
 		aim_at(lever.node.global_transform*lever.centre); await frames(2)
 		observations.lift_target = core.interactions.target()
 		var stale: Dictionary = core.interactions.target().get("target",{}).duplicate(true)
+		check("control dispatch has no door powers",["mechanism",["inspect","activate"]],[stale.get("category"),stale.get("capabilities")])
+		var forged := stale.duplicate(true)
+		forged.capabilities.append("open")
+		check("forged capability rejected",false,mechanism.target_current(forged))
+		var slab: Dictionary = mechanism.target_binding(core.interactions,"placement-00001/record-00304")
+		check("linked-only slab can be inspected",["inspect"],slab.get("capabilities"))
 		var draws: int = core.randomness.snapshot().sources.combat.logical_count
 		await activate_door(KEY_3)
 		check("stock Info does not activate lift",true,mechanism.chains.is_empty())
@@ -399,6 +507,7 @@ func mechanism_probe() -> void:
 		check("short control completes while translations remain busy",true,lever.motion.is_empty() and not mechanism._states["placement-00001/record-00304"].motion.is_empty())
 		aim_at(lever.node.global_transform*lever.centre); await frames(2)
 		await activate_door()
+		observations.busy_activation = {"result":core.interactions.last_result.duplicate(true),"target":core.interactions.target()}
 		check("actual stock input reports chain-wide busy after control endpoint","mechanism.busy",core.interactions.last_result.get("notice_key"))
 		check("chain-wide busy input does not reverse or queue",1.0,mechanism._states["placement-00001/record-00304"].motion.to)
 		riding_probe = true; shell.ground.committed.connect(observe_lift)
@@ -411,6 +520,20 @@ func mechanism_probe() -> void:
 			active_physics_usec.sort(); observations.active_physics_usec = {"count":active_physics_usec.size(),"median":active_physics_usec[active_physics_usec.size()/2],"maximum":active_physics_usec[-1],"scope":"complete PH physics including current source population and independent fixture observers; no acceptance budget"}
 		check("passive real lift carriage occurred",true,passive_frames > 0)
 		check("held Run during passive carriage supplies no Running practice",running,core.actors.projection(core.snapshot().session,"player").record.progression.practice.running)
+		if lift_stage == "writer":
+			var plate: Dictionary = mechanism._states["placement-00001/record-00304"]
+			if plate.blocked:
+				# Draw an approaching flyer away from the west lip via the
+				# same clear strip the player uses to reach the upper exit.
+				observations.ordinary_wait = mechanism.motion_provider.obstruction.duplicate(true)
+				await walk_path([Vector3(43.2,29,-26.7),Vector3(44,29,-26.7)],0.08)
+				for tick in 90:
+					if not plate.blocked: break
+					await frames(1)
+			if not await wait_for_attack("mid"): return
+			var ready: bool = not plate.blocked and not plate.motion.is_empty()
+			check("rate probe starts during clear moving travel",true,ready)
+			if not ready: await return_title(); return
 		shell.pause(); await frames(2)
 		observations.mid_rider = {"player":shell.placement.snapshot(),"attachment":shell.ground.mechanisms.attachment.duplicate(true),"mechanisms":mechanism.snapshot(),"validation":a.mechanism_native_owner().save_validate(mechanism.snapshot())}
 		if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
@@ -427,8 +550,7 @@ func mechanism_probe() -> void:
 		await preflight_rejections()
 		await physical_course.source_guards(self)
 		if lift_stage == "source":
-			await off_platform_and_return(identity)
-			if not core.snapshot().ready: return
+			if not await off_platform_and_return(identity): return
 			mechanism = a.mechanism_owner(); lever = mechanism._states["placement-00001/record-00301"]
 		await physical_course.query_boundaries(self)
 		await physical_course.eligible_rate(self)
@@ -453,6 +575,7 @@ func mechanism_probe() -> void:
 		check("actual upper landing exit route",true,await walk_path(exit,0.08))
 		check("upper landing exit requires no climbing/levitation",true,not shell.ground.climbing.active() and not shell.placement.air.airborne)
 		check("completed source chain work is released",true,mechanism.chains.is_empty() and shell.ground.mechanisms.pending_commit.is_empty())
+		if lift_stage == "writer" and not await wait_for_attack("upper"): return
 		var endpoint_identity := await save_named("Lift upper landing")
 		retain_save(endpoint_identity,"upper-endpoint")
 		check("stock endpoint save commits with idle source provider",true,not endpoint_identity.is_empty())

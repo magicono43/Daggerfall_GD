@@ -125,7 +125,7 @@ func _inherit_platform(detach := true) -> Vector3:
 	if not mechanisms.attachment.is_empty() and air_policy.inherit_platform:
 		var attached: Dictionary = mechanisms.attachment
 		var center: Vector3 = attached.center
-		if mechanisms.previous.get("revision") == attached.revision: center = mechanisms.previous.to.origin
+		if mechanisms.previous.get("family") != "source-mesh-group" and mechanisms.previous.get("revision") == attached.revision: center = mechanisms.previous.to.origin
 		var state: Dictionary = placement.snapshot()
 		var foot: Vector3 = state.position-Vector3.UP*state.shape.height*0.5
 		inherited = attached.linear+attached.angular.cross(foot-center)
@@ -523,7 +523,11 @@ func _advance_coordinated(delta: float) -> Dictionary:
 		var outcome := _advance(delta)
 		if started:
 			var elapsed := Time.get_ticks_usec()-started
-			source_costs = {"calls":int(source_costs.get("calls",0))+1,"total_usec":int(source_costs.get("total_usec",0))+elapsed,"maximum_usec":maxi(int(source_costs.get("maximum_usec",0)),elapsed)}
+			source_costs.calls = source_costs.get("calls",0)+1
+			source_costs.total_usec = source_costs.get("total_usec",0)+elapsed
+			source_costs.maximum_usec = maxi(source_costs.get("maximum_usec",0),elapsed)
+			if not source_costs.has("samples"): source_costs.samples = []
+			if source_costs.samples.size() < 512: source_costs.samples.append(elapsed)
 		return outcome
 	var origin := scope
 	var remaining := delta

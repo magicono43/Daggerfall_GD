@@ -2,7 +2,6 @@ extends RefCounted
 ## Narrow production bridge for bounded source-mesh motion. LOC owns poses and
 ## progress; MOVE samples, validates collision and commits one eligible slice.
 ## No player transform is written here. Meshes, not envelopes, remain solid.
-const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Motion = preload("res://scripts/move/mechanism_motion.gd")
 var loc: WeakRef
 var states := {}
@@ -14,10 +13,19 @@ var acknowledged := 0 # Current sequence cursor, never a receipt collection.
 var policy_id := ""
 var faults := {}
 var obstruction := {} # Current diagnostic only; replaced by the next query.
-var groups := {} # Undirected validated components; independent placed chains.
+var groups := {} # Physical assemblies only. Dispatch and support are independent.
+var supports := {}
+var contacts := {}
+var proposed_revision := -1
 var membership := {}
 var measure_motion := false # Opt-in, current aggregate; caller clears after measurement.
 var costs := {}
+
+func _record(name: String, since: int) -> void:
+	var elapsed := Time.get_ticks_usec()-since
+	costs[name+"_calls"] = costs.get(name+"_calls",0)+1
+	costs[name+"_usec"] = costs.get(name+"_usec",0)+elapsed
+	costs[name+"_max_usec"] = maxi(costs.get(name+"_max_usec",0),elapsed)
 
 func _mesh_current(key: String, s: Dictionary) -> bool:
 	return (not s.is_empty() and is_instance_valid(s.node) and is_instance_valid(s.body)
@@ -95,28 +103,45 @@ func prepare_geometry() -> Dictionary:
 				prism.points = face
 				shapes.append({"shape":prism,"transform":Transform3D.IDENTITY})
 		query_shapes[key] = shapes
-	var remaining := states.keys()
-	while not remaining.is_empty():
-		var connected := [remaining[0]]; var at := 0
-		while at < connected.size():
-			var key: String = connected[at]; at += 1
-			for peer: String in states:
-				if peer not in connected and (states[key].link == peer or states[peer].link == key): connected.append(peer)
-		connected.sort()
-		var group := "group-"+Hash.digest(connected)
-		groups[group] = connected
-		for key: String in connected: membership[key] = group; remaining.erase(key)
+	var plan: Dictionary = owner().plan
+	if not plan.ok or plan.indices.size() != states.size() or plan.policy != policy_id: return owner().fail("Incomplete source plan.")
+	groups = plan.groups
+	membership = plan.membership
+	supports = plan.supports
+	contacts = plan.contacts
 	return {"ok":not states.is_empty()}
 
-func _members(delta: float) -> Array:
-	var members := []
+func _selected_groups() -> Dictionary:
+	# Empty selection means full fallback (custom/unknown, recovery, etc).
+	if get_script().resource_path != "res://scripts/move/source_mechanisms.gd" or not proposal.is_empty() or acknowledged != revision: return {}
+	var p: Node = owner().assembly.core.placement
+	if not p.has_method("prepared_player_queries") or not p.prepared_player_queries() or not is_instance_valid(p._shape) or not p._shape.shape is CapsuleShape3D or not is_instance_valid(p._actor): return {}
+	var ground: RefCounted = p._ground_owner.get_ref()
+	if ground.mechanisms.reconstruction_required or not ground.mechanisms.pending_commit.is_empty(): return {}
+	var support: String = ground.mechanisms.attachment.get("support","")
+	if (not support.is_empty() and not supports.values().has(support)) or not ground._platform.is_empty(): return {}
+	var selected := {}
+	var capsule: CapsuleShape3D = p._shape.shape
+	var extent := Vector3(capsule.radius,capsule.height*0.5,capsule.radius)
+	# Remote stationary meshes stay in the ordinary solid route and posture
+	# casts. Include nearby supports even when the current foot has a gap.
+	var nearby := AABB(p._actor.global_position-extent,extent*2).grow(0.5)
 	for key: String in states:
+		var s: Dictionary = states[key]
+		if not s.motion.is_empty() or supports[key] == support or not is_instance_valid(s.node) or nearby.intersects(s.node.global_transform*AABB(s.centre-s.box.size*0.5,s.box.size)):
+			selected[membership[key]] = true
+	return selected
+
+func _members(delta: float, selected: Dictionary = {}) -> Array:
+	var members := []
+	for key: String in owner().plan.indices:
+		if not selected.is_empty() and not selected.has(membership[key]): continue
 		var s: Dictionary = states[key]
 		var elapsed: float = 0.0 if s.motion.is_empty() else minf(s.motion.duration,s.motion.elapsed+delta)
 		var progress: float = (1.0 if s.open else 0.0) if s.motion.is_empty() else lerpf(s.motion.from,s.motion.to,elapsed/s.motion.duration)
 		var from: Transform3D = s.node.global_transform
 		var to: Transform3D = s.node.get_parent().global_transform*owner()._pose(s,progress)
-		members.append({"key":key,"group":membership[key],"support":"support-"+Hash.digest([owner().ticket.request.layout,key]),"body":s.body,"collision":s.collision,"from":from,"to":to,"dimensions":s.box.size,"centre":s.centre,"elapsed":elapsed,"moving":not s.motion.is_empty(),"blocked":false,"definition":s.definition})
+		members.append({"key":key,"group":membership[key],"support":supports[key],"body":s.body,"collision":s.collision,"from":from,"to":to,"dimensions":s.box.size,"centre":s.centre,"elapsed":elapsed,"moving":not s.motion.is_empty(),"blocked":false,"definition":s.definition})
 	return members
 
 func _npc_at(m: Dictionary, occupants: Array, space: PhysicsDirectSpaceState3D, slices: int) -> bool:
@@ -130,7 +155,9 @@ func _npc_at(m: Dictionary, occupants: Array, space: PhysicsDirectSpaceState3D, 
 		for index in range(1,slices+1):
 			var pose: Transform3D = m.from.interpolate_with(m.to,float(index)/slices)
 			q.transform = m.from*pose.affine_inverse()*Transform3D(Basis.IDENTITY,occupant.position)
+			var before := Time.get_ticks_usec() if measure_motion else 0
 			var hits := space.intersect_shape(q,128)
+			if measure_motion: _record("solid_overlap",before)
 			if hits.size() == 128: return true
 			for hit: Dictionary in hits:
 				if hit.collider == m.body:
@@ -138,12 +165,26 @@ func _npc_at(m: Dictionary, occupants: Array, space: PhysicsDirectSpaceState3D, 
 					return true
 	return false
 
-func _obstructed(members: Array) -> bool:
+func _empty_sweep(m: Dictionary, space: PhysicsDirectSpaceState3D, excluded: Array[RID]) -> bool:
+	# Only an empty conservative envelope can bypass exact surface sweeps.
+	# NPC owner poses and simultaneous peers are checked independently.
+	var bounds := swept_bounds(m)
+	var shape := BoxShape3D.new()
+	shape.size = bounds.size
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform.origin = bounds.get_center()
+	q.collision_mask = 0xffffffff & ~owner().TARGET_LAYER
+	q.exclude = excluded
+	return space.intersect_shape(q,1).is_empty()
+
+func _obstructed(members: Array, simultaneous: Array[RID] = []) -> bool:
 	obstruction = {}
 	var a: Node = owner().assembly
 	var player: Node = a.core.placement._actor
-	var excluded: Array[RID] = []
-	for m: Dictionary in members: excluded.append(m.body.get_rid())
+	var excluded: Array[RID] = simultaneous.duplicate()
+	for m: Dictionary in members:
+		if m.body.get_rid() not in excluded: excluded.append(m.body.get_rid())
 	if is_instance_valid(player): excluded.append(player.get_rid())
 	var space: PhysicsDirectSpaceState3D = a.placement_space(owner().ticket)
 	for m: Dictionary in members:
@@ -158,25 +199,39 @@ func _obstructed(members: Array) -> bool:
 			var local := AABB(m.centre-m.dimensions*0.5,m.dimensions)
 			var bounds: AABB = (m.from*local).merge(m.to*local).grow(corner*angle+0.005)
 			if _npc_at(m,npc.source_occupants(owner().scope(),owner().ticket,bounds),space,slices): return true
+		if query_shapes[m.key].size() > 1:
+			var started := Time.get_ticks_usec() if measure_motion else 0
+			var empty := _empty_sweep(m,space,excluded)
+			if measure_motion:
+				_record("envelope",started)
+				if empty: costs.prism_skips = costs.get("prism_skips",0)+1
+			if empty: continue
 		var linear: bool = m.from.basis == m.to.basis
 		if linear: slices = 1 # Exact continuous translation of each cached convex primitive.
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.collision_mask = 0xffffffff & ~owner().TARGET_LAYER
+		q.exclude = excluded
+		q.margin = 0.0001
 		for index in range(1,slices+1):
 			for primitive: Dictionary in query_shapes[m.key]:
-				var q := PhysicsShapeQueryParameters3D.new(); q.shape = primitive.shape
-				q.transform = m.from.interpolate_with(m.to,float(index)/slices)*primitive.transform; q.margin = 0.0001
-				q.collision_mask = 0xffffffff & ~owner().TARGET_LAYER; q.exclude = excluded
+				q.shape = primitive.shape
+				q.transform = m.from.interpolate_with(m.to,float(index)/slices)*primitive.transform
 				if linear:
 					q.transform = m.from*primitive.transform; q.motion = m.to.origin-m.from.origin
+					var begin := Time.get_ticks_usec() if measure_motion else 0
 					var swept := space.cast_motion(q)
+					if measure_motion: _record("solid_cast",begin)
 					if swept.size() != 2: return true
 					if swept[0] < 1.0:
 						q.transform.origin += q.motion*swept[1]; q.motion = Vector3.ZERO
-						var contacts := space.intersect_shape(q,1)
-						var hit: Dictionary = contacts[0] if not contacts.is_empty() else {}
+						var witnesses := space.intersect_shape(q,1)
+						var hit: Dictionary = witnesses[0] if not witnesses.is_empty() else {}
 						obstruction = {"moving":m.key,"hit":a._hit_record(hit.collider,int(hit.shape)) if hit.get("collider") is StaticBody3D else "actor" if not hit.is_empty() else "continuous-sweep","class":hit.collider.get_class() if not hit.is_empty() else "solid","from":m.from,"to":m.to}
 						return true
 					q.motion = Vector3.ZERO; q.transform = m.to*primitive.transform
+				var before := Time.get_ticks_usec() if measure_motion else 0
 				var hits := space.intersect_shape(q,128)
+				if measure_motion: _record("solid_overlap",before)
 				if hits.size() == 128: return true
 				for hit: Dictionary in hits:
 					var key: String = a._hit_record(hit.collider,int(hit.shape)) if hit.collider is StaticBody3D else "actor"
@@ -201,77 +256,188 @@ func mechanism_idle(context: Dictionary) -> bool:
 	var player_bounds := AABB(player.global_position-extent,extent*2)
 	for key: String in states:
 		var s: Dictionary = states[key]
-		if not s.motion.is_empty() or not _mesh_current(key,s) or owner()._states.get(key,{}) != s: return false
+		if not s.motion.is_empty() or not _mesh_current(key,s) or not is_same(owner()._states.get(key),s): return false
 		var expected: Transform3D = s.node.get_parent().global_transform*owner()._pose(s,1.0 if s.open else 0.0)
 		if not Motion.same_physics_transform(s.node.global_transform,expected) or not Motion.same_physics_transform(s.body.global_transform,expected) or not Motion.same_physics_transform(PhysicsServer3D.body_get_state(s.body.get_rid(),PhysicsServer3D.BODY_STATE_TRANSFORM),expected): return false
 		var bounds: AABB = expected*AABB(s.centre-s.box.size*0.5,s.box.size)
 		if player_bounds.intersects(bounds.grow(preload("res://scripts/data/layout_geometry_frame.gd").POSITION_TOLERANCE)): return false
 	return true
 
+static func swept_bounds(m: Dictionary) -> AABB:
+	var local := AABB(m.centre-m.dimensions*0.5,m.dimensions)
+	return (m.from*local).merge(m.to*local).grow(_arc(m)+0.001)
+
+static func _arc(m: Dictionary) -> float:
+	if m.from.basis == m.to.basis: return 0.0
+	var angle: float = m.from.basis.get_rotation_quaternion().angle_to(m.to.basis.get_rotation_quaternion())
+	return angle*(m.dimensions.length()*0.5+m.centre.length())
+
+# The convex hull of each primitive and its translated copy is its entire
+# linear sweep. Test only against the peer's real mesh in the peer's frame.
+func _swept_shape(shape: Shape3D, offset: Vector3) -> Shape3D:
+	if offset == Vector3.ZERO: return shape
+	var points := PackedVector3Array()
+	if shape is BoxShape3D:
+		var box := AABB(-shape.size*0.5,shape.size)
+		for i in 8: points.append(box.get_endpoint(i))
+	else: points = shape.points
+	for i in points.size(): points.append(points[i]+offset)
+	var swept := ConvexPolygonShape3D.new()
+	swept.points = points
+	return swept
+
+func _pair_contact(a: Dictionary, b: Dictionary) -> bool:
+	var space: PhysicsDirectSpaceState3D = owner().assembly.placement_space(owner().ticket)
+	var relative: Vector3 = (a.to.origin-a.from.origin)-(b.to.origin-b.from.origin)
+	var linear: bool = a.from.basis == a.to.basis and b.from.basis == b.to.basis
+	var reach := _arc(a)+_arc(b)+relative.length()
+	var slices := 1 if linear else maxi(1,ceili(reach/0.01))
+	if slices > 128: return true
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.exclude = [a.body.get_rid()]
+	q.margin = 0.0001 if linear else 0.0001+reach/slices
+	for primitive: Dictionary in query_shapes[a.key]:
+		q.transform = a.from*primitive.transform
+		q.shape = _swept_shape(primitive.shape,q.transform.basis.inverse()*relative) if linear else primitive.shape
+		for index in range(1,slices+1):
+			if not linear:
+				var t := float(index)/slices
+				q.transform = b.from*b.from.interpolate_with(b.to,t).affine_inverse()*a.from.interpolate_with(a.to,t)*primitive.transform
+			var hits := space.intersect_shape(q,128)
+			if hits.size() == 128: return true
+			for hit: Dictionary in hits:
+				if hit.collider == b.body: return true
+	return false
+
+func _resolve_peers(members: Array) -> bool:
+	var moving := []
+	for m: Dictionary in members:
+		if m.moving: moving.append(m)
+	if moving.size() < 2: return false
+	var changed := false
+	# Resolve one simultaneous set at a time. Each nonempty pass removes
+	# at least one moving group. A new hold can obstruct a following group.
+	for iteration in moving.size():
+		var conflicts := {}
+		for i in moving.size():
+			var a: Dictionary = moving[i]
+			for j in range(i+1,moving.size()):
+				var b: Dictionary = moving[j]
+				if a.group == b.group or (a.blocked and b.blocked): continue
+				if not swept_bounds(a).intersects(swept_bounds(b)): continue
+				var started := Time.get_ticks_usec() if measure_motion else 0
+				var touches := _pair_contact(a,b)
+				if measure_motion: _record("peer",started)
+				if touches:
+					if not a.blocked: conflicts[a.group] = true
+					if not b.blocked: conflicts[b.group] = true
+		if conflicts.is_empty(): break
+		changed = true
+		for group: String in conflicts: _hold(members,group)
+	return changed
+
+# Preserve a shared eligible clock only for currently dispatched members.
+# Other controls with the same target are outside this activation.
+func _hold(members: Array, group: String) -> void:
+	var held := {group:true}
+	for chain: Dictionary in owner().chains.values():
+		if chain.members.any(func(k): return membership.get(k) == group):
+			for key: String in chain.members:
+				if membership.has(key): held[membership[key]] = true
+	for m: Dictionary in members:
+		if m.moving and held.has(m.group):
+			m.to = m.from
+			m.elapsed = states[m.key].motion.elapsed
+			m.blocked = true
+
 func mechanism_sample(context: Dictionary, delta: float) -> Dictionary:
 	if not _coordinator_call() or not binding_current(owner().assembly.core,context.get("session","")) or not is_finite(delta) or delta <= 0 or delta > 0.1: return {}
 	var started: int = Time.get_ticks_usec() if measure_motion else 0
-	var members := _members(delta)
+	var members := _members(delta,_selected_groups())
+	if measure_motion: _record("members",started)
 	var blocked := false
-	for group: String in groups:
-		var component := members.filter(func(m: Dictionary): return m.group == group)
-		if _obstructed(component):
+	var simultaneous: Array[RID] = []
+	var components := {}
+	for m: Dictionary in members:
+		if not m.moving: continue
+		simultaneous.append(m.body.get_rid())
+		if not components.has(m.group): components[m.group] = []
+		components[m.group].append(m)
+	for group: String in components:
+		var component: Array = components[group]
+		var before := Time.get_ticks_usec() if measure_motion else 0
+		var coherent: bool = component.size() == groups[group].size()
+		for m: Dictionary in component:
+			for key: String in contacts[m.key]:
+				if not component.any(func(peer): return peer.key == key and (peer.to.origin-peer.from.origin).distance_to(m.to.origin-m.from.origin) <= 0.00001):
+					coherent = false
+		var obstructed := not coherent or _obstructed(component,simultaneous)
+		if measure_motion: _record("group",before)
+		if obstructed:
 			blocked = true
-			for m: Dictionary in component: m.to = m.from; m.elapsed = 0.0 if states[m.key].motion.is_empty() else states[m.key].motion.elapsed; m.blocked = m.moving
+			_hold(members,group)
+	if _resolve_peers(members): blocked = true
 	# The largest actual translating support supplies only the aggregate envelope;
 	# support and push planning inspect every member's real mesh independently.
 	var main: Dictionary = members[0]
 	for m: Dictionary in members:
 		if states[m.key].motion_definition.family == "translation" and (states[main.key].motion_definition.family != "translation" or m.dimensions.x*m.dimensions.z > main.dimensions.x*main.dimensions.z): main = m
+	proposed_revision = owner().revision
 	proposal = {"session":context.session,"source":context.source,"support":main.support,"revision":revision+1,"from":main.from,"to":main.to,"geometry":main.body,"dimensions":main.dimensions,"family":"source-mesh-group","members":members,"blocked":blocked,"delta":delta}
 	var result: Dictionary = proposal.duplicate(true)
 	if started:
 		var elapsed := Time.get_ticks_usec()-started
-		costs = {"calls":int(costs.get("calls",0))+1,"total_usec":int(costs.get("total_usec",0))+elapsed,"maximum_usec":maxi(int(costs.get("maximum_usec",0)),elapsed)}
+		costs.calls = costs.get("calls",0)+1
+		costs.total_usec = costs.get("total_usec",0)+elapsed
+		costs.maximum_usec = maxi(costs.get("maximum_usec",0),elapsed)
 	return result
 
 func mechanism_current(sample: Dictionary) -> bool:
-	if sample != proposal or owner() == null or not owner().live(): return false
-	for m: Dictionary in sample.members:
-		var s: Dictionary = states.get(m.key,{})
-		if not _mesh_current(m.key,s) or owner()._states.get(m.key,{}) != s or m.body != s.body or m.collision != s.collision or not Motion.same_physics_transform(m.body.global_transform,m.from) or not Motion.same_physics_transform(PhysicsServer3D.body_get_state(m.body.get_rid(),PhysicsServer3D.BODY_STATE_TRANSFORM),m.from): return false
+	if sample != proposal or owner() == null or proposed_revision != owner().revision or not owner().live(): return false
+	# Omitted stationary solids must still be the admitted geometry.
+	var current: Node = owner()
+	for key: String in states:
+		var s: Dictionary = states[key]
+		if not _mesh_current(key,s) or not is_same(current._states.get(key),s): return false
 		var progress: float = (1.0 if s.open else 0.0) if s.motion.is_empty() else lerpf(s.motion.from,s.motion.to,s.motion.elapsed/s.motion.duration)
-		if not Motion.same_physics_transform(m.from,s.node.get_parent().global_transform*owner()._pose(s,progress)): return false
+		var expected: Transform3D = s.node.get_parent().global_transform*current._pose(s,progress)
+		if not Motion.same_physics_transform(s.node.global_transform,expected) or not Motion.same_physics_transform(s.body.global_transform,expected) or not Motion.same_physics_transform(PhysicsServer3D.body_get_state(s.body.get_rid(),PhysicsServer3D.BODY_STATE_TRANSFORM),expected): return false
+	for m: Dictionary in sample.members:
+		var s: Dictionary = states[m.key]
+		if m.body != s.body or m.collision != s.collision or not Motion.same_physics_transform(s.body.global_transform,m.from): return false
 	return true
 
 func wait_for_player(sample: Dictionary, group: String) -> Dictionary:
 	if not _coordinator_call() or not mechanism_current(sample): return {}
 	if not sample.members.any(func(m: Dictionary): return m.group == group and m.from != m.to): return {}
 	proposal.blocked = true
+	_hold(proposal.members,group)
+	_resolve_peers(proposal.members)
 	for m: Dictionary in proposal.members:
-		if m.group == group: m.to = m.from; m.elapsed = 0.0 if states[m.key].motion.is_empty() else states[m.key].motion.elapsed; m.blocked = m.moving
 		if m.body == proposal.geometry: proposal.to = m.to
 	return proposal.duplicate(true)
 
 func mechanism_commit(sample: Dictionary) -> bool:
+	if not measure_motion: return _commit(sample)
+	var started := Time.get_ticks_usec()
+	if sample.revision == revision: costs.ack_retries = costs.get("ack_retries",0)+1
+	elif sample.blocked: costs.blocked_ticks = costs.get("blocked_ticks",0)+1
+	var result := _commit(sample)
+	_record("commit",started)
+	return result
+
+func _commit(sample: Dictionary) -> bool:
 	if not _coordinator_call(): return false
 	if sample.revision == acknowledged: return true # Only a lost current acknowledgement can retry.
 	if sample.revision == revision:
 		var finished: Dictionary = owner().finish_chains()
 		if finished.ok: acknowledged = revision
 		return finished.ok # Geometry already committed; retry outstanding dispatch only.
-	if not mechanism_current(sample): return false
-	for chain: Dictionary in owner().chains.values():
-		var progressing: bool = sample.members.any(func(m: Dictionary): return m.key in chain.members and m.moving and not m.blocked)
-		if progressing: chain.age += sample.delta
-	for m: Dictionary in sample.members:
-		var s: Dictionary = states[m.key]
-		if s.node.global_transform != m.to:
-			s.node.global_transform = m.to
-			PhysicsServer3D.body_set_state(m.body.get_rid(),PhysicsServer3D.BODY_STATE_TRANSFORM,m.to)
-		if not s.motion.is_empty():
-			if bool(s.blocked) != bool(m.blocked): owner().status.emit(s.key,s.motion_definition.label+(" is blocked; waiting for clearance." if m.blocked else " resumes moving."))
-			s.motion.elapsed = m.elapsed
-			s.blocked = m.blocked
-			if s.motion.elapsed == s.motion.duration: s.open = s.motion.to == 1.0; s.motion = {}; s.blocked = false
-			owner()._changed(s)
-	revision = sample.revision; proposal = {}
-	if not owner().finish_chains().ok: return false
+	var result: Dictionary = owner().commit_source(self,sample)
+	if not result.get("applied",false): return false
+	revision = sample.revision
+	proposal = {}
+	if not result.ok: return false
 	acknowledged = revision
 	if faults.get("lost_ack_once",false): faults.erase("lost_ack_once"); return false
 	return true

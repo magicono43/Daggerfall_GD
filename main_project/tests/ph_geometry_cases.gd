@@ -48,10 +48,11 @@ func geometry_checks() -> void:
 			if r.texture.record == 19: counts.treasure += 1
 	for field in ["model","flat","light","fixed","random","treasure"]:
 		check("retained source "+field,{"model":365,"flat":186,"light":71,"fixed":25,"random":17,"treasure":8}[field],counts[field])
-	check("sole real actor; no rat instance",1,core.actors._actors.size())
+	check("one player and all fixed and random PH spawns",1+counts.fixed+counts.random,core.actors._actors.size())
 	check("no enemy construction retained",0,core.enemies._operations.size())
 	check("real player physical combat available",true,core.physical.available())
-	check("all source doors owned",60,assembly.mechanism_owner()._states.size())
+	check("all ordinary source doors owned",58,assembly.mechanism_owner()._states.values().filter(func(s: Dictionary): return s.ordinary).size())
+	check("ordinary doors, bookshelf pair and lift trio",63,assembly.mechanism_owner()._states.size())
 	var unknown: Dictionary = geometry.bindings["placement-00001/record-00371"].record
 	check("unknown27 raw target retained",{"kind":27,"target_address":-2},unknown.unused_action.raw)
 	check("unknown27 parameters retained",[3,4,31,19568],[unknown.flags,unknown.magnitude,unknown.sound_index,unknown.address])
@@ -150,6 +151,12 @@ func walk_checks(label: String, ticks := 50, direction: Key = KEY_W) -> void:
 	for i in ticks:
 		await host.get_tree().physics_frame
 		collided = collided or shell.ground.last.get("collisions",0) > 0
+		# The motor can stop on the steep cave face at support qualification,
+		# before it attempts a slide. Confirm the actual capsule against stone.
+		if label == "opening" and not collided and not shell.ground.last.get("contact_reason","").is_empty():
+			var actor: CharacterBody3D = shell.placement._actor
+			var hit := KinematicCollision3D.new()
+			collided = actor.test_move(actor.global_transform,Vector3.FORWARD*0.15,hit) and hit.get_collider() is StaticBody3D
 	key(direction,false); await frames(4)
 	var after: Vector3 = shell.placement.snapshot().position
 	check("ordinary movement "+label,true,before.distance_to(after) > 0.1)
@@ -199,7 +206,7 @@ func cold_reader() -> void:
 		for pool in expected.current:
 			check("native CHAR pool preserved "+pool,float(expected.current[pool]),float(restored_pools[0][pool]))
 	check("native five placements",5,shell.dungeon_assembly._committed.occurrences.size())
-	check("native no rat recreated",1,core.actors._actors.size())
+	check("native player and 42 PH spawns",43,core.actors._actors.size())
 	check("native lighting restored",true,is_instance_valid(core.provider._light))
 	check("native player combat restored",true,core.physical.available())
 	await restored_boundary_checks(expected)
@@ -298,8 +305,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				var input: Dictionary = shell.dungeon_assembly.layouts.location_inputs(core.actors.definitions,"packs/ph#privateers-hold")
 				var landing: Dictionary = input.data.arrivals.landings.filter(func(l: Dictionary): return l.id == review.id)[0]
 				check("survey facing follows published definition "+review.id,true,shell.placement.snapshot().forward.distance_to(Frame.normal(landing.forward)) < 0.0001)
-				check("one capsule after reentry "+review.id,1,shell.placement.find_children("*","CharacterBody3D",true,false).size())
-				check("one actor after reentry "+review.id,1,core.actors._actors.size())
+				check("player and 42 PH capsules after reentry "+review.id,43,shell.placement.find_children("*","CharacterBody3D",true,false).size())
+				check("player and 42 PH actors after reentry "+review.id,43,core.actors._actors.size())
 				await survey_boundary_checks(review)
 				await labelled_capture("ph-"+review.id,review.label+" — "+str(shell.placement.snapshot().marker.placement)+" / "+str(shell.placement.snapshot().marker.record))
 				await return_title()

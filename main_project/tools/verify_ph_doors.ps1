@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('doors','mechanism')][string]$Focus='doors',
+    [ValidateSet('doors','mechanism','passage')][string]$Focus='doors',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300
@@ -24,7 +24,7 @@ try {
         $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "PH doors source changed: $($entry.Name)"}
     }
-    $stages=if($Focus -eq 'mechanism'){@('mechanism-probe')}else{@('review','reader')}
+    $stages=if($Focus -eq 'mechanism'){@('mechanism-probe')}elseif($Focus -eq 'passage'){@('passage','reader')}else{@('review','reader')}
     foreach($stage in $stages){
         $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-doors-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
@@ -54,6 +54,6 @@ try {
         Write-Output "PASS: $($result.count) $Mode $stage assertions."
         $process.Dispose()
     }
-    if($Focus -eq 'doors'){Write-Output "PASS: focused PH doors and native cold reader. Reports: $run"}
+    if($Focus -ne 'mechanism'){Write-Output "PASS: focused PH doors and native cold reader. Reports: $run"}
     else{Write-Output "PASS: focused PH mechanism probe. Reports: $run"}
 } finally {foreach($guard in $guards){$guard.Dispose()}}

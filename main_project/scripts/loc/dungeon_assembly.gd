@@ -1037,7 +1037,7 @@ func automap_transform(ticket: Dictionary, key: String) -> Dictionary:
 
 func automap_revision(ticket: Dictionary) -> int:
 	var owner := mechanism_owner(ticket)
-	return owner.revision if owner != null else 0
+	return owner.map_revision() if owner != null else 0
 
 ## Current imported collision is explicitly solid LOC geometry. Door candidates
 ## are not guessed to be an operating MOVE-021 door. A qualified dynamic owner

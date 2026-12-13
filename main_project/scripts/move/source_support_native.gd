@@ -3,7 +3,6 @@ extends RefCounted
 ## last-frame trajectory or completed activation is persisted.
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const C = preload("res://scripts/save/native_context.gd")
-const H = preload("res://scripts/data/variant_resolution.gd")
 static func fail(reason: String) -> Dictionary: return {"ok":false,"reason":reason}
 static func bridge(a: Node, ground: RefCounted) -> RefCounted:
 	var loc: Node = a.assembly.mechanism_owner()
@@ -27,7 +26,7 @@ static func capture(a: Node, ground: RefCounted) -> Dictionary:
 			var s: Dictionary = provider.states[key]
 			if contact.get("collider") != s.body.get_instance_id(): continue
 			if s.motion_definition.family != "translation": return fail("Native rider attachment to a rotating source control is unqualified.")
-			var support := "support-"+H.digest([loc.ticket.request.layout,key])
+			var support: String = provider.supports[key]
 			var retained: Dictionary = ground.mechanisms.attachment if ground.mechanisms.attachment.get("support") == support else {}
 			var foot: Vector3 = state.position-Vector3.UP*state.shape.height*0.5
 			value.attachment = {"key":key,"definition":s.definition,"support":support,"local_point":C.vector(s.body.global_transform.affine_inverse()*foot),"velocity":C.vector(retained.get("velocity",Vector3.ZERO)),"linear":C.vector(retained.get("linear",Vector3.ZERO)),"angular":C.vector(retained.get("angular",Vector3.ZERO)),"center":C.vector(s.body.global_position)}

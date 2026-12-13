@@ -4,9 +4,11 @@ const Source = preload("res://scripts/move/source_mechanisms.gd")
 const Motion = preload("res://scripts/move/mechanism_motion.gd")
 var checks := 0
 var failures := []
+class Enemies extends RefCounted:
+	var placement: Node
 class Core extends RefCounted:
 	var placement: Node
-	var enemies := {"placement":null}
+	var enemies := Enemies.new()
 	var session := "fixture"
 	var current := true
 	func snapshot() -> Dictionary: return {"session":session}
@@ -25,21 +27,11 @@ class Ground extends RefCounted:
 	var mechanisms: RefCounted
 	var scope := "fixture"
 	var _platform := {}
-class Loc extends Node3D:
-	const TARGET_LAYER = 1 << 27
-	var assembly: Node
-	var motion_provider: RefCounted
-	var _states := {}
-	var chains := {}
-	var ticket := {"request":{"layout":"fixture-layout"}}
-	var definition := "fixture-definition"
+class Loc extends "res://scripts/loc/mechanisms.gd":
 	var valid := true
 	func live() -> bool: return valid
 	func scope() -> String: return "fixture"
-	func fail(reason: String) -> Dictionary: return {"ok":false,"reason":reason}
 	func _pose(s: Dictionary, progress: float) -> Transform3D: return Transform3D(Basis.IDENTITY,s.rest+Vector3.UP*progress*0.1)
-	func _changed(_s: Dictionary) -> void: pass
-	func finish_chains() -> Dictionary: return {"ok":true}
 class LegacySource extends "res://scripts/move/source_mechanisms.gd":
 	var calls := 0
 	func mechanism_sample(context: Dictionary, delta: float) -> Dictionary:
@@ -69,18 +61,24 @@ func run() -> void:
 	var ground := Ground.new(); placement._ground_owner = weakref(ground)
 	var helper := Motion.new(); ground.mechanisms = helper
 	helper.core = core; helper.scope = "fixture"; helper.source = "fixture-motion"; helper.policy = {"shape":"source-mesh-group"}
-	var loc := Loc.new(); assembly.add_child(loc); loc.assembly = assembly
+	var loc := Loc.new(); assembly.add_child(loc); loc.set_physics_process(false); loc.assembly = assembly
 	var player := CharacterBody3D.new(); assembly.add_child(player); player.collision_layer = 0; player.position = Vector3(10,2,10)
 	var player_shape := CollisionShape3D.new(); player.add_child(player_shape); player_shape.shape = CapsuleShape3D.new(); player_shape.shape.radius = 0.4; player_shape.shape.height = 1.8
 	placement._actor = player; placement._shape = player_shape
-	var mesh := Node3D.new(); loc.add_child(mesh)
+	var mesh := Node3D.new(); assembly.add_child(mesh)
 	var body := StaticBody3D.new(); mesh.add_child(body)
 	var collision := CollisionShape3D.new(); body.add_child(collision)
 	var triangles := ConcavePolygonShape3D.new(); var box_mesh := BoxMesh.new(); box_mesh.size = Vector3.ONE*2
 	triangles.set_faces(box_mesh.get_faces()); triangles.set_meta("climb_pristine",true); collision.shape = triangles
 	var box := BoxShape3D.new(); box.size = Vector3.ONE*2
 	var state := {"key":"member","node":mesh,"body":body,"collision":collision,"rest":Vector3.ZERO,"box":box,"centre":Vector3.ZERO,"motion":{},"open":false,"blocked":false,"definition":"fixture-motion","link":"","sweep_contacts":[],"motion_definition":{"family":"translation","policy":"fixture-policy","amount":0.1,"duration":0.1,"label":"fixture lift"}}
+	state.revision = 0
+	state.motion_definition.axis = [0,1,0]
+	state.motion_definition.link_timing = "activation"
 	loc._states.member = state
+	loc.ticket = {"request":{"layout":"fixture-layout"}}
+	loc.definition = "fixture-definition"
+	loc.plan = loc.Plan.build([{"key":"member","link":"","motion":state.motion_definition}],"fixture-layout")
 	var provider := Source.new(loc); loc.motion_provider = provider; helper.provider = weakref(provider)
 	check("actual source geometry admitted",true,provider.prepare_geometry().ok)
 	await physics_frame; await physics_frame

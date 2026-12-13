@@ -10,8 +10,20 @@ var validation_classic: RefCounted
 
 func contribution(value: Dictionary) -> Dictionary:
 	return {"domain":Data.DOMAIN,"path":"layouts","operation":"patch","entries":[{"id":"privateers-hold","value":{"secrets":value.secrets}}]}
+func write_edits(t: RefCounted, path: String, edits: Dictionary) -> void:
+	var patch := {"domain":Data.DOMAIN,"path":"layouts","operation":"patch","entries":[{"id":"privateers-hold","value":{"secret_edits":edits}}]}
+	t.write(root.path_join(path),JSON.stringify(patch))
+	if not t.host.controller.mods.locked: t.host.controller.mods.rescan()
+
+func loose_edits(t: RefCounted) -> void:
+	var duration: float = motion(resolved,"00304").duration
+	write_edits(t,"Overrides/lift-motion.json",{
+		"placement-00001/record-00301":{"motion":{"label":"Clockwork control"}},
+		"placement-00001/record-00304":{"motion":{"duration":duration}},
+		"placement-00001/record-00303":{"motion":{"duration":duration}}})
+
 func write_secrets(t: RefCounted, value: Dictionary, loose: bool) -> void:
-	t.write(root.path_join("Overrides/lift-motion.json" if loose else "Mods/Lift/motion.json"),JSON.stringify(contribution(value)))
+	t.write(root.path_join("Overrides/lift-motion.json" if loose else "Mods/Lift/base-motion.json"),JSON.stringify(contribution(value)))
 	if not t.host.controller.mods.locked: t.host.controller.mods.rescan()
 func motion(value: Dictionary, suffix: String) -> Dictionary:
 	return value.secrets.filter(func(s: Dictionary): return s.key.ends_with(suffix))[0].motion
@@ -41,9 +53,12 @@ func prepare(t: RefCounted, fixture: Dictionary) -> bool:
 	motion(installed,"00304").label = "Clockwork dais"
 	motion(installed,"00304").sound = {"classic_id":72}
 	var package: Dictionary = t.manifest("lift.review")
-	package.content = ["motion.json","addition.json"]; package.capabilities = ["data.nonmagical-mechanisms-v1"]
+	# DATA applies normalized filenames in sorted order within the package.
+	package.content = ["base-motion.json","addition.json","shelf.json","lever.json"]; package.capabilities = ["data.nonmagical-mechanisms-v1"]
 	t.write(root.path_join("Mods/Lift/mod.json"),JSON.stringify(package))
 	write_secrets(t,installed,false)
+	write_edits(t,"Mods/Lift/shelf.json",{"placement-00001/record-00231":{"label":"Library control"}})
+	write_edits(t,"Mods/Lift/lever.json",{"placement-00001/record-00301":{"motion":{"label":"Package lever"}}})
 	var addition: Dictionary = stock.duplicate(true); addition.layout = "packs/custom#unrelated"; addition.secrets = []; addition.overrides = {}
 	t.write(root.path_join("Mods/Lift/addition.json"),JSON.stringify({"domain":Data.DOMAIN,"path":"layouts","operation":"add","entries":[{"id":"unrelated","value":addition}]}))
 	t.host.controller.mods.rescan()
@@ -54,6 +69,8 @@ func prepare(t: RefCounted, fixture: Dictionary) -> bool:
 	if not initial.ok: t.observations.mod_candidate = initial; return false
 	var installed_read: Dictionary = registry.candidate_domains(initial.ticket,[Data.DOMAIN])
 	t.check("installed timing reaches resolved DATA",6.5,motion(installed_read.resources[Data.DOMAIN+":layouts"].records["privateers-hold"].value,"00304").duration)
+	var row: Dictionary = installed_read.resources[Data.DOMAIN+":layouts"].records["privateers-hold"]
+	t.check("installed keyed edits compose",["Library control","Package lever"],[row.value.secrets[0].label,motion(row.value,"00301").label])
 	resolved = installed.duplicate(true)
 	for id in ["00304","00303"]: motion(resolved,id).duration = 2.8 if fixture.stage == "mod-speed" else 7.5
 	resolved.secrets.reverse()
@@ -79,7 +96,13 @@ func prepare(t: RefCounted, fixture: Dictionary) -> bool:
 		t.check("invalid required lift contribution rejects "+fault,false,candidate.ok)
 		t.check("invalid candidate publishes no partial active catalog "+fault,true,isolated.active(false).is_empty() and not isolated.candidate_domains(candidate.get("ticket",-1),[Data.DOMAIN]).ok)
 		isolated.dispose()
-	write_secrets(t,resolved,true)
+	for broken in [{"missing":{"label":"Missing"}},{"placement-00001/record-00301":{"link":"absent/required"}},{"placement-00001/record-00304":{"motion":{"duration":3.0}}}]:
+		write_edits(t,"Overrides/lift-motion.json",broken)
+		var isolated := feature_registry()
+		var rejected: Dictionary = isolated.prepare(t.host.controller.mods,false)
+		t.check("atomic keyed reference rejection "+str(broken),true,not rejected.ok and isolated.active(false).is_empty() and not isolated.candidate_domains(rejected.get("ticket",-1),[Data.DOMAIN]).ok)
+		isolated.dispose()
+	loose_edits(t)
 	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/move/mechanisms.json")).entries.filter(func(r: Dictionary): return r.id == "source-lift")[0].value
 	for replacement: Dictionary in [{"crush":true,"lethal_mode":"grounded-crouch"},{"carry":false},{"push":false}]:
 		var bad: Dictionary = policy.merged(replacement,true)
@@ -130,7 +153,8 @@ func independent_placements(t: RefCounted) -> void:
 	var prepared: Dictionary = loc.prepare(assembly,bindings,registry.layout.layout,{"request":{"layout":registry.layout.layout}})
 	t.check("new stable IDs and two independent repeated placements prepare",true,prepared.ok)
 	if prepared.ok:
-		t.check("placed chains remain separate components",2,loc.motion_provider.groups.size())
+		t.check("each placement has a control and a rigid drive",4,loc.motion_provider.groups.size())
+		t.check("no shared collision group across repeated placements",true,loc.plan.membership["east-room/dais"] != loc.plan.membership["west-room/dais"])
 		t.check("reordered additions preserve all bound identities",6,loc._states.size())
 		t.check("first custom chain starts through shared LOC graph",true,loc._activate_chain("east-room/drive").ok)
 		t.check("first placed chain cannot mutate the second",true,loc._states["west-room/drive"].motion.is_empty() and not loc._states["east-room/drive"].motion.is_empty())
@@ -156,6 +180,7 @@ func exercise(t: RefCounted) -> void:
 	var duration: float = motion(resolved,"00304").duration
 	t.check("loose timing reaches production LOC",duration,platform.motion_definition.duration)
 	t.check("custom label reaches actual Info","Clockwork control.",loc.inspect(lever).reason)
+	t.check("loose lever preserves package bookshelf","Library control.",loc.inspect(loc._states["placement-00001/record-00231"]).reason)
 	t.observations.custom_info = loc.inspect(lever)
 	t.check("custom sound reaches production AV selector",72,loc.audio_projection(platform.key,"open").sound.classic_id)
 	await independent_placements(t)
@@ -183,7 +208,7 @@ func exercise(t: RefCounted) -> void:
 	write_secrets(t,later,true); t.host.controller.mods.rescan()
 	t.check("live publication remains locked after loose-file edits",duration,platform.motion_definition.duration)
 	t.check("DATA retains the locked effective winner",duration,motion(a.registry.query(Data.DOMAIN,"layouts","privateers-hold").record.value,"00304").duration)
-	write_secrets(t,resolved,true)
+	loose_edits(t)
 	await t.frames(ceili(duration*60.0)+30)
 	t.check("custom timing still completes actual source travel",true,platform.open and loc.chains.is_empty())
 	t.check("custom composed motion carries real rider",true,t.shell.placement.snapshot().position.y > 32.5)

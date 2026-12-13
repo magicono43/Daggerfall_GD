@@ -74,6 +74,9 @@ func prepare(sequence: int, serial: int, delta: float) -> Dictionary:
 	if typeof(current) != TYPE_BOOL or not current or not core.activity_owner(scope,owner,source,"motion"): return {"ok":false,"reason":"Mechanism sample attestation failed."}
 	return {"ok":true,"sample":value.duplicate(true),"yaw":yaw,"linear":linear,"angular":Vector3.UP*yaw/delta,"policy":policy.duplicate(true)}
 
+static func _stock_source(owner: RefCounted) -> bool:
+	return owner.get_script() != null and owner.get_script().resource_path == "res://scripts/move/source_mechanisms.gd"
+
 func _prepare_source(owner: RefCounted, value: Variant, delta: float) -> Dictionary:
 	if not value is Dictionary or value.size() != 12 or value.get("family") != "source-mesh-group" or value.get("session") != scope or value.get("source") != source or typeof(value.get("revision")) != TYPE_INT or not value.get("members") is Array or value.members.is_empty() or value.members.size() > 64 or not is_equal_approx(value.get("delta",0.0),delta): return {"ok":false,"reason":"Complete bounded source motion sample required."}
 	if not previous.is_empty() and value.revision <= previous.revision: return {"ok":false,"reason":"Source motion sequence did not advance."}
@@ -86,7 +89,7 @@ func _prepare_source(owner: RefCounted, value: Variant, delta: float) -> Diction
 		if not m.from.origin.is_finite() or not m.to.origin.is_finite() or not m.from.basis.is_finite() or not m.to.basis.is_finite() or m.from.origin.distance_to(m.to.origin) > 2.0*delta+preload("res://scripts/data/layout_geometry_frame.gd").POSITION_TOLERANCE or m.from.basis.get_rotation_quaternion().angle_to(m.to.basis.get_rotation_quaternion())/delta > PI+0.001: return {"ok":false,"reason":"Source motion exceeds the finite qualified envelope."}
 		keys[m.key] = true
 	if not owner.mechanism_current(value): return {"ok":false,"reason":"Source motion attestation failed."}
-	return {"ok":true,"sample":value.duplicate(true),"yaw":0.0,"linear":((value.to.origin-value.from.origin)/delta).limit_length(2.0),"angular":Vector3.ZERO,"policy":policy.duplicate(true)}
+	return {"ok":true,"sample":value if _stock_source(owner) else value.duplicate(true),"yaw":0.0,"linear":((value.to.origin-value.from.origin)/delta).limit_length(2.0),"angular":Vector3.ZERO,"policy":policy.duplicate(true)}
 
 func wait_for_player(packet: Dictionary, group: String) -> bool:
 	if provider == null or packet.sample.get("family") != "source-mesh-group": return false
@@ -111,7 +114,7 @@ func commit(sample: Dictionary) -> Dictionary:
 	var owner: RefCounted = provider.get_ref()
 	if owner == null or not core.activity_owner(scope,owner,source,"motion"): return {"ok":false,"reason":"Mechanism provider retired before commitment."}
 	_busy = true
-	var result: Variant = owner.mechanism_commit(sample.duplicate(true))
+	var result: Variant = owner.mechanism_commit(sample if _stock_source(owner) else sample.duplicate(true))
 	_busy = false
 	if core.snapshot().session != scope or provider == null or not core.activity_owner(scope,owner,source,"motion"): return {"ok":false,"retired":true,"reason":"Mechanism lifetime retired during commitment."}
 	if sample.get("family") == "source-mesh-group":
@@ -125,7 +128,9 @@ func commit(sample: Dictionary) -> Dictionary:
 			pending_commit = sample.duplicate(true)
 			reconstruction_required = true
 		return {"ok":false,"reason":"Mechanism commitment requires retained recovery.","changed":changed}
-	previous = sample.duplicate(true)
+	# The provider checkpoint attests every source pose. Only sequence and
+	# representative pose are required here, including after a lost ack.
+	previous = {"family":sample.family,"revision":sample.revision,"to":sample.to,"geometry":sample.geometry} if _stock_source(owner) else sample.duplicate(true)
 	if typeof(result) != TYPE_BOOL or not result: pending_commit = sample.duplicate(true)
 	elif pending_commit == sample: pending_commit.clear()
 	return {"ok":true,"receipt_pending":not pending_commit.is_empty()}

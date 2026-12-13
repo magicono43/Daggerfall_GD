@@ -1,6 +1,7 @@
 extends "res://tests/ph_geometry_cases.gd"
 ## Test-only navigation witnesses choose swept motor waypoints; they never write
 ## actor or door poses. All execution uses stock input and current owner queries.
+var passage_only := false
 var route_nodes := {}
 var route_parents := {}
 var _planned := []
@@ -42,11 +43,26 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	write(root.path_join("Overrides/door-locks.json"),JSON.stringify({"domain":"loc.mechanisms","path":"layouts","operation":"patch","entries":[{"id":"privateers-hold","value":{"overrides":{"placement-00001/record-00284":{"model":55005,"raw_lock":16,"lock":2}}}}]}))
 	h.controller.mods.rescan()
 	if not h.controller.mods.rows().any(func(r: Dictionary): return r.id == "door.review" and r.enabled): h.controller.mods.edit("door.review","toggle")
-	return await super.run(h,fixture)
+	passage_only = fixture.stage == "passage"
+	if not passage_only: return await super.run(h,fixture)
+	var selected := fixture.duplicate(true)
+	selected.stage = "mechanism-probe"
+	return await super.run(h,selected)
 func result() -> Dictionary:
-	var r := super.result(); r.fixture = "ph-doors-v1"; return r
+	var r := super.result()
+	r.fixture = "ph-doors-v1"
+	if passage_only: r.stage = "passage"
+	return r
 func content_profile_choice() -> String: return "save"
 func mechanism_probe() -> void:
+	if passage_only:
+		await changed_boundary_checks()
+		if not checks.all(func(c: Dictionary): return c.expected == c.actual): return
+		await save_checks()
+		if not checks.all(func(c: Dictionary): return c.expected == c.actual): return
+		await after_save_boundary_checks()
+		await return_title()
+		return
 	select_control("Survey: Upper central hall"); await wait_entry(); await frames(12)
 	check("mechanism probe ordinary entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
@@ -155,6 +171,12 @@ func walk_path(path: Array, tolerance := 0.14) -> bool:
 			return false
 	return true
 func changed_boundary_checks() -> void:
+	# The independent wall test finishes on a steep collision face. Use
+	# ordinary entry again so the door course starts on supported ground.
+	if not passage_only: await return_title()
+	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
+	check("ordinary cave door entry",true,core.snapshot().ready)
+	if not core.snapshot().ready: return
 	var owner: Node = shell.dungeon_assembly.mechanism_owner()
 	var policy: Dictionary = core.items.definitions.query("loc.mechanisms","profiles","ordinary").record
 	check("loose door motion wins over MOD",1.3,owner.profile.duration)
@@ -165,9 +187,12 @@ func changed_boundary_checks() -> void:
 	var s: Dictionary = owner._states["placement-00001/record-00091"]
 	var centre: Vector3 = s.node.global_transform*s.centre
 	var path := plan(Vector3(centre.x,0.92,centre.z))
+	observations.cave_route = observations.route_plan.duplicate(true)
 	check("cave route planned against actual full capsule",true,not path.is_empty())
 	if path.is_empty(): return
-	check("walked ordinary cave route",true,await walk_path(path))
+	var walked := await walk_path(path)
+	check("walked ordinary cave route",true,walked)
+	if not walked: return
 	await labelled_capture("door-cave-approach","Cave source door — placement-00001 / record-00091")
 	aim_at(centre); await frames(3)
 	var found: Dictionary = core.interactions.target()
@@ -205,8 +230,11 @@ func changed_boundary_checks() -> void:
 	var hit: Dictionary = s.node.get_world_3d().direct_space_state.intersect_ray(solid_ray)
 	check("applicable projectile-mask witness passes open door",false,hit.get("collider") == s.body)
 	await labelled_capture("door-cave-open","Operating source door — no leaf omission")
-	path = plan(Vector3(centre.x,0.92,centre.z),0.24)
-	check("walked full capsule into open doorway",true,not path.is_empty() and await walk_path(path))
+	# A coarse 0.4 m grid can miss the entire tolerance disk at a cell corner.
+	path = plan(Vector3(centre.x,0.92,centre.z),0.12,0.1)
+	var inside := not path.is_empty() and await walk_path(path,0.05)
+	check("walked full capsule into open doorway",true,inside)
+	if not inside: return
 	observations.open_doorway = shell.placement.snapshot()
 	await labelled_capture("door-cave-passage","Actual capsule in the open cave doorway")
 	await save_extra("PH open passage")
@@ -229,7 +257,7 @@ func after_save_boundary_checks() -> void:
 	var owner: Node = shell.dungeon_assembly.mechanism_owner(); var s: Dictionary = owner._states["placement-00001/record-00091"]
 	# Main generation already captured the occupied closed state.
 	aim_at(s.node.global_transform*s.centre); await frames(2); await activate_door(); await frames(110)
-	var path := plan(Vector3(23.4,0.92,-19.2),0.24)
+	var path := plan(Vector3(23.4,0.92,-19.2),0.2,0.2)
 	check("ordinary route leaves cave through operating door",true,not path.is_empty() and await walk_path(path))
 	check("full capsule crossed the source doorway",true,shell.placement.snapshot().position.x > 22.9)
 	await frames(3)
@@ -380,10 +408,13 @@ func survey_boundary_checks(review: Dictionary) -> void:
 			owner = shell.dungeon_assembly.mechanism_owner(); locked = owner._states["placement-00001/record-00284"]
 			check("fresh visit restores authored lock",2,locked.lock)
 			check("fresh visit clears failed skill",null,locked.failed_skill)
-			aim_at(locked.node.global_transform*locked.centre); await frames(2); await activate_door(KEY_1); await frames(110)
+			aim_at(locked.node.global_transform*locked.centre); await frames(2)
+			before = core.randomness.snapshot().sources.combat.logical_count
+			await activate_door(KEY_1)
+			check("successful pick consumes one actual percentile",before+1,core.randomness.snapshot().sources.combat.logical_count)
+			await frames(110)
 			check("controlled seed succeeds under genuine five-percent chance",0,locked.lock)
 			check("successful pick awards actual CHAR practice once",1,core.actors.projection(core.snapshot().session,"player").record.progression.practice.lockpicking)
-			check("successful pick consumes one actual percentile",1,core.randomness.snapshot().sources.combat.logical_count)
 			check("successful pick releases CHAR delivery",true,core.actors._lockpick_pending.is_empty())
 			await save_extra("PH successful pick")
 	else:

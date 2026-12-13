@@ -1383,10 +1383,17 @@ func advance_ground(owner: RefCounted, raw: Variant) -> Dictionary:
 		_actor.velocity = air.velocity
 		_publish_air()
 	_ground_sequence = raw.sequence
-	var result := {"ok":true,"session":raw.session,"sequence":raw.sequence,"position":_actor.position,"base":_actor.position-Vector3.UP*checked.height*0.5,"posture":checked.duplicate(true),"requested_displacement":raw.velocity*raw.delta,"voluntary_displacement":travel,"passive_displacement":Vector3.ZERO,"actual_metres_per_second":surface_distance/raw.delta,"surface_distance":surface_distance,"stair_correction":stair_correction,"contact_reason":contact_reason,"collisions":collisions,"steps":steps,"placement_serial":_serial,"handoff_pending":handoff_pending,"unsupported_remainder":horizontal*budget if handoff_pending else Vector3.ZERO}
+	# A nonlethal source packet is consumed at commit. The coordinator
+	# retains its private sample for the support join, not in player results.
+	var reported := checked
+	if checked.has("mechanism") and checked.mechanism.packet.sample.get("family") == "source-mesh-group":
+		reported = checked.duplicate()
+		reported.mechanism = checked.mechanism.duplicate()
+		reported.mechanism.erase("packet")
+	var result := {"ok":true,"session":raw.session,"sequence":raw.sequence,"position":_actor.position,"base":_actor.position-Vector3.UP*checked.height*0.5,"posture":reported.duplicate(true),"requested_displacement":raw.velocity*raw.delta,"voluntary_displacement":travel,"passive_displacement":Vector3.ZERO,"actual_metres_per_second":surface_distance/raw.delta,"surface_distance":surface_distance,"stair_correction":stair_correction,"contact_reason":contact_reason,"collisions":collisions,"steps":steps,"placement_serial":_serial,"handoff_pending":handoff_pending,"unsupported_remainder":horizontal*budget if handoff_pending else Vector3.ZERO}
 	result.support_hint_ny = float(support.get("support_ny",1.0))
 	result.passive_displacement = passive
-	result.mechanism = checked.get("mechanism",{}).duplicate(true)
+	result.mechanism = reported.get("mechanism",{}).duplicate(true)
 	result.mechanism_failure = mechanism_failure
 	if checked.has("mechanism") and not handoff_pending:
 		var actual_support := _ground_support(space,_actor.position,p,tuning,tuning.contact_gap*3,float(support.get("support_ny",1.0)))

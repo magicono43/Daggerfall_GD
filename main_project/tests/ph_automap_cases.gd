@@ -32,7 +32,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			if checkpoint: await route.bookshelf_at_door(self)
 			else: await route.bookshelf_from_save(self)
 		await return_title(); return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(35)
+	select_control("Explore Privateer's Hold"); await wait_entry()
+	# Unattended windows may start unfocused. Deliver normal focus return
+	# before the counted scan intervals, leaving every other hold intact.
+	if not fixture.get("interactive",false) and shell._focus_hold != 0: shell.focus_changed(true)
+	await frames(35)
 	check("ordinary PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry = core.snapshot(); return result()
 	var owner: RefCounted = core.automap
@@ -41,6 +45,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	observations.index = owner.measurements.duplicate(true); observations.geometry = shell.dungeon_assembly.measurements.duplicate(true); observations.preparation = host.controller.providers.preparation_timings.duplicate(true)
 	check("five placed sources have an independent segment index",365,owner._index.sources.size())
 	check("closed map earns ordinary discovery",true,owner.memory.current().discovery.size() > 0)
+	if owner.memory.current().discovery.is_empty():
+		observations.scan_setup = {"state":core.snapshot(),"holds":core.gates._holds.duplicate(true),"ground":shell.ground.reason,"intervals":shell.ground._sequence,"simulation":core.gates.simulation(),"view":shell.view.automap_context(core.snapshot().session),"elapsed":owner._elapsed,"window":shell.windows.top()}
+		await return_title()
+		return result()
 	if stage == "cave":
 		check("closed map has no live rendering viewport",true,shell.automap_view._viewport == null)
 		check("stock discovery uses the prepared scan",true,owner.measurements.get("prepared_queries",false))

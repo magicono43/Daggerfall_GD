@@ -1,5 +1,65 @@
 # Nonmagical door owner — IMP-042 D1
 
+## Current mechanism plan and clocks · December 12, 2026
+
+See [continuation evidence](../../../design_docs/development/evidence/DUNGEON-MECHANISMS-CONTINUATION-2026-12-12.md).
+The DATA plan derives bounded directed paths, dispatch phases, physical assemblies,
+allowed paired contacts and stable support keys. Live LOC and native preflight
+use the same pure builder, input guards and definition fingerprints. Preflight
+resolves the locked layout, classic records, resources and transforms independently.
+Each incarnation owns its derived plan until retirement. No plan enters SAVE.
+
+An exclusive linked-only follower with matching synchronous vertical translation
+has the same displacement as its drive. Only that rigid relationship permits
+internal contact. A rotating control, shared target or independently triggered
+peer keeps its own collision. Every dispatched source in one active chain
+waits on the same eligible clock, preserving the existing obstruction semantics.
+Other controls can reach the same drive, with their own toggle endpoints. A
+second command sharing a busy path is rejected. Completion waits for the actual
+endpoint. The LOC tick schedules only current doors, panels, pending blocking
+and pending practice. Source completion dispatch runs at LOC's checked MOVE
+commit or while recovering that dispatch. The chain is released when all
+motion and required links settle. Pending acknowledgements gate capture.
+
+Geometry revision is local to the current runtime. A new incarnation, hydration,
+pose change, solid layer transition or shape invalidation retires unfinished
+map work. Locks, activation and blockage use separate owner state. An identical
+wait keeps its pose and target revision while MOVE still checks clearance and
+advances its acknowledgement cursor. Native capture freshness includes that
+cursor. LOC hydrates before placement and repopulates pending closure checks.
+`mechanisms-native-v2` and `movement-native-v6` retain their prior fields.
+
+LOC supplies inspect for all physical targets, activate for directly triggered
+controls and doors, and pick, bash, Open and Lock only for ordinary doors.
+MOVE rechecks the capability list, category, definition, ticket, incarnation,
+revision, reach and sight, and WORLD rechecks access. Non-door mechanisms share
+the existing DATA door reach. Prepared powers remain with MAGIC.
+
+### Keyed layout patches
+
+Use a normal `loc.mechanisms` patch to `layouts`. For example, one entry
+can supply this value for `privateers-hold`.
+
+```json
+{
+  "secret_edits": {
+    "placement-00001/record-00301": {"motion": {"label": "Lift control"}},
+    "placement-00001/record-00231": {"label": "Library control"}
+  }
+}
+```
+
+Keys must already exist. Motion fields merge one level deep. Other fields
+replace their whole value. A non-motion label controls inspection. Whole
+`secrets` arrays remain supported separately. Mixing both forms in one patch
+fails. Original array order and record identity survive keyed edits. The
+normal package order and captured loose precedence decide same-field winners.
+The registry retains leaf provenance under `secrets/<key>/<field>` or
+`secrets/<key>/motion/<field>`. A whole-array replacement clears prior leaf
+winners. Effective whole records, graph references, policies, sounds and source
+bindings still require validation. The layout lock and native compatibility
+use resolved values. No change to raw actions, exceptional axes or audio IDs.
+
 ## Current idle source proof — 2026-12-11
 
 The stock source bridge can prove an entire group idle during a current MOVE
@@ -36,7 +96,7 @@ runtime bindings; native load restores the saved current visit. This is the
 fresh-state contract for future PH-21 reset work, not exit/re-entry qualification.
 
 LOC validates the entire required graph before admitting an activation. Paths
-are indexed once per layout incarnation, limited to64 nodes, and reject missing
+are indexed once per layout incarnation, limited to 64 nodes, and reject missing
 links and unscheduled cycles. Activation links dispatch successors before starting
 the source, following the inspected DFU mapping. Explicit completion links wait
 for an actual endpoint. Active chains retain only their members, outstanding
@@ -49,9 +109,8 @@ recovery finishes dispatch without repeating elapsed travel.
 coordinator. LOC retains authoritative node poses, directions, progress and
 obstruction. Its old independent physics loop skips these admitted source nodes.
 The bridge prepares read-only candidates and commits only through the actual
-coordinator, including standing, airborne and climbing intervals. Connected
-source meshes move together; independent placed components have independent
-obstruction/progress. Original mesh collision and target children follow the same
+coordinator, including standing, airborne and climbing intervals. Qualified rigid followers move together. Independent placed
+components have independent obstruction and progress. Original mesh collision and target children follow the same
 pose. The bridge cannot write the player transform or release CORE holds.
 
 The qualified policy is actual source-mesh carry/push with last-valid-pose waiting
