@@ -48,6 +48,8 @@ For example, a loose contribution can lift ambient visibility:
 }
 ```
 
+Selectors accept archives 0–511 and records 0–127, matching the packed
+LOC texture format. A valid selector can target a flat in another dungeon.
 DATA validates finite ranges, RGB, selector identity, budgets and scenario
 references. Malformed contributions and missing selected profiles use
 DATA-003 recovery. Native gameplay identity excludes the scenario's cosmetic

@@ -38,6 +38,13 @@ and instrumentation cost before interpreting deltas. Reserve `-Growth` for
 a single population change on the same code. Keep manual observations,
 process polling and nested elapsed times separate.
 
+For rendering, verify the route shows the effect and triggers the changes
+under review. For example, `& ./main_project/tools/verify_ph_lighting.ps1 -Mode rendered -Stage held`
+separates warmed world GPU and render CPU times from draw intervals and
+shadow submissions. Check fresh completed samples and a visual witness.
+Report unavailable timings explicitly. A held pose cannot establish gameplay
+FPS or movement stability. Use the guide's walk example for replacements.
+
 ## Find where the work comes from
 
 1. Trace trigger, callers, owner and visible result. Include indirect loads,
@@ -48,7 +55,9 @@ process polling and nested elapsed times separate.
    excessive exact queries, unnecessary invalidation and unbounded retention.
    Test the assumption most likely to fail. Could one supported outlier
    defeat a spatial index? Vary one radius while holding the other ranges,
-   population and listener path fixed. Compare visits and actual selections.
+   population and listener path fixed. For bounded pools separate visits,
+   eligible candidates, selected IDs, new admissions, replacements and
+   downstream work such as decoding or shadow draws.
 3. Smoke test the input and assert the intended work occurred. Use existing
    counters or bounded, opt-in probes. Separate setup from steady state and
    waiting from computation. Use comparable builds, modes, data, settings

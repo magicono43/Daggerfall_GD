@@ -1,10 +1,11 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('stock','restore','invalid','survey')][string]$Stage='stock',
+    [ValidateSet('stock','restore','invalid','survey','selectors','references','sampler','held','walk','costs')][string]$Stage='stock',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe'
 )
 $ErrorActionPreference='Stop'
+if($Stage -in @('held','walk') -and $Mode -ne 'rendered'){throw "INCOMPLETE $Stage requires -Mode rendered."}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.checks/ph-lighting-'+$Mode+'-'+$Stage+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
@@ -20,7 +21,11 @@ $files=@(
     'scripts/data/dungeon_lighting.gd','scripts/data/m2_scenarios.gd','scripts/input/view_cursor.gd','scripts/loc/dungeon_assembly.gd',
     'scripts/session/m2_entry_provider.gd','scripts/startup/provider_boundary.gd','scripts/startup/startup_shell.gd',
     'content/av/dungeon_lighting.json','content/scenarios/ph_geometry.json','content/scenarios/ph_geometry_layout.json',
-    'tests/ph_lighting_cases.gd','tests/ph_geometry_cases.gd','tests/m2_persistence_cases.gd','tools/verify_ph_lighting.ps1'
+    'tests/ph_lighting_cases.gd','tests/lighting_reference_cases.gd','tests/ph_geometry_cases.gd','tests/m2_persistence_cases.gd',
+    'tests/held_view_sampler.gd','tests/world_render_probe.gd','scripts/performance/collector.gd','scripts/av/view_composition.gd',
+    'tests/lighting_view_cases.gd','content/scenarios/ph_geometry_resources.json',
+    'tests/lighting_walk_cases.gd','tests/ph_movement_cases.gd','tests/lighting_cost_cases.gd',
+    'scripts/data/definition_registry.gd','scripts/data/layout_formats.gd','scripts/data/layout_inputs.gd','tools/verify_ph_lighting.ps1'
 )
 foreach($file in $files){
     $identity.files[$file]=(Get-FileHash -LiteralPath (Join-Path $project $file)).Hash

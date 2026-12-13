@@ -1,6 +1,7 @@
 extends "res://tests/ph_geometry_cases.gd"
 ## Stock PH view and fixture projection, cosmetic DATA override and cold SAVE.
 const LightingData = preload("res://scripts/data/dungeon_lighting.gd")
+const References = preload("res://tests/lighting_reference_cases.gd")
 const OpeningLight := "placement-00001/record-00281"
 const OpeningFlat := "placement-00001/record-00282"
 const OpeningFire := Vector3(16.3,1.0,-42.125)
@@ -21,6 +22,16 @@ func result() -> Dictionary:
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	if stage == "selectors":
+		References.selectors(self)
+		return result()
+	if stage == "sampler":
+		await preload("res://tests/held_view_sampler.gd").smoke(self)
+		return result()
+	if stage == "walk": preload("res://tests/lighting_walk_cases.gd").install(self)
+	if stage == "references":
+		References.install(self,host.controller.mods)
+		if not result().ok: return result()
 	if stage == "invalid":
 		write(host.controller.mods.root.path_join("Overrides/ph-invalid-lighting.json"),JSON.stringify({
 			"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"patch",
@@ -29,6 +40,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			"domain":Scenario.DOMAIN,"path":"catalog","operation":"patch",
 			"entries":[{"id":Scenario.ENTRY_KEY,"value":{"lighting":{"profile":"absent"}}}]}))
 	host.controller.select_folder(fixture.classic_source)
+	if stage == "references":
+		References.recover(self,host.controller)
+		if not result().ok: return result()
 	var content: Dictionary = host.controller.prepared_content
 	if stage == "invalid":
 		check("invalid lighting prevents menu publication",false,content.ok)
@@ -42,6 +56,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.failure = content
 		return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
+	if stage == "references":
+		References.published(self,host.controller)
+		if not result().ok: return result()
 	check("title creates no dungeon lighting",false,host.has_node("DungeonLighting"))
 	var saved := {}
 	core.state_changed.connect(_observe_first_view)
@@ -69,7 +86,15 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("stock PH has no camera inspection light",false,is_instance_valid(core.provider._light))
 	check("light rig initialized for the revealed scope",_scope,lighting.scope)
 	_inventory(lighting,ticket)
-	if stage == "reader":
+	if stage == "held":
+		if result().ok: await preload("res://tests/lighting_view_cases.gd").run(self,lighting,ticket)
+	elif stage == "walk":
+		if result().ok: await preload("res://tests/lighting_walk_cases.gd").new().run(self,lighting)
+	elif stage == "costs":
+		if result().ok: preload("res://tests/lighting_cost_cases.gd").run(self,ticket)
+	elif stage == "references":
+		check("AV consumes surviving shadow setting",1,lighting._active.values().filter(func(light): return light.shadow_enabled).size())
+	elif stage == "reader":
 		await _reader(lighting,saved)
 	elif stage == "survey":
 		if DisplayServer.get_name() != "headless":
@@ -126,7 +151,7 @@ func _inventory(lighting: Node3D, ticket: Dictionary) -> void:
 	check("west gallery hanging lamp uses its authored RDB source","placement-00002/record-00022",indexed.get("placement-00002/record-00023"))
 	check("candle without a nearby RDB source gets a local emitter","placement-00001/record-00273",indexed.get("placement-00001/record-00273"))
 	check("decorative cold hanging sphere contributes no emitter",false,indexed.has("placement-00001/record-00077"))
-	check("renderer budget follows published profile",5 if stage == "reader" else 8,lighting._pool.size())
+	check("renderer budget follows published profile",5 if stage in ["reader","references"] else 8,lighting._pool.size())
 	check("revealed view has a bounded active set",true,lighting._active.size() > 0 and lighting._active.size() <= lighting._pool.size())
 	observations.inventory = lighting.inventory
 	observations.opening_active = lighting._active.keys()
@@ -209,14 +234,17 @@ func _capture(file: String) -> Image:
 	if not image.is_empty(): image.save_png(sandbox.path_join(file+".png"))
 	return image
 
-func _rendered_contrast(lighting: Node3D) -> void:
-	await frames(4)
-	await _capture("opening")
-	var original: Vector2 = shell.view.facing
+func _face_fire() -> void:
 	var toward: Vector3 = OpeningFire-shell.view.camera.global_position
 	var heading := rad_to_deg(atan2(toward.x,-toward.z))
 	var pitch := -rad_to_deg(atan2(toward.y,Vector2(toward.x,toward.z).length()))
 	shell.view.place_facing(_scope,{"version":1,"yaw":heading,"pitch":pitch})
+
+func _rendered_contrast(lighting: Node3D) -> void:
+	await frames(4)
+	await _capture("opening")
+	var original: Vector2 = shell.view.facing
+	_face_fire()
 	await frames(3)
 	var lit := await _capture("opening-fire")
 	# Same camera, texture and ambient floor. Only fixed light submission is
@@ -227,6 +255,9 @@ func _rendered_contrast(lighting: Node3D) -> void:
 	var ambient := await _capture("opening-ambient-control")
 	for light: OmniLight3D in lights: light.show()
 	shell.view.place_facing(_scope,{"version":1,"yaw":original.x,"pitch":original.y})
+	_check_contrast(lit,ambient)
+
+func _check_contrast(lit: Image, ambient: Image) -> void:
 	if lit.is_empty() or ambient.is_empty(): return
 	var changed := 0
 	var readable := 0

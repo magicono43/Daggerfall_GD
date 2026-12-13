@@ -141,6 +141,34 @@ two-package reference and recovery checks use
 These commands apply to the affected boundaries. Routine edits need no
 extra profiling.
 
+### Check rendering and bounded pools
+
+Verify that the route actually shows the effect. Count visits, eligible
+candidates, selected IDs, admissions and replacements separately. Then
+measure the work the renderer or playback owner performs for them.
+An eight-slot pool can select four lights, and a long walk can stay
+inside one selection. Check the observed transitions.
+
+```powershell
+& ./main_project/tools/verify_ph_lighting.ps1 -Mode rendered -Stage held
+```
+
+Open `held-result.json` under the printed directory. Compare
+`observations.held.blocks` within the run and inspect the matching PNGs.
+The [sampler](../../main_project/tests/held_view_sampler.gd) warms the
+same world viewport for 16 draws per state. It checks device delay and
+48 distinct frames. Keep GPU and render CPU milliseconds separate from
+post-draw intervals in microseconds. Check the disabled control, active
+lights and both warmup and steady shadow calls. Missing or stale results
+leave timing incomplete. Never derive GPU time by subtraction.
+
+The [PH-18 example](evidence/PH-18-WORKFLOW-FOLLOWUP-2026-12-13.md#4-lighting-decision)
+measures a held pose. For movement use the same command with `-Stage walk`.
+Check nearby intervals, camera motion and before/after views against
+the same-pose control. A ranking change alone cannot prove flicker.
+For selection growth use `-Mode headless -Stage costs`. These focused
+observations cannot establish ordinary FPS or enter the offline comparator.
+
 ### Inspect DATA publication
 
 Run the stock check with optional counts and use the printed run directory

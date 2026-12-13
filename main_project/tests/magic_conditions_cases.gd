@@ -13,8 +13,8 @@ class ConditionEntry:
 	extends "res://tests/magic_health_cases.gd".HealthEntry
 	var initialization := {}
 	var course_clock: RefCounted
-	func _prepare_lighting(policy: Dictionary) -> void:
-		super._prepare_lighting(policy)
+	func _install_laboratory() -> void:
+		super._install_laboratory()
 		_inventory_services.append({"role":"condition-course-clock","owner":"CORE","lifetime":"session","ready":true,"required":true,"provider":course_clock,"calendar_activity":"condition-course"})
 	func initialize(ticket: Dictionary, prepared: Dictionary) -> Dictionary:
 		var outcome: Dictionary = super.initialize(ticket,prepared)

@@ -45,8 +45,8 @@ class DefenseEntry:
 	var physical: RefCounted
 	var falling: RefCounted
 	var prevention: RefCounted
-	func _prepare_lighting(policy: Dictionary) -> void:
-		super._prepare_lighting(policy)
+	func _install_laboratory() -> void:
+		super._install_laboratory()
 		_inventory_services = _inventory_services.filter(func(s: Dictionary): return not s.has("death_prevention"))
 		_inventory_services.append_array([
 			{"role":"defense-physical-fixture","owner":"COMBAT","lifetime":"session","ready":true,"required":true,"provider":physical,"vital_intake":"defense-physical"},

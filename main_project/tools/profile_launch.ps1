@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
@@ -11,6 +11,7 @@ param(
 # Two fresh processes then isolate each route with the opposite cache state.
 $ErrorActionPreference='Stop'
 if($CountInputs -and $Stage -ne 'stock'){throw 'Use -CountInputs with -Stage stock for a separate diagnostic run.'}
+if($Stage -eq 'compatibility' -and $Mode -ne 'headless'){throw 'Use -Mode headless for fixture compatibility.'}
 if($Stage -eq 'capture' -and $Mode -ne 'rendered'){throw 'INCOMPLETE play capture needs rendered mode.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 . "$PSScriptRoot/run_artifacts.ps1"
@@ -22,6 +23,12 @@ $run=Join-Path $project ('tests/.runs/launch-audit-'+$Mode+'-'+[Guid]::NewGuid()
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
+if($Stage -eq 'compatibility'){
+    foreach($case in @('casting','health','timed','conditions','defense','selection')){
+        $file="tests/magic_${case}_cases.gd"
+        $identity.files[$file]=(Get-FileHash -LiteralPath "$project/$file").Hash
+    }
+}
 foreach($entry in @(Get-ChildItem "$project/scripts","$project/content","$project/config","$project/scenes" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.tscn','.gdshader','.csv','.txt','.ini','.ttf','.sf2','.bytes')})+@(Get-Item "$project/tests/launch_audit.gd","$project/tests/launch_baseline_cases.gd","$project/tests/launch_cache_cases.gd","$project/tests/launch_cost_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
@@ -100,7 +107,9 @@ try {
             $stock=$result.observations.stock
             Write-Output "Stock domains/resources/records expected $($stock.expected -join '/') observed $($stock.actual -join '/')"
             foreach($change in $stock.changes){Write-Output "  $change"}
-        }elseif($course -in @('stock','fresh','saved','setup-hit','saved-miss')){
+        }elseif($course -eq 'compatibility' -and !$result.ok){
+            $result.checks | Where-Object { $_.expected -ne $_.actual } | ForEach-Object {Write-Output $_.scenario}
+        }elseif($course -in @('stock','compatibility','fresh','saved','setup-hit','saved-miss')){
             throw "INCOMPLETE missing stock composition check for $course in $run"
         }
         if(!$result.ok -or $result.stage -ne $course -or $result.count -lt 1 -or $result.count -ne $result.checks.Count -or $result.fixture -ne 'launch-audit-v1' -or ($Mode -eq 'rendered' -and $result.display -eq 'headless') -or $process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "Launch audit failed: $run"}
@@ -115,7 +124,7 @@ try {
             Publish-PerformanceReport $run $course $result $wall
         }
         Write-Output "PASS: $($result.count) launch-route $course assertions. Reports: $run"
-        if($course -in @('stock','capture') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
+        if($course -in @('stock','compatibility','capture') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
             Complete-DirectReviewArtifacts -Root $run -OwnedChild $process
         }
         $process.Dispose()

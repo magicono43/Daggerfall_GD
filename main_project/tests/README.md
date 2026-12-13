@@ -15,6 +15,14 @@ only the affected entries in EXPECTED, record the reason and repeat the
 short check. A composition change also changes the comparison workload.
 See the [PH-19 example](../../design_docs/development/evidence/PH-19-WORKFLOW-FOLLOWUP-2026-12-13.md).
 
+For the M2 entry and MAGIC fixture boundary use
+`& ./main_project/tools/profile_launch.ps1 -Mode headless -Stage compatibility`.
+It compiles the four laboratory fixtures before the same stock check and
+tests detection of a renamed resource with unchanged totals. Check the
+printed directory's `compatibility-result.json`. Exercise the affected
+consumer separately. See [PH lighting measurements](../../design_docs/development/PERFORMANCE_ENGINEERING.md#check-rendering-and-bounded-pools)
+for the held, walk and costs commands.
+
 **IMP-041 physical archery, 2026-12-10:** Maintained `verify_archery.ps1` uses the
 real normal PH composition, actual player input/ITEM/physical/SAVE owners and
 scoped controlled contact/observation branches. Run only the needed focused scope,

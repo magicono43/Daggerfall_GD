@@ -22,6 +22,26 @@ func stock_check(registry: RefCounted, resources: Dictionary) -> bool:
 	check("stock domains and resource sizes",[],stock.changes)
 	return stock.expected == stock.actual and stock.changes.is_empty()
 
+func _compatible_entries() -> bool:
+	# Load only on request, before preparing the catalog. No live services.
+	for id: String in ["casting","health","conditions","defense"]:
+		var path := "res://tests/magic_"+id+"_cases.gd"
+		var script := load(path) as GDScript
+		var valid := script != null and script.can_instantiate()
+		check("fixture compiles "+path,true,valid)
+		if not valid: return false
+	return true
+
+func _controlled_drift(registry: RefCounted, resources: Dictionary) -> void:
+	# Exchange one key in a detached map. Never mutate the candidate or EXPECTED.
+	var altered := resources.duplicate()
+	var key := "av.dungeon-lighting:profiles"
+	altered["av.dungeon-lighting:renamed"] = altered[key]
+	altered.erase(key)
+	var drift: Dictionary = load("res://tests/stock_composition.gd").compare(registry,altered)
+	check("unchanged totals still detect resource rename",
+		["added av.dungeon-lighting:renamed (+1 records)","removed av.dungeon-lighting:profiles (-1 records)"],drift.changes)
+
 func result() -> Dictionary:
 	observations.launch = host.launch_flow.measurements.duplicate()
 	observations.launch.worst_frame_gap_usec = gap
@@ -191,10 +211,11 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 		check("invalid view provider rejected before DATA",false,c.providers.begin_preparation(c.mods).ok)
 		check("preflight failure leaves DATA unpublished",-1,c.providers.definitions.content_ticket())
 		return result()
-	if fixture.stage in ["fresh","setup-hit","controls","interrupt","baselines","costs","stock"]:
+	if fixture.stage in ["fresh","setup-hit","controls","interrupt","baselines","costs","stock","compatibility"]:
 		check("missing selection stays mandatory","mandatory_setup",c.route)
 		if c.route != "mandatory_setup": return result()
 		c.settings.effective["startup/show_setup"] = true
+		if fixture.stage == "compatibility" and not _compatible_entries(): return result()
 		if fixture.stage == "stock":
 			c.providers.definitions.measure_reference_inputs = fixture.get("count_inputs",false)
 		var started := Time.get_ticks_usec()
@@ -237,10 +258,11 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 		if not c.prepared_content.get("ok",false):
 			observations.failure = c.result
 			return result()
-		if fixture.stage == "stock":
+		if fixture.stage in ["stock","compatibility"]:
 			var registry: RefCounted = c.providers.definitions
 			check("stock candidate still unpublished",-1,registry.content_ticket())
-			stock_check(registry,registry._candidate.resources)
+			var matches := stock_check(registry,registry._candidate.resources)
+			if matches and fixture.stage == "compatibility": _controlled_drift(registry,registry._candidate.resources)
 			var measured: bool = fixture.get("count_inputs",false)
 			var validators: Dictionary = observations.setup_preparation.validators
 			check("all validator rows accounted for",registry._adapters.size(),validators.size())

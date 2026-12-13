@@ -4,15 +4,13 @@ var outcomes := [] # Verification evidence only; never production/SAVE state.
 var case_spells := []
 var resolutions := []
 class HealthEntry:
-	extends "res://scripts/session/m2_entry_provider.gd"
-	var laboratory: RefCounted
+	extends "res://tests/magic_casting_cases.gd".LaboratoryEntry
 	var lose_notice := false
 	func magic_effect_outcome(event: Dictionary) -> Dictionary:
 		var accepted := super.magic_effect_outcome(event)
 		if accepted.ok and lose_notice: lose_notice = false; return {"ok":false,"reason":"Controlled lost consequence acknowledgement"}
 		return accepted
-	func _prepare_lighting(policy: Dictionary) -> void:
-		super._prepare_lighting(policy)
+	func _install_laboratory() -> void:
 		_inventory_services.append({"role":"controlled-health-setup","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":laboratory,"vital_intake":"casting-laboratory"})
 func configure(h: Control) -> void:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = h.fixture.sandbox; stage = h.fixture.stage

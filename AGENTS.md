@@ -188,6 +188,10 @@ task evidence. The verification limits below still apply.
 - For shared startup, publication or query changes, assess cost with the complete
   current adapter composition and realistic data volumes. A small fixture alone
   cannot establish scaling. Do not invent timing budgets.
+- When shipped DATA domains, resources or record counts change, run
+  `& ./main_project/tools/profile_launch.ps1 -Mode headless -Stage stock`.
+  Reconcile every delta with the source changes before updating the reviewed
+  inventory. Repeat after corrections. Unrelated work keeps its usual cadence.
 - For preference UI changes, verify the actual stock control handler through
   its owner interface. Check application independently from persistence,
   including rejection, failed saving and fresh-process relaunch.

@@ -62,12 +62,20 @@ class Receiver:
 	func delivery_restore(ticket: Dictionary, _payload: Dictionary, _flight: Dictionary) -> Dictionary:
 		pending[ticket.cast] = {"ticket":ticket.duplicate(true),"done":false}
 		return {"ok":true}
-class CastingEntry:
+class LaboratoryEntry:
 	extends "res://scripts/session/m2_entry_provider.gd"
-	var restriction := {}
 	var laboratory: RefCounted
-	func _prepare_lighting(policy: Dictionary) -> void:
-		super._prepare_lighting(policy)
+	# Last setup step before service publication. Register only on first success.
+	func _prepare_lighting(policy: Dictionary, layout: Dictionary, scope: String) -> Dictionary:
+		var existing := is_instance_valid(_lighting)
+		var prepared := super._prepare_lighting(policy,layout,scope)
+		if prepared.ok and not existing: _install_laboratory()
+		return prepared
+	func _install_laboratory() -> void:
+		pass
+class CastingEntry extends LaboratoryEntry:
+	var restriction := {}
+	func _install_laboratory() -> void:
 		_inventory_services.append({"role":"controlled-casting-laboratory","owner":"CHAR","lifetime":"session","ready":true,"required":true,"provider":laboratory,"vital_intake":"casting-laboratory"})
 	func initialize(ticket: Dictionary, prepared: Dictionary) -> Dictionary:
 		var grants := []
@@ -415,6 +423,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "invalid": invalid_casting_candidates(); return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	core.provider = CastingEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
+	if stage == "logic":
+		var rejected: Dictionary = core.provider._prepare_lighting({"profile":"missing-fixture"},{},"inactive")
+		check("failed lighting blocks laboratory services",true,not rejected.ok and core.provider._inventory_services.is_empty() and not is_instance_valid(core.provider._lighting))
+		if rejected.ok: return result()
 	check("explicit recording receiver installed",true,core.casting.install_receiver(core.provider,"controlled.cast-fixture",receiver,true).ok)
 	core.state_changed.connect(hold_native)
 	if stage == "native-reader":
@@ -422,6 +434,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
 	check("ordinary PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
+	check("one laboratory service after successful entry",1,core.provider._inventory_services.filter(func(s): return s.role == "controlled-casting-laboratory").size())
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	var magic: RefCounted = core.casting; var actor: String = core.player_actor
 	check("casting guard uses actual Rest participant composition",true,core.rest.participants.entries.has("magic-casting"))

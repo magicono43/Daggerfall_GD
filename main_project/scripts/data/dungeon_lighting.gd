@@ -53,7 +53,8 @@ func validate_record(_id: String, p: Dictionary) -> String:
 		return "Bounded fixture selector map required."
 	for id: String in p.fixtures:
 		var rule: Variant = p.fixtures[id]
-		if not E.keys(rule,["archive","record","color","energy","range_metres","height_metres"]) or not E.N.integer(rule.archive,0,999) or not E.N.integer(rule.record,0,127) or id != flat_id(int(rule.archive),int(rule.record)):
+		# LOC flat_texture packs nine archive bits and seven record bits.
+		if not E.keys(rule,["archive","record","color","energy","range_metres","height_metres"]) or not E.N.integer(rule.archive,0,511) or not E.N.integer(rule.record,0,127) or id != flat_id(int(rule.archive),int(rule.record)):
 			return "Invalid dungeon flat selector: "+id
 		if not _color(rule.color) or not E.number(rule.energy,0,4) or not E.number(rule.range_metres,0.25,12) or not E.number(rule.height_metres,-2,2):
 			return "Invalid dungeon fixture tuning: "+id

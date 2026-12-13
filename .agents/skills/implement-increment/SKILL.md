@@ -28,8 +28,9 @@ lookup can still trigger a costly decode for each selected item.
   the same assumptions. Choose a representative increase in one relevant
   input. Include preparation, peak work, memory and recovery in the decision.
 
-Keep targeted and architectural plans in existing task notes. Consult the
-project's performance guide where available.
+Keep targeted and architectural plans in existing task notes. For architecture,
+record the alternatives, the growth case, measured results and why the chosen
+design fits. Consult the project's performance guide where available.
 
 In Daggerfall_GD the Local profiling section of
 `design_docs/development/PERFORMANCE_ENGINEERING.md` lists supported courses.
@@ -48,6 +49,9 @@ design when the added complexity has no demonstrated payoff.
 
 ## Verify the increment proportionately
 
+- When a signature changes, trace direct calls, overrides and inherited
+  fixtures. Parse-check affected entry scripts early. Exercise success and
+  failure through a real caller before trusting a longer course.
 - Start with the smallest meaningful owner/interface check. Smoke test fixture
   startup, resources, preconditions and the intended branch before a long route,
   simulation or cold-load course. When content or shared providers change,
