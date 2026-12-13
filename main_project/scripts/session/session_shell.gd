@@ -766,6 +766,8 @@ func route_controls(event: InputEvent) -> bool:
 
 func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core = Lifecycle.new(material_provider)
+	if shell.controller.providers.get("inventory_views") != null:
+		shell.controller.providers.inventory_views.stock = preload("res://scripts/ui/inventory_view.gd")
 	core.saves.storage = shell.controller.storage
 	core.saves.definitions = shell.controller.providers.definitions
 	core.saves.progress.connect(func(_value: Dictionary):

@@ -1,5 +1,6 @@
 extends RefCounted
 ## DATA owns clean candidate definitions and committed read-only projections.
+const Baseline = preload("res://scripts/data/shipped_baseline.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
 var _adapters: Dictionary = {}
 var _candidate: Dictionary = {}
@@ -14,6 +15,18 @@ var timings: Dictionary = {} # Diagnostic microseconds; no latency acceptance bu
 var profile_launch := OS.get_cmdline_user_args().has("--profile-launch")
 var faults: Dictionary = {} # Isolated verification seams, not player settings.
 var _validation_monitor: Logger
+var launch_cache := false # Normal launch only, and never on a rebuild.
+var interrupt: Semaphore # Only set while an unpublished launch job owns this registry.
+
+func discard_candidate() -> void:
+	if _commit_ticket >= 0 or not _active.is_empty(): return
+	for registered: Dictionary in _adapters.values():
+		if registered.adapter.has_method("finish_candidate"):
+			registered.adapter.finish_candidate({},false)
+	_candidate = {}
+
+func interrupted() -> bool:
+	return interrupt != null and interrupt.try_wait()
 
 func registration_open() -> bool:
 	return not _started and _active.is_empty()
@@ -167,7 +180,12 @@ func prepare(mods: RefCounted, include_resources := true) -> Dictionary:
 	if _validation_monitor != null: return failure("busy","definitions","Validation is already in progress.")
 	_validation_monitor = preload("res://scripts/rule/formula_error_monitor.gd").new()
 	OS.add_logger(_validation_monitor)
-	var result := _prepare(mods,include_resources)
+	var cache: RefCounted
+	if launch_cache and _serial == 0 and not faults.has("canonical_baseline") and preparation_gate().ok:
+		cache = preload("res://scripts/data/shipped_cache.gd").new(mods.adapter)
+	var result := _prepare(mods,include_resources,cache)
+	# Also drain on cancellation and early rejection before releasing storage.
+	if cache != null: cache.finish_write()
 	var raised: bool = not _validation_monitor.errors.is_empty()
 	OS.remove_logger(_validation_monitor); _validation_monitor = null
 	if not result.has("ok") or (raised and result.get("ok",false)):
@@ -175,7 +193,7 @@ func prepare(mods: RefCounted, include_resources := true) -> Dictionary:
 		return failure("validator_failure","definitions","Validation raised an error; content was not published.")
 	return result
 
-func _prepare(mods: RefCounted, include_resources: bool) -> Dictionary:
+func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> Dictionary:
 	var started := Time.get_ticks_usec()
 	var gate := preparation_gate()
 	if not gate.ok: return gate
@@ -197,15 +215,21 @@ func _prepare(mods: RefCounted, include_resources: bool) -> Dictionary:
 		_omission_revision = mods.revision
 	if _adapters.is_empty():
 		return failure("adapters_unavailable", "packages", "Required domain definition adapters are unavailable in this build.")
+	if cache != null: timings.cache = cache.metrics
 	var entries: Array = []
 	var domains := _adapters.keys()
 	domains.sort()
 	for domain: String in domains:
+		if interrupted(): return failure("canceled","definitions","Preparation canceled.")
 		var registered: Dictionary = _adapters[domain]
 		var domain_started := Time.get_ticks_usec()
 		if registered.adapter.has_method("bundled_contributions"):
-			for bundled: Dictionary in registered.adapter.bundled_contributions():
-				entries.append({"source":{"provider":"@shipped/" + str(registered.declaration.id),"root":bundled.get("root","res://content/text"),"file":bundled.file,"version":bundled.get("version","text-catalog-v1")},"read":bundled.get("read",{"ok":true,"bytes":bundled.get("bytes",PackedByteArray())})})
+			var direct: bool = registered.adapter.has_method("_generate_baseline") and not faults.has("canonical_baseline")
+			var bundles: Array = registered.adapter._generate_baseline(true,cache) if direct else registered.adapter.bundled_contributions()
+			for bundled: Dictionary in bundles:
+				var source := {"provider":"@shipped/"+str(registered.declaration.id),"root":bundled.get("root","res://content/text"),"file":bundled.file,"version":bundled.get("version","text-catalog-v1")}
+				var read: Dictionary = bundled.get("read",{"ok":true,"bytes":bundled.get("bytes",PackedByteArray())})
+				entries.append({"source":source,"read":read,"baseline":bundled.get("baseline") if direct else null})
 		if profile_launch: timings.bundled[domain] = Time.get_ticks_usec()-domain_started
 		domain_started = Time.get_ticks_usec()
 		entries.append_array(source_entries(mods.adapter, "@shipped/" + str(registered.declaration.id), registered.root, registered.files))
@@ -249,19 +273,29 @@ func _prepare(mods: RefCounted, include_resources: bool) -> Dictionary:
 	var omitted: Array = []
 	var inactive: Array = []
 	for entry: Dictionary in entries:
+		if interrupted(): return failure("canceled","definitions","Preparation canceled.")
 		var contribution_started := Time.get_ticks_usec()
 		if entry.get("inactive", false):
 			inactive.append(entry.source.duplicate(true))
 			continue
 		var read: Dictionary = entry.read
-		var digest: String = read.bytes.hex_encode().sha256_text() if read.ok else JSON.stringify(read).sha256_text()
+		var baseline: Baseline = entry.get("baseline")
+		var cached := baseline != null and not baseline.original_digest.is_empty()
+		var digest: String = baseline.original_digest if cached else (read.bytes.hex_encode().sha256_text() if read.ok else JSON.stringify(read).sha256_text())
 		var token: String = (JSON.stringify(entry.source) + digest).sha256_text()
 		var omittable: bool = not str(entry.source.provider).begins_with("@shipped/") and read.get("kind", "") not in ["ambiguous_path", "invalid_path"]
 		if _omissions.has(token):
 			omitted.append(entry.source.duplicate(true))
 			continue
 		entry.source.token = token
-		var applied: Dictionary = _apply_owned_contribution(resources, read.bytes, entry.source) if read.ok else read
+		var applied: Dictionary = read
+		if read.ok:
+			if baseline != null:
+				applied = _apply_envelope(resources,baseline.consume(),entry.source,true)
+				if applied.ok and cache != null and not cached: cache.store(baseline,applied.resources,digest)
+			else:
+				applied = _apply_owned_contribution(resources,read.bytes,entry.source)
+		if applied.get("kind") == "canceled": return applied
 		if not applied.ok:
 			var issue := failure(applied.get("kind", "invalid"), JSON.stringify(entry.source), applied.reason, token, omittable)
 			if applied.has("schema"): issue.input_failure = applied.duplicate(true)
@@ -270,9 +304,10 @@ func _prepare(mods: RefCounted, include_resources: bool) -> Dictionary:
 			issues.append(issue)
 		else:
 			resources = applied.resources
-		if profile_launch: timings.contributions.append({"provider":entry.source.provider,"file":entry.source.file,"bytes":read.bytes.size() if read.ok else 0,"usec":Time.get_ticks_usec()-contribution_started})
+		if profile_launch: timings.contributions.append({"direct":baseline != null,"cached":cached,"provider":entry.source.provider,"file":entry.source.file,"bytes":read.bytes.size() if read.ok else 0,"usec":Time.get_ticks_usec()-contribution_started})
 	timings.intake_usec = Time.get_ticks_usec()-started
 	for domain: String in domains:
+		if interrupted(): return failure("canceled","definitions","Preparation canceled.")
 		var registered: Dictionary = _adapters[domain]
 		for required: String in registered.declaration.get("required_resources", []):
 			var normalized := Paths.relative_path(required)
@@ -283,10 +318,13 @@ func _prepare(mods: RefCounted, include_resources: bool) -> Dictionary:
 		var copied := Time.get_ticks_usec()
 		var error_count: int = _validation_monitor.errors.size()
 		var references: Variant = registered.adapter.validate_references(validation_input)
+		var validated := Time.get_ticks_usec()
+		# Release here so a large detached input isn't billed to the next adapter.
+		validation_input = {}
+		timings.validators[domain] = {"copy_usec":copied-validation_started,"validate_usec":validated-copied,"release_usec":Time.get_ticks_usec()-validated}
 		if _validation_monitor.errors.size() != error_count or not references is Array:
 			issues.append(failure("validator_failure",domain,"Reference validation raised an error or returned an invalid result."))
 			continue
-		timings.validators[domain] = {"copy_usec":copied-validation_started,"validate_usec":Time.get_ticks_usec()-copied}
 		for reference: Dictionary in references:
 			var issue := failure("references", str(reference.get("source", domain)), str(reference.reason), str(reference.get("token", "")), bool(reference.get("omittable", false)))
 			for context: String in ["target","provider","referring","line","record","cycle","candidates"]:
@@ -351,7 +389,9 @@ func _apply_owned_contribution(base: Dictionary, bytes: PackedByteArray, source:
 	var json := JSON.new()
 	if text.to_utf8_buffer() != bytes or (not text.is_empty() and text.unicode_at(0) == 0xfeff) or json.parse(text) != OK or not json.data is Dictionary:
 		return failure("invalid", JSON.stringify(source), "Contribution must be a UTF-8 JSON object without BOM.")
-	var contribution: Dictionary = json.data
+	return _apply_envelope(base,json.data,source,false)
+
+func _apply_envelope(base: Dictionary, contribution: Dictionary, source: Dictionary, generated: bool) -> Dictionary:
 	var domain: String = str(contribution.get("domain", ""))
 	var path := Paths.relative_path(str(contribution.get("path", "")))
 	if not _adapters.has(domain) or not path.ok or not contribution.get("entries") is Array:
@@ -372,15 +412,23 @@ func _apply_owned_contribution(base: Dictionary, bytes: PackedByteArray, source:
 	var key := domain + ":" + logical_path
 	var working := base.duplicate(false)
 	var previous: Dictionary = working.get(key, {"domain": domain, "path": logical_path, "records": {}, "contributors": [], "winner": {}})
-	var target: Dictionary = previous.duplicate(true)
+	# Entries replace whole record objects. Keep unchanged objects private and
+	# share them until commit. Only these two containers are modified in place.
+	var target: Dictionary = previous.duplicate()
+	target.contributors = previous.contributors.duplicate()
+	target.records = {} if operation == "replace" else previous.records.duplicate()
 	if operation == "replace":
 		if registered.adapter.has_method("validate_replace"):
 			var replacement: Dictionary = registered.adapter.validate_replace(previous.duplicate(true),contribution.entries.duplicate(true))
 			if not replacement.get("ok",false): return replacement
-		target.records = {}
+	# The generator transfers detached values. Its three trusted validators
+	# borrow read-only arguments synchronously and never retain them. One private
+	# source is sufficient for all its fields. Public projections still deep-copy.
+	var provenance := source.duplicate(true)
 	var seen := {}
 	for entry in contribution.entries:
-		entry = entry.duplicate(true) if entry is Dictionary else entry
+		if seen.size() % 256 == 0 and interrupted(): return failure("canceled",key,"Preparation canceled.")
+		entry = entry.duplicate(true) if not generated and entry is Dictionary else entry
 		if entry is Dictionary and entry.get("id") is String and entry.get("value") is Dictionary and registered.adapter.has_method("record_id"):
 			entry.id = registered.adapter.record_id(entry.id,entry.value,logical_path)
 		if not entry is Dictionary or not entry.get("id") is String or not Paths.valid_id(entry.id) or not entry.get("value") is Dictionary or (operation != "patch" and seen.has(entry.id)):
@@ -390,7 +438,7 @@ func _apply_owned_contribution(base: Dictionary, bytes: PackedByteArray, source:
 		var prior: Dictionary = target.records.get(entry.id, {}) if operation == "patch" else previous.records.get(entry.id, {})
 		if (operation == "add" and target.records.has(entry.id)) or (operation == "patch" and not exists):
 			return failure("invalid", key, "Add collision or missing patch target: " + entry.id)
-		var value: Dictionary = entry.value.duplicate(true)
+		var value: Dictionary = entry.value if generated else entry.value.duplicate(true)
 		if operation == "patch":
 			var patched: Dictionary = registered.adapter.patch_record(prior.value.duplicate(true), value)
 			if not patched.get("ok", false):
@@ -405,14 +453,18 @@ func _apply_owned_contribution(base: Dictionary, bytes: PackedByteArray, source:
 		var identity: Dictionary = prior.identity.duplicate(true) if exists else {"domain": domain, "package": source.provider, "local": str(path.path) + "#" + entry.id, "record": entry.id}
 		var fields: Dictionary = prior.fields.duplicate(true) if operation == "patch" else {}
 		for field: String in entry.value:
-			fields[field] = source.duplicate(true)
+			fields[field] = provenance if generated else source.duplicate(true)
 		if registered.adapter.has_method("validate_source_record"):
-			var prepared: Dictionary = registered.adapter.validate_source_record(entry.id,value.duplicate(true),fields.duplicate(true),logical_path,source.duplicate(true),identity.duplicate(true))
+			var prepared: Dictionary
+			if generated:
+				prepared = registered.adapter.validate_source_record(entry.id,value,fields,logical_path,provenance,identity)
+			else:
+				prepared = registered.adapter.validate_source_record(entry.id,value.duplicate(true),fields.duplicate(true),logical_path,source.duplicate(true),identity.duplicate(true))
 			if not prepared.ok:
 				return prepared
 		var contributors: Array = prior.contributors.duplicate(true) if exists else []
-		contributors.append(source.duplicate(true))
-		target.records[entry.id] = {"identity": identity, "value": value, "fields": fields, "contributors": contributors, "winner": source.duplicate(true)}
+		contributors.append(provenance if generated else source.duplicate(true))
+		target.records[entry.id] = {"identity": identity, "value": value, "fields": fields, "contributors": contributors, "winner": provenance if generated else source.duplicate(true)}
 	target.contributors.append(source.duplicate(true))
 	target.winner = source.duplicate(true)
 	working[key] = target

@@ -159,8 +159,10 @@ objects; `kinds` provides only detached `value.kind` facts. Unknown modes or
 undeclared domains reject adapter registration. These are trusted adapter read
 contracts, not an authored-mod operation or permission to omit validation.
 
-The six opted-in owners are geography, layouts, variants, holidays, NPC archetypes
-and M2 scenarios. Only audited dependencies are narrowed; own error-attribution
+The projection cases cover geography, layouts, variants, holidays, NPC archetypes,
+M2 scenarios, NPC relevance, archery, timed magic, casting, health, spell
+presentation and NPC spellcasting. Breath uses domain scoping alone and checks
+the player in its detached policy. Only audited dependencies are narrowed. Own error-attribution
 metadata and stored index facts remain available where consumed. No validator
 receives mutable DATA-owned data. Derived indexes still obey begin/finish/ticket
 rules. Published definitions retain every value and provenance field regardless
@@ -234,6 +236,40 @@ package additions use that package ID; reserved non-manifest namespaces
 Matching replacements/patches preserve the original definition key and separately
 record replacing/contributing provider identity.
 
+## Shipped baselines
+
+The geography, layout and faction/quest generators can transfer an owned
+`shipped_baseline.gd` envelope into the same checked add operation. Normalize
+order, JSON number types and decimal rounding on detached rows. Keep the
+canonical encoder's contribution bytes for identity. This private path never
+accepts a package, loose file or public caller's parsed object. Rerun the
+baseline comparison when changing a generator, schema or normalization.
+
+On the first ordinary candidate only, geography and layout can read two
+versioned packets under the active storage root's cache directory. Readers
+still check the classic sources, expected hashes and supporting manifests.
+`shipped_cache.gd` requires the qualified engine and generator source hashes,
+regular files, fixed lengths and SHA-256 pins before object-disabled decoding.
+The packets hold normalized rows and the layout mapping profile. Rebuild
+provenance using the qualified original contribution digest, revalidate rows,
+resolve today's MOD plan and loose inputs and rebuild references and indexes.
+No ticket, installed mod, session or SAVE state belongs in this cache.
+
+Missing source scripts, a changed generator or an unrecognized packet disable
+reuse. Fresh checked rows remain authoritative even when the optional verified
+atomic write fails. Each fixed target has at most one staged replacement.
+DATA serializes the rows before handing off detached bytes to one writer.
+Only hashing, path checks and the storage adapter's verified publication run
+there. Skip writing when a storage callback is installed. Join before the
+next write and on every preparation return, including cancellation and
+rejection, while the lease still belongs to this launch.
+An explicit rebuild bypasses the disk cache. To qualify changed inputs, compare
+the fresh and canonical paths first. Review the encoder digest, packet size
+and digest against fresh results. The generator pin hashes the concatenated
+lowercase SHA-256 hex strings of the listed UTF-8 scripts in order, normalized
+to LF. Recheck separate-process hits and fallback before relying on new pins.
+See the [December launch evidence](../../../design_docs/development/evidence/LAUNCH-PERFORMANCE-2026-12-12.md).
+
 ## Operations, atomicity and provenance
 
 `replace` resets the whole resource's record set where the adapter supports it;
@@ -241,8 +277,9 @@ matching record IDs retain prior origin. `add` requires unused target IDs and
 `patch` requires existing IDs. Add/replace duplicate IDs are invalid; repeated
 patch entries apply sequentially to the same record. Invalid late entries reject
 **all** mutations from that file. All work is isolated on copied candidate state.
-Internal preparation copies the resource being changed once and uses a new outer
-resource map; untouched resources are never mutated. Public `apply_contribution`
+Internal JSON preparation uses a new outer map, resource header, record map
+and contributor list. Prior rows are read-only. Replace touched records as
+whole rows and keep patch callbacks detached. Public `apply_contribution`
 first detaches its input, and candidate/active/query/index projections remain deep
 copies. This removes redundant full-world copies for geographic catalogs without
 sharing mutable input with callers or weakening whole-file rollback.

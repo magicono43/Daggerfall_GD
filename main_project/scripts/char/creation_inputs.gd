@@ -44,17 +44,7 @@ func prepare() -> Dictionary:
 	return {"ok":true}
 
 static func exact_numbers(value: Variant) -> Variant:
-	# DATA schema validates integral JSON values before this narrow conversion.
-	if value is float: return int(value) if is_finite(value) and value == floor(value) else value
-	if value is Dictionary:
-		var result := {}
-		for key in value: result[key] = exact_numbers(value[key])
-		return result
-	if value is Array:
-		var result: Array = []
-		for child in value: result.append(exact_numbers(child))
-		return result
-	return value
+	return preload("res://scripts/char/creation_values.gd").exact_numbers(value)
 
 func bindings() -> Dictionary:
 	var result := {}

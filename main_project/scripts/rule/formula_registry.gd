@@ -284,10 +284,16 @@ func persistence_compatibility(prefixes: Array, exact: Array = []) -> Dictionary
 		result[hook] = {"provider":provider,"version":version,"contract":_contracts[hook]}
 	return {"ok":true,"hooks":result}
 
-func _context(core: SessionLifecycle, owner: Object, hook: String, scope: String, operation: Dictionary) -> bool:
-	return is_instance_valid(core) and core.formulas == self and (core.formula_owner_valid(scope,owner,hook) or core.actor_formula_valid(scope,owner,hook,operation) or core.creation_formula_valid(owner,hook,operation)) and core._plain_data(operation) and owner.formula_operation_current(operation.duplicate(true)) == true
+# Registration and schema checks run before a session exists. Resolve the real
+# runtime type once at first invocation, preserving subclass and owner checks.
+var _lifecycle_type: Script
 
-func invoke(hook: String, value: Variant, core: SessionLifecycle, owner: Object, scope: String, operation: Dictionary) -> Dictionary:
+func _context(core: RefCounted, owner: Object, hook: String, scope: String, operation: Dictionary) -> bool:
+	if not is_instance_valid(core): return false
+	if _lifecycle_type == null: _lifecycle_type = load("res://scripts/session/session_lifecycle.gd")
+	return _lifecycle_type != null and is_instance_of(core,_lifecycle_type) and core.formulas == self and (core.formula_owner_valid(scope,owner,hook) or core.actor_formula_valid(scope,owner,hook,operation) or core.creation_formula_valid(owner,hook,operation)) and core._plain_data(operation) and owner.formula_operation_current(operation.duplicate(true)) == true
+
+func invoke(hook: String, value: Variant, core: RefCounted, owner: Object, scope: String, operation: Dictionary) -> Dictionary:
 	if _disposed or _active.is_empty() or not _active.winners.has(hook):
 		return failure("before_readiness","No published formula hook.","",hook)
 	var captured := operation.duplicate(true)

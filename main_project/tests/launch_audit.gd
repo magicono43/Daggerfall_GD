@@ -1,42 +1,230 @@
-extends "res://tests/m2_entry_cases.gd"
-## Two fresh processes, ordinary complete startup composition, disposable settings.
-## Measures only; no skipped validators or alternate successful entry provider.
-func run(h: Control, fixture: Dictionary) -> Dictionary:
-	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox
+extends RefCounted
+## Does not preload session-dependent case helpers before measuring entry.
+var host: Control
+var fixture: Dictionary
+var observations := {}
+var checks: Array[Dictionary] = []
+var previous := 0
+var gap := 0
+var gap_phase := ""
+var phase := ""
+var last_input := 0
+var max_gap := 0
+var responses := 0
+
+func check(scenario: String, expected: Variant, actual: Variant) -> void:
+	checks.append({"scenario":scenario,"expected":expected,"actual":actual})
+
+func result() -> Dictionary:
+	observations.launch = host.launch_flow.measurements.duplicate()
+	observations.launch.worst_frame_gap_usec = gap
+	observations.launch.gap_phase = gap_phase
+	return {"ok":not checks.is_empty() and checks.all(func(c: Dictionary): return c.expected == c.actual),"fixture":"launch-audit-v1","stage":fixture.stage,"count":checks.size(),"checks":checks,"observations":observations,"engine":Engine.get_version_info(),"display":DisplayServer.get_name()}
+
+func marker(name: String) -> void:
+	var path: String = fixture.sandbox.path_join(fixture.stage+"-"+name+"-marker.json")
+	var file := FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify({"engine_tick_usec":Time.get_ticks_usec()}))
+	file.close()
+
+func count_scripts() -> int:
+	var count := 0
+	for path: String in fixture.scripts:
+		if ResourceLoader.has_cached(path): count += 1
+	return count
+
+func sample() -> void:
+	var now := Time.get_ticks_usec()
+	if previous > 0 and now-previous > gap:
+		gap = now-previous
+		gap_phase = phase
+	previous = now
+	phase = host.launch_flow._phase + host.launch_flow._loading
+	if fixture.stage != "controls" or not host.launch_flow.busy or host.launch_flow._phase != "data":
+		last_input = 0
+		return
+	var focused := host.get_viewport().gui_get_focus_owner()
+	for pressed in [true,false]:
+		var event := InputEventKey.new()
+		event.keycode = KEY_TAB
+		event.pressed = pressed
+		host.get_viewport().push_input(event)
+	if focused != host.get_viewport().gui_get_focus_owner():
+		responses += 1
+		if last_input: max_gap = maxi(max_gap,now-last_input)
+		last_input = now
+
+func wait_route() -> void:
+	while host.launch_flow.busy and not host.launch_flow._failed:
+		await host.get_tree().process_frame
+		sample()
+
+func control(text: String) -> Button:
+	for child in host.panel.get_children():
+		if child is Button and child.text == text: return child
+	return null
+
+func run(h: Control, context: Dictionary) -> Dictionary:
+	host = h
+	fixture = context
+	var flow: RefCounted = h.launch_flow
 	var c: RefCounted = host.controller
-	observations.initial = {"ready_tick_usec":host.startup_ready_tick_usec,"ready_work_usec":host.startup_elapsed_usec,"fixture_tick_usec":Time.get_ticks_usec(),"route":c.route,"classic_preparations":c.providers.classic_preparations}
-	if fixture.stage == "fresh":
-		# Simulate the player's optional setup preference for this process only.
-		# The next process uses persisted defaults and automatic menu entry.
+	observations.initial = {"ready_tick_usec":host.startup_ready_tick_usec,"ready_work_usec":host.startup_elapsed_usec,"fixture_tick_usec":Time.get_ticks_usec(),"scripts":count_scripts()}
+	while not flow.measurements.has("first_draw_usec"):
+		await host.get_tree().process_frame
+	sample()
+	marker("draw")
+	var cache_case: RefCounted
+	if fixture.stage.begins_with("cache-"):
+		cache_case = load("res://tests/launch_cache_cases.gd").new()
+		cache_case.before_discovery(c,fixture.stage)
+	var setup := control("Settings / Setup")
+	check("early setup has keyboard focus",true,is_instance_valid(setup) and setup.has_focus())
+	check("early actions precede publication",false,c.menu_entered)
+	if not is_instance_valid(setup): return result()
+	if fixture.stage == "quit":
+		control("Quit").pressed.emit()
+		check("immediate quit accepted",true,flow._quitting)
+		return result()
+	if fixture.stage == "controls":
+		observations.action_tick_usec = Time.get_ticks_usec()
+		for pressed in [true,false]:
+			var event := InputEventKey.new()
+			event.keycode = KEY_ENTER
+			event.pressed = pressed
+			host.get_viewport().push_input(event)
+		await host.get_tree().process_frame
+		if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+		observations.response_tick_usec = Time.get_ticks_usec()
+		marker("response")
+		check("keyboard opens setup and focuses Back",true,c.setup_requested and control("Back") != null and control("Back").has_focus())
+		if not c.setup_requested: return result()
+		if DisplayServer.get_name() != "headless":
+			host.get_viewport().get_texture().get_image().save_png(fixture.sandbox.path_join("setup-response.png"))
+		setup = control("Back")
+		setup.pressed.emit()
+		setup.pressed.emit()
+		check("obsolete action ignored",false,c.setup_requested)
+		control("Choose Folder").pressed.emit()
+		host.picker.hide()
+		host.picker.canceled.emit()
+		check("picker cancellation leaves source unchanged","",c.settings.effective["startup/classic_path"])
+		flow.select_folder(fixture.sandbox.path_join("missing"))
+	await wait_route()
+	check("required providers load",false,flow._failed)
+	if flow._failed: return result()
+	if cache_case != null:
+		if fixture.stage == "cache-seed":
+			check("select installed mod",true,c.mods.edit("launch.audit","toggle").ok)
+			check("persist enabled choice",true,c.mods.save_profile().ok)
+			c.settings.effective["startup/show_setup"] = true
+			c.select_folder(fixture.classic_source)
+			await wait_route()
+			check("seed validates",true,c.prepared_content.get("ok",false))
+			if not c.prepared_content.get("ok",false):
+				observations.failure = c.result
+				return result()
+		cache_case.verify(c,fixture.stage,self)
+		return result()
+	if fixture.stage == "smoke":
+		check("fresh installation requires selection","mandatory_setup",c.route)
+		check("registration does not load a session",false,flow.measurements.lifecycle_loaded)
+		check("wrong invocation type rejects",false,c.providers.formulas._context(RefCounted.new(),self,"bad","",{}))
+		check("invalid view provider is staged",true,c.providers.stage_inventory_view("invalid","1",Callable()).ok)
+		check("invalid view provider rejected before DATA",false,c.providers.begin_preparation(c.mods).ok)
+		check("preflight failure leaves DATA unpublished",-1,c.providers.definitions.content_ticket())
+		return result()
+	if fixture.stage in ["fresh","setup-hit","controls","interrupt","baselines","costs"]:
+		check("missing selection stays mandatory","mandatory_setup",c.route)
+		if c.route != "mandatory_setup": return result()
 		c.settings.effective["startup/show_setup"] = true
 		var started := Time.get_ticks_usec()
 		c.select_folder(fixture.classic_source)
+		if fixture.stage in ["controls","interrupt"]:
+			while flow.busy and flow._phase in ["selection","classic"]:
+				await host.get_tree().process_frame
+				sample()
+			check("selection starts preparation",true,flow.busy)
+			check("repeat continue blocked","busy",c.continue_to_menu().get("kind"))
+			if not flow.busy: return result()
+			if fixture.stage == "interrupt":
+				control("Quit").pressed.emit()
+				check("quit with work in flight",true,flow._quitting and not c.menu_entered)
+				return result()
+			flow.select_folder(fixture.sandbox.path_join("invalid"))
+			await wait_route()
+			check("superseded preparation cannot publish",true,c.route == "mandatory_setup" and not c.menu_entered and c.providers.definitions.content_ticket() == -1)
+			c.check_content()
+			control("Cancel Preparation").pressed.emit()
+			await wait_route()
+			check("cancel returns to setup without a live ticket",true,c.route == "mandatory_setup" and not c.transition_busy and c.providers.definitions.content_ticket() == -1)
+			c.check_content()
+		await wait_route()
 		observations.folder_selection_usec = Time.get_ticks_usec()-started
 		observations.setup_preparation = c.providers.definitions.timings.duplicate(true)
 		observations.setup_preparation_status = c.providers.preparation_timings.duplicate(true)
 		check("full catalog prepares",true,c.prepared_content.get("ok",false))
+		if not c.prepared_content.get("ok",false):
+			observations.failure = c.result
+			return result()
+		if fixture.stage == "costs":
+			load("res://tests/launch_cost_cases.gd").new().measure(c,self)
+			return result()
+		if fixture.stage == "baselines":
+			load("res://tests/launch_baseline_cases.gd").new().compare(c,self)
+			return result()
 		check("startup setting persists",true,c.settings.apply({"startup/show_setup":false}).ok)
 		started = Time.get_ticks_usec()
 		c.continue_to_menu("save")
+		if fixture.stage == "controls":
+			control("Settings / Setup").pressed.emit()
+			await wait_route()
+			check("requesting setup during Continue postpones commit",true,c.route == "optional_setup" and not c.menu_entered)
+			if c.route != "optional_setup": return result()
+			c.continue_to_menu("save")
+		await wait_route()
 		observations.continue_usec = Time.get_ticks_usec()-started
 		observations.continue_preparation_status = c.providers.preparation_timings.duplicate(true)
+		check("unchanged setup reused",true,c.providers.preparation_timings.reused_data)
 	else:
 		check("saved startup enters menu directly","main_menu",c.route)
 	check("ordinary menu publication",true,c.menu_entered)
+	if not c.menu_entered:
+		observations.failure = c.result
+		return result()
+	var shell: RefCounted = host.session_shell
+	var core: RefCounted = shell.core
 	observations.menu_preparation = c.providers.definitions.timings.duplicate(true)
 	observations.menu_preparation_status = c.providers.preparation_timings.duplicate(true)
 	observations.domains = c.providers.definitions._adapters.size()
 	var counts: Dictionary = c.providers.definitions.catalog_counts()
 	observations.resources = counts.resources
 	observations.records = counts.records
+	if fixture.stage in ["fresh","saved","setup-hit","saved-miss"]:
+		var cache: Dictionary = observations.menu_preparation.get("cache",{})
+		for domain in ["geography.inputs","layout.inputs"]:
+			check(domain+" cache hit",fixture.stage in ["saved","setup-hit"],cache.get(domain,{}).get("hit"))
+		check("stock publication counts",[68,84,39630],[observations.domains,counts.resources,counts.records])
 	host.render(); shell.synchronize_startup()
 	await host.get_tree().process_frame
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	observations.menu_frame_tick_usec = Time.get_ticks_usec()
-	write(sandbox.path_join(fixture.stage+"-menu-marker.json"),JSON.stringify({"engine_tick_usec":Time.get_ticks_usec()}))
+	sample()
+	marker("menu")
+	observations.menu_scripts = count_scripts()
+	if fixture.stage == "controls":
+		observations.launch_input = {"responses":responses,"worst_gap_usec":max_gap}
+		check("Tab advances focus while DATA is busy",true,responses > 1)
+		return result()
+	var play: RefCounted = load("res://tests/m2_entry_cases.gd").new()
+	play.host = host
+	play.shell = shell
+	play.core = core
+	play.checks = checks
 	var entry_started := Time.get_ticks_usec()
-	select_control("Explore Privateer's Hold")
-	await wait_entry()
+	observations.play_action_tick_usec = entry_started
+	play.select_control("Explore Privateer's Hold")
+	await play.wait_entry()
 	check("real PH ready",true,core.snapshot().ready)
 	observations.ph_ready_usec = Time.get_ticks_usec()-entry_started
 	observations.entry = core.provider.timings.duplicate(true)
@@ -44,9 +232,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	await host.get_tree().process_frame
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	observations.ph_frame_tick_usec = Time.get_ticks_usec()
-	write(sandbox.path_join(fixture.stage+"-ph-marker.json"),JSON.stringify({"engine_tick_usec":Time.get_ticks_usec()}))
-	# Teardown is outside all measured milestones. Retire the session normally.
-	shell.pause(); shell.render(); select_control("Return to Title")
-	await confirm_discard(); await wait_entry(); shell.render()
+	observations.play_to_draw_usec = observations.ph_frame_tick_usec-entry_started
+	marker("ph")
+	observations.ph_scripts = count_scripts()
+	shell.pause(); shell.render(); play.select_control("Return to Title")
+	await play.confirm_discard(); await play.wait_entry(); shell.render()
 	check("session retired before exit",false,core.snapshot().ready)
-	return {"ok":checks.all(func(c: Dictionary): return c.expected == c.actual),"fixture":"launch-audit-v1","count":checks.size(),"checks":checks,"observations":observations,"engine":Engine.get_version_info(),"display":DisplayServer.get_name()}
+	return result()

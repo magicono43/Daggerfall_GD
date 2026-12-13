@@ -47,6 +47,9 @@ func bundle_failure(issue: Dictionary) -> Array:
 	return [{"root":ROOT,"file":"baseline.json","read":issue}]
 
 func bundled_contributions() -> Array:
+	return _generate_baseline(false)
+
+func _generate_baseline(direct: bool, cache: RefCounted = null) -> Array:
 	var profile_bytes := FileAccess.get_file_as_bytes(ROOT+"profile.json")
 	if Common.sha256(profile_bytes) != PROFILE_HASH: return bundle_failure(Formats.fail("source_unavailable","Pinned geographic profile missing/changed.",ROOT))
 	var profile: Dictionary = JSON.parse_string(profile_bytes.get_string_from_utf8())
@@ -67,6 +70,20 @@ func bundled_contributions() -> Array:
 	_source_raw.clear()
 	_source_layout.clear()
 	var entries: Array = []
+	# Only after the pinned profile and every actual source byte were checked.
+	if cache != null:
+		var cached: Dictionary = cache.read(DOMAIN)
+		if not cached.is_empty():
+			for id: String in cached.rows:
+				var v: Dictionary = cached.rows[id]
+				_source_kinds[id] = v.kind
+				if v.has("input"): _receipts[id] = v.input.duplicate(true)
+				if v.kind == "location":
+					_source_raw[id] = v.data.raw.duplicate(true)
+					_source_layout[id] = v.data.layout_source.duplicate(true)
+				entries.append({"id":id,"value":v})
+			var hit := preload("res://scripts/data/shipped_baseline.gd").new(DOMAIN,BASE_PATH,entries,cache.PINS[DOMAIN].original)
+			return [{"root":ROOT,"file":"baseline.json","version":VERSION,"baseline":hit}]
 	var by_region := {}
 	for mapping: Dictionary in profile.locations:
 		if not by_region.has(mapping.region): by_region[mapping.region] = {}
@@ -110,8 +127,11 @@ func bundled_contributions() -> Array:
 	_receipts["classic-samples"] = tile.input.duplicate(true)
 	entries.append({"id":"classic-samples","value":tile})
 	for entry: Dictionary in entries: _source_kinds[entry.id] = entry.value.kind
-	_baseline = JSON.stringify({"domain":DOMAIN,"path":BASE_PATH,"operation":"add","entries":entries}).to_utf8_buffer()
-	return bundle(_baseline)
+	var baseline := preload("res://scripts/data/shipped_baseline.gd").new(DOMAIN,BASE_PATH,entries)
+	_baseline = baseline.bytes
+	var bundled := {"root":ROOT,"file":"baseline.json","version":VERSION,"bytes":baseline.bytes}
+	if direct: bundled.baseline = baseline
+	return [bundled]
 
 func bundle(bytes: PackedByteArray) -> Array:
 	return [{"root":ROOT,"file":"baseline.json","version":VERSION,"bytes":bytes}]

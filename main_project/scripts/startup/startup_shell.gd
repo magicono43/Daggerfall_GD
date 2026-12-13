@@ -1,7 +1,10 @@
 extends Control
 ## Asset-independent normal startup entry. Fixture contexts are explicitly isolated.
 const Controller = preload("res://scripts/startup/startup_controller.gd")
-var controller := Controller.new()
+const SESSION_SCRIPT := "res://scripts/session/session_shell.gd"
+var controller := Controller.new(true)
+var launch_flow: RefCounted
+var _launch_unfocused := false
 var inputs: Dictionary
 var panel: VBoxContainer
 var picker: FileDialog
@@ -31,10 +34,6 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	get_tree().auto_accept_quit = false
 	get_window().min_size = Vector2i(640,480)
-	var fixture_material := Callable()
-	for argument: String in OS.get_cmdline_user_args():
-		if argument.begins_with("--startup-fixture="): fixture_material = Callable(self,"fixture_actor_material")
-	session_shell = preload("res://scripts/session/session_shell.gd").new(self,fixture_material)
 	var background := ColorRect.new()
 	background.name = "StartupBackdrop"
 	background.z_index = -5 # Covered world, below HUD and display-resolution menus.
@@ -65,6 +64,28 @@ func _ready() -> void:
 	inputs = launch_inputs()
 	if inputs.is_empty():
 		return
+	if fixture.is_empty() or fixture.get("fixture") == "launch-audit-v1":
+		launch_flow = preload("res://scripts/startup/launch_sequence.gd").new(self)
+		launch_flow.begin()
+		startup_elapsed_usec = Time.get_ticks_usec()-startup_started
+		if not fixture.is_empty(): call_deferred("run_fixture")
+		return
+	# Controlled compositions install their providers before declaring settings.
+	controller.providers.dispose()
+	controller.providers = load(Controller.PROVIDERS).new()
+	create_session(load(SESSION_SCRIPT))
+	if not register_providers(): return
+	controller.start(inputs)
+	bind_logger()
+	show_route()
+	startup_elapsed_usec = Time.get_ticks_usec()-startup_started
+	call_deferred("run_fixture")
+
+func create_session(script: Script) -> void:
+	session_shell = script.new(self,Callable(self,"fixture_actor_material") if not fixture.is_empty() else Callable())
+	if _launch_unfocused: session_shell.focus_changed(false)
+
+func register_providers() -> bool:
 	# Combined verification retains every ordinary registration; only roots differ.
 	var ordinary_composition: bool = fixture.is_empty() or fixture.get("mode") in ["world-retrieval","corpse-preparation","loot-assignment","enemy-catalog","combat-feedback","physical-settlement","player-attacks","player-attacks_reload","enemy-visuals","enemy-attacks","npc-movement","npc-sensing","enemy-construction","dungeon-assembly","dungeon-assembly_reload","m1-composition","m1-composition_reload","creation-draft","creation-draft_reload","creation-review","calendar-clock","calendar-review","calendar-scheduler-review","calendar-activity-review","ground-review","ground-movement","ground-movement_reload","actor-state","actor-state_reload","item-equipment","save-generation","save-publication","item-construction","item-collections","item-persistence","item-persistence_reload","item-capacity-tender"]
 	if fixture.get("mode") in ["world-presentation","view-composition","m2-entry","m2-persistence"]: ordinary_composition = true
@@ -75,12 +96,12 @@ func _ready() -> void:
 		var registered: Dictionary = controller.providers.register_content_adapter(scenario_data,"",[])
 		if not registered.ok:
 			label("M2 scenario registration failed: "+registered.reason)
-			return
+			return false
 	if ordinary_composition:
 		var scenery_sources := preload("res://scripts/data/world_presentation.gd").sources()
 		if not controller.providers.classic.register_adapter("world-scenery-v1",scenery_sources) or not controller.providers.classic.enable_capability("world-scenery-v1"):
 			label("Required world scenery sources could not register.")
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") in ["variant-inputs","variant-inputs_reload","layout-inputs","layout-inputs_reload"]:
 		var resource_sources: Array = []
 		if fixture.get("mode") in ["dungeon-assembly","dungeon-assembly_reload"]:
@@ -100,10 +121,12 @@ func _ready() -> void:
 			var contexts: Dictionary = preload("res://scripts/data/layout_inputs.gd").context_annotations()
 			if not contexts.ok:
 				label("Dungeon context registration failed: "+contexts.reason)
-				return
+				return false
 			resource_sources += contexts.data.resource_sources
 			var location_input: Dictionary = preload("res://scripts/data/layout_inputs.gd").location_annotations()
-			if not location_input.ok: return
+			if not location_input.ok:
+				label("Location registration failed: "+location_input.reason)
+				return false
 			resource_sources += location_input.data.resource_sources
 			if fixture.get("fixture") in ["dungeon-context-v1","dungeon-markers-v1"]:
 				var source_contexts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/dungeon_context_observation.json"))
@@ -115,80 +138,77 @@ func _ready() -> void:
 			var room_sources: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/room_review_resources.json"))
 			if not controller.providers.classic.register_adapter("room-review-resources-v1",room_sources.resource_sources) or not controller.providers.classic.enable_capability("room-review-resources-v1"):
 				label("Required room review sources could not register.")
-				return
+				return false
 		if not registered.ok:
 			label("Layout registration failed: " + registered.reason)
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") in ["variant-inputs","variant-inputs_reload"]:
 		var registered: Dictionary = controller.providers.enable_variant_inputs()
 		if not registered.ok:
 			label("Variant registration failed: " + registered.reason)
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") in ["variant-inputs","variant-inputs_reload","geography-inputs","layout-inputs","layout-inputs_reload"]:
 		var registered: Dictionary = controller.providers.enable_geography_inputs()
 		if not registered.ok:
 			label("Geographic registration failed: " + registered.reason)
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") in ["faction-quest-inputs","geography-inputs"]:
 		var registered: Dictionary = controller.providers.enable_faction_quest_inputs()
 		if not registered.ok:
 			label("Faction/quest input registration failed: " + registered.reason)
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") in ["item-spell-inputs","faction-quest-inputs","geography-inputs"]:
 		var registered: Dictionary = controller.providers.enable_item_spell_inputs()
 		if not registered.ok:
 			label("Item/spell input registration failed: " + registered.reason)
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") == "item-construction":
 		var registered: Dictionary = controller.providers.enable_item_construction()
 		if not registered.ok:
 			label("Item construction registration failed: "+registered.reason)
-			return
+			return false
 	if ordinary_composition:
 		var registered: Dictionary = controller.providers.enable_magic_selection()
 		if not registered.ok:
 			label("Magic selection registration failed: "+registered.get("reason",registered.get("kind","unknown")))
-			return
+			return false
 		scenario_data.magic_definitions = controller.providers.magic_data
 	if ordinary_composition or fixture.get("mode") in ["actor-inputs","item-spell-inputs","faction-quest-inputs","geography-inputs"]:
 		var registered: Dictionary = controller.providers.enable_actor_inputs()
 		if not registered.ok:
 			label("Actor input registration failed: " + registered.reason)
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") in ["variant-inputs","variant-inputs_reload","layout-inputs","layout-inputs_reload","replacements","replacements_reload","native","native_reload","native-library"]:
 		var registered: Dictionary = controller.providers.enable_media_replacements()
 		if not registered.ok:
 			label("Media adapter registration failed: " + registered.reason)
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") in ["translation-preferences", "translation-preferences_reload"]:
 		if ordinary_composition:
 			var creation_registered: Dictionary = controller.providers.enable_creation()
 			if not creation_registered.ok:
 				label("Creation registration failed: "+creation_registered.reason)
-				return
+				return false
 		var registered: Dictionary = controller.providers.enable_mod_preferences()
 		if not registered.ok:
 			label(registered.reason)
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") in ["text", "structured-text", "locale-fonts", "locale-fonts_reload", "translation-preferences", "translation-preferences_reload"]:
 		controller.providers.save_publication_text = ordinary_composition
 		var registered: Dictionary = controller.providers.register_bundled_text()
 		if not registered.ok:
 			label("Bundled text registration failed: " + registered.reason)
-			essential_button("quit", func(): session_shell.request_quit())
-			return
+			return false
 	if ordinary_composition or fixture.get("mode") in ["locale-fonts", "locale-fonts_reload", "translation-preferences", "translation-preferences_reload"]:
 		var registered: Dictionary = controller.providers.enable_locale_fonts()
 		if not registered.ok:
 			label("Bundled font registration failed: " + registered.reason)
-			essential_button("quit", func(): session_shell.request_quit())
-			return
+			return false
 		controller.providers.presentation.changed.connect(refresh_language_controls)
 	if ordinary_composition or fixture.get("mode") in ["structured-text", "locale-fonts", "locale-fonts_reload", "translation-preferences", "translation-preferences_reload"]:
 		if not controller.providers.enable_structured_text():
 			label("Required structured text reader registration failed.")
-			essential_button("quit", func(): session_shell.request_quit())
-			return
+			return false
 	if fixture.get("mode") in ["publication", "publication_reload"]:
 		load("res://tests/publication_fixture.gd").configure(self, fixture)
 	if fixture.get("mode") in ["replacements","replacements_reload"]:
@@ -204,16 +224,18 @@ func _ready() -> void:
 		var magic_script: String = {"magic-timed-v1":"magic_timed","magic-selection-v1":"spell_icon_pack" if str(fixture.get("stage","")).begins_with("packs") else "spellbook_appearance" if str(fixture.get("stage","")).begins_with("appearance") else "spellbook_polish" if fixture.get("stage") in ["polish","polish-mod","polish-small"] else "magic_selection","magic-casting-v1":"magic_casting","magic-health-v1":"magic_health","magic-mod-support-v1":"magic_mod_support","enemy-spellcasting-v1":"enemy_spellcasting_mod" if fixture.get("stage") in ["mod-review","mod-invalid"] else "enemy_spellcasting"}.get(fixture.fixture,"spell_presentation_mod" if str(fixture.get("stage","" )).begins_with("mod-") else "spell_presentation")
 		_magic_fixture = load("res://tests/"+magic_script+"_cases.gd").new()
 		_magic_fixture.configure(self)
-	controller.start(inputs)
-	fps_counter = preload("res://scripts/ui/framerate_counter.gd").new()
-	add_child(fps_counter)
-	fps_counter.load_effective(controller.settings)
+	return true
+
+func bind_logger() -> void:
 	registered_logger = controller.logger
 	OS.add_logger(registered_logger)
+
+func show_route() -> void:
+	if fps_counter == null:
+		fps_counter = preload("res://scripts/ui/framerate_counter.gd").new()
+		add_child(fps_counter)
+	fps_counter.load_effective(controller.settings)
 	render()
-	startup_elapsed_usec = Time.get_ticks_usec()-startup_started
-	if not fixture.is_empty():
-		call_deferred("run_fixture")
 
 func launch_inputs() -> Dictionary:
 	var development := OS.has_feature("editor")
@@ -222,7 +244,7 @@ func launch_inputs() -> Dictionary:
 	if not standard.ok:
 		label("Storage adapter unavailable", 30)
 		label(standard.detail)
-		essential_button("quit", func(): session_shell.request_quit())
+		button("Quit", get_tree().quit)
 		return {}
 	var executable := OS.get_executable_path().get_base_dir()
 	# Editor executable directories are shared engine installations. Never use their
@@ -261,6 +283,8 @@ func launch_inputs() -> Dictionary:
 				FileAccess.open(str(launch_context.executable_dir).path_join("Portable.txt"), FileAccess.WRITE).close()
 			for fault: String in fixture.get("faults", []):
 				controller.storage.adapter.faults[fault] = true
+			# Manual review uses only the isolated storage override, with ordinary routing.
+			if fixture.get("mode") == "startup-review": fixture = {}
 	return launch_context
 
 func clear() -> void:
@@ -320,6 +344,7 @@ func retry(fallback := false, reset := false) -> void:
 	render()
 
 func render() -> void:
+	if launch_flow != null and launch_flow.busy: return
 	if is_instance_valid(preference_view) or is_instance_valid(authoring_view):
 		return # Modal editors retain their controls, draft, confirmation and focus.
 	if controller.providers.get("presentation") != null:
@@ -527,7 +552,13 @@ func restore_session_focus(generation: int) -> void:
 		session_shell.restore_focus()
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and (session_shell == null or (launch_flow != null and launch_flow.busy)):
+		if launch_flow != null: launch_flow.quit()
+		elif is_inside_tree(): get_tree().quit()
+		return
 	if session_shell == null:
+		if what == NOTIFICATION_APPLICATION_FOCUS_OUT: _launch_unfocused = true
+		elif what == NOTIFICATION_APPLICATION_FOCUS_IN: _launch_unfocused = false
 		return
 	# This disposable course accounts explicit eligible intervals and supplies
 	# its own Pause control. Desktop focus must not invalidate setup mid-await.
@@ -547,7 +578,7 @@ func _notification(what: int) -> void:
 		session_shell.focus_changed(true)
 
 func _input(event: InputEvent) -> void:
-	if session_shell == null: return
+	if session_shell == null or (launch_flow != null and launch_flow.busy): return
 	# Observe releases even when a GUI control/IME consumes the event. Only
 	# unhandled eligible presses can become gameplay intent.
 	session_shell.action_input.observe(event)
@@ -584,6 +615,7 @@ func _input(event: InputEvent) -> void:
 		session_shell.capture_recovery(false,false,"joy:%d:%d" % [event.device,event.button_index])
 
 func _physics_process(_delta: float) -> void:
+	if launch_flow != null and launch_flow.busy: return
 	if session_shell != null:
 		session_shell.refresh_control_labels()
 		# Controlled scheduler profiles have no qualified MOVE/CHAR interval bridge.
@@ -603,6 +635,7 @@ func _physics_process(_delta: float) -> void:
 		session_shell.update_costs.automap_usec = Time.get_ticks_usec()-map_started
 
 func _unhandled_input(event: InputEvent) -> void:
+	if session_shell == null or (launch_flow != null and launch_flow.busy): return
 	if event is InputEventKey and event.keycode == KEY_ESCAPE:
 		if is_instance_valid(preference_view) or is_instance_valid(authoring_view):
 			if event.pressed and not event.echo:
@@ -626,11 +659,18 @@ func choose_folder() -> void:
 	picker.file_mode = FileDialog.FILE_MODE_OPEN_DIR
 	picker.access = FileDialog.ACCESS_FILESYSTEM
 	picker.title = "Choose ARENA2 or its immediate parent"
-	picker.dir_selected.connect(func(path: String): controller.select_folder(path); render())
+	if launch_flow != null and launch_flow.busy:
+		picker.dir_selected.connect(launch_flow.select_folder)
+		picker.canceled.connect(launch_flow.cancel_picker)
+	else:
+		picker.dir_selected.connect(func(path: String): controller.select_folder(path); render())
 	add_child(picker)
 	picker.popup_centered_ratio(0.75)
 
 func _process(_delta: float) -> void:
+	if launch_flow != null and launch_flow.busy:
+		launch_flow.advance()
+		return
 	update_logging_warning()
 	if session_shell != null:
 		session_shell.view.advance(_delta)
@@ -983,6 +1023,7 @@ func run_fixture() -> void:
 	get_tree().quit(0 if checks.ok else 1)
 
 func _exit_tree() -> void:
+	if launch_flow != null: launch_flow.close()
 	if session_shell != null:
 		session_shell.dispose()
 	if controller.providers.has_method("dispose"):

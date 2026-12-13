@@ -23,9 +23,12 @@ func declare_settings(settings: StartupSettingsOwner) -> void:
 	# Availability is a runtime capability, not malformed persisted configuration.
 	settings.declare("presentation/locale", "en", TYPE_STRING, "live", Catalog.locale_id)
 
-func prepare(resources: Dictionary, ticket: int) -> Dictionary:
+func discard_staged() -> void:
 	_staged.clear()
 	_ticket = -1
+
+func prepare(resources: Dictionary, ticket: int) -> Dictionary:
+	discard_staged()
 	var records: Dictionary = resources.get(Fonts.DOMAIN + ":installed",{}).get("records",{})
 	if records.is_empty():
 		return {"ok":false,"reason":"Font definitions unavailable."}

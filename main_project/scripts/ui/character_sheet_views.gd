@@ -1,7 +1,7 @@
 extends RefCounted
 ## Trusted package-attested UI registration; never loads a mod script path.
 const CONTRACT := "character-sheet-view-v1"
-const TARGETS = preload("res://scripts/ui/character_sheet_view.gd").TARGETS
+const TARGETS := ["name","level","gold","health","affiliations","primary","major","minor","miscellaneous","inventory","spellbook","log","history","exit","attribute/strength","attribute/intelligence","attribute/willpower","attribute/agility","attribute/endurance","attribute/personality","attribute/speed","attribute/luck"]
 var _staged: Array = []
 var _factories := {}
 var _sealed := false
@@ -26,7 +26,7 @@ func create(provider: String) -> Dictionary:
 	if not available(provider): return {"ok":false,"kind":"unavailable_character_view","provider":provider}
 	var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
 	OS.add_logger(monitor)
-	var candidate: Variant = preload("res://scripts/ui/character_sheet_view.gd").new() if provider == "stock.character-v1" else _factories[provider].call()
+	var candidate: Variant = load("res://scripts/ui/character_sheet_view.gd").new() if provider == "stock.character-v1" else _factories[provider].call()
 	OS.remove_logger(monitor)
 	if not monitor.errors.is_empty() or not candidate is Control:
 		if candidate is Control and candidate.get_parent() == null and not candidate.is_inside_tree(): candidate.free()

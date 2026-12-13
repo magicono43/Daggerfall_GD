@@ -5,15 +5,19 @@ class BadProjection:
 	func declaration() -> Dictionary:
 		return super.declaration().merged({"reference_domains":["fixture.records"],"reference_projection":{"fixture.records":"unknown"}},true)
 func digest(value: Variant) -> String: return JSON.stringify(value,"",true).sha256_text()
-func validate(adapter: RefCounted, resources: Dictionary, registry: RefCounted, ticket: int) -> Dictionary:
+func validate(adapter: RefCounted, resources: Dictionary, registry: RefCounted, ticket: int, declaration: Dictionary) -> Dictionary:
 	if adapter.has_method("begin_candidate"): adapter.begin_candidate(host.controller.mods,ticket,registry)
-	var issues: Array = adapter.validate_references(resources)
+	# Only reference validation takes a projection. Index finalization also uses identity.
+	var issues: Array = adapter.validate_references(registry.reference_projection(resources,declaration))
 	if adapter.has_method("finish_candidate"): adapter.finish_candidate(resources,issues.is_empty())
 	var result := {"count":issues.size(),"issues":digest(issues)}
 	if issues.is_empty() and adapter.has_method("read_only_index"): result.index = digest(adapter.read_only_index(ticket))
 	return result
 func fault(resources: Dictionary, domain: String) -> Dictionary:
-	var changed := resources.duplicate(true)
+	var changed := resources.duplicate()
+	for key: String in resources:
+		if key.get_slice(":",0) == domain and domain in ["rule.holidays","npc.archetypes","session.scenarios"]:
+			changed[key] = resources[key].duplicate(true)
 	if domain in ["layout.inputs","geography.inputs"]:
 		for key: String in changed.keys():
 			if key.begins_with("geography.inputs:"): changed.erase(key)
@@ -28,7 +32,36 @@ func fault(resources: Dictionary, domain: String) -> Dictionary:
 	elif domain == "session.scenarios":
 		var records: Dictionary = changed["session.scenarios:catalog"].records
 		records[records.keys()[0]].value.layout = "packs/classic#missing"
+	elif domain == "npc.relevance":
+		changed.erase("npc.archetypes:catalog")
+	elif domain == "combat.archery":
+		changed.erase("item.equipment:profiles")
+	elif domain == "magic.timed":
+		changed.erase("magic.definitions:catalog")
+	elif domain in ["magic.casting","magic.health","av.spells","npc.spellcasting"]:
+		changed.erase(domain+":profiles")
 	return changed
+func check_breath(registry: RefCounted, resources: Dictionary) -> void:
+	var registration: Dictionary = registry._adapters["actor.breath"]
+	var adapter: RefCounted = registration.adapter
+	var key := "actor.breath:policy"
+	for declaration: Dictionary in [{}, registration.declaration]:
+		var started := Time.get_ticks_usec()
+		var input: Dictionary = registry.reference_projection(resources, declaration)
+		var copied := Time.get_ticks_usec()
+		var valid: Array = adapter.validate_references(input)
+		if not declaration.is_empty():
+			check("breath excludes unrelated resources", [key], input.keys())
+		input[key].records.erase("player")
+		var missing: Array = adapter.validate_references(input)
+		var releasing := Time.get_ticks_usec()
+		input = {}
+		print("Breath projection full=", declaration.is_empty(), " construction_us=", copied-started, " release_us=", Time.get_ticks_usec()-releasing)
+		var label := "Full" if declaration.is_empty() else "Scoped"
+		check(label+" breath accepts player", [], valid)
+		check(label+" breath reports missing player", [{"source":"actor.breath","reason":"Player breath policy required."}], missing)
+		check(label+" breath mutation stays local", true, resources[key].records.has("player"))
+
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox
 	var c: RefCounted = host.controller
@@ -48,23 +81,31 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	staging.resources[staging.resources.keys()[0]].records.clear()
 	check("staging domain result remains detached",original,digest(registry.projection().resources))
 	var opted := 0
+	check_breath(registry, base.resources)
+	# Restore the same reference-phase dependency as sorted DATA validation.
+	var magic: Dictionary = registry._adapters["magic.definitions"]
+	magic.adapter.begin_candidate(c.mods,base.ticket,registry)
+	var issues: Array = magic.adapter.validate_references(registry.reference_projection(base.resources,magic.declaration))
+	check("current MAGIC spell references available",[],issues)
+	if not issues.is_empty(): return result()
 	for domain: String in registry._adapters:
 		var registration: Dictionary = registry._adapters[domain]
 		var declaration: Dictionary = registration.declaration
 		if not declaration.has("reference_projection"): continue
 		opted += 1
 		var legacy: Dictionary = declaration.duplicate(true); legacy.erase("reference_projection")
-		var full: Dictionary = validate(registration.adapter,registry.reference_projection(base.resources,legacy),registry,base.ticket)
-		var narrow: Dictionary = validate(registration.adapter,registry.reference_projection(base.resources,declaration),registry,base.ticket)
+		var full: Dictionary = validate(registration.adapter,base.resources,registry,base.ticket,legacy)
+		var narrow: Dictionary = validate(registration.adapter,base.resources,registry,base.ticket,declaration)
 		check(domain+" valid input and derived index parity",full,narrow)
 		check(domain+" valid references stay accepted",0,narrow.count)
 		var broken := fault(base.resources,domain)
-		full = validate(registration.adapter,registry.reference_projection(broken,legacy),registry,base.ticket)
-		narrow = validate(registration.adapter,registry.reference_projection(broken,declaration),registry,base.ticket)
+		full = validate(registration.adapter,broken,registry,base.ticket,legacy)
+		narrow = validate(registration.adapter,broken,registry,base.ticket,declaration)
 		check(domain+" missing-reference diagnostics/provenance parity",full,narrow)
 		check(domain+" missing reference still rejects",true,narrow.count > 0)
-		validate(registration.adapter,registry.reference_projection(base.resources,declaration),registry,base.ticket)
-	check("all six opted-in adapters exercised",6,opted)
+		validate(registration.adapter,base.resources,registry,base.ticket,declaration)
+	magic.adapter.finish_candidate(base.resources,true)
+	check("original six and seven subsequent projections exercised",13,opted)
 	check("validators never mutate authoritative definitions",original,digest(registry.projection().resources))
 	var resource := {"sample:catalog":{"domain":"sample","path":"catalog","records":{"a":{"value":{"kind":"sample","data":{"list":[1,2]}},"identity":{"record":"a"},"winner":{"provider":"mod.a"}}}}}
 	var untouched := digest(resource)

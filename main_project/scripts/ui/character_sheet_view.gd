@@ -1,6 +1,6 @@
 extends Control
 ## Full-screen inspection. Owner projections are the only source of actor facts.
-const TARGETS := ["name","level","gold","health","affiliations","primary","major","minor","miscellaneous","inventory","spellbook","log","history","exit","attribute/strength","attribute/intelligence","attribute/willpower","attribute/agility","attribute/endurance","attribute/personality","attribute/speed","attribute/luck"]
+const TARGETS = preload("res://scripts/ui/character_sheet_views.gd").TARGETS
 var shell: RefCounted
 var layer := ""
 var scope := ""

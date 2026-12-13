@@ -1,11 +1,35 @@
 # Application settings extensions
 
+## Entry and preparation
+
+The ordinary scene starts with `launch_bindings.gd`. Resolve storage, logging,
+settings and control bindings once, then transfer those same owners to the full
+provider boundary. `launch_sequence.gd` draws before requesting the provider
+and session scripts. Settings / Setup requests a stop before menu commitment.
+Back withdraws that request. The picker can replace a pending selection, and
+Quit works before session construction. Focus loss during loading carries into
+the session's normal focus gate. No play/load action is available until the
+controller has committed the checked menu transaction.
+
+The main thread owns controls, provider registration, trusted factory calls,
+companion staging, session construction and publication. One worker at a time
+owns unpublished classic checks, DATA preparation or input rechecking. Keep
+those operations independent of the scene tree. The shell admits only the
+latest pending choice, interrupts superseded preparation, joins before reusing
+the owners and discards stale results. Teardown joins before disposing adapters.
+The pending route grants no readiness. Requests and worker results are released
+on consumption or cancellation and do not enter SAVE. Controlled suites can
+still call synchronous startup. For visible review, a `startup-review` fixture
+selects only a confined disposable storage root and runs ordinary startup.
+
 Setup Continue now reuses a successful DATA preparation only after owner-ticket,
 MOD-plan and byte-fingerprint checks. Changes/failed checks rebuild cleanly;
 explicit Rebuild Definitions still always rebuilds. Companion formula, view,
 font/media and preference staging plus the reserved menu transaction remain.
 The provider retains just one unpublished ticket/digest, released on replacement,
-failure, commitment or disposal; there is no persisted startup cache. See the
+failure, commitment or disposal. This ticket never goes to disk. The independent
+[shipped row cache](../data/DEFINITION_PUBLICATION.md#shipped-baselines) cannot
+authorize publication. See the
 [publication contract](../data/DEFINITION_PUBLICATION.md#candidate-entry-and-lock-boundaries).
 
 Ordinary `prepared_content`, route details and `published` now hold compact

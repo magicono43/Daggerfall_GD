@@ -13,10 +13,10 @@ var media: RefCounted
 var spell_cues: RefCounted
 var spell_icons: RefCounted
 var media_preferences: RefCounted
-var local_audio_preferences := preload("res://scripts/av/local_audio_preferences.gd").new()
-var combat_preferences := preload("res://scripts/av/combat_preferences.gd").new()
-var world_materials := preload("res://scripts/av/world_materials.gd").new()
-var view_composition := preload("res://scripts/av/view_composition.gd").new()
+var local_audio_preferences: RefCounted
+var combat_preferences: RefCounted
+var world_materials: RefCounted
+var view_composition: Node
 var _preference_stores: Dictionary = {}
 var _prepared_data := {} # Current validated DATA ticket/input identity, until replacement/commit/disposal.
 var preparation_timings := {} # Latest call only; diagnostic microseconds, no acceptance budget.
@@ -51,7 +51,14 @@ var corpse_data := preload("res://scripts/data/corpses.gd").new()
 var feedback_data := preload("res://scripts/data/combat_feedback.gd").new()
 var _baseline_setup: Dictionary = {}
 
-func _init() -> void:
+func _init(bindings: RefCounted = null) -> void:
+	local_audio_preferences = bindings.local_audio_preferences if bindings != null else preload("res://scripts/av/local_audio_preferences.gd").new()
+	combat_preferences = bindings.combat_preferences if bindings != null else preload("res://scripts/av/combat_preferences.gd").new()
+	world_materials = bindings.world_materials if bindings != null else preload("res://scripts/av/world_materials.gd").new()
+	view_composition = bindings.view_composition if bindings != null else preload("res://scripts/av/view_composition.gd").new()
+	if bindings != null:
+		presentation = bindings.presentation
+		media_preferences = bindings.media_preferences
 	# Application hooks and numeric DATA policy exist before any candidate/lock.
 	_baseline_setup = preload("res://scripts/rule/actor_formulas.gd").new().declare(formulas)
 	if _baseline_setup.ok: _baseline_setup = preload("res://scripts/rule/activity_formulas.gd").new().declare(formulas)
@@ -280,7 +287,7 @@ func enable_media_replacements() -> Dictionary:
 		if spell_cues != null: spell_cues.media = candidate
 		if spell_icons != null: spell_icons.media = candidate
 		if layouts != null: layouts.media = candidate
-		media_preferences = preload("res://scripts/av/media_preferences.gd").new()
+		if media_preferences == null: media_preferences = preload("res://scripts/av/media_preferences.gd").new()
 		media_preferences.media = candidate
 		hud_art = preload("res://scripts/av/hud_art.gd").new()
 		rest_art = preload("res://scripts/av/rest_art.gd").new()
@@ -313,7 +320,7 @@ func enable_mod_preferences() -> Dictionary:
 
 func enable_locale_fonts() -> Dictionary:
 	var registered := register_content_adapter(preload("res://scripts/data/locale_fonts.gd").new(),"",[])
-	if registered.ok:
+	if registered.ok and presentation == null:
 		presentation = preload("res://scripts/session/text_presentation.gd").new()
 	return registered
 
@@ -353,6 +360,17 @@ func register_content_adapter(adapter: RefCounted, root: String, files: Array) -
 	return definitions.register_adapter(adapter, root, files)
 
 func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := true, include_resources := true) -> Dictionary:
+	var work := begin_preparation(mods)
+	if not work.ok: return work
+	var content := prepare_data(work, mods, reuse_ticket, track_candidate, include_resources)
+	if not content.ok: return content
+	content = stage_companions(work, mods, content, include_resources)
+	if not content.ok: return content
+	return finish_preparation(work, mods, content)
+
+# Registration callbacks and presentation stay on the main thread. The launch
+# shell can lend the inactive DATA/MOD owners to one worker between these steps.
+func begin_preparation(mods: RefCounted) -> Dictionary:
 	var launch_started := Time.get_ticks_usec()
 	var previous: Dictionary = _prepared_data; _prepared_data = {}
 	preparation_timings = {"reused_data":false}
@@ -383,6 +401,10 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 	if magic_data != null:
 		var magic: Dictionary = magic_data.prepare_providers(mods)
 		if not magic.ok: return magic
+	return {"ok":true,"previous":previous,"hooks":hooks,"started":launch_started}
+
+func prepare_data(work: Dictionary, mods: RefCounted, reuse_ticket: int, track_candidate: bool, include_resources: bool) -> Dictionary:
+	var previous: Dictionary = work.previous
 	# Factories above are trusted callbacks: observe inputs after they return.
 	var identity_started := Time.get_ticks_usec()
 	var inputs: Dictionary = preload("res://scripts/startup/preparation_inputs.gd").new().capture(mods,classic,definitions) if track_candidate else {"ok":false}
@@ -393,9 +415,14 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 	var reuse: bool = inputs.ok and previous.get("ticket",-1) == reuse_ticket and previous.get("digest","") == inputs.digest and definitions.candidate_current(reuse_ticket,mods)
 	var content: Dictionary = definitions.projection(include_resources) if reuse else definitions.prepare(mods,include_resources)
 	preparation_timings.reused_data = reuse
-	var data_finished := Time.get_ticks_usec()
-	if not content.ok:
-		return content
+	work.data_started = data_started
+	work.data_finished = Time.get_ticks_usec()
+	work.inputs = inputs
+	work.reuse = reuse
+	return content
+
+func stage_companions(work: Dictionary, mods: RefCounted, content: Dictionary, include_resources: bool) -> Dictionary:
+	var hooks: Dictionary = work.hooks
 	var staging_resources: Dictionary = content.get("resources",{})
 	if not include_resources and (presentation != null or preferences != null):
 		var staging: Dictionary = definitions.candidate_domains(content.ticket,["text.fonts","text.catalogs","mod.preferences"])
@@ -415,6 +442,14 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 			return prepared
 		_preference_stores = prepared.stores
 	content.formulas = hooks
+	return content
+
+func finish_preparation(work: Dictionary, mods: RefCounted, content: Dictionary) -> Dictionary:
+	var inputs: Dictionary = work.inputs
+	var reuse: bool = work.reuse
+	var launch_started: int = work.started
+	var data_started: int = work.data_started
+	var data_finished: int = work.data_finished
 	if inputs.ok:
 		# A source can change during a long validation pass. Only retain reuse
 		# eligibility if both sides of the fresh preparation observed the same bytes.
@@ -429,6 +464,13 @@ func prepare_content(mods: RefCounted, reuse_ticket := -1, track_candidate := tr
 	if definitions.profile_launch:
 		definitions.timings.provider = {"before_data_usec":data_started-launch_started,"data_usec":data_finished-data_started,"after_data_usec":Time.get_ticks_usec()-data_finished,"total_usec":Time.get_ticks_usec()-launch_started}
 	return content
+
+func discard_preparation() -> void:
+	_prepared_data.clear()
+	_preference_stores = {}
+	formulas.discard_candidate()
+	definitions.discard_candidate()
+	if presentation != null: presentation.discard_staged()
 
 func commit_preferences() -> void:
 	_prepared_data.clear()

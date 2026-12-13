@@ -3,7 +3,7 @@ extends RefCounted
 ## declarations contain no expressions, script paths, provider claims or gameplay.
 const DOMAIN = "char.creation"
 const VERSION = "creation-flow-v1"
-const Draft = preload("res://scripts/char/creation_draft.gd")
+const Values = preload("res://scripts/char/creation_values.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
 const COMMON = ["race","gender","class_method","biography_method","biography","name","face","attributes","skills","reflexes","summary"]
 
@@ -36,7 +36,7 @@ static func reason(value: Variant) -> String:
 	if value.steps.size() > 64: return "Creation flow exceeds supported step count."
 	for id in value.steps:
 		var step: Variant = value.steps[id]
-		if not Paths.valid_id(id) or not step is Dictionary or step.size() != 3 or step.get("hook") not in Draft.SECTIONS + ["summary"] or not step.get("title") is String or step.title.is_empty() or step.title.length() > 160 or not step.get("art") is String or (not step.art.is_empty() and not Paths.valid_id(step.art)): return "Step needs stable identity, supported owner hook, title and optional media target."
+		if not Paths.valid_id(id) or not step is Dictionary or step.size() != 3 or step.get("hook") not in Values.SECTIONS + ["summary"] or not step.get("title") is String or step.title.is_empty() or step.title.length() > 160 or not step.get("art") is String or (not step.art.is_empty() and not Paths.valid_id(step.art)): return "Step needs stable identity, supported owner hook, title and optional media target."
 	var seen := {}
 	var route_ids := {}
 	for route in value.routes:

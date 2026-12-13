@@ -2,6 +2,8 @@ extends RefCounted
 ## Inventory-only factory registration. Like RULE's controlled registrations,
 ## this attests package identity/order; it never loads package executable code.
 const CONTRACT := "inventory-view-v1"
+# Stock implementation joins the session script load, after registration.
+var stock: Script
 var _staged: Array = []
 var _factories := {}
 var _owners := {}
@@ -32,7 +34,8 @@ func available(provider: String) -> bool:
 	return provider == "stock.inventory-v1" or _factories.has(provider)
 func create(provider: String, shell: RefCounted) -> Dictionary:
 	if not available(provider): return {"ok":false,"kind":"unavailable_inventory_view"}
-	var view: Variant = preload("res://scripts/ui/inventory_view.gd").new(shell) if provider == "stock.inventory-v1" else _factories[provider].call(shell)
+	if provider == "stock.inventory-v1" and stock == null: stock = load("res://scripts/ui/inventory_view.gd")
+	var view: Variant = stock.new(shell) if provider == "stock.inventory-v1" else _factories[provider].call(shell)
 	if not view is RefCounted: return {"ok":false,"kind":"inventory_view_failure","provider":provider}
 	for method in ["bind","open","active","render","render_quantity","close","cancel_quantity","dispose"]:
 		if not view.has_method(method):

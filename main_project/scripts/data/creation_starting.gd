@@ -3,7 +3,7 @@ extends RefCounted
 const DOMAIN = "char.starting"
 const VERSION = "creation-starting-v1"
 const Rolls = preload("res://scripts/char/starting_rolls.gd")
-const Typed = preload("res://scripts/char/creation_inputs.gd")
+const Typed = preload("res://scripts/char/creation_values.gd")
 
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"actor.baseline","actor.inputs","char.career"],"operations":["add","replace","patch"],"required_resources":["policy"],"capabilities":["data."+VERSION]}
@@ -22,7 +22,7 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 func validate_record(id: String, value: Dictionary) -> String:
 	if id != "stock" or value.get("schema") != VERSION: return "Versioned stock starting policy required."
 	# Cross-owner domains are checked against the resolved candidate, never defaults.
-	return "" if preload("res://scripts/char/creation_draft.gd").plain(Typed.exact_numbers(value)) else "Bounded exact starting policy required."
+	return "" if Typed.plain(Typed.exact_numbers(value)) else "Bounded exact starting policy required."
 
 func validate_references(resources: Dictionary) -> Array:
 	var p: Dictionary = Typed.exact_numbers(resources.get(DOMAIN+":policy",{}).get("records",{}).get("stock",{}).get("value",{}))

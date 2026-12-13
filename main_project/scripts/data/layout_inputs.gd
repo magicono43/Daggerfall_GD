@@ -76,10 +76,16 @@ static func context_assets(context: Dictionary) -> Array:
 	return assets.values()
 
 func bundled_contributions() -> Array:
+	return _generate_baseline(false)
+
+func _generate_baseline(direct: bool, cache: RefCounted = null) -> Array:
 	var bytes := FileAccess.get_file_as_bytes(ROOT+"profile.json")
 	if Common.sha256(bytes) != PROFILE_HASH: return [{"root":ROOT,"file":"baseline.json","read":F.fail("Pinned layout profile missing/changed.",ROOT,null,null,"source_unavailable")}]
 	if classic == null or not classic.ready(): return [{"root":ROOT,"file":"baseline.json","read":F.fail("Active classic sources required.",ROOT,null,null,"before_readiness")}]
-	if _profile.is_empty(): _profile = JSON.parse_string(bytes.get_string_from_utf8())
+	# The profile is part of the pinned packet. Still check every physical source
+	# and annotation below before accepting its rows or rebuilding mappings.
+	var cached: Dictionary = cache.read(DOMAIN) if cache != null else {}
+	if _profile.is_empty(): _profile = cached.profile if not cached.is_empty() else JSON.parse_string(bytes.get_string_from_utf8())
 	var files := {}
 	for item: Dictionary in classic.inventory(): files[str(item.source).get_file().to_upper()] = item.source
 	for name: String in _profile.files:
@@ -113,6 +119,15 @@ func bundled_contributions() -> Array:
 	_locations.clear()
 	_receipts.clear()
 	var entries: Array = []
+	if use_annotations and not cached.is_empty():
+		for block: Dictionary in _profile.blocks: _blocks[block.id] = block
+		for location: Dictionary in _profile.locations: _locations[location.id] = location
+		for id: String in cached.rows:
+			var v: Dictionary = cached.rows[id]
+			_receipts[id] = v.input.duplicate(true)
+			entries.append({"id":id,"value":v})
+		var hit := preload("res://scripts/data/shipped_baseline.gd").new(DOMAIN,BASE_PATH,entries,cache.PINS[DOMAIN].original)
+		return [{"root":ROOT,"file":"baseline.json","version":VERSION,"baseline":hit}]
 	for block: Dictionary in _profile.blocks:
 		_blocks[block.id] = block
 		var data := {"mode":"classic-source","format":block.format,"mapping":block.id}
@@ -134,8 +149,12 @@ func bundled_contributions() -> Array:
 		v.input = {"edition":"classic-layout-profile-v1","file":"MAPS.BSA","sha256":_profile.files["MAPS.BSA"],"region":location.region,"ordinal":location.ordinal,"pitem_offset":location.pitem_offset}
 		_receipts[location.id] = v.input.duplicate(true)
 		entries.append({"id":location.id,"value":v})
-	_baseline = JSON.stringify({"domain":DOMAIN,"path":BASE_PATH,"operation":"add","entries":entries}).to_utf8_buffer()
-	return [{"root":ROOT,"file":"baseline.json","version":VERSION,"bytes":_baseline}]
+	var baseline := preload("res://scripts/data/shipped_baseline.gd").new(DOMAIN,BASE_PATH,entries)
+	baseline.profile = _profile
+	_baseline = baseline.bytes
+	var bundled := {"root":ROOT,"file":"baseline.json","version":VERSION,"bytes":baseline.bytes}
+	if direct: bundled.baseline = baseline
+	return [bundled]
 
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	var result := previous.duplicate(true)

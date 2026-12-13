@@ -3,11 +3,14 @@ extends RefCounted
 const Storage = preload("res://scripts/startup/storage_owner.gd")
 const Settings = preload("res://scripts/startup/settings_owner.gd")
 const LaunchLogger = preload("res://scripts/startup/launch_logger.gd")
-const Providers = preload("res://scripts/startup/provider_boundary.gd")
+const PROVIDERS := "res://scripts/startup/provider_boundary.gd"
 var storage := Storage.new()
 var settings: StartupSettingsOwner
 var logger := LaunchLogger.new()
-var providers: RefCounted = Providers.new()
+var providers: RefCounted
+var prepare_launch := Callable()
+var prepare_classic := Callable()
+var setup_requested := false
 var route := "not_started"
 var result: Dictionary = {}
 var launch: Dictionary
@@ -20,10 +23,18 @@ var mods: RefCounted
 var prepared_content: Dictionary = {}
 var controls := preload("res://scripts/input/binding_configuration.gd").new()
 
+func _init(early := false) -> void:
+	providers = preload("res://scripts/startup/launch_bindings.gd").new() if early else load(PROVIDERS).new()
+
 func real_content_pipeline() -> bool:
 	return providers.has_method("uses_definition_pipeline") and providers.uses_definition_pipeline()
 
 func start(inputs: Dictionary, fallback := false, reset := false) -> Dictionary:
+	var initialized := start_settings(inputs, fallback, reset)
+	if not initialized.ok: return initialized
+	return start_content()
+
+func start_settings(inputs: Dictionary, fallback := false, reset := false) -> Dictionary:
 	launch = inputs.duplicate(true)
 	var checked := storage.resolve(inputs, fallback)
 	if not checked.ok:
@@ -55,12 +66,18 @@ func start(inputs: Dictionary, fallback := false, reset := false) -> Dictionary:
 		if not warnings.has(notice): warnings.append(notice)
 	if checked.kind == "recovered" and not warnings.has(checked.detail):
 		warnings.append(checked.detail)
+	return {"ok":true}
+
+func start_content() -> Dictionary:
+	initialize_mods()
+	return check_content()
+
+func initialize_mods() -> void:
 	if mods == null:
 		mods = preload("res://scripts/mod/mod_configuration.gd").new(storage.adapter, storage.context.root)
 		var initialized: Dictionary = mods.initialize()
 		if initialized.ok:
 			mods.rescan()
-	return check_content()
 
 func resolved_path(path: String) -> String:
 	return str(launch.executable_dir).path_join(path).simplify_path() if path.is_relative_path() and not path.is_empty() else path
@@ -73,13 +90,19 @@ func stored_path(path: String) -> String:
 	return normalized
 
 func check_content() -> Dictionary:
+	if transition_busy: return {"ok":false,"kind":"busy"}
 	if menu_entered and real_content_pipeline():
 		return set_route("optional_setup", {"ok": true, "detail": "The active package plan and definitions remain locked."})
 	var requested: String = settings.effective["startup/classic_path"]
 	# MOD/DATA rebuilds do not reconstruct even temporary classic indexes. Explicit
 	# folder selections still validate through select_folder; active sources do not switch.
 	var reuse_classic: bool = real_content_pipeline() and not active_source.is_empty() and providers.classic.ready()
+	if not reuse_classic and prepare_classic.is_valid():
+		return prepare_classic.call(resolved_path(requested),false)
 	var classic: Dictionary = {"ok": true, "source": active_source, "stage": "active", "ready": true} if reuse_classic else providers.check_classic(resolved_path(requested))
+	return checked_source(classic,reuse_classic)
+
+func checked_source(classic: Dictionary, reuse_classic := false) -> Dictionary:
 	if not classic.get("ok", false):
 		return set_route("mandatory_setup", classic)
 	if providers.has_method("activate_classic") and not reuse_classic:
@@ -95,6 +118,7 @@ func check_content() -> Dictionary:
 		return set_route("package_recovery", {"ok": false, "source": "dependencies", "reason": "Repair the package dependency configuration before continuing.", "plan": plan})
 	if real_content_pipeline():
 		var show_setup: bool = settings.effective["startup/show_setup"] or mods.dirty()
+		if prepare_launch.is_valid(): return prepare_launch.call(-1,show_setup or setup_requested,"run",true)
 		prepared_content = providers.prepare_content(mods,-1,show_setup,false)
 		if not prepared_content.ok:
 			return set_route("package_recovery", prepared_content)
@@ -110,9 +134,14 @@ func check_content() -> Dictionary:
 	return set_route("optional_setup", {}) if settings.effective["startup/show_setup"] else continue_to_menu()
 
 func select_folder(candidate: String) -> Dictionary:
+	if transition_busy: return {"ok":false,"kind":"busy"}
 	if candidate.is_empty():
 		return result # Folder-picker cancellation does not mutate preferences.
-	var checked: Dictionary = providers.check_classic(candidate)
+	if prepare_classic.is_valid() and not menu_entered:
+		return prepare_classic.call(candidate,true)
+	return checked_selection(providers.check_classic(candidate))
+
+func checked_selection(checked: Dictionary) -> Dictionary:
 	if not checked.get("ok", false):
 		return set_route("optional_setup" if menu_entered else "mandatory_setup", checked)
 	var previous := settings.clone(settings.accepted)
@@ -162,6 +191,8 @@ func commit_content_menu(profile_choice: String) -> Dictionary:
 		return set_route("optional_setup", {"ok": false, "reason": "Unknown profile continuation choice."})
 	# The provider verifies exact byte identity and DATA's current owner ticket;
 	# changed/failed candidates rebuild cleanly, current ones retain validation.
+	if prepare_launch.is_valid():
+		return prepare_launch.call(int(prepared_content.get("ticket",-1)) if prepared_content.get("ok",false) else -1,true,profile_choice,false)
 	prepared_content = providers.prepare_content(mods,int(prepared_content.get("ticket",-1)) if prepared_content.get("ok",false) else -1,true,false)
 	if not prepared_content.ok:
 		return set_route("package_recovery", prepared_content)

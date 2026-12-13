@@ -2,7 +2,8 @@ extends RefCounted
 ## Runtime-only CHAR authority. Providers validate detached candidates; no live actor
 ## or reward interface is available here. Navigation belongs to the UI consumer.
 const SCHEMA = "creation-draft-v1"
-const SECTIONS = ["race","gender","class_method","questionnaire","class","custom","biography_method","biography","name","face","attributes","skills","reflexes"]
+const Values = preload("res://scripts/char/creation_values.gd")
+const SECTIONS = Values.SECTIONS
 const SUMMARY_EDITORS = ["name","face","attributes","skills","reflexes"]
 var _serial := 0
 var _submission_serial := 0
@@ -79,20 +80,7 @@ static func failure(kind: String, reason: String) -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 
 static func plain(value: Variant, depth := 0) -> bool:
-	if depth > 24: return false
-	match typeof(value):
-		TYPE_NIL, TYPE_BOOL, TYPE_INT, TYPE_STRING: return true
-		TYPE_ARRAY:
-			if value.size() > 4096: return false
-			for child in value:
-				if not plain(child,depth+1): return false
-			return true
-		TYPE_DICTIONARY:
-			if value.size() > 4096: return false
-			for key in value:
-				if typeof(key) not in [TYPE_STRING,TYPE_STRING_NAME] or not plain(value[key],depth+1): return false
-			return true
-	return false # Fractions, floats, objects, recursive/opaque values are not draft facts.
+	return Values.plain(value,depth)
 
 static func external_value(value: Variant) -> Variant:
 	# CORE raw intents use String keys. Canonicalize GDScript's StringName dot

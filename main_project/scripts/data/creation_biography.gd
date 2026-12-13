@@ -2,7 +2,7 @@ extends RefCounted
 ## DATA publication for explicit affinity/mappings and isolated biography text.
 const DOMAIN = "char.biography"
 const VERSION = "creation-biography-v1"
-const Typed = preload("res://scripts/char/creation_inputs.gd")
+const Typed = preload("res://scripts/char/creation_values.gd")
 const Formats = preload("res://scripts/data/actor_input_formats.gd")
 const Text = preload("res://scripts/data/structured_text.gd")
 var classic: RefCounted

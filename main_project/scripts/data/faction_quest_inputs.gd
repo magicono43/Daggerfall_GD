@@ -58,6 +58,9 @@ static func from_text(kind: String, text: String, source := "") -> Dictionary:
 	return {"ok":true,"value":value(kind,data)}
 
 func bundled_contributions() -> Array:
+	return _generate_baseline(false)
+
+func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 	_receipts.clear()
 	_mappings.clear()
 	_kinds.clear()
@@ -115,7 +118,10 @@ func bundled_contributions() -> Array:
 		_receipts[entry.id] = entry.value.input.duplicate(true)
 		_mappings[entry.id] = entry.value.mappings.duplicate(true)
 		_kinds[entry.id] = entry.value.kind
-	return [{"root":ROOT,"file":"baseline.json","version":VERSION,"bytes":JSON.stringify({"domain":DOMAIN,"path":BASE_PATH,"operation":"add","entries":entries}).to_utf8_buffer()}]
+	var baseline := preload("res://scripts/data/shipped_baseline.gd").new(DOMAIN,BASE_PATH,entries)
+	var bundled := {"root":ROOT,"file":"baseline.json","version":VERSION,"bytes":baseline.bytes}
+	if direct: bundled.baseline = baseline
+	return [bundled]
 
 func bundle_failure(issue: Dictionary) -> Array:
 	return [{"root":ROOT,"file":"baseline.json","read":issue}]

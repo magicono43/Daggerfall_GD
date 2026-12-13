@@ -4,7 +4,8 @@ const D = preload("res://scripts/magic/definitions.gd")
 const DOMAIN := "actor.breath"
 const VERSION := "breath-policy-v1"
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["policy"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["policy"],
+		"reference_domains":[DOMAIN],"capabilities":["data."+VERSION]}
 func bundled_contributions() -> Array:
 	return [{"root":"res://content/actors","file":"breath.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/actors/breath.json")}]
 func validate_resource_path(path: String) -> String: return "" if path == "policy" else "Breath policy required."

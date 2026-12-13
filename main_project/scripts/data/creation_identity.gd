@@ -2,7 +2,7 @@ extends RefCounted
 ## Locked, replaceable naming patterns, portrait identities and coupled reflexes.
 const DOMAIN = "char.identity"
 const VERSION = "creation-identity-v1"
-const Typed = preload("res://scripts/char/creation_inputs.gd")
+const Typed = preload("res://scripts/char/creation_values.gd")
 const Reflex = preload("res://scripts/char/reflex_parameters.gd")
 const Name = preload("res://scripts/ui/character_name.gd")
 
@@ -23,7 +23,7 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 func validate_record(id: String, raw: Dictionary) -> String:
 	if id != "stock" or raw.get("schema") != VERSION: return "Versioned stock creation identity policy required."
 	var value: Dictionary = Typed.exact_numbers(raw)
-	if not preload("res://scripts/char/creation_draft.gd").plain(value): return "Bounded plain identity definitions required."
+	if not Typed.plain(value): return "Bounded plain identity definitions required."
 	var error := Reflex.reason(value.get("reflexes"))
 	if not error.is_empty(): return error
 	for key in ["banks","mappings","portraits"]:
