@@ -7,17 +7,21 @@ const PINS := {
 	"layout.inputs":{"bytes":39703376,"hash":"0d2d1193886d5c209bd2e9a884f9132ad75044224a5264c74480c3111d801623","original":"5c91b79e56a64cb298005fc4022803462de5aa7c28e32d584e0833a87cc2e912"}
 }
 const GENERATORS := ["actor_input_formats","bsa_reader","classic_access","geography_formats","geography_source_reader","geography_inputs","layout_formats","layout_inputs","m2_layout_inputs","shipped_baseline"]
-const GENERATOR_HASH := "400782c925e1d5323c6cc316a743103d9809cb95eb20242710db5e36ee9e8de9"
+const GENERATOR_HASH := "16a8559823f2cfe95c859ea06f271f5371a6bb1a043cfcbbc80efa77cbcb450a"
 var storage: StartupStorageAdapter
 var metrics := {}
+var generator_digest := "" # Report the actual eligibility input, even on mismatch.
 var _read_lock := Mutex.new()
 var _root := ""
 var _writer: Thread
 var _writing := ""
 
+static func supported_engine() -> bool:
+	return Engine.get_version_info().hash.begins_with("ed1daf0bf")
+
 func _init(adapter: StartupStorageAdapter) -> void:
 	storage = adapter
-	if storage.root.is_empty() or not Engine.get_version_info().hash.begins_with("ed1daf0bf"): return
+	if storage.root.is_empty() or not supported_engine(): return
 	var directory := storage.root.path_join("cache")
 	if _kind(directory) != "directory": return
 	var code := ""
@@ -25,7 +29,8 @@ func _init(adapter: StartupStorageAdapter) -> void:
 		var path := "res://scripts/data/"+str(name)+".gd"
 		if not FileAccess.file_exists(path): return
 		code += FileAccess.get_file_as_string(path).replace("\r\n","\n").sha256_text()
-	if code.sha256_text() != GENERATOR_HASH: return
+	generator_digest = code.sha256_text()
+	if generator_digest != GENERATOR_HASH: return
 	_root = directory
 
 func _kind(path: String) -> String:

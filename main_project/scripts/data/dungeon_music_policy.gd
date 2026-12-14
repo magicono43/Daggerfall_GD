@@ -72,7 +72,17 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 func validate_references(resources: Dictionary) -> Array:
 	var issues := []
 	var playlists := _records(resources,PLAYLISTS)
-	if not playlists.has(DEFAULT): issues.append({"source":DOMAIN,"reason":"Default dungeon playlist is missing."})
+	if not playlists.has(DEFAULT):
+		var source: Dictionary = resources.get(DOMAIN+":"+PLAYLISTS,{}).get("replacement_source",{})
+		var issue := {"source":DOMAIN+":"+PLAYLISTS+"#"+DEFAULT,"reason":"Default dungeon playlist is missing."}
+		if not source.is_empty():
+			# Setup and Content Diagnostics display source and reason directly.
+			issue.target = issue.source
+			issue.source = str(source.provider)+"/"+str(source.file)
+			issue.provider = source
+			issue.token = source.get("token","")
+			issue.omittable = not issue.token.is_empty() and not str(source.provider).begins_with("@shipped/")
+		issues.append(issue)
 	for record: Dictionary in playlists.values():
 		for track: String in _tracks(record.value):
 			if not media.candidate_music_target(resources,track):

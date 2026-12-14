@@ -41,6 +41,34 @@ func _controlled_drift(registry: RefCounted, resources: Dictionary) -> void:
 	var drift: Dictionary = load("res://tests/stock_composition.gd").compare(registry,altered)
 	check("unchanged totals still detect resource rename",
 		["added av.dungeon-lighting:renamed (+1 records)","removed av.dungeon-lighting:profiles (-1 records)"],drift.changes)
+	var stock := load("res://tests/stock_composition.gd")
+	var cases: Dictionary = load("res://tests/catalog_projection_faults.gd").cases()
+	var cold := {"cache_generator":"current","cache":{"geography.inputs":{"hit":false},"layout.inputs":{"hit":false}}}
+	check("cold misses are explicit",[],stock.guards(registry,cases,cold,true,"current").problems)
+	check("unqualified launch may lack cache metrics",[],stock.guards(registry,cases,{},false,"current").problems)
+	var absent := {"cache_generator":"current","cache":{}}
+	check("missing observations name both domains",
+		["missing cache observation geography.inputs","missing cache observation layout.inputs"],
+		stock.guards(registry,cases,absent,true,"current").problems)
+	check("stale pin distinguished from cold misses",["cache generator pin mismatch: expected old, measured current"],
+		stock.guards(registry,cases,cold,true,"old").problems)
+	var renamed := cases.duplicate()
+	renamed["obsolete.domain"] = renamed["av.dungeon-music"]
+	renamed.erase("av.dungeon-music")
+	check("unchanged case count still detects coverage drift",["stale projection case obsolete.domain","uncovered projection av.dungeon-music"],
+		stock.guards(registry,renamed,cold,true,"current").problems)
+
+func _stock_guards(registry: RefCounted) -> bool:
+	var cache := load("res://scripts/data/shipped_cache.gd")
+	var cases: Dictionary = load("res://tests/catalog_projection_faults.gd").cases()
+	# These stages run against the source checkout and disposable storage.
+	# The exported runtime has no obligation to ship generator source scripts.
+	var qualified: bool = OS.has_feature("editor") and cache.supported_engine()
+	var guards: Dictionary = load("res://tests/stock_composition.gd").guards(
+		registry,cases,observations.setup_preparation,qualified,cache.GENERATOR_HASH)
+	observations.stock.guards = guards
+	check("stock cache and reference coverage",[],guards.problems)
+	return guards.problems.is_empty()
 
 func result() -> Dictionary:
 	observations.launch = host.launch_flow.measurements.duplicate()
@@ -262,7 +290,8 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 			var registry: RefCounted = c.providers.definitions
 			check("stock candidate still unpublished",-1,registry.content_ticket())
 			var matches := stock_check(registry,registry._candidate.resources)
-			if matches and fixture.stage == "compatibility": _controlled_drift(registry,registry._candidate.resources)
+			var covered := _stock_guards(registry)
+			if matches and covered and fixture.stage == "compatibility": _controlled_drift(registry,registry._candidate.resources)
 			var measured: bool = fixture.get("count_inputs",false)
 			var validators: Dictionary = observations.setup_preparation.validators
 			check("all validator rows accounted for",registry._adapters.size(),validators.size())

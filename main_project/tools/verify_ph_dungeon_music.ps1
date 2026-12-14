@@ -1,11 +1,12 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('stock','mod','fallback','invalid','restore')][string]$Stage='stock',
+    [ValidateSet('stock','mod','fallback','invalid','restore','rapid','references','entry','voices','replacement','buffer')][string]$Stage='stock',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240
 )
 $ErrorActionPreference='Stop'
+if($Stage -in 'entry','voices','replacement' -and $Mode -ne 'rendered'){throw 'Playback measurements require a rendered mixer.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.checks/ph-dungeon-music-'+$Mode+'-'+$Stage+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
@@ -29,6 +30,9 @@ $inputs=@(
     'scripts/data/layout_inputs.gd','scripts/data/layout_placements.gd','scripts/data/media_replacements.gd',
     'scripts/data/native_media.gd','scripts/startup/provider_boundary.gd','scripts/startup/startup_shell.gd',
     'scripts/session/session_shell.gd','scripts/session/session_lifecycle.gd','scripts/session/window_stack.gd','scripts/world/local_session.gd',
+    'scripts/data/definition_registry.gd','tests/ph_music_fixtures.gd','tests/ph_music_costs.gd',
+    'native/media/native_backends.hpp','native/media/godot_values.hpp','native/media/media_windows.cpp',
+    'scripts/data/replacement_codec.gd','scripts/data/classic_hmi.gd','scripts/data/decoded_media.gd','tests/m2_entry_cases.gd','tests/mod_cases.gd',
     'tests/ph_dungeon_music_cases.gd','tests/ph_geometry_cases.gd','tests/m2_persistence_cases.gd',
     'tests/replacement_fixture.gd','content/media/verification/tone.ogg.bytes',
     'content/media/native/clicks.wav.bytes','content/media/native/sequence.mid.bytes',

@@ -211,6 +211,13 @@ Provider/export isolation, checked reads, preview tickets and publication orderi
 remain the same owners' contracts. A selected invalid bank fails before menu
 commit; recording-only admission does not require a native MIDI bank.
 
+For committed MIDI replacements, `resolve_music` returns detached playback
+inputs (SMF bytes, duration in sample frames and required presets) with the
+same target, export, provenance and request identity. Explicitly duplicate
+the packed bytes and preset list. Mutating the returned preset list cannot change the cached
+validation. Full event dictionaries remain available via `resolve` and
+`export_resource`. Recordings retain their ordinary decoded resource.
+
 See [the bounded playback contract](../av/NATIVE_PLAYBACK.md) and
 [native build and provenance](../../native/media/README.md). Real WORLD/SAVE,
 room/spatial playback and full requester assembly gates remain open.

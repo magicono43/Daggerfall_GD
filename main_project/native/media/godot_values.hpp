@@ -66,6 +66,20 @@ struct Value {
         proc<GDExtensionInterfaceVariantSetKeyed>("variant_set_keyed")(data,k.data,value.data,&valid);
         if(!valid) throw std::runtime_error("Godot Dictionary write failed");
     }
+    // Godot's standard Windows build uses two adjacent float32 components
+    // per mixer frame. Refuse a different ABI before copying interleaved PCM.
+    static Value stereo(const std::vector<float> &pcm) {
+        static_assert(sizeof(float)==4);
+        Value out=construct(GDEXTENSION_VARIANT_TYPE_PACKED_VECTOR2_ARRAY);
+        Value count=number(pcm.size()/2);
+        if(out.call("resize",&count).integer()!=0) throw std::runtime_error("Mixer buffer allocation failed");
+        auto at=proc<GDExtensionInterfacePackedVector2ArrayOperatorIndex>("packed_vector2_array_operator_index");
+        auto first=at(out.internal(),0);
+        if(!first || (pcm.size()>2 && reinterpret_cast<uintptr_t>(at(out.internal(),1))-reinterpret_cast<uintptr_t>(first)!=2*sizeof(float)))
+            throw std::runtime_error("Unexpected stereo frame layout");
+        std::memcpy(first,pcm.data(),pcm.size()*sizeof(float));
+        return out;
+    }
     static Value bytes(const void *source,size_t length) {
         Value out=construct(GDEXTENSION_VARIANT_TYPE_PACKED_BYTE_ARRAY);
         Value count=number(length); out.call("resize",&count);

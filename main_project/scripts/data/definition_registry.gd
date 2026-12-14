@@ -331,7 +331,9 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 		_omission_revision = mods.revision
 	if _adapters.is_empty():
 		return failure("adapters_unavailable", "packages", "Required domain definition adapters are unavailable in this build.")
-	if cache != null: timings.cache = cache.metrics
+	if cache != null:
+		timings.cache = cache.metrics
+		if profile_launch: timings.cache_generator = cache.generator_digest
 	var overlap := _parallel_launch()
 	var shipped := {}
 	if overlap:
@@ -651,6 +653,9 @@ func _apply_envelope(base: Dictionary, contribution: Dictionary, source: Diction
 			identity_usec += identified-validated + Time.get_ticks_usec()-verified
 	if measure: costs.merge({"records":seen.size(),"schema_usec":validation_usec,"source_usec":source_usec,"metadata_usec":identity_usec})
 	target.contributors.append(source.duplicate(true))
+	# Only replacement can remove a required row. Later adds and patches
+	# change the winner but cannot be responsible for that absence.
+	if operation == "replace": target.replacement_source = target.contributors.back()
 	target.winner = source.duplicate(true)
 	working[key] = target
 	return {"ok": true, "resources": working}

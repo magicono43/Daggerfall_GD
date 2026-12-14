@@ -16,6 +16,7 @@ var _closing := false
 var _music_gain := 1.0
 var _preparation: Dictionary = {}
 var _worker: Thread
+var pump_sample: Callable # Opt-in fixture observer for steady MIDI feeds only.
 var measurements := {"prepared":0,"retired":0,"peak_instances":0,"underruns":0,"peak_prepare_microseconds":0,
 	"peak_worker_microseconds":0,"peak_request_microseconds":0,"discarded_preparations":0,
 	"requested_buffer_seconds":0.25,"peak_buffer_frames":0,"peak_buffer_seconds":0.0}
@@ -116,14 +117,15 @@ static func _decode_midi(resolved: Dictionary, captured: Dictionary, loop: bool)
 	var resource: Dictionary = resolved.get("resource",{})
 	var source: Dictionary = resolved.get("provenance",{})
 	if resource.is_empty():
-		var value: Variant = resolved.get("value")
+		var classic: Dictionary
 		if resolved.has("classic_sequence"):
-			var decoded: Dictionary = Hmi.new().decode(resolved.classic_sequence)
-			if not decoded.ok: return decoded
-			value = decoded.value
-		if not value is RefCounted: return Native.failure("wrong_type","Classic MIDI sequence required.")
-		var classic: Dictionary = value.projection()
-		if classic.get("domain") != "sequence": return Native.failure("wrong_type","Classic MIDI sequence required.")
+			classic = Hmi.new().playback_input(resolved.classic_sequence)
+			if not classic.ok: return classic
+		else:
+			var value: Variant = resolved.get("value")
+			if not value is RefCounted: return Native.failure("wrong_type","Classic MIDI sequence required.")
+			classic = value.projection()
+			if classic.get("domain") != "sequence": return Native.failure("wrong_type","Classic MIDI sequence required.")
 		resource = Native.midi(classic.smf)
 		if not resource.ok: return resource
 		source = classic.provenance
@@ -236,16 +238,13 @@ func _pump(instance: Dictionary) -> void:
 	var available := playback.get_frames_available()
 	while available>0 and not instance.ended:
 		var count := mini(available,1024)
-		var decoded: Dictionary = instance.native.invoke("render",count)
+		var decoded: Dictionary = instance.native.invoke("render_frames",count)
 		if not decoded.ok:
 			instance.failure = decoded.reason
 			retire(instance.id,"Failed",decoded.reason)
 			return
-		var samples: PackedFloat32Array = decoded.pcm.to_float32_array()
-		var frames := PackedVector2Array()
-		frames.resize(count)
-		for index in count: frames[index] = Vector2(samples[index*2],samples[index*2+1])
-		if not playback.push_buffer(frames):
+		var frames: PackedVector2Array = decoded.frames
+		if frames.size() != count or not playback.push_buffer(frames):
 			instance.failure = "Audio generator rejected prepared frames."
 			retire(instance.id,"Failed","Audio generator rejected prepared frames.")
 			return
@@ -349,7 +348,16 @@ func _process(delta: float) -> void:
 	_flush_retired()
 	_advance_fade(delta)
 	for id: String in _instances.keys():
-		if _instances.has(id) and _instances[id].type=="midi" and not _instances[id].paused: _pump(_instances[id])
+		if not _instances.has(id): continue
+		var instance: Dictionary = _instances[id]
+		if instance.type != "midi" or instance.paused: continue
+		if pump_sample.is_valid():
+			var before: int = instance.submitted
+			var started := Time.get_ticks_usec()
+			_pump(instance)
+			pump_sample.call(Time.get_ticks_usec()-started,instance.submitted-before)
+		else:
+			_pump(instance)
 	if _instances.is_empty() and _retired.is_empty() and _worker == null: set_process(false)
 
 func _exit_tree() -> void:

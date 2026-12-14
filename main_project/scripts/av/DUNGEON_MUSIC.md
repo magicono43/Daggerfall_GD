@@ -62,6 +62,12 @@ Optional records under `sites` use `kind: "site"`, a published geography
 Only one winning site mapping can refer to a given location. Every record
 requires provenance. A site mapping takes priority over the default playlist.
 
+DATA checks the default after all contributions. If a whole-resource
+replacement removes it, the diagnostic identifies that replacement's file
+and omission token even after unrelated additions. A later contribution
+can restore the default before publication. Explicit omission rebuilds
+and revalidates the remaining content.
+
 Mods can point a stock `song.*` target at an admitted MIDI or recorded WAV/Ogg
 export using `media.assets`. Added songs use the normal
 `asset.<origin provider>.<local>` target IDs. Invalid selected asset or
@@ -90,8 +96,10 @@ playlist. It also applies any installed media replacement for that song.
 The requester reacts to CORE/LOC publication, gates and real audio boundaries.
 It makes no per-frame context query. It keeps the current site and playlist, a
 shuffle bag when applicable, and up to three mixer instances through an
-interrupted blend. If all three are in use, the latest selection waits for a
-voice to retire. Returning to an audible song retargets from current gains.
+interrupted blend. Returning to an audible song retargets immediately from
+current gains, even with all three in use. Only a new admission waits for a
+slot or an obsolete worker. Keep one selected track without another draw
+until dispatch, supersession or retirement.
 Fixed and stock-selected MIDI use the existing whole-score loop and its
 selection boundary. Recordings and shuffled MIDI use natural endings.
 One worker prepares an isolated MIDI candidate. The current selection takes it
@@ -114,3 +122,13 @@ transient recovery work are released with the context. SAVE captures no music
 records. A successful load constructs fresh playback from the restored
 WORLD site and effective application preferences. Positions, buffers, shuffle
 order and fades are transient.
+
+## Focused checks
+
+Use [the music launcher](../../tools/verify_ph_dungeon_music.ps1) with
+`-Mode headless -Stage references` for omission and empty-capture checks
+or `-Stage buffer` for native sample parity. Rendered `rapid` drives the
+three-voice limit. Rendered `entry` measures first and repeat Explore,
+`voices` controls the active count in one room and `replacement` measures
+a large MIDI override. The ordinary stock fixture separately converts all
+15 tracks. See the [measured results](../../../design_docs/development/evidence/PH-19-DUNGEON-MUSIC-WORKFLOW-FOLLOWUP-2026-12-13.md).

@@ -23,6 +23,9 @@ $run=Join-Path $project ('tests/.runs/launch-audit-'+$Mode+'-'+[Guid]::NewGuid()
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
+if($Stage -in 'stock','compatibility'){
+    $identity.files['tests/catalog_projection_faults.gd']=(Get-FileHash -LiteralPath "$project/tests/catalog_projection_faults.gd").Hash
+}
 if($Stage -eq 'compatibility'){
     foreach($case in @('casting','health','timed','conditions','defense','selection')){
         $file="tests/magic_${case}_cases.gd"
@@ -107,6 +110,10 @@ try {
             $stock=$result.observations.stock
             Write-Output "Stock domains/resources/records expected $($stock.expected -join '/') observed $($stock.actual -join '/')"
             foreach($change in $stock.changes){Write-Output "  $change"}
+            if($course -in 'stock','compatibility'){
+                if(!$stock.guards){throw "INCOMPLETE missing stock guards for $course in $run"}
+                foreach($problem in $stock.guards.problems){Write-Output "  $problem"}
+            }
         }elseif($course -eq 'compatibility' -and !$result.ok){
             $result.checks | Where-Object { $_.expected -ne $_.actual } | ForEach-Object {Write-Output $_.scenario}
         }elseif($course -in @('stock','compatibility','fresh','saved','setup-hit','saved-miss')){

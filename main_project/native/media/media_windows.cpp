@@ -44,7 +44,8 @@ struct Adapter {
             if(!failure.empty())return result(false,"preparation_failed",failure);
             midi=std::move(candidate);return result(true,"midi_ready");
         }
-        if(op=="render" && count==2)return midi?midi->render(Value(args[1]).integer()):result(false,"not_prepared","No MIDI instance");
+        if((op=="render" || op=="render_frames") && count==2)
+            return midi?midi->render(Value(args[1]).integer(),op=="render_frames"):result(false,"not_prepared","No MIDI instance");
         if((op=="inspect_video" || op=="video") && count==4){
             if(!ffmpeg->failure.empty())return result(false,"backend_unavailable",ffmpeg->failure);
             auto bytes=Value(args[1]).bytes();auto profile=Value(args[2]).text();auto limit=Value(args[3]).integer();

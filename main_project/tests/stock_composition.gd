@@ -100,3 +100,29 @@ static func compare(registry: RefCounted, resources: Dictionary) -> Dictionary:
 			changes.append("added %s (%+d records)" % [key,resources[key].records.size()])
 	changes.sort()
 	return {"expected":[EXPECTED.size(),paths,records],"actual":[registry._adapters.size(),counts.resources,counts.records],"changes":changes}
+
+## Only inspect declarations, registered cases and the observations already
+## produced by the first candidate. Full validator runs belong to projections.
+static func guards(registry: RefCounted, cases: Dictionary, preparation: Dictionary, qualified: bool, pin: String) -> Dictionary:
+	var declared := []
+	var problems := []
+	for domain: String in registry._adapters:
+		if registry._adapters[domain].declaration.has("reference_projection"):
+			declared.append(domain)
+			if not cases.has(domain): problems.append("uncovered projection "+domain)
+	for domain: String in cases:
+		if domain not in declared: problems.append("stale projection case "+domain)
+	if qualified:
+		var actual: String = preparation.get("cache_generator","")
+		if actual.is_empty():
+			problems.append("missing cache generator observation")
+		elif actual != pin:
+			problems.append("cache generator pin mismatch: expected "+pin+", measured "+actual)
+		var cache: Variant = preparation.get("cache")
+		for domain in ["geography.inputs","layout.inputs"]:
+			var entry: Variant = cache.get(domain) if cache is Dictionary else null
+			if not entry is Dictionary or not entry.get("hit") is bool:
+				problems.append("missing cache observation "+domain)
+	problems.sort()
+	declared.sort()
+	return {"problems":problems,"projections":declared,"cache_qualified":qualified}

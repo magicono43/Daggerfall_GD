@@ -32,6 +32,19 @@ The MIDI path prepares the captured input on one worker and hands the checked
 instance to `finish_music(scope)` after join. Session/context retirement
 discards that candidate. Handoffs apply within the incoming session and channel.
 
+The worker uses `classic_hmi.playback_input` for a selected classic score.
+It shares the checked HMI reader, per-track ordering and SMF encoder with
+the full DATA conversion. It skips construction of the additional merged
+event catalog. The native MIDI input validator still checks the SMF timeline,
+required presets and captured bank. A validated replacement supplies these
+inputs directly through the [media contract](../data/MEDIA_REPLACEMENTS.md).
+
+Rebuild the [Windows media extension](../../native/media/README.md) after
+updating the mixer interface. The generator consumes `render_frames` in
+blocks of at most 1,024 stereo frames. This avoids a GDScript loop over
+every sample. Raw PCM remains available through `render`. The headless
+`buffer` case compares samples, event bytes and cursor advancement.
+
 `request(target, type, scope, loop)` accepts `audio` or `midi`; `admit` also accepts
 the checked classic sequence result. Scope contains original attempt, session and
 operation identities. CORE retirement releases playback for that session. Callers

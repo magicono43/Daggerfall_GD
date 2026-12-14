@@ -7,7 +7,10 @@ are accepted; named real-owner/shared-feature and M1 integration gates remain op
 The project-owned C++ extension uses the existing vendored official Godot C ABI
 header, while leaving `WindowsStorageLease` unchanged. Its typed Variant interface
 accepts checked `PackedByteArray` input and returns dictionaries containing typed
-byte buffers and metadata. The standard Windows x86-64 float_64 Variant storage is
+buffers and metadata. For MIDI, `render_frames` returns interleaved stereo as
+a `PackedVector2Array` for the standard single-precision engine. Both it and
+the byte-oriented `render` consume 1 to 48,000 frames of the same sequencer,
+with the same cursor and event semantics. The standard Windows x86-64 float_64 Variant storage is
 24 bytes, aligned to 8; built-in payload access uses official interface functions.
 Strings and StringNames retain the existing 8-byte ABI. No godot-cpp dependency,
 machine-wide install or additional C++ runtime DLL is introduced.

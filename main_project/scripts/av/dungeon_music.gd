@@ -19,6 +19,7 @@ var _paused := false
 var _live := {} # Only owned playback IDs still delivering or fading.
 var _active := ""
 var _pending := {}
+var _waiting_track := "" # Selected once, waiting for a slot or an obsolete worker.
 var _issue := {} # Current context's one recovery outcome, released with it.
 var _pending_failure := {}
 var _recovery_target := ""
@@ -88,11 +89,18 @@ func _refresh() -> void:
 		if state.session != _session or site != _site:
 			_bind_context(state.session,site)
 	_apply_pause()
-	if _paused or _live.size() >= MAX_VOICES: return
+	if _paused: return
 	if not _pending.is_empty():
 		_complete_preparation()
 		return
-	if _playback.preparing_music(): return
+	if not _waiting_track.is_empty():
+		if _live.size() >= MAX_VOICES or _playback.preparing_music(): return
+		var selected := _waiting_track
+		_waiting_track = ""
+		_needs_track = false
+		var checked := _play(selected)
+		if not checked.ok: _recover(checked,selected)
+		return
 	if not _pending_failure.is_empty():
 		var failure := _pending_failure
 		_pending_failure = {}
@@ -163,6 +171,12 @@ func _play(track: String) -> Dictionary:
 			if id != _active: _handoff(id)
 			else: _live[id].playlist = _policy.playlist
 			return {"ok":true}
+	# Reusing an audible voice costs no slot. Only new admissions wait for
+	# a retirement or preparation_changed to wake this request.
+	if _live.size() >= MAX_VOICES or _playback.preparing_music():
+		_waiting_track = track
+		_needs_track = true
+		return {"ok":true}
 	_attempt += 1
 	var scope := {"session":_session,"operation":CHANNEL,"attempt":"dungeon-score-%d" % _attempt,"channel":CHANNEL}
 	var loop_midi: bool = _policy.profile.selection in ["classic-dungeon","fixed"]
@@ -188,6 +202,7 @@ func _publish_track(checked: Dictionary, track: String, scope: Dictionary) -> vo
 	if not preference_issue.is_empty(): _core.diagnostic.emit(preference_issue)
 
 func _cancel_preparation() -> void:
+	_waiting_track = ""
 	if _pending.is_empty(): return
 	_playback.cancel_music(_pending.scope)
 	_pending.clear()

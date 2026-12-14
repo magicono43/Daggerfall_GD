@@ -257,6 +257,14 @@ record replacing/contributing provider identity.
 
 ## Shipped baselines
 
+The stock and compatibility launch fixtures check the first candidate's
+observed generator digest and explicit boolean hit flag for both packets
+on the qualified source build. A cold miss is valid. An absent observation
+or changed pin is a separate diagnostic. A failed guard never updates a
+trust anchor. The fixtures also compare registered projection domains
+against the [negative cases](../../tests/catalog_projection_faults.gd).
+The full projection course exercises each fault and validates recovery.
+
 At ordinary launch on four or more logical processors, DATA checks the
 actual shipped adapter scripts before allowing helper threads. Geography
 and layout independently prepare private first-add resources alongside the
@@ -307,6 +315,13 @@ to LF. Recheck separate-process hits and fallback before relying on new pins.
 See the [December launch evidence](../../../design_docs/development/evidence/LAUNCH-PERFORMANCE-2026-12-12.md).
 
 ## Operations, atomicity and provenance
+
+For a whole-resource `replace`, the resource's `replacement_source` refers
+to the latest replacement contributor. A later add or patch updates the
+winner and leaves that source intact. Final reference checks can attribute
+a missing required entry even when later edits contributed unrelated rows.
+This diagnostic belongs to resolved resource provenance and never changes
+the durable record projection.
 
 `replace` resets the whole resource's record set where the adapter supports it;
 matching record IDs retain prior origin. `add` requires unused target IDs and

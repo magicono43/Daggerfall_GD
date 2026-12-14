@@ -1,5 +1,6 @@
 extends "res://tests/ph_geometry_cases.gd"
 ## Ordinary title/Explore entry, independent engine mixer output and native SAVE.
+const Fixtures = preload("res://tests/ph_music_fixtures.gd")
 const Music = preload("res://scripts/av/dungeon_music.gd")
 const Policy = preload("res://scripts/data/dungeon_music_policy.gd")
 const Media = preload("res://tests/replacement_fixture.gd")
@@ -22,7 +23,19 @@ func result() -> Dictionary:
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	if stage == "buffer":
+		preload("res://tests/ph_music_costs.gd").check_buffer(self)
+		return result()
+	if stage == "references":
+		Fixtures.references(self,host.controller.mods)
+		var empty := _measure(PackedVector2Array())
+		check("empty capture cannot prove silence",false,_silent(empty))
+		return result()
+	if stage == "rapid": Fixtures.recordings(self,host.controller.mods)
+	if stage == "voices": Fixtures.same_score(self,host.controller)
+	if stage == "replacement": Fixtures.replacement(self,host.controller.mods)
 	if stage in ["mod","fallback","invalid"]: _install_mod()
+	var setup_start := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
 	var prepared: Dictionary = host.controller.prepared_content
 	if stage == "invalid":
@@ -47,6 +60,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				break
 	await host.get_tree().process_frame
 	check("title does no playback work",false,_playback.is_processing())
+	if stage in ["entry","voices","replacement"]:
+		observations.synchronous_setup_us = Time.get_ticks_usec()-setup_start
+		if result().ok: await preload("res://tests/ph_music_costs.gd").new().run(self)
+		return result()
 	if stage == "stock":
 		_source_checks()
 		if not result().ok: return result()
@@ -80,6 +97,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	match stage:
 		"stock","writer","reader": await _stock(opening)
 		"mod": await _mod(opening)
+		"rapid": await _rapid(opening)
 		"fallback": await _fallback(opening)
 	if stage == "writer" and result().ok:
 		core.saves.terminal.connect(_record_save_terminal)
@@ -90,10 +108,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	var settled: Dictionary = await _playback.settle()
 	await host.get_tree().process_frame
 	check("title releases old playback and mixer references",true,settled.ok and _playback.projection().is_empty())
-	check("title retains no selection or processing",true,_music.projection().site.is_empty() and not _playback.is_processing())
+	check("title retains no selection or processing",true,_music.projection().site.is_empty() and _music._waiting_track.is_empty() and not _playback.is_processing())
 	if stage == "fallback" and result().ok:
 		await _fresh_replacement(opening)
 	observations.cost = _playback.measurements.duplicate(true)
+	if stage in ["stock","mod","reader","writer"]:
+		check("no generator skips during playback",0,_playback.measurements.underruns)
 	return result()
 
 func _source_checks() -> void:
@@ -111,8 +131,13 @@ func _source_checks() -> void:
 		var resolved: Dictionary = providers.media.resolve_music(track)
 		check("classic HMI resolves "+track,true,resolved.ok)
 		if resolved.ok:
-			var decoded: Dictionary = preload("res://scripts/data/classic_hmi.gd").new().decode(resolved.classic_sequence)
-			check("converted MIDI is accepted "+track,true,decoded.ok and preload("res://scripts/data/native_media.gd").midi(decoded.value.projection().smf).ok)
+			var converter := preload("res://scripts/data/classic_hmi.gd").new()
+			var decoded: Dictionary = converter.decode(resolved.classic_sequence)
+			var input := converter.playback_input(resolved.classic_sequence)
+			check("converted MIDI is accepted "+track,true,decoded.ok and input.ok and preload("res://scripts/data/native_media.gd").midi(input.smf).ok)
+			if not decoded.ok or not input.ok: return
+			var full: Dictionary = decoded.value.projection()
+			check("same SMF and provenance "+track,true,full.smf == input.smf and full.provenance == input.provenance)
 
 func _stock(opening: Dictionary) -> void:
 	check("PH stock selects Dungeon General MIDI",Wav,opening.track)
@@ -180,23 +205,33 @@ func _capture_music(player: AudioStreamPlayer) -> void:
 	AudioServer.add_bus_effect(bus,capture)
 	player.bus = "PH Music Test"
 	var audible := await _energy(capture)
+	var id: String = _music.projection().id
+	var before: int = _playback._instances[id].submitted
 	_preferences.select_music_mix(Bank.MUSIC_MUTE,true)
 	var muted := await _energy(capture)
+	check("muted voice advances at zero volume",true,player.volume_linear == 0.0 and _music.projection().id == id and _playback._instances[id].submitted > before)
 	_preferences.select_music_mix(Bank.MUSIC_MUTE,false)
+	check("unmute restores live gain",true,_music.projection().id == id and is_equal_approx(player.volume_linear,_preferences.music_gain()*_playback._instances[id].gain))
 	player.bus = "Master"
 	AudioServer.remove_bus(bus)
-	observations.music_mix = {"audible_mean_square":audible,"muted_mean_square":muted,"mix_rate":AudioServer.get_mix_rate()}
-	check("real rendered MIDI reaches the mixer",true,audible > 0.000001)
-	check("real rendered mute silences the isolated music bus",true,muted < 0.000000001)
+	observations.music_mix = {"audible":audible,"muted":muted,"mix_rate":AudioServer.get_mix_rate()}
+	check("real rendered MIDI reaches the mixer",true,audible.frames > 0 and audible.mean_square > 0.000001)
+	check("real rendered mute silences the isolated music bus",true,_silent(muted))
 
-func _energy(capture: AudioEffectCapture) -> float:
+func _energy(capture: AudioEffectCapture) -> Dictionary:
 	await host.get_tree().create_timer(0.22).timeout
 	capture.clear_buffer()
 	await host.get_tree().create_timer(0.22).timeout
-	var samples := capture.get_buffer(capture.get_frames_available())
+	var count := capture.get_frames_available()
+	return _measure(capture.get_buffer(count) if count else PackedVector2Array())
+
+func _silent(window: Dictionary) -> bool:
+	return window.frames > 0 and window.mean_square < 0.000000001
+
+func _measure(samples: PackedVector2Array) -> Dictionary:
 	var energy := 0.0
 	for sample: Vector2 in samples: energy += sample.length_squared()
-	return energy/maxi(1,samples.size())
+	return {"frames":samples.size(),"mean_square":energy/samples.size() if not samples.is_empty() else null}
 
 func _mod(opening: Dictionary) -> void:
 	check("site uses loose shuffle override",["dungeon","shuffle"],[opening.playlist,_music._policy.profile.selection])
@@ -265,6 +300,56 @@ func _mod(opening: Dictionary) -> void:
 	if not loop_events.is_empty():
 		_music._boundary(loop_events.back())
 		check("duplicate loop boundary cannot schedule another draw",false,_music._needs_track)
+
+func _switch(index: int) -> void:
+	_music._bind_context(core.snapshot().session,Fixtures.SITES[index])
+	_music._refresh()
+
+func _rapid(opening: Dictionary) -> void:
+	var player: AudioStreamPlayer = _playback._instances[opening.id].player
+	# Advance the actual linear fade clock in exact increments. The mixer runs
+	# independently, so measure real cursor progress on both sides of the turn.
+	_playback._advance_fade(5.0)
+	await frames(6)
+	var start := player.get_playback_position()
+	_switch(1)
+	_playback._advance_fade(1.0)
+	_switch(2)
+	_playback._advance_fade(1.0)
+	var mix: Dictionary = _playback.projection()
+	check("three distinct recordings overlap",true,mix.size() == 3 and _music.projection().track == Fixtures.SONGS[2] and is_equal_approx(mix[opening.id].gain,0.64))
+	if not result().ok: return
+	_switch(0)
+	check("saturated return targets original voice immediately",opening.id,_music.projection().id)
+	check("whole mix continuous",mix,_playback.projection())
+	_playback._advance_fade(5.0)
+	await frames(6)
+	var settled: Dictionary = await _playback.settle()
+	check("original recording advances without restart",true,settled.ok and _playback.is_active(opening.id) and start > 0 and player.get_playback_position() > start)
+	check("other voices retired with no new admission",[3,[opening.id]],[_playback.measurements.prepared,_playback.projection().keys()])
+
+	if not result().ok: return
+	# Saturate again with A/B/C, this time requesting a genuinely new song.
+	_switch(1)
+	_playback._advance_fade(1.0)
+	_switch(2)
+	_playback._advance_fade(1.0)
+	_switch(3)
+	var choice: String = _music._waiting_track
+	var state: int = _music._random.state
+	_music._refresh()
+	_music._refresh()
+	check("full mix defers one draw without reroll",true,choice in Fixtures.SONGS.slice(3) and choice == _music._waiting_track and state == _music._random.state and _playback.measurements.prepared == 5)
+	_switch(0)
+	check("audible choice supersedes waiting song",true,_music._waiting_track.is_empty() and _music.projection().id == opening.id)
+	_switch(3)
+	choice = _music._waiting_track
+	_playback._advance_fade(5.0)
+	await _wait_for_track(opening.id)
+	check("slot release fulfills exactly one selection",true,not choice.is_empty() and _music.projection().track == choice and _music._waiting_track.is_empty() and _playback.measurements.prepared == 6 and _playback.measurements.peak_instances == 3)
+	_switch(1)
+	_switch(2) # Distinct from A, B and either shuffle result.
+	check("retirement has a waiting song to release",false,_music._waiting_track.is_empty())
 
 func _fallback(opening: Dictionary) -> void:
 	check("actual unusable MIDI bank invokes declared recorded fallback",[Wav,"wrong_type",2],[opening.track,opening.issue.get("kind"),opening.attempt])

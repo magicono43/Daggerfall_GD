@@ -180,7 +180,7 @@ struct Midi {
         if(f.fluid_player_set_playback_callback(player,event,this)!=FLUID_OK || f.fluid_player_add_mem(player,score.data(),score.size())!=FLUID_OK || f.fluid_player_set_loop(player,loop?-1:1)!=FLUID_OK || f.fluid_player_play(player)!=FLUID_OK) return "FluidSynth rejected SMF sequencing";
         return "";
     }
-    Value render(int64_t count) {
+    Value render(int64_t count,bool mixer) {
         if(!synth || !player || count<1 || count>48000)return result(false,"invalid_request","MIDI render requires 1..48000 sample frames and prepared playback");
         std::vector<float> pcm(size_t(count)*2);
         note_events.clear();int block=f.fluid_synth_get_internal_bufsize(synth);
@@ -190,7 +190,10 @@ struct Midi {
             if(f.fluid_synth_write_float(synth,chunk,pcm.data()+offset*2,0,2,pcm.data()+offset*2,1,2)!=FLUID_OK)return result(false,"decode_failed","FluidSynth sample rendering failed");
             offset+=chunk;
         }
-        auto out=result(true,"samples"); out.set("pcm",Value::bytes(pcm.data(),pcm.size()*sizeof(float))); out.set("first_sample",Value::number(samples));samples+=count;
+        auto out=result(true,"samples");
+        if(mixer) out.set("frames",Value::stereo(pcm));
+        else out.set("pcm",Value::bytes(pcm.data(),pcm.size()*sizeof(float)));
+        out.set("first_sample",Value::number(samples));samples+=count;
         out.set("note_events",Value::bytes(note_events.data(),note_events.size()));out.set("sample_block",Value::number(block));
         out.set("sample_cursor",Value::number(samples));out.set("tick",Value::number(f.fluid_player_get_current_tick(player)));out.set("ended",Value::boolean(f.fluid_player_get_status(player)==FLUID_PLAYER_DONE));return out;
     }

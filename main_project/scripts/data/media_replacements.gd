@@ -202,7 +202,7 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 func commit_candidate() -> void:
 	_active = true # All decode/read work already completed before durable history.
 
-func _export(provider: String, key: String, expected: String, request: String) -> Dictionary:
+func _export(provider: String, key: String, expected: String, request: String, for_music := false) -> Dictionary:
 	if not _records.has(DOMAIN+":exports/"+provider) and not _mods.available().has(provider) and provider not in ["@loose","@shipped/media-assets"]: return Codec.fail("missing_provider","Provider unavailable: " + provider)
 	var records: Dictionary = _records.get(DOMAIN+":exports/"+provider,{}).get("records",{})
 	if not records.has(key): return Codec.fail("missing_export","Missing exact provider/export: " + provider + "/" + key)
@@ -211,8 +211,15 @@ func _export(provider: String, key: String, expected: String, request: String) -
 	var descriptor := _descriptor(record.value,record.fields,key)
 	if not _source_keys.has(descriptor) or not _cache.has(_source_keys[descriptor]): return Codec.fail("unavailable","Prepared resource is unavailable.")
 	var cached: Dictionary = _cache[_source_keys[descriptor]]
-	# Resources are deliberately read-only by contract; value projections are detached.
-	return {"ok":true,"kind":"ready","resource":cached.duplicate(true),"provenance":cached.provenance.duplicate(true),"record":record.duplicate(true),"request_key":JSON.stringify([_generation,request,expected,cached.provenance.cache_key]).sha256_text()}
+	# Playback consumes the already validated SMF and bank requirements.
+	# Keep event dictionaries in DATA. Detach both mutable arrays explicitly.
+	var resource: Dictionary
+	if for_music and expected == "midi":
+		resource = {"bytes":cached.bytes.duplicate(),"sample_frames":cached.sample_frames,
+			"required_presets":cached.required_presets.duplicate()}
+	else:
+		resource = cached.duplicate(true)
+	return {"ok":true,"kind":"ready","resource":resource,"provenance":cached.provenance.duplicate(true),"record":record.duplicate(true),"request_key":JSON.stringify([_generation,request,expected,cached.provenance.cache_key]).sha256_text()}
 
 func export_resource(provider: String, key: String, expected: String, ticket := -1) -> Dictionary:
 	if not _valid or (not _active and (ticket != _generation or _context != JSON.stringify([_generation,_mods.revision,_mods.selected,_mods.planning_input()]))): return Codec.fail("before_readiness","Current valid preview ticket or committed media required.")
@@ -224,16 +231,16 @@ func resolve(target: String, expected: String, ticket := -1) -> Dictionary:
 	return _resolve(target,[expected],ticket)
 
 func resolve_music(target: String) -> Dictionary:
-	return _resolve(target,["audio","midi"],-1)
+	return _resolve(target,["audio","midi"],-1,true)
 
-func _resolve(target: String, allowed_types: Array, ticket: int) -> Dictionary:
+func _resolve(target: String, allowed_types: Array, ticket: int, for_music := false) -> Dictionary:
 	if not _valid or (not _active and (ticket != _generation or _context != JSON.stringify([_generation,_mods.revision,_mods.selected,_mods.planning_input()]))): return Codec.fail("before_readiness","Current valid preview ticket or committed media required.")
 	var canonical: String = _aliases.get(target,target)
 	var records: Dictionary = _records.get(DOMAIN+":targets",{}).get("records",{})
 	if records.has(canonical):
 		var record: Dictionary = records[canonical]
 		if record.value.type not in allowed_types: return Codec.fail("wrong_type","Logical target type mismatch: " + canonical)
-		var result := _export(record.value.asset.provider,record.value.asset.key,record.value.type,"target:"+canonical)
+		var result := _export(record.value.asset.provider,record.value.asset.key,record.value.type,"target:"+canonical,for_music)
 		result.type = record.value.type
 		result.target = canonical
 		result.target_record = record.duplicate(true)

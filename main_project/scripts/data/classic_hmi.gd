@@ -47,6 +47,14 @@ func _track(events: Array, end_tick := -1) -> PackedByteArray:
 	return result
 
 func decode(raw: Dictionary) -> Dictionary:
+	return _convert(raw,true)
+
+## Same validation, ordering and SMF encoder as decode(). The MIDI player
+## reads the SMF timeline directly and needs no second event catalog.
+func playback_input(raw: Dictionary) -> Dictionary:
+	return _convert(raw,false)
+
+func _convert(raw: Dictionary, include_metadata: bool) -> Dictionary:
 	if not raw.get("ok",false):
 		var rejected := raw.duplicate(true)
 		rejected.converter = VERSION
@@ -112,6 +120,8 @@ func decode(raw: Dictionary) -> Dictionary:
 					terminated = true
 					break
 				if type == 81 and length != 3: return _failure(raw,"Invalid HMI tempo event.",at)
+				if type == 81 and contents.size() == 3 and contents[0] == 0 and contents[1] == 0 and contents[2] == 0:
+					return _failure(raw,"Zero MIDI tempo is invalid.",at)
 				data.append(type)
 				data.append_array(_write_vlq(length))
 				data.append_array(contents)
@@ -126,7 +136,7 @@ func decode(raw: Dictionary) -> Dictionary:
 				else: return _failure(raw,"Unsupported HMI proprietary event.",at)
 				cursor.seek(at)
 				var contents := cursor.take(length)
-				markers.append({"tick":tick,"type":type,"position":at,"bytes":contents})
+				if include_metadata: markers.append({"tick":tick,"type":type,"position":at,"bytes":contents})
 				# Preserve markers in SMF as sequencer-specific metadata, never execute loops.
 				data = PackedByteArray([255,127])
 				data.append_array(_write_vlq(contents.size()))
@@ -153,11 +163,14 @@ func decode(raw: Dictionary) -> Dictionary:
 		# Encode the terminal delta directly; do not invent a sequencer event
 		# merely to preserve source end time after the last note or tempo.
 		midi.append_array(_track(events,last))
+		if not include_metadata: continue
 		tracks.append({"track":track,"position":start,"data_position":start + header,"source_end_tick":tick,"end_tick":last,"events":events,"markers":markers})
 		for event: Dictionary in events:
 			var copied := event.duplicate(true)
 			copied.track = track
 			all_events.append(copied)
+	var provenance := {"source":raw.source,"record":raw.record,"classic_id":raw.identity,"ordinal":raw.get("ordinal",-1),"offset":raw.offset,"provider":"classic","converter":VERSION}
+	if not include_metadata: return {"ok":true,"smf":midi,"provenance":provenance.duplicate(true)}
 	all_events.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.tick < b.tick or (a.tick == b.tick and (a.track < b.track or (a.track == b.track and a.order < b.order))))
 	var tempo := TEMPO
 	var previous_tick := 0
@@ -170,11 +183,10 @@ func decode(raw: Dictionary) -> Dictionary:
 		var data: PackedByteArray = event.midi
 		if data.size() == 6 and data[0] == 255 and data[1] == 81 and data[2] == 3:
 			tempo = (int(data[3]) << 16) | (int(data[4]) << 8) | int(data[5])
-			if tempo == 0: return _failure(raw,"Zero MIDI tempo is invalid.",event.position)
 	elapsed_numerator += (end_tick - previous_tick) * tempo
 	return {"ok":true,"kind":"ready","value":Value.new({"schema":Value.SCHEMA,"domain":"sequence",
 		"identity":{"origin":"classic","domain":"sequence","local_id":"MIDI.BSA/%s/record/%d" % [str(raw.identity),int(raw.get("ordinal",-1))]},
-		"provenance":{"source":raw.source,"record":raw.record,"classic_id":raw.identity,"ordinal":raw.get("ordinal",-1),"offset":raw.offset,"provider":"classic","converter":VERSION},
+		"provenance":provenance,
 		"conversion_profile":PROFILE,"header_d2_u16":division_source,"header_d4_u32":duration_source,
 		"ticks_per_quarter":DIVISION,"initial_tempo_us":TEMPO,"tracks":tracks,"events":all_events,"end_tick":end_tick,
 		"duration_us_numerator":elapsed_numerator,"duration_us_denominator":DIVISION,"smf":midi,"synthesis_ready":false})}

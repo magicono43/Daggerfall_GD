@@ -1,5 +1,6 @@
 extends "res://tests/m2_entry_cases.gd"
 ## Actual complete composition, full-vs-narrow validator parity and ownership.
+const Faults = preload("res://tests/catalog_projection_faults.gd")
 class BadProjection:
 	extends "res://tests/fixture_definition_adapter.gd"
 	func declaration() -> Dictionary:
@@ -12,41 +13,40 @@ func validate(adapter: RefCounted, resources: Dictionary, registry: RefCounted, 
 	if adapter.has_method("finish_candidate"): adapter.finish_candidate(resources,issues.is_empty())
 	var result := {"count":issues.size(),"issues":digest(issues)}
 	if issues.is_empty() and adapter.has_method("read_only_index"): result.index = digest(adapter.read_only_index(ticket))
+	if declaration.domain == Faults.MUSIC:
+		result.diagnostics = issues
+		result.index = adapter.point_query(ticket,{}).duplicate(true)
 	return result
-func fault(resources: Dictionary, domain: String) -> Dictionary:
-	var changed := resources.duplicate()
-	for key: String in resources:
-		if key.get_slice(":",0) == domain and domain in ["rule.holidays","npc.archetypes","session.scenarios"]:
-			changed[key] = resources[key].duplicate(true)
-	if domain in ["layout.inputs","geography.inputs"]:
-		for key: String in changed.keys():
-			if key.begins_with("geography.inputs:"): changed.erase(key)
-	elif domain == "world.variants":
-		changed["world.variants:packs/probe"] = {"domain":domain,"path":"packs/probe","records":{"broken":{"identity":{"domain":domain,"record":"broken"},"winner":{"provider":"probe.mod","file":"broken.json"},"value":{"kind":"variant","target":{"scope":"location-layout","location":"packs/classic#missing","layout":"packs/classic#missing"},"alternate":"packs/classic#missing"}}}}
-	elif domain == "rule.holidays":
-		var records: Dictionary = changed["rule.holidays:annual"].records
-		records[records.keys()[0]].value.regions = ["packs/classic#missing"]
-	elif domain == "npc.archetypes":
-		for record: Dictionary in changed["npc.archetypes:catalog"].records.values():
-			if record.value.kind == "slot": record.value.layout = "packs/classic#missing"; break
-	elif domain == "session.scenarios":
-		var records: Dictionary = changed["session.scenarios:catalog"].records
-		records[records.keys()[0]].value.layout = "packs/classic#missing"
-	elif domain == "npc.relevance":
-		changed.erase("npc.archetypes:catalog")
-	elif domain == "combat.archery":
-		changed.erase("item.equipment:profiles")
-	elif domain == "av.local-audio":
-		var key := "av.local-audio:dungeon-scenery"
-		changed[key] = resources[key].duplicate(true)
-		var row: Dictionary = changed[key].records["flat-210-1"]
-		row.value.sound = {"provider":"test.audio","key":"missing"}
-		row.fields.sound = {"provider":"test.audio","token":"test-audio-reference"}
-	elif domain == "magic.timed":
-		changed.erase("magic.definitions:catalog")
-	elif domain in ["magic.casting","magic.health","av.spells","npc.spellcasting"]:
-		changed.erase(domain+":profiles")
-	return changed
+
+func check_domain(registry: RefCounted, base: Dictionary, domain: String) -> void:
+	var registration: Dictionary = registry._adapters[domain]
+	var declaration: Dictionary = registration.declaration
+	var legacy: Dictionary = declaration.duplicate(true); legacy.erase("reference_projection")
+	var full: Dictionary = validate(registration.adapter,base.resources,registry,base.ticket,legacy)
+	var narrow: Dictionary = validate(registration.adapter,base.resources,registry,base.ticket,declaration)
+	check(domain+" valid input and derived index parity",full,narrow)
+	check(domain+" valid references stay accepted",0,narrow.count)
+	var valid := narrow
+	var music := domain == Faults.MUSIC
+	var before := digest(base.resources[Faults.PLAYLISTS]) if music else ""
+	var broken := Faults.fault(base.resources,domain)
+	full = validate(registration.adapter,broken,registry,base.ticket,legacy)
+	narrow = validate(registration.adapter,broken,registry,base.ticket,declaration)
+	check(domain+" missing-reference diagnostics/provenance parity",full,narrow)
+	check(domain+" missing reference still rejects",true,narrow.count > 0)
+	var recovered := validate(registration.adapter,base.resources,registry,base.ticket,declaration)
+	if music:
+		var row: Dictionary = broken[Faults.PLAYLISTS].records.dungeon
+		check("valid default lookup",true,valid.index.ok and valid.index.playlist == "dungeon" and valid.index.profile == base.resources[Faults.PLAYLISTS].records.dungeon.value)
+		check("missing target is well formed","",registration.adapter.validate_record("dungeon",row.value))
+		check("unresolved track attributed to field",[{ "source":"dungeon","referring":row.identity,
+			"reason":"Track must resolve to a declared MIDI or recorded music target: song.missing",
+			"provider":Faults.TRACK_SOURCE,"token":Faults.TRACK_SOURCE.token,"omittable":true}],narrow.diagnostics)
+		check("invalid candidate cannot serve playlist",false,narrow.index.ok)
+		check("music index recovers on valid input",valid,recovered)
+		var authoritative: Dictionary = registry.candidate_domains(base.ticket,[domain])
+		check("track fault detached from both inputs",[before,before],[digest(base.resources[Faults.PLAYLISTS]),digest(authoritative.resources[Faults.PLAYLISTS])])
+
 func check_breath(registry: RefCounted, resources: Dictionary) -> void:
 	var registration: Dictionary = registry._adapters["actor.breath"]
 	var adapter: RefCounted = registration.adapter
@@ -76,6 +76,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("complete real composition prepares",true,c.prepared_content.ok)
 	if not c.prepared_content.ok: return result()
 	var registry: RefCounted = c.providers.definitions
+	if fixture.get("stage") == "music-projection":
+		var ticket: int = c.prepared_content.ticket
+		var music: Dictionary = registry.candidate_domains(ticket,["av.dungeon-music","media.assets"])
+		if music.ok: check_domain(registry,{"resources":music.resources,"ticket":ticket},"av.dungeon-music")
+		return projection_result()
 	var base: Dictionary = registry.projection()
 	var original := digest(base.resources)
 	check("startup keeps compact candidate",false,c.prepared_content.has("resources"))
@@ -99,19 +104,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var declaration: Dictionary = registration.declaration
 		if not declaration.has("reference_projection"): continue
 		opted += 1
-		var legacy: Dictionary = declaration.duplicate(true); legacy.erase("reference_projection")
-		var full: Dictionary = validate(registration.adapter,base.resources,registry,base.ticket,legacy)
-		var narrow: Dictionary = validate(registration.adapter,base.resources,registry,base.ticket,declaration)
-		check(domain+" valid input and derived index parity",full,narrow)
-		check(domain+" valid references stay accepted",0,narrow.count)
-		var broken := fault(base.resources,domain)
-		full = validate(registration.adapter,broken,registry,base.ticket,legacy)
-		narrow = validate(registration.adapter,broken,registry,base.ticket,declaration)
-		check(domain+" missing-reference diagnostics/provenance parity",full,narrow)
-		check(domain+" missing reference still rejects",true,narrow.count > 0)
-		validate(registration.adapter,base.resources,registry,base.ticket,declaration)
+		check_domain(registry,base,domain)
 	magic.adapter.finish_candidate(base.resources,true)
-	check("all opted-in reference projections exercised",14,opted)
+	check("all opted-in reference projections exercised",15,opted)
 	check("validators never mutate authoritative definitions",original,digest(registry.projection().resources))
 	var resource := {"sample:catalog":{"domain":"sample","path":"catalog","records":{"a":{"value":{"kind":"sample","data":{"list":[1,2]}},"identity":{"record":"a"},"winner":{"provider":"mod.a"}}}}}
 	var untouched := digest(resource)
@@ -148,4 +143,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("public active projection is still fully detached",original,digest(registry.active().resources))
 	var inspected: Dictionary = preload("res://scripts/mod/content_diagnostics.gd").inspect(c)
 	check("post-entry diagnostics preserve locked boundary",false,inspected.ok)
+	return projection_result()
+
+func projection_result() -> Dictionary:
 	return {"ok":checks.all(func(item: Dictionary): return item.expected == item.actual),"fixture":"catalog-projections-v1","count":checks.size(),"checks":checks,"engine":Engine.get_version_info(),"display":DisplayServer.get_name()}

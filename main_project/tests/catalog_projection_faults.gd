@@ -1,0 +1,72 @@
+extends RefCounted
+## The stock coverage check and the validator course use this same dispatch table.
+const MUSIC := "av.dungeon-music"
+const PLAYLISTS := MUSIC+":playlists"
+const TRACK_SOURCE := {"provider":"probe.music","file":"tracks.json","token":"probe-missing-track"}
+
+static func cases() -> Dictionary:
+	return {
+		"layout.inputs": _remove_geography,
+		"geography.inputs": _remove_geography,
+		"world.variants": _variant,
+		"rule.holidays": _holiday,
+		"npc.archetypes": _slot,
+		"session.scenarios": _scenario,
+		"npc.relevance": _remove.bind("npc.archetypes:catalog"),
+		"combat.archery": _remove.bind("item.equipment:profiles"),
+		"av.local-audio": _audio,
+		MUSIC: _music,
+		"magic.timed": _remove.bind("magic.definitions:catalog"),
+		"magic.casting": _remove.bind("magic.casting:profiles"),
+		"magic.health": _remove.bind("magic.health:profiles"),
+		"av.spells": _remove.bind("av.spells:profiles"),
+		"npc.spellcasting": _remove.bind("npc.spellcasting:profiles"),
+	}
+
+static func fault(resources: Dictionary, domain: String) -> Dictionary:
+	var changed := resources.duplicate()
+	cases()[domain].call(changed)
+	return changed
+
+static func _remove(changed: Dictionary, key: String) -> void:
+	changed.erase(key)
+
+static func _remove_geography(changed: Dictionary) -> void:
+	for key: String in changed.keys():
+		if key.begins_with("geography.inputs:"): changed.erase(key)
+
+static func _variant(changed: Dictionary) -> void:
+	var missing := "packs/classic#missing"
+	var target := {"scope":"location-layout","location":missing,"layout":missing}
+	var record := {"identity":{"domain":"world.variants","record":"broken"},
+		"winner":{"provider":"probe.mod","file":"broken.json"},
+		"value":{"kind":"variant","target":target,"alternate":missing}}
+	changed["world.variants:packs/probe"] = {"domain":"world.variants","path":"packs/probe","records":{"broken":record}}
+
+static func _copy_records(changed: Dictionary, key: String) -> Dictionary:
+	changed[key] = changed[key].duplicate(true)
+	return changed[key].records
+
+static func _holiday(changed: Dictionary) -> void:
+	var records := _copy_records(changed,"rule.holidays:annual")
+	records[records.keys()[0]].value.regions = ["packs/classic#missing"]
+
+static func _slot(changed: Dictionary) -> void:
+	for record: Dictionary in _copy_records(changed,"npc.archetypes:catalog").values():
+		if record.value.kind == "slot":
+			record.value.layout = "packs/classic#missing"
+			break
+
+static func _scenario(changed: Dictionary) -> void:
+	var records := _copy_records(changed,"session.scenarios:catalog")
+	records[records.keys()[0]].value.layout = "packs/classic#missing"
+
+static func _audio(changed: Dictionary) -> void:
+	var row: Dictionary = _copy_records(changed,"av.local-audio:dungeon-scenery")["flat-210-1"]
+	row.value.sound = {"provider":"test.audio","key":"missing"}
+	row.fields.sound = {"provider":"test.audio","token":"test-audio-reference"}
+
+static func _music(changed: Dictionary) -> void:
+	var row: Dictionary = _copy_records(changed,PLAYLISTS).dungeon
+	row.value.tracks = ["song.missing"]
+	row.fields.tracks = TRACK_SOURCE.duplicate()
