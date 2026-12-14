@@ -160,6 +160,8 @@ for Use must itself match `book_templates`. With the requirement disabled, an
 eligible declared physical book still opens the selector. A remote book must
 first be taken into the active character's carried inventory. A replacement
 spellbook view receives the same `open()` call with the inventory as its origin.
+See the [Inventory row contract](../../../design_docs/development/ITEM_EQUIPMENT_CONTRACT.md)
+for capturing the current render and navigation generations in a custom view.
 
 ## Values, presentation and NPCs
 
@@ -263,8 +265,15 @@ loose-media, accessibility, null-cue and lifetime exercise.
 
 Whole spellbook views use the existing package-attested pre-startup factory API
 and `spellbook-view-v2` signatures/targets. Select a distinct provider ID in the
-profile; `stock.spellbook-v1` is reserved. Runtime factory failure offers the stock
-view or cancellation. A data file cannot load a script path, grant consent, replace
+profile; `stock.spellbook-v1` is reserved. The shell creates a fresh replacement
+on each opening. Use the normal `spellbook` window and return success with
+that layer active. A runtime factory or opening failure names the provider
+and offers cancellation or the built-in selector for this opening. That retry
+uses the shipped UI profile without the replacement's targeted layout or
+caption edits. ITEM and MAGIC recheck the exact source. The next ordinary
+opening uses the configured profile again. See the [recovery
+contract](../../../design_docs/development/MAGIC_DEFINITIONS_SELECTION_CONTRACT.md).
+A data file cannot load a script path, grant consent, replace
 first-party health executors or register arbitrary executable effect families.
 Restricted/trusted effect-provider integration remains separate qualification.
 

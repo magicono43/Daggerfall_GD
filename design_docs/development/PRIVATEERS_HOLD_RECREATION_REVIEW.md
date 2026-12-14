@@ -635,6 +635,8 @@ system” or omit a playstyle the user expects. They are not dismissed work.
 The physical spellbook in the ordinary PH opening kit supports Inventory Use.
 The [PH-27 physical spellbook ledger](evidence/PH-27-PHYSICAL-SPELLBOOK-2026-12-13.md)
 records the use path, mod controls, focused integration and remaining gates.
+See the [follow-up](evidence/PH-27-PHYSICAL-SPELLBOOK-FOLLOWUP-2026-12-13.md)
+for interrupted opening, Inventory refusals and replacement recovery.
 
 The main scope choices are the authored actor/kit, supported population/entry
 level, necessary later-system contributions, player casting/climbing/progression,

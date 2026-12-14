@@ -148,7 +148,8 @@ func _request_id() -> String:
 func _capture(record: Dictionary, pane: Dictionary, slot := "") -> Dictionary:
 	var remote: bool = pane.inventory != context.inventory
 	var destination: Dictionary = context.inventory if remote else context.get("remote",{}).get("inventory",{})
-	return {"session":context.session,"context":pane.context,"inventory":pane.inventory.duplicate(true),"destination":destination.duplicate(true),"id":record.id.duplicate(true),"item_revision":record.revision,"quantity":record.quantity,"equipment_revision":_equipment.revision,"actor":context.actor,"layout":context.layout,"slot":slot,"request":_request_id(),"generation":_generation,"layer":layer,"remote":remote}
+	return {"session":context.session,"context":pane.context,"inventory":pane.inventory.duplicate(true),"destination":destination.duplicate(true),"id":record.id.duplicate(true),"item_revision":record.revision,"quantity":record.quantity,"equipment_revision":_equipment.revision,"actor":context.actor,"layout":context.layout,"slot":slot,"request":_request_id(),"generation":_generation,"layer":layer,"remote":remote,
+		"render_generation":shell.host.render_generation,"window_generation":shell.windows.context_generation}
 func _current(target: Dictionary) -> bool:
 	return active() and target.get("generation") == _generation and target.get("session") == context.get("session") and target.get("layer") == layer
 func select(target: Dictionary) -> void:
@@ -242,6 +243,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 		if not feedback.is_empty(): return {"ok":false,"kind":"busy"}
 		refresh() # Capture the current pane scroll before yielding.
 		result = shell.use_inventory_item(owner,target)
+		if result.get("kind") == "opening": return result # The outer activation owns feedback.
 		# A yielded window owns input and any recovery. Keep the inventory's
 		# selection, scroll and focus for Back, but retire old control callbacks.
 		if not active():
@@ -252,7 +254,9 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 		if notice.is_empty(): notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
 		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
 		if context.has("world_access") and mode in ["remove","transfer","equip"]: notice = _world_notice(result,target)
-	if _classic and not result.ok: feedback_message(notice)
+	if (_classic or mode == "use") and not result.ok:
+		feedback_message(notice)
+		if mode == "use": notice = "" # The customized layout also has an inline status line.
 	refresh()
 	return result
 func _world_notice(outcome: Dictionary, target: Dictionary) -> String:

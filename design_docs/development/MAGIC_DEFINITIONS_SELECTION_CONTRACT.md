@@ -1,5 +1,30 @@
 # IMP-033 Increment 1 — definitions and selection
 
+## Physical opening and recovery · 2026-12-13
+
+The [PH-27 follow-up](evidence/PH-27-PHYSICAL-SPELLBOOK-FOLLOWUP-2026-12-13.md)
+uses the existing learned list for F, Character Sheet and [Inventory
+Use](ITEM_EQUIPMENT_CONTRACT.md). The shell rejects nested opens and retries
+during synchronous preparation and publication. The stack reserves only the
+requested child. Gate observers can still interrupt it. A changed session,
+origin or selected source invalidates the attempt. The stack withdraws its own
+child and hold on failure. The selector retains the Inventory layer ID for
+Back and successful Ready only until close or retirement.
+
+The `spellbook-view-v2` factory and signatures are unchanged. A fresh
+replacement calls the ordinary stack open for `spellbook` in its own `open()`
+and reports success with its child active. A failed candidate releases its
+resources. With valid owner data and origin, creation or opening failure names
+the provider and offers Cancel or a one-opening built-in layout. The chosen
+profile and activation order remain locked. Opening cannot teach, spend or cast.
+
+Only the live recovery layer holds an Inventory retry's session, layer, actor,
+context, container, typed ID, item revision and template. The shell uses the
+current admitted requester to check the same source again. Cancellation,
+retry or session retirement releases the packet. Stale-source feedback belongs
+to Inventory or one dismissible shell message. Native SAVE keeps current ITEM
+and MAGIC facts. It serializes no UI layers, holds, callbacks or retries.
+
 **Custom icon packs, 2026-12-09:** `ui.spell-icons/packs` adds stable pack/local
 icon IDs, image-export grid validation, normal mod/loose precedence and bounded
 point/page reads. The stock selector includes pack selection and paging. Optional

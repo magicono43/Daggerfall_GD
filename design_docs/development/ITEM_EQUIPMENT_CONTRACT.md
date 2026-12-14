@@ -278,7 +278,18 @@ context, owner validation and scoped lifecycle contract. Unknown providers and
 invalid factory declarations reject before publication. Failed creation/binding
 retains the previous view and performs no owner action. This loads no executable
 package code and does not close IMP-050/051's trust/runtime/export gates. The
-qualified example factory creates the same stock view, not a second test UI.
+original equipment fixture delegates to stock. The [PH-27
+exercise](evidence/PH-27-PHYSICAL-SPELLBOOK-FOLLOWUP-2026-12-13.md) also uses
+an independent Inventory with its own Use callbacks.
+
+For `shell.use_inventory_item(requester, target)`, capture `render_generation`
+from `shell.host.render_generation` and `window_generation` from
+`shell.windows.context_generation` **when building the row**. Submit them
+unchanged with `layer`, `session`, `actor`, `context`, `inventory`, typed `id`
+and `item_revision`. A repaint or navigation expires that callback even if the
+same item is still present. Local view generations remain useful for a view's
+own internal changes. Only the shell can retry a live recovery from owner
+facts. The optional `feedback_message` method is unnecessary for registration.
 
 **IMP-023 native capability, 2026-12-01:** Ordinary registration remains valid for
 views without native restoration. Native entry separately requires the typed
@@ -311,8 +322,12 @@ a move context, Quantity requests the supported collection split operation.
 Prompts retain original identity/revision/source/destination/scope and action;
 rejection preserves the draft, cancellation changes nothing, and an old response
 cannot resolve a replacement prompt. No failed whole transfer opens a picker.
-Use discloses its unavailable gameplay owner. Merchant/loot/service transactions
-are not supplied by the generic remote pane.
+General Use asks ITEM to resolve the selected record. An admitted item without
+an action returns `unsupported_use`. The stock classic and customized layouts
+show the reason and block underlying controls until dismissal. An invalid
+player binding fails separately with `stale_session`. The carried spellbook
+route yields to the [learned selector](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md).
+Merchant/loot/service transactions are not supplied by the generic remote pane.
 
 Requester-scoped window gates pause stock inventory. A supported no-UI-pause
 profile keeps input ownership and independent focus/device/recovery gates. Session

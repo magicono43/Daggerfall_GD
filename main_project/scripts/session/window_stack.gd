@@ -14,6 +14,7 @@ var _held: Dictionary = {}
 var _edges: Array[String] = []
 var last_feedback := ""
 var _pending_response: Dictionary = {}
+var _opening: Dictionary = {} # Only during a synchronous presented child's open().
 
 func _init(lifecycle: SessionLifecycle) -> void:
 	core = lifecycle
@@ -25,20 +26,63 @@ func top() -> Dictionary:
 func layers() -> Array[Dictionary]:
 	return _layers.duplicate(true)
 
+## A replacement still calls ordinary open(). Reserve just its requested child
+## until the view is ready. Other windows retain their own navigation lifetime.
+func present_child(window_id: String, scope: String, prepare: Callable, validate: Callable) -> Dictionary:
+	if not _opening.is_empty(): return {"ok":false,"kind":"busy"}
+	var generation := context_generation
+	_opening = {"window":window_id,"scope":scope,"generation":generation,"validate":validate,"id":""}
+	var prepared: Variant = prepare.call()
+	var result: Dictionary = prepared if prepared is Dictionary and prepared.get("ok") is bool else {"ok":false,"kind":"invalid_view"}
+	var id: String = _opening.id
+	var interrupted := context_generation != generation or _opening.has("refusal")
+	if not interrupted and result.get("ok",false):
+		if id.is_empty() or top().get("id") != id:
+			result = {"ok":false,"kind":"missing_child"}
+		else:
+			_boundary()
+			interrupted = context_generation != generation+1 or top().get("id") != id
+	if interrupted:
+		result = _opening.get("refusal",{"ok":false,"kind":"stale_ui"})
+	else:
+		var checked: Dictionary = validate.call()
+		if not checked.ok: result = checked
+	if not result.ok and not id.is_empty():
+		if context_generation == generation and top().get("id") == id:
+			# Preparation failed before publication. Withdraw this provisional
+			# child without broadcasting a navigation that never succeeded.
+			var layer: Dictionary = _layers.pop_back()
+			core.gates.release(layer.token,id)
+		else:
+			retire_layer(id,scope)
+	_opening = {}
+	return result
+
 func open(window_id: String, scope: String, data: Dictionary = {}, pause := true) -> Dictionary:
 	if _handoff:
 		return {"kind": "busy"}
+	var reserved: bool = _opening.get("window") == window_id
+	if reserved and (_opening.scope != scope or _opening.generation != context_generation or not _opening.id.is_empty()):
+		return {"kind":"busy"}
 	if not scope.is_empty() and scope != core.snapshot().session:
 		return {"kind": "stale"}
 	_serial += 1
 	var owner := "window-%d" % _serial
+	if reserved: _opening.id = owner
 	var channels: Array = ["input"]
 	if window_id in ["pause","settings","inventory","inventory-quantity"] or data.get("hide_hud",false): channels.append("hud")
 	if pause and not no_ui_pause:
 		channels.append_array(["simulation","music"])
 	var layer := {"id": owner, "window": window_id, "scope": scope, "data": data.duplicate(true), "focus": "", "token": core.gates.acquire(owner, scope, channels)}
+	if reserved:
+		# Gate observers can synchronously close the origin or retire its session.
+		var checked: Dictionary = _opening.validate.call() if _opening.generation == context_generation else {"ok":false,"kind":"stale_ui"}
+		if not checked.ok:
+			_opening.refusal = checked
+			core.gates.release(layer.token,owner)
+			return checked
 	_layers.append(layer)
-	_boundary()
+	if not reserved: _boundary()
 	return {"kind": "applied", "id": owner}
 
 func close(id: String, force := false) -> Dictionary:

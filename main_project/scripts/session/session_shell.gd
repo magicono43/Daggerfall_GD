@@ -70,59 +70,148 @@ func open_automap(stock_fallback := false) -> Dictionary:
 		made.view.bind(self); made.view.set_meta("provider",selected); host.add_child(made.view)
 		automap_view.free(); automap_view = made.view
 	return automap_view.open()
+
+var _opening_spellbook := false
+const STOCK_BOOK := "stock.spellbook-v1"
+const SpellbookView = preload("res://scripts/ui/spellbook_view.gd")
+
 func open_spellbook(stock_fallback := false) -> Dictionary:
-	return _open_spellbook(stock_fallback,{})
+	return _begin_spellbook(stock_fallback,null,{})
 
 ## Shared stock/mod inventory entry. ITEM resolves the declared action and
 ## MAGIC validates the selected source before UI opens the existing selector.
 func use_inventory_item(owner: Object, target: Dictionary, stock_fallback := false) -> Dictionary:
-	var top := windows.top()
-	if top.get("window") != "inventory" or top.id != target.get("layer") or top.scope != target.get("session"):
-		return {"ok":false,"kind":"stale_ui","reason":"The original inventory is no longer open."}
+	if target.is_empty(): return {"ok":false,"kind":"stale_ui"}
+	return _begin_spellbook(stock_fallback,owner,target)
+
+func _begin_spellbook(stock: bool, owner: Object, target: Dictionary) -> Dictionary:
+	if _opening_spellbook: return {"ok":false,"kind":"opening"}
+	# Capture both at row creation. A covered row expires even if Back and a
+	# late callback arrive before the next deferred paint.
+	if not target.is_empty() and (target.get("render_generation") != host.render_generation or target.get("window_generation") != windows.context_generation):
+		return {"ok":false,"kind":"stale_ui","reason":"Select a current Inventory item."}
+	_opening_spellbook = true
+	var result := _open_spellbook(stock,owner,target)
+	_opening_spellbook = false
+	return result
+
+func _book_source(owner: Object, target: Dictionary) -> Dictionary:
 	var resolved: Dictionary = core.items.resolve_use(owner,target)
 	if not resolved.ok: return resolved
-	match [resolved.window,resolved.inventory]:
-		["spellbook","yield"]:
-			var allowed: Dictionary = core.magic.physical_book_access(top.scope,target.actor,resolved.template)
-			if not allowed.ok: return allowed
-			# A failed view factory needs the exact source to retry. Keep only the
-			# owner facts and the original inventory layer in that recovery window.
-			var source := {"layer":top.id,"session":top.scope,"actor":target.actor,"context":target.context,
-				"inventory":target.inventory,"id":target.id,"item_revision":target.item_revision}
-			return _open_spellbook(stock_fallback,source)
-	return {"ok":false,"kind":"unsupported_use","reason":"This item action has no available view."}
+	if resolved.window != "spellbook" or resolved.inventory != "yield":
+		return {"ok":false,"kind":"unsupported_use","reason":"This item action has no available view."}
+	if target.get("template",resolved.template) != resolved.template:
+		return {"ok":false,"kind":"stale_item","reason":"The selected spellbook has changed."}
+	var allowed: Dictionary = core.magic.physical_book_access(target.session,target.actor,resolved.template)
+	return resolved if allowed.ok else allowed
 
-func _open_spellbook(stock_fallback: bool, item_use: Dictionary) -> Dictionary:
-	if spellbook_view.active() or core.magic.definitions == null: return {"ok":false,"kind":"unavailable","reason":"Magic selector is unavailable."}
+func _open_spellbook(stock_fallback: bool, owner: Object, target: Dictionary) -> Dictionary:
 	var top := windows.top()
-	if not top.is_empty() and top.get("window") != ("character-sheet" if item_use.is_empty() else "inventory"):
+	var scope: String = core.snapshot().session
+	var generation := windows.context_generation
+	var paint: int = host.render_generation
+	if not target.is_empty() and (top.get("window") != "inventory" or top.id != target.get("layer") or top.scope != target.get("session")):
+		return {"ok":false,"kind":"stale_ui","reason":"The original inventory is no longer open."}
+	if spellbook_view.active() or core.magic.definitions == null: return {"ok":false,"kind":"unavailable","reason":"Magic selector is unavailable."}
+	if target.is_empty() and not top.is_empty() and top.get("window") != "character-sheet":
 		return {"ok":false,"kind":"busy","reason":"Close the current menu before opening the Spellbook."}
+	var source := {}
+	if not target.is_empty():
+		var resolved := _book_source(owner,target)
+		if not resolved.ok: return resolved
+		source = {"layer":top.id,"session":scope,"actor":target.actor,"context":target.context,
+			"inventory":target.inventory.duplicate(true),"id":target.id.duplicate(true),
+			"item_revision":target.item_revision,"template":resolved.template}
+	var validate := func() -> Dictionary:
+		if core.busy() or not core.snapshot().ready or core.snapshot().session != scope:
+			return {"ok":false,"kind":"stale_session"}
+		if not source.is_empty() and paint != host.render_generation: return {"ok":false,"kind":"stale_ui"}
+		return {"ok":true} if source.is_empty() else _book_source(owner,source)
 	var read: Dictionary = core.magic.definitions.query("ui.spellbook","profiles","default")
 	if not read.ok: return read
-	var selected: String = "stock.spellbook-v1" if stock_fallback else read.record.value.view
-	if spellbook_view.get_meta("provider","") != selected:
+	var selected: String = STOCK_BOOK if stock_fallback else read.record.value.view
+	var previous := spellbook_view
+	# A replacement gets a fresh instance. Keep the inactive prior view until
+	# the candidate has actually opened, including its synchronous callbacks.
+	if selected != STOCK_BOOK or previous.get_meta("provider","") != selected:
 		var made: Dictionary = host.controller.providers.spellbook_views.create(selected)
 		if not made.ok:
-			windows.open("spellbook-view-recovery",core.snapshot().session,{"provider":selected,"item_use":item_use})
-			schedule_render()
-			return {"ok":false,"kind":"view_unavailable","reason":"Spellbook replacement failed. Choose built-in view or Cancel."}
-		made.view.bind(self); made.view.set_meta("provider",selected); host.add_child(made.view)
-		spellbook_view.free(); spellbook_view = made.view
-	return spellbook_view.open()
+			if selected == STOCK_BOOK: return made
+			return _offer_spellbook(selected,scope,generation,source,validate)
+		made.view.bind(self)
+		if not is_instance_valid(made.view): return _offer_spellbook(selected,scope,generation,source,validate)
+		made.view.set_meta("provider",selected)
+		host.add_child(made.view)
+		var checked: Dictionary = validate.call()
+		if generation != windows.context_generation or not checked.ok:
+			made.view.free()
+			return checked if not checked.ok else {"ok":false,"kind":"stale_ui"}
+		spellbook_view = made.view
+	if selected == STOCK_BOOK: spellbook_view.built_in = stock_fallback
+	var prepare := func() -> Dictionary:
+		var result: Dictionary = spellbook_view.open()
+		if result.get("ok",false) and (not is_instance_valid(spellbook_view) or spellbook_view.is_queued_for_deletion() or not spellbook_view.active()):
+			return {"ok":false,"kind":"inactive_view"}
+		return result
+	var opened := windows.present_child("spellbook",scope,prepare,validate)
+	if opened.ok:
+		if previous != spellbook_view: previous.queue_free()
+		if spellbook_view is SpellbookView: spellbook_view.presented()
+		return opened
+	var failed := spellbook_view
+	spellbook_view = previous
+	if is_instance_valid(failed): failed.retire(scope)
+	if is_instance_valid(failed) and failed != previous: failed.free()
+	if selected == STOCK_BOOK or generation != windows.context_generation: return opened
+	return _offer_spellbook(selected,scope,generation,source,validate)
 
-func _recover_spellbook(layer: Dictionary) -> void:
-	if windows.close(layer.id,true).kind != "applied": return
-	var target: Dictionary = layer.data.item_use
-	if target.is_empty():
-		open_spellbook(true)
-	else:
-		var binding: Dictionary = core.interactions.player_inventory_context(layer.scope,target.actor)
-		var outcome := use_inventory_item(binding.requester.get_ref() if binding.ok else null,target,true)
-		if not outcome.ok:
-			message = outcome.get("reason","The selected spellbook is no longer available.")
-			if inventory_view != null and inventory_view.has_method("feedback_message") and windows.top().get("id") == target.layer:
-				inventory_view.feedback_message(message)
+func _offer_spellbook(provider: String, scope: String, generation: int, source: Dictionary, validate: Callable) -> Dictionary:
+	if generation != windows.context_generation: return {"ok":false,"kind":"stale_ui"}
+	var checked: Dictionary = validate.call()
+	if not checked.ok: return checked
+	# A missing knowledge definition or owner refusal cannot be repaired by UI.
+	var available: Dictionary = core.magic.browse(scope,core.player_actor)
+	if not available.ok: return available
+	var data := {"provider":provider,"item_use":source}
+	if source.is_empty(): data.parent = windows.top().get("id","")
+	var offered := _spellbook_prompt("spellbook-view-recovery",scope,data,validate)
+	if not offered.ok: return offered
+	return {"ok":false,"kind":"view_unavailable","reason":"Spellbook view failed (%s). Choose built-in view or Cancel." % provider}
+
+func _spellbook_prompt(window: String, scope: String, data: Dictionary, validate: Callable) -> Dictionary:
+	var prepare := func() -> Dictionary:
+		return {"ok":windows.open(window,scope,data).get("kind") == "applied"}
+	return windows.present_child(window,scope,prepare,validate)
+
+func _recover_spellbook(id: String) -> void:
+	var layer := windows.top()
+	if _opening_spellbook or layer.get("id") != id or layer.window != "spellbook-view-recovery": return
+	_opening_spellbook = true
+	var generation := windows.context_generation
+	var closed := windows.close(layer.id,true)
+	if closed.kind == "applied" and generation+1 == windows.context_generation and layer.scope == core.snapshot().session:
+		_retry_spellbook(layer)
+	_opening_spellbook = false
 	schedule_render()
+
+func _retry_spellbook(layer: Dictionary) -> void:
+	var target: Dictionary = layer.data.item_use
+	var origin := windows.top()
+	if origin.get("id","") != target.get("layer",layer.data.get("parent","")): return
+	var owner: Object
+	if not target.is_empty():
+		var binding: Dictionary = core.interactions.player_inventory_context(layer.scope,target.actor)
+		if binding.ok: owner = binding.requester.get_ref()
+	var outcome := _open_spellbook(true,owner,target)
+	if outcome.ok or core.busy() or layer.scope != core.snapshot().session or origin.get("id") != windows.top().get("id"): return
+	var reason: String = outcome.get("reason","The selected spellbook is no longer available.")
+	if not target.is_empty() and inventory_view.has_method("feedback_message"):
+		inventory_view.feedback_message(reason)
+	else:
+		var scope: String = layer.scope
+		_spellbook_prompt("message",scope,{"text":reason},func() -> Dictionary:
+			return {"ok":not core.busy() and core.snapshot().ready and core.snapshot().session == scope})
+
 func open_character(stock_fallback := false) -> Dictionary:
 	if character_view.active() or not windows.top().is_empty(): return {"ok":false,"kind":"busy"}
 	var read: Dictionary = core.actors.definitions.query("ui.character","profiles","default")
@@ -886,8 +975,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	status_view.bind(self); status_view.set_meta("provider","stock.status-v1"); host.add_child(status_view)
 	character_view = preload("res://scripts/ui/character_sheet_view.gd").new()
 	character_view.bind(self); character_view.set_meta("provider","stock.character-v1"); host.add_child(character_view)
-	spellbook_view = preload("res://scripts/ui/spellbook_view.gd").new()
-	spellbook_view.bind(self); spellbook_view.set_meta("provider","stock.spellbook-v1"); host.add_child(spellbook_view)
+	spellbook_view = SpellbookView.new()
+	spellbook_view.bind(self); spellbook_view.set_meta("provider",STOCK_BOOK); host.add_child(spellbook_view)
 	automap_view = preload("res://scripts/ui/automap_view.gd").new()
 	automap_view.bind(self); automap_view.set_meta("provider","stock.automap-v1"); host.add_child(automap_view)
 	core.casting.world = preload("res://scripts/combat/magic_contact_world.gd").new(self)
@@ -1306,7 +1395,7 @@ func deliver_input() -> Array[Dictionary]:
 				message = "" if opened.ok else opened.get("reason","Character Sheet is unavailable.")
 			elif selected.action == "spellbook":
 				var opened: Dictionary = open_spellbook()
-				message = "" if opened.ok else opened.get("reason","Spellbook is unavailable.")
+				message = "" if opened.ok or opened.get("kind") == "view_unavailable" else opened.get("reason","Spellbook is unavailable.")
 			elif selected.action == "automap":
 				var opened: Dictionary = open_automap()
 				message = "" if opened.ok else opened.get("reason","Automap is unavailable.")
@@ -1576,9 +1665,9 @@ func render() -> void:
 			host.button("Use built-in Character Sheet for this opening",func(): windows.close(top.id,true); open_character(true))
 			host.button("Cancel",func(): windows.close(top.id,true))
 		elif top.window == "spellbook-view-recovery":
-			host.label("The selected Spellbook view is unavailable.")
-			host.button("Use built-in Spellbook for this opening",func(): _recover_spellbook(top))
-			host.button("Cancel",func(): windows.close(top.id,true); schedule_render())
+			host.label("Spellbook view failed (%s). Choose the built-in view or Cancel." % top.data.provider)
+			host.button("Use built-in Spellbook for this opening",_recover_spellbook.bind(top.id))
+			host.button("Cancel",windows.close.bind(top.id,true))
 		elif top.window == "automap-view-recovery":
 			host.label("Automap replacement is unavailable. Repair the selected view or choose the built-in view for this opening.")
 			host.button("Use built-in Automap for this opening",func(): windows.close(top.id,true); open_automap(true); schedule_render())

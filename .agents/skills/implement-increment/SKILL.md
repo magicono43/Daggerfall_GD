@@ -52,6 +52,9 @@ design when the added complexity has no demonstrated payoff.
 - When a signature changes, trace direct calls, overrides and inherited
   fixtures. Parse-check affected entry scripts early. Exercise success and
   failure through a real caller before trusting a longer course.
+- When a public result, reason or handoff changes, search callers and
+  maintained fixtures for the old outcome. Exercise the smallest affected
+  case, even when the signature stays the same.
 - Start with the smallest meaningful owner/interface check. Smoke test fixture
   startup, resources, preconditions and the intended branch before a long route,
   simulation or cold-load course. When content or shared providers change,

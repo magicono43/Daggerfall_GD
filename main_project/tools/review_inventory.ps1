@@ -15,12 +15,13 @@ $case = "$project/tests/.runs/review"
 function Copy-InventoryReview([string]$From,[string]$To) {
     New-Item -ItemType Directory -Force $To | Out-Null
     foreach ($entry in Get-ChildItem -LiteralPath $From) {
-        if ($entry.Name -in @('.godot','.runs','tools','.zig-cache','zig-out','.toolchain')) { continue }
+        if ($entry.Name -in @('.godot','.runs','.checks','tools','.zig-cache','zig-out','.toolchain')) { continue }
         if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Review refuses reparse input: $($entry.FullName)" }
         if ($entry.PSIsContainer) { Copy-InventoryReview $entry.FullName "$To/$($entry.Name)" }
         elseif ($entry.Extension -notin @('.pdb','.lib')) { Copy-Item -LiteralPath $entry.FullName -Destination "$To/$($entry.Name)" }
     }
 }
+Write-Output "Inventory review root: $run"
 Copy-InventoryReview $source $project
 New-Item -ItemType Directory -Force $case | Out-Null
 $fixture = @{sandbox=$case.Replace('\','/');mode='item-equipment';fixture='inventory-review-v1';inputs=@{};classic_source=$ClassicSource;inventory_review=$true;popup_preview=$true;review_smoke=[bool]$SmokeTest;condition_review=[bool]$ConditionReview}

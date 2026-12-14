@@ -14,6 +14,17 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Spellbook profiles required."
 func bundled_contributions() -> Array:
 	return [{"root":"res://content/ui","file":"spellbook.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/ui/spellbook.json")}]
+
+# Explicit UI-003 retry only. Read the small shipped profile through its DATA
+# adapter without mutating the locked catalog or its selected view.
+func built_in() -> Dictionary:
+	var envelope: Variant = JSON.parse_string(bundled_contributions()[0].bytes.get_string_from_utf8())
+	if envelope is Dictionary and envelope.get("domain") == DOMAIN and envelope.get("entries") is Array:
+		for row in envelope.entries:
+			if row is Dictionary and row.get("id") == "default" and row.get("value") is Dictionary and row.value.get("view") == "stock.spellbook-v1" and validate_record("default",row.value).is_empty():
+				return {"ok":true,"record":row}
+	return {"ok":false,"kind":"unavailable","reason":"Built-in Spellbook layout unavailable."}
+
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 static func rect(v: Variant) -> bool:
 	if not v is Array or v.size() != 4: return false

@@ -7,6 +7,7 @@ var shell: RefCounted
 var layer := ""
 var scope := ""
 var _inventory_origin := ""
+var built_in := false # Set by the shell for this explicit recovery opening only.
 var model := {}
 var profile := {}
 var buttons := {}
@@ -54,6 +55,7 @@ func _ready() -> void:
 func active() -> bool: return not layer.is_empty() and shell.windows.top().get("id") == layer
 func phrase(group: String, key: String) -> String:
 	var fallback: String = profile[group][key]
+	if built_in: return fallback
 	var p: RefCounted = shell.host.controller.providers.presentation
 	var read: Dictionary = preload("res://scripts/data/text_catalog.gd").lookup(shell.core.magic.definitions,"spellbook",group+"."+key,p.locale)
 	if not read.ok or (read.get("resolved_locale") == "en" and str(read.get("winner",{}).get("provider","")).begins_with("@shipped/")): return fallback
@@ -64,7 +66,7 @@ func open() -> Dictionary:
 	if not top.is_empty() and top.get("window") not in ["character-sheet","inventory"]: return {"ok":false,"kind":"busy"}
 	var read: Dictionary = shell.core.magic.browse(shell.core.snapshot().session,shell.core.player_actor)
 	if not read.ok: return read
-	var p: Dictionary = shell.core.magic.definitions.query("ui.spellbook","profiles","default")
+	var p: Dictionary = preload("res://scripts/data/spellbook_profile.gd").new().built_in() if built_in else shell.core.magic.definitions.query("ui.spellbook","profiles","default")
 	if not p.ok: return p
 	var opened: Dictionary = shell.windows.open("spellbook",read.session,{"hide_hud":true})
 	if opened.kind != "applied": return {"ok":false,"kind":opened.kind}
@@ -73,11 +75,14 @@ func open() -> Dictionary:
 	selected = ""; intent.clear(); notice = ""; sort_mode = "manual"; _navigation = false; _down.clear()
 	for physical: Dictionary in shell.action_input.physical_down(): _down["%s:%d" % [physical.kind,physical.code]] = true
 	_sort_cursor = profile.sorts.find("manual")
-	show(); rebuild(); shell.host.controller.providers.spellbook_art.play(shell.host,"open")
+	show(); rebuild()
 	return {"ok":true}
+func presented() -> void:
+	shell.host.controller.providers.spellbook_art.play(shell.host,"open")
 func clear() -> void:
 	_generation += 1; layer = ""; scope = ""; model.clear(); profile.clear(); selected = ""; intent.clear(); _confirm.clear(); _rows.clear(); buttons.clear(); _icons.clear(); _down.clear(); hide()
 	_inventory_origin = ""
+	built_in = false
 	notice = ""; sort_mode = "manual"
 	_row_indexes.clear(); _unaffordable.clear(); _palette.clear(); _hovered = -1; _icon_edit.clear(); _icon_button = null; _cost_stamp = ""
 	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()

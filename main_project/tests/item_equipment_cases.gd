@@ -1,5 +1,6 @@
 extends "res://tests/item_construction_cases.gd"
 const EquipmentData = preload("res://scripts/data/item_equipment.gd")
+const InventoryInput = preload("res://tests/inventory_input.gd")
 var core: SessionLifecycle
 var controlled: RefCounted
 var storage := {}
@@ -105,7 +106,9 @@ class Participant:
 				entry.equipment["condition_providers"] = {"wear":"controlled.combat-v1","repair":"controlled.repair-v1","charge":"controlled.magic-v1","maximum":"controlled.properties-v1","profile":"controlled.properties-v1"}
 			if entry.id == "player": entry.capacity = {"kind":"carried","actor":"player","profile":"baseline-capacity","access":"baseline-access","wagon":"","exit":""}
 			if entry.id == "player": entry.pool.append_array(review_items)
-		return [items.service_binding(),actors.service_binding(items._scope if not items._scope.is_empty() else actors._actors.player.record.session),{"role":"equipment-review","owner":"DEV","lifetime":"session","required":true,"ready":true,"provider":self,"item_contexts":contexts}]
+		var actor_binding: Dictionary = actors.service_binding(items._scope if not items._scope.is_empty() else actors._actors.player.record.session)
+		actor_binding.player_actor = "player"
+		return [items.service_binding(),actor_binding,{"role":"equipment-review","owner":"DEV","lifetime":"session","required":true,"ready":true,"provider":self,"item_contexts":contexts}]
 	func collection_now() -> int: return 0
 	func collection_revision() -> int: return revision
 	func collection_intake(_r: Dictionary) -> Dictionary: return {"ok":false,"kind":"unsupported"}
@@ -178,14 +181,32 @@ func inspect(record: Dictionary) -> Dictionary:
 	return item_owner.inspect(scope,record.id).record
 func snapshot() -> Dictionary:
 	return {"possessions":item_owner._possessions.duplicate(true),"equipment":item_owner.equipment._actors.duplicate(true),"counters":item_owner.counters(),"deliveries":controlled.applications,"randomness":core.randomness.snapshot()}
+
+# The controlled bronze material copies steel construction. Supply the same
+# explicit equivalence to the current presentation and physical validators.
+func bronze_mappings(root: String) -> void:
+	for file in ["first_person","physical"]:
+		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/"+file+".json"))
+		var patches := []
+		for entry: Dictionary in data.entries:
+			if entry.id not in ["stock","dfu-item-113"]: continue
+			var fields := {}
+			for field in ["materials","ranks","material_accuracy","material_damage"]:
+				if entry.value.has(field):
+					var mapping: Dictionary = entry.value[field]
+					fields[field] = mapping.merged({"bronze":mapping.steel})
+			patches.append({"id":entry.id,"value":fields})
+		write(root.path_join("Overrides/equipment-"+file+".json"),JSON.stringify({"domain":data.domain,"path":"profiles","operation":"patch","entries":patches}))
+
 func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	sandbox = fixture.sandbox
+	var use_only: bool = fixture.get("stage") == "item-use-refusal"
 	var controller: RefCounted = shell.controller
 	check("removal provider declared before publication",true,controller.providers.declare_item_removal_provider("controlled.curse-v1").ok)
 	check("power provider declared before publication",true,controller.providers.declare_item_power_provider("controlled.powers-v1").ok and controller.providers.declare_item_power_provider("controlled.unbound-v1").ok)
 	check("inventory factory staged through registration",true,controller.providers.stage_inventory_view("equipment.test","1.0.0",view_factory.create).ok)
 	var original: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/equipment.json"))
-	if not fixture.get("inventory_review",false): preload("res://tests/item_equipment_mod_cases.gd").new().publication(self,controller)
+	if not use_only and not fixture.get("inventory_review",false): preload("res://tests/item_equipment_mod_cases.gd").new().publication(self,controller)
 	# Exercise a complete package replacement, followed by the existing captured
 	# loose patches, through the actual main-menu publication path.
 	var bundled_equipment: Array = original.entries.duplicate(true)
@@ -297,6 +318,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		if entry.id == "steel": bronze = entry.value.duplicate(true)
 		if entry.id == "dfu-item-113": dagger_construction = entry.value.duplicate(true)
 	dagger_construction.materials.append("bronze")
+	bronze_mappings(controller.mods.root)
 	write(root.path_join("construction.json"),JSON.stringify({"domain":"item.construction","path":"profiles","operation":"add","entries":[{"id":"bronze","value":bronze}]}))
 	write(controller.mods.root.path_join("Overrides/equipment-construction.json"),JSON.stringify({"domain":"item.construction","path":"profiles","operation":"patch","entries":[{"id":"dfu-item-113","value":dagger_construction}]}))
 	var invalid := custom.duplicate(true)
@@ -318,14 +340,14 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	write(controller.mods.root.path_join("Overrides/equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-dfu-item-113","value":dagger}]}))
 	controller.mods.rescan()
 	controller.mods.edit("equipment.test","toggle")
-	if fixture.get("inventory_review",false):
+	if use_only or fixture.get("inventory_review",false):
 		write(root.path_join("equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"replace","entries":bundled_equipment+additions}))
 		write(controller.mods.root.path_join("Overrides/equipment.json"),JSON.stringify({"domain":EquipmentData.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-dfu-item-113","value":dagger}]}))
 		controller.mods.rescan()
 		controller.mods.save_profile()
 		controller.settings.apply({"startup/show_setup":false})
 	controller.select_folder(fixture.classic_source)
-	if not fixture.get("inventory_review",false):
+	if not use_only and not fixture.get("inventory_review",false):
 		check("invalid equipment package rejects atomically",false,controller.prepared_content.ok)
 		check("invalid candidate publishes nothing",-1,controller.providers.definitions.content_ticket())
 		check("unknown career mapping rejects package",true,controller.prepared_content.get("issues",[]).any(func(issue: Dictionary): return str(issue).contains("forbidden_material/irno")))
@@ -367,6 +389,14 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	if not core.snapshot().ready: return terminal(fixture)
 	for actor in ["player","companion","remote"]:
 		storage[actor] = item_owner.collections.execute(controlled,request(actor).merged({"action":"create","name":"inventory"})).collection.id
+	if use_only:
+		var row := grant()
+		check("carried unsupported item granted",true,row.ok)
+		if row.ok: await ui_cases(shell,row.record)
+		var report := terminal(fixture)
+		report.stage = fixture.stage
+		report.downstream = "Controlled player and customized Inventory Use only."
+		return report
 	if fixture.get("inventory_review",false): return await review(shell,fixture)
 	preload("res://tests/item_equipment_mod_cases.gd").new().placement(self)
 	owner_cases()
@@ -494,7 +524,9 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		await shell.get_tree().process_frame
 		stock.buttons["item-carried-item-"+dagger.id.number].pressed.emit()
 		await shell.get_tree().process_frame
-		check("review owner rejection uses readable popup",true,stock.feedback.contains("Item Use requires") and stock.buttons.has("notice/dismiss"))
+		var refusal: Dictionary = item_owner.resolve_use(controlled,stock.selection)
+		check("review unsupported item reaches ITEM","unsupported_use",refusal.get("kind"))
+		check("review owner rejection uses readable popup",true,stock.feedback == refusal.get("reason") and stock.feedback.contains("no available use action") and stock.buttons.has("notice/dismiss"))
 		check("review notice blocks underlying controls",true,stock.buttons["mode-equip"].disabled)
 		await capture(shell,"inventory-review-message")
 		ui.options()
@@ -614,12 +646,16 @@ func inventory_refinements(shell: Control, stock: RefCounted, armor: Array, mace
 		check("equipped armor hidden from grid "+record.category,false,stock.buttons.has(button_key))
 		if not previous.is_empty(): check("displaced armor returns to grid "+record.category,true,stock.buttons.has("item-carried-item-"+previous.id.number))
 		previous = record
-	# Retained results must not replay audio, including two calls before repaint.
+	# The stock handler acknowledges delivery immediately. The same row is
+	# stale even before repaint and cannot replay the transition or its audio.
 	var target: Dictionary = stock._capture(inspect(armor[0]),stock.context)
 	var count_before: int = audio.equip_submissions
 	check("equipment sound original operation commits",true,stock.activate(target).ok)
-	check("equipment sound duplicate operation retained",true,stock.activate(target).ok)
+	var committed := snapshot()
+	check("equipment sound duplicate rejects released row","stale_item",stock.activate(target).get("kind"))
+	check("duplicate retains committed equipment state",true,committed == snapshot())
 	check("duplicate equipment outcome sounds once",count_before+1,audio.equip_submissions)
+	stock.dismiss_feedback()
 	await shell.get_tree().process_frame
 	target = stock._capture(inspect(armor[0]),stock.context)
 	count_before = audio.equip_submissions
@@ -1136,21 +1172,45 @@ func performance_cases() -> void:
 	observations.equipment_cached_records = item_owner.equipment._profiles.size()
 	check("bounded equipment point queries succeed",true,queried)
 	check("point queries preserve authoritative state",before,snapshot())
-func ui_cases(shell: Control) -> void:
+func unsupported_use(shell: Control, stock: RefCounted, target: Dictionary) -> void:
+	var before := snapshot()
+	check("Use binds the admitted player","player",core.player_actor)
+	check("Use rejects a mismatched player","stale_session",stock.shell.use_inventory_item(controlled,target.merged({"actor":"companion"},true)).get("kind"))
+	var result: Dictionary = stock.activate(target)
+	check("unsupported use reports missing action","unsupported_use",result.get("kind"))
+	await shell.get_tree().process_frame
+	var dismiss: Button = stock.buttons.get("notice/dismiss")
+	check("unsupported use explains refusal",true,stock.feedback == result.get("reason") and stock.feedback.contains("no available use action") and is_instance_valid(dismiss))
+	if not is_instance_valid(dismiss): return
+	stock.buttons["mode-equip"].pressed.emit()
+	check("unsupported use blocks underlying controls",true,stock.mode == "use" and stock.buttons["mode-equip"].disabled)
+	if DisplayServer.get_name() == "headless":
+		dismiss.pressed.emit()
+	else:
+		for frame in 2: await shell.get_tree().process_frame
+		for down in [true,false]:
+			var click := InputEventMouseButton.new()
+			click.position = dismiss.get_global_rect().get_center()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = down
+			shell.get_viewport().push_input(click,true)
+	await shell.get_tree().process_frame
+	check("unsupported use dismissal restores controls",true,stock.active() and stock.feedback.is_empty() and stock.notice != result.get("reason") and not stock.buttons["mode-equip"].disabled)
+	check("unsupported use preserves custody and state",true,before == snapshot())
+
+func ui_cases(shell: Control, use_row := {}) -> void:
 	var ui: RefCounted = shell.session_shell
 	var binding := view_context().merged({"remote":{"context":"remote","inventory":storage.remote}})
 	check("stock inventory binds actual owner",true,ui.bind_inventory(controlled,binding).ok)
 	check("published replacement factory reaches stock handlers",1,view_factory.calls)
-	var opening := InputEventKey.new()
-	opening.physical_keycode = KEY_B
-	opening.keycode = KEY_B
-	opening.pressed = true
-	ui.action_input.observe(opening)
-	ui.action_input.accept(opening)
-	ui.deliver_input()
-	opening.pressed = false
-	ui.action_input.observe(opening)
+	if ui.inventory_view == null: return
+	if not await InventoryInput.prepare(self,shell): return
+	observations.inventory_accepted = InventoryInput.direct_press(ui)
 	check("stock inventory opens normal input window",true,ui.inventory_view.active())
+	if not ui.inventory_view.active():
+		observations.failed_open = {"input":InventoryInput.snapshot(shell),"reason":ui.message}
+		return
+	if shell.fixture.get("check_focus",false): await InventoryInput.check_open_menu(self,shell)
 	check("stock inventory owns pause",false,core.gates.simulation())
 	check("stock inventory owns input",false,core.gates.gameplay_input())
 	await shell.get_tree().process_frame
@@ -1158,9 +1218,15 @@ func ui_cases(shell: Control) -> void:
 	await shell.get_tree().process_frame
 	var stock: RefCounted = ui.inventory_view
 	check("stock modes are real controls",true,stock.buttons.has("mode-equip") and stock.buttons.has("mode-transfer") and stock.buttons.has("quantity"))
+	if not stock.buttons.has("quantity"): return
 	check("published inventory options retain mod overrides",["all",true,false],[stock.category,stock.buttons.has("filter-all"),stock._presentation.inventory.hide_equipped])
 	check("published UI edit reaches stock control","Move Quantity",stock.buttons.quantity.text.replace("\n"," "))
 	check("open inventory rejects context rebinding","inventory_context_busy",ui.bind_inventory(controlled,binding).kind)
+	if not use_row.is_empty():
+		stock.mode = "use"
+		ui.render()
+		await unsupported_use(shell,stock,stock._capture(inspect(use_row),binding))
+		return
 	var accessory_before := snapshot()
 	var sound: RefCounted = shell.controller.providers.creation_art
 	var accessory_clicks: int = sound.click_submissions
@@ -1231,7 +1297,7 @@ func ui_cases(shell: Control) -> void:
 	stock.mode = "use"
 	ui.render()
 	target = stock._capture(inspect(row),binding)
-	check("unsupported use discloses owner","unavailable_owner",stock.activate(target).kind)
+	await unsupported_use(shell,stock,target)
 	if DisplayServer.get_name() != "headless":
 		ui.render()
 		await shell.get_tree().process_frame

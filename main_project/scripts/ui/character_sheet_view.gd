@@ -206,7 +206,7 @@ func activate(id: String) -> void:
 			if not opened.ok: popup(opened.get("reason",message_text("unknown")))
 		"spellbook":
 			var opened: Dictionary = shell.open_spellbook()
-			if not opened.ok: popup(opened.get("reason",message_text("unknown")))
+			if not opened.ok and active(): popup(opened.get("reason",message_text("unknown")))
 		"primary","major","minor","miscellaneous": skills(id)
 		"history":
 			# A biography identity/raw template is not an owner-qualified, frozen
