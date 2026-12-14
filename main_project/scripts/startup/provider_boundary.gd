@@ -10,6 +10,7 @@ var classic_preparations := 0 # Diagnostic count of explicit source preparation 
 var presentation: RefCounted # Explicitly enabled; legacy compositions keep their inventory.
 var preferences: RefCounted
 var media: RefCounted
+var dungeon_music_data: RefCounted
 var spell_cues: RefCounted
 var spell_icons: RefCounted
 var media_preferences: RefCounted
@@ -307,6 +308,17 @@ func enable_media_replacements() -> Dictionary:
 			var art_registered: Dictionary = inventory_art.declare(self)
 			if not art_registered.ok: return art_registered
 	return registered
+
+func enable_dungeon_music() -> Dictionary:
+	var candidate := preload("res://scripts/data/dungeon_music_policy.gd").new()
+	candidate.media = media
+	var checked := candidate.declare_targets(classic)
+	if not checked.ok: return checked
+	checked = register_content_adapter(candidate,"",[])
+	if checked.ok:
+		dungeon_music_data = candidate
+		classic.enable_optional_dungeon_score()
+	return checked
 
 func enable_classic_media(required_sources: Array) -> bool:
 	# Required sources are an explicit consumer declaration, never directory discovery.

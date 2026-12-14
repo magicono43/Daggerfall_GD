@@ -195,6 +195,11 @@ func register_providers() -> bool:
 		if not registered.ok:
 			label("Media adapter registration failed: " + registered.reason)
 			return false
+	if ordinary_composition:
+		var registered: Dictionary = controller.providers.enable_dungeon_music()
+		if not registered.ok:
+			label("Dungeon music registration failed: "+registered.reason)
+			return false
 	if ordinary_composition or fixture.get("mode") in ["translation-preferences", "translation-preferences_reload"]:
 		if ordinary_composition:
 			var creation_registered: Dictionary = controller.providers.enable_creation()
@@ -784,6 +789,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") in ["relevance-writer","relevance-reader","relevance-mod","relevance-definitions"]: script = "res://tests/ph_population_relevance_cases.gd"
 		if fixture.get("fixture") == "ph-hud-v1": script = "res://tests/ph_hud_cases.gd"
 		if fixture.get("fixture") == "ph-scenery-audio-v1": script = "res://tests/ph_scenery_audio_cases.gd"
+		if fixture.get("fixture") == "ph-dungeon-music-v1": script = "res://tests/ph_dungeon_music_cases.gd"
 		if fixture.get("fixture") == "ph-lighting-v1": script = "res://tests/ph_lighting_cases.gd"
 		if fixture.get("fixture") == "ph-automap-v1": script = "res://tests/ph_automap_cases.gd"
 		if fixture.get("fixture") == "ph-rest-v1": script = "res://tests/ph_rest_cases.gd"

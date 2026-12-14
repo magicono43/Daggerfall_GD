@@ -41,21 +41,11 @@ static func exterior(b: PackedByteArray, offset: int, source: String) -> Diction
 	return {"ok":true,"header":header,"buildings":buildings,"unknown":unknown,"exterior_raw":raw.hex_encode(),"width":width,"height":height,"placements":placements,"end":c.position}
 
 static func dungeon(b: PackedByteArray, location_id: int, source: String) -> Dictionary:
-	if b.is_empty(): return {"ok":true,"present":false,"placements":[]}
-	var c := Cursor.new(b)
-	var count := c.u32()
-	if not c.has(count*8): return F.fail(c.reason,source)
-	var offset := -1
-	for i in count:
-		var address := c.u32()
-		var is_dungeon := c.u16()
-		var exterior_id := c.u16()
-		if exterior_id == location_id:
-			if offset >= 0: return F.fail("Ambiguous dungeon location mapping.",source,location_id)
-			offset = address+4+count*8
-			if is_dungeon == 0: return F.fail("Required dungeon directory entry is not a dungeon.",source,location_id)
-	if offset < 0: return {"ok":true,"present":false,"placements":[]}
-	c.seek(offset)
+	var located := _dungeon_record(b,location_id,source)
+	if not located.ok: return located
+	if not located.present: return {"ok":true,"present":false,"placements":[]}
+	var offset: int = located.offset
+	var c := Cursor.new(b,offset)
 	var header := element(c)
 	if header.is_empty() or not c.has(17): return F.fail(c.reason,source,offset)
 	var raw := c.take(10).hex_encode()
@@ -73,3 +63,30 @@ static func dungeon(b: PackedByteArray, location_id: int, source: String) -> Dic
 		if index >= 6: return F.fail("Unsupported dungeon block class.",source,i,index,"unsupported")
 		placements.append({"source_ordinal":i,"context":"dungeon","grid":[x,z],"starting_block":bool(bits & 1024),"source_bits":bits,"block_name":"%s%07d.RDB" % [["N","W","L","S","B","M"][index],bits & 1023]})
 	return {"ok":true,"present":true,"header":header,"raw":raw,"unknown":unknown,"placements":placements,"end":c.position}
+
+static func dungeon_music_field(b: PackedByteArray, location_id: int, source: String) -> Dictionary:
+	var located := _dungeon_record(b,location_id,source)
+	if not located.ok: return located
+	if not located.present: return F.fail("Dungeon music source record is absent.",source,location_id)
+	var c := Cursor.new(b,int(located.offset))
+	var count := c.u32()
+	if not c.has(count*6+112): return F.fail(c.reason,source,located.offset)
+	# DFLocation.LocationRecordElement.Header.Unknown2, after the door array.
+	var address: int = c.position+count*6+27
+	return {"ok":true,"field":b.decode_u16(address),"address":address}
+
+static func _dungeon_record(b: PackedByteArray, location_id: int, source: String) -> Dictionary:
+	if b.is_empty(): return {"ok":true,"present":false}
+	var c := Cursor.new(b)
+	var count := c.u32()
+	if not c.has(count*8): return F.fail(c.reason,source)
+	var offset := -1
+	for i in count:
+		var address := c.u32()
+		var is_dungeon := c.u16()
+		var exterior_id := c.u16()
+		if exterior_id == location_id:
+			if offset >= 0: return F.fail("Ambiguous dungeon location mapping.",source,location_id)
+			offset = address+4+count*8
+			if is_dungeon == 0: return F.fail("Required dungeon directory entry is not a dungeon.",source,location_id)
+	return {"ok":true,"present":offset >= 0,"offset":offset}

@@ -597,6 +597,12 @@ fixtures use the existing positional mixer and DATA replacement chain. See the
 [source trace and verification](evidence/PH-19-SCENERY-AUDIO-2026-12-13.md).
 The broader soundscape remains open.
 
+**PH-19 dungeon music contribution, 2026-12-13.** Ordinary Explore entry and
+native restore select music from the committed dungeon site. The ordered
+General MIDI pool, dungeon selection and replacement paths are described in
+the [source trace and verification](evidence/PH-19-DUNGEON-MUSIC-2026-12-13.md).
+The remaining PH-19 soundscape and parent IMP-035 gates remain open.
+
 **PH-18 fixed dungeon lighting, 2026-12-13.** The playable dungeon uses an
 authored ambient floor and a bounded pool of RDB/fixture lights on fresh entry
 and native restore. See the [source trace, verification and manual review](evidence/PH-18-DUNGEON-LIGHTING-2026-12-13.md).

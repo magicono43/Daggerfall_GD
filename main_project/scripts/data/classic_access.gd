@@ -23,6 +23,10 @@ var _prepared_ticket := 0
 var _portrait_source := ""
 var _portrait_files: Dictionary = {}
 var _portrait_palette: Dictionary = {}
+var _optional_music_reader: RefCounted
+var _optional_music_check := {}
+var _optional_music_enabled := false
+var _optional_music_modified := 0
 
 func same_source(first: String, second: String) -> bool:
 	return first.to_lower() == second.to_lower() if OS.get_name() == "Windows" else first == second
@@ -174,6 +178,11 @@ func activate(checked: Dictionary) -> Dictionary:
 		return {"ok": false, "reason": "Source change requires application restart.", "kind": "restart_required"}
 	_active = _prepared
 	_active_source = _prepared_source
+	if _optional_music_enabled and not _active.has("MIDI.BSA"):
+		_optional_music_reader = BsaReader.new()
+		var music_path := _active_source.path_join("MIDI.BSA")
+		_optional_music_check = _optional_music_reader.initialize(music_path)
+		_optional_music_modified = FileAccess.get_modified_time(music_path) if _optional_music_check.ok else 0
 	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear(); _casting_sources.clear()
 	_prepared = {}
 	_prepared_source = ""
@@ -216,6 +225,26 @@ func decode_model(record: Variant) -> Dictionary:
 
 func decode_sequence(record: Variant) -> Dictionary:
 	return HmiDecoder.new().decode(read_record("MIDI.BSA",record))
+
+func enable_optional_dungeon_score() -> void:
+	_optional_music_enabled = true
+
+## The classic source commit locks the optional archive directory. Only the
+## selected score is read and decoded. Missing music can leave startup usable.
+func dungeon_score_input(record: String) -> Dictionary:
+	if not ready():
+		return {"ok":false,"kind":"before_readiness","reason":"Published classic source required for dungeon music."}
+	if _active.has("MIDI.BSA"):
+		var admitted := read_record("MIDI.BSA",record)
+		return {"ok":true,"classic_sequence":admitted} if admitted.ok else admitted
+	if _optional_music_check.is_empty():
+		return {"ok":false,"kind":"source_unavailable","reason":"Optional classic MIDI archive was not declared."}
+	if not _optional_music_check.ok: return _optional_music_check.duplicate(true)
+	var path: String = _optional_music_check.source
+	if FileAccess.get_modified_time(path) != _optional_music_modified:
+		return {"ok":false,"kind":"source_changed","source":path,"reason":"Optional classic MIDI archive changed or disappeared. Restart to reselect it."}
+	var raw: Dictionary = _optional_music_reader.read_record(record)
+	return {"ok":true,"classic_sequence":raw} if raw.ok else raw
 
 func video_source(file: String) -> Dictionary:
 	if not ready() or not _active.has(file.to_upper()) or not _active[file.to_upper()].has_method("video_source"):
@@ -533,6 +562,9 @@ func creation_appearance(file: String) -> Dictionary:
 	return {"ok":true,"source":file,"sha256":ActorFormats.sha256(bytes),"first_frame":{"width":decoded.width,"height":decoded.height},"scope":"Mapping and first frame; full face selection remains CHAR-007."}
 
 func dispose() -> void:
+	if _optional_music_reader != null: _optional_music_reader.close()
+	_optional_music_reader = null
+	_optional_music_check.clear()
 	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear(); _casting_sources.clear()
 	_portrait_files.clear(); _portrait_palette.clear(); _portrait_source = ""
 	discard_prepared()

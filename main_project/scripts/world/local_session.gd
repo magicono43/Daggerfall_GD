@@ -70,6 +70,11 @@ func automap_context(scope: String) -> Dictionary:
 	if scope != _scope or _state.get("area",{}).get("kind") != "dungeon" or geometry(scope).is_empty(): return fail("Current committed dungeon visit unavailable.")
 	return {"ok":true,"context":{"site":_state.location,"layout":_state.layout,"visit":_state.visit.id}}
 
+## Presentation identity only. The caller also requires CORE playable readiness.
+func music_site(scope: String) -> String:
+	if scope != _scope or _state.get("area",{}).get("kind") != "dungeon": return ""
+	return _state.location if not geometry(scope).is_empty() else ""
+
 func encounter_context(scope: String) -> Dictionary:
 	if scope != _scope or _state.get("scenario",{}).get("capability") not in ["m2-melee-native-v1","dungeon-doors-native-v1"] or not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty() or not _state.access.permitted or geometry(scope).is_empty(): return fail("Explicit unclaimed encounter context unavailable.")
 	return {"ok":true,"layout":_state.layout,"visit":_state.visit.id,"location":_state.location,"revision":_state.access.revision}

@@ -29,6 +29,7 @@ var _prompt_owners: Dictionary = {}
 var _startup_route := ""
 var _synchronizing_startup := false
 var music_playback: Node
+var dungeon_music: Node
 var video_playback: Control
 var creation_cinematics := preload("res://scripts/session/creation_cinematics.gd").new()
 var ambience_requests := preload("res://scripts/av/ambience_requests.gd").new()
@@ -1007,6 +1008,11 @@ func synchronize_startup() -> void:
 		music_playback.preferences = host.controller.providers.media_preferences
 		host.add_child(music_playback)
 		core.retiring.connect(music_playback.retire_scope)
+		if host.controller.providers.get("dungeon_music_data") != null:
+			dungeon_music = preload("res://scripts/av/dungeon_music.gd").new()
+			host.add_child(dungeon_music)
+			dungeon_music.bind(core,dungeon_assembly,host.controller.providers.layouts,
+				host.controller.providers.definitions,host.controller.providers.media_preferences,music_playback)
 		video_playback = preload("res://scripts/av/video_playback.gd").new()
 		video_playback.media = host.controller.providers.media
 		video_playback.core = core
@@ -1166,6 +1172,9 @@ func dispose() -> void:
 	action_input.dispose()
 	creation_cinematics.dispose()
 	if is_instance_valid(video_playback): video_playback.free()
+	if is_instance_valid(dungeon_music):
+		dungeon_music.retire(core.snapshot().session)
+		dungeon_music.free()
 	if is_instance_valid(music_playback): music_playback.free()
 	_prompt_owners.clear()
 	for connection: Dictionary in windows.changed.get_connections():
@@ -1183,7 +1192,7 @@ func focus_changed(focused: bool) -> void:
 		if binding_editor != null and not binding_editor.capture.is_empty():
 			host.controller.controls.status = "Capture cancelled on focus loss; slot unchanged."
 			binding_editor.stop_capture()
-		_focus_hold = core.gates.acquire("focus", "", ["simulation", "input"])
+		_focus_hold = core.gates.acquire("focus", "", ["simulation", "input", "music"])
 	elif focused and _focus_hold != 0:
 		action_input.reconcile_focus_return()
 		for identity: String in _recovery_inputs.keys():
@@ -1620,6 +1629,45 @@ func render_remains_recovery(scope: String) -> void:
 		message = "Remains are ready." if checked.ok else "Remains are still unavailable."
 		schedule_render())
 
+func _render_music_mix(window_id: String, generation: int) -> void:
+	var preferences: RefCounted = host.controller.providers.media_preferences
+	var mute := CheckButton.new()
+	mute.name = "MusicMute"
+	mute.text = "Mute music"
+	mute.button_pressed = preferences.music_muted()
+	mute.set_meta("focus_id",preferences.MUSIC_MUTE)
+	host.panel.add_child(mute)
+	host.label("Music volume")
+	var slider := HSlider.new()
+	slider.name = "MusicVolume"
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = preferences.music_percent()
+	slider.tooltip_text = "Music volume"
+	slider.set_meta("focus_id",preferences.MUSIC_VOLUME)
+	host.panel.add_child(slider)
+	var status := Label.new()
+	status.hide()
+	host.panel.add_child(status)
+	var apply := func(key: String, value: Variant):
+		if host.render_generation != generation or windows.top().get("id") != window_id: return
+		var result: Dictionary = preferences.select_music_mix(key,value)
+		status.show()
+		if result.get("application") != "accepted":
+			status.text = "Music preference rejected."
+			slider.set_value_no_signal(preferences.music_percent())
+			mute.set_pressed_no_signal(preferences.music_muted())
+		else:
+			status.text = "Music preference saved." if result.ok else "Music preference applied. Retry Save to keep it after restart."
+	var drag := {"active":false}
+	mute.toggled.connect(func(value: bool): apply.call(preferences.MUSIC_MUTE,value))
+	slider.drag_started.connect(func(): drag.active = true)
+	slider.drag_ended.connect(func(changed: bool):
+		drag.active = false
+		if changed: apply.call(preferences.MUSIC_VOLUME,slider.value))
+	slider.value_changed.connect(func(value: float):
+		if not drag.active: apply.call(preferences.MUSIC_VOLUME,value))
+
 func render_settings(top: Dictionary) -> void:
 	var audio_preferences: RefCounted = host.controller.providers.local_audio_preferences
 	var audio_generation: int = host.render_generation
@@ -1637,6 +1685,7 @@ func render_settings(top: Dictionary) -> void:
 	sound_gain.value_changed.connect(func(value: float):
 		if host.render_generation == audio_generation and windows.top().get("id") == top.id:
 			message = audio_preferences.message(audio_preferences.select("audio/effects_percent",value)); schedule_render())
+	if is_instance_valid(dungeon_music): _render_music_mix(top.id,audio_generation)
 	var composition: Node = host.controller.providers.get("view_composition")
 	var window_id: String = top.get("id","")
 	host.show_fps_setting(func(): return windows.top().get("id","") == window_id)
@@ -1739,7 +1788,7 @@ func request_quit() -> void:
 	if creation_view != null and creation_view.active(): creation_view.exit()
 	if not quit_phase.is_empty():
 		return
-	_quit_hold = core.gates.acquire("shutdown", "", ["simulation", "input", "admission"])
+	_quit_hold = core.gates.acquire("shutdown", "", ["simulation", "input", "admission", "music"])
 	quit_phase = "waiting"
 	advance_shutdown()
 

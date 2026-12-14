@@ -160,8 +160,9 @@ struct Midi {
         if(!f.failure.empty())return f.failure;
         bank=std::move(bytes); settings=f.new_fluid_settings(); if(!settings)return "FluidSynth settings allocation failed";
         if(f.fluid_settings_setnum(settings,"synth.sample-rate",48000.0)!=FLUID_OK || f.fluid_settings_setstr(settings,"player.timing-source","sample")!=FLUID_OK || f.fluid_settings_setstr(settings,"synth.midi-bank-select","gs")!=FLUID_OK || f.fluid_settings_setint(settings,"synth.threadsafe-api",0)!=FLUID_OK || f.fluid_settings_setint(settings,"synth.dynamic-sample-loading",0)!=FLUID_OK) return "FluidSynth required settings rejected";
-        // All synth access is serialized by the owning GDScript instance on the main
-        // thread; the synthesizer never owns a device driver or a wall-clock timer.
+        // The caller serializes synth access. The dungeon preparation worker
+        // transfers ownership after join, before presentation starts rendering.
+        // The synth never owns a device driver or a wall-clock timer.
         synth=f.new_fluid_synth(settings); if(!synth)return "FluidSynth synthesizer allocation failed";
         auto loader=f.new_fluid_defsfloader(settings); if(!loader)return "FluidSynth loader allocation failed";
         f.fluid_sfloader_set_callbacks(loader,bank_open,bank_read,bank_seek,bank_tell,bank_close);

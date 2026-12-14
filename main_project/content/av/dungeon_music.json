@@ -1,0 +1,28 @@
+{
+  "domain": "av.dungeon-music",
+  "path": "playlists",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dungeon",
+      "value": {
+        "schema": "dungeon-music-v1",
+        "kind": "playlist",
+        "tracks": [
+          "song.dungeon", "song.dungeon5", "song.dungeon6", "song.dungeon7",
+          "song.dungeon8", "song.dungeon9", "song.gdngn10", "song.gdngn11",
+          "song.gdungn4", "song.gdungn9", "song.04", "song.05", "song.07",
+          "song.15", "song.28"
+        ],
+        "selection": "classic-dungeon",
+        "switch_at": "prompt",
+        "blend_seconds": 0.6,
+        "fallback": null,
+        "provenance": {
+          "pool": "DFU 1.1.1 SongManager._dungeonSongs (MIT reference), with named classic MIDI.BSA HMI records read from the selected Arena2 installation.",
+          "transition": "AV-011 prompt independent-instance crossfade; 0.6 seconds is the project dungeon default."
+        }
+      }
+    }
+  ]
+}

@@ -25,6 +25,13 @@ quest continuations or SAVE state. Native code does not resolve mod paths.
 
 ## Music
 
+The [dungeon music requester](DUNGEON_MUSIC.md) now uses these paths for
+ordinary dungeon entry and native restore. `request_music` chooses the backend
+from the winning DATA target, including recording overrides of classic songs.
+The MIDI path prepares the captured input on one worker and hands the checked
+instance to `finish_music(scope)` after join. Session/context retirement
+discards that candidate. Handoffs apply within the incoming session and channel.
+
 `request(target, type, scope, loop)` accepts `audio` or `midi`; `admit` also accepts
 the checked classic sequence result. Scope contains original attempt, session and
 operation identities. CORE retirement releases playback for that session. Callers
@@ -115,5 +122,6 @@ the same media cleanup path, including preference-save and CORE cleanup failures
 The native build/API/dependency contract is in
 `res://native/media/README.md`; versioned verification IDs are in
 `res://tests/native_inventory.json` and `native_fault_inventory.json`.
-Real IMP-024/035 requesters, full music selection/environment layers and SAVE
-integration remain named future checks; these bounded consumers do not close them.
+The dungeon music requester and its native restore contribution are scoped
+independently. The remaining IMP-024/035 requesters, full music selection and
+environment layers retain their qualification gates.

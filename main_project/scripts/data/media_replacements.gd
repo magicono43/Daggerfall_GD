@@ -30,13 +30,14 @@ func bundled_contributions() -> Array:
 func declaration() -> Dictionary:
 	return {"id":"media-assets","domain":DOMAIN,"reference_domains":[DOMAIN],"operations":["add","replace","patch"],"capabilities":["data.media-v1"]}
 
-func register_target(id: String, type: String, aliases: Array, baseline: Callable) -> Dictionary:
+func register_target(id: String, type: String, aliases: Array, baseline: Callable, music_replacement := false) -> Dictionary:
 	if _generation >= 0 or not Paths.valid_id(id) or type not in ["image","model","audio","midi","bank","video"] or _aliases.has(id): return {"ok":false,"reason":"Invalid, ambiguous or late target registration."}
+	if music_replacement and type not in ["audio","midi"]: return Codec.fail("wrong_type","Music targets require recorded audio or MIDI.")
 	var seen := {id:true}
 	for alias in aliases:
 		if not Paths.valid_id(alias) or _aliases.has(alias) or seen.has(alias): return {"ok":false,"reason":"Ambiguous target alias."}
 		seen[alias] = true
-	_targets[id] = {"type":type,"baseline":baseline}
+	_targets[id] = {"type":type,"baseline":baseline,"music_replacement":music_replacement}
 	for alias in seen: _aliases[alias] = id
 	return {"ok":true}
 
@@ -45,6 +46,11 @@ func register_target(id: String, type: String, aliases: Array, baseline: Callabl
 func target_declaration(target: String) -> Dictionary:
 	var canonical: String = _aliases.get(target,target)
 	return {"id":canonical,"type":_targets.get(canonical,{}).get("type","")}
+
+func candidate_music_target(resources: Dictionary, target: String) -> bool:
+	var declared := target_declaration(target)
+	var selected: Dictionary = resources.get(DOMAIN+":targets",{}).get("records",{}).get(declared.id,{})
+	return selected.get("value",{}).get("type",declared.type) in ["audio","midi"]
 
 ## Required consumer check against the same candidate, before publication. Uses
 ## the selected export or the declared baseline only; never substitutes stock
@@ -122,7 +128,8 @@ func validate_source_record(id: String, value: Dictionary, fields: Dictionary, p
 	if value.kind == "target":
 		if path != "targets": return Codec.fail("invalid","Target declaration belongs in targets.")
 		if _targets.has(id):
-			if _targets[id].type != value.type: return Codec.fail("wrong_type","Target owner type mismatch: " + id)
+			var target: Dictionary = _targets[id]
+			if target.type != value.type and not (target.music_replacement and value.type in ["audio","midi"]): return Codec.fail("wrong_type","Target owner type mismatch: " + id)
 		elif not id.begins_with("asset." + str(origin.package) + "."):
 			return Codec.fail("unknown_target","Unknown target/alias; additions must use asset.<origin provider>.<local>.")
 		return {"ok":true}
@@ -214,21 +221,29 @@ func export_resource(provider: String, key: String, expected: String, ticket := 
 	return result
 
 func resolve(target: String, expected: String, ticket := -1) -> Dictionary:
+	return _resolve(target,[expected],ticket)
+
+func resolve_music(target: String) -> Dictionary:
+	return _resolve(target,["audio","midi"],-1)
+
+func _resolve(target: String, allowed_types: Array, ticket: int) -> Dictionary:
 	if not _valid or (not _active and (ticket != _generation or _context != JSON.stringify([_generation,_mods.revision,_mods.selected,_mods.planning_input()]))): return Codec.fail("before_readiness","Current valid preview ticket or committed media required.")
 	var canonical: String = _aliases.get(target,target)
 	var records: Dictionary = _records.get(DOMAIN+":targets",{}).get("records",{})
 	if records.has(canonical):
 		var record: Dictionary = records[canonical]
-		if record.value.type != expected: return Codec.fail("wrong_type","Logical target type mismatch: " + canonical)
-		var result := _export(record.value.asset.provider,record.value.asset.key,expected,"target:"+canonical)
+		if record.value.type not in allowed_types: return Codec.fail("wrong_type","Logical target type mismatch: " + canonical)
+		var result := _export(record.value.asset.provider,record.value.asset.key,record.value.type,"target:"+canonical)
+		result.type = record.value.type
 		result.target = canonical
 		result.target_record = record.duplicate(true)
 		return result
 	if not _targets.has(canonical): return Codec.fail("unknown_target","No owner declares target: " + canonical)
-	if _targets[canonical].type != expected: return Codec.fail("wrong_type","Baseline owner type mismatch.")
+	if _targets[canonical].type not in allowed_types: return Codec.fail("wrong_type","Baseline owner type mismatch.")
 	var baseline: Callable = _targets[canonical].baseline
 	if not baseline.is_valid(): return Codec.fail("baseline_unavailable","Owner baseline unavailable: " + canonical)
 	var original: Dictionary = baseline.call() # Never called for an invalid selected replacement.
+	original.type = _targets[canonical].type
 	original.target = canonical
 	original.resolution = "baseline"
 	original.provider = original.get("provider","classic")

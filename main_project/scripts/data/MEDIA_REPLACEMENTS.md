@@ -77,8 +77,11 @@ An initial complete target has `schema`, `kind:"target"`, `type`, and exact
 `asset:{provider,key}`. Owner targets use their declared type. A mod-added target
 uses `asset.<origin package ID>.<local ID>` and retains the originating definition
 identity on subsequent replacements/patches. Unknown owner targets and unsupported
-target/type combinations reject. Type names are image/model/audio/midi/bank/video;
-the latter three have no usable backend in this increment.
+target/type combinations reject. Type names are image, model, audio, MIDI, bank
+and video. Declared stock music targets accept either `midi` or `audio` winners
+and resolve the winning backend in a single request. See the
+[dungeon music authoring contract](../av/DUNGEON_MUSIC.md) and
+[native playback](../av/NATIVE_PLAYBACK.md).
 
 Only `targets` and `exports` author paths are supported. DATA internally qualifies
 exports as `exports/<contribution provider>`, preventing another provider's

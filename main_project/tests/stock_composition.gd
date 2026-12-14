@@ -8,6 +8,7 @@ const EXPECTED := {
 	"actor.resource-consequences":{"profiles":1},
 	"av.combat-feedback":{"profiles":1},
 	"av.dungeon-lighting":{"profiles":1},
+	"av.dungeon-music":{"playlists":1},
 	"av.enemy-visuals":{"catalog":4043},
 	"av.first-person":{"profiles":1},
 	"av.local-audio":{"dungeon-scenery":8,"profiles":8},

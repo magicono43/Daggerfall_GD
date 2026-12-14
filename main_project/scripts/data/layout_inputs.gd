@@ -510,6 +510,21 @@ func decode_block(registry: RefCounted, ref_: String) -> Dictionary:
 	var pending_axes: Array = definition.records.filter(func(r: Dictionary): return r.has("action_axis_metadata")).map(func(r: Dictionary): return r.id)
 	return {"ok":true,"definition":definition.duplicate(true),"identity":read.record.identity.duplicate(true),"contributors":read.record.contributors.duplicate(true),"winner":read.record.winner.duplicate(true),"content_context":{"ticket":_ticket,"profile":PROFILE_HASH},"physics_ready":false,"location_ready":false,"save_compatible":false,"unknown_action_owner_ready":pending_unknown.is_empty(),"pending_unknown_action_records":pending_unknown,"action_axis_owner_ready":pending_axes.is_empty(),"pending_action_axis_records":pending_axes}
 
+## Narrow selector for AV. The committed WORLD site, including an authored
+## layout at that site, can refer to the pinned classic location identity.
+func dungeon_music_seed(site: String) -> Dictionary:
+	if not site.begins_with(BASE_PATH+"#") or not _locations.has(site.get_slice("#",1)):
+		return F.fail("Dungeon has no classic music selector.",site)
+	var mapping: Dictionary = _locations[site.get_slice("#",1)]
+	var region := int(mapping.region)
+	var ordinal := region*4+1
+	var source: Dictionary = classic.read_record("MAPS.BSA",{"ordinal":ordinal})
+	if not source.ok: return source
+	var field := P.dungeon_music_field(source.bytes,int(mapping.location_id),source.source)
+	if not field.ok: return field
+	return {"ok":true,"seed":int(field.field) ^ (region << 8),
+		"field":field.field,"region":region,"record":ordinal,"address":field.address}
+
 func location_inputs(registry: RefCounted, ref_: String) -> Dictionary:
 	var committed_index: Dictionary = registry.domain_index(DOMAIN)
 	if not committed_index.ok: return committed_index
