@@ -632,6 +632,10 @@ system” or omit a playstyle the user expects. They are not dismissed work.
 | **PH-29 — Full skill/level progression during the slice** | Existing practice/current pools are real foundations. If the review should include increases, level eligibility/rewards and post-rest advancement, bring the bounded IMP-039 contribution forward explicitly. Do not silently apply a test-only level-up or include the entire economy/training system. Population already assigned for the current visit must not reroll because the player levels. |
 | **PH-30 — Full opening story and wider exterior** | Recommend deferring complete character-creator grants, shipwreck/opening quests, travel to Daggerfall, towns/services, politics and the campaign to M3 and their existing tasks. PH-21 still needs a real exit/landing boundary. Decide whether a bounded exterior is acceptable before PH-21 implementation; a temporary completion screen would be an explicit scope difference, not a full authentic exit. |
 
+The physical spellbook in the ordinary PH opening kit supports Inventory Use.
+The [PH-27 physical spellbook ledger](evidence/PH-27-PHYSICAL-SPELLBOOK-2026-12-13.md)
+records the use path, mod controls, focused integration and remaining gates.
+
 The main scope choices are the authored actor/kit, supported population/entry
 level, necessary later-system contributions, player casting/climbing/progression,
 and the real exit's bounded exterior. See the dependency matrix before selecting

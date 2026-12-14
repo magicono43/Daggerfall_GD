@@ -31,6 +31,40 @@ func spellbook_access(scope: String, actor: String, templates: Array) -> Diction
 		if source.get("domain") == "item-spell.inputs" and source.get("record") in templates: return {"ok":true,"allowed":true,"reason":""}
 	return {"ok":true,"allowed":false,"reason":"A spellbook item is required. Knowledge remains available for inspection."}
 
+## Resolve a single explicit inventory action. The result is a synchronous UI
+## handoff, with no retained request, possession mutation or fallback dispatch.
+func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
+	var core: SessionLifecycle = _core.get_ref()
+	var scope: String = str(target.get("session",""))
+	var actor: String = str(target.get("actor",""))
+	var binding: Dictionary = core.interactions.player_inventory_context(scope,actor)
+	if not binding.ok or binding.requester.get_ref() != owner or core.busy() or core._save_capture:
+		return fail("The selected inventory is no longer available.","stale_session")
+	if not target.get("id") is Dictionary:
+		return fail("Select an item to use.","invalid_selection")
+	var found := inspect(scope,target.id)
+	if not found.ok: return found
+	var item: Dictionary = found.record
+	if item.revision != target.get("item_revision") or item.custody.get("container") != target.get("inventory") or item.custody.context != target.get("context"):
+		return fail("The selected item has changed or moved. Select it again.","stale_item")
+	var access: Dictionary = collections.access(owner,{"session":scope,"context":target.context},item)
+	if not access.ok: return fail("The selected item is no longer accessible.",access.get("kind","unauthorized"))
+	if item.state.quest or item.state.enchanted or not ordinary_encounter_record(item):
+		return fail("This item requires its own use behavior.","unsupported_use")
+	var profile := definition(item.profile)
+	var declared: Dictionary = profile.get("record",{}).get("value",{})
+	var default_action: String = declared.get("default_action",Data.OPEN_SPELLBOOK) if declared.get("kind") == "spellbook" else "none"
+	if default_action == "none" or (not action.is_empty() and action != default_action):
+		return fail("This item has no available use action.","unsupported_use")
+	match default_action:
+		Data.OPEN_SPELLBOOK:
+			if item.kind != "spellbook" or item.definition.domain != "item-spell.inputs" or item.definition.record != declared.template:
+				return fail("The selected item is not a qualified spellbook.","unsupported_use")
+			if target.inventory != binding.context.inventory or target.context != binding.context.context:
+				return fail("Take this spellbook before using it.","retrieve_before_use")
+			return {"ok":true,"action":Data.OPEN_SPELLBOOK,"window":"spellbook","inventory":"yield","template":declared.template}
+	return fail("The selected item action is unavailable.","unsupported_use")
+
 ## Cached by ITEM publication revision; sensing asks this point query frequently.
 ## It proves absence of unsupported ITEM effect/quest sources, not MAGIC success.
 func ordinary_encounter_state(scope: String) -> Dictionary:

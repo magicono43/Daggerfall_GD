@@ -146,8 +146,20 @@ The existing `access` policy controls `require_spellbook` and actual ITEM templa
 IDs. Disabling the requirement does not create items or knowledge. Changing the
 carried access item also requires a matching kit supply/construction profile and
 access-template policy. Losing the item blocks access without erasing learned
-entries. The delivered supply is a mundane access item, without general readable,
-enchanted, equipped or random-book behavior.
+entries. The delivered supply is a mundane access item. In the inventory's
+Clothing & Misc tab, choose **Use** and activate the carried book to open the
+learned-spell selector. Back returns to that inventory. Successful readiness
+uses the existing gameplay handoff.
+
+In `item.construction` / `profiles`, `kind: "spellbook"` declares the
+`open-spellbook` default for legacy and stock profiles. Mods can set
+`default_action` explicitly to `"open-spellbook"` or `"none"`. `"none"` disables
+physical Use for that profile. The separate MAGIC requirement still evaluates
+the actor's carried templates. Under the enabled requirement, the book selected
+for Use must itself match `book_templates`. With the requirement disabled, an
+eligible declared physical book still opens the selector. A remote book must
+first be taken into the active character's carried inventory. A replacement
+spellbook view receives the same `open()` call with the inventory as its origin.
 
 ## Values, presentation and NPCs
 

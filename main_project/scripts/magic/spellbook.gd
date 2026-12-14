@@ -40,6 +40,16 @@ func access(scope: String, actor: String) -> Dictionary:
 	if not p.value.require_spellbook: return {"ok":true,"allowed":true,"reason":"","policy":"disabled"}
 	return _core.get_ref().items.spellbook_access(scope,actor,p.value.book_templates)
 
+## ITEM supplies the exact validated physical source. Possessing a different
+## eligible book must not qualify the selected template by substitution.
+func physical_book_access(scope: String, actor: String, template: String) -> Dictionary:
+	if not _current(scope,actor): return fail("stale_magic","A current actor/session is required.")
+	var policy: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"policy"})
+	if not policy.ok: return policy
+	if policy.value.require_spellbook and template not in policy.value.book_templates:
+		return fail("ineligible_spellbook","This spellbook does not meet the current spellbook requirement.")
+	return {"ok":true}
+
 ## Only the actual entry owner may initialize authored grants. Normal UI never
 ## receives this authority. The disposable review provider uses the same seam.
 func initialize(owner: Object, ticket: Dictionary, actor: String, grants: Array) -> Dictionary:

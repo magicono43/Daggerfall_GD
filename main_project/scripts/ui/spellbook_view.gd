@@ -6,6 +6,7 @@ const Copy = preload("res://scripts/ui/spellbook_text.gd")
 var shell: RefCounted
 var layer := ""
 var scope := ""
+var _inventory_origin := ""
 var model := {}
 var profile := {}
 var buttons := {}
@@ -60,7 +61,7 @@ func phrase(group: String, key: String) -> String:
 func open() -> Dictionary:
 	if not layer.is_empty() or shell.core.busy() or not shell.core.snapshot().ready: return {"ok":false,"kind":"busy"}
 	var top: Dictionary = shell.windows.top()
-	if not top.is_empty() and top.get("window") != "character-sheet": return {"ok":false,"kind":"busy"}
+	if not top.is_empty() and top.get("window") not in ["character-sheet","inventory"]: return {"ok":false,"kind":"busy"}
 	var read: Dictionary = shell.core.magic.browse(shell.core.snapshot().session,shell.core.player_actor)
 	if not read.ok: return read
 	var p: Dictionary = shell.core.magic.definitions.query("ui.spellbook","profiles","default")
@@ -68,6 +69,7 @@ func open() -> Dictionary:
 	var opened: Dictionary = shell.windows.open("spellbook",read.session,{"hide_hud":true})
 	if opened.kind != "applied": return {"ok":false,"kind":opened.kind}
 	layer = opened.id; scope = read.session; model = read; profile = p.record.value
+	_inventory_origin = top.id if top.get("window") == "inventory" else ""
 	selected = ""; intent.clear(); notice = ""; sort_mode = "manual"; _navigation = false; _down.clear()
 	for physical: Dictionary in shell.action_input.physical_down(): _down["%s:%d" % [physical.kind,physical.code]] = true
 	_sort_cursor = profile.sorts.find("manual")
@@ -75,6 +77,7 @@ func open() -> Dictionary:
 	return {"ok":true}
 func clear() -> void:
 	_generation += 1; layer = ""; scope = ""; model.clear(); profile.clear(); selected = ""; intent.clear(); _confirm.clear(); _rows.clear(); buttons.clear(); _icons.clear(); _down.clear(); hide()
+	_inventory_origin = ""
 	notice = ""; sort_mode = "manual"
 	_row_indexes.clear(); _unaffordable.clear(); _palette.clear(); _hovered = -1; _icon_edit.clear(); _icon_button = null; _cost_stamp = ""
 	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
@@ -349,9 +352,12 @@ func activate(id: String) -> void:
 		"forget": confirm_forget(); return
 	if result.is_empty(): return
 	if id == "ready" and result.ok and result.get("kind") == "readied":
+		var inventory_origin := _inventory_origin
 		close()
 		# Successful authoritative readiness returns through gameplay, including
-		# Character Sheet origin; held menu activation is quarantined first.
+		# an inventory opened from Character Sheet.
+		if not inventory_origin.is_empty() and shell.windows.top().get("id") == inventory_origin:
+			shell.inventory_view.close()
 		if shell.character_view.active(): shell.character_view.close()
 		shell.action_input.native_handoff()
 		shell.core.casting.automatic_handoff.call_deferred(result.handoff.duplicate(true))

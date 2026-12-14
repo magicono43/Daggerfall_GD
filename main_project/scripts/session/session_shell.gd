@@ -71,19 +71,58 @@ func open_automap(stock_fallback := false) -> Dictionary:
 		automap_view.free(); automap_view = made.view
 	return automap_view.open()
 func open_spellbook(stock_fallback := false) -> Dictionary:
+	return _open_spellbook(stock_fallback,{})
+
+## Shared stock/mod inventory entry. ITEM resolves the declared action and
+## MAGIC validates the selected source before UI opens the existing selector.
+func use_inventory_item(owner: Object, target: Dictionary, stock_fallback := false) -> Dictionary:
+	var top := windows.top()
+	if top.get("window") != "inventory" or top.id != target.get("layer") or top.scope != target.get("session"):
+		return {"ok":false,"kind":"stale_ui","reason":"The original inventory is no longer open."}
+	var resolved: Dictionary = core.items.resolve_use(owner,target)
+	if not resolved.ok: return resolved
+	match [resolved.window,resolved.inventory]:
+		["spellbook","yield"]:
+			var allowed: Dictionary = core.magic.physical_book_access(top.scope,target.actor,resolved.template)
+			if not allowed.ok: return allowed
+			# A failed view factory needs the exact source to retry. Keep only the
+			# owner facts and the original inventory layer in that recovery window.
+			var source := {"layer":top.id,"session":top.scope,"actor":target.actor,"context":target.context,
+				"inventory":target.inventory,"id":target.id,"item_revision":target.item_revision}
+			return _open_spellbook(stock_fallback,source)
+	return {"ok":false,"kind":"unsupported_use","reason":"This item action has no available view."}
+
+func _open_spellbook(stock_fallback: bool, item_use: Dictionary) -> Dictionary:
 	if spellbook_view.active() or core.magic.definitions == null: return {"ok":false,"kind":"unavailable","reason":"Magic selector is unavailable."}
+	var top := windows.top()
+	if not top.is_empty() and top.get("window") != ("character-sheet" if item_use.is_empty() else "inventory"):
+		return {"ok":false,"kind":"busy","reason":"Close the current menu before opening the Spellbook."}
 	var read: Dictionary = core.magic.definitions.query("ui.spellbook","profiles","default")
 	if not read.ok: return read
 	var selected: String = "stock.spellbook-v1" if stock_fallback else read.record.value.view
 	if spellbook_view.get_meta("provider","") != selected:
 		var made: Dictionary = host.controller.providers.spellbook_views.create(selected)
 		if not made.ok:
-			windows.open("spellbook-view-recovery",core.snapshot().session,{"provider":selected})
+			windows.open("spellbook-view-recovery",core.snapshot().session,{"provider":selected,"item_use":item_use})
 			schedule_render()
 			return {"ok":false,"kind":"view_unavailable","reason":"Spellbook replacement failed. Choose built-in view or Cancel."}
 		made.view.bind(self); made.view.set_meta("provider",selected); host.add_child(made.view)
 		spellbook_view.free(); spellbook_view = made.view
 	return spellbook_view.open()
+
+func _recover_spellbook(layer: Dictionary) -> void:
+	if windows.close(layer.id,true).kind != "applied": return
+	var target: Dictionary = layer.data.item_use
+	if target.is_empty():
+		open_spellbook(true)
+	else:
+		var binding: Dictionary = core.interactions.player_inventory_context(layer.scope,target.actor)
+		var outcome := use_inventory_item(binding.requester.get_ref() if binding.ok else null,target,true)
+		if not outcome.ok:
+			message = outcome.get("reason","The selected spellbook is no longer available.")
+			if inventory_view != null and inventory_view.has_method("feedback_message") and windows.top().get("id") == target.layer:
+				inventory_view.feedback_message(message)
+	schedule_render()
 func open_character(stock_fallback := false) -> Dictionary:
 	if character_view.active() or not windows.top().is_empty(): return {"ok":false,"kind":"busy"}
 	var read: Dictionary = core.actors.definitions.query("ui.character","profiles","default")
@@ -1538,7 +1577,7 @@ func render() -> void:
 			host.button("Cancel",func(): windows.close(top.id,true))
 		elif top.window == "spellbook-view-recovery":
 			host.label("The selected Spellbook view is unavailable.")
-			host.button("Use built-in Spellbook for this opening",func(): windows.close(top.id,true); open_spellbook(true); schedule_render())
+			host.button("Use built-in Spellbook for this opening",func(): _recover_spellbook(top))
 			host.button("Cancel",func(): windows.close(top.id,true); schedule_render())
 		elif top.window == "automap-view-recovery":
 			host.label("Automap replacement is unavailable. Repair the selected view or choose the built-in view for this opening.")

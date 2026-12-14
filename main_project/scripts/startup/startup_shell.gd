@@ -237,6 +237,9 @@ func register_providers() -> bool:
 	if fixture.get("mode") in ["formula","formula-fault"]:
 		load("res://tests/formula_fixture.gd").configure(self,fixture)
 	if fixture.get("mode") in ["creation-draft","creation-draft_reload","creation-review"]: load("res://tests/creation_setup.gd").configure(fixture)
+	if fixture.get("fixture") == "physical-spellbook-v1":
+		_magic_fixture = load("res://tests/physical_spellbook_cases.gd").new()
+		_magic_fixture.configure(self)
 	if fixture.get("fixture") in ["magic-selection-v1","magic-casting-v1","magic-health-v1","magic-mod-support-v1","spell-presentation-v1","enemy-spellcasting-v1","magic-timed-v1"]:
 		var magic_script: String = {"magic-timed-v1":"magic_timed","magic-selection-v1":"spell_icon_pack" if str(fixture.get("stage","")).begins_with("packs") else "spellbook_appearance" if str(fixture.get("stage","")).begins_with("appearance") else "spellbook_polish" if fixture.get("stage") in ["polish","polish-mod","polish-small"] else "magic_selection","magic-casting-v1":"magic_casting","magic-health-v1":"magic_health","magic-mod-support-v1":"magic_mod_support","enemy-spellcasting-v1":"enemy_spellcasting_mod" if fixture.get("stage") in ["mod-review","mod-invalid"] else "enemy_spellcasting"}.get(fixture.fixture,"spell_presentation_mod" if str(fixture.get("stage","" )).begins_with("mod-") else "spell_presentation")
 		_magic_fixture = load("res://tests/"+magic_script+"_cases.gd").new()

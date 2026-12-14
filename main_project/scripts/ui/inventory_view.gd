@@ -238,12 +238,20 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 	elif mode in ["remove","transfer"]:
 		# Paper-doll targets only unequip in Equip mode. Remove acts on grids.
 		result = {"ok":true,"kind":"unchanged"} if mode == "remove" and not target.slot.is_empty() else _transfer(target,quantity,fitting)
-	else: result = {"ok":false,"kind":"unavailable_owner","reason":"Item Use requires its gameplay owner; it is not available yet."}
+	elif mode == "use":
+		if not feedback.is_empty(): return {"ok":false,"kind":"busy"}
+		refresh() # Capture the current pane scroll before yielding.
+		result = shell.use_inventory_item(owner,target)
+		# A yielded window owns input and any recovery. Keep the inventory's
+		# selection, scroll and focus for Back, but retire old control callbacks.
+		if not active():
+			_generation += 1
+			return result
 	if mode != "info" or not result.ok:
 		notice = ("Committed: "+str(result.kind)) if result.ok else str(result.get("reason",""))
 		if notice.is_empty(): notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
 		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
-		if context.has("world_access"): notice = _world_notice(result,target)
+		if context.has("world_access") and mode in ["remove","transfer","equip"]: notice = _world_notice(result,target)
 	if _classic and not result.ok: feedback_message(notice)
 	refresh()
 	return result

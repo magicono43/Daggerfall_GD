@@ -2,6 +2,7 @@ extends RefCounted
 ## Semantic DATA adapter. Reader records remain structural, never globally enabled.
 const DOMAIN := "item.construction"
 const VERSION := "item-construction-v1"
+const OPEN_SPELLBOOK := "open-spellbook"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
 var classic: RefCounted
@@ -48,7 +49,9 @@ static func selector_reason(p: Variant) -> String:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Version and provenance required."
 	if v.get("kind") == "spellbook":
-		return "" if v.size() == 4 and Paths.valid_id(v.get("template","")) else "Explicit mundane spellbook source template required."
+		if v.size() != (5 if v.has("default_action") else 4) or not Paths.valid_id(v.get("template","")) or v.get("default_action",OPEN_SPELLBOOK) not in [OPEN_SPELLBOOK,"none"]:
+			return "Explicit mundane spellbook source template and supported default action required."
+		return ""
 	if v.get("kind") == "utility-supply":
 		var s: Variant = v.get("supply")
 		if v.size() != 5 or not Paths.valid_id(v.get("template","")) or not s is Dictionary or s.size() != 5 or s.get("type") != "soul-container" or not N.integer(s.get("capacity"),0,1000000000) or not N.integer(s.get("priority"),-1000000,1000000) or not keys(s.get("knowledge")) or not s.get("label") is String or s.label.is_empty() or s.label.length() > 256: return "Explicit individual soul-container supply policy required."
