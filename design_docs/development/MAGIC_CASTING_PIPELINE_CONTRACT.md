@@ -168,8 +168,12 @@ to the former conservative shell barrier; derived casting owners and controlled
 compositions retain it. Actual payment/intake rejection and
 exact retry remain mandatory. See the [PH performance evidence](evidence/PH-IMP-AUTOMAP-PERFORMANCE-2026-12-11.md).
 
-Default wind-up stops on source invalidation, death, paralysis or climbing;
-ordinary damage alone does not interrupt. Interrupted/failed unpaid attempts keep
+Default wind-up stops on source invalidation or death. Under the 2026-12-15
+MAGIC-004-D04 clarification, stock `interrupt.climbing` and `paralyzed` are
+false. Selection, admission and wind-up share these restrictions. The optional
+`npc_paralyzed` override is true in stock and falls back to `paralyzed` in
+older replacement profiles. NPC tactical restrictions remain independent.
+Ordinary damage alone does not interrupt. Interrupted/failed unpaid attempts keep
 only still-valid preparation and require fresh input. Already released flights
 are independent of later source removal. Post-release recovery is not recalled.
 Pause freezes both phases. Hiding or replacing hands cannot shorten gameplay.

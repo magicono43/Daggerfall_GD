@@ -49,6 +49,18 @@ func blocked_except(channel: String, owner: String, owner_scope: Variant = null)
 			if hold.owner != owner or (owner_scope != null and hold.scope != owner_scope): return true
 	return false
 
+## Only an ordinary menu pause may let existing world sounds play out.
+## A concurrent focus, transition or recovery hold still takes precedence.
+func menu_pause_only() -> bool:
+	if not ready or not safe or session.is_empty() or intended_rate <= 0: return false
+	var found := false
+	for hold: Dictionary in _holds.values():
+		if not hold.scope.is_empty() and hold.scope != session: continue
+		if "simulation" not in hold.channels: continue
+		if "menu_pause" not in hold.channels: return false
+		found = true
+	return found
+
 func gameplay_input() -> bool:
 	return ready and safe and not session.is_empty() and not blocked("input")
 

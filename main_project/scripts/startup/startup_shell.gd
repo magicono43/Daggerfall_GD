@@ -772,6 +772,8 @@ func run_fixture() -> void:
 			if fixture.get("stage") in ["play-writer","retrieve"]: script = "res://tests/ph_population_play_cases.gd"
 			if fixture.get("stage") == "types": script = "res://tests/ph_population_type_cases.gd"
 			if fixture.get("stage") == "opening": script = "res://tests/ph_population_opening_cases.gd"
+			if fixture.get("stage") in ["corner","corner-ready"]: script = "res://tests/ph_corner_cases.gd"
+			if fixture.get("stage") in ["human","shots","moving-shots","archer-pursuit"]: script = "res://tests/ph_human_combat_cases.gd"
 			if fixture.get("stage") == "doors": script = "res://tests/ph_population_door_cases.gd"
 			if fixture.get("stage") in ["flight","flight-doors","flight-writer"]: script = "res://tests/ph_population_flight_cases.gd"
 			if fixture.get("stage") in ["flight-mod","flight-mod-reader","flight-definitions"]: script = "res://tests/ph_population_flight_mod_cases.gd"

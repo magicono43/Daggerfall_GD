@@ -96,9 +96,11 @@ list declaring an ordinary non-quest source. `ordinary` is the explicit generic 
 Policies declare art, female override, body-variant map, the supported native
 generic fallback, metre collision dimensions, bounded downward search, slope,
 ordered work and retained cleanup. Radius is 0.05–0.5 m, height 0.02–0.25 m,
-drop 0.02–0.5 m and slope 0–45 degrees. The baseline uses 0.2/0.08/0.15 m and
-45 degrees. These are project-authored technical profiles, not verified classic
-body extents. No source/reference/classic bytes are modified or bundled.
+drop 0.02–16 m and slope 0–55 degrees. The eight stock dungeon profiles
+use 55 degrees from 2026-12-15. This includes first contact at the junction
+of two classic bevels with an upward normal component of 1/√3 (54.736°).
+The ordinary fallback retains 45 degrees. These project-authored support
+limits are independent of walking slopes. No classic bytes change.
 
 MOVE keeps the exact captured horizontal position and performs a full-volume
 box clearance and bounded downward sweep in the original ready physics space.
@@ -191,6 +193,15 @@ NPC inventory bindings remain empty where needed for exact native cross-links.
 See [population ownership/SAVE boundaries](DUNGEON_POPULATION_CONTRACT.md) and
 [per-type contact/retrieval evidence](evidence/PH-07-P1-2026-12-06.md). This adds no
 quest/special-loot collaborator or full reset acceptance.
+## Recoverable remains in play, 2026-12-15
+
+A failed or pending required preparation prevents inspection and native capture
+until settled. It does not itself acquire a simulation hold. In live play the
+HUD briefly announces the problem. Diagnostics retain the reason and the real
+Escape menu offers retry on the current association. Closing the menu releases
+only its own input, cursor and simulation gates. Technical settlement holds
+still block play. See [corner and retry evidence](evidence/PH-PLAYTEST-FOLLOWUP-2026-12-15.md).
+
 ## Playtest recovery diagnostics, 2026-12-06
 
 **2026-12-07 screenshot/recovery follow-up:** Normal `death-confirmed` work is

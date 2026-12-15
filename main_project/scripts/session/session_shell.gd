@@ -327,7 +327,7 @@ func _mechanism_status(key: String, text: String) -> void:
 
 func native_gameplay_view() -> bool:
 	if core.casting._hold != 0 or not core.casting._step.is_empty() or not core.casting._work.is_empty(): return false
-	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and core.interactions.pending_followups().is_empty() and core.corpses.recovery_preparations(core.snapshot().session).is_empty() and _enemy_spell_recovery_packet.is_empty() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
+	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and core.interactions.pending_followups().is_empty() and _enemy_spell_recovery_packet.is_empty() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
 
 func show_native_loaded(result: Dictionary) -> void:
 	gameplay_hud.notify(result.session,{"key":"session.loaded","context":str(result.id),"text":save_text("result.loaded","Saved session restored.")})
@@ -1043,7 +1043,12 @@ func schedule_render() -> void:
 		_render_pending = true
 		host.call_deferred("render")
 
-func _corpse_changed(_fact: Dictionary) -> void: schedule_render()
+func _corpse_changed(fact: Dictionary) -> void:
+	# Deferred remains work gates inspection and SAVE, never live play. Keep
+	# recovery controls in the real pause window with its own input/cursor hold.
+	if fact.get("state") in ["failed-with-recovery","pending-required-work"] and windows.top().is_empty():
+		gameplay_hud.notify(fact.session,{"key":"interaction.remains_pending","context":fact.corpse,"text":"Remains aren't ready. Retry from the pause menu."})
+	schedule_render()
 
 func synchronize_startup() -> void:
 	if host.controller.providers.magic_data != null: core.magic.definitions = host.controller.providers.definitions
@@ -1614,7 +1619,6 @@ func render() -> void:
 				host.button("Retry item handoff",func():
 					var checked: Dictionary = core.interactions.retry_followups()
 					message = "Item handoff settled." if checked.ok else checked.get("reason","Item handoff remains pending."); schedule_render())
-			if not core.corpses.recovery_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			if is_instance_valid(enemy_visuals) and not enemy_visuals.failures.is_empty():
 				host.label("Required enemy presentation is unavailable. Installed replacements require configuration repair and restart.")
 				host.button("Retry enemy presentation",func(): enemy_visuals.retry(); enemy_visuals.synchronize(); schedule_render())

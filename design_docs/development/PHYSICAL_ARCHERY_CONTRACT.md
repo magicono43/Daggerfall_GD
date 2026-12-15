@@ -61,6 +61,15 @@ existing coordinator. A released arrow uses actual blockers, including allies.
 NPC animation wind-up/recovery uses COMBAT-015's captured enemy profile and
 permanent/live Speed scaling; no player cooldown, fatigue or practice is imported.
 
+### Arrow view preparation, 2026-12-15
+
+The AV view binds one unshaded unit box independent of gameplay data. Its
+resource lasts for the view lifetime. Each live flight supplies validated
+dimensions and tint to its own shaft and fins. AV frees these nodes on removal
+or retirement. No shot is spawned to prepare rendering. The existing released
+trajectory and SAVE representation are unchanged. See [moving and stationary
+comparisons](evidence/PH-PLAYTEST-FOLLOWUP-2026-12-15.md).
+
 ## Player ordering and release commitment
 
 Stock settings expose independent press-to-fire and hold-and-release modes.

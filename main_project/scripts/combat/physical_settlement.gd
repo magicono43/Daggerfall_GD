@@ -515,6 +515,8 @@ func _settle(s: Dictionary) -> Dictionary:
 		var event := {"session":_scope,"operation":s.id,"attack":s.request.attack,"actor":s.request.actor,"target":s.request.target,"model":s.defender.value.model,"model_id":s.defender.identity.record,"source":s.request.source.duplicate(true),"point":s.request.contact.get("point",Vector3.ZERO),"component":outcome.duplicate(true)}
 		_audio_sequence += 1
 		event["cue_sequence"] = _audio_sequence
+		if s.request.origin == "enemy" and not s.request.has("captured"):
+			event["swing_origin"] = s.request.contact.get("origin",event.point)
 		_present(event)
 		_settled_event = event
 		component_settled.emit(event)

@@ -466,11 +466,20 @@
     {
       "id": "classic-141-male",
       "value": {
+        "audio": {
+          "profile": "creature-voice",
+          "move": -1,
+          "bark": -1,
+          "attack": 390,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator": 1, "denominator": 5}
+        },
         "death": "omit",
         "hurt_blood": true,
         "kind": "profile",
         "provenance": {
           "classic_id": 141,
+          "audio": "DFU EnemyAttack.MeleeDamage 20% combat voice. Representative male 390 as for Thief, external classic audio. No bow grunt or ambient call.",
           "corrections": [],
           "mapping": "Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks",
           "sha256": "01651358a870c7f97c58bcb88354c2db7c58efeacfd21487439822f00416ba08",

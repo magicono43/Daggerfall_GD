@@ -1,3 +1,9 @@
+**PH playtest follow-up, 2026-12-15.** The [five-group evidence and retests](evidence/PH-PLAYTEST-FOLLOWUP-2026-12-15.md)
+cover junction remains and Escape recovery, player casting, menu playback,
+distance, human melee cues and the first Archer shot. COMBAT-015 still allows
+one commitment per attack. Intermittent dungeon ambience and human review
+remain open. PH-21 and formal PH-25 are separate.
+
 **PH enemy combat, 2026-12-12.** Point 13 cut mean enemy combat time
 from 1.046 to 0.895 ms across two rendered chases per build at 60 Hz.
 Ticks above 4 ms fell from eight to one in 2,401 ticks per build.

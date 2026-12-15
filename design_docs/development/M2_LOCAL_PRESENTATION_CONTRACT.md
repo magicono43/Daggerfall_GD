@@ -85,8 +85,13 @@ lower-priority source; ties retain the existing source and omit the new one.
 This fixed implementation budget is a concurrency bound, not retained history.
 A simulation-gated one-shot is omitted at delivery; it is never queued for
 resume. An ongoing source admitted while gated stays unstarted until eligible.
-Existing sources pause their independent cursors. Natural completion is retained
-only until the next service update removes that source, even across a hold.
+Under CORE-016-D07 (2026-12-15), an ordinary pausing window requests
+simulation and menu pause. Music keeps its independent clock. Only while all
+simulation holds are ordinary menus and the session remains eligible do
+already-started background loops and enemy clips continue in local audio.
+Other simulation voices freeze. New world one-shots remain omitted. Focus,
+recovery, transitions and explicit music holds retain their own gates.
+Natural finish retires the voice on the next update even across a hold.
 Presentation-clock alerts remain eligible during their existing death/UI phase.
 
 World Sound Muffling defaults Off, with no obstruction queries. Opt-in static
@@ -124,7 +129,8 @@ cells at 100 ms intervals through the actual resolved camera. At most four
 fixture loops share the existing 16-source budget. Priority, distance-adjusted
 cue gain and stable placement identity order eligible fixtures. Foreground
 cues reclaim a fixture slot first. Range exit releases the voice and its
-filter bus. Pause preserves existing cursors and suppresses new admissions.
+filter bus. An ordinary menu keeps existing loops playing and suppresses new
+admissions. No missed fixture or enemy calls accumulate during the hold.
 While CORE withholds layout access, AV suspends sampling. Cancellation
 resumes the same activation and loop. CORE retirement and LOC geometry
 commit still release replaced state during a hold.

@@ -103,6 +103,11 @@ func movement_review() -> void:
 	observations.all_hits = all_hits
 	check("opening has an eligible real wall",true,not walls.is_empty())
 	if walls.is_empty(): return
+	if movement_focus == "casting":
+		if not core.player_combat._drawn:
+			key(KEY_X,true); await frames(2); key(KEY_X,false)
+		await frames(45)
+		check("weapon visible before climb",true,core.player_combat.readiness().visible)
 	var wall: Dictionary = walls[0]
 	aim(wall.position)
 	key(KEY_W,true)
@@ -113,6 +118,10 @@ func movement_review() -> void:
 	observations.attached = {"state":shell.ground.climbing.state.duplicate(true),"pose":a.snapshot(),"last":shell.ground.last,"reason":shell.ground.reason}
 	check("stock forward attaches on source wall",true,shell.ground.climbing.state.mode == "secure")
 	if shell.ground.climbing.state.mode != "secure": return
+	if movement_focus == "casting":
+		await casting_on_wall()
+		await return_title()
+		return
 	if movement_focus == "rules": check("selected climbing hook reaches real checks once",true,rule_callback.calls == shell.ground.climbing.state.check_sequence and rule_callback.calls > 0)
 	var before_inspection: Dictionary = core.randomness.snapshot().sources.climbing
 	var query: RefCounted = shell.ground.climbing.solver(shell.ground.last.posture)
@@ -173,6 +182,34 @@ func movement_review() -> void:
 		await approach_angle_course()
 		await posture_and_analog()
 	await return_title()
+
+func casting_on_wall() -> void:
+	var actor: String = core.player_actor
+	var scope: String = core.snapshot().session
+	var weapon: Dictionary = core.player_combat.readiness()
+	check("climbing hides weapon and prevents attacks",true,weapon.restrictions.climbing and not weapon.visible and not weapon.available)
+	var prior: String = shell.message
+	key(KEY_X,true); await frames(2); key(KEY_X,false)
+	check("climb keeps weapon hidden silently",[false,prior],[core.player_combat.readiness().visible,shell.message])
+	key(KEY_F,true); await frames(3); key(KEY_F,false); await frames(2)
+	check("stock spellbook opens on wall",true,shell.spellbook_view.active())
+	if not shell.spellbook_view.active(): return
+	var entry: Dictionary = core.magic.browse(scope,actor).entries.filter(func(e: Dictionary): return e.spell == "starter-fortify-strength")[0]
+	var quote: Dictionary = core.casting.selection_quote(core.magic.capture(scope,actor,entry.id).intent)
+	var mana: int = core.actors.vital_projection(scope,actor).current.magicka
+	var strength: int = core.actors.attribute_projection(scope,actor,"strength").live
+	shell.spellbook_view.highlight(entry.id)
+	shell.spellbook_view.activate("ready")
+	await frames(2)
+	check("cast admitted on wall",true,core.casting.casting(actor) and shell.ground.climbing.active())
+	for i in 24: await host.get_tree().physics_frame
+	check("cast paid exactly once",mana-int(quote.cost),core.actors.vital_projection(scope,actor).current.magicka)
+	check("effect applied while attached",true,shell.ground.climbing.active() and core.actors.attribute_projection(scope,actor,"strength").live > strength)
+	var y: float = shell.placement.snapshot().position.y
+	key(KEY_W,true); await frames(12); key(KEY_W,false)
+	check("climb control returns",true,shell.placement.snapshot().position.y > y)
+	key(KEY_CTRL,true); await frames(2); key(KEY_CTRL,false); await frames(3)
+	check("release restores ordinary control",true,not shell.ground.climbing.active() and core.gates.gameplay_input() and not core.casting.casting(actor))
 
 func approach_angle_course() -> void:
 	await frames(45)

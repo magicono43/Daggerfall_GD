@@ -107,6 +107,8 @@ func install_review() -> void:
 	write(root.path_join("Mods/Magic/casting.json"),JSON.stringify({"domain":CastingRules.DOMAIN,"path":"profiles","operation":"add","entries":costs}))
 	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/casting.json")).entries[0].value.value
 	policy.spells = {"review-00":{"automatic":true,"npc_mode":"free"}}
+	# Exercise legacy shared interruption flags through a real replacement.
+	policy.interrupt = {"paralyzed":true,"climbing":true,"damage":false}
 	if stage == "zero": policy.timing.player.windup_ms = 0
 	if stage == "mod":
 		var Media = preload("res://tests/replacement_fixture.gd")

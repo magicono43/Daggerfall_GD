@@ -38,7 +38,9 @@ func validate_record(id: String, p: Dictionary) -> String:
 		if not D.keys(v.targets,D.TARGETS) or not D.keys(v.automatic,D.TARGETS): return "Every target policy required."
 		for target in D.TARGETS:
 			if not number(v.targets[target],0,100) or not v.automatic[target] is bool: return "Invalid target policy."
-		if not D.keys(v.timing,["player","npc"]) or not D.keys(v.interrupt,["climbing","paralyzed","damage"]) or not D.keys(v.practice,["mode","numerator","denominator"]): return "Timing/interruption/practice policy required."
+		var flags := ["climbing","paralyzed","damage"]
+		if v.interrupt is Dictionary and v.interrupt.has("npc_paralyzed"): flags.append("npc_paralyzed")
+		if not D.keys(v.timing,["player","npc"]) or not D.keys(v.interrupt,flags) or not D.keys(v.practice,["mode","numerator","denominator"]): return "Timing/interruption/practice policy required."
 		for route in v.timing:
 			if not D.keys(v.timing[route],["windup_ms","recovery_ms"]): return "Explicit timing phases required."
 			for n in v.timing[route].values():

@@ -6,6 +6,10 @@ const E = preload("res://scripts/data/enemy_archetypes.gd")
 const Contact = preload("res://scripts/combat/melee_contact.gd")
 const Policy = preload("res://scripts/rule/enemy_melee_policy.gd")
 const WaitingRead = preload("res://scripts/session/enemy_waiting_read.gd")
+## A committed actor swing that never enters physical settlement. Presentation
+## may observe this edge only. No gameplay callback or delivery obligation.
+signal melee_missed(session: String, actor: String, attack: String, profile: String)
+
 var _core: WeakRef
 var _provider: WeakRef
 var _scope := ""
@@ -272,6 +276,8 @@ func _marker(actor: String, s: Dictionary) -> Dictionary:
 	if contact.kind != "contact":
 		a.outcome = contact.duplicate(true); a.phase = "recovery"
 		_retain(a)
+		if a.intent.purpose == "actor-melee" and contact.kind in ["miss","blocked"]:
+			melee_missed.emit(_scope,actor,a.id,a.intent.source.get("profile","natural"))
 		return {"ok":true}
 	a.pending = {"session":_scope,"operation":a.id,"intent":a.intent.duplicate(true),"contact":contact.duplicate(true),"layout_ticket":a.ticket.duplicate(true)}
 	if _real_settlement: a.pending["elapsed_ms"] = int(a.elapsed_ns/1000000)

@@ -33,7 +33,7 @@ class Output extends Node:
 	var cues := []
 	var stops := 0
 	func stop_source(_source: String) -> void: stops += 1
-	func play(_scope: String, source: String, _clip: Variant, _profile: String, _point: Vector3) -> void:
+	func play_enemy(_scope: String, source: String, _clip: Variant, _profile: String, _point: Vector3) -> void:
 		cues.append(source.get_slice(":",2))
 class Preferences extends RefCounted:
 	const VOICES := "voices"

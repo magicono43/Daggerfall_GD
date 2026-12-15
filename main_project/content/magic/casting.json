@@ -1,11 +1,11 @@
 {
   "domain":"magic.casting","path":"profiles","operation":"add","entries":[
-    {"id":"default","value":{"schema":"magic-casting-v1","kind":"policy","provenance":{"authority":"MAGIC-003/004/005, RULE-018, COMBAT-014","timing":"DFU FPSSpellCasting six-frame sequence at .04s; explicit native .20s windup/.08s recovery, not animation callbacks","hands":"DFU WeaponBasics.GetMagicAnimFilename / FPSSpellCasting, MIT; external classic pixels remain external"},"value":{
+    {"id":"default","value":{"schema":"magic-casting-v1","kind":"policy","provenance":{"authority":"MAGIC-003/004/005, RULE-018, COMBAT-014","timing":"DFU FPSSpellCasting six-frame sequence at .04s; explicit native .20s windup/.08s recovery, not animation callbacks","restrictions":"Dec 15 PH player casting correction. NPC paralysis retains the existing interruption rule.","hands":"DFU WeaponBasics.GetMagicAnimFilename / FPSSpellCasting, MIT; external classic pixels remain external"},"value":{
       "minimum":5,"skill_origin":110,"skill_divisor":400,
       "targets":{"self":1,"touch":1,"projectile":1.5,"area-self":2,"area-range":2.5},
       "automatic":{"self":true,"touch":false,"projectile":false,"area-self":false,"area-range":false},
       "timing":{"player":{"windup_ms":200,"recovery_ms":80},"npc":{"windup_ms":200,"recovery_ms":80}},
-      "interrupt":{"climbing":true,"paralyzed":true,"damage":false},
+      "interrupt":{"climbing":false,"paralyzed":false,"npc_paralyzed":true,"damage":false},
       "practice":{"mode":"per-effect","numerator":1,"denominator":1},"spells":{},"enemies":{},
       "flight":{"speed":25,"radius":0.45,"lifetime_ms":8000,"area_radius":4,"touch_reach":3,"touch_radius":0.25},
       "hands":{

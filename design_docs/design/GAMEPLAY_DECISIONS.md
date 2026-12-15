@@ -2613,6 +2613,7 @@ The complete [MAGIC-005 specification](systems/MAGIC/MAGIC-005.md) is **Approved
 - **MAGIC-004-D03 — 2026-11-09:** Failed release eligibility from silence, insufficient magicka or invalid target ends casting and retains the readied spell; fresh input required, no payment/practice/history update. Post-release interruption remains separate. User: “3. Yes” to first interview.
 
 - **MAGIC-004-D04 — 2026-11-09:** Default death, paralysis, climbing entry or required-source loss cancels unfinished wind-up; ordinary damage alone does not. Before release, no payment/practice; retain selection only with valid source. After release, preserve committed costs/effects/projectiles; death follows authoritative session death handling. Casting restrictions/interruption behavior must be moddable, including permitting climbing casts. Exact supported exception scope remains to be resolved; no resurrection or missing-required-source permission inferred. User: “1. Yes, but this behavior would be nice to have moddable, so say you can be allowed to cast while climbing and such.”
+  - **2026-12-15 player clarification** ([PH follow-up](../development/handoffs/PH-PLAYTEST-DFU-FOLLOWUP-PROMPT.md)). Paralysis and climbing now allow all otherwise eligible player spells, including selection, targeting and wind-up. This supersedes those two player defaults only. Keep NPC paralysis, weapon and movement restrictions, unrelated spell checks and mod control.
 - **MAGIC-004-D05 — 2026-11-09:** Ordinary pause freezes wind-up/recovery. Forced interruption after release retains remaining recovery rather than permitting an immediate new cast; released spells are not reversed. User: “2. Yes” to second interview.
 - **MAGIC-004-D06 — 2026-11-09:** Player, NPC and animation-free casts use explicit moddable wind-up/recovery timings; hiding animation alone cannot shorten gameplay timing. Explicit abilities may have zero wind-up, with once-only release. Exact baseline durations and NPC timing profiles require verification. User: “3. Yes” to second interview.
 
@@ -5220,6 +5221,7 @@ Additional CORE-016 confirmations (second interview, 2026-11-05):
 Additional CORE-016 confirmations (third interview, 2026-11-05):
 
 - **CORE-016-D07:** Pause gameplay-linked audio, allow music/UI/independent video, resume where supported without replaying effects. AV owns categories; focus mute remains separate. User: “1. I agree”.
+  - **2026-12-15 menu clarification** ([PH follow-up](../development/handoffs/PH-PLAYTEST-DFU-FOLLOWUP-PROMPT.md)). During ordinary gameplay menus and pausing text, continue the score and existing environmental loops. Let active enemy and intermittent ambience clips finish. Freeze new gameplay events and their clocks. Independent focus and technical holds retain their own rules.
 - **CORE-016-D08:** Active context owns cursor/text; gameplay recaptures only when eligible/focused. Composition cleanup respects other active text fields. User: “2. I agree”.
 - **CORE-016-D09:** Coherent nested pause/HUD/input handoffs prevent resume frames/flashes/leaks. Teardown releases only own requests, preserving lifecycle recovery gates. User: “3. I agree”.
 

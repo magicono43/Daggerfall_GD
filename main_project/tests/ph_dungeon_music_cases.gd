@@ -153,8 +153,8 @@ func _stock(opening: Dictionary) -> void:
 		if DisplayServer.get_name() != "headless": await _capture_music(player)
 		shell.pause(); shell.render()
 		var submitted: int = instance.submitted
-		await frames(5)
-		check("stock pause holds existing cursor",true,player.stream_paused and instance.submitted == submitted)
+		await host.get_tree().create_timer(0.35).timeout
+		check("Escape keeps one continuous score",true,not core.gates.simulation() and not player.stream_paused and instance.submitted > submitted and _music.projection().id == opening.id)
 		select_control("Resume"); await frames(5)
 		check("stock resume retains the voice",true,not player.stream_paused and _music.projection().id == opening.id)
 		var before: Vector3 = shell.placement.snapshot().position
@@ -290,6 +290,8 @@ func _mod(opening: Dictionary) -> void:
 	var loop_events := []
 	var loop_listener := func(event: Dictionary):
 		if event.id == transition.id and event.kind == "LoopBoundary": loop_events.append(event)
+	shell.pause(); shell.render()
+	var paused_time: int = core.calendar.query().timestamp
 	_playback.boundary.connect(loop_listener)
 	for i in 180:
 		if not loop_events.is_empty(): break
@@ -297,6 +299,9 @@ func _mod(opening: Dictionary) -> void:
 	_playback.boundary.disconnect(loop_listener)
 	await frames(2)
 	check("real loop boundary keeps a fixed MIDI score playing",true,not loop_events.is_empty() and _music.projection().id == transition.id)
+	check("real MIDI loop crosses while gameplay stays paused",true,not core.gates.simulation() and core.calendar.query().timestamp == paused_time and not _playback._instances[transition.id].paused)
+	select_control("Resume"); await frames(2)
+	check("resume retains the same looping instance",transition.id,_music.projection().id)
 	if not loop_events.is_empty():
 		_music._boundary(loop_events.back())
 		check("duplicate loop boundary cannot schedule another draw",false,_music._needs_track)

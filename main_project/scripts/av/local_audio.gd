@@ -39,7 +39,10 @@ func prepare_sound(sound: Variant) -> Dictionary:
 func play_background_loop(session: String, source: String, sound: Variant, profile_id: String, point: Vector3) -> Dictionary:
 	return play(session,source,sound,profile_id,point,Callable(),true,1.0,false,-1,true)
 
-func play(session: String, source: String, sound: Variant, profile_id: String, point := Vector3.ZERO, anchor := Callable(), ongoing := false, gain := 1.0, presentation_clock := false, priority_override := -1, background := false) -> Dictionary:
+func play_enemy(session: String, source: String, sound: Variant, profile_id: String, point: Vector3, priority := -1) -> Dictionary:
+	return play(session,source,sound,profile_id,point,Callable(),false,1.0,false,priority,false,true)
+
+func play(session: String, source: String, sound: Variant, profile_id: String, point := Vector3.ZERO, anchor := Callable(), ongoing := false, gain := 1.0, presentation_clock := false, priority_override := -1, background := false, finish_in_menu := false) -> Dictionary:
 	if core == null or session != core.snapshot().session or not ensure_scope(session) or source.is_empty() or not point.is_finite() or not is_finite(gain) or gain < 0 or gain > 2: return {"ok":false,"kind":"stale-source"}
 	if not Clip.valid_reference(sound) or priority_override < -1 or priority_override > 8: return {"ok":false,"kind":"invalid-audio-request"}
 	if not ongoing and not presentation_clock and (not core.gates.simulation() or core.gates.intended_rate <= 0):
@@ -87,7 +90,7 @@ func play(session: String, source: String, sound: Variant, profile_id: String, p
 		filter = AudioEffectLowPassFilter.new(); filter.cutoff_hz = 20500; filter.resonance = 0.5; filter.db = AudioEffectFilter.FILTER_24DB
 		AudioServer.add_bus_effect(index,filter); AudioServer.set_bus_effect_enabled(index,0,false)
 		node.bus = filter_bus
-	voices[source] = {"node":node,"started":false,"finished":false,"profile":p,"filter":filter,"filter_bus":filter_bus,"filter_enabled":false,"anchor":anchor,"ongoing":ongoing,"background":background,"elapsed":0.0,"gain":gain,"obstruction":0.0,"point":point,"serial":_serial,"presentation_clock":presentation_clock,"sample_at":0,"obstruction_target":0.0,"distance_gain":1.0,"effective_gain":0.0}
+	voices[source] = {"node":node,"started":false,"finished":false,"profile":p,"filter":filter,"filter_bus":filter_bus,"filter_enabled":false,"anchor":anchor,"ongoing":ongoing,"background":background,"menu_playback":background or finish_in_menu,"elapsed":0.0,"gain":gain,"obstruction":0.0,"point":point,"serial":_serial,"presentation_clock":presentation_clock,"sample_at":0,"obstruction_target":0.0,"distance_gain":1.0,"effective_gain":0.0}
 	node.finished.connect(func():
 		if voices.has(source) and voices[source].node == node: voices[source].finished = true)
 	_update(source,0.0)
@@ -99,6 +102,10 @@ static func falloff(distance: float, p: Dictionary) -> float:
 func _update(id: String, delta: float) -> void:
 	var v: Dictionary = voices[id]; var p: Dictionary = v.profile; var node: Node = v.node
 	var eligible: bool = v.presentation_clock or (core.gates.simulation() and core.gates.intended_rate > 0)
+	# No new admission or restart on paused frames. Producers still run on
+	# simulation time. Only admitted beds and enemy clips keep their cursor.
+	if not eligible and v.started and v.menu_playback:
+		eligible = core.gates.menu_pause_only() and not core.busy()
 	if eligible: v.elapsed += delta
 	if v.anchor.is_valid():
 		var a: Variant = v.anchor.call()

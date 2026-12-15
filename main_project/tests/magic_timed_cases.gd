@@ -314,6 +314,53 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	observations.outcomes = outcomes.duplicate(true)
 	core.gates.release(hold,"casting-test"); hold = 0; await return_title()
 	return result()
+func paralyzed_casting(actor: String, npc: String) -> bool:
+	var scope: String = core.snapshot().session
+	for spell: String in ["starter-fortify-strength","timed-aid"]:
+		refill()
+		var before: int = mana()
+		var intent := selection(actor,spell)
+		var quote: Dictionary = core.casting.selection_quote(intent)
+		check("affordable normal quote "+spell,true,quote.ok and quote.cost > 0 and quote.cost <= before)
+		if not quote.ok or quote.cost > before: return false
+		# The live recipient can resist. Each further try is a new paid input.
+		for attempt in (6 if spell == "timed-aid" else 1):
+			refill()
+			before = mana()
+			var resolved_before := resolutions.size()
+			await press(KEY_F); shell.deliver_input()
+			check("book opens during paralysis "+spell,true,shell.spellbook_view.active())
+			if not shell.spellbook_view.active(): return false
+			shell.spellbook_view.highlight(intent.entry)
+			shell.spellbook_view.activate("ready"); await frames(2)
+			if spell == "timed-aid":
+				check("aimed selection awaits deliberate activation",true,core.casting.readied(actor) and not core.casting.casting(actor))
+				if attempt == 0:
+					await press(KEY_C); shell.deliver_input()
+					check("cancel clears selection without payment",[false,before],[core.casting.readied(actor),mana()])
+					continue
+				var ctx: Dictionary = core.casting.world.context()
+				var d: Vector3 = (ctx.poses[npc].position-shell.view.camera.global_position).normalized()
+				shell.view.place_facing(scope,{"version":1,"yaw":rad_to_deg(atan2(d.x,-d.z)),"pitch":-rad_to_deg(asin(d.y))})
+				await pointer(host.get_viewport().get_visible_rect().get_center())
+				shell.deliver_input()
+			check("starts unpaid windup "+spell,[true,before],[core.casting.casting(actor),mana()])
+			if not core.casting.casting(actor):
+				observations.cast_input = shell.player_magic_input.last_result
+				return false
+			check("ordinary paid release "+spell,true,tick(200).ok)
+			check("single quoted debit "+spell,before-int(quote.cost),mana())
+			check("paralysis still effective "+spell,true,core.casting.conditions(actor).paralyzed)
+			check("ordinary recovery "+spell,true,tick(100).ok and not core.casting.casting(actor))
+			if spell == "timed-aid":
+				check("aimed actor receives exactly one resolution",true,resolutions.size() == resolved_before+1 and resolutions.back().target == npc)
+				if core.timed_effects.statuses(npc).free_action: break
+				observations.touch_resolution = resolutions.back()
+				check("unapplied touch must be a normal resistance","resisted",resolutions.back().kind)
+			else: check("self buff applied",true,core.actors.attribute_projection(scope,actor,"strength").live > core.actors.attribute_projection(scope,actor,"strength").permanent)
+	check("touch applies to the aimed other actor",true,core.timed_effects.statuses(npc).free_action)
+	return true
+
 func condition_checks() -> void:
 	var scope: String = core.snapshot().session; var actor: String = core.player_actor
 	refill(); check("paralysis spell enters the actual pipeline",true,begin_spell("timed-self-paralysis").ok)
@@ -326,9 +373,8 @@ func condition_checks() -> void:
 	await frames(2); await shot("timed-paralysis")
 	await physical_restriction_check()
 	check("paralyzed recovery can finish",true,tick(100).ok)
-	var refused: Dictionary = begin_spell("starter-fortify-strength")
-	check("ordinary casts refuse while paralyzed",false,refused.ok)
 	var npc: String = core.enemies.sensory_roster(scope)[0]
+	if not await paralyzed_casting(actor,npc): return
 	# Retire the AI grant through the actual coordinator before the manual API
 	# course. It remains disabled by the explicit zero-odds policy in this fixture.
 	check("coordinator retires its actual NPC knowledge",true,core.magic.release_npc(core.provider,scope,npc).ok)

@@ -201,6 +201,13 @@ func conditions(actor: String) -> Dictionary:
 	for flag in ["living","silenced","paralyzed","climbing"]:
 		if not result[flag] is bool: return fail("restrictions_unavailable","Explicit restriction flags required.")
 	return result
+# Older replacement policies use one paralysis flag for every caster.
+func _restricted(actor: String, status: Dictionary) -> bool:
+	var flags: Dictionary = _policy.interrupt
+	if status.climbing and flags.climbing: return true
+	if not status.paralyzed: return false
+	return flags.paralyzed if actor == _core.get_ref().player_actor else flags.get("npc_paralyzed",flags.paralyzed)
+
 func _admission(selection: Dictionary, template: String, readiness := false) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = selection.actor
 	var checked := _valid(selection)
@@ -222,7 +229,7 @@ func _admission(selection: Dictionary, template: String, readiness := false) -> 
 	if actor != c.player_actor and template != q.context.template: return fail("invalid_npc_template","NPC affordability selector must match its actual CHAR template.")
 	if not r.living: return fail("dead","A living caster is required.")
 	if r.silenced: return fail("silenced","Silence prevents casting; free payment is not a bypass.")
-	if (_policy.interrupt.paralyzed and r.paralyzed) or (_policy.interrupt.climbing and r.climbing): return fail("restricted","Current casting restrictions prevent this attempt.")
+	if _restricted(actor,r): return fail("restricted","Current casting restrictions prevent this attempt.")
 	var resolved: Dictionary = {"mode":"full","source":"player"} if actor == c.player_actor else Rules.npc_policy(_policy,template,selection.spell)
 	var mode: String = resolved.mode
 	var m: int = q.context.magicka
@@ -395,7 +402,7 @@ func _run_step() -> Dictionary:
 				var status := conditions(actor); var valid := _valid(cast.selection)
 				if _step.is_empty() or _scope != packet.session or _step.get("packet") != packet: return fail("retired_interval","The casting interval retired during restriction validation.")
 				if not status.ok: return status
-				if not valid.ok or not status.living or (_policy.interrupt.paralyzed and status.paralyzed) or (_policy.interrupt.climbing and status.climbing) or (_policy.interrupt.damage and status.health < cast.health):
+				if not valid.ok or not status.living or _restricted(actor,status) or (_policy.interrupt.damage and status.health < cast.health):
 					_admission_offsets.erase(cast.id); _casts.erase(actor)
 					if not valid.ok or not status.living: _ready.erase(actor)
 					last_result = fail("interrupted","Unpaid cast wind-up was interrupted."); feedback(actor,last_result); changed.emit(actor); continue

@@ -96,15 +96,17 @@ func _stock_checks(voice: Dictionary) -> void:
 		check("Burning numeric ID, sample count and rate",[242,27476,11025],[clip.provenance.classic_id,clip.frame_count,clip.sample_rate_hz])
 	check("linear opening falloff and cue gain",true,is_equal_approx(voice.effective_gain,0.7*(5.0-_audio.listener.global_position.distance_to(OpeningPoint))/4.0))
 	check("stock loop makes no obstruction queries",0,voice.sample_at)
-	if not await _cancel_return(voice): return
+	await _menu_playback(voice)
+	if not result().ok or not await _cancel_return(voice): return
 	if DisplayServer.get_name() != "headless":
+		await _distance_playback()
 		await _rendered_mix(voice)
 	var before: Vector3 = _audio.listener.global_position
 	key(KEY_W,true); await frames(15); key(KEY_W,false); await _wait_audio()
 	check("ordinary MOVE changes listener position",true,before.distance_to(_audio.listener.global_position) > 0.05)
 	check("opening loop survives ordinary movement",true,_audio.voices.has(OpeningFire) and _audio.voices[OpeningFire].serial == voice.serial)
 	shell.pause(); shell.render(); await frames(2)
-	check("stock Pause pauses the existing loop",true,voice.node.stream_paused)
+	check("stock Pause keeps the existing loop audible",true,not voice.node.stream_paused and not core.gates.simulation())
 	select_control("Resume"); await frames(2)
 	check("stock Resume retains the same loop",true,not voice.node.stream_paused and _audio.voices[OpeningFire].serial == voice.serial)
 	var active_point: Vector3 = _audio.listener.global_position
@@ -116,6 +118,114 @@ func _stock_checks(voice: Dictionary) -> void:
 	_scenery._sample(active_point)
 	check("returning into hearing range starts a fresh loop",true,_audio.voices.has(OpeningFire) and _audio.voices[OpeningFire].serial != voice.serial)
 	_budget()
+
+func _menu_playback(fire: Dictionary) -> void:
+	var scope: String = core.snapshot().session
+	var point: Vector3 = _audio.listener.global_position-_audio.listener.global_basis.z
+	var source := "test-mid-call"
+	var music: Node = shell.dungeon_music
+	for i in 360:
+		if shell.music_playback.is_active(music.projection().id): break
+		await host.get_tree().process_frame
+	check("score ready before playback comparisons",true,shell.music_playback.is_active(music.projection().id))
+	if not result().ok: return
+	for window: String in ["inventory","character-sheet","message","pause"]:
+		var capture: AudioEffectCapture
+		if window == "pause" and DisplayServer.get_name() != "headless":
+			# Only this game's mixer, starting just before the call.
+			capture = AudioEffectCapture.new()
+			capture.buffer_length = 5.0
+			AudioServer.add_bus_effect(0,capture)
+			await frames(3)
+		var call: Dictionary = _audio.play_enemy(scope,source,161,"creature-voice",point)
+		check("start clip before "+window,true,call.ok)
+		if not call.ok: return
+		var active: Dictionary = _audio.voices[source]
+		var seconds: float = active.node.stream.get_length()
+		await host.get_tree().create_timer(minf(0.09,seconds*0.2)).timeout
+		check("pause is mid-clip "+window,true,_audio.voices.has(source) and active.node.playing)
+		if not _audio.voices.has(source): return
+		match window:
+			"inventory": shell.open_inventory()
+			"character-sheet": shell.open_character()
+			"message": shell.windows.open("message",scope,{"text":"Audio pause check"})
+			"pause": shell.pause()
+		shell.render()
+		var song: String = music.projection().id
+		var time: int = core.calendar.query().timestamp
+		var submitted: int = _audio.submissions
+		var cursors := {}
+		for id: String in shell.enemy_visuals.instances:
+			var state: Dictionary = shell.enemy_visuals.instances[id].get("audio",{})
+			if not state.is_empty(): cursors[id] = state.remaining_ns
+		check("active clip continues "+window,true,not active.node.stream_paused and shell.windows.top().get("window") == window)
+		check("no new clip "+window,"paused-one-shot-omitted",_audio.play_enemy(scope,"late",161,"creature-voice",point).kind)
+		var pause_cursor := capture.get_frames_available() if capture != null else 0
+		var started: float = fire.elapsed
+		await host.get_tree().create_timer(seconds+0.25).timeout
+		check("actual clip ends without another submission "+window,true,not _audio.voices.has(source) and submitted == _audio.submissions)
+		check("same fixture remains active "+window,true,fire.elapsed > started and fire.node.playing and not fire.node.stream_paused and fire.serial == _audio.voices[OpeningFire].serial)
+		check("same song and frozen play "+window,[song,false,false,time],[music.projection().id,music._paused,core.gates.simulation(),core.calendar.query().timestamp])
+		check("no overdue creature timers "+window,true,not cursors.is_empty() and cursors.keys().all(func(id: String): return cursors[id] == shell.enemy_visuals.instances[id].audio.remaining_ns))
+		var resume_cursor := capture.get_frames_available() if capture != null else 0
+		shell.options(); await frames(3)
+		if capture != null:
+			await host.get_tree().create_timer(0.35).timeout
+			AudioServer.remove_bus_effect(0,AudioServer.get_bus_effect_count(0)-1)
+			var mixed := capture.get_buffer(capture.get_frames_available())
+			var wave := AudioStreamWAV.new()
+			wave.mix_rate = int(AudioServer.get_mix_rate())
+			wave.format = AudioStreamWAV.FORMAT_16_BITS
+			var bytes := PackedByteArray()
+			bytes.resize(mixed.size()*2)
+			var energy := 0.0
+			for i in mixed.size():
+				var mono: float = (mixed[i].x+mixed[i].y)*0.5
+				bytes.encode_s16(i*2,int(clampf(mono,-1,1)*32767))
+				if i > pause_cursor and i < resume_cursor: energy += mono*mono
+			observations.pause_mix = {"pause":pause_cursor,"resume":resume_cursor,"frames":mixed.size(),"rate":wave.mix_rate,"energy":energy}
+			check("pause mix spans call and resume",true,energy > 0.00001 and mixed.size() > resume_cursor and capture.get_discarded_frames() == 0)
+			wave.data = bytes
+			check("isolated mix for listening",OK,wave.save_to_wav(sandbox.path_join("menu-mix.wav")))
+		if window == "inventory":
+			shell.pause()
+			var hold: int = core.gates.acquire("test-technical",scope,["simulation"])
+			check("concurrent hold supersedes menu",true,fire.node.stream_paused)
+			core.gates.release(hold,"test-technical")
+			check("only menu remains",true,not fire.node.stream_paused and not core.gates.simulation())
+			shell.options(); await frames(3)
+		check("resume without replay "+window,true,core.gates.simulation() and not _audio.voices.has(source) and not _audio.voices.has("late"))
+		if not result().ok: return
+
+func _distance_playback() -> void:
+	# Measure the same entire classic call at fixed azimuth through the actual
+	# spatial mixer. Keep the capture bus alive beyond natural voice retirement.
+	var rows := []
+	var capture := AudioEffectCapture.new()
+	capture.buffer_length = 4.0
+	AudioServer.add_bus()
+	var name := "DistanceProbe"
+	AudioServer.set_bus_name(AudioServer.bus_count-1,name)
+	AudioServer.add_bus_effect(AudioServer.get_bus_index(name),capture)
+	for metres: float in [2.0,8.0,15.0]:
+		var point: Vector3 = _audio.listener.global_position-_audio.listener.global_basis.z*metres
+		var source := "matched-voice"
+		capture.clear_buffer()
+		var call: Dictionary = _audio.play_enemy(core.snapshot().session,source,116,"creature-voice",point)
+		check("admit matched rat bark "+str(metres),true,call.ok)
+		if not call.ok: break
+		var v: Dictionary = _audio.voices[source]
+		var seconds: float = v.node.stream.get_length()
+		AudioServer.set_bus_send(AudioServer.get_bus_index(v.filter_bus),name)
+		await host.get_tree().create_timer(seconds+0.25).timeout
+		var samples := capture.get_buffer(capture.get_frames_available())
+		var energy := 0.0
+		for frame: Vector2 in samples: energy += frame.length_squared()
+		rows.append({"metres":metres,"gain":v.effective_gain,"energy":energy,"frames":samples.size()})
+		check("audible complete voice "+str(metres),true,energy > 0 and not _audio.voices.has(source))
+	AudioServer.remove_bus(AudioServer.get_bus_index(name))
+	observations.distance = rows
+	check("measured near > middle > far",true,rows.size() == 3 and rows[0].energy > rows[1].energy and rows[1].energy > rows[2].energy)
 
 func _cancel_return(voice: Dictionary) -> bool:
 	var ticket: Dictionary = _scenery._ticket.duplicate(true)
@@ -129,7 +239,7 @@ func _cancel_return(voice: Dictionary) -> bool:
 	shell.pause()
 	shell.render()
 	await host.get_tree().create_timer(0.32).timeout
-	check("pause alone holds existing loop",true,voice.node.stream_paused and shell.ground.reason.is_empty())
+	check("pause alone keeps existing loop",true,not voice.node.stream_paused and shell.ground.reason.is_empty())
 	if not select_control("Return to Title"): return false
 	await host.get_tree().create_timer(0.32).timeout
 	check("confirmation remains pending across three samples","confirmation",core.snapshot().phase)

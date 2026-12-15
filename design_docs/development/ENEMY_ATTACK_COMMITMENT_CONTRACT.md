@@ -120,6 +120,18 @@ Bounded prediction adds 0..1 metre at initiation only; stock is zero. Commitment
 
 An authored start or commit half-angle of exactly 180° explicitly selects omnidirectional facing at that stage, including overlap; all smaller angles retain strict directional checks. Stock values remain directional. This permits a declared mod extension rather than a default rear bypass.
 
+## Marker sound, 2026-12-15
+
+After the single actor-melee marker commits a geometric miss or obstruction,
+COMBAT emits `melee_missed` synchronously with session, actor, attack and
+source profile. AV alone consumes the edge at the current attacker pose.
+There is no physical settlement or retained delivery for it. Door attempts,
+protected targets and cancellations do not use it. Resolved contact still
+uses the physical component event, including the original melee origin for a
+swing against the player. The ordinary swing, parry and impact choices are
+exclusive for that component. No playback decision can affect a draw, retry,
+attack interval or SAVE. See the [human encounter](evidence/PH-PLAYTEST-FOLLOWUP-2026-12-15.md).
+
 ## Restrictions, settlement and movement
 
 The strict restriction projection explicitly declares paralysis, disable, knockback, start-block and interrupt booleans plus provenance. Cosmetic Hurt is not an interrupt. Pause blocks advancement and retains the active timeline/interval. Paralysis and disable cancel unfinished work and freeze interval/opportunity time. Death/explicit interrupt cancel unfinished work. Source replacement/removal/break cancels without fallback. Knockback alone progresses interval and existing swing but suppresses starts. An expired interval never discards unfinished recovery.

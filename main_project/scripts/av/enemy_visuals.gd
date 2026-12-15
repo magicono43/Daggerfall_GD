@@ -244,7 +244,7 @@ func _advance_audio(actor: String, instance: Dictionary, pose: Dictionary, movin
 	for kind: String in cues:
 		if not is_same(instance.get("audio"),state): return
 		var policy: Dictionary = instance.profile.value.audio
-		playback.play(_scope,"creature:"+actor+":"+kind,policy[kind],policy.profile,pose.position)
+		playback.play_enemy(_scope,"creature:"+actor+":"+kind,policy[kind],policy.profile,pose.position)
 func _process(_delta: float) -> void:
 	if not measure_process: synchronize(); render(); return
 	var start := Time.get_ticks_usec()

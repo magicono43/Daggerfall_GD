@@ -38,6 +38,7 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	if entropy.size() == 8: _rng.seed = int(entropy.decode_u64(0))
 	else: _rng.seed = 0; diagnostics["presentation-rng"] = {"kind":"entropy-unavailable","fallback":"deterministic-presentation-only"}
 	core.physical.component_settled.connect(present)
+	core.combat.melee_missed.connect(_melee_missed)
 	core.physical.environment_struck.connect(present_environment)
 	core.archery.presentation_cue.connect(_arrow_cue)
 	core.physical.operation_released.connect(release_operation)
@@ -63,7 +64,20 @@ func _arrow_cue(event: Dictionary) -> void:
 	if not core.archery.cue_current(event) or not ensure_scope(event.session): return
 	var clips: Array = _policy.get("swing_sources",{}).get(event.source.get("profile",""),[]) if event.kind == "release" else _policy.environment.weapon if event.target.is_empty() else []
 	if clips.is_empty(): return
-	_sound("arrow:"+event.id+":"+event.kind,clips[0],int(_policy.priorities.swing),false,false,Vector3(event.point[0],event.point[1],event.point[2]),_policy.audio.swing if event.actor == core.player_actor and event.kind == "release" else _policy.audio.impact)
+	_sound("arrow:"+event.id+":"+event.kind,clips[0],int(_policy.priorities.swing),false,false,Vector3(event.point[0],event.point[1],event.point[2]),_policy.audio.swing if event.actor == core.player_actor and event.kind == "release" else _policy.audio.impact,"",event.actor != core.player_actor)
+
+func _melee_missed(session: String, actor: String, attack: String, profile: String) -> void:
+	if session != core.snapshot().session or not ensure_scope(session): return
+	var options: Array = _policy.get("swing_sources",{}).get(profile,_policy.swing)
+	if options.is_empty(): return
+	var pose: Dictionary = core.enemies.placement.projection(session,actor)
+	if not pose.ok: return
+	# A geometric miss has no physical operation to retain or release.
+	var id := "enemy-swing:"+attack
+	_sound(id,options[_rng.randi_range(0,options.size()-1)],int(_policy.priorities.swing),false,false,pose.position,_policy.get("audio",{}).get("impact","world-impact"),actor)
+	if diagnostics.has(id): diagnostics["enemy-swing"] = diagnostics[id]; diagnostics.erase(id)
+	else: diagnostics.erase("enemy-swing")
+
 func retire(scope: String) -> void:
 	if scope != _scope: return
 	if _required_hold != 0: core.gates.release(_required_hold,"combat-feedback-art"); _required_hold = 0
@@ -152,7 +166,8 @@ func present(event: Dictionary) -> void:
 		if not decisions.has(explanation_id):
 			decisions[explanation_id] = true; _operations[event.operation].append(explanation_id); explanation = "This weapon's material is ineffective against this target."
 			ineffective_material.emit(explanation)
-	if decision.sound != null: _sound(id+":impact",decision.sound,int(_policy.priorities.impact),false,false,event.point,_policy.get("audio",{}).get("impact","world-impact"),event.get("actor","") if event.get("actor","") != core.player_actor else "")
+	var point: Vector3 = event.get("swing_origin",event.point) if c.actual_loss <= 0 and not parry else event.point
+	if decision.sound != null: _sound(id+":impact",decision.sound,int(_policy.priorities.impact),false,false,point,_policy.get("audio",{}).get("impact","world-impact"),event.get("actor","") if event.get("actor","") != core.player_actor else "")
 	if decision.voice != null and preferences.value(preferences.PLAYER_VOICES if player else preferences.VOICES): _sound(id+":voice",decision.voice,int(_policy.priorities.voice),player,true,event.point,(_policy.get("audio",{}).get("player_voice","interface") if player else _policy.get("audio",{}).get("voice","creature-voice")),"" if player else event.target)
 	if player and c.actual_loss > 0:
 		_flash_remaining = float(_policy.player_flash.duration)
@@ -172,7 +187,7 @@ func _remains_ready(fact: Dictionary) -> void:
 	# No receipt/dedup history: CORPSE publishes this live transition once.
 	# Playback owns the finite voice; reconstruction binds ready state silently.
 	var id: String = "remains:"+fact.corpse
-	_sound(id,options[_rng.randi_range(0,options.size()-1)],int(_policy.priorities.impact),false,false,point,_policy.get("audio",{}).get("impact","world-impact"))
+	_sound(id,options[_rng.randi_range(0,options.size()-1)],int(_policy.priorities.impact),false,false,point,_policy.get("audio",{}).get("impact","world-impact"),"",true)
 	# One useful optional-fault diagnostic, released on the next success or
 	# retirement. A missing clip must not create a per-death processing history.
 	if diagnostics.has(id): diagnostics["body-fall"] = diagnostics[id]; diagnostics.erase(id)
@@ -183,13 +198,17 @@ func _silence_defeated(fact: Dictionary) -> void:
 		if _voices[index].get("actor","") != fact.actor: continue
 		if is_instance_valid(playback): playback.stop_source(_voices[index].source)
 		_voices.remove_at(index)
-func _sound(id: String, sound: Variant, priority: int, player_voice := false, voice_cue := false, point := Vector3.ZERO, profile_id := "", actor := "") -> void:
+func _sound(id: String, sound: Variant, priority: int, player_voice := false, voice_cue := false, point := Vector3.ZERO, profile_id := "", actor := "", finish_in_menu := false) -> void:
 	if not is_instance_valid(playback): return
 	if not actor.is_empty() and core.actors.terminal_projection(_scope,actor).get("dead",false): return
 	if profile_id.is_empty():
 		profile_id = _policy.get("audio",{}).get("swing","player-swing")
 		if is_instance_valid(playback.listener): point = playback.listener.global_position
-	var result: Dictionary = playback.play(_scope,id,sound,profile_id,point,Callable(),false,1.0,false,priority)
+	var result: Dictionary
+	if finish_in_menu or not actor.is_empty():
+		result = playback.play_enemy(_scope,id,sound,profile_id,point,priority)
+	else:
+		result = playback.play(_scope,id,sound,profile_id,point,Callable(),false,1.0,false,priority)
 	if not result.ok: diagnostics[id] = result
 	elif voice_cue or not actor.is_empty(): _voices.append({"source":id,"voice":voice_cue,"player_voice":player_voice,"actor":actor})
 func _spawn_blood(id: String, p: Dictionary, point: Vector3) -> void:

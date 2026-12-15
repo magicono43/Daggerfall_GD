@@ -49,7 +49,7 @@ Unexpected failure after partial gameplay mutation requires explicit same-cast r
 
 ### Interruptions and suspension
 
-Default wind-up cancellation conditions are confirmed death, paralysis, entering climbing or losing a required source. Ordinary damage alone does not interrupt. Before release, cancellation costs no magicka/practice and retains selection only if its source remains valid; no canceled cast later resumes/releases automatically.
+Under the 2026-12-15 D04 clarification, confirmed death or required-source loss cancels wind-up. Players can select, aim and cast while climbing or paralyzed. NPC paralysis still interrupts by default. Ordinary damage alone does not interrupt. Before release, cancellation costs no magicka/practice and retains selection only if its source remains valid; no canceled cast later resumes/releases automatically.
 
 Validated mod rules independently control whether climbing, paralysis and ordinary damage prevent cast start or interrupt a cast underway. Climbing casts must be supportable. Confirmed death and required-source loss remain mandatory stops before release. Silence uses MAGIC-003's independent permission; this configuration is not a generic bypass of death, invalid content or unavailable sources.
 
@@ -105,7 +105,7 @@ Inputs: accepted cast request, current actor/target/source/cost checks, eligible
 - Target invalidates during wind-up: fail current release checks without automatic target acquisition or retry; MAGIC-005 settles exact targeting.
 - Projectile creation fails: no live payload/payment. Self preparation fails: no applied bonus/payment. Normal later defense is a committed outcome.
 - Duplicate animation release or zero-duration processing: one debit/delivery/practice/history result; old-session callbacks cannot affect new actors.
-- Mod allows climbing casting: no climbing-only start rejection/interruption where permitted, while other mandatory checks remain active.
+- Stock climbing and paralysis permit player casts. A mod can opt back into either start restriction and interruption. Mandatory checks remain active.
 - Interruption immediately around release: retain already committed facts; cancellation prevents later commitment. Exact simultaneous-event order needs integration fixtures.
 - No-animation/free ordinary spell: timing/history/practice follow explicit policy. Item-triggered cast cannot erase history or become an ordinary unrestricted recast.
 - Cost-based practice with free/underfunded NPC modes: distinguish calculated cost from debit; player eligibility still follows declared origin/context and CHAR-012.
