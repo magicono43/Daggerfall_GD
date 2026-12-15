@@ -196,6 +196,7 @@
         },
         "movement": "door-capable",
         "visual": "classic-21-male",
+        "attack": "orc-shaman",
         "physical": "dungeon-orc-shaman",
         "corpse": "dungeon-orc-shaman",
         "spellcasting": "stock-caster"

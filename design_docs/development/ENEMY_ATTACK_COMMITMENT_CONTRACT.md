@@ -22,6 +22,55 @@ See [exact gameplay and final activity comparison](evidence/PH-RAT-KITING-2026-1
 
 # Enemy attack commitment — IMP-020 Increment 4
 
+## Multiple contacts in an animation, 2026-12-15
+
+[COMBAT-015-D13](../design/GAMEPLAY_DECISIONS.md#combat-015-interview-decisions)
+revises D01. See [source, checks and limitations](evidence/PH-HUMAN-ATTACKS-AND-AUDIO-2026-12-15.md).
+
+An archetype selects `combat.enemy-attacks:profiles` by its optional
+`attack` key. Omission means `stock`. Add, replace or patch a profile.
+A patch replaces the entire optional `sequences` array. A profile without
+that array uses the existing one-marker wind-up and recovery. Door and bow
+timing always uses the base values. Editing `strike` on a visual alone
+never adds a gameplay marker.
+
+For example, this loose override selects a two-contact Thief animation.
+
+```json
+{
+  "domain":"combat.enemy-attacks","path":"profiles","operation":"patch",
+  "entries":[{"id":"human-blade","value":{"sequences":[
+    {"id":"double","weight":1,"frame_ns":100000000,"frames":[0,1,2,3,4,5,0],"markers":[2,5]}
+  ]}}]
+}
+```
+
+- Supply 1–8 unique sequence IDs. Each weight is 1–1,000,000. After an
+  actor-melee admission and interval draw, select once in array order
+  using one bounded combat draw on the sum. One option needs no draw.
+- `frame_ns` is 1,000,000–1,000,000,000 eligible nanoseconds before the
+  profile's captured permanent/live Speed multiplier. Round once to the
+  nearest positive nanosecond. The 2–64 `frames` are zero-based image
+  slots (0–63) in each attack direction. Repetition is intentional.
+  An archetype binding requires all slots in every direction.
+- `markers` holds 1–8 strictly increasing **timeline indices** from 1
+  through the final frame. Strike on entry. In this example at base speed
+  the strikes occur at 200 and 500 ms and recovery ends at 700 ms.
+  Movement and the original interval continue throughout. Revalidate
+  the same actor, source and intended target per contact. A geometric
+  miss consumes that marker only. COMBAT-010 components remain internal
+  to each contact and cannot schedule another swing.
+- COMBAT keeps the chosen sequence, clock and next marker cursor while
+  active. AV reads the current slot and attack identity without taking
+  ownership. One missed-swing edge or physical operation per contact
+  uses the attack ID first, then `-m2`, `-m3` and so on. The physical
+  event also carries the common attack ID. Keep an issued delivery until
+  its acknowledgement, then release it before the next contact. Never
+  redraw or repeat an earlier contact on retry. Stop on terminal state,
+  lost source, pacification or interruption. No action history is saved.
+  Current native capture rejects unfinished attacks. After completion
+  only existing cadence, serial and content compatibility state remain.
+
 ## PH melee reads at 60 Hz
 
 **2026-12-12.** COMBAT can use one M2 encounter context for consecutive callback-free
@@ -122,8 +171,8 @@ An authored start or commit half-angle of exactly 180° explicitly selects omnid
 
 ## Marker sound, 2026-12-15
 
-After the single actor-melee marker commits a geometric miss or obstruction,
-COMBAT emits `melee_missed` synchronously with session, actor, attack and
+After an actor-melee marker commits a geometric miss or obstruction,
+COMBAT emits `melee_missed` synchronously with session, actor, operation and
 source profile. AV alone consumes the edge at the current attacker pose.
 There is no physical settlement or retained delivery for it. Door attempts,
 protected targets and cancellations do not use it. Resolved contact still

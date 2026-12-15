@@ -12,7 +12,7 @@
         "provenance": {
           "classic_id": 138,
           "corrections": [],
-          "mapping": "Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks",
+          "mapping": "Pinned DFU primary attack image slots. COMBAT selects and times melee sequences independently of the ranged animation.",
           "sha256": "32c3c0e4f78792041c78d6555753cba819a593336bbc91771c6b90dccbd166c7",
           "source": "TEXTURE.484",
           "archery": "DFU EnemyBasics RangedAttackAnimFrames; records 20..24; marker removed from images; NPC owner phases only."
@@ -481,7 +481,7 @@
           "classic_id": 141,
           "audio": "DFU EnemyAttack.MeleeDamage 20% combat voice. Representative male 390 as for Thief, external classic audio. No bow grunt or ambient call.",
           "corrections": [],
-          "mapping": "Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks",
+          "mapping": "Pinned DFU primary attack image slots. COMBAT selects and times melee sequences independently of the ranged animation.",
           "sha256": "01651358a870c7f97c58bcb88354c2db7c58efeacfd21487439822f00416ba08",
           "source": "TEXTURE.482",
           "archery": "DFU EnemyBasics RangedAttackAnimFrames; records 20..24; marker removed from images; NPC owner phases only."

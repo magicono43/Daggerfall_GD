@@ -194,7 +194,16 @@ func validate_references(resources: Dictionary) -> Array:
 			if v.has("corpse") and resources.get("combat.corpses:profiles",{}).get("records",{}).get(v.corpse,{}).get("value",{}).get("kind") != "preparation": issues.append({"source":id,"target":v.corpse,"reason":"Required corpse preparation policy absent."})
 			if v.has("physical") and resources.get("combat.physical:profiles",{}).get("records",{}).get(v.physical,{}).get("value",{}).get("kind") != "model": issues.append({"source":id,"target":v.physical,"reason":"Required physical model absent."})
 			if v.get("visual","none") != "none" and resources.get("av.enemy-visuals:catalog",{}).get("records",{}).get(v.visual,{}).get("value",{}).get("kind") != "profile": issues.append({"source":id,"target":v.visual,"reason":"Required enemy visual profile absent."})
-			if resources.get("combat.enemy-attacks:profiles",{}).get("records",{}).get(v.get("attack","stock"),{}).get("value",{}).get("schema") != "enemy-attacks-v1": issues.append({"source":id,"target":v.get("attack","stock"),"reason":"Required attack profile absent."})
+			var policy: Dictionary = resources.get("combat.enemy-attacks:profiles",{}).get("records",{}).get(v.get("attack","stock"),{}).get("value",{})
+			if policy.get("schema") != "enemy-attacks-v1": issues.append({"source":id,"target":v.get("attack","stock"),"reason":"Required attack profile absent."})
+			elif policy.has("sequences"):
+				var art: Dictionary = resources.get("av.enemy-visuals:catalog",{}).get("records",{}).get(v.get("visual","none"),{}).get("value",{})
+				var directions: Array = art.get("states",{}).get("attack",{}).get("directions",[])
+				var slots := 0
+				for sequence in policy.sequences:
+					slots = maxi(slots,1+int(sequence.frames.max()))
+				if directions.is_empty() or directions.any(func(d): return d.images.size() < slots):
+					issues.append({"source":id,"target":v.attack,"reason":"Melee sequence requires matching attack images in every direction."})
 			if resources.get("npc.sensing:policies",{}).get("records",{}).get(sensing_id(v),{}).get("value",{}).get("schema") != "npc-sensing-v1": issues.append({"source":id,"target":sensing_id(v),"reason":"Required sensing policy absent."})
 			if resources.get("npc.movement:profiles",{}).get("records",{}).get(v.get("movement","stock"),{}).get("value",{}).get("schema") != "npc-movement-v1": issues.append({"source":id,"target":v.get("movement","stock"),"reason":"Required movement profile absent."})
 			var selected_body: Dictionary = records.get(v.body,{}).get("value",{})

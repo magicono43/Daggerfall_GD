@@ -68,8 +68,10 @@ does not alter death-video/menu policy. Ongoing sources require a current owner
 projection with exact session/source and finite position; a retired projection
 ends that playback. There is no new ambient/weather/door gameplay owner.
 
-Tuning is engineering policy, not gameplay balance: gain 0.8; full gain through
-1 metre; zero at 24 metres; quadratic interpolation between them; optional
+The shipped creature-voice profile follows DFU's linear 1–16 m falloff
+with gain 0.7 and optional obstruction gain 0.25. The general world-impact
+profile, footsteps and doors keep gain 0.8, full gain through
+1 metre, zero at 24 metres, quadratic interpolation between them, optional
 obstruction gain 0.35, a per-source 24 dB low-pass cutoff of 1800 Hz and
 exponential response time 0.15 seconds. Each active world source owns its filter
 bus/effect, sent to Master and removed with the source. Off bypasses the effect
@@ -114,6 +116,15 @@ NPC noise/hearing, combat, activity and gameplay RNG never consult audible gain,
 omission or obstruction. Presentation cue selection retains its own RNG.
 
 ### Fixed dungeon scenery loops
+
+An optional `loop_repair` selects the exact decoded 16-bit mono PCM by
+`pcm_sha256`. On first use of a background loop, AV linearly interpolates
+inclusive transient frame pairs in `spans` between their intact neighbours
+and tapers `seam_frames` per edge on a private copy. AV caches the result
+per locked profile and clip until scope retirement. Different PCM, other
+formats and one-shots retain the original PCM. On the playback duplicate,
+the forward WAV loop ends at the last valid frame index because Godot
+4.7.2 can decode that endpoint. See [audio measurements](evidence/PH-HUMAN-ATTACKS-AND-AUDIO-2026-12-15.md).
 
 The PH-19 fire contribution consumes LOC's detached flat selectors and world
 anchors from the current committed RDB activation. LOC supplies the effective

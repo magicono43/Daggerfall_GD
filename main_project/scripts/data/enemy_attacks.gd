@@ -9,7 +9,12 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/combat","file":"enemy_attacks.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/enemy_attacks.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
-	if not E.keys(v,["schema","interval_min","interval_max","level_factor","level_anchor","interval_divisor","opportunity_ns","speed_floor","gate_divisor","gate_offset","windup_ns","recovery_ns","timing_min","timing_max","reach","metres_per_reference","start_degrees","commit_degrees","prediction_metres","movement","movement_multiplier","provenance"]): return "Complete typed melee policy required."
+	var fields := ["schema","interval_min","interval_max","level_factor","level_anchor","interval_divisor","opportunity_ns","speed_floor","gate_divisor","gate_offset","windup_ns","recovery_ns","timing_min","timing_max","reach","metres_per_reference","start_degrees","commit_degrees","prediction_metres","movement","movement_multiplier","provenance"]
+	if v.has("sequences"):
+		fields.append("sequences")
+		var error := _sequences(v.sequences)
+		if not error.is_empty(): return error
+	if not E.keys(v,fields): return "Complete typed melee policy required."
 	if v.schema != VERSION or v.movement not in ["hold","reduced"] or not v.provenance is Dictionary or v.provenance.is_empty(): return "Versioned melee policy required."
 	for key in ["interval_min","interval_max","level_factor","level_anchor","gate_offset"]:
 		if not E.N.integer(v[key],0,1000000): return "Unsupported integer policy."
@@ -28,4 +33,21 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	for key in ["start_degrees","commit_degrees"]:
 		if not E.number(v[key],0.01,180): return "Strict horizontal cone required."
 	return ""
+func _sequences(list: Variant) -> String:
+	if not list is Array or list.is_empty() or list.size() > 8: return "One to eight melee sequences required."
+	var seen := {}
+	for sequence in list:
+		if not E.keys(sequence,["id","weight","frame_ns","frames","markers"]) or not E.IDs.valid_id(sequence.id) or seen.has(sequence.id): return "Unique named melee sequences required."
+		seen[sequence.id] = true
+		if not E.N.integer(sequence.weight,1,1000000) or not E.N.integer(sequence.frame_ns,1000000,1000000000): return "Positive bounded weight and frame duration required."
+		if not sequence.frames is Array or sequence.frames.size() < 2 or sequence.frames.size() > 64: return "Two to 64 melee frames required."
+		for slot in sequence.frames:
+			if not E.N.integer(slot,0,63): return "Invalid attack image slot."
+		if not sequence.markers is Array or sequence.markers.is_empty() or sequence.markers.size() > 8: return "One to eight melee markers required."
+		var previous := 0
+		for marker in sequence.markers:
+			if not E.N.integer(marker,previous+1,sequence.frames.size()-1): return "Distinct increasing melee markers after windup required."
+			previous = int(marker)
+	return ""
+
 func validate_references(_resources: Dictionary) -> Array: return []

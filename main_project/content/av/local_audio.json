@@ -68,18 +68,18 @@
       "value": {
         "schema": "local-audio-v1",
         "routing": "world",
-        "gain": 0.8,
+        "gain": 0.7,
         "near_metres": 1.0,
-        "far_metres": 24.0,
-        "exponent": 2.0,
+        "far_metres": 16.0,
+        "exponent": 1.0,
         "muffling": true,
-        "obstructed_gain": 0.35,
+        "obstructed_gain": 0.25,
         "cutoff_hz": 1800.0,
         "response_seconds": 0.15,
         "max_seconds": 12.0,
         "priority": 1,
         "provenance": {
-          "source": "Project-authored AV-009 engineering tuning; metres, seconds, Hz; replaceable through DATA. No gameplay hearing authority."
+          "source": "DFU 1.1.1 EnemySounds and game prefab, linear 1 to 16 m and quarter gain when obstructed. Project voice trim 0.7. World muffling remains optional."
         }
       }
     },
@@ -158,7 +158,13 @@
         "response_seconds": 0.15,
         "max_seconds": 12.0,
         "priority": 0,
+        "loop_repair": {
+          "pcm_sha256": "f84d306a4855af985e5aa7cb6ca72405a73e9adb93b60b328f6ea580b4cad277",
+          "seam_frames": 22,
+          "spans": [[3210,3214],[3939,3939],[4853,4853],[8020,8021],[10585,10587],[15790,15790],[22446,22447]]
+        },
         "provenance": {
+          "repair": "Project de-click for the pinned decoded Burning 420 mono PCM only. Inclusive transient frames and a 2 ms taper per edge. External data remains unmodified.",
           "source": "DFU 1.1.1 RDBLayout torch range, linear rolloff and nominal gain. Project keeps 0.7 as cue gain under live effects mix and uses the resolved camera for both range and panning."
         }
       }

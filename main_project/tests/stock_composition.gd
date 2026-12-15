@@ -22,7 +22,7 @@ const EXPECTED := {
 	"char.starting":{"policy":1},
 	"combat.archery":{"profiles":1},
 	"combat.corpses":{"profiles":12},
-	"combat.enemy-attacks":{"profiles":1},
+	"combat.enemy-attacks":{"profiles":6},
 	"combat.physical":{"profiles":31},
 	"combat.player-attacks":{"profiles":1},
 	"faction-quest.inputs":{"packs/dfu":643},

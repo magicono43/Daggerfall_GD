@@ -220,6 +220,7 @@
         },
         "movement": "door-capable",
         "visual": "classic-7-male",
+        "attack": "orc",
         "physical": "dungeon-orc",
         "corpse": "dungeon-orc",
         "corpse_form": {
@@ -493,6 +494,7 @@
         },
         "movement": "door-capable",
         "visual": "classic-138-male",
+        "attack": "human-blade",
         "physical": "dungeon-thief",
         "corpse": "dungeon-thief",
         "corpse_form": {

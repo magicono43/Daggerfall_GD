@@ -1,11 +1,11 @@
 # COMBAT-015 — Enemy attack cadence and animation commitment
 
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-08: “I approve”.
-Updated: 2026-11-08.
+Amended 2026-12-15 under COMBAT-015-D13. The original D01 single-marker limit is superseded for authored actor melee.
 
 ## Gameplay purpose and intended player experience
 
-Make enemies initiate attacks at predictable, moddable cadence with readable wind-up and once-only commitment. Let movement/interruptions and target changes matter without delayed animation flags delivering stale hits. Preserve approved reflex coupling and independent released projectiles across pause/load/source loss.
+Make enemies initiate attacks at predictable, moddable cadence with readable wind-up and one commitment per authored marker. Let movement/interruptions and target changes matter without delayed animation flags delivering stale hits. Preserve approved reflex coupling and independent released projectiles across pause/load/source loss.
 
 ## Confirmed requirements
 
@@ -25,7 +25,9 @@ Local DFU 1.1.1 Release snapshot; exact commit unavailable per [repository overv
 
 ### Intent, admission and captured state
 
-NPC AI proposes an attack intent; COMBAT admits it only with current valid session/actor/source/action/target/readiness. Each admitted attack has identity, wind-up, commitment and recovery with one animation-synchronized gameplay marker. Crossing a skipped visual frame still reaches the marker; duplicate flags/callbacks cannot commit twice. Presentation alone never starts another hit.
+NPC AI proposes an intent. COMBAT checks the current session, actor, source, action, target and readiness before admission. An attack owns one identity, wind-up, commitment sequence and recovery. Actor melee may select one weighted animation with multiple timed damage markers. A skipped frame still crosses each due marker once in order. Presentation cannot authorize a hit. One opportunity gate and one interval cover the whole animation. Bashes and ranged releases keep one marker.
+
+Each contact checks the captured target, actor, source, restrictions and geometry afresh. Leaving reach can avoid one or all later swings. An interruption discards remaining unissued contacts. A failed delivery must settle before advancing to another contact. A COMBAT-010 natural attack resolves its eligible component rolls inside the same contact and animation. Component count cannot create markers. See the [sequence contract](../../../development/ENEMY_ATTACK_COMMITMENT_CONTRACT.md).
 
 Capture intended target stable identity at attack start. Revalidate at commitment through COMBAT-016/017, rather than silently retargeting to current AI selection mid-swing. Invalid/out-of-reach target may cause owner-defined miss/cancel; no undeclared replacement actor or door bash. AI can choose another target/action for the next attack. Exact melee sight/yaw/range and bow targeting remain next-feature decisions.
 
@@ -105,7 +107,7 @@ Target Godot 4.7.2. Separate AI intent, admission, interval/opportunity schedule
 
 ## Acceptance criteria
 
-1. Enemy attacks have explicit wind-up/commitment/recovery; marker crossing commits at most once despite skipped/duplicate frames.
+1. Each crossed melee marker commits at most once in chronological order despite skipped or duplicate frames. A natural multi-component contact still has one marker unless the animation explicitly declares more.
 2. Intended target/source identity is captured at start; later sensed target cannot silently replace it, and commitment revalidates through proper contact owner.
 3. Admitted melee starts draw approved level/reflex interval once and count it alongside animation; next start requires finished attack/expired interval/opportunity.
 4. Speed-floor-8 unbiased opportunity checks follow eligible 0.0625-second ticks without queued/burst attacks or confusion with accuracy/component gates.

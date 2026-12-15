@@ -11,6 +11,7 @@ var voices := {}
 var diagnostics := {} # Active source failures only; removed with that source/scope.
 var _profiles := {}
 var _clips := {}
+var _loops := {} # Only resolved pairs in the current locked content session.
 var _serial := 0
 var obstruction := Callable() # Optional read-only approved wall/door projection.
 var submissions := 0
@@ -69,9 +70,22 @@ func play(session: String, source: String, sound: Variant, profile_id: String, p
 		stop_source(victim)
 	var node: Node = AudioStreamPlayer3D.new() if p.routing == "world" else AudioStreamPlayer.new()
 	# Loop flags belong to this instance, never the shared decoded stream.
-	node.stream = _clips[key].duplicate(true)
+	var stream: AudioStream = _clips[key]
+	if background and ongoing and p.has("loop_repair"):
+		var pair := JSON.stringify([profile_id,key])
+		if not _loops.has(pair): _loops[pair] = Clip.repaired_loop(stream,p.loop_repair)
+		stream = _loops[pair]
+	node.stream = stream.duplicate(true)
 	if ongoing:
-		if node.stream is AudioStreamWAV: node.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD; node.stream.loop_end = roundi(node.stream.get_length()*node.stream.mix_rate)
+		if node.stream is AudioStreamWAV:
+			# Godot 4.7.2 can decode the endpoint itself before wrapping.
+			# A frame count points past PCM and produces a periodic click.
+			var last := roundi(node.stream.get_length()*node.stream.mix_rate)-1
+			if last <= node.stream.loop_begin:
+				node.free()
+				return {"ok":false,"kind":"invalid-loop-range"}
+			node.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			node.stream.loop_end = last
 		elif node.stream is AudioStreamOggVorbis: node.stream.loop = true
 		else: node.free(); return {"ok":false,"kind":"unsupported-loop"}
 	add_child(node)
@@ -166,4 +180,4 @@ func stop_source(id: String) -> void:
 func retire(session: String) -> void:
 	if scope != session: return
 	for id: String in voices.keys(): stop_source(id)
-	diagnostics.clear(); _clips.clear(); _profiles.clear(); scope = ""
+	diagnostics.clear(); _clips.clear(); _loops.clear(); _profiles.clear(); scope = ""

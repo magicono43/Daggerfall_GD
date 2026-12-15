@@ -412,7 +412,7 @@ func enemy_contact(owner: Object, r: Dictionary) -> Dictionary:
 	if r.get("intent",{}).get("purpose") == "door-bash": return _enemy_mechanism(r)
 	if r.get("intent",{}).get("purpose") != "actor-melee": return fail("invalid_enemy_contact_purpose")
 	var intent: Dictionary = r.intent
-	var result := resolve({"session":r.session,"operation":r.operation,"attack":r.operation,"actor":intent.actor,"target":intent.target,"source":intent.source,"direction":"","elapsed_ms":r.elapsed_ms,"layout":r.layout_ticket,"origin":"enemy","contact":r.contact,"aim":{}})
+	var result := resolve({"session":r.session,"operation":r.operation,"attack":r.get("attack",r.operation),"actor":intent.actor,"target":intent.target,"source":intent.source,"direction":"","elapsed_ms":r.elapsed_ms,"layout":r.layout_ticket,"origin":"enemy","contact":r.contact,"aim":{}})
 	if not result.ok: return result
 	var kind: String = result.receipt.kind
 	return {"ok":true,"contract":CONTRACT,"operation":r.operation,"kind":kind,"controlled":false,"completed":["physical-settlement"],"settlement":result.receipt,"provenance":"COMBAT shared physical settlement; actual CHAR/ITEM outcomes"}

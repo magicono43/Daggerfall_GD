@@ -57,7 +57,13 @@ tactics choose bow, ranged spell, close, self, then melee. Exact bow odds are
 start odds settle that opportunity. Own finite inventory, fresh accepted visual
 observation, strict 6 < distance < 51.2 metres and yaw < 22.5 degrees qualify
 selection/release. Bounded Enhanced AI lead and visible-ally clearance reuse the
-existing coordinator. A released arrow uses actual blockers, including allies.
+existing coordinator. For a moving bow target the current lane must reach
+that target. Test the predicted lane only to the calculated intercept.
+An intervening visible actor vetoes the shot. For a solid obstruction
+try half the predicted displacement once, then the clear current lane.
+Never extend a prediction beyond the intercept to qualify the shot.
+A released arrow uses actual blockers, including allies. See the
+[lateral movement course](evidence/PH-HUMAN-ATTACKS-AND-AUDIO-2026-12-15.md).
 NPC animation wind-up/recovery uses COMBAT-015's captured enemy profile and
 permanent/live Speed scaling; no player cooldown, fatigue or practice is imported.
 

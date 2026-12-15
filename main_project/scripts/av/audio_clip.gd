@@ -32,3 +32,33 @@ static func resolve(sound: Variant, classic: RefCounted, media: RefCounted = nul
 	var stream := AudioStreamWAV.new(); stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = value.sample_rate_hz; stream.stereo = value.channels == 2; stream.data = pcm
 	return {"ok":true,"stream":stream,"provenance":value.provenance}
+
+## Optional source-matched repair on a private duplicate, before any loop
+## cursors exist. A different decode or a different mod export stays intact.
+static func repaired_loop(stream: AudioStream, repair: Dictionary) -> AudioStream:
+	if not stream is AudioStreamWAV or stream.stereo or stream.format != AudioStreamWAV.FORMAT_16_BITS: return stream
+	var bytes: PackedByteArray = stream.data
+	var count := bytes.size() >> 1
+	var fade := int(repair.seam_frames)
+	if count < 2*fade: return stream
+	for span: Array in repair.spans:
+		if int(span[1])+1 >= count: return stream
+	var digest := HashingContext.new()
+	digest.start(HashingContext.HASH_SHA256)
+	digest.update(bytes)
+	if digest.finish().hex_encode() != repair.pcm_sha256.to_lower(): return stream
+	bytes = bytes.duplicate()
+	for span: Array in repair.spans:
+		var first := int(span[0])-1
+		var last := int(span[1])+1
+		var left := bytes.decode_s16(first*2)
+		var right := bytes.decode_s16(last*2)
+		for i in range(first+1,last):
+			bytes.encode_s16(i*2,roundi(lerpf(left,right,float(i-first)/(last-first))))
+	for i in fade:
+		var gain := smoothstep(0.0,float(fade),float(i))
+		for offset: int in [i*2,(count-i-1)*2]:
+			bytes.encode_s16(offset,roundi(bytes.decode_s16(offset)*gain))
+	var copy := stream.duplicate() as AudioStreamWAV
+	copy.data = bytes
+	return copy

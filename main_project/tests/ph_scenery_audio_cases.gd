@@ -96,6 +96,7 @@ func _stock_checks(voice: Dictionary) -> void:
 		check("Burning numeric ID, sample count and rate",[242,27476,11025],[clip.provenance.classic_id,clip.frame_count,clip.sample_rate_hz])
 	check("linear opening falloff and cue gain",true,is_equal_approx(voice.effective_gain,0.7*(5.0-_audio.listener.global_position.distance_to(OpeningPoint))/4.0))
 	check("stock loop makes no obstruction queries",0,voice.sample_at)
+	await _fire_boundary(voice)
 	await _menu_playback(voice)
 	if not result().ok or not await _cancel_return(voice): return
 	if DisplayServer.get_name() != "headless":
@@ -118,6 +119,60 @@ func _stock_checks(voice: Dictionary) -> void:
 	_scenery._sample(active_point)
 	check("returning into hearing range starts a fresh loop",true,_audio.voices.has(OpeningFire) and _audio.voices[OpeningFire].serial != voice.serial)
 	_budget()
+
+func _fire_boundary(voice: Dictionary) -> void:
+	var stream: AudioStreamWAV = voice.node.stream
+	var bytes := stream.data
+	var end := stream.loop_end
+	var start := stream.loop_begin
+	check("inclusive loop endpoint within PCM",bytes.size()/2-1,end)
+	if end != bytes.size()/2-1: return
+	var seam := absi(bytes.decode_s16(start*2)-bytes.decode_s16(end*2))
+	observations.loop_pcm = {"start":start,"end":end,"seam":seam,"rate":stream.mix_rate}
+	var original: AudioStreamWAV = preload("res://scripts/av/audio_clip.gd").resolve(420,host.controller.providers.classic).stream
+	check("cached raw clip unchanged",true,_audio._clips.values().any(func(clip): return clip is AudioStreamWAV and clip.data == original.data))
+	check("continuous fire loop join",0,seam)
+	check("original is untouched",1280,absi(original.data.decode_s16(0)-original.data.decode_s16(end*2)))
+	check("short impulse reduced",true,absi(bytes.decode_s16(8020*2)-bytes.decode_s16(8021*2)) < 4*256)
+	var repair: Dictionary = voice.profile.loop_repair
+	var replacement := original.duplicate() as AudioStreamWAV
+	var source := replacement.data
+	source[0] = 1
+	replacement.data = source
+	check("changed PCM bypasses stock correction",true,is_same(replacement,preload("res://scripts/av/audio_clip.gd").repaired_loop(replacement,repair)))
+	var profile: Dictionary = voice.profile.duplicate(true)
+	profile.loop_repair.spans = [[10,14],[11,13]]
+	check("reject overlapping corrections",false,AudioPolicy.new().validate_record("bad",profile).is_empty())
+	var calls: Dictionary = _audio.profile("creature-voice")
+	check("DFU enemy near, midpoint, fade, obstruction",[1.0,0.5,0.0,0.25],[_audio.falloff(1,calls),_audio.falloff(8.5,calls),_audio.falloff(16,calls),calls.obstructed_gain])
+	if DisplayServer.get_name() == "headless": return
+	var bus := AudioServer.get_bus_index(voice.filter_bus)
+	var capture := AudioEffectCapture.new()
+	capture.buffer_length = 7.0
+	AudioServer.add_bus_effect(bus,capture)
+	await host.get_tree().create_timer(5.3).timeout
+	AudioServer.remove_bus_effect(bus,AudioServer.get_bus_effect_count(bus)-1)
+	var mixed := capture.get_buffer(capture.get_frames_available())
+	var wave := AudioStreamWAV.new()
+	wave.format = AudioStreamWAV.FORMAT_16_BITS
+	wave.mix_rate = int(AudioServer.get_mix_rate())
+	var pcm := PackedByteArray()
+	pcm.resize(mixed.size()*2)
+	var peak_step := 0
+	var previous := 0
+	for i in mixed.size():
+		var sample := int(clampf(mixed[i].y,-1,1)*32767)
+		if i > 0: peak_step = maxi(peak_step,absi(sample-previous))
+		previous = sample
+		pcm.encode_s16(i*2,sample)
+	observations.loop_pcm["mixer_peak_step"] = peak_step
+	# Independent of capture phase. The broken endpoint can spike above
+	# 2,000 even when the first and last stored samples are both zero.
+	if wave.mix_rate == 48000:
+		check("no mixer impulse in two full 48 kHz loops",true,peak_step > 0 and peak_step < 512)
+	wave.data = pcm
+	check("two complete audible fire periods",true,mixed.size() > 2*stream.get_length()*wave.mix_rate and capture.get_discarded_frames() == 0)
+	check("isolated fire mixer capture",OK,wave.save_to_wav(sandbox.path_join("fire-loop.wav")))
 
 func _menu_playback(fire: Dictionary) -> void:
 	var scope: String = core.snapshot().session
@@ -339,6 +394,9 @@ func _install_mod() -> void:
 func _mod_checks(voice: Dictionary) -> void:
 	check("mod exact media export is the opening loop",true,_audio._clips.has(JSON.stringify({"provider":"test.scenery-audio","key":"fire-test"})))
 	check("loose tuning applies to the actual voice",true,voice.profile.gain == 0.4 and voice.profile.far_metres == 4.0)
+	var replacement: AudioStreamWAV = _audio._clips[JSON.stringify({"provider":"test.scenery-audio","key":"fire-test"})]
+	check("fire replacement PCM preserved",true,voice.node.stream.data == replacement.data)
+	check("replacement wraps within the clip",roundi(replacement.get_length()*replacement.mix_rate)-1,voice.node.stream.loop_end)
 	var unavailable := Vector3(21.075,8.275,-31.375)
 	_scenery._sample(unavailable)
 	check("unavailable optional classic clip is classified",true,_scenery.diagnostics.values().any(func(d: Dictionary): return d.kind == "record_not_found" and d.selector == "flat-210-17"))

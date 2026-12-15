@@ -2801,6 +2801,8 @@ The complete [COMBAT-016 specification](systems/COMBAT/COMBAT-016.md) is approve
 
 ## COMBAT-015 interview decisions
 
+- **COMBAT-015-D13 — 2026-12-15.** User amendment to D01. An admitted actor-melee animation may contain several authored damage markers. Choose the weighted sequence once, capture timing at start and revalidate each distinct contact against the captured target. One animation and interval cover the sequence. Natural component rolls such as a bear's remain inside one contact. They never generate more swings. Profiles and marker timing are moddable. See [implementation and evidence](../development/evidence/PH-HUMAN-ATTACKS-AND-AUDIO-2026-12-15.md).
+
 - **COMBAT-015-A01 — 2026-11-08 — Approved.** The user replied “I approve” to the explicit request to finalize COMBAT-015 Draft v1. The [specification](systems/COMBAT/COMBAT-015.md) is finalized v1, including explicit lifecycle, retained target/timing, melee interval/opportunity cadence, restriction clocks and load cancellation with retained interval. Documented animation bounds, NPC initialization/admission/clock inventory, scheduling, contact/ranged integration, schemas and save/partial-operation fixtures remain open. Approval does not initiate implementation, coding tasks or another feature review.
 
 - **COMBAT-015-D01 — 2026-11-08:** Enemy attacks have explicit wind-up/commitment/recovery with one animation-synchronized gameplay marker robust to skipped/duplicate visual frames. NPC AI supplies intent; presentation cannot authorize extra hits. User: “1. Yes” to first interview.

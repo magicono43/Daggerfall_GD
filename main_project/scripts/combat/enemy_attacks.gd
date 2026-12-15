@@ -80,7 +80,7 @@ func requires_actor_boundary(packet: Dictionary) -> bool:
 		var a: Dictionary = s.attack
 		if not a.is_empty() and not a.pending.is_empty(): return true
 		if not a.is_empty() and a.phase not in ["finished","cancelled"]:
-			if not a.marker and not a.cancelled and a.elapsed_ns+elapsed >= a.windup_ns: return true
+			if _due(a,elapsed): return true
 			continue # Settled recovery only advances its existing clock.
 		if not s.get("admission",{}).is_empty() or not s.get("draws",{}).is_empty(): return true
 		if int(s.remaining_ns) > elapsed: continue
@@ -148,7 +148,12 @@ func presentation(scope: String, actor: String) -> Dictionary:
 	if scope != _scope: return failure("stale")
 	var a: Dictionary = _states.get(actor,{}).get("attack",{})
 	if a.is_empty(): return {"ok":true,"active":false}
-	return {"ok":true,"active":not a.cancelled and a.phase not in ["finished","cancelled"],"id":a.id,"phase":a.phase,"elapsed_ns":a.elapsed_ns,"windup_ns":a.windup_ns,"recovery_ns":a.recovery_ns,"marker":a.marker,"cancelled":a.cancelled}
+	var view := {"ok":true,"active":not a.cancelled and a.phase not in ["finished","cancelled"],"id":a.id,"phase":a.phase,"elapsed_ns":a.elapsed_ns,"windup_ns":a.windup_ns,"recovery_ns":a.recovery_ns,"marker":a.marker,"cancelled":a.cancelled}
+	if a.has("sequence"):
+		var sequence: Dictionary = a.sequence
+		var step := mini(sequence.frames.size()-1,int(a.elapsed_ns/a.frame_ns))
+		view.merge({"sequence":sequence.id,"image_slot":int(sequence.frames[step]),"markers_committed":a.cursor,"marker_count":sequence.markers.size()})
+	return view
 func result(scope: String, attack: String) -> Dictionary:
 	return {"ok":true,"receipt":_outcomes[attack].duplicate(true)} if scope == _scope and _outcomes.has(attack) else failure("obsolete_attack")
 func _retain(a: Dictionary) -> void:
@@ -205,7 +210,7 @@ func cancel_protected_target(owner: Object, scope: String, actor: String, target
 	var s: Dictionary = _states.get(actor,{})
 	if not s.is_empty() and s.get("admission",{}).get("intent",{}).get("target") == target:
 		s.erase("admission"); s.draws.clear()
-	if not s.is_empty() and not s.attack.is_empty() and s.attack.intent.get("target") == target and not s.attack.marker and s.attack.pending.is_empty():
+	if not s.is_empty() and not s.attack.is_empty() and s.attack.intent.get("target") == target and _has_marker(s.attack):
 		s.remaining_ns = maxi(int(s.remaining_ns),int(s.attack.windup_ns)+int(s.attack.recovery_ns)-int(s.attack.elapsed_ns))
 		_cancel(s,"pacified")
 	return {"ok":true}
@@ -252,35 +257,77 @@ func _deliver(a: Dictionary) -> Dictionary:
 	if a.pending.is_empty(): return {"ok":true}
 	var value := _call("attack_resolve",a.pending)
 	if not value.ok: return value
+	var operation: String = a.pending.operation
 	var fields := ["ok","operation","kind","controlled","completed","provenance"]
 	if _real_settlement: fields.append_array(["contract","settlement"])
-	if not E.keys(value,fields) or value.operation != a.id or value.kind not in ["hit","miss","blocked","ineffective","zero","door-request","interrupted"] or typeof(value.controlled) != TYPE_BOOL or not E.ids(value.completed) or not value.provenance is String or value.provenance.is_empty(): return failure("invalid_resolution_receipt")
-	if _real_settlement and (value.controlled or value.contract != "physical-settlement-v1" or value.settlement.get("schema") != "physical-settlement-v1" or value.settlement.get("operation") != a.id): return failure("invalid_real_enemy_receipt")
+	if not E.keys(value,fields) or value.operation != operation or value.kind not in ["hit","miss","blocked","ineffective","zero","door-request","interrupted"] or typeof(value.controlled) != TYPE_BOOL or not E.ids(value.completed) or not value.provenance is String or value.provenance.is_empty(): return failure("invalid_resolution_receipt")
+	if _real_settlement and (value.controlled or value.contract != "physical-settlement-v1" or value.settlement.get("schema") != "physical-settlement-v1" or value.settlement.get("operation") != operation): return failure("invalid_real_enemy_receipt")
 	if _real_settlement:
-		var released: Dictionary = _core.get_ref().physical.release_target(self,a.id)
+		var released: Dictionary = _core.get_ref().physical.release_target(self,operation)
 		if not released.ok: return released
+		if value.settlement.stop_attack:
+			a.cancelled = true
+			a.cancellation = value.settlement.termination
 	a.outcome = {"ok":true,"kind":value.kind} if _real_settlement else value.duplicate(true)
 	a.pending.clear()
-	a.phase = "cancelled" if a.cancelled else "recovery"
+	a.phase = "cancelled" if a.cancelled else _after_marker(a)
 	_retain(a)
 	return {"ok":true}
+func _has_marker(a: Dictionary) -> bool:
+	return a.cursor < a.sequence.markers.size() if a.has("sequence") else not a.marker
+
+func _due(a: Dictionary, extra_ns := 0) -> bool:
+	if a.cancelled or not _has_marker(a): return false
+	var due: int = int(a.sequence.markers[a.cursor])*a.frame_ns if a.has("sequence") else a.windup_ns
+	return a.elapsed_ns+extra_ns >= due
+
+func _after_marker(a: Dictionary) -> String:
+	return "follow-through" if _has_marker(a) else "recovery"
+
+## Elapsed time can cross several contacts. Advance the cursor before dispatch,
+## drain an issued delivery before the next contact, and never replay a miss.
+func _cross_markers(actor: String, s: Dictionary) -> Dictionary:
+	var a: Dictionary = s.attack
+	while _due(a):
+		if a.marker:
+			var core: RefCounted = _core.get_ref()
+			if _real_settlement and (core.snapshot().status == "dead" or core.resource_consequences.active()):
+				_cancel(s,"target_unavailable")
+				break
+			var flags := _restrictions(actor)
+			if not flags.ok: return flags
+			if flags.paralyzed or flags.disabled or flags.interrupt:
+				_cancel(s,"actor_restricted")
+				break
+		var committed := _marker(actor,s)
+		if not committed.ok: return committed
+	return {"ok":true}
+
 func _marker(actor: String, s: Dictionary) -> Dictionary:
 	var a: Dictionary = s.attack
-	if a.marker: return _deliver(a)
 	var valid := _source_valid(actor,a.intent.source)
 	if not valid.ok: return valid
 	if not valid.valid: _cancel(s,"source_changed"); return {"ok":true}
 	var contact := _contact(a.intent,false,a.profile,a.ticket)
 	if not contact.ok: return contact
 	a.marker = true
+	var operation: String = a.id
+	if a.has("sequence"):
+		a.cursor += 1
+		if a.cursor > 1: operation += "-m"+str(a.cursor)
 	if contact.kind != "contact":
-		a.outcome = contact.duplicate(true); a.phase = "recovery"
+		a.outcome = contact.duplicate(true); a.phase = _after_marker(a)
 		_retain(a)
 		if a.intent.purpose == "actor-melee" and contact.kind in ["miss","blocked"]:
-			melee_missed.emit(_scope,actor,a.id,a.intent.source.get("profile","natural"))
+			melee_missed.emit(_scope,actor,operation,a.intent.source.get("profile","natural"))
 		return {"ok":true}
-	a.pending = {"session":_scope,"operation":a.id,"intent":a.intent.duplicate(true),"contact":contact.duplicate(true),"layout_ticket":a.ticket.duplicate(true)}
-	if _real_settlement: a.pending["elapsed_ms"] = int(a.elapsed_ns/1000000)
+	a.pending = {"session":_scope,"operation":operation,"intent":a.intent.duplicate(true),"contact":contact.duplicate(true),"layout_ticket":a.ticket.duplicate(true)}
+	if _real_settlement:
+		a.pending["attack"] = a.id
+		# A long packet must give each sequence marker its own authored
+		# timestamp at formula hooks, independent of the update frequency.
+		var at_ns: int = int(a.sequence.markers[a.cursor-1])*a.frame_ns if a.has("sequence") else a.elapsed_ns
+		a.pending["elapsed_ms"] = int(at_ns/1000000)
 	a.phase = "settling"
 	return _deliver(a)
 
@@ -337,7 +384,9 @@ func advance(packet: Dictionary) -> Dictionary:
 		var value := _advance_actor(actor)
 		results[actor] = value
 		if not value.ok: _busy = false; _waiting_read = null; return value
-		if core.resource_consequences.active(): break
+		# A lethal marker closes ordinary simulation immediately. Do not
+		# request fresh decisions from a now-terminal session.
+		if core.resource_consequences.active() or (_real_settlement and not core.gates.simulation() and core.snapshot().status == "dead"): break
 	_busy = false
 	_waiting_read = null
 	_result = {"ok":true,"actors":results}
@@ -414,12 +463,12 @@ func _advance_actor(actor: String) -> Dictionary:
 		s.progressed = _packet.interval
 	if had_attack:
 		var a: Dictionary = s.attack
-		if not a.pending.is_empty() or (not a.marker and a.elapsed_ns >= a.windup_ns): _waiting_read = null
+		if not a.pending.is_empty() or _due(a): _waiting_read = null
 		if not a.pending.is_empty():
 			var recovered := _deliver(a)
 			if not recovered.ok: return recovered
-		if not a.cancelled and a.elapsed_ns >= a.windup_ns:
-			var committed := _marker(actor,s)
+		if _due(a):
+			var committed := _cross_markers(actor,s)
 			if not committed.ok: return committed
 		if a.pending.is_empty() and a.elapsed_ns >= a.windup_ns+a.recovery_ns and not a.cancelled: a.phase = "finished"
 		_retain(a)
@@ -461,17 +510,31 @@ func _advance_actor(actor: String) -> Dictionary:
 	if admitted_offset < 0: s.erase("admission"); s.draws.clear(); s.packet = _packet.interval; return {"ok":true,"kind":"opportunity_failed"}
 	var interval := _draw(s,"interval",int(p.interval_max)-int(p.interval_min)+1)
 	if not interval.ok: return interval
+	var sequence := {}
+	if intent.purpose == "actor-melee" and p.has("sequences"):
+		var draw := 0
+		if p.sequences.size() > 1:
+			var total := 0
+			for option: Dictionary in p.sequences: total += int(option.weight)
+			var selected := _draw(s,"sequence",total)
+			if not selected.ok: return selected
+			draw = selected.value
+		sequence = Policy.choose(p.sequences,draw)
 	_serial += 1
-	var timing := Policy.timing(p,int(pacing.permanent_speed),speed)
+	var timing := Policy.timing(p,int(pacing.permanent_speed),speed,sequence)
 	var after_start: int = int(_packet.elapsed_ns)-admitted_offset
 	s.remaining_ns = maxi(0,Policy.interval_ns(p,int(p.interval_min)+int(interval.value),int(context.level),int(context.adjustment))-after_start)
 	s.attack = {"id":"enemy-melee-"+str(_serial),"intent":intent.duplicate(true),"ticket":info.layout_ticket.duplicate(true),"profile":p.duplicate(true),"windup_ns":timing.windup_ns,"recovery_ns":timing.recovery_ns,"elapsed_ns":after_start,"phase":"windup","marker":false,"pending":{},"outcome":{},"cancelled":false,"draws":s.draws.duplicate(true),"cadence":context.duplicate(true),"speed":speed,"start_offset_ns":admitted_offset}
+	if not sequence.is_empty():
+		s.attack.merge({"sequence":sequence,"frame_ns":timing.frame_ns,"cursor":0})
 	_retain(s.attack)
 	s.draws.clear(); s.erase("admission")
-	if after_start >= s.attack.windup_ns:
-		var committed := _marker(actor,s)
+	if _due(s.attack):
+		var committed := _cross_markers(actor,s)
 		if not committed.ok: return committed
-		if after_start >= s.attack.windup_ns+s.attack.recovery_ns:
+		if s.attack.cancelled:
+			s.attack = {}
+		elif after_start >= s.attack.windup_ns+s.attack.recovery_ns:
 			s.attack.phase = "finished"; _retain(s.attack); s.attack = {}
 	s.packet = _packet.interval
 	return {"ok":true,"kind":"admitted","attack":"enemy-melee-"+str(_serial)}

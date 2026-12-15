@@ -28,7 +28,18 @@ func validate_record(id: String, p: Dictionary) -> String:
 		if p.sound != null and (not Clip.valid_reference(p.sound) or (p.sound is Dictionary and p.sound.has("target"))):
 			return "Use a classic sound ordinal/ID, exact audio export, or null for silence."
 		return ""
-	if not E.keys(p,["schema","routing","gain","near_metres","far_metres","exponent","muffling","obstructed_gain","cutoff_hz","response_seconds","max_seconds","priority","provenance"]) or p.schema != VERSION: return "Complete local audio profile required."
+	var fields := ["schema","routing","gain","near_metres","far_metres","exponent","muffling","obstructed_gain","cutoff_hz","response_seconds","max_seconds","priority","provenance"]
+	if p.has("loop_repair"):
+		fields.append("loop_repair")
+		var repair: Variant = p.loop_repair
+		if not E.keys(repair,["pcm_sha256","seam_frames","spans"]) or not repair.pcm_sha256 is String or repair.pcm_sha256.length() != 64 or repair.pcm_sha256.left(1) in ["+","-"] or not repair.pcm_sha256.is_valid_hex_number(false):
+			return "Loop repair needs an exact SHA-256 PCM identity."
+		if not E.N.integer(repair.seam_frames,1,512) or not repair.spans is Array or repair.spans.size() > 64: return "Bounded loop repair required."
+		var last := 0
+		for span in repair.spans:
+			if not span is Array or span.size() != 2 or not E.N.integer(span[0],last+1,100000000) or not E.N.integer(span[1],int(span[0]),int(span[0])+31): return "Ordered, short, inclusive PCM click spans required."
+			last = int(span[1])+1
+	if not E.keys(p,fields) or p.schema != VERSION: return "Complete local audio profile required."
 	if p.routing not in ["world","listener","interface"] or typeof(p.muffling) != TYPE_BOOL or not p.provenance is Dictionary or p.provenance.is_empty(): return "Explicit routing, muffling and provenance required."
 	for bounds in [["gain",0,2],["near_metres",0.1,100],["far_metres",0.2,500],["exponent",0.1,8],["obstructed_gain",0,1],["cutoff_hz",100,20000],["response_seconds",0.02,2],["max_seconds",0.1,120]]:
 		if not E.number(p[bounds[0]],bounds[1],bounds[2]): return "Invalid local audio tuning: "+bounds[0]

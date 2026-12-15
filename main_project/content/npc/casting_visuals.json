@@ -6,11 +6,25 @@
     {
       "id": "classic-1-male",
       "value": {
+        "audio": {
+          "profile": "creature-voice",
+          "move": 118,
+          "bark": 119,
+          "attack": 120,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator": 1, "denominator": 2},
+          "attract": {
+            "delay_seconds": [3, 9],
+            "radius_metres": 16,
+            "move_chance": {"numerator": 1, "denominator": 5}
+          }
+        },
         "death": "omit",
         "hurt_blood": true,
         "kind": "profile",
         "provenance": {
           "classic_id": 1,
+          "audio": "DFU 1.1.1 EnemyBasics, SoundClips and EnemySounds. 3 to 9 second attract timer, 20% move and 80% bark, 50% attack. External DAGGER.SND.",
           "corrections": [],
           "mapping": "Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks",
           "sha256": "62b333323a00be3565948ca2f7f2151488b2d37ec8d3908f05404d1dae62b44c",
@@ -442,13 +456,27 @@
     {
       "id": "classic-21-male",
       "value": {
+        "audio": {
+          "profile": "creature-voice",
+          "move": 178,
+          "bark": 179,
+          "attack": 138,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator": 1, "denominator": 2},
+          "attract": {
+            "delay_seconds": [3, 9],
+            "radius_metres": 16,
+            "move_chance": {"numerator": 1, "denominator": 5}
+          }
+        },
         "death": "omit",
         "hurt_blood": true,
         "kind": "profile",
         "provenance": {
           "classic_id": 21,
+          "audio": "DFU 1.1.1 EnemyBasics, SoundClips and EnemySounds. 3 to 9 second attract timer, 20% move and 80% bark, 50% attack. External DAGGER.SND.",
           "corrections": [],
-          "mapping": "Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks",
+          "mapping": "DFU EnemyBasics attack images, with slots 6 and 7 for the Shaman alternatives. COMBAT selects and times the sequence.",
           "sha256": "912783da167643bf8b31be4d621d45bef6c66272d4f87a195340fc6e4bf93228",
           "source": "TEXTURE.276",
           "casting": "DFU Spell state: primary attack fallback for Imp; special RangedAttack1 records for Orc Shaman. MAGIC phase drives visual only."
@@ -466,7 +494,9 @@
                   "mobile-276-5-3",
                   "mobile-276-5-2",
                   "mobile-276-5-1",
-                  "mobile-276-5-0"
+                  "mobile-276-5-0",
+                  "mobile-276-5-4",
+                  "mobile-276-5-5"
                 ],
                 "mirror": false,
                 "strike": 2
@@ -478,7 +508,9 @@
                   "mobile-276-6-3",
                   "mobile-276-6-2",
                   "mobile-276-6-1",
-                  "mobile-276-6-0"
+                  "mobile-276-6-0",
+                  "mobile-276-6-4",
+                  "mobile-276-6-5"
                 ],
                 "mirror": false,
                 "strike": 2
@@ -490,7 +522,9 @@
                   "mobile-276-7-3",
                   "mobile-276-7-2",
                   "mobile-276-7-1",
-                  "mobile-276-7-0"
+                  "mobile-276-7-0",
+                  "mobile-276-7-4",
+                  "mobile-276-7-5"
                 ],
                 "mirror": false,
                 "strike": 2
@@ -502,7 +536,9 @@
                   "mobile-276-8-3",
                   "mobile-276-8-2",
                   "mobile-276-8-1",
-                  "mobile-276-8-0"
+                  "mobile-276-8-0",
+                  "mobile-276-8-4",
+                  "mobile-276-8-5"
                 ],
                 "mirror": false,
                 "strike": 2
@@ -514,7 +550,9 @@
                   "mobile-276-9-3",
                   "mobile-276-9-2",
                   "mobile-276-9-1",
-                  "mobile-276-9-0"
+                  "mobile-276-9-0",
+                  "mobile-276-9-4",
+                  "mobile-276-9-5"
                 ],
                 "mirror": false,
                 "strike": 2
@@ -526,7 +564,9 @@
                   "mobile-276-8-3",
                   "mobile-276-8-2",
                   "mobile-276-8-1",
-                  "mobile-276-8-0"
+                  "mobile-276-8-0",
+                  "mobile-276-8-4",
+                  "mobile-276-8-5"
                 ],
                 "mirror": true,
                 "strike": 2
@@ -538,7 +578,9 @@
                   "mobile-276-7-3",
                   "mobile-276-7-2",
                   "mobile-276-7-1",
-                  "mobile-276-7-0"
+                  "mobile-276-7-0",
+                  "mobile-276-7-4",
+                  "mobile-276-7-5"
                 ],
                 "mirror": true,
                 "strike": 2
@@ -550,7 +592,9 @@
                   "mobile-276-6-3",
                   "mobile-276-6-2",
                   "mobile-276-6-1",
-                  "mobile-276-6-0"
+                  "mobile-276-6-0",
+                  "mobile-276-6-4",
+                  "mobile-276-6-5"
                 ],
                 "mirror": true,
                 "strike": 2

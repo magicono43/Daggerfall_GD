@@ -1,8 +1,10 @@
-**PH playtest follow-up, 2026-12-15.** The [five-group evidence and retests](evidence/PH-PLAYTEST-FOLLOWUP-2026-12-15.md)
-cover junction remains and Escape recovery, player casting, menu playback,
-distance, human melee cues and the first Archer shot. COMBAT-015 still allows
-one commitment per attack. Intermittent dungeon ambience and human review
-remain open. PH-21 and formal PH-25 are separate.
+**PH playtest follow-up, 2026-12-15.** The [five-group evidence](evidence/PH-PLAYTEST-FOLLOWUP-2026-12-15.md)
+covers junction remains, casting, menu playback, combat and the first Archer shot.
+The [next playtest and COMBAT-015 amendment](evidence/PH-HUMAN-ATTACKS-AND-AUDIO-2026-12-15.md)
+covers timed melee sequences, lateral aim, enemy voices and falls, fire loops
+and rest comparison. The earlier single-marker decision is superseded for
+authored melee. Intermittent dungeon ambience, human review, PH-21 and
+formal PH-25 remain separate.
 
 **PH enemy combat, 2026-12-12.** Point 13 cut mean enemy combat time
 from 1.046 to 0.895 ms across two rendered chases per build at 60 Hz.

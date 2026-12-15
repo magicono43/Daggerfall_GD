@@ -196,6 +196,21 @@ func _aim(actor: String, target: String, category: String, spell: Dictionary, po
 		var friendly: Dictionary = c.sensing.visible_ally(_scope,actor,other)
 		if not friendly.ok: return friendly
 		if friendly.ally and (policy.ally_risk == "ignore" or not friendly.visible): planning.poses.erase(other)
+	if category == "bow" and point != victim.position:
+		# A moving target need not occupy the predicted point yet. Do not
+		# reject it because of a wall beyond the intercept. Keep both the
+		# current lane and any actor blocking the prediction authoritative.
+		var direct: Dictionary = world.sweep(planning,actor,own.eye,victim.position,float(flight.radius))
+		if direct.actor != target: return {"ok":true,"eligible":false}
+		for attempt in 2:
+			var predicted: Dictionary = world.sweep(planning,actor,own.eye,point,float(flight.radius))
+			if not predicted.hit or predicted.actor == target:
+				return {"ok":true,"eligible":true,"aim":{"origin":own.eye,"direction":(point-own.eye).normalized()}}
+			if not predicted.actor.is_empty(): return {"ok":true,"eligible":false}
+			# A solid can stop the projected motion. Try half lead once,
+			# then use the already clear current position.
+			point = victim.position.lerp(point,0.5)
+		return {"ok":true,"eligible":true,"aim":{"origin":own.eye,"direction":(victim.position-own.eye).normalized()}}
 	var end: Vector3 = own.eye+direction*(own.eye.distance_to(point)+float(victim.shape.height)+float(flight.radius))
 	var hit: Dictionary = c.casting.world.sweep(planning,actor,own.eye,end,float(flight.radius))
 	# Leading can put the present capsule behind the aim point. Validate the

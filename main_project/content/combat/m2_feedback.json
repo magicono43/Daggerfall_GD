@@ -13,10 +13,14 @@
           "dungeon-bat": "dungeon-bat",
           "dungeon-orc": "dungeon-orc",
           "dungeon-skeleton": "dungeon-skeleton",
-          "dungeon-thief": "dungeon-thief"
+          "dungeon-thief": "dungeon-thief",
+          "dungeon-archer": "humanoid",
+          "dungeon-imp": "monster",
+          "dungeon-orc-shaman": "monster"
         },
         "profiles": {
           "humanoid": {
+            "body_fall": [15],
             "voice_chance": 40,
             "impact": [
               108,
@@ -60,6 +64,7 @@
             }
           },
           "monster": {
+            "body_fall": [15],
             "parry": [],
             "voice_chance": 40,
             "humanoid": false,
@@ -281,7 +286,7 @@
         "provenance": {
           "source": "Pinned DFU 1.1.1 EnemyBlood/EnemySounds/SoundClips, MIT, Daggerfall Workshop",
           "difference": "Actual settled physical loss, final survival and isolated presentation RNG; synthetic course anatomy is explicit, no species inference from art",
-          "vertical_slice": "DFU mobile 0/3/7/15/138 BloodIndex and defender ParrySounds; BodyFall=15 at ready corpse position. NPC missing player and natural attacks use source miss/swing. Native reconstruction is silent. Skeleton bone fragments remain visible with Blood Off."
+          "vertical_slice": "DFU mobile 0/3/7/15/138 BloodIndex and defender ParrySounds; BodyFall=15 at ready corpse position including Archer, Imp and Orc Shaman. NPC missing player and natural attacks use source miss/swing. Native reconstruction is silent. Skeleton bone fragments remain visible with Blood Off."
         }
       }
     }

@@ -98,6 +98,7 @@ static func orientation(forward: Vector3, toward_camera: Vector3) -> int:
 	return posmod(int(floor(sector+0.5)),8)
 static func frame_index(direction: Dictionary, state: String, phase: float, attack: Dictionary) -> int:
 	var count: int = direction.images.size()
+	if state == "attack" and attack.has("image_slot"): return attack.image_slot
 	if state in ["attack","cast","bow"]:
 		var strike: int = direction.strike
 		if attack.elapsed_ns < attack.windup_ns:

@@ -58,6 +58,7 @@
         },
         "movement": "door-capable",
         "visual": "classic-141-male",
+        "attack": "human-bow",
         "physical": "dungeon-archer",
         "corpse": "dungeon-archer",
         "corpse_form": {
