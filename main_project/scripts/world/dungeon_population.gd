@@ -133,7 +133,10 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 		elif r.profile != "" or r.profile_guard != "" or r.slot_index != -1: return fail("Fixed source acquired a random context.")
 	return {"ok":true}
 func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
-	if not world.has("population"): return {"ok":true}
+	if not world.has("population"):
+		for record: Dictionary in npc.get("records",{}).values()+npc.get("banished",{}).values():
+			if record.get("request",{}).get("context") == "dungeon-rest": return fail("Ambient actor requires a dungeon visit.")
+		return {"ok":true}
 	var linked := {}
 	for r: Dictionary in world.population.sources.values():
 		if r.status != "assigned": continue
@@ -145,6 +148,20 @@ func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
 		var record: Dictionary = npc.get("records",{}).get(key,{})
 		if record.is_empty() or record.actor != r.actor or record.request.context != "dungeon-population" or record.request.slot != r.id or record.request.archetype != r.archetype or record.request.layout_ticket != {"layout":world.layout} or record.player_level != world.population.context.level: return fail("Source-to-NPC association differs: "+r.id)
 		linked[r.actor] = true
+	# Ambient residents are independent of all authored marker assignments.
+	# Check the actual resolved table for this visit, including current corpses.
+	var policy := {}
+	for record: Dictionary in npc.get("records",{}).values()+npc.get("banished",{}).values():
+		var request: Dictionary = record.get("request",{})
+		if request.get("context") != "dungeon-rest": continue
+		if policy.is_empty():
+			var read: Dictionary = core().actors.definitions.query("time.rest","policies","dungeon")
+			if not read.ok: return fail("Missing rest policy for encounter.")
+			policy = read.record.value.get("encounters",{})
+		var table: Array = policy.get("tables",{}).get(str(int(world.population.context.dungeon_type)),[])
+		if request.layout_ticket != {"layout":world.layout} or request.archetype not in table or linked.has(record.actor):
+			return fail("Invalid ambient dungeon association.")
+		if npc.actors.has(record.actor): linked[record.actor] = true
 	if linked.size() != npc.get("actors",{}).size(): return fail("Extra NPC has no visit source.")
 	return {"ok":true}
 func retire() -> void: state.clear(); _entry.clear(); _work.clear()

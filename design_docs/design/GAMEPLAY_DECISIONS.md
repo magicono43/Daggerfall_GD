@@ -1495,6 +1495,7 @@ The user answered “Yes” to each of the three interview recommendations.
 - **NPC-011-D01 — 2026-11-11.** Default to a moddable 12.5 active seconds of pursuit after last accepted contact. Search the last sighting or a newer approximate hearing clue. Preserve the fact of a prior player encounter for the enemy's lifetime, including reload, independently of location memory.
 - **NPC-011-D02 — 2026-11-11.** Enhanced Combat AI enables DFU-style intercept prediction from consecutive accepted visual samples. Allow a brief bounded projection after loss of sight, then fall back to retained observations. Prediction is moddable.
 - **NPC-011-D03 — 2026-11-11.** Track dungeon alert by contributing enemy within the area, with a moddable eight-game-hour decay. Defeating the final contributor clears alert immediately. Defeating one of several preserves the others' alert.
+- **NPC-011-D04 — 2026-12-15.** User requested DFU dungeon encounters during sleep and loitering, including the alert from trying to rest near enemies. Extend the original sight-only trigger for an actual rest denial. Preserve D03's contributor-specific clearing. Use the [moddable rest rule](../development/REST_ACTIVITY_CONTRACT.md#random-dungeon-encounters) and the NPC-006/007 limits on pending work and living ambient actors.
 
 ## NPC-010 interview decisions
 

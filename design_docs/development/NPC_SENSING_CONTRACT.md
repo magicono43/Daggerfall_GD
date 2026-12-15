@@ -286,8 +286,11 @@ and is idempotent. It changes no team and cannot fabricate COMBAT/MAGIC outcomes
 Quest/protection must already be resolved by their actual owners; the seam does
 not invent MAGIC-026 break predicates.
 
-Only accepted sight by a living eligible hostile observer currently targeting
-the player refreshes a dungeon contribution. Each contributor retains its own
+Accepted sight by a living eligible hostile observer currently targeting
+the player refreshes a dungeon contribution. The 2026-12-15
+[rest encounter amendment](REST_ACTIVITY_CONTRACT.md#random-dungeon-encounters)
+also allows a real rest denial to refresh each blocking enemy's contribution.
+Polling, hearing and pursuit alone never do this. Each contributor retains its own
 game minute and profile decay. Query is active at exactly 480 elapsed game minutes
 and expires strictly after it. Contributions are indexed by dungeon and actor;
 one removal cannot clear another contributor or dungeon. Construction's checked

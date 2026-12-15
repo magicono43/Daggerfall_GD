@@ -68,6 +68,7 @@ func open() -> Dictionary:
 		for value: Dictionary in _eligibility.values(): reasons.append(value.get("reason","unverified"))
 		reasons.sort_custom(func(a,b): return owner.policy.reasons[a].priority > owner.policy.reasons[b].priority if owner.policy.reasons[a].priority != owner.policy.reasons[b].priority else a < b)
 		denied = reasons[0]
+		if denied == "threat": owner.denied_by_enemy()
 	var art: RefCounted = shell.host.controller.providers.rest_art
 	for key in ["selection","past","remaining"]:
 		if _admission_only: break

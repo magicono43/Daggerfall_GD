@@ -24,6 +24,13 @@ var _banished := {} # Current durable absence, never a kill history.
 var _banishment := {} # Accepted removal whose owner handoffs are unfinished.
 var _banished_slots := {}
 var persistence: RefCounted
+const Ambient = preload("res://scripts/npc/rest_encounters.gd")
+var ambient: RefCounted
+
+static func claim_id(r: Dictionary) -> String:
+	# Authored sources are exclusive. Repeated ambient occurrences share a
+	# requester grant but each claims only its own persistent actor identity.
+	return "ambient:"+r.operation if r.context == Ambient.CONTEXT else r.slot
 signal actor_defeated(fact: Dictionary)
 
 func confirm_defeat(authority: Object, scope: String, actor: String, event: Dictionary) -> bool:
@@ -51,6 +58,8 @@ signal encounter_activated(fact: Dictionary)
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	if core.has_signal("enemy_requesters_changed"): core.connect("enemy_requesters_changed",_retire_runtime_reads)
+	ambient = Ambient.new(core)
+	if core.has_signal("milestone"): core.connect("milestone",_ambient_restored)
 	persistence = preload("res://scripts/npc/native_persistence.gd").new(self)
 
 func service_binding() -> Dictionary:
@@ -151,7 +160,9 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 	for field in ["session","operation","context","slot","archetype"]:
 		if not raw[field] is String: return failure("invalid_request")
 	if not raw.layout_ticket is Dictionary or not Data.IDs.valid_id(raw.operation) or not core.enemy_requester_current(owner,raw.session,raw.context,raw.slot): return failure("unauthorized_or_stale")
-	if _banished_slots.has(raw.layout_ticket.get("request",{}).get("layout","")+":"+raw.slot): return failure("banished-source","This source is durably banished and cannot regenerate an actor.")
+	var dynamic: bool = raw.context == Ambient.CONTEXT
+	if dynamic and not ambient.permitted(owner,raw): return failure("unauthorized_ambient")
+	if _banished_slots.has(raw.layout_ticket.get("request",{}).get("layout","")+":"+claim_id(raw)): return failure("banished-source","This source is durably banished and cannot regenerate an actor.")
 	if _residents.has(raw.operation):
 		var resident: Dictionary = _residents[raw.operation]
 		if resident.request != raw or resident.owner.get_ref() != owner or not operation_current(raw.session,raw.operation,resident.actor): return failure("identity_conflict_or_stale")
@@ -163,7 +174,8 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 		if old.phase in ["committed","rejected","exhausted","cancelled","retired"]: return old.result.duplicate(true)
 	else:
 		var archetype := _definition(raw.archetype,"archetype")
-		var slot := _definition(raw.slot,"slot",raw.layout_ticket.get("request",{}).get("layout",""))
+		var layout: String = raw.layout_ticket.get("request",{}).get("layout","")
+		var slot: Dictionary = Ambient.source("enemy-"+str(_serial+1),raw,layout) if dynamic else _definition(raw.slot,"slot",layout)
 		if not archetype.ok: return archetype
 		if not slot.ok: return slot
 		if raw.archetype not in slot.record.value.archetypes: return failure("slot_archetype_mismatch")
@@ -173,7 +185,7 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 		if not loadout.ok: return loadout
 		if not is_instance_valid(placement): return failure("move_unavailable")
 		var ready: Dictionary = placement.assembly.readiness(raw.layout_ticket)
-		if not ready.get("ok",false) or not ready.get("activated",false) or raw.layout_ticket.get("request",{}).get("layout") != slot.record.value.layout or not placement.assembly.binding(raw.layout_ticket,slot.record.value.placement,slot.record.value.record).get("ok",false): return failure("layout_or_slot_unavailable")
+		if not ready.get("ok",false) or not ready.get("activated",false) or raw.layout_ticket.get("request",{}).get("layout") != slot.record.value.layout or (not dynamic and not placement.assembly.binding(raw.layout_ticket,slot.record.value.placement,slot.record.value.record).get("ok",false)): return failure("layout_or_slot_unavailable")
 		if slot.record.value.has("support") and not core.world.population.construction_permitted(owner,raw): return failure("unauthorized_population")
 		var player: Dictionary = core.actors.enemy_generation_context(raw.session,core.player_actor)
 		if not player.ok: return failure("progression_context_unavailable")
@@ -183,7 +195,7 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 		_serial += 1
 		var actor := "enemy-"+str(_serial)
 		# Runtime identity only. Native branch allocation/restore remains IMP-023.
-		var scope_slot: String = raw.session+":"+raw.slot
+		var scope_slot: String = raw.session+":"+claim_id(raw)
 		if _slots.has(scope_slot): return failure("slot_claimed")
 		_slots[scope_slot] = raw.operation
 		_instances[actor] = raw.operation
@@ -229,16 +241,30 @@ func _advance(s: Dictionary) -> Dictionary:
 	# Certify the body before granting possessions: an exhausted optional source
 	# never allocates gear/loot custody for an actor that cannot exist.
 	var physical_request := {"session":r.session,"operation":r.operation,"actor":s.actor,"content":s.content,"layout_ticket":r.layout_ticket.duplicate(true)}
-	if s.slot.has("support"):
+	var dynamic: bool = r.context == Ambient.CONTEXT
+	if dynamic or s.slot.has("support"):
 		var movement: Dictionary = core.actors.definitions.query("npc.movement","profiles",s.archetype.get("movement","stock"))
 		if not movement.ok: return movement
 		physical_request.surface = movement.record.value.surface.duplicate(true)
-		physical_request.source_marker = Vector3(s.slot.poses[0].sole[0],s.slot.poses[0].sole[1],s.slot.poses[0].sole[2])
+		if not dynamic:
+			physical_request.source_marker = Vector3(s.slot.poses[0].sole[0],s.slot.poses[0].sole[1],s.slot.poses[0].sole[2])
 	if not s.physical:
-		while s.candidate < s.slot.poses.size():
-			var pose: Dictionary = s.slot.poses[s.candidate]
-			var sole := Vector3(pose.sole[0],pose.sole[1],pose.sole[2])
-			var forward := Vector3(pose.forward[0],pose.forward[1],pose.forward[2])
+		var limit: int = int(core.rest.policy.encounters.attempts) if dynamic else s.slot.poses.size()
+		while s.candidate < limit:
+			var sole: Vector3
+			var forward: Vector3
+			if dynamic:
+				var candidate: Dictionary = ambient.candidate(r,physical_request,s.body)
+				if not candidate.ok:
+					if candidate.get("kind") != "blocked": return candidate
+					s.candidate += 1
+					continue
+				sole = candidate.sole
+				forward = candidate.forward
+			else:
+				var pose: Dictionary = s.slot.poses[s.candidate]
+				sole = Vector3(pose.sole[0],pose.sole[1],pose.sole[2])
+				forward = Vector3(pose.forward[0],pose.forward[1],pose.forward[2])
 			if s.slot.has("support"):
 				var grounded: Dictionary = placement.ground_source(physical_request,s.body,sole,s.slot.support)
 				if not grounded.ok:
@@ -252,7 +278,7 @@ func _advance(s: Dictionary) -> Dictionary:
 				if callback.is_valid():
 					faults.erase("before_commit")
 					callback.call()
-				return {"ok":operation_current(r.session,r.operation,s.actor)}
+				return {"ok":operation_current(r.session,r.operation,s.actor) and (not dynamic or ambient.permitted(s.owner.get_ref(),r))}
 			var committed: Dictionary = placement.commit(physical_request,s.body,sole,forward,admission)
 			if not s.has("attempts"): s.attempts = []
 			s.attempts.append({"candidate":s.candidate,"kind":committed.get("kind","invalid_result"),"reason":committed.get("reason","")})
@@ -335,12 +361,26 @@ func _advance(s: Dictionary) -> Dictionary:
 			item.equipped = true
 		if not operation_current(r.session,r.operation,s.actor): return failure("stale")
 	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
+	if dynamic and not ambient.permitted(s.owner.get_ref(),r): return _close(s,"cancelled","stale_ambient")
 	var final_check: Dictionary = placement.recheck(physical_request)
 	if not final_check.ok: return _close(s,"rejected","physical_state_changed_before_registration")
 	var registered: Dictionary = core.actors.commit_enemy(self,r.session,r.operation,s.actor)
 	if not registered.ok: return failure("registration_recovery")
 	s.registered = true
 	return _publish(s)
+
+func _ambient_restored(event: String, context: Dictionary) -> void:
+	if event != "session_restored": return
+	for resident: Dictionary in _residents.values():
+		var r: Dictionary = resident.request
+		if r.context != Ambient.CONTEXT or r.session != context.get("session") or _defeated.has(resident.actor): continue
+		actor_available.emit(_availability(resident,"restoration"))
+
+func _availability(s: Dictionary, origin: String) -> Dictionary:
+	var r: Dictionary = s.request
+	var placed := {"layout":s.slot.layout}
+	if r.context != Ambient.CONTEXT: placed.merge({"placement":s.slot.placement,"record":s.slot.record})
+	return {"session":r.session,"operation":r.operation,"actor":s.actor,"slot":r.slot,"placed_slot":placed,"layout_ticket":r.layout_ticket.duplicate(true),"origin":origin,"content":s.content,"definition":s.definition.duplicate(true)}
 
 func _publish(s: Dictionary) -> Dictionary:
 	var r: Dictionary = s.request
@@ -352,7 +392,7 @@ func _publish(s: Dictionary) -> Dictionary:
 	s.available = true
 	s.activated = true
 	s.phase = "committed"
-	var fact := {"session":r.session,"operation":r.operation,"actor":s.actor,"slot":r.slot,"placed_slot":{"layout":s.slot.layout,"placement":s.slot.placement,"record":s.slot.record},"layout_ticket":r.layout_ticket.duplicate(true),"origin":"authored-placement","content":s.content,"definition":s.definition.duplicate(true)}
+	var fact := _availability(s,"ambient-rest" if r.context == Ambient.CONTEXT else "authored-placement")
 	s.result = {"ok":true,"kind":"committed","actor":s.actor,"available":true,"activated":true,"fact":fact.duplicate(true)}
 	_actors[s.actor] = r.operation
 	_ordered_actors.clear()
@@ -418,7 +458,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 		reason = s.closing.reason
 		s.erase("closing")
 	s.phase = phase
-	var scope_slot: String = s.request.session+":"+s.request.slot
+	var scope_slot: String = s.request.session+":"+claim_id(s.request)
 	if _slots.get(scope_slot) == s.request.operation: _slots.erase(scope_slot)
 	core.actors.remove_enemy(self,s.request.session,s.actor)
 	# Custody already committed by ITEM is retained for explicit owner recovery;
@@ -482,6 +522,7 @@ func counts(scope: String, layout_ticket: Dictionary, include_pending: bool, tea
 	return {"ok":true,"session":scope,"layout_ticket":layout_ticket.duplicate(true),"available":available,"pending":pending,"pending_included":include_pending}
 
 func retire_scope(scope: String) -> void:
+	ambient.retire()
 	_retire_runtime_reads()
 	_read_ticket = {}; _ticket_source = {}
 	_banished.clear(); _banished_slots.clear(); _banishment.clear()
@@ -689,7 +730,7 @@ func banish(owner: Object, scope: String, actor: String, operation: String) -> D
 		var resident: Dictionary = _residents[_actors[actor]]
 		_banishment = {"actor":actor,"operation":operation,"resident":resident,"phase":"retire"}
 		_banished[actor] = {"actor":actor,"request":resident.request.duplicate(true),"definition":resident.definition.duplicate(true)}
-		_banished_slots[resident.request.layout_ticket.request.layout+":"+resident.request.slot] = actor
+		_banished_slots[resident.request.layout_ticket.request.layout+":"+claim_id(resident.request)] = actor
 	elif _banishment.actor != actor or _banishment.operation != operation: return failure("banishment_recovery","Finish the accepted banishment first.")
 	var resident: Dictionary = _banishment.resident
 	if _banishment.phase == "retire":
@@ -712,7 +753,7 @@ func banish(owner: Object, scope: String, actor: String, operation: String) -> D
 	if _banishment.phase == "placement":
 		if is_instance_valid(placement): placement.remove(scope,actor); placement.release_construction(resident.request)
 		_forget_runtime_actor(actor)
-		_actors.erase(actor); _instances.erase(actor); _residents.erase(resident.request.operation); _slots.erase(scope+":"+resident.request.slot)
+		_actors.erase(actor); _instances.erase(actor); _residents.erase(resident.request.operation); _slots.erase(scope+":"+claim_id(resident.request))
 		_ordered_actors.clear()
 		_read_ticket = {}; _ticket_source = {}; _visual_revision += 1
 		_banishment.clear()

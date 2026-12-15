@@ -79,11 +79,12 @@ class Due:
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.get("stage","preview")
 	if stage in ["mod","invalid"]: install_rest_mod(stage == "invalid")
+	if stage in ["encounter-mod","encounter-invalid","encounter-edges"]: install_encounter_mod()
 	var started := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-started
-	check("ordinary complete PH composition publication",stage != "invalid",host.controller.prepared_content.ok)
-	if stage == "invalid":
+	check("ordinary complete PH composition publication",stage not in ["invalid","encounter-invalid"],host.controller.prepared_content.ok)
+	if stage in ["invalid","encounter-invalid"]:
 		check("malformed candidate never publishes DATA",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
 		write(_mod_path,JSON.stringify(_valid_mod))
 		host.controller.mods.rescan(); host.controller.check_content()
@@ -92,11 +93,22 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
+	var controlled_focus: bool = DisplayServer.get_name() != "headless" and not fixture.get("interactive",false)
+	if controlled_focus:
+		observations.startup_focus_hold = shell._focus_hold != 0
+		shell.focus_changed(true)
+	if stage == "encounter-reader":
+		await encounter_reader(); await return_title(); return result()
 	if stage == "reader":
 		await native_reader(); await return_title(); return result()
 	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
 	check("ordinary PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.state = core.snapshot(); return result()
+	# Rendered automation can start in a background window. Exercise the
+	# normal focus-return handler before injecting the real rest binding.
+	if controlled_focus:
+		observations.entry_focus_hold = shell._focus_hold != 0
+		shell.focus_changed(true)
 	await press(KEY_R)
 	check("stock R opens real rest window","rest",shell.windows.top().get("window"))
 	if shell.windows.top().get("window") != "rest": observations.message = shell.message; return result()
@@ -115,6 +127,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		elif stage == "polish": await polish_checks()
 		elif stage == "followup": await followup_checks()
 		elif stage == "threat": await threat_checks()
+		elif stage in ["encounter","encounter-mod","encounter-writer","encounter-edges"]: await encounter_checks()
 		elif stage == "ui": await ui_checks()
 		else:
 			await ui_checks()
@@ -384,8 +397,12 @@ func threat_checks() -> void:
 	body.global_position = player_pose.position+Vector3(0,0,-2)
 	body.look_at(Vector3(player_pose.position.x,body.global_position.y,player_pose.position.z),Vector3.UP)
 	var before: int = core.calendar.query().timestamp
+	var visit: String = core.world.nonmagical_context(scope).visit
+	# Isolate sight from the independent denial trigger.
+	rest.policy.encounters.alert_on_denial = false
 	check("adjacent real hostile denied before a new sensing pass","threat",rest.start("timed","1").get("reason"))
 	check("real denial spends no time",before,core.calendar.query().timestamp)
+	check("disabled denial trigger keeps the dungeon quiet",false,core.sensing.alert(scope,visit).active)
 	var guard := Hook.new(); guard.core = core; guard.scope = scope; guard.blocked = true
 	var original_priority: int = rest.policy.reasons.restricted.priority
 	rest.policy.reasons.restricted.priority = rest.policy.reasons.threat.priority
@@ -425,6 +442,8 @@ func threat_checks() -> void:
 	track = core.sensing.history(scope,enemy,core.player_actor).track
 	check("player is the actual visible target",true,core.sensing.presentation_target(scope,enemy) == core.player_actor and track.get("visual_sequence",false))
 	if not track.get("visual_sequence",false): return
+	check("sight alone alerts this dungeon before any further rest action",true,enemy in core.sensing.alert(scope,visit).contributors)
+	rest.policy.encounters.alert_on_denial = true
 	memory = track.remaining
 	reopen()
 	check("visible targeting hostile beyond 12 m denies","threat",rest.query("timed").get("reason"))
@@ -458,6 +477,7 @@ func threat_checks() -> void:
 	if not sense_steps(1): return
 	track = core.sensing.history(scope,enemy,core.player_actor).track
 	check("lost sight leaves pursuit alive",true,not track.visual_sequence and track.remaining > 0)
+	check("lost sight still permits a rest encounter",true,enemy in core.sensing.alert(scope,visit).contributors)
 	reopen()
 	check("fresh nonvisual observation cannot veto at distance","allowed",rest.query("timed").kind)
 	var previous := {"near_metres":6,"aware_metres":24,"pursuit":"simulation-memory"}
@@ -489,6 +509,7 @@ func threat_checks() -> void:
 	check("actual CHAR lethal request confirms source defeat","dead",defeated.get("phase"))
 	check("defeated source no longer supplies a threat","allowed",rest.query("timed").get("kind"))
 	check("source defeat remains an actual gameplay fact",true,core.enemies._defeated.has(enemy))
+	check("defeated observer no longer alerts this dungeon",false,enemy in core.sensing.alert(scope,visit).contributors)
 	# Death while resting uses the actual CHAR/CORE death path, with no end awards.
 	var end := Hook.new(); end.core = core; end.scope = scope
 	rest.participants.bind(scope,[end.service("controlled-char-checkpoint",["checkpoint"])])
@@ -675,6 +696,289 @@ func mod_checks() -> void:
 	var previous: Dictionary = policy_class.new().patch_record(read.record.value,{"safety":legacy})
 	check("complete legacy rest override still validates","",policy_class.reason(previous.value))
 	shell.rest_view.close()
+
+func install_encounter_mod() -> void:
+	var root: String = host.controller.mods.root
+	var package := manifest("rest.encounters")
+	package.content = ["rest.json"]
+	package.capabilities = ["data.rest-policy-v1"]
+	write(root.path_join("Mods/Encounter/mod.json"),JSON.stringify(package))
+	var policy := {"period_minutes":1,"window_minutes":1,"tables":{"2":["dungeon-thief"]},"living_limit":1,"numerator":0}
+	var patch := {"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"encounters":policy}}]}
+	_mod_path = root.path_join("Mods/Encounter/rest.json")
+	_valid_mod = patch.duplicate(true)
+	if stage == "encounter-invalid": policy.tables["2"] = ["missing-monster"]
+	write(_mod_path,JSON.stringify(patch))
+	patch.entries[0].value.encounters = {"numerator":1,"denominator":1}
+	write(root.path_join("Overrides/rest.json"),JSON.stringify(patch))
+	host.controller.mods.rescan()
+	host.controller.mods.edit("rest.encounters","toggle")
+
+func encounter_edges(visit: String) -> void:
+	var c: RefCounted = core
+	var scope: String = c.snapshot().session
+	var rest: RefCounted = c.rest
+	var p: Dictionary = rest.policy.encounters
+	var draws := population_draws()
+	# A deliberately impossible radius forces exhaustion, once for each
+	# ten-minute batch. No placement is registered and time can still pass.
+	p.min_metres = 256
+	p.max_metres = 256
+	p.attempts = 2
+	var before_serial: int = c.enemies._serial
+	var before_count: int = c.enemies._actors.size()
+	var start := Time.get_ticks_usec()
+	start_owned("loiter")
+	drive()
+	observations.exhaustion_usec = Time.get_ticks_usec()-start
+	check("placement exhaustion permits rest","complete",rest.projection().get("reason"))
+	check("one placement request per passed batch",6,c.enemies._serial-before_serial)
+	check("two blocked directions per gate, no selection replay",30,population_draws()-draws)
+	check("no pending placement after exhaustion",true,c.enemies._operations.is_empty() and c.enemies.ambient._pending.is_empty())
+	check("exhaustion registers no foe",before_count,c.enemies._actors.size())
+	check("exhaustion has no encounter event",0,activations.size())
+	reopen()
+	p.numerator = 0
+	draws = population_draws()
+	start_owned("timed","7")
+	drive()
+	check("zero odds still consume one gate per eligible minute",420,population_draws()-draws)
+	check("eight hours exactly remains alerted",true,c.sensing.alert(scope,visit).active)
+	reopen()
+	draws = population_draws()
+	start_owned("loiter")
+	drive()
+	check("expired alert suppresses all further draws",draws,population_draws())
+	check("alert expires after eight hours",false,c.sensing.alert(scope,visit).active)
+	check("expired contributor released",false,c.sensing._alerts.has(visit))
+	# Controlled tuning against the actual PH clock and a real recovery deficit.
+	p.require_alert = false
+	p.period_minutes = 144
+	p.window_minutes = 12
+	p.min_metres = 8
+	p.max_metres = 20
+	p.attempts = 48
+	draws = population_draws()
+	reopen()
+	start_owned("timed","12")
+	drive()
+	check("five full 144-minute periods give sixty rolls",60,population_draws()-draws)
+	p.period_minutes = 1
+	p.window_minutes = 1
+	p.numerator = 1
+	p.tables["2"] = ["dungeon-bat"]
+	p.modes = ["healed"]
+	reopen()
+	draws = population_draws()
+	start_owned("loiter")
+	drive()
+	check("excluded loiter spends no rolls",draws,population_draws())
+	var entry: Dictionary = c.actors._actors[c.player_actor]
+	entry.record.current.health -= 1
+	entry.record.revision += 1
+	var before := pools()
+	reopen()
+	start_owned("healed")
+	drive()
+	check("heal-until interrupted before first full hour","threat",rest.projection().get("reason"))
+	check("no healing on interrupted partial hour",before,pools())
+	check("one flying encounter",1,activations.size())
+	if activations.size() == 1:
+		var resident: Dictionary = c.enemies._residents[activations.front().operation]
+		check("actual flying archetype","dungeon-bat",resident.request.archetype)
+		check("qualified flight body","flying",resident.body.locomotion)
+
+func cap_and_release(actor: String, visit: String, contributor: String) -> void:
+	var scope: String = core.snapshot().session
+	var rest: RefCounted = core.rest
+	var enemies: RefCounted = core.enemies
+	var body: CharacterBody3D = enemies.placement._bodies[actor].node
+	var original := body.global_transform
+	var centre: Vector3 = shell.placement.sensory_pose(scope,core.world._ticket).position
+	body.global_position = centre+Vector3.RIGHT*14.0
+	body.look_at(centre+Vector3.RIGHT*15.0)
+	reopen()
+	var draws := population_draws()
+	start_owned("loiter")
+	drive()
+	check("living cap suppresses all encounter rolls",draws,population_draws())
+	check("cap allows completion","complete",rest.projection().get("reason"))
+	check("one initial activation",1,activations.size())
+	body.global_transform = original
+	reopen()
+	check("second alert contributor on actual denial",true,core.sensing.alert(scope,visit).contributors.has(actor))
+	var damage := Damage.new()
+	damage.core = core
+	var bound: Dictionary = core._validate_vital_bindings([{"role":"controlled-rest-damage","owner":"COMBAT","provider":damage,"lifetime":"session","ready":true,"vital_intake":"controlled-rest-damage"}])
+	core._vital_bindings.merge(bound.bindings,true)
+	check("settle ambient defeat","dead",damage.apply(actor,100000).get("phase"))
+	check("confirmed defeat frees capacity",0,enemies.ambient.living(core.world._ticket))
+	check("defeat preserves other contributor",[contributor],core.sensing.alert(scope,visit).contributors)
+	reopen()
+	start_owned("timed")
+	drive()
+	check("fresh opportunity creates a different identity",true,activations.size() == 2 and activations.back().actor != actor)
+	check("new body does not revive previous foe",true,enemies._defeated.has(actor))
+	check("cap reflects only the new living encounter",1,enemies.ambient.living(core.world._ticket))
+	check("last alert contributor defeated","dead",damage.apply(contributor,100000).get("phase"))
+	check("final contributor clears without waiting",false,core.sensing.alert(scope,visit).active)
+	core._vital_bindings.erase(damage.get_instance_id())
+
+func encounter_facts(actor: String) -> Dictionary:
+	var scope: String = core.snapshot().session
+	var visit: String = core.world.nonmagical_context(scope).visit
+	var enemies: RefCounted = core.enemies
+	var r: Dictionary = enemies._residents.get(enemies._actors.get(actor,""),{})
+	if r.is_empty(): return {}
+	var pose: Dictionary = enemies.placement.sensory_pose(scope,actor,core.world._ticket)
+	return {"operation":r.request.operation,"context":r.request.context,"archetype":r.request.archetype,"generation":r.assignment,"health":core.actors.vital_projection(scope,actor).current,"living":enemies.ambient.living(core.world._ticket),"timestamp":str(core.calendar.query().timestamp),"position":str(pose.position),"alert":core.sensing.alert(scope,visit).contributors}
+
+func encounter_reader() -> void:
+	var hold: int = core.gates.acquire("controlled-cold-observation","",["simulation","input"])
+	var branch: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("encounter-native.json"))).value
+	core.enemies.encounter_activated.connect(encounter_notice)
+	var restored := []
+	core.enemies.actor_available.connect(func(fact: Dictionary):
+		if fact.origin == "restoration": restored.append(fact.actor))
+	await load_slot(branch.identity)
+	check("cold encounter loaded",true,core.snapshot().ready)
+	if not core.snapshot().ready:
+		observations.load_failure = core.snapshot()
+		return
+	var actor: String = branch.actor
+	check("same actor, level, pools, pose, cap and alert after cold restore",branch.facts,encounter_facts(actor))
+	check("RULE-003 load uses fresh stream with no encounter rerolls",0,population_draws())
+	check("restore emits no fresh ambient activation",0,activations.size())
+	check("one availability with restoration origin",[actor],restored)
+	check("no encounter request resumes",true,core.enemies.ambient._pending.is_empty() and not core.rest.active())
+	core.gates.release(hold,"controlled-cold-observation")
+	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+	await frames(10)
+	check("restored foe in active roster",true,actor in core.enemies.sensory_roster(core.snapshot().session))
+	check("restored foe joins tactical simulation",true,core.combat._states.has(actor))
+	check("restored foe joins live presentation",true,shell.enemy_visuals.instances.has(actor))
+	check("no repeated encounter during play",0,activations.size())
+
+func encounter_rules(p: Dictionary) -> void:
+	var rule := preload("res://scripts/rule/dungeon_encounter.gd")
+	var validator := preload("res://scripts/data/rest_policy.gd")
+	for change in [{"numerator":-1},{"denominator":0},{"numerator":37},{"modes":["unknown"]},{"window_minutes":145},{"min_metres":21},{"attempts":0},{"living_limit":0},{"require_alert":1},{"alert_on_denial":0},{"tables":{"2":[]}},{"tables":{"2":["?"]}}]:
+		check("reject malformed encounter "+str(change),false,validator.encounter_reason(p.merged(change,true)).is_empty())
+	var table: Array = p.tables["2"]
+	check("level one uses first six positions",["dungeon-rat","dungeon-archer"],rule.candidates(table,1,80))
+	check("level one narrower band",["dungeon-rat"],rule.candidates(table,1,95))
+	check("full high roll preserves repeated weights",["dungeon-rat","dungeon-archer","dungeon-bat","dungeon-archer","dungeon-orc-shaman"],rule.candidates(table,6,96))
+	check("upper level uses final six",["dungeon-archer","dungeon-orc-shaman"],rule.candidates(table,25,1))
+	check("empty eligible window closes",[],rule.candidates(["",""],1,80))
+
+var activations := []
+func encounter_notice(fact: Dictionary) -> void:
+	if fact.get("origin") == "ambient-rest": activations.append(fact)
+
+func population_draws() -> int:
+	return core.randomness.snapshot().sources["npc-population"].logical_count
+
+func encounter_checks() -> void:
+	var scope: String = core.snapshot().session
+	var rest: RefCounted = core.rest
+	var visit: String = core.world.nonmagical_context(scope).visit
+	var enemies: RefCounted = core.enemies
+	enemies.encounter_activated.connect(encounter_notice)
+	var vanilla := stage in ["encounter","encounter-writer"]
+	var p: Dictionary = rest.policy.encounters
+	if vanilla:
+		encounter_rules(p)
+		check("stock time window",[144,12],[int(p.period_minutes),int(p.window_minutes)])
+	check("actual rest encounter capability","dungeon-rest",rest.capabilities.encounters)
+	check("correct probability denominator",36 if vanilla else 1,int(p.denominator))
+	check("fresh dungeon is quiet",false,core.sensing.alert(scope,visit).active)
+	var draws := population_draws()
+	if not vanilla:
+		var read: Dictionary = host.controller.providers.definitions.query("time.rest","policies","dungeon")
+		check("loose encounter patch attribution","@loose",read.record.fields.encounters.provider)
+		check("installed table survives loose odds override",["dungeon-thief"],p.tables["2"])
+		start_owned("loiter")
+		var before := Time.get_ticks_usec()
+		drive()
+		observations.quiet_usec = Time.get_ticks_usec()-before
+		check("unalerted full window never draws",draws,population_draws())
+		check("unalerted loiter completes","complete",rest.projection().get("reason"))
+		reopen()
+	var source: Dictionary = core.world.population.state.sources.values().filter(func(s): return s.get("archetype") == "dungeon-archer").front()
+	var body: CharacterBody3D = enemies.placement._bodies[source.actor].node
+	var original := body.global_transform
+	var centre: Vector3 = shell.placement.sensory_pose(scope,core.world._ticket).position
+	body.global_position = centre+Vector3.RIGHT*2
+	body.look_at(centre+Vector3.RIGHT*3)
+	for i in 3: rest.query("timed")
+	check("eligibility probes do not create an alert",false,core.sensing.alert(scope,visit).active)
+	reopen()
+	check("denied rest raises actual contributor",[source.actor],core.sensing.alert(scope,visit).contributors)
+	check("denial cannot draw",draws,population_draws())
+	check("other visit remains clear",false,core.sensing.alert(scope,"other-visit").active)
+	body.global_transform = original
+	reopen()
+	if stage == "encounter-edges":
+		encounter_edges(visit)
+		return
+	var mode := "timed" if vanilla else "loiter"
+	var started := start_owned(mode,"9" if vanilla else "1")
+	if not started.ok: return
+	var before_count: int = enemies._actors.size()
+	if not vanilla:
+		# Pause after real physical commitment. Recovery must reuse the chosen
+		# enemy, body, minute and random assignments before any more time passes.
+		enemies.faults.after_physics = true
+	var t := Time.get_ticks_usec()
+	drive()
+	if not vanilla:
+		enemies.faults.erase("after_physics")
+		check("technical hold before activation","failed",rest.projection().phase)
+		if rest.projection().phase != "failed": return
+		var committed: int = core.calendar.query().timestamp
+		var assigned_draws := population_draws()
+		var pending_id: String = enemies.ambient._pending.request.operation
+		check("pending body is not a living encounter",0,enemies.ambient.living(core.world._ticket))
+		check("no notification before registration",0,activations.size())
+		check("retry acknowledged",true,rest.retry().ok)
+		drive()
+		check("no second gate, selection or placement roll",assigned_draws,population_draws())
+		check("no additional calendar advance",committed,core.calendar.query().timestamp)
+		check("original selected request settles",true,enemies._residents.has(pending_id))
+	observations.encounter = {"duration_usec":Time.get_ticks_usec()-t,"outcome":rest.projection(),"draws":population_draws()-draws,"events":activations.size(),"living":enemies.ambient.living(core.world._ticket)}
+	if rest.active():
+		observations.unfinished = {"phase":rest._work.phase,"retry":rest._work.get("retry_phase"),"pending":str(enemies.ambient._pending),"work":str(enemies._operations).left(1200)}
+	check("exactly one committed encounter",1,activations.size())
+	if activations.size() != 1: return
+	var actor: String = activations[0].actor
+	var resident: Dictionary = enemies._residents[enemies._actors[actor]]
+	var pose: Dictionary = enemies.placement.sensory_pose(scope,actor,core.world._ticket)
+	var distance := Vector2(centre.x,centre.z).distance_to(Vector2(pose.position.x,pose.position.z))
+	observations.encounter.merge({"actor":actor,"archetype":resident.request.archetype,"distance":distance,"position":str(pose.position)})
+	if vanilla:
+		check("fixed seed selects rat","dungeon-rat",resident.request.archetype)
+		check("stock elapsed window across rest segments",4200000,rest.projection().elapsed_ms)
+		check("one completed hour credited before interruption",1,rest.projection().recovered_hours)
+	check("actual chosen archetype in resolved table",true,resident.request.archetype in p.tables["2"])
+	check("spawned within horizontal band",true,distance >= p.min_metres-0.001 and distance <= p.max_metres+0.001)
+	check("interruption wins","threat",rest.projection().get("reason"))
+	check("settled once",false,rest.active())
+	check("one additional resident",before_count+1,enemies._actors.size())
+	check("no authored marker replaced",42,core.world.population.state.sources.size())
+	check("construction released",true,enemies._operations.is_empty() and enemies.ambient._pending.is_empty())
+	check("actual NPC participates in sensing",true,actor in enemies.sensory_roster(scope))
+	check("combat actor actually living",true,core.actors.encounter_capabilities(scope,actor).get("living"))
+	if not vanilla:
+		check("first committed segment interrupts loiter",600000,rest.projection().elapsed_ms)
+	if DisplayServer.get_name() != "headless": await capture(host,"rest-ambient-encounter")
+	if not vanilla: cap_and_release(actor,visit,source.actor)
+	if stage == "encounter-writer":
+		if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+		shell.rest_view.close()
+		var identity: Dictionary = await save_named("PH ambient encounter")
+		check("rest encounter generation saved",false,identity.is_empty())
+		if identity.is_empty(): return
+		write(sandbox.path_join("encounter-native.json"),JSON.stringify({"identity":identity,"actor":actor,"facts":encounter_facts(actor)}))
 
 func mouse_at(point: Vector2, click := false) -> void:
 	var motion := InputEventMouseMotion.new(); motion.position = point; motion.global_position = point

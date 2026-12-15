@@ -41,7 +41,8 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	var content: int = c.actors.definitions.content_ticket()
 	for key: String in a._residents:
 		var s: Dictionary = a._residents[key]
-		if s.request.session != scope or s.owner.get_ref() != owner: return fail("Current native resident authority required.")
+		var expected: Object = a.ambient if s.request.context == a.Ambient.CONTEXT else owner
+		if s.request.session != scope or s.owner.get_ref() != expected: return fail("Current native resident authority required.")
 		var r := {}
 		for field in FIELDS+["inventory","loot_result"]:
 			if s.has(field): r[field] = Context.geometry_records(s[field],scope,content)
@@ -62,10 +63,10 @@ func save_validate(p: Dictionary) -> Dictionary:
 		if not r is Dictionary or r.size() != 6 or r.get("session") != Context.SCOPE or r.get("operation") != key or not a.Data.IDs.valid_id(key) or not r.get("layout_ticket") is Dictionary or r.layout_ticket.size() != 1 or not r.layout_ticket.get("layout") is String: return fail("NPC source request differs.")
 		for field in ["context","slot","archetype"]:
 			if not a.Data.IDs.valid_id(r.get(field)): return fail("Typed NPC context/source/archetype required.")
-		if not s.actor is String or not s.actor.begins_with("enemy-") or not s.actor.substr(6).is_valid_int() or str(int(s.actor.substr(6))) != s.actor.substr(6) or not N.integer(int(s.actor.substr(6)),1,int(p.serial)) or actors.has(s.actor) or slots.has(r.get("slot")): return fail("Duplicate/invalid NPC identity or source.")
-		actors[s.actor] = key; slots[r.slot] = true
+		if not s.actor is String or not s.actor.begins_with("enemy-") or not s.actor.substr(6).is_valid_int() or str(int(s.actor.substr(6))) != s.actor.substr(6) or not N.integer(int(s.actor.substr(6)),1,int(p.serial)) or actors.has(s.actor) or slots.has(a.claim_id(r)): return fail("Duplicate/invalid NPC identity or source.")
+		actors[s.actor] = key; slots[a.claim_id(r)] = true
 		var archetype: Dictionary = a._definition(r.get("archetype",""),"archetype")
-		var slot: Dictionary = a._definition(r.get("slot",""),"slot",r.layout_ticket.layout)
+		var slot: Dictionary = a.Ambient.source(s.actor,r,r.layout_ticket.layout) if r.context == a.Ambient.CONTEXT else a._definition(r.slot,"slot",r.layout_ticket.layout)
 		if not archetype.ok or not slot.ok: return fail("Required NPC archetype/source unavailable.")
 		var body: Dictionary = a._definition(archetype.record.value.body,"body")
 		var loadout: Dictionary = a._definition(archetype.record.value.loadout,"loadout")
@@ -81,11 +82,11 @@ func save_validate(p: Dictionary) -> Dictionary:
 		var f: Variant = p.banished[actor]
 		if not f is Dictionary or f.size() != 3 or f.get("actor") != actor or not f.get("request") is Dictionary or not f.get("definition") is Dictionary or p.actors.has(actor) or not actor.begins_with("enemy-") or not actor.substr(6).is_valid_int() or actor != "enemy-"+str(int(actor.substr(6))) or not N.integer(int(actor.substr(6)),1,p.serial): return fail("Invalid banished actor/source identity.")
 		var r: Dictionary = f.request
-		if r.size() != 6 or r.get("session") != Context.SCOPE or not a.Data.IDs.valid_id(r.get("operation","")) or not a.Data.IDs.valid_id(r.get("context","")) or not a.Data.IDs.valid_id(r.get("slot","")) or not a.Data.IDs.valid_id(r.get("archetype","")) or not r.get("layout_ticket") is Dictionary or r.layout_ticket.size() != 1 or not r.layout_ticket.get("layout") is String or slots.has(r.slot): return fail("Invalid or conflicting banished source binding.")
+		if r.size() != 6 or r.get("session") != Context.SCOPE or not a.Data.IDs.valid_id(r.get("operation","")) or not a.Data.IDs.valid_id(r.get("context","")) or not a.Data.IDs.valid_id(r.get("slot","")) or not a.Data.IDs.valid_id(r.get("archetype","")) or not r.get("layout_ticket") is Dictionary or r.layout_ticket.size() != 1 or not r.layout_ticket.get("layout") is String or slots.has(a.claim_id(r)): return fail("Invalid or conflicting banished source binding.")
 		var archetype: Dictionary = a._definition(r.archetype,"archetype")
-		var slot: Dictionary = a._definition(r.slot,"slot",r.layout_ticket.layout)
+		var slot: Dictionary = a.Ambient.source(actor,r,r.layout_ticket.layout) if r.context == a.Ambient.CONTEXT else a._definition(r.slot,"slot",r.layout_ticket.layout)
 		if not archetype.ok or not slot.ok or r.archetype not in slot.record.value.archetypes or f.definition != archetype.record.identity: return fail("Required banished source definition changed.")
-		slots[r.slot] = true
+		slots[a.claim_id(r)] = true
 	return {"ok":true}
 func save_restore_dependencies(p: Dictionary) -> Dictionary:
 	var identities := []; var references := []
@@ -143,13 +144,13 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			layouts[layout] = ticket
 		for key: String in packet.payload.records:
 			var s: Dictionary = Context.bind_geometry(packet.payload.records[key],packet.ticket.scope,packet.content,layouts)
-			s.owner = weakref(c.provider); s.content = packet.content; s.phase = "committed"; s.available = true; s.activated = true
-			a._residents[key] = s; a._instances[s.actor] = key; a._slots[packet.ticket.scope+":"+s.request.slot] = key
+			s.owner = weakref(a.ambient if s.request.context == a.Ambient.CONTEXT else c.provider); s.content = packet.content; s.phase = "committed"; s.available = true; s.activated = true
+			a._residents[key] = s; a._instances[s.actor] = key; a._slots[packet.ticket.scope+":"+a.claim_id(s.request)] = key
 		a._actors = packet.payload.actors.duplicate(true); a._serial = int(packet.payload.serial)
 		a._defeated = Context.bind_geometry(packet.payload.defeated,packet.ticket.scope,packet.content,layouts)
 		a._banished = Context.bind_geometry(packet.payload.banished,packet.ticket.scope,packet.content,layouts)
 		a._banished_slots.clear()
-		for fact: Dictionary in a._banished.values(): a._banished_slots[fact.request.layout_ticket.request.layout+":"+fact.request.slot] = fact.actor
+		for fact: Dictionary in a._banished.values(): a._banished_slots[fact.request.layout_ticket.request.layout+":"+a.claim_id(fact.request)] = fact.actor
 		a._visual_revision += 1
 		_published = packet.ticket.duplicate(true)
 		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}

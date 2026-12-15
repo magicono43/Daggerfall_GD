@@ -46,6 +46,7 @@ var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
 var item_capacity_tender: RefCounted
 var physical_data := preload("res://scripts/data/physical_combat.gd").new()
+var rest_data := preload("res://scripts/data/rest_policy.gd").new()
 var enemy_data := preload("res://scripts/data/enemy_archetypes.gd").new()
 var relevance_data := preload("res://scripts/data/npc_relevance.gd").new()
 var corpse_data := preload("res://scripts/data/corpses.gd").new()
@@ -106,7 +107,6 @@ func _init(bindings: RefCounted = null) -> void:
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(feedback_data,"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/ground_policy.gd").new(),"",[])
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(preload("res://scripts/data/calendar_policy.gd").new(),"",[])
-	var rest_data := preload("res://scripts/data/rest_policy.gd").new()
 	rest_data.views = rest_views
 	if _baseline_setup.ok: _baseline_setup = register_content_adapter(rest_data,"",[])
 	var status_data := preload("res://scripts/data/status_profile.gd").new()
@@ -150,6 +150,7 @@ func enable_creation() -> Dictionary:
 	return creation_art.declare(self)
 
 func enable_layout_inputs(required_resource_sources: Array = []) -> Dictionary:
+	rest_data.include_m2 = production_m2
 	enemy_data.include_m2 = production_m2
 	relevance_data.include_m2 = production_m2
 	corpse_data.include_m2 = production_m2

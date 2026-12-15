@@ -889,12 +889,14 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready":false,"phase":"replacement"},corpse_bindings.kind)
 		_cleanup_scope(_state.session,"failure")
 		return true
-	var enemy_bindings := _bind_enemy_requesters(result.services)
+	var enemy_services: Array = result.services.duplicate()
+	if rest.policy.has("encounters"): enemy_services.append(enemies.ambient.service_binding())
+	var enemy_bindings := _bind_enemy_requesters(enemy_services)
 	if not enemy_bindings.ok:
 		_commit({"ready":false,"phase":"replacement"},enemy_bindings.reason)
 		_cleanup_scope(_state.session,"failure")
 		return true
-	var random_services: Array = result.services.duplicate()
+	var random_services: Array = enemy_services.duplicate()
 	if physical_binding.available: random_services.append(physical.service_binding())
 	if player_binding.available: random_services.append(player_combat.service_binding())
 	if attack_binding.available: random_services.append(combat.service_binding())

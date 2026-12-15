@@ -40,7 +40,7 @@ See the [selection contract](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md).
 This is the issued [PH-16 R1 assignment](handoffs/PH-16-R1-REST-SYSTEM-PROMPT.md),
 a scoped IMP-039 contribution. It does not dispatch/complete parent IMP-039,
 PH-16 as a whole, PH-29, full SAVE, or a milestone. Progression, timed effects,
-quest deadlines, lodging, legal camping and generated encounters retain their
+quest deadlines, lodging, legal camping and wider encounter contexts retain their
 real-owner integration obligations. See the [execution ledger](evidence/PH-16-R1-2026-12-08.md).
 
 ## Normal entry and authority
@@ -61,8 +61,9 @@ provider, placeholder advancement, practice reset or level award is installed.
 
 The current PH composition explicitly inventories every enabled service in
 `rest.participants.inventory`. It has real CHAR recovery, NPC sensing/movement,
-COMBAT, ITEM, WORLD/LOC and ordinary TIME. There is no enabled production MAGIC,
-QUEST, ECON/LAW rest restriction, calendar encounter generator or CHAR-013 owner.
+COMBAT, ITEM, WORLD/LOC, current MAGIC guards and ordinary TIME. The dry
+dungeon encounter rule runs on committed rest batches. Wider QUEST,
+ECON/LAW rest restrictions and CHAR-013 remain open.
 `rest.capabilities` identifies inactive end purposes rather than pretending they
 succeeded. A required MAGIC/QUEST/ECON/LAW service without a rest declaration
 fails activation. Declared calendar due work must bind the actual TIME scheduler;
@@ -130,7 +131,8 @@ Hearing, an alert and live pursuit alone cannot veto rest beyond the radius.
 The query never acquires a target, ages memory, samples randomness, changes
 membership or forces AI work. Exhaustion has independent rules. Unfinished
 combat and required owner vetoes still apply. Untriggered markers do not
-represent active DFU spawners. The current slice has no such provider.
+represent active DFU spawners. A committed rest encounter interrupts even
+when its enemy is beyond the proximity radius.
 Missing required facts fail verification. UI receives generic `threat` or
 `unverified` reasons and no hidden identities, counts or positions.
 
@@ -154,6 +156,71 @@ applies proximity regardless of the indexed band. One complete
 object selects the legacy policy. Changing rule families requires a complete
 replacement. Mixed shapes fail DATA validation. No completed rest queries or
 extra SAVE fields are retained. See [verification](evidence/PH-REST-SIGHT-2026-12-15.md).
+
+## Random dungeon encounters
+
+The [2026-12-15 implementation](evidence/PH-REST-ENCOUNTERS-2026-12-15.md)
+covers timed sleep, heal-until and loiter in the dry Privateer's Hold visit.
+NPC tracks alert separately from rest permission. A hostile sighting refreshes
+that enemy's contribution. With `alert_on_denial`, attempting to rest and
+getting a nearby-enemy denial also refreshes the actual blockers. Repeated
+eligibility queries have no side effects. A contribution remains valid at
+exactly `alert_minutes` (480 by default, set per `npc.sensing` policy).
+Defeat removes only that contributor. Leaving sight can allow rest immediately
+while an alert still makes a new encounter possible.
+
+TIME submits only newly crossed game minutes in a committed segment. On each
+eligible minute NPC uses the resolved encounter table and the player's actual
+level. RULE draws from `npc-population` for the exact gate. A pass selects
+one enemy. NPC stops checking that batch once it accepts a request. MOVE
+looks for a clear, dry location in a random direction from the resting player.
+Each attempt checks walls, floor, the actual body and occupants. Distance
+means horizontal displacement in metres. Ground actors need support and
+flying actors need unobstructed volume. The player can face any direction
+during rest. Failure to find space closes the request and lets rest continue.
+A new activation interrupts before another segment or the coincident recovery
+hour. It can interrupt even beyond the ordinary 12 metre proximity radius.
+
+### Modding encounters
+
+Use `data.rest-policy-v1` in the package manifest or put the following
+JSON in a loose override. This example raises the odds to 1 in 12 and
+allows two living ambient foes at a time. Unmentioned fields keep their
+resolved values. Individual dungeon table keys can also be patched.
+
+```json
+{"domain":"time.rest","path":"policies","operation":"patch","entries":[
+  {"id":"dungeon","value":{"encounters":{
+    "numerator":1,"denominator":12,"living_limit":2,
+    "tables":{"2":["dungeon-rat","dungeon-thief","dungeon-archer"]}
+  }}}
+]}
+```
+
+| Field | Stock rule and accepted values |
+| --- | --- |
+| `enabled`, `require_alert`, `alert_on_denial` | Boolean switches, all true. Disabling the alert prerequisite permits encounters in a quiet dungeon. |
+| `modes` | Unique selection of `timed`, `healed`, `loiter`. All three by default. |
+| `period_minutes`, `window_minutes` | First 12 minutes in each 144-minute cycle, offsets 0 through 11. Whole positive minutes, window ≤ period ≤ 525600. |
+| `numerator`, `denominator` | 1/36 per eligible minute. Integer fraction from zero to one, denominator 1–2147483647. Even a certain or impossible roll consumes one bounded draw. Ineligible minutes consume none. |
+| `min_metres`, `max_metres` | 8–20 m. Finite, ordered, 0.1–256. |
+| `attempts`, `living_limit` | 48 candidate directions and 3 living ambient foes per visit, each configurable from 1 to 256. Authored residents do not consume this cap. |
+| `tables` | Decimal dungeon type keys 0–255. Each list contains 1–256 ordered hostile archetype IDs or empty strings. An absent type has no encounter table. |
+
+Type 2 is Human Stronghold. The 20 stock positions preserve DFU's level
+windows, with only the implemented Rat, Archer, Giant Bat and Orc Shaman
+entries enabled. Repetitions weight selection. Empty slots keep their index
+and are skipped within the chosen level window. An entirely empty window
+produces no foe. Use compatible dry dungeon archetypes with complete gameplay
+and presentation bindings. Existing full policy replacements without
+`encounters` retain their previous behavior.
+
+The TIME segment supplies the minute cursor. NPC holds at most one selected
+request, and only during placement or a technical retry. Ordinary placement
+tries are bounded and synchronous. A retry reuses the selected foe and
+settled work. Native capture waits for settlement and saves actual resident
+and alert facts. Reload rebuilds living capacity from residents and sends
+restoration availability without a fresh activation or encounter roll.
 
 ## Recovery and future consumers
 
@@ -218,6 +285,7 @@ declared consumer; it does not manufacture or rebase a progression timestamp.
 | --- | --- | --- |
 | TIME rest `_work` | One current mode/endpoints, hour count, phase, stop flag, at most one segment/hour/end request and assigned result, finite remaining end purposes; calendar, CHAR and required end owners consume it | Required work and releases finish; then clear. Active/pending capture and lifecycle replacement reject. Never serialized. |
 | TIME rest `_outcome` | One current UI/optional observer delivery with actual elapsed and reason | Dismissal/window close, next opening or session retirement. No gameplay authority and no native record. |
+| NPC ambient request | One visit and TIME batch, selected foe, assigned gate and unfinished construction. TIME requires a settled result before further advancement. | Release after activation and relevance binding, exhaustion, cancellation or scope retirement. No saved draw history. |
 | CHAR rest `pending` | One coherent hourly pool/Medical result awaiting TIME acknowledgement | Exact current TIME release. Other CHAR writes wait; no saved hour/tick receipts. |
 | TIME calendar activity receipt | Exact segment result until the initiating owner accepts it | `release_activity(owner, original_request)` after settlement. Lost release return is idempotent under the same current owner request. |
 | TIME ordinary receipt/cursor | Proof for current interval's real consumers | CORE releases previous delivered interval before minting the next. Native MOVE retains its own necessary performed proof. One scalar delivered cursor rejects obsolete intervals; no per-frame historical set. |
@@ -232,7 +300,7 @@ when temporary processing work is released.
 ## DATA, presentation and SAVE
 
 `time.rest:policies/dungeon` / `rest-policy-v1` validates modes, limits, per-segment
-pacing, segment size, supported environment/partial policy, safety, reasons,
+pacing, segment size, supported environment/partial policy, safety, encounters, reasons,
 labels, dialog shortcuts, view provider and future end routing. Installed packages
 and captured loose overrides use normal DATA precedence/atomic publication.
 Malformed/unknown executable policies fail; no per-frame catalog rebuilding occurs.

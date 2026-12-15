@@ -36,7 +36,7 @@ func bind(session: String, services: Array) -> Dictionary:
 	var bound: Dictionary = participants.bind(session,services)
 	if not bound.ok: return bound
 	scope = session; policy = read.record.value; _content = c.actors.definitions.content_ticket()
-	capabilities = {"recovery":"CHAR/RULE hourly","threat":"current NPC/COMBAT/CHAR","checkpoint":"inactive: CHAR-013 not delivered","reroll":"inactive: MAGIC/ITEM eligible effects not delivered","lodging":"inactive: dungeon sleep in place only","encounters":"inactive: no calendar encounter generator","elapsed_owners":[]}
+	capabilities = {"recovery":"CHAR/RULE hourly","threat":"current NPC/COMBAT/CHAR","checkpoint":"inactive: CHAR-013 not delivered","reroll":"inactive: MAGIC/ITEM eligible effects not delivered","lodging":"inactive: dungeon sleep in place only","encounters":"dungeon-rest" if policy.get("encounters",{}).get("enabled",false) else "inactive","elapsed_owners":[]}
 	for action: Dictionary in participants.end_actions(true,true): capabilities[action.purpose] = action.id
 	for service: Dictionary in services:
 		if service.get("calendar_due_work",false): capabilities.elapsed_owners.append(service.role)
@@ -104,6 +104,12 @@ func duration(mode: String, text: String) -> Dictionary:
 	if hours == 0: return {"ok":true,"kind":"cancelled","hours":0}
 	if hours > policy.modes[mode].limit: return {"ok":false,"kind":"invalid","reason":"The limit is %d hours." % policy.modes[mode].limit}
 	return {"ok":true,"kind":"valid","hours":hours}
+func denied_by_enemy() -> void:
+	if not current() or active() or _hold == 0: return
+	var p: Dictionary = policy.get("encounters",{})
+	if p.get("enabled",false) and p.alert_on_denial:
+		_core.get_ref().sensing.rest_denied(self,scope)
+
 func start(mode: String, text := "") -> Dictionary:
 	if _busy or active() or _hold == 0: return fail()
 	var hours := 0
@@ -112,7 +118,9 @@ func start(mode: String, text := "") -> Dictionary:
 		if not input.ok or input.kind == "cancelled": return input
 		hours = input.hours
 	var eligible := query(mode)
-	if not eligible.ok or eligible.kind != "allowed": return eligible
+	if not eligible.ok or eligible.kind != "allowed":
+		if eligible.get("reason") == "threat": denied_by_enemy()
+		return eligible
 	var c: RefCounted = _core.get_ref()
 	if c.gates.blocked_except("simulation",c.calendar.activity_hold_owner(ID),scope): return fail()
 	var now: int = c.calendar.query().timestamp
@@ -154,6 +162,7 @@ func advance(seconds: float, foreground: bool) -> void:
 	if _work.phase == "advancing" and _core.get_ref().actors.vital_projection(scope,_work.actor).get("zero_health",true):
 		_finish("dead"); _busy = false; return
 	if _work.phase == "segment": _segment_result()
+	elif _work.phase == "encounter": _settle_encounter()
 	elif _work.phase == "hour": _settle_hour()
 	elif _work.phase == "ending": _settle_end()
 	elif foreground and _can_advance():
@@ -174,6 +183,14 @@ func _next_segment() -> void:
 	if next_hour <= Calendar.MAX-_work.start: endpoint = mini(endpoint,_work.start+next_hour)
 	if _work.target >= 0: endpoint = mini(endpoint,_work.target)
 	if checked.cutoff >= 0: endpoint = mini(endpoint,checked.cutoff)
+	# A mod can shorten alert lifetime to less than one rest segment.
+	# Deliver the last eligible minute before a later batch expires it.
+	var p: Dictionary = policy.get("encounters",{})
+	if p.get("enabled",false) and p.require_alert and _work.mode in p.modes:
+		var site: Dictionary = c.world.nonmagical_context(scope)
+		if not site.ok: _technical("guard"); return
+		var last: int = c.sensing.alert_deadline(scope,site.visit)
+		if last >= 0 and now < last*60000 and endpoint >= (last+1)*60000: endpoint = last*60000
 	if endpoint <= now: _finish("clock-limit"); return
 	_work.segment = {"session":scope,"owner":ID,"operation":_work.id+"-"+str(now-_work.start),"reason":"loiter" if _work.mode == "loiter" else "sleep","duration_ms":endpoint-now,"context":"dungeon-rest","start":now,"endpoint":endpoint}
 	_work.phase = "segment"
@@ -193,11 +210,40 @@ func _segment_result() -> void:
 	_work.segment_result = result.duplicate(true)
 	# TIME retains the exact advance only until this consumer accepts it.
 	if not c.calendar.release_activity(self,_work.segment).ok: _technical("segment"); return
+	var start: int = _work.segment.start
+	var end: int = c.calendar.query().timestamp
 	_work.segment = {}; _work.segment_result = {}; _work.phase = "advancing"
+	@warning_ignore("integer_division")
+	var minute: int = end/60000
+	if policy.has("encounters"):
+		c.sensing.expire_alerts(scope,minute)
+		@warning_ignore("integer_division")
+		if result.kind != "interrupted" and minute > start/60000 and c.snapshot().status == "alive":
+			_work.batch = {"session":scope,"activity":_work.id,"start":start,"end":end,"mode":_work.mode}
+			_work.phase = "encounter"
+			_settle_encounter()
+			return
+	_boundary(result.kind == "interrupted")
+
+func encounter_current(owner: Object, batch: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	return _busy and current() and owner == c.enemies.ambient and _work.get("phase") == "encounter" and _work.batch == batch and c.calendar.query().timestamp == batch.end and c.snapshot().status == "alive"
+
+func _settle_encounter() -> void:
+	var result: Dictionary = _core.get_ref().enemies.ambient.settle(self,_work.batch)
+	if not result.ok: _technical("encounter"); return
+	_work.erase("batch")
+	_work.phase = "advancing"
+	if result.kind == "encounter": _finish("threat"); return
+	if result.kind == "unverified": _finish("unverified"); return
+	_boundary(false)
+
+func _boundary(interrupted: bool) -> void:
+	var c: RefCounted = _core.get_ref()
 	var checked := query(_work.mode)
 	if not checked.ok: _technical("boundary"); return
 	if checked.kind != "allowed": _finish(checked.reason); return
-	if result.kind == "interrupted": _finish("stopped" if _work.stop else "restricted"); return
+	if interrupted: _finish("stopped" if _work.stop else "restricted"); return
 	var elapsed: int = c.calendar.query().timestamp-_work.start
 	if _work.mode != "loiter" and elapsed/HOUR > _work.hours:
 		_work.tick = {"session":scope,"activity":_work.id,"actor":_work.actor,"mode":_work.mode,"hour":_work.hours+1,"start":_work.start,"endpoint":c.calendar.query().timestamp,"elapsed_ms":elapsed}
@@ -274,7 +320,7 @@ func _technical(phase: String) -> void:
 func retry() -> Dictionary:
 	if _busy or not active() or _work.phase != "failed" or not current(): return fail()
 	var retry_phase: String = _work.retry_phase
-	_work.phase = "ending" if retry_phase == "ending" else "hour" if retry_phase == "hour" else "segment" if retry_phase == "segment" else "advancing"
+	_work.phase = "ending" if retry_phase == "ending" else "hour" if retry_phase == "hour" else "encounter" if retry_phase == "encounter" else "segment" if retry_phase == "segment" else "advancing"
 	if retry_phase == "segment" and _core.get_ref().calendar.pending():
 		var clock: RefCounted = _core.get_ref().calendar
 		var result: Dictionary = clock.scheduler.recover(self,clock.scheduler.ticket())

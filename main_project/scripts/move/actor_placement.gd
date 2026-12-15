@@ -279,6 +279,37 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 	if player.get("ok",false) and capsule_route_overlaps(centre,centre,shape.height,shape.radius,player.position,player.shape.height,player.shape.radius,0.0): return failure("occupied")
 	return {"ok":true,"kind":"valid","position":centre,"sole":sole,"shape":{"radius":body.radius,"height":body.height},"placement_committed":false}
 
+## One ambient placement attempt. Probe a horizontal direction from the player,
+## stop short of the first obstruction, then find a walkable floor. The normal
+## commit path still checks the exact capsule, movement support and occupants.
+func rest_candidate(r: Dictionary, body: Dictionary, policy: Dictionary, source: RefCounted) -> Dictionary:
+	var current := _current_query(r)
+	if not current.ok: return current
+	var player: Dictionary = _core.get_ref().placement.sensory_pose(r.session,r.layout_ticket)
+	if not player.ok: return player
+	var angle: Dictionary = source.bounded(65536)
+	if not angle.ok: return angle
+	var direction := Vector3.FORWARD.rotated(Vector3.UP,TAU*float(angle.value)/65536.0)
+	var origin: Vector3 = player.position
+	var space: PhysicsDirectSpaceState3D = assembly.placement_space(r.layout_ticket)
+	var far: float = policy.max_metres
+	var ray := PhysicsRayQueryParameters3D.create(origin,origin+direction*far,0xffffffff,[player.rid])
+	var wall := space.intersect_ray(ray)
+	if not wall.is_empty():
+		var cosine: float = -direction.dot(wall.normal)
+		if cosine < 0.000001: return failure("blocked")
+		far = origin.distance_to(wall.position)-1.25/cosine
+	if far < float(policy.min_metres): return failure("blocked")
+	var roll: Dictionary = source.bounded(65536)
+	if not roll.ok: return roll
+	var low := float(policy.min_metres) if wall.is_empty() else maxf(float(policy.min_metres),far-2.0)
+	var start := origin+direction*lerpf(low,far,float(roll.value)/65535.0)
+	var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(start,start+Vector3.DOWN*4.0))
+	if floor_hit.is_empty() or floor_hit.normal.y < 0.70710678: return failure("blocked")
+	var sole: Vector3 = floor_hit.position
+	if body.locomotion == "flying": sole.y += 1.5
+	return {"ok":true,"sole":sole,"forward":-direction}
+
 func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, access: Callable) -> Dictionary:
 	if _busy: return failure("busy")
 	var key: String = str(r.get("session",""))+":"+str(r.get("operation",""))

@@ -4,6 +4,8 @@ The [next playtest and COMBAT-015 amendment](evidence/PH-HUMAN-ATTACKS-AND-AUDIO
 covers timed melee sequences, lateral aim, enemy voices and falls, fire loops
 and the initial rest comparison. The [subsequent rest change](evidence/PH-REST-SIGHT-2026-12-15.md)
 adopts DFU's sight and 12 metre rule for resident enemies.
+[Random rest encounters](evidence/PH-REST-ENCOUNTERS-2026-12-15.md)
+can now interrupt sleep and loitering in an alerted dungeon.
 The earlier single-marker decision is superseded for
 authored melee. Intermittent dungeon ambience, human review, PH-21 and
 formal PH-25 remain separate.

@@ -23,6 +23,7 @@ var _targets := {}
 var _retaliation := {}
 var _peace := {} # Current NPC -> protected caster relationships, no timed expiry.
 var _outcomes := {}
+var _alert_minute := -1
 var _alerts := {}
 var _practice_cursor := 0 # Last reported game minute + 1; no per-minute collection.
 var _practice_pending := {} # Only the current unacknowledged request.
@@ -546,6 +547,7 @@ func advance(packet: Dictionary) -> Dictionary:
 	if packet.elapsed_ns > 60000000000 or _elapsed > 9000000000000000-packet.elapsed_ns: return failure("interval_capacity")
 	_busy = true
 	_retired_interval.clear()
+	expire_alerts(_scope,minute)
 	_last_packet = packet.duplicate(true)
 	_last_interval = packet.interval
 	_elapsed += packet.elapsed_ns
@@ -760,7 +762,7 @@ func rest_threat(scope: String, actor: String, safety: Dictionary) -> Dictionary
 ## Exhaustion uses its own declared criteria, independent of rest vetoes.
 func exhaustion_threat(scope: String, actor: String, safety: Dictionary) -> Dictionary:
 	return _local_threat(scope,actor,safety,bool(safety.pursuit))
-func _local_threat(scope: String, actor: String, safety: Dictionary, include_pursuit: bool, target_sight := false) -> Dictionary:
+func _local_threat(scope: String, actor: String, safety: Dictionary, include_pursuit: bool, target_sight := false, contributors: Variant = null) -> Dictionary:
 	if scope != _scope or not _current(): return failure("rest_facts_unavailable")
 	var core: RefCounted = _core.get_ref()
 	var blocked := false
@@ -779,28 +781,66 @@ func _local_threat(scope: String, actor: String, safety: Dictionary, include_pur
 		if not player_pose.ok or not enemy_pose.ok: return failure("rest_pose_unavailable")
 		var delta: Vector3 = enemy_pose.position-player_pose.position
 		var track: Dictionary = _tracks.get(enemy,{}).get(actor,{})
+		var contributes := false
 		if target_sight:
 			# Compare at MOVE precision, including fractional mod radii.
 			if delta.length_squared() <= Vector3(float(safety.near_metres),0,0).length_squared():
 				if not safety.require_spawn_band:
-					blocked = true
-					continue
-				var band: Dictionary = relevance.rest_proximity(scope,enemy,delta)
-				if not band.ok: return band
-				if band.near:
-					blocked = true
-					continue
-			if safety.sight_blocks:
+					contributes = true
+				else:
+					var band: Dictionary = relevance.rest_proximity(scope,enemy,delta)
+					if not band.ok: return band
+					contributes = band.near
+			if not contributes and safety.sight_blocks:
 				var sight := _rest_sight(enemy,actor,track)
 				if not sight.ok: return sight
-				blocked = blocked or sight.visible
-			continue
-		# Exhaustion and explicit legacy rest overrides keep their own policy.
-		var distance := delta.length()
-		var pursuing: bool = track.get("remaining",0) > 0
-		var aware: bool = not track.get("observation",{}).is_empty() and track.get("prior",false)
-		blocked = blocked or distance <= safety.near_metres or (include_pursuit and pursuing) or (aware and distance <= safety.aware_metres)
+				contributes = sight.visible
+		else:
+			# Exhaustion and explicit legacy rest overrides keep their own policy.
+			var distance := delta.length()
+			var pursuing: bool = track.get("remaining",0) > 0
+			var aware: bool = not track.get("observation",{}).is_empty() and track.get("prior",false)
+			contributes = distance <= safety.near_metres or (include_pursuit and pursuing) or (aware and distance <= safety.aware_metres)
+		if contributes:
+			blocked = true
+			if contributors != null: contributors.append(enemy)
 	return {"ok":true,"blocked":blocked,"revision":_revision,"relationship_revision":_relationship_revision,"simulation_ns":_elapsed}
+
+## Only a denied player action raises this alert. Polling cannot reveal
+## the player to any NPC or refresh the timer.
+func rest_denied(owner: Object, scope: String) -> void:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.rest or scope != _scope or not _current(): return
+	var site: Dictionary = c.world.nonmagical_context(scope)
+	if not site.ok: return
+	var contributors := []
+	var safety: Dictionary = owner.policy.safety
+	var result := _local_threat(scope,c.player_actor,safety,true,safety.get("rule") == "target-sight",contributors)
+	if not result.ok or contributors.is_empty(): return
+	@warning_ignore("integer_division")
+	var minute: int = int(c.calendar.query().timestamp)/60000
+	var updates := {}
+	for actor: String in contributors:
+		if not _profiles.has(actor) and not _prepare(actor).ok: return
+		updates[actor] = {"minute":minute,"decay":int(_profiles[actor].alert_minutes)}
+	if not _alerts.has(site.visit): _alerts[site.visit] = {}
+	_alerts[site.visit].merge(updates,true)
+
+func alert_deadline(scope: String, dungeon: String) -> int:
+	if scope != _scope: return -1
+	var last := -1
+	for contribution: Dictionary in _alerts.get(dungeon,{}).values():
+		last = maxi(last,int(contribution.minute)+int(contribution.decay))
+	return last
+
+func expire_alerts(scope: String, minute: int) -> void:
+	if scope != _scope or _alert_minute == minute: return
+	_alert_minute = minute
+	for dungeon in _alerts.keys():
+		var entries: Dictionary = _alerts[dungeon]
+		for actor in entries.keys():
+			if minute-int(entries[actor].minute) > int(entries[actor].decay): entries.erase(actor)
+		if entries.is_empty(): _alerts.erase(dungeon)
 
 func alert(scope: String, dungeon: String) -> Dictionary:
 	if scope != _scope: return failure("stale")
@@ -898,7 +938,9 @@ func actor_unavailable(owner: Object, scope: String, actor: String, reason: Stri
 	# Explicit construction cancellation confirms removal. Geometry residency
 	# retirement deliberately retains original dungeon contributions until expiry.
 	if reason != "retired":
-		for contributors in _alerts.values(): contributors.erase(actor)
+		for dungeon in _alerts.keys():
+			_alerts[dungeon].erase(actor)
+			if _alerts[dungeon].is_empty(): _alerts.erase(dungeon)
 		_retaliation.erase(actor)
 		_peace.erase(actor) # Target's actual actor lifetime ended; caster absence does not end another target's peace.
 		for observers in _retaliation.values(): observers.erase(actor)
@@ -908,6 +950,7 @@ func interval_retired(packet: Dictionary) -> bool:
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_read_epoch += 1; _paired_perception = false; _batch_perception = false
+	_alert_minute = -1
 	relevance.retire()
 	_candidate_targets.clear(); _bounded_candidates = false
 	_scope = ""; _provider = null; _content = -1; _elapsed = 0; _last_interval = -1

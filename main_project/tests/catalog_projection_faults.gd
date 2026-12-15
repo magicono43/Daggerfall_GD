@@ -13,6 +13,7 @@ static func cases() -> Dictionary:
 		"npc.archetypes": _slot,
 		"session.scenarios": _scenario,
 		"npc.relevance": _remove.bind("npc.archetypes:catalog"),
+		"time.rest": _remove.bind("npc.archetypes:catalog"),
 		"combat.archery": _remove.bind("item.equipment:profiles"),
 		"av.local-audio": _audio,
 		MUSIC: _music,

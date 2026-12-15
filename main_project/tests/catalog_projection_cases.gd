@@ -76,6 +76,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("complete real composition prepares",true,c.prepared_content.ok)
 	if not c.prepared_content.ok: return result()
 	var registry: RefCounted = c.providers.definitions
+	if fixture.get("stage") == "rest-projection":
+		var ticket: int = c.prepared_content.ticket
+		var rest: Dictionary = registry.candidate_domains(ticket,["time.rest","npc.archetypes"])
+		if rest.ok: check_domain(registry,{"resources":rest.resources,"ticket":ticket},"time.rest")
+		return projection_result()
 	if fixture.get("stage") == "music-projection":
 		var ticket: int = c.prepared_content.ticket
 		var music: Dictionary = registry.candidate_domains(ticket,["av.dungeon-music","media.assets"])
@@ -106,7 +111,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		opted += 1
 		check_domain(registry,base,domain)
 	magic.adapter.finish_candidate(base.resources,true)
-	check("all opted-in reference projections exercised",15,opted)
+	check("all opted-in reference projections exercised",16,opted)
 	check("validators never mutate authoritative definitions",original,digest(registry.projection().resources))
 	var resource := {"sample:catalog":{"domain":"sample","path":"catalog","records":{"a":{"value":{"kind":"sample","data":{"list":[1,2]}},"identity":{"record":"a"},"winner":{"provider":"mod.a"}}}}}
 	var untouched := digest(resource)
