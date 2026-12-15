@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('preview','polish','followup','ui','behavior','threat','writer','reader','mod','invalid')][string]$Stage='behavior',
+    [ValidateSet('preview','polish','followup','ui','behavior','threat','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -20,7 +20,7 @@ foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -R
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -eq 'writer' -and !$Interactive){@('writer','reader')}else{@($Stage)}
+$courses=if($Stage -in @('writer','threat-writer') -and !$Interactive){@($Stage,'reader')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-rest-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock Rest / focused rest'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')

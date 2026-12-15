@@ -16,10 +16,15 @@ func validate_resource_path(path: String) -> String: return "" if path == "profi
 func bundled_contributions() -> Array:
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/relevance.json"))
 	if not include_m2:
-		for entry: Dictionary in data.entries: entry.value.archetypes = []
+		for entry: Dictionary in data.entries:
+			entry.value.archetypes = []
+			entry.value.erase("full_updates")
 	return [{"root":"res://content/npc","file":"relevance.json","version":VERSION,"bytes":JSON.stringify(data).to_utf8_buffer()}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("full_updates"):
+		if not E.ids(v.full_updates): return "Full-update bindings require unique archetype IDs."
+		v = v.duplicate(); v.erase("full_updates")
 	if v.has("band_ns"):
 		if not E.N.integer(v.band_ns,0,1000000000): return "Bounded eligible activation-band nanoseconds required."
 		v = v.duplicate(); v.erase("band_ns")
@@ -38,7 +43,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var actors: Dictionary = resources.get("npc.archetypes:catalog",{}).get("records",{})
 	for id: String in resources.get(DOMAIN+":profiles",{}).get("records",{}):
 		var v: Dictionary = resources[DOMAIN+":profiles"].records[id].value
-		for actor: String in v.archetypes:
+		for actor: String in v.archetypes + v.get("full_updates",[]):
 			if actors.get(actor,{}).get("value",{}).get("kind") != "archetype": issues.append({"source":id,"target":actor,"reason":"Relevance binding requires a resolved NPC archetype."})
 			if claimed.has(actor): issues.append({"source":id,"target":actor,"reason":"An archetype has more than one relevance policy."})
 			claimed[actor] = id
@@ -51,7 +56,8 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	for id: String in resources.get(DOMAIN+":profiles",{}).get("records",{}):
 		var record: Dictionary = resources[DOMAIN+":profiles"].records[id]
 		var value: Dictionary = record.value
-		for actor: String in value.archetypes: _index[actor] = {"profile":id,"value":value.duplicate(true),"identity":record.identity.duplicate(true)}
+		for actor: String in value.archetypes + value.get("full_updates",[]):
+			_index[actor] = {"profile":id,"value":value.duplicate(true),"identity":record.identity.duplicate(true)}
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket != _ticket: return {"ok":false,"kind":"unpublished_relevance"}
 	if not E.keys(context,["archetype"]) or not E.IDs.valid_id(context.archetype): return {"ok":false,"kind":"invalid_relevance_query"}

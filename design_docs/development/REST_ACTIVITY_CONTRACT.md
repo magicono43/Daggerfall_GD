@@ -54,7 +54,7 @@ are 99 sleep / 3 loiter. Heal-until has no generic duration limit.
 `SessionLifecycle.rest` is TIME's coordinator. `calendar_clock.gd` remains the
 sole timestamp/fraction writer. CORE owns suspension, lifecycle and save admission;
 WORLD/LOC/MOVE supply the actual qualified dungeon, physical poses and geometry.
-NPC supplies current hostility/pursuit, COMBAT current unfinished attacks, CHAR
+NPC supplies hostility, target sight and proximity, COMBAT unfinished attacks, CHAR
 current living state/recovery/practice, and RULE the existing recovery formulas.
 UI/AV present projections and sound feedback. No rest teleport, fake effect
 provider, placeholder advancement, practice reset or level award is installed.
@@ -115,17 +115,45 @@ resident directory, checked CHAR living/activation state, relationship owner,
 actual MOVE poses and sensing tracks. It does not reinterpret `sensing.alert()`
 as rest permission or depend on an alert's calendar decay.
 
-Stock tuning is 6 native metres for an eligible hostile regardless of sight,
-24 metres for an aware hostile, and any still-active pursuit of this player.
-This is explicit project tuning informed by DFU's proximity/awareness distinction,
-not a Unity-unit conversion or original-executable fidelity claim. Current
-simulation pursuit memory survives brief occlusion. Defeated/inactive actors and
-nonhostile/allied actors are excluded according to current relationship/retaliation
-semantics. The bounded profile has no fabricated pacification or faction owner.
-Untriggered source markers alone do not count as an enemy or encounter opportunity.
-Missing required relationship, actor, body or provider facts fail verification.
-UI receives only structured generic `threat` / `unverified` reasons, never hidden
-enemy identities, counts or positions.
+CORE-019-D10 (2026-12-15) adopts the DFU resident test for timed sleep,
+heal-until and loiter. For each active living hostile who is neither protected
+nor a player ally, either condition blocks the start or the next segment.
+
+- The player is the current target and the enemy sees them. There is no
+  additional rest radius on this path. NPC requires an accepted current sight
+  observation and checks current concealment, facing, range and obstructions.
+- The player is at most 12 metres away in 3D **and** the enemy qualifies for its
+  [classic spawn band](NPC_RELEVANCE_CONTRACT.md). Current positions and the
+  last entry/retention state determine the answer even before the next tick.
+
+Hearing, an alert and live pursuit alone cannot veto rest beyond the radius.
+The query never acquires a target, ages memory, samples randomness, changes
+membership or forces AI work. Exhaustion has independent rules. Unfinished
+combat and required owner vetoes still apply. Untriggered markers do not
+represent active DFU spawners. The current slice has no such provider.
+Missing required facts fail verification. UI receives generic `threat` or
+`unverified` reasons and no hidden identities, counts or positions.
+
+### Changing the rest rule
+
+A `data.rest-policy-v1` package or loose DATA override can tune one safety
+field while preserving other resolved fields. For example, this sets an
+inclusive 8.5 metre radius.
+
+```json
+{"domain":"time.rest","path":"policies","operation":"patch","entries":[
+  {"id":"dungeon","value":{"safety":{"near_metres":8.5}}}
+]}
+```
+
+For `rule: "target-sight"`, `near_metres` must be finite in 0.1–256 metres.
+Both switches default to true in stock DATA. Setting `sight_blocks` to false
+removes the independent sight veto. Setting `require_spawn_band` to false
+applies proximity regardless of the indexed band. One complete
+`{"near_metres":6,"aware_metres":24,"pursuit":"simulation-memory"}` safety
+object selects the legacy policy. Changing rule families requires a complete
+replacement. Mixed shapes fail DATA validation. No completed rest queries or
+extra SAVE fields are retained. See [verification](evidence/PH-REST-SIGHT-2026-12-15.md).
 
 ## Recovery and future consumers
 

@@ -16,6 +16,7 @@ class Binding:
 	var probe_ns: int
 	var full_senses: bool
 	var full := true
+	var full_updates := false # Always schedule, but still maintain the source band.
 	var cadence := 0
 	var band_offset := 0
 	var probe_offset := 0
@@ -83,6 +84,32 @@ static func _next_window(elapsed: int, period: int, offset: int) -> int:
 	# Strictly after the sampled instant, even across many skipped windows.
 	return elapsed+period-(elapsed+offset)%period
 
+## Resolve the same indexed band for scheduling and a read before the first
+## ordinary tick (including a cold load). Never advance the latch from a query.
+func _source_band(info: Dictionary, policy: Dictionary) -> Dictionary:
+	var index := int(policy.fallback_band)
+	if policy.source_index and info.context == "dungeon-population":
+		var source: Dictionary = _core.get_ref().enemies.placement.assembly.enemy_distance_index(info.layout_ticket,info.slot)
+		if not source.ok: return source
+		if int(source.index) >= 0 and int(source.index) < policy.bands.size(): index = int(source.index)
+	return {"ok":true,"band":policy.bands[index]}
+
+func rest_proximity(scope: String, actor: String, delta: Vector3) -> Dictionary:
+	if scope != _scope: return fail("stale_relevance_scope")
+	if not _enabled: return {"ok":true,"near":true}
+	var binding: Binding = _bindings.get(actor)
+	if binding != null:
+		return {"ok":true,"near":binding.full or within_band(delta,binding.band,_near.has(actor),binding.distance_limit)}
+	var core: RefCounted = _core.get_ref()
+	var info: Dictionary = core.enemies.scheduling_actor(scope,actor)
+	if not info.ok: return info
+	var selected: Dictionary = core.actors.definitions.point_query(Data.DOMAIN,{"archetype":info.archetype})
+	if not selected.ok: return selected
+	if not selected.bound or selected.value.mode == "always": return {"ok":true,"near":true}
+	var source := _source_band(info,selected.value)
+	if not source.ok: return source
+	return {"ok":true,"near":within_band(delta,source.band,_near.has(actor),float(selected.value.distance_limit))}
+
 func prepare(roster: Array) -> Dictionary:
 	var sense: RefCounted = _sensing.get_ref()
 	if not _enabled:
@@ -123,15 +150,13 @@ func prepare(roster: Array) -> Dictionary:
 		binding.character = core.actors.runtime_read(_scope,actor) if core.actors.has_method("runtime_read") else null
 		if selected.bound:
 			var policy: Dictionary = selected.value
-			var index: int = int(policy.fallback_band)
-			if policy.source_index and info.context == "dungeon-population":
-				var source: Dictionary = core.enemies.placement.assembly.enemy_distance_index(info.layout_ticket,info.slot)
-				if not source.ok: return source
-				if int(source.index) >= 0 and int(source.index) < policy.bands.size(): index = int(source.index)
+			var source := _source_band(info,policy)
+			if not source.ok: return source
 			binding.cadence = Data.band_interval(policy)
 			binding.full = policy.mode == "always"
 			if not binding.full:
-				binding.band = policy.bands[index]
+				binding.band = source.band
+				binding.full_updates = info.archetype in policy.get("full_updates",[])
 				binding.distance_limit = float(policy.distance_limit)
 				binding.probe_ns = int(policy.probe_ns)
 				binding.full_senses = binding.sensory.alternate != "none" or binding.sensory.noise_acquisition
@@ -215,7 +240,7 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 				requested[actor] = binding.info.layout_ticket
 				continue
 			next_check = mini(next_check,binding.next_band)
-			if _near.has(actor): continue
+			if binding.full_updates or _near.has(actor): continue
 			var deadline := int(_probes.get(actor,0))
 			if elapsed >= deadline and not forced.has(actor):
 				requested[actor] = binding.info.layout_ticket
@@ -231,11 +256,11 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		if b.full:
 			_scheduled.append(actor); continue
 		var required := forced.has(actor)
-		var conservative := required or broad or b.full_senses
+		var conservative := required or broad or b.full_senses or b.full_updates
 		# Observe current CHAR restrictions even before the first tactical record.
 		# Otherwise a sleeping actor's first cooldown phase could skip a frozen
 		# period. Unknown capability extensions take the normal owner path.
-		if not required:
+		if not required and not b.full_updates:
 			var flags: int = b.character.encounter_status() if b.character != null else CharacterRead.STALE
 			if flags >= 0:
 				if (flags&CharacterRead.VOLUNTARY) == 0: conservative = true
@@ -260,7 +285,7 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 			if b.cadence > 0: b.next_band = _next_window(elapsed,b.cadence,b.band_offset)
 			next_check = mini(next_check,b.next_band)
 			diagnostics.band_checks += 1
-		if near: _scheduled.append(actor); continue
+		if near or b.full_updates: _scheduled.append(actor); continue
 		var deadline := int(_probes.get(actor,0))
 		if conservative or elapsed < deadline:
 			# Suppression doesn't pay a probe. A missing/overdue deadline

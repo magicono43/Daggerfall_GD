@@ -13,7 +13,17 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/time","file":"rest.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/time/rest.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	var result := previous.duplicate(true); result.merge(fields,true)
+	# Tuning one radius or switch preserves other winners. A change between
+	# policy shapes must still supply the complete replacement.
+	if fields.get("safety") is Dictionary and previous.get("safety") is Dictionary:
+		var change: Dictionary = fields.safety
+		var prior: Dictionary = previous.safety
+		if not change.has("pursuit") and change.get("rule",prior.get("rule")) == prior.get("rule"):
+			result.safety = prior.merged(change,true)
 	return {"ok":true,"value":result}
+static func _radius(value: Variant) -> bool:
+	return (value is int or value is float) and is_finite(value) and value >= 0.1 and value <= 256
+
 static func reason(v: Variant) -> String:
 	if not v is Dictionary or v.size() != 13 or v.get("schema") != VERSION or not preload("res://scripts/mod/package_library.gd").valid_id(v.get("view")) or v.get("environment") not in ["interior-darkness","interior-light"] or v.get("partial_hour") != "discard" or v.get("loiter_recovery") != false: return "Supported complete rest policy required; executable/partial/loiter recovery policies are unsupported."
 	if not N.json_integer(v.get("segment_ms"),1,600000) or not N.json_integer(v.get("reroll_hours"),1,10000) or typeof(v.get("checkpoint")) != TYPE_BOOL: return "Checked rest segment and end routing required."
@@ -22,10 +32,14 @@ static func reason(v: Variant) -> String:
 		var m: Variant = v.modes.get(mode)
 		if not m is Dictionary or m.size() != 3 or typeof(m.get("enabled")) != TYPE_BOOL or not N.json_integer(m.get("limit"),0 if mode == "healed" else 1,0 if mode == "healed" else 10000): return "Explicit mode limit/enabled policy required; heal-until has no duration limit."
 		if not (m.get("pace_seconds") is int or m.get("pace_seconds") is float) or not is_finite(m.pace_seconds) or m.pace_seconds < 0.001 or m.pace_seconds > 60: return "Finite responsive rest pacing required."
-	if not v.get("safety") is Dictionary or v.safety.size() != 3 or v.safety.get("pursuit") != "simulation-memory": return "Explicit simulation-memory threat policy required."
-	for key in ["near_metres","aware_metres"]:
-		if not (v.safety.get(key) is int or v.safety.get(key) is float) or not is_finite(v.safety[key]) or v.safety[key] < 0.1 or v.safety[key] > 256: return "Native-metre rest safety distances required."
-	if v.safety.aware_metres < v.safety.near_metres: return "Awareness radius cannot be smaller than proximity radius."
+	if not v.get("safety") is Dictionary: return "Rest safety policy required."
+	var safety: Dictionary = v.safety
+	if not _radius(safety.get("near_metres")): return "Bounded rest proximity in metres required."
+	if safety.get("rule") == "target-sight":
+		if safety.size() != 4 or typeof(safety.get("require_spawn_band")) != TYPE_BOOL or typeof(safety.get("sight_blocks")) != TYPE_BOOL:
+			return "Explicit spawn-band and current sight switches required."
+	elif safety.size() != 3 or safety.get("pursuit") != "simulation-memory" or not _radius(safety.get("aware_metres")) or safety.aware_metres < safety.near_metres:
+		return "Use target-sight or the complete legacy simulation-memory policy."
 	if not v.get("reasons") is Dictionary or v.reasons.size() > 64 or not v.reasons.has_all(REASONS): return "Complete stable rest reasons required."
 	for id in v.reasons:
 		if not preload("res://scripts/mod/package_library.gd").valid_id(id): return "Stable rest reason identity required."

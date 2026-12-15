@@ -742,14 +742,25 @@ static func intercept_seconds(relative: Vector3, velocity: Vector3, speed: float
 	return result if is_finite(result) else -1.0
 func history(scope: String, observer: String, target: String) -> Dictionary:
 	return {"ok":true,"track":_tracks.get(observer,{}).get(target,{}).duplicate(true)} if scope == _scope else failure("stale")
-## Pure purpose-specific native-metre facts. Pursuit uses simulation memory,
-## never accelerated calendar decay. No hidden facts reach UI.
+## A rest query never acquires a target, ages pursuit or rolls detection.
+func _rest_sight(enemy: String, actor: String, track: Dictionary) -> Dictionary:
+	var observation: Dictionary = track.get("observation",{})
+	if _targets.get(enemy) != actor or not track.get("visual_sequence",false) or observation.get("sense") != "sight" or observation.get("simulation_ns",-1) != _elapsed:
+		return {"ok":true,"visible":false}
+	var context := _context(enemy,actor)
+	if not context.ok: return context
+	if not context.active or (context.invisibility and not context.counter):
+		return {"ok":true,"visible":false}
+	# MOVE or a door can change after the accepted observation. Recheck
+	# the current cone and obstruction without refreshing the observation.
+	return _geometry(enemy,actor,true)
+
 func rest_threat(scope: String, actor: String, safety: Dictionary) -> Dictionary:
-	return _local_threat(scope,actor,safety,true)
+	return _local_threat(scope,actor,safety,true,safety.get("rule") == "target-sight")
 ## Exhaustion uses its own declared criteria, independent of rest vetoes.
 func exhaustion_threat(scope: String, actor: String, safety: Dictionary) -> Dictionary:
 	return _local_threat(scope,actor,safety,bool(safety.pursuit))
-func _local_threat(scope: String, actor: String, safety: Dictionary, include_pursuit: bool) -> Dictionary:
+func _local_threat(scope: String, actor: String, safety: Dictionary, include_pursuit: bool, target_sight := false) -> Dictionary:
 	if scope != _scope or not _current(): return failure("rest_facts_unavailable")
 	var core: RefCounted = _core.get_ref()
 	var blocked := false
@@ -760,13 +771,32 @@ func _local_threat(scope: String, actor: String, safety: Dictionary, include_pur
 		if not npc.activated or not vital.living: continue
 		var relation := _relation(enemy,actor)
 		if not relation.ok: return relation
+		if target_sight and relation.ally: continue
 		var retaliation: bool = _retaliation.get(enemy,{}).has(actor)
 		if not relation.allowed or not relation.quest_allowed or relation.protection or (not relation.hostile and not retaliation) or (relation.ally and not retaliation): continue
 		var player_pose := _pose(actor,npc.layout_ticket)
 		var enemy_pose := _pose(enemy,npc.layout_ticket)
 		if not player_pose.ok or not enemy_pose.ok: return failure("rest_pose_unavailable")
-		var distance: float = player_pose.position.distance_to(enemy_pose.position)
+		var delta: Vector3 = enemy_pose.position-player_pose.position
 		var track: Dictionary = _tracks.get(enemy,{}).get(actor,{})
+		if target_sight:
+			# Compare at MOVE precision, including fractional mod radii.
+			if delta.length_squared() <= Vector3(float(safety.near_metres),0,0).length_squared():
+				if not safety.require_spawn_band:
+					blocked = true
+					continue
+				var band: Dictionary = relevance.rest_proximity(scope,enemy,delta)
+				if not band.ok: return band
+				if band.near:
+					blocked = true
+					continue
+			if safety.sight_blocks:
+				var sight := _rest_sight(enemy,actor,track)
+				if not sight.ok: return sight
+				blocked = blocked or sight.visible
+			continue
+		# Exhaustion and explicit legacy rest overrides keep their own policy.
+		var distance := delta.length()
 		var pursuing: bool = track.get("remaining",0) > 0
 		var aware: bool = not track.get("observation",{}).is_empty() and track.get("prior",false)
 		blocked = blocked or distance <= safety.near_metres or (include_pursuit and pursuing) or (aware and distance <= safety.aware_metres)

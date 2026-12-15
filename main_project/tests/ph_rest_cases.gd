@@ -109,7 +109,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if DisplayServer.get_name() != "headless": await capture(host,"rest-duration-early")
 	await press(KEY_ESCAPE); await press(KEY_ESCAPE)
 	check("Back closes without activity",false,core.rest.active())
-	if stage != "preview":
+	if stage not in ["preview","threat-writer"]:
 		reopen()
 		if stage == "mod": await mod_checks()
 		elif stage == "polish": await polish_checks()
@@ -119,7 +119,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		else:
 			await ui_checks()
 			await behavior_checks()
-	if stage == "writer": await native_writer()
+	if stage == "threat-writer" and not prepare_rest_band(): return result()
+	if stage in ["writer","threat-writer"]: await native_writer()
 	if fixture.get("interactive",false):
 		await press(KEY_R)
 		while is_instance_valid(host): await host.get_tree().process_frame
@@ -404,21 +405,83 @@ func threat_checks() -> void:
 	check("interruption retains exactly prior committed time",committed,rest.projection().elapsed_ms)
 	if DisplayServer.get_name() != "headless": await capture(host,"rest-real-enemy-interruption")
 	shell.rest_view.close()
-	# Settle actual observation intervals without replaying ordinary NPC motion.
-	for i in 30:
-		var packet: Dictionary = core.calendar_interval(shell,20000000)
-		core.calendar.ordinary(shell,packet)
-		var observed: Dictionary = core.sensing.advance(packet)
-		if not observed.ok: observations.sensing_failure = observed; break
-		if core.sensing.history(scope,enemy,core.player_actor).track.get("remaining",0) > 0: break
+	# Let the real scheduler enter its retained band and acquire the player.
+	if not sense_steps(4): return
 	var track: Dictionary = core.sensing.history(scope,enemy,core.player_actor).track
 	check("real sensing establishes pursuit memory",true,track.get("remaining",0) > 0)
-	body.global_transform = original # Return behind the original occluding dungeon.
-	reopen()
-	check("brief occlusion does not clear real pursuit","threat",rest.query("timed").get("reason"))
 	var memory: int = track.get("remaining",0)
+	var centre: Vector3 = player_pose.position
+	var clear := false
+	for i in 32:
+		body.global_position = centre+Vector3.FORWARD.rotated(Vector3.UP,TAU*i/32.0)*13.0
+		body.look_at(centre)
+		var sight: Dictionary = core.sensing._geometry(enemy,core.player_actor,true)
+		if sight.ok and sight.visible:
+			clear = true
+			break
+	check("13 m fixture has clear actual sight",true,clear)
+	observations.rest_lane = {"actor":enemy,"original":nearest,"player":str(centre),"enemy":str(body.global_position),"memory":memory}
+	if not clear or not sense_steps(1): return
+	track = core.sensing.history(scope,enemy,core.player_actor).track
+	check("player is the actual visible target",true,core.sensing.presentation_target(scope,enemy) == core.player_actor and track.get("visual_sequence",false))
+	if not track.get("visual_sequence",false): return
+	memory = track.remaining
+	reopen()
+	check("visible targeting hostile beyond 12 m denies","threat",rest.query("timed").get("reason"))
+	check("stock R admission projects the generic blocker","rest-blocked",shell.windows.top().get("window"))
+	var short_sight: Dictionary = rest.policy.safety.merged({"sight_blocks":false},true)
+	check("distance-only option ignores sight beyond radius",false,core.sensing.rest_threat(scope,core.player_actor,short_sight).get("blocked"))
+	var lane := body.global_transform
+	body.global_position = original.origin
+	body.look_at(centre)
+	check("original dungeon blocks this facing ray",false,core.sensing._geometry(enemy,core.player_actor,true).get("visible"))
+	check("solid cover breaks distant sight immediately","allowed",rest.query("timed").kind)
+	body.global_transform = lane
+	body.rotate_y(PI)
+	check("facing away beyond 12 m permits despite pursuit","allowed",rest.query("timed").kind)
+	body.global_position = centre+Vector3.RIGHT*12.0
+	body.look_at(centre+Vector3.RIGHT*13.0)
+	check("exactly 12 m still denies after sight loss","threat",rest.query("timed").get("reason"))
+	body.global_position = centre+Vector3.RIGHT*12.01
+	var prior: Dictionary = core.randomness.snapshot()
+	var membership: Dictionary = core.sensing.relevance.native_capture().near
+	var check_start := Time.get_ticks_usec()
 	for i in 20: rest.query("timed")
-	check("queries do not age away the only threat proof",memory,core.sensing.history(scope,enemy,core.player_actor).track.get("remaining",0))
+	observations.rest_lane.twenty_queries_usec = Time.get_ticks_usec()-check_start
+	check("queries do not draw",prior,core.randomness.snapshot())
+	check("queries leave membership unchanged",membership,core.sensing.relevance.native_capture().near)
+	check("queries do not age pursuit",memory,core.sensing.history(scope,enemy,core.player_actor).track.get("remaining",0))
+	for mode in ["timed","loiter","healed"]:
+		var verdict: Dictionary = rest.query(mode)
+		check("beyond 12 m no threat "+mode,true,verdict.ok and (verdict.kind == "allowed" or (mode == "healed" and verdict.get("reason") == "unrecoverable")))
+	shell.rest_view.close()
+	if not sense_steps(1): return
+	track = core.sensing.history(scope,enemy,core.player_actor).track
+	check("lost sight leaves pursuit alive",true,not track.visual_sequence and track.remaining > 0)
+	reopen()
+	check("fresh nonvisual observation cannot veto at distance","allowed",rest.query("timed").kind)
+	var previous := {"near_metres":6,"aware_metres":24,"pursuit":"simulation-memory"}
+	check("legacy override can still block pursuit",true,core.sensing.rest_threat(scope,core.player_actor,previous).get("blocked"))
+	check("exhaustion uses independent pursuit",true,core.sensing.exhaustion_threat(scope,core.player_actor,{"near_metres":1,"aware_metres":1,"pursuit":true}).get("blocked"))
+	start_owned("timed","2")
+	if not rest.active(): return
+	for i in 3: rest.advance(0.05,true)
+	var slept: int = rest.projection().elapsed_ms
+	check("pursuit alone permits committed time",true,slept > 0)
+	body.global_position = centre+Vector3.RIGHT*12.0
+	drive()
+	check("crossing into 12 m interrupts ongoing rest","threat",rest.projection().reason)
+	check("interruption spends no further time",slept,rest.projection().elapsed_ms)
+	check("rest does not exhaust simulation pursuit",track.remaining,core.sensing.history(scope,enemy,core.player_actor).track.remaining)
+	body.global_position = centre+Vector3.UP*10.0
+	check("different floor outside retained band permits rest","allowed",rest.query("timed").kind)
+	var ignore_band: Dictionary = rest.policy.safety.merged({"require_spawn_band":false},true)
+	check("band switch restores pure proximity",true,core.sensing.rest_threat(scope,core.player_actor,ignore_band).get("blocked"))
+	body.global_position = centre+Vector3.UP*5.0
+	check("retention survives beyond 3.2 m entry height","threat",rest.query("timed").get("reason"))
+	body.global_position = centre+Vector3.RIGHT*11.99
+	check("close and unseen still prevents rest","threat",rest.query("timed").get("reason"))
+	body.global_transform = original
 	var damage := Damage.new(); damage.core = core
 	var bound: Dictionary = core._validate_vital_bindings([{"role":"controlled-rest-damage","owner":"COMBAT","provider":damage,"lifetime":"session","ready":true,"vital_intake":"controlled-rest-damage"}])
 	core._vital_bindings.merge(bound.bindings,true)
@@ -444,9 +507,42 @@ func threat_checks() -> void:
 	core.calendar.scheduler.retire()
 	core._vital_bindings.erase(damage.get_instance_id())
 
+func sense_steps(count: int) -> bool:
+	for i in count:
+		var packet: Dictionary = core.calendar_interval(shell,20000000)
+		core.calendar.ordinary(shell,packet)
+		var observed: Dictionary = core.sensing.advance(packet)
+		if not observed.ok:
+			observations.sensing_failure = observed
+			check("real sensing settles",true,false)
+			return false
+	return true
+
+# The stock landing starts with an empty band. Exercise a real entry before
+# saving and restore the authored placement before any persistent MOVE capture.
+func prepare_rest_band() -> bool:
+	var scope: String = core.snapshot().session
+	var centre: Vector3 = shell.placement.sensory_pose(scope,core.world._ticket).position
+	for source: Dictionary in core.world.population.state.sources.values():
+		if source.get("archetype") != "dungeon-archer": continue
+		var body: CharacterBody3D = core.enemies.placement._bodies[source.actor].node
+		var original := body.global_transform
+		body.global_position = centre+Vector3.RIGHT*8.0
+		body.look_at(centre+Vector3.RIGHT*10.0)
+		var observed := sense_steps(4)
+		body.global_transform = original
+		if not observed: return false
+		var entered: bool = core.sensing.relevance.native_capture().near.has(source.actor)
+		check("real scheduler enters Archer band",true,entered)
+		return entered
+	check("Archer available for band restore",true,false)
+	return false
+
 func native_values() -> Dictionary:
 	var record: Dictionary = core.actors._actors[core.player_actor].record
-	return {"timestamp":str(core.calendar.query().timestamp),"fraction":core.calendar.query().fraction,"pools":pools(),"practice":record.progression.practice.duplicate(),"breath":record.breath.duplicate(true),"ordinary":record.activity.duplicate(true)}
+	var relevance: Dictionary = core.sensing.relevance.native_capture()
+	var facts := {"actors":relevance.get("actors",{}),"near":relevance.get("near",{}),"permission":core.rest.query("timed").kind}
+	return {"threat":facts,"timestamp":str(core.calendar.query().timestamp),"fraction":core.calendar.query().fraction,"pools":pools(),"practice":record.progression.practice.duplicate(),"breath":record.breath.duplicate(true),"ordinary":record.activity.duplicate(true)}
 func native_writer() -> void:
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	reopen(); start_owned("timed","2")
@@ -455,6 +551,11 @@ func native_writer() -> void:
 	var stopped: Dictionary = await save_named("PH rest stopped at thirty minutes")
 	check("settled Stop native generation created",false,stopped.is_empty())
 	var branches: Array = [{"identity":stopped,"values":native_values()}]
+	var facts: Dictionary = branches.front()["values"].threat
+	if stage == "threat-writer": check("rest writer has active band data",true,not facts.near.is_empty())
+	for source: Dictionary in core.world.population.state.sources.values():
+		if source.get("archetype") == "dungeon-archer":
+			check("continuous Archer has saved band binding","dungeon-ground",facts.actors.get(source.actor))
 	if shell.save_picker != null and shell.save_picker.active(): shell.save_picker.back()
 	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
 	# Reopen before any ordinary physics frame, then complete a real recovery hour.
@@ -474,6 +575,9 @@ func native_reader() -> void:
 		check("cold load preserves current facts without offline gains",branch["values"],native_values())
 		check("cold load has no resumed rest UI",true,not core.rest.active() and shell.rest_view.layer.is_empty())
 		check("cold load has no pending recovery",{},core.actors.rest.pending)
+		for actor: String in branch["values"].threat.near:
+			var band: Dictionary = core.sensing.relevance.rest_proximity(core.snapshot().session,actor,Vector3.UP*5.0)
+			check("cold band uses retained height before simulation",true,band.get("near"))
 		core.gates.release(observation_hold,"controlled-cold-observation")
 		if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
 		reopen(); var before := medical(); start_owned("timed"); drive()
@@ -501,6 +605,7 @@ func install_rest_mod(invalid: bool) -> void:
 	write(root.path_join("Mods/Rest/mod.json"),JSON.stringify(package))
 	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/time/rest.json")).entries[0].value
 	profile.modes.timed.limit = 5; profile.modes.loiter.limit = 4
+	profile.safety.near_metres = 9.0
 	profile.environment = "interior-light"
 	profile.view = "rest.fixture"
 	profile.labels.timed = "Sleep briefly"
@@ -512,7 +617,7 @@ func install_rest_mod(invalid: bool) -> void:
 	write(_mod_path,JSON.stringify(candidate))
 	if not invalid:
 		var modes: Dictionary = profile.modes.duplicate(true); modes.timed.limit = 2; modes.loiter.limit = 2
-		write(root.path_join("Overrides/rest.json"),JSON.stringify({"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"modes":modes}}]}))
+		write(root.path_join("Overrides/rest.json"),JSON.stringify({"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"modes":modes,"safety":{"near_metres":8.5}}}]}))
 	host.controller.mods.rescan(); host.controller.mods.edit("rest.fixture","toggle")
 	check("package-attested rest replacement staged",true,host.controller.providers.rest_views.stage("rest.fixture","1.0.0",_factory.create).ok)
 func mod_checks() -> void:
@@ -521,6 +626,25 @@ func mod_checks() -> void:
 	check("captured loose precedence attribution","@loose",read.record.fields.modes.provider)
 	check("captured loose limit reaches actual owner",2,int(core.rest.policy.modes.timed.limit))
 	check("real mod environment override reaches owner","light",core.rest.environment())
+	check("loose safety attribution","@loose",read.record.fields.safety.provider)
+	check("radius-only patch preserves the other fields",{"rule":"target-sight","near_metres":8.5,"require_spawn_band":true,"sight_blocks":true},core.rest.policy.safety)
+	var scope: String = core.snapshot().session
+	var actors: Array = core.world.population.state.sources.values().filter(func(s): return s.get("archetype") == "dungeon-archer")
+	check("actual PH Archer available",true,not actors.is_empty())
+	if actors.is_empty(): return
+	var actor: String = actors.front().actor
+	var body: CharacterBody3D = core.enemies.placement._bodies[actor].node
+	var original := body.global_transform
+	var centre: Vector3 = shell.placement.sensory_pose(scope,core.world._ticket).position
+	check("Archer remains scheduled at distance",true,actor in core.sensing.relevance.scheduled(scope,core.sensing._last_packet))
+	body.global_position = centre+Vector3.RIGHT*8.5
+	body.look_at(centre+Vector3.RIGHT*10)
+	check("mod radius inclusive at 8.5 m","threat",core.rest.query("timed").get("reason"))
+	body.global_position = centre+Vector3.RIGHT*8.51
+	check("mod permits rest inside stock 12 m","allowed",core.rest.query("timed").kind)
+	body.global_position = centre+Vector3.UP*5.0
+	check("Archer obeys source entry height despite full AI","allowed",core.rest.query("timed").kind)
+	body.global_transform = original
 	check("whole view validated before menu and created for real entry",true,_factory.calls >= 2 and shell.rest_view.get_meta("controlled_replacement",false))
 	check("visible semantic mod label","Sleep briefly",shell.rest_view.buttons.timed.get_meta("accessible_label"))
 	await host.get_tree().process_frame; await host.get_tree().process_frame
@@ -543,6 +667,13 @@ func mod_checks() -> void:
 	check("unsupported executable partial policy rejects",false,policy_class.reason(bad).is_empty())
 	bad = read.record.value.duplicate(true); bad.modes.timed.pace_seconds = INF
 	check("nonfinite pacing rejects",false,policy_class.reason(bad).is_empty())
+	for change in [{"near_metres":0},{"near_metres":INF},{"near_metres":257},{"sight_blocks":1},{"require_spawn_band":"yes"},{"rule":"unknown"},{"pursuit":"simulation-memory"}]:
+		bad = read.record.value.duplicate(true)
+		bad.safety.merge(change,true)
+		check("invalid safety "+str(change),false,policy_class.reason(bad).is_empty())
+	var legacy := {"near_metres":6,"aware_metres":24,"pursuit":"simulation-memory"}
+	var previous: Dictionary = policy_class.new().patch_record(read.record.value,{"safety":legacy})
+	check("complete legacy rest override still validates","",policy_class.reason(previous.value))
 	shell.rest_view.close()
 
 func mouse_at(point: Vector2, click := false) -> void:

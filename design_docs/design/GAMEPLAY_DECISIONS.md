@@ -5293,6 +5293,8 @@ Additional CORE-019 confirmations (third interview, 2026-11-05):
 - **CORE-019-D08:** Generic threat feedback, no hidden names/positions/counts unless already legitimately revealed; owner-safe other reasons. User: “2. I agree”.
 - **CORE-019-D09:** Fresh checks before each segment commit and relevant threat/encounter updates before next advance. Explicit cache scope/freshness; TIME/NPC own segment/order. User: “3. I agree”.
 
+- **CORE-019-D10** (2026-12-15, user playtest amendment) supersedes D04's occlusion rule for rest. Use DFU's active hostile test. Current sight of the targeted player blocks at any distance. Otherwise the hostile must be within 12 metres inclusive and qualify for its classic spawn band. Pursuit alone has no veto. Make the policy moddable. Other purposes retain their own rules. See the [rest contract](../development/REST_ACTIVITY_CONTRACT.md#current-threat-policy).
+
 The [CORE-019 specification](systems/CORE/CORE-019.md) is approved and finalized v1; see CORE-019-A01 below.
 
 ## CORE-020 interview decisions

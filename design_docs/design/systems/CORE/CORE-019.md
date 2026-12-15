@@ -1,7 +1,7 @@
 # CORE-019 — Rest interruption and nearby threat query
 
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-05: “I approve”.
-Updated: 2026-11-05.
+Updated 2026-12-15 for CORE-019-D10. The interview record below preserves the original decisions. The amendment supersedes the earlier distance deferral and brief occlusion rule for rest.
 
 ## Purpose and intended experience
 
@@ -47,7 +47,7 @@ Use structured decisions distinguishing allowed, blocked and failed verification
 
 Conditions/registering extensions have explicit scope, ownership and required/optional failure policy. Remove them at teardown under CORE-005; stale callbacks must not veto another session. Required evaluation failure blocks starting/rest continuation, reports verification failure and offers retry. Optional extension failure uses only a declared safe fallback; absence of such a contract is not permission to invent an allow result or a permanent silent veto.
 
-Hostile threat eligibility considers current actor state, proximity and detection/pursuit under NPC/COMBAT definitions. Dead, inactive, pacified and allied actors normally do not count unless their actual current behavior makes them genuine threats. Do not require an enemy to maintain continuous line of sight: brief occlusion alone must not permit rest. Precise distances, awareness/memory expiry and geometry-accessibility rules are deferred to NPC/COMBAT, not copied from DFU's Unity-unit thresholds.
+Under CORE-019-D10, an active living hostile who currently targets and sees the player blocks rest regardless of distance. Otherwise the hostile must satisfy both its classic spawn band and the inclusive 12 metre 3D distance test. Once sight is lost, pursuit or a previous detection by itself cannot prevent rest. Dead, inactive, pacified and player-allied actors are excluded. Independent unfinished combat and required checks still apply. See the [rest policy](../../../development/REST_ACTIVITY_CONTRACT.md#current-threat-policy).
 
 Spawner observations include current encounter eligibility. Disabled/exhausted/ineligible spawners do not block merely by proximity. The policy for eligible but untriggered spawners remains explicitly open with encounter/rest owners. A newly relevant encounter/spawn must be processed before another rest segment can advance; this does not itself define encounter odds or guarantee safe rest until an enemy is visible.
 
@@ -59,7 +59,7 @@ Show one clear interruption message. Threat explanations do not disclose hidden 
 
 ## Relevant formulas and parameters
 
-No numerical threat radius, distance unit conversion, timer, rest-segment length or encounter probability is approved. Policy requires current scope, explicit purpose, structured results and stable reason priority. Exact thresholds and eligible-untriggered-spawner blocking remain design dependencies. Already committed elapsed time/recovery remains committed; no recovery is awarded for unelapsed time.
+The stock rest radius is 12 native metres. DATA may override the radius, the sight veto and the spawn-band requirement. Current scope, explicit purpose, structured results and stable reason priority remain required. Eligible untriggered spawners remain an encounter policy dependency. Keep committed time and recovery and award none for unelapsed time.
 
 ## Required data
 
@@ -75,7 +75,7 @@ TIME owns rest advancement/restriction aggregation and boundary policy; CHAR own
 
 ## Edge cases and failure conditions
 
-- A hostile actor briefly behind a wall is not automatically safe; a pacified actor is not automatically a threat merely because its prefab is an enemy. Owners define actual eligibility.
+- Behind cover at exactly 12 metres, a hostile in its spawn band still blocks rest. Further away it no longer blocks once sight is lost, even during an active pursuit.
 - Missing required perception/condition data cannot be treated as safe by catching an exception. Verification failure blocks/stops and permits retry.
 - A spawner object near the player is insufficient evidence of danger when disabled/exhausted. Untriggered eligible policy remains open, not assumed safe or blocked.
 - Multiple blockers use deterministic prioritized explanation. A missing translation/message cannot erase a real blocked result; text fallback mechanics are UI implementation scope.
@@ -90,7 +90,7 @@ This feature introduces no specific legal/status restriction, healing formula, r
 
 ## Configuration and balancing options
 
-Owners define rest-threat distances, perception/pursuit rules, boundary length/order, blocker priorities and encounter spawner policy. Data-driven tuning may be chosen later without approving arbitrary player bypass of required checks. Exact legal, quest and status vetoes require their own review. Shared queries permit different purpose-specific policies rather than one universal enemy-near boolean.
+TIME owns the replaceable rest rule. NPC owns perception and classic spawn bands. Other queries retain independent policies. Encounter owners still define eligible spawners. Legal, quest and status vetoes require their own review.
 
 ## Save/load considerations
 
@@ -104,7 +104,7 @@ Target engine: Godot 4.7.2. Separate observation/query policy from time advancem
 
 1. Rest uses NPC/COMBAT threat data through TIME policy; other callers declare purpose and do not automatically reuse rest distances.
 2. Structured allowed/blocked/failed results control eligibility independently of message text. Multiple blockers use explicit stable priority; scoped registrations disappear at teardown.
-3. Eligibility evaluates current actor behavior, proximity and pursuit/perception; brief LOS loss alone does not allow rest. Dead/inactive/pacified/allied actors are excluded unless genuine current threats under owner rules.
+3. A hostile targeting and seeing the player blocks beyond 12 metres. On losing sight, the inclusive radius and current spawn band both apply. Verify the DATA overrides, pursuit alone, and exclusions for dead, inactive, pacified and player-allied actors.
 4. Disabled/exhausted/ineligible spawners do not block by proximity. Eligible-untriggered policy is explicitly resolved by its owners before claiming full coverage.
 5. Check before rest and immediately before each declared advancement commit; process relevant threat/encounter changes before another segment. Caches cannot authorize stale session/location safety.
 6. Interruption/required-check failure stops further advance, retains committed time/recovery and awards no unelapsed recovery. Required-check failure explains verification error with retry; optional failure uses declared fallback.
@@ -121,6 +121,6 @@ Reviewed on 2026-11-05 against approved CORE-001–008, CORE-010–013 and CORE-
 
 ## Outstanding questions and approval
 
-Before implementation is considered complete, owners must define threat distances/units, perception/pursuit/accessibility policy, rest segment/event/recovery order, eligible-untriggered spawner treatment, concrete vetoes/priority and optional extension fallback contracts. These are explicit design dependencies, not assumed defaults. No further blocking query-policy choice is identified for draft review.
+The PH rest contract resolves the resident threat rule and segment ordering for this slice. Eligible untriggered spawner treatment, other owner vetoes and wider integration remain open for full coverage.
 
 The user explicitly approved the complete Draft v1 on 2026-11-05 with “I approve”, following the request to finalize CORE-019. This document is finalized v1. Approval reference: CORE-019-A01 in [the decision log](../../GAMEPLAY_DECISIONS.md). Exact thresholds, segment/event order, eligible-untriggered-spawner policy and other owner contracts remain open as documented. No implementation or coding tasks have been produced; approval does not initiate implementation or another feature review.
