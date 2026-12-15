@@ -28,6 +28,9 @@ func create_participant() -> RefCounted:
 func configure_combat_content(controller: RefCounted, root: String, package: Dictionary) -> void:
 	super.configure_combat_content(controller,root,package)
 	preload("res://tests/enemy_construction_cases.gd").new().publish_course(controller.mods)
+	# This course exercises independent contributors and removal. Stock
+	# shared alert is verified by the Privateer's Hold rest course.
+	write(controller.mods.root.path_join("Overrides/alert-mode.json"),JSON.stringify({"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"encounters":{"alert_mode":"contributors"}}}]}))
 	controller.mods.rescan(); controller.mods.edit("npc.course","toggle")
 	controller.providers.declare_item_removal_provider("controlled.death-removal")
 	var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("mod.json")))

@@ -12,10 +12,10 @@
     "safety": {"rule": "target-sight", "near_metres": 12, "require_spawn_band": true, "sight_blocks": true},
     "encounters": {
       "enabled": true, "modes": ["timed", "healed", "loiter"],
-      "require_alert": true, "alert_on_denial": true,
+      "alert_mode": "shared", "require_alert": true, "alert_on_denial": true,
       "period_minutes": 144, "window_minutes": 12,
       "numerator": 1, "denominator": 36,
-      "min_metres": 8, "max_metres": 20, "attempts": 48, "living_limit": 3,
+      "min_metres": 8, "max_metres": 20, "attempts": 48, "living_limit": 0,
       "tables": {
         "2": [
           "", "", "dungeon-rat", "", "dungeon-archer", "", "dungeon-bat", "", "", "",

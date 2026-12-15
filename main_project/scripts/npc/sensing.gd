@@ -24,6 +24,8 @@ var _retaliation := {}
 var _peace := {} # Current NPC -> protected caster relationships, no timed expiry.
 var _outcomes := {}
 var _alert_minute := -1
+# One {minute, decay} for the player, or visit -> actor -> timing for
+# contributor mode. The session's locked rest policy selects one shape.
 var _alerts := {}
 var _practice_cursor := 0 # Last reported game minute + 1; no per-minute collection.
 var _practice_pending := {} # Only the current unacknowledged request.
@@ -512,9 +514,12 @@ func _observe(observer: String, target: String, geometry: Dictionary, minute: in
 		# Supplied context was sampled before this geometry, with no subsequent
 		# provider handoff on accepted sight. Legacy context callbacks reread pose.
 		_accept(track,accepted,geometry.get("observer_pose",{}) if not supplied_context.is_empty() and accepted.sense == "sight" else {})
-		if accepted.sense == "sight" and target == _core.get_ref().player_actor and geometry.get("hostile",false) and not context.dungeon.is_empty():
-			if not _alerts.has(context.dungeon): _alerts[context.dungeon] = {}
-			_alerts[context.dungeon][observer] = {"minute":minute,"decay":int(_policy.alert_minutes)}
+		if accepted.sense == "sight" and target == _core.get_ref().player_actor:
+			if _shared_alerts():
+				_refresh_shared_alert(minute,int(_policy.alert_minutes))
+			elif geometry.get("hostile",false) and not context.dungeon.is_empty():
+				if not _alerts.has(context.dungeon): _alerts[context.dungeon] = {}
+				_alerts[context.dungeon][observer] = {"minute":minute,"decay":int(_policy.alert_minutes)}
 	else: track.reason = "concealed-or-no-clue"; track.visual_sequence = false
 	return {"ok":true}
 
@@ -806,7 +811,17 @@ func _local_threat(scope: String, actor: String, safety: Dictionary, include_pur
 			if contributors != null: contributors.append(enemy)
 	return {"ok":true,"blocked":blocked,"revision":_revision,"relationship_revision":_relationship_revision,"simulation_ns":_elapsed}
 
-## Only a denied player action raises this alert. Polling cannot reveal
+func _shared_alerts() -> bool:
+	return preload("res://scripts/data/rest_policy.gd").shared_alerts(_core.get_ref().rest.policy)
+
+func _refresh_shared_alert(minute: int, decay: int) -> void:
+	# Mixed profiles in one game minute use the longest duration independent
+	# of observer order. Repeated sight in that minute needs no new record.
+	if _alerts.get("minute",-1) == minute and _alerts.decay >= decay: return
+	_alerts.minute = minute
+	_alerts.decay = decay
+
+## Only an actual denial raises the alert here. Polling cannot reveal
 ## the player to any NPC or refresh the timer.
 func rest_denied(owner: Object, scope: String) -> void:
 	var c: RefCounted = _core.get_ref()
@@ -819,15 +834,23 @@ func rest_denied(owner: Object, scope: String) -> void:
 	if not result.ok or contributors.is_empty(): return
 	@warning_ignore("integer_division")
 	var minute: int = int(c.calendar.query().timestamp)/60000
+	var shared := _shared_alerts()
+	var longest := 0
 	var updates := {}
 	for actor: String in contributors:
 		if not _profiles.has(actor) and not _prepare(actor).ok: return
-		updates[actor] = {"minute":minute,"decay":int(_profiles[actor].alert_minutes)}
-	if not _alerts.has(site.visit): _alerts[site.visit] = {}
-	_alerts[site.visit].merge(updates,true)
+		var decay := int(_profiles[actor].alert_minutes)
+		if shared: longest = maxi(longest,decay)
+		else: updates[actor] = {"minute":minute,"decay":decay}
+	if shared:
+		_refresh_shared_alert(minute,longest)
+	else:
+		if not _alerts.has(site.visit): _alerts[site.visit] = {}
+		_alerts[site.visit].merge(updates,true)
 
 func alert_deadline(scope: String, dungeon: String) -> int:
-	if scope != _scope: return -1
+	if scope != _scope or _alerts.is_empty(): return -1
+	if _shared_alerts(): return int(_alerts.minute)+int(_alerts.decay)
 	var last := -1
 	for contribution: Dictionary in _alerts.get(dungeon,{}).values():
 		last = maxi(last,int(contribution.minute)+int(contribution.decay))
@@ -836,6 +859,10 @@ func alert_deadline(scope: String, dungeon: String) -> int:
 func expire_alerts(scope: String, minute: int) -> void:
 	if scope != _scope or _alert_minute == minute: return
 	_alert_minute = minute
+	if _alerts.is_empty(): return
+	if _shared_alerts():
+		if minute > int(_alerts.minute)+int(_alerts.decay): _alerts.clear()
+		return
 	for dungeon in _alerts.keys():
 		var entries: Dictionary = _alerts[dungeon]
 		for actor in entries.keys():
@@ -845,11 +872,12 @@ func expire_alerts(scope: String, minute: int) -> void:
 func alert(scope: String, dungeon: String) -> Dictionary:
 	if scope != _scope: return failure("stale")
 	var clock: Dictionary = _core.get_ref().calendar.query()
-	# Each retained contribution captures its own policy's decay; an empty roster
-	# (including before first observation) needs no arbitrary baseline profile.
+	# Shared alert is a player fact. It has no list of contributing actors.
 	if not clock.ok: return failure("clock_or_policy_unavailable")
 	@warning_ignore("integer_division")
 	var minute: int = int(clock.timestamp)/60000
+	if _shared_alerts():
+		return {"ok":true,"dungeon":dungeon,"active":minute <= alert_deadline(scope,dungeon),"contributors":[],"rest_authorized":false}
 	var contributors: Array = []
 	for actor in _alerts.get(dungeon,{}):
 		var contribution: Dictionary = _alerts[dungeon][actor]
@@ -901,7 +929,10 @@ func _hostile_outcome(id: String) -> Dictionary:
 func remove_contributor(owner: Object, scope: String, dungeon: String, actor: String) -> Dictionary:
 	if not _current() or scope != _scope or owner != _provider.get_ref(): return failure("unauthorized_or_stale")
 	# Explicit controlled removal seam. No death/loot/quest outcome is manufactured.
-	if _alerts.has(dungeon): _alerts[dungeon].erase(actor)
+	if _shared_alerts(): return failure("shared_alert_has_no_contributors")
+	if _alerts.has(dungeon):
+		_alerts[dungeon].erase(actor)
+		if _alerts[dungeon].is_empty(): _alerts.erase(dungeon)
 	return {"ok":true,"death_reported":false}
 
 func geometry_changed(_ticket: Dictionary) -> void:
@@ -922,6 +953,11 @@ func geometry_changed(_ticket: Dictionary) -> void:
 
 func actor_unavailable(owner: Object, scope: String, actor: String, reason: String) -> bool:
 	if scope != _scope or owner != _core.get_ref().enemies or _core.get_ref().enemies.sensory_actor(scope,actor).ok: return false
+	# DFU EnemyDeath checks the victim's target at death, before the target
+	# is forgotten. Loss of sight, banishment and unloading do not clear it.
+	var shared := _shared_alerts()
+	if shared and reason == "defeated" and _targets.get(actor) == _core.get_ref().player_actor:
+		_alerts.clear()
 	relevance.remove(actor)
 	_geometry_generation += 1
 	if not _last_packet.is_empty() and _last_packet == _core.get_ref()._calendar_current and _core.get_ref().calendar.ordinary_interval_settled(_last_packet): _retired_interval = _last_packet.duplicate(true)
@@ -938,9 +974,10 @@ func actor_unavailable(owner: Object, scope: String, actor: String, reason: Stri
 	# Explicit construction cancellation confirms removal. Geometry residency
 	# retirement deliberately retains original dungeon contributions until expiry.
 	if reason != "retired":
-		for dungeon in _alerts.keys():
-			_alerts[dungeon].erase(actor)
-			if _alerts[dungeon].is_empty(): _alerts.erase(dungeon)
+		if not shared:
+			for dungeon in _alerts.keys():
+				_alerts[dungeon].erase(actor)
+				if _alerts[dungeon].is_empty(): _alerts.erase(dungeon)
 		_retaliation.erase(actor)
 		_peace.erase(actor) # Target's actual actor lifetime ended; caster absence does not end another target's peace.
 		for observers in _retaliation.values(): observers.erase(actor)

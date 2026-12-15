@@ -6,6 +6,9 @@ and the initial rest comparison. The [subsequent rest change](evidence/PH-REST-S
 adopts DFU's sight and 12 metre rule for resident enemies.
 [Random rest encounters](evidence/PH-REST-ENCOUNTERS-2026-12-15.md)
 can now interrupt sleep and loitering in an alerted dungeon.
+The [subsequent amendment](evidence/PH-SHARED-ALERT-2026-12-15.md)
+adopts a shared player alert and removes the default limit of three
+living ambient foes while retaining bounded placement.
 The earlier single-marker decision is superseded for
 authored melee. Intermittent dungeon ambience, human review, PH-21 and
 formal PH-25 remain separate.

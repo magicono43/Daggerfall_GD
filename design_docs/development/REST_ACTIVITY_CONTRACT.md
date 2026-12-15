@@ -161,13 +161,21 @@ extra SAVE fields are retained. See [verification](evidence/PH-REST-SIGHT-2026-1
 
 The [2026-12-15 implementation](evidence/PH-REST-ENCOUNTERS-2026-12-15.md)
 covers timed sleep, heal-until and loiter in the dry Privateer's Hold visit.
-NPC tracks alert separately from rest permission. A hostile sighting refreshes
-that enemy's contribution. With `alert_on_denial`, attempting to rest and
-getting a nearby-enemy denial also refreshes the actual blockers. Repeated
-eligibility queries have no side effects. A contribution remains valid at
-exactly `alert_minutes` (480 by default, set per `npc.sensing` policy).
-Defeat removes only that contributor. Leaving sight can allow rest immediately
-while an alert still makes a new encounter possible.
+NPC tracks alert separately from rest permission. The
+[shared alert amendment](evidence/PH-SHARED-ALERT-2026-12-15.md)
+uses one timer for the player across visits. A confirmed sighting by an
+enemy targeting the player refreshes the timer. With `alert_on_denial`,
+a real attempt to rest near blocking enemies also refreshes it. Eligibility
+polls leave it alone. The alert can outlast sight and permit an ambush
+even when the player is far enough away to start resting.
+
+If a dying enemy was targeting the player, clear the shared alert even if
+another enemy can still see the player. A surviving observer can raise it
+on the next accepted sighting. Unrelated deaths and unloading do not clear
+it. Both modes use the triggering enemy's `npc.sensing` policy. The alert
+is active at exactly `alert_minutes` (stock 480) and expires after that.
+The longest duration wins when several profiles refresh the shared alert
+in the same game minute. A later minute replaces that duration.
 
 TIME submits only newly crossed game minutes in a committed segment. On each
 eligible minute NPC uses the resolved encounter table and the player's actual
@@ -185,13 +193,13 @@ hour. It can interrupt even beyond the ordinary 12 metre proximity radius.
 
 Use `data.rest-policy-v1` in the package manifest or put the following
 JSON in a loose override. This example raises the odds to 1 in 12 and
-allows two living ambient foes at a time. Unmentioned fields keep their
+selects the earlier per-enemy mode with a cap of two living ambient foes. Unmentioned fields keep their
 resolved values. Individual dungeon table keys can also be patched.
 
 ```json
 {"domain":"time.rest","path":"policies","operation":"patch","entries":[
   {"id":"dungeon","value":{"encounters":{
-    "numerator":1,"denominator":12,"living_limit":2,
+    "numerator":1,"denominator":12,"alert_mode":"contributors","living_limit":2,
     "tables":{"2":["dungeon-rat","dungeon-thief","dungeon-archer"]}
   }}}
 ]}
@@ -199,12 +207,14 @@ resolved values. Individual dungeon table keys can also be patched.
 
 | Field | Stock rule and accepted values |
 | --- | --- |
+| `alert_mode` | `shared` by default. `contributors` tracks each enemy in its own visit. Defeating one contributor leaves the others active. |
 | `enabled`, `require_alert`, `alert_on_denial` | Boolean switches, all true. Disabling the alert prerequisite permits encounters in a quiet dungeon. |
 | `modes` | Unique selection of `timed`, `healed`, `loiter`. All three by default. |
 | `period_minutes`, `window_minutes` | First 12 minutes in each 144-minute cycle, offsets 0 through 11. Whole positive minutes, window ≤ period ≤ 525600. |
 | `numerator`, `denominator` | 1/36 per eligible minute. Integer fraction from zero to one, denominator 1–2147483647. Even a certain or impossible roll consumes one bounded draw. Ineligible minutes consume none. |
 | `min_metres`, `max_metres` | 8–20 m. Finite, ordered, 0.1–256. |
-| `attempts`, `living_limit` | 48 candidate directions and 3 living ambient foes per visit, each configurable from 1 to 256. Authored residents do not consume this cap. |
+| `attempts` | 48 candidate directions per request. Always bounded from 1 to 256. |
+| `living_limit` | Zero by default, with no living population cap. Integers 1–256 set a cap for the visit, counting offscreen ambient foes. Authored residents do not count. |
 | `tables` | Decimal dungeon type keys 0–255. Each list contains 1–256 ordered hostile archetype IDs or empty strings. An absent type has no encounter table. |
 
 Type 2 is Human Stronghold. The 20 stock positions preserve DFU's level
@@ -213,7 +223,11 @@ entries enabled. Repetitions weight selection. Empty slots keep their index
 and are skipped within the chosen level window. An entirely empty window
 produces no foe. Use compatible dry dungeon archetypes with complete gameplay
 and presentation bindings. Existing full policy replacements without
-`encounters` retain their previous behavior.
+`encounters` retain their previous behavior. Complete encounter replacements
+omitting `alert_mode` keep the earlier contributor behavior. A partial
+patch inherits the resolved mode. To restore the earlier defaults together,
+patch `"alert_mode":"contributors","living_limit":3`. Either setting can
+also be changed on its own.
 
 The TIME segment supplies the minute cursor. NPC holds at most one selected
 request, and only during placement or a technical retry. Ordinary placement
@@ -285,6 +299,7 @@ declared consumer; it does not manufacture or rebase a progression timestamp.
 | --- | --- | --- |
 | TIME rest `_work` | One current mode/endpoints, hour count, phase, stop flag, at most one segment/hour/end request and assigned result, finite remaining end purposes; calendar, CHAR and required end owners consume it | Required work and releases finish; then clear. Active/pending capture and lifecycle replacement reject. Never serialized. |
 | TIME rest `_outcome` | One current UI/optional observer delivery with actual elapsed and reason | Dismissal/window close, next opening or session retirement. No gameplay authority and no native record. |
+| NPC player alert | One current start minute and duration. Encounter opportunities consume its deadline. Contributor mode keeps the same pair per visit and hostile. | Expiry, applicable defeat or session retirement. Native restore preserves the original timing without a new sighting. |
 | NPC ambient request | One visit and TIME batch, selected foe, assigned gate and unfinished construction. TIME requires a settled result before further advancement. | Release after activation and relevance binding, exhaustion, cancellation or scope retirement. No saved draw history. |
 | CHAR rest `pending` | One coherent hourly pool/Medical result awaiting TIME acknowledgement | Exact current TIME release. Other CHAR writes wait; no saved hour/tick receipts. |
 | TIME calendar activity receipt | Exact segment result until the initiating owner accepts it | `release_activity(owner, original_request)` after settlement. Lost release return is idempotent under the same current owner request. |

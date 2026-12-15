@@ -29,6 +29,12 @@ func living(ticket: Dictionary) -> int:
 			count += 1
 	return count
 
+func _has_capacity(ticket: Dictionary, policy: Dictionary) -> bool:
+	# Zero disables the population cap, including the resident scan. The
+	# per-request placement budget is always enforced by enemy construction.
+	var limit := int(policy.living_limit)
+	return limit == 0 or living(ticket) < limit
+
 func permitted(owner: Object, request: Dictionary) -> bool:
 	if owner != self or not _dispatching or _pending.is_empty() or request != _pending.request: return false
 	var c: RefCounted = _core.get_ref()
@@ -46,7 +52,7 @@ func permitted(owner: Object, request: Dictionary) -> bool:
 		# Allow only the float precision of the two MOVE positions.
 		var tolerance := maxf(1.0,player.position.length())*0.00000025
 		if distance+tolerance < policy.min_metres or distance-tolerance > policy.max_metres: return false
-	return living(request.layout_ticket) < int(policy.living_limit)
+	return _has_capacity(request.layout_ticket,policy)
 
 func candidate(request: Dictionary, physical: Dictionary, body: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -116,7 +122,7 @@ func settle(owner: Object, batch: Dictionary) -> Dictionary:
 	if not environment.ok: return environment
 	if environment.water != "dry": return skipped
 	if p.require_alert and last > c.sensing.alert_deadline(batch.session,site.visit): return skipped
-	if living(ticket) >= int(p.living_limit): return skipped
+	if not _has_capacity(ticket,p): return skipped
 	var player: Dictionary = c.actors.enemy_generation_context(batch.session,c.player_actor)
 	if not player.ok: return player
 	var lease: Dictionary = c.randomness.source(batch.session,self,"npc-population")

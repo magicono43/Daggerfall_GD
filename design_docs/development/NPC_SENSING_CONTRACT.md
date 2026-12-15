@@ -173,8 +173,7 @@ resolved profiles by content ticket; point queries do not clone whole catalogs.
 A complete resource replacement can remove `stock` when all archetypes explicitly
 reference other valid profiles. The owner prepares each observer's resolved
 binding, without an extra global stock query. Empty-roster updates and alert
-queries do not require a policy record; retained alert contributions carry their
-own captured decay. The legacy omitted-field mapping still requires `stock`.
+queries use the captured decay and need no additional sensing policy read. The legacy omitted-field mapping still requires `stock`.
 
 Supported fields are listed by the strict validator and shipped
 `content/npc/sensing.json`: ranges/cone, uncertainty, noise/alternate policy,
@@ -286,20 +285,26 @@ and is idempotent. It changes no team and cannot fabricate COMBAT/MAGIC outcomes
 Quest/protection must already be resolved by their actual owners; the seam does
 not invent MAGIC-026 break predicates.
 
-Accepted sight by a living eligible hostile observer currently targeting
-the player refreshes a dungeon contribution. The 2026-12-15
-[rest encounter amendment](REST_ACTIVITY_CONTRACT.md#random-dungeon-encounters)
-also allows a real rest denial to refresh each blocking enemy's contribution.
-Polling, hearing and pursuit alone never do this. Each contributor retains its own
-game minute and profile decay. Query is active at exactly 480 elapsed game minutes
-and expires strictly after it. Contributions are indexed by dungeon and actor;
-one removal cannot clear another contributor or dungeon. Construction's checked
-unavailability notification clears a cancelled actor's contribution immediately;
-its geometry-retirement reason preserves residency history. Other contributor
-removal is a controlled owner seam, not a kill/rest/death provider.
+The [rest encounter policy](REST_ACTIVITY_CONTRACT.md#random-dungeon-encounters)
+selects the alert mode. NPC-011-D05 uses one player timer across visits.
+NPC records accepted sight of the player as current target or an enabled
+nearby-enemy denial. Polling, hearing and pursuit alone never refresh it.
+Use the current game minute and triggering profile's decay. Simultaneous
+sources take the longest decay. A subsequent minute starts a fresh timer.
+A confirmed defeat checks the dying actor's current target before target
+removal. A player target clears the clock. Another observer can immediately
+refresh it on the next accepted sight sample.
+
+Mods selecting `contributors` retain visit and actor keys. Each eligible
+hostile sighting or enabled blocker updates only its contribution. Checked
+removal ends only the relevant contribution. The controlled contributor
+removal seam rejects shared mode. Either mode retains the original timing
+through SAVE and rejects a mismatched alert shape against the locked policy.
+Geometry retirement alone does not end an alert. Expiry is strictly after
+the configured duration (stock 480 game minutes).
 
 Geometry replacement retires stale tracks, destinations and interval callbacks.
-Dungeon contributions deliberately remain under their original IDs until scoped
+In contributor mode, contributions remain under their original IDs until scoped
 owner removal/expiry; the bounded course qualifies this retention seam, not WORLD
 streaming or durable branch identities. Complete session retirement clears all
 retention. The course's `course-dungeon` label is a controlled scope mapping over

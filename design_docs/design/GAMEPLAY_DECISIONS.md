@@ -1496,6 +1496,7 @@ The user answered “Yes” to each of the three interview recommendations.
 - **NPC-011-D02 — 2026-11-11.** Enhanced Combat AI enables DFU-style intercept prediction from consecutive accepted visual samples. Allow a brief bounded projection after loss of sight, then fall back to retained observations. Prediction is moddable.
 - **NPC-011-D03 — 2026-11-11.** Track dungeon alert by contributing enemy within the area, with a moddable eight-game-hour decay. Defeating the final contributor clears alert immediately. Defeating one of several preserves the others' alert.
 - **NPC-011-D04 — 2026-12-15.** User requested DFU dungeon encounters during sleep and loitering, including the alert from trying to rest near enemies. Extend the original sight-only trigger for an actual rest denial. Preserve D03's contributor-specific clearing. Use the [moddable rest rule](../development/REST_ACTIVITY_CONTRACT.md#random-dungeon-encounters) and the NPC-006/007 limits on pending work and living ambient actors.
+- **NPC-011-D05 — 2026-12-15.** The user subsequently selected DFU's shared player alert. Sight and actual enemy denial refresh the same eight-game-hour clock. A death clears it when the victim was targeting the player, even if another observer is still alive. Another sighting can raise it again. This supersedes D03 and D04 on default scope and clearing. Mods can select the previous contributor rule.
 
 ## NPC-010 interview decisions
 
@@ -1524,6 +1525,7 @@ The user answered “Yes” to each of the three interview recommendations.
 - **NPC-007-D01 — 2026-11-11.** Ambient placement uses a moddable distance band per context, valid space for the foe's movement type, body clearance, and a position outside the player's view or behind solid cover. During the resting presentation, allow placement in any direction while retaining distance, clearance and movement-space requirements.
 - **NPC-007-D02 — 2026-11-11.** Try the authored marker first for scripted spawns. Use nearby fallback only when the script explicitly permits it within the same room or designated area. Report failure to the script owner if no valid position exists.
 - **NPC-007-D03 — 2026-11-11.** Default to a moddable cap of three living ambient foes in the same encounter area, including offscreen foes. Suspend new ambient checks at capacity. Authored and quest foes follow their own limits.
+- **NPC-007-D04 — 2026-12-15.** The user removed the stock living cap for dungeon rest and loiter encounters, superseding D03 for this context. Zero means unlimited. Mods may restore a positive cap. Keep one request at a time and bounded placement attempts independent of the living count.
 
 ## NPC-006 interview decisions
 

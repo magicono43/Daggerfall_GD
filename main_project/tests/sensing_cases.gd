@@ -71,6 +71,9 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var controller: RefCounted = shell.controller
 	controller.settings.effective["startup/show_setup"] = true
 	publish_course(controller.mods)
+	# This course exercises independent contributors and removal. Stock
+	# shared alert is verified by the Privateer's Hold rest course.
+	write(controller.mods.root.path_join("Overrides/alert-mode.json"),JSON.stringify({"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"encounters":{"alert_mode":"contributors"}}}]}))
 	var package_path: String = controller.mods.root.path_join("Mods/NPC/mod.json")
 	var package: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(package_path))
 	package.capabilities.append("data."+Sense.VERSION)

@@ -79,13 +79,19 @@ class Due:
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.get("stage","preview")
 	if stage in ["mod","invalid"]: install_rest_mod(stage == "invalid")
-	if stage in ["encounter-mod","encounter-invalid","encounter-edges"]: install_encounter_mod()
+	if stage in ["encounter-mod","encounter-invalid","encounter-edges","encounter-uncapped"]: install_encounter_mod()
 	var started := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-started
 	check("ordinary complete PH composition publication",stage not in ["invalid","encounter-invalid"],host.controller.prepared_content.ok)
 	if stage in ["invalid","encounter-invalid"]:
 		check("malformed candidate never publishes DATA",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
+		if stage == "encounter-invalid":
+			var bad_mode: Dictionary = _valid_mod.duplicate(true)
+			bad_mode.entries[0].value.encounters.alert_mode = "unknown"
+			write(_mod_path,JSON.stringify(bad_mode))
+			host.controller.mods.rescan(); host.controller.check_content()
+			check("unknown alert mode blocks publication despite loose odds patch",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
 		write(_mod_path,JSON.stringify(_valid_mod))
 		host.controller.mods.rescan(); host.controller.check_content()
 		check("corrected candidate recovers atomically",true,host.controller.prepared_content.ok)
@@ -127,7 +133,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		elif stage == "polish": await polish_checks()
 		elif stage == "followup": await followup_checks()
 		elif stage == "threat": await threat_checks()
-		elif stage in ["encounter","encounter-mod","encounter-writer","encounter-edges"]: await encounter_checks()
+		elif stage in ["encounter","encounter-mod","encounter-writer","encounter-edges","encounter-uncapped"]: await encounter_checks()
 		elif stage == "ui": await ui_checks()
 		else:
 			await ui_checks()
@@ -442,7 +448,7 @@ func threat_checks() -> void:
 	track = core.sensing.history(scope,enemy,core.player_actor).track
 	check("player is the actual visible target",true,core.sensing.presentation_target(scope,enemy) == core.player_actor and track.get("visual_sequence",false))
 	if not track.get("visual_sequence",false): return
-	check("sight alone alerts this dungeon before any further rest action",true,enemy in core.sensing.alert(scope,visit).contributors)
+	check("sight alone raises shared alert before any further rest action",true,core.sensing.alert(scope,visit).active and core.sensing.alert(scope,"other-visit").active)
 	rest.policy.encounters.alert_on_denial = true
 	memory = track.remaining
 	reopen()
@@ -477,7 +483,7 @@ func threat_checks() -> void:
 	if not sense_steps(1): return
 	track = core.sensing.history(scope,enemy,core.player_actor).track
 	check("lost sight leaves pursuit alive",true,not track.visual_sequence and track.remaining > 0)
-	check("lost sight still permits a rest encounter",true,enemy in core.sensing.alert(scope,visit).contributors)
+	check("lost sight still permits a rest encounter",true,core.sensing.alert(scope,visit).active)
 	reopen()
 	check("fresh nonvisual observation cannot veto at distance","allowed",rest.query("timed").kind)
 	var previous := {"near_metres":6,"aware_metres":24,"pursuit":"simulation-memory"}
@@ -505,11 +511,12 @@ func threat_checks() -> void:
 	var damage := Damage.new(); damage.core = core
 	var bound: Dictionary = core._validate_vital_bindings([{"role":"controlled-rest-damage","owner":"COMBAT","provider":damage,"lifetime":"session","ready":true,"vital_intake":"controlled-rest-damage"}])
 	core._vital_bindings.merge(bound.bindings,true)
+	check("victim still targets player at death",core.player_actor,core.sensing.presentation_target(scope,enemy))
 	var defeated: Dictionary = damage.apply(enemy,100000)
 	check("actual CHAR lethal request confirms source defeat","dead",defeated.get("phase"))
 	check("defeated source no longer supplies a threat","allowed",rest.query("timed").get("kind"))
 	check("source defeat remains an actual gameplay fact",true,core.enemies._defeated.has(enemy))
-	check("defeated observer no longer alerts this dungeon",false,enemy in core.sensing.alert(scope,visit).contributors)
+	check("targeting death clears the shared alert",false,core.sensing.alert(scope,visit).active)
 	# Death while resting uses the actual CHAR/CORE death path, with no end awards.
 	var end := Hook.new(); end.core = core; end.scope = scope
 	rest.participants.bind(scope,[end.service("controlled-char-checkpoint",["checkpoint"])])
@@ -702,8 +709,15 @@ func install_encounter_mod() -> void:
 	var package := manifest("rest.encounters")
 	package.content = ["rest.json"]
 	package.capabilities = ["data.rest-policy-v1"]
+	if stage == "encounter-uncapped":
+		package.content.append("sensing.json")
+		package.capabilities.append("data.npc-sensing-v1")
+		var tuning := {"domain":"npc.sensing","path":"policies","operation":"patch","entries":[{"id":"stock","value":{"alert_minutes":73}}]}
+		write(root.path_join("Mods/Encounter/sensing.json"),JSON.stringify(tuning))
 	write(root.path_join("Mods/Encounter/mod.json"),JSON.stringify(package))
 	var policy := {"period_minutes":1,"window_minutes":1,"tables":{"2":["dungeon-thief"]},"living_limit":1,"numerator":0}
+	if stage == "encounter-mod": policy.alert_mode = "contributors"
+	if stage == "encounter-uncapped": policy = {"period_minutes":1,"window_minutes":1,"numerator":0}
 	var patch := {"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"encounters":policy}}]}
 	_mod_path = root.path_join("Mods/Encounter/rest.json")
 	_valid_mod = patch.duplicate(true)
@@ -750,7 +764,7 @@ func encounter_edges(visit: String) -> void:
 	drive()
 	check("expired alert suppresses all further draws",draws,population_draws())
 	check("alert expires after eight hours",false,c.sensing.alert(scope,visit).active)
-	check("expired contributor released",false,c.sensing._alerts.has(visit))
+	check("expired shared alert released",true,c.sensing._alerts.is_empty())
 	# Controlled tuning against the actual PH clock and a real recovery deficit.
 	p.require_alert = false
 	p.period_minutes = 144
@@ -787,6 +801,74 @@ func encounter_edges(visit: String) -> void:
 		var resident: Dictionary = c.enemies._residents[activations.front().operation]
 		check("actual flying archetype","dungeon-bat",resident.request.archetype)
 		check("qualified flight body","flying",resident.body.locomotion)
+
+func uncapped_encounters(visit: String, centre: Vector3) -> void:
+	var scope: String = core.snapshot().session
+	var enemies: RefCounted = core.enemies
+	var rest: RefCounted = core.rest
+	var sense: RefCounted = core.sensing
+	var p: Dictionary = rest.policy.encounters
+	check("odds mod preserves stock capacity and placement budget",[0,48],[int(p.living_limit),int(p.attempts)])
+	check("odds mod keeps stock table",20,p.tables["2"].size())
+	var deadline: int = sense.alert_deadline(scope,visit)
+	@warning_ignore("integer_division")
+	var start_minute: int = int(core.calendar.query().timestamp)/60000
+	check("installed sensing duration reaches shared denial",start_minute+73,deadline)
+	var bodies := []
+	var actors := []
+	observations.growth = []
+	for i in 4:
+		var before := population_draws()
+		var t := Time.get_ticks_usec()
+		if not start_owned("loiter").ok: return
+		drive()
+		var elapsed := Time.get_ticks_usec()-t
+		check("committed ambush interrupts loiter "+str(i+1),"threat",rest.projection().get("reason"))
+		check("exactly one new encounter "+str(i+1),i+1,activations.size())
+		if activations.size() != i+1: return
+		var actor: String = activations.back().actor
+		var body: CharacterBody3D = enemies.placement._bodies[actor].node
+		var delta := body.global_position-centre
+		var metres := Vector2(delta.x,delta.z).length()
+		observations.growth.append({"actor":actor,"draws":population_draws()-before,"duration_usec":elapsed,"metres":metres})
+		check("new living combatant in range",true,actor not in actors and metres >= 7.999 and metres <= 20.001 and core.actors.encounter_capabilities(scope,actor).get("living"))
+		check("all previous ambient actors still alive",i+1,enemies.ambient.living(core.world._ticket))
+		check("no lingering construction",true,enemies.ambient._pending.is_empty() and enemies._operations.is_empty())
+		actors.append(actor)
+		bodies.append(body)
+		# Controlled escape from each foe. Keep every actor resident and
+		# living while removing the normal sight and 12 m rest vetoes.
+		body.global_position = centre+Vector3.RIGHT*(14.0+2.0*i)
+		body.look_at(body.global_position+Vector3.RIGHT)
+		if i < 3: reopen()
+	check("all authored sources and four ambient residents",[42,46],[core.world.population.state.sources.size(),enemies._actors.size()])
+	check("activation alone does not refresh the timer",deadline,sense.alert_deadline(scope,visit))
+	var damage := Damage.new()
+	damage.core = core
+	var bound: Dictionary = core._validate_vital_bindings([{"role":"controlled-rest-damage","owner":"COMBAT","provider":damage,"lifetime":"session","ready":true,"vital_intake":"controlled-rest-damage"}])
+	core._vital_bindings.merge(bound.bindings,true)
+	check("unrelated foe has no player target",false,sense.presentation_target(scope,actors[3]) == core.player_actor)
+	check("settle unrelated defeat","dead",damage.apply(actors[3],100000).get("phase"))
+	check("unrelated death leaves the player timer intact",deadline,sense.alert_deadline(scope,visit))
+	shell.rest_view.close()
+	for i in 2:
+		var body: CharacterBody3D = bodies[i]
+		body.global_position = centre+Vector3.RIGHT*(-2.0 if i == 0 else 2.0)
+		body.look_at(centre)
+	if sense_steps(4):
+		for i in 2:
+			check("live observer targets the player",core.player_actor,sense.presentation_target(scope,actors[i]))
+			check("live observer has sight",true,sense.history(scope,actors[i],core.player_actor).get("track",{}).get("visual_sequence",false))
+		@warning_ignore("integer_division")
+		var sight_minute: int = int(core.calendar.query().timestamp)/60000
+		check("installed duration applies to sight too",sight_minute+73,sense.alert_deadline(scope,visit))
+		check("new sightings refresh one shared timer",true,sense.alert_deadline(scope,visit) > deadline and sense.alert(scope,visit).contributors.is_empty())
+		check("settle one targeting enemy death","dead",damage.apply(actors[0],100000).get("phase"))
+		check("shared alert drops even with another observer",false,sense.alert(scope,visit).active)
+		check("survivor still targets the player",core.player_actor,sense.presentation_target(scope,actors[1]))
+		if sense_steps(2):
+			check("surviving observer raises shared alert again",true,sense.alert(scope,visit).active)
+	core._vital_bindings.erase(damage.get_instance_id())
 
 func cap_and_release(actor: String, visit: String, contributor: String) -> void:
 	var scope: String = core.snapshot().session
@@ -831,7 +913,7 @@ func encounter_facts(actor: String) -> Dictionary:
 	var r: Dictionary = enemies._residents.get(enemies._actors.get(actor,""),{})
 	if r.is_empty(): return {}
 	var pose: Dictionary = enemies.placement.sensory_pose(scope,actor,core.world._ticket)
-	return {"operation":r.request.operation,"context":r.request.context,"archetype":r.request.archetype,"generation":r.assignment,"health":core.actors.vital_projection(scope,actor).current,"living":enemies.ambient.living(core.world._ticket),"timestamp":str(core.calendar.query().timestamp),"position":str(pose.position),"alert":core.sensing.alert(scope,visit).contributors}
+	return {"operation":r.request.operation,"context":r.request.context,"archetype":r.request.archetype,"generation":r.assignment,"health":core.actors.vital_projection(scope,actor).current,"living":enemies.ambient.living(core.world._ticket),"timestamp":str(core.calendar.query().timestamp),"position":str(pose.position),"alert":core.sensing.alert(scope,visit),"deadline":core.sensing.alert_deadline(scope,visit)}
 
 func encounter_reader() -> void:
 	var hold: int = core.gates.acquire("controlled-cold-observation","",["simulation","input"])
@@ -862,8 +944,14 @@ func encounter_reader() -> void:
 func encounter_rules(p: Dictionary) -> void:
 	var rule := preload("res://scripts/rule/dungeon_encounter.gd")
 	var validator := preload("res://scripts/data/rest_policy.gd")
-	for change in [{"numerator":-1},{"denominator":0},{"numerator":37},{"modes":["unknown"]},{"window_minutes":145},{"min_metres":21},{"attempts":0},{"living_limit":0},{"require_alert":1},{"alert_on_denial":0},{"tables":{"2":[]}},{"tables":{"2":["?"]}}]:
+	for change in [{"numerator":-1},{"denominator":0},{"numerator":37},{"modes":["unknown"]},{"window_minutes":145},{"min_metres":21},{"attempts":0},{"living_limit":-1},{"living_limit":257},{"living_limit":1.5},{"alert_mode":"local"},{"alert_mode":true},{"require_alert":1},{"alert_on_denial":0},{"tables":{"2":[]}},{"tables":{"2":["?"]}}]:
 		check("reject malformed encounter "+str(change),false,validator.encounter_reason(p.merged(change,true)).is_empty())
+	check("uncapped stock still bounds placement",["shared",0,48],[p.alert_mode,int(p.living_limit),int(p.attempts)])
+	var previous := p.duplicate(true)
+	previous.erase("alert_mode")
+	previous.living_limit = 3
+	check("older complete replacement remains valid","",validator.encounter_reason(previous))
+	check("older complete replacement keeps contributors",false,validator.shared_alerts({"encounters":previous}))
 	var table: Array = p.tables["2"]
 	check("level one uses first six positions",["dungeon-rat","dungeon-archer"],rule.candidates(table,1,80))
 	check("level one narrower band",["dungeon-rat"],rule.candidates(table,1,95))
@@ -896,7 +984,8 @@ func encounter_checks() -> void:
 	if not vanilla:
 		var read: Dictionary = host.controller.providers.definitions.query("time.rest","policies","dungeon")
 		check("loose encounter patch attribution","@loose",read.record.fields.encounters.provider)
-		check("installed table survives loose odds override",["dungeon-thief"],p.tables["2"])
+		if stage != "encounter-uncapped":
+			check("installed table survives loose odds override",["dungeon-thief"],p.tables["2"])
 		start_owned("loiter")
 		var before := Time.get_ticks_usec()
 		drive()
@@ -913,11 +1002,18 @@ func encounter_checks() -> void:
 	for i in 3: rest.query("timed")
 	check("eligibility probes do not create an alert",false,core.sensing.alert(scope,visit).active)
 	reopen()
-	check("denied rest raises actual contributor",[source.actor],core.sensing.alert(scope,visit).contributors)
+	var shared := stage != "encounter-mod"
+	check("resolved alert mode","shared" if shared else "contributors",p.alert_mode)
+	var actual: Dictionary = core.sensing.alert(scope,visit)
+	check("real denial raises an alert",true,actual.active)
+	check("only contributor mode keeps source IDs",[] if shared else [source.actor],actual.contributors)
 	check("denial cannot draw",draws,population_draws())
-	check("other visit remains clear",false,core.sensing.alert(scope,"other-visit").active)
+	check("visit scope follows mode",shared,core.sensing.alert(scope,"other-visit").active)
 	body.global_transform = original
 	reopen()
+	if stage == "encounter-uncapped":
+		uncapped_encounters(visit,centre)
+		return
 	if stage == "encounter-edges":
 		encounter_edges(visit)
 		return
@@ -975,6 +1071,16 @@ func encounter_checks() -> void:
 	if stage == "encounter-writer":
 		if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 		shell.rest_view.close()
+		var saved: Dictionary = core.sensing.native_capture()
+		check("current alert is serializable",true,saved.ok)
+		if not saved.ok: return
+		var invalid: Dictionary = saved.payload.duplicate(true)
+		invalid.alerts = {visit:{source.actor:{"minute":0,"decay":480}}}
+		check("shared mode rejects contributor payload",false,core.sensing.native_validate(invalid).ok)
+		invalid.alerts = {"minute":-1,"decay":480}
+		check("shared mode rejects invalid time",false,core.sensing.native_validate(invalid).ok)
+		invalid.alerts = {"minute":0,"decay":481}
+		check("shared mode rejects unsupported duration",false,core.sensing.native_validate(invalid).ok)
 		var identity: Dictionary = await save_named("PH ambient encounter")
 		check("rest encounter generation saved",false,identity.is_empty())
 		if identity.is_empty(): return

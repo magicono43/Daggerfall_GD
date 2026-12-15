@@ -72,6 +72,15 @@ static func validate(p: Dictionary, definitions: RefCounted) -> Dictionary:
 		if not clue is Dictionary: return fail()
 		if not clue.is_empty(): clue.layout_ticket = r.clue.layout_ticket
 		if not observation(clue,r.victim,r.attacker,int(p.elapsed)): return fail()
+	if p.alerts.is_empty(): return {"ok":true}
+	# Restore validation runs before TIME binds its live policy. Resolve the
+	# locked definition here and reject the other mode's representation.
+	var rest: Dictionary = definitions.query("time.rest","policies","dungeon")
+	if rest.ok and preload("res://scripts/data/rest_policy.gd").shared_alerts(rest.record.value):
+		if not E.keys(p.alerts,["minute","decay"]) or not N.integer(p.alerts.minute,0,Limit) or not N.integer(p.alerts.decay,1,1000000): return fail()
+		for policy: Dictionary in p.policies.values():
+			if policy.alert_minutes == p.alerts.decay: return {"ok":true}
+		return fail()
 	for dungeon in p.alerts:
 		if not E.IDs.valid_id(dungeon) or not p.alerts[dungeon] is Dictionary: return fail()
 		for actor in p.alerts[dungeon]:

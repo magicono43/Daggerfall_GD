@@ -35,8 +35,17 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 static func _radius(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(value) and value >= 0.1 and value <= 256
 
+## Older complete encounter replacements retain their contributor semantics.
+static func shared_alerts(policy: Dictionary) -> bool:
+	return policy.get("encounters",{}).get("alert_mode","contributors") == "shared"
+
 static func encounter_reason(p: Variant) -> String:
-	if not E.keys(p,["enabled","modes","require_alert","alert_on_denial","period_minutes","window_minutes","numerator","denominator","min_metres","max_metres","attempts","living_limit","tables"]):
+	if not p is Dictionary: return "Dungeon encounter policy required."
+	var fields := ["enabled","modes","require_alert","alert_on_denial","period_minutes","window_minutes","numerator","denominator","min_metres","max_metres","attempts","living_limit","tables"]
+	if p.has("alert_mode"):
+		if p.alert_mode not in ["shared","contributors"]: return "Use shared or contributors for the encounter alert mode."
+		fields.append("alert_mode")
+	if not E.keys(p,fields):
 		return "Complete dungeon encounter policy required."
 	for field in ["enabled","require_alert","alert_on_denial"]:
 		if not p[field] is bool: return "Boolean encounter switches required."
@@ -47,7 +56,7 @@ static func encounter_reason(p: Variant) -> String:
 		return "Encounter window must fit the positive minute period."
 	if not N.json_integer(p.denominator,1,2147483647) or not N.json_integer(p.numerator,0,int(p.denominator)):
 		return "Encounter probability must be an exact fraction between zero and one."
-	if not _radius(p.min_metres) or not _radius(p.max_metres) or p.max_metres < p.min_metres or not N.json_integer(p.attempts,1,256) or not N.json_integer(p.living_limit,1,256):
+	if not _radius(p.min_metres) or not _radius(p.max_metres) or p.max_metres < p.min_metres or not N.json_integer(p.attempts,1,256) or not N.json_integer(p.living_limit,0,256):
 		return "Invalid encounter distance, placement budget or living limit."
 	if not p.tables is Dictionary or p.tables.is_empty() or p.tables.size() > 256: return "Dungeon encounter tables required."
 	for key in p.tables:
