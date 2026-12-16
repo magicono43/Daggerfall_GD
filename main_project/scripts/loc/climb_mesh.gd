@@ -34,7 +34,7 @@ static func closest(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
 	var denominator := va+vb+vc
 	if absf(denominator) < 1e-20: return a
 	return a+ab*(vb/denominator)+ac*(vc/denominator)
-func nearest(center: Vector3, radius: float, pose: Transform3D, wall_y: float) -> Dictionary:
+func nearest(center: Vector3, radius: float, pose: Transform3D, wall_y: float, connector: CollisionShape3D = null) -> Dictionary:
 	var minimum_scale := minf(pose.basis.x.length(),minf(pose.basis.y.length(),pose.basis.z.length()))
 	if minimum_scale < 0.000001: return {}
 	var local := pose.affine_inverse()*center
@@ -55,5 +55,9 @@ func nearest(center: Vector3, radius: float, pose: Transform3D, wall_y: float) -
 			if squared < distance and squared > 0.000001:
 				var normal := (center-point).normalized()
 				if absf(normal.y) > wall_y: continue
+				# Check the source triangle before choosing the nearest wall. A cap's
+				# radial normal at a lip can differ from the actual floor normal.
+				# The BVH and plane map share dungeon_geometry's triangle order.
+				if connector != null and preload("res://scripts/data/steep_connector_policy.gd").permits(connector,id/3,geometric,point): continue
 				distance = squared; best = {"point":point,"normal":normal}
 	return best

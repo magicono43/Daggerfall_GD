@@ -56,6 +56,9 @@ func probe(center: Vector3, toward: Vector3, previous: Dictionary = {}, sample_o
 		if a.assembly.has_method("climb_contact"):
 			var closest := {}; var distance := INF
 			for hit: Dictionary in space.intersect_shape(q,16):
+				# Fresh contact must not claim an authored walking connector.
+				# Existing grips and their restore probes keep their original witness.
+				if previous.is_empty(): hit.climb_entry = true
 				var candidate: Dictionary = a.assembly.climb_contact(ticket,hit,center+Vector3.UP*offset,sphere.radius,tuning.wall_y)
 				if candidate.is_empty(): continue
 				candidate.offset = offset
@@ -73,7 +76,9 @@ func probe(center: Vector3, toward: Vector3, previous: Dictionary = {}, sample_o
 	for direction in directions:
 		var offset: float = offsets[0]
 		var origin := center+Vector3.UP*offset
-		var found := contact(ray(origin,origin+direction*(dimensions.radius+tuning.reach)),center,offset)
+		var hit := ray(origin,origin+direction*(dimensions.radius+tuning.reach))
+		if previous.is_empty() and not hit.is_empty() and a._connector(hit,ticket): continue
+		var found := contact(hit,center,offset)
 		if found.is_empty() or (not previous.is_empty() and not connected(previous,found,center)): continue
 		var distance: float = center.distance_to(found.point)
 		if distance < best_distance: best = found; best_distance = distance

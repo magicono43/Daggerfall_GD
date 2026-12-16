@@ -1,3 +1,7 @@
+**PH-23 / PH-28 playtest note 13, 2026-12-16.** The south border corridor
+triggered a real grip during Walk. [Location, fix and near-slope retest](evidence/PH-BORDER-SLOPES-2026-12-16.md)
+cover the affected floor permissions. Human feel review remains open.
+
 **Live session recovery, 2026-12-16.** [Focused evidence and retest](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)
 cover temporary HUD refusals, pending item delivery in Pause and required
 owner recovery windows. The existing remains route also passed its rendered

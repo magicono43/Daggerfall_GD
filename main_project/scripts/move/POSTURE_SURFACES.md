@@ -292,6 +292,10 @@ approach and redirected segments share one gait budget. Connector following is
 voluntary surface travel; physical distance and CHAR activity stay bounded, with
 no free stair lift, collision bypass or automatic posture change.
 
+The same current floor permission keeps [fresh climbing probes](CLIMBING.md)
+from treating that face as a wall. Removing its source row restores ordinary
+slope and wall rules. The permitted face remains solid for every sweep.
+
 Real-source coverage includes all 25 bindings/interior capsule routes, all three
 designs in both postures and all gaits, ordinary-source negatives, changed inputs,
 replacement/pose/shape invalidation and current ticket checks. The neighbouring

@@ -27,6 +27,14 @@ stationary solid collision, rejects moving mechanisms, and retains an immutable
 per-resource triangle BVH. Full capsule routes independently govern every move.
 Record/collider identity or equal normals alone never establish continuation.
 
+Fresh contact probes exclude the exact walking faces permitted by
+[`move.ground`](POSTURE_SURFACES.md). LOC checks the current placed shape,
+triangle, geometric normal and point before ranking candidates. This keeps
+a wall eligible even when a nearer floor belongs to the same mesh. The
+fallback ray uses the same current ground permission. An existing grip
+still revalidates its measured witness, including during native reconstruction.
+No support or permission survives the query in a new MOVE cache.
+
 Walk modifiers resolve once through the standing Walk reference, then divide by
 the published climbing divisor, multiply once for qualified enhanced climbing,
 then apply the climbing speed cap. Run/Sneak add no climbing bonus. Input magnitude

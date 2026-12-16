@@ -3,6 +3,7 @@ extends "res://tests/ph_geometry_cases.gd"
 var route_nodes := {}
 var route_parents := {}
 var movement_focus := "all"
+var border_play_seconds := 0
 var replay_identity := {}
 var side_ramp := false
 var replay_axis := Vector3.BACK
@@ -13,6 +14,9 @@ var landings := []
 func record_landing(value: Dictionary) -> void: landings.append(value.duplicate(true))
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	movement_focus = fixture.get("movement_focus","all")
+	if movement_focus.begins_with("border-"):
+		border_play_seconds = int(fixture.get("play_seconds",0))
+		preload("res://tests/ph_border_slopes.gd").install(self,h.controller.mods)
 	replay_identity = fixture.get("replay_identity",{})
 	side_ramp = fixture.get("stage","") == "movement-contact-reader" or fixture.get("side_ramp",false)
 	var axis: Array = fixture.get("replay_axis",[0,0,1])
@@ -79,6 +83,9 @@ func movement_review() -> void:
 		return
 	if movement_focus == "replay":
 		await replay_contact()
+		return
+	if movement_focus.begins_with("border-"):
+		await preload("res://tests/ph_border_slopes.gd").new().run(self)
 		return
 	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
 	check("ordinary PH movement discovery entry",true,core.snapshot().ready)

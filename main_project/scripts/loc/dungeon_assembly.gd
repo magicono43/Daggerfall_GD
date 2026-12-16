@@ -1124,7 +1124,11 @@ func climb_contact(ticket: Dictionary, hit: Dictionary, center: Vector3, radius:
 		if index == null: return {}
 		var script: Script = index.get_script()
 		if script != null and script.resource_path == "res://scripts/loc/climb_mesh.gd":
-			var contact: Dictionary = index.nearest(center,radius,prepared.collision.global_transform,wall_y)
+			# A grant belongs to this placed collision, never the shared mesh.
+			var connector: CollisionShape3D = null
+			if hit.get("climb_entry",false) and prepared.collision.has_meta("ground_connector"):
+				connector = prepared.collision
+			var contact: Dictionary = index.nearest(center,radius,prepared.collision.global_transform,wall_y,connector)
 			if not contact.is_empty():
 				var identity := _climb_surface_identity(prepared)
 				contact.record = identity.record; contact.definition = identity.definition
