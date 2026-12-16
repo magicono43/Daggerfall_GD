@@ -33,6 +33,7 @@
     {
       "id": "dungeon-rat",
       "value": {
+        "public_name": "Rat",
         "spells": {
           "mode": "explicit",
           "tiers": [],
@@ -150,6 +151,7 @@
     {
       "id": "dungeon-orc",
       "value": {
+        "public_name": "Orc",
         "spells": {
           "mode": "explicit",
           "tiers": [],
@@ -302,6 +304,7 @@
     {
       "id": "dungeon-skeleton",
       "value": {
+        "public_name": "Skeletal Warrior",
         "spells": {
           "mode": "explicit",
           "tiers": [],
@@ -425,6 +428,7 @@
     {
       "id": "dungeon-thief",
       "value": {
+        "public_name": "Thief",
         "spells": {
           "mode": "explicit",
           "tiers": [],
@@ -576,6 +580,7 @@
     {
       "id": "dungeon-bat",
       "value": {
+        "public_name": "Giant Bat",
         "spells": {
           "mode": "explicit",
           "tiers": [],

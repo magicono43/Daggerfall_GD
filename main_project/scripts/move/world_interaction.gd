@@ -26,7 +26,7 @@ var _incarnation := 0
 var _following := false
 var _mechanism_request := {}
 func mechanism_request_current(target: Dictionary, selected: String) -> bool:
-	return not _mechanism_request.is_empty() and target == _mechanism_request.target and selected == _mechanism_request.mode and _current(target,selected == "info")
+	return not _mechanism_request.is_empty() and target == _mechanism_request.target and selected == _mechanism_request.mode and _current(target,_mechanism_request.inspection)
 func _reach_key(target: Dictionary) -> String:
 	# Existing DATA defines the same reach for all placed mechanism targets.
 	return "door" if target.category == "mechanism" else target.category
@@ -47,8 +47,11 @@ func register_mechanism(owner: Node, key: String) -> bool:
 func _mechanism(t: Dictionary, selected: String) -> Dictionary:
 	var owner: Node = _core.get_ref().placement.assembly.mechanism_owner()
 	if owner == null or not _current(t,selected == "info"): return result("blocked","The mechanism changed.")
-	if selected != "info" and not _access(t).ok: return result("blocked","Required mechanism access is unavailable.")
-	_mechanism_request = {"target":t.duplicate(true),"mode":selected}
+	var inspection: bool = selected == "info" and not owner.info_operates(t.key)
+	if not inspection:
+		var access := _access(t)
+		if not access.ok or (selected == "info" and not _public_access(access.facts)): return result("blocked","Required mechanism access is unavailable.")
+	_mechanism_request = {"target":t.duplicate(true),"mode":selected,"inspection":inspection}
 	var outcome := {"ok":true,"kind":"not-applicable"}
 	if ("open" in t.capabilities or "lock" in t.capabilities) and owner.admits_prepared_mode(selected):
 		outcome = _core.get_ref().object_spells.door(self,t,selected)
@@ -181,7 +184,9 @@ func target() -> Dictionary:
 	var shell: RefCounted = _shell.get_ref()
 	var ray: Dictionary = shell.view.ray_context(_scope)
 	if not ray.ok: return result("blocked")
-	var query := PhysicsRayQueryParameters3D.create(ray.origin,ray.origin+ray.direction*32.0,0xFFFFFFFF,physics.exclude)
+	var index: Dictionary = _core.get_ref().items.definitions.domain_index(Data.DOMAIN)
+	if not index.ok: return result("blocked")
+	var query := PhysicsRayQueryParameters3D.create(ray.origin,ray.origin+ray.direction*float(index.ray_metres),0xFFFFFFFF,physics.exclude)
 	var hit: Dictionary = physics.space.intersect_ray(query)
 	var areas := PhysicsRayQueryParameters3D.create(query.from,query.to,TARGET_LAYER,physics.exclude)
 	areas.collide_with_bodies = false; areas.collide_with_areas = true
@@ -278,11 +283,29 @@ func activate() -> Dictionary:
 	var found := target()
 	var selected := mode
 	var outcome := _activate(found,selected)
-	if not outcome.has("notice_key"): _notice_sequence += 1
+	var mergeable: bool = outcome.has("notice_key") and outcome.notice_key not in ["enemy","body"]
+	if not mergeable: _notice_sequence += 1
 	# Only explicitly classified outcomes may merge. Others remain distinct,
 	# even if their localized text happens to be identical.
-	outcome.notice_context = str(found.get("target",{}).get("id","untargeted"))+":"+str(found.get("target",{}).get("owner_revision",0)) if outcome.has("notice_key") else "activation-"+str(_notice_sequence)
+	outcome.notice_context = str(found.get("target",{}).get("id","untargeted"))+":"+str(found.get("target",{}).get("owner_revision",0)) if mergeable else "activation-"+str(_notice_sequence)
 	return outcome
+
+func _public_access(facts: Dictionary) -> bool:
+	return facts.property == "ordinary" and facts.quest == "none" and facts.required.is_empty()
+
+func _describe_actor(t: Dictionary, v: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var dead: bool = t.category == "corpse"
+	if dead and core.corpses.empty_dismissed(_scope,t.actor): return result("handled")
+	var subject: Dictionary = core.enemies.interaction_subject(_scope,t.actor,dead)
+	var label: String = subject.get("name","")
+	if label.is_empty() or not v.get("sight",{}).has("dead" if dead else "a"): return result("handled",v.description[t.category],"description")
+	if dead:
+		if subject.person: return result("handled",v.sight.person,"body")
+		return result("handled",v.sight.dead.replace("{name}",label),"body")
+	var article := "an" if label.left(1).to_lower() in "aeiou" else "a"
+	return result("handled",v.sight[article].replace("{name}",label),"enemy")
+
 func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var spell_state := "none"
 	if _provider != null and _declaration.spell == "participant":
@@ -298,32 +321,52 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var p := policy(t.policy)
 	if not p.ok: return result("blocked","This is temporarily unavailable.")
 	var v: Dictionary = p.record.value
-	if t.distance > float((v.info_reach if selected == "info" else v.reach)[_reach_key(t)]): return result("blocked",v.feedback.far,"too_far")
-	if not _current(t,selected == "info"): return result("blocked",v.feedback.stale,"stale")
+	var describe_enemy: bool = t.category == "npc" and v.modes[selected] == "describe"
+	var inspection: bool = selected == "info" or describe_enemy
+	var reach: float = (v.info_reach if inspection else v.reach)[_reach_key(t)]
+	var core: RefCounted = _core.get_ref()
+	var world_target: bool = _provider != null and _provider.get_ref() == core.world
+	var info_pile: bool = selected == "info" and t.category == "ordinary" and v.modes.info == "use_pile" and world_target and core.world.pile_target_current(t)
+	# A retired ordinary death should not generate a distance warning either.
+	# Leave participant spells and quest routes in control of their own hits.
+	if world_target and t.category == "corpse" and _routes.is_empty() and spell_state == "none" and core.corpses.empty_dismissed(_scope,t.actor):
+		return result("handled")
+	if info_pile:
+		reach = minf(reach,v.reach.ordinary)
+	elif selected == "info" and t.category in ["door","mechanism"]:
+		var mechanism: Node = core.placement.assembly.mechanism_owner()
+		if mechanism != null and mechanism.info_operates(t.key): reach = minf(reach,v.reach.door)
+	if t.distance > reach: return result("blocked",v.feedback.far,"too_far")
+	if not _current(t,inspection): return result("blocked",v.feedback.stale,"stale")
 	if _provider == null: return result("blocked",v.feedback.unavailable,"provider_unavailable")
 	if spell_state == "touch":
 		var spell: Variant = _provider.get_ref().interaction_spell({"session":_scope,"target":t.duplicate(true),"mode":selected,"eligible":true})
 		if not spell is Dictionary or not _core.get_ref()._plain_data(spell,true) or spell.get("state") not in ["none","non-touch","touch"] or spell.get("kind") not in ["not_applicable","handled","blocked","deferred"]: return result("blocked",v.feedback.unavailable)
 		if spell.kind != "not_applicable": return spell.duplicate(true).merged({"ok":spell.kind == "handled"},true)
 		if spell.get("effect_free") != true: return result("blocked",v.feedback.unavailable)
-		if selected != "info" and not _current(t): return result("blocked",v.feedback.stale)
-	# Info cannot enter ordinary quest clicks, replacements or inventory routes.
+		if not _current(t,inspection): return result("blocked",v.feedback.stale,"stale")
+	# Info and descriptive clicks never dispatch quest clicks or replacements.
 	# A linked-only surface may report busy, but cannot enter activation
 	# routes or consume a prepared door operation.
 	if t.category in ["door","mechanism"] and (selected == "info" or "activate" not in t.capabilities): return _mechanism(t,selected)
-	if selected == "info": return result("handled",v.description[t.category],"description")
+	if describe_enemy or (selected == "info" and t.category == "corpse"): return _describe_actor(t,v)
+	if selected == "info" and not info_pile: return result("handled",v.description[t.category],"description")
 	if t.category not in ["door","mechanism"] and v.modes[selected] == "unavailable": return result("blocked",v.feedback.unavailable,"mode_unavailable")
+	# Talk/Steal share ordinary loot only for the live WORLD provider. A
+	# controlled trade/private/quest participant cannot inherit this shortcut.
+	if selected in ["talk","steal"] and t.category in ["ordinary","corpse"] and not world_target: return result("blocked",v.feedback.unavailable,"mode_unavailable")
 	_serial += 1
 	var packet := {"session":_scope,"operation":"activation-"+str(_serial),"target":t.duplicate(true),"mode":selected}
-	var routed := dispatch_routes(packet)
-	if routed.kind != "not_applicable": return routed
+	if not info_pile:
+		var routed := dispatch_routes(packet)
+		if routed.kind != "not_applicable": return routed
 	if t.category in ["door","mechanism"]:
 		var operated := _mechanism(t,selected)
 		if operated.kind == "handled": observe_result(packet,operated)
 		return operated
 	if t.category not in ["ordinary","corpse"]: return result("blocked",v.feedback.unavailable)
 	var accessed := _access(t)
-	if not accessed.ok: return result("blocked",v.feedback.unavailable)
+	if not accessed.ok or (selected != "grab" and not _public_access(accessed.facts)): return result("blocked",v.feedback.unavailable)
 	if accessed.facts.property == "shop":
 		# A shop is never converted to free loot. ECON's real trade path is later.
 		if not _declaration.controlled or not _provider.get_ref().has_method("interaction_shop"): return result("blocked",v.feedback.unavailable)
@@ -338,7 +381,7 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 		pending.prompt = shell.show_prompt({"text":v.private_prompt,"responses":["yes","no","cancel"],"safe_response":"no","hide_hud":true},func(answer: Dictionary): return confirm(intent.id,answer))
 		return result("deferred")
 	var opened := _open(intent)
-	if opened.kind == "handled": observe_result(packet,opened)
+	if opened.kind == "handled" and not info_pile: observe_result(packet,opened)
 	return opened
 ## Trusted, labelled controlled seam only. Quest overrides precede the single
 ## selected mod replacement, then built-in. Observer roles never supply fallback.
@@ -401,7 +444,12 @@ func _open(intent: Dictionary) -> Dictionary:
 	_lease = intent.duplicate(true); _lease.remote = remote.duplicate(true)
 	var contents: Dictionary = core.items.collections.projection(_player.get_ref(),{"session":_scope,"context":remote.context},remote.inventory)
 	if not contents.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
-	if contents.entries.is_empty() and not core.world.treasure.target_current(t): _lease.clear(); return result("handled",v.feedback.empty,"empty")
+	if contents.entries.is_empty() and not core.world.treasure.target_current(t):
+		_lease.clear()
+		if t.category == "corpse":
+			if not core.corpses.report_empty(self,_scope,t.actor): return result("handled")
+			return result("handled",v.feedback.get("empty_body",v.feedback.empty),"empty")
+		return result("handled",v.feedback.empty,"empty")
 	if t.category == "corpse" and v.arrow_shortcut and contents.entries.all(func(r: Dictionary): return r.stack_type == "arrow" and not r.state.quest and not r.state.enchanted and r.state.bindings.is_empty()):
 		var taken := shortcut(contents.entries)
 		_lease.clear(); return taken

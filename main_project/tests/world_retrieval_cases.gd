@@ -55,6 +55,12 @@ class InteractionParticipant:
 		var key: String = r.operation+":"+r.phase
 		if not followups.has(key): followups[key] = {"ok":true,"request":r.duplicate(true),"receipt":{"controlled":key}}
 		return {"ok":false} if lose_followup else followups[key].duplicate(true)
+var range_mod := false
+
+func run(shell: Control, fixture: Dictionary) -> Dictionary:
+	range_mod = fixture.get("range_mod",false)
+	return await super.run(shell,fixture)
+
 func complete_player_entry(shell: Control) -> bool:
 	var observe := func(_previous: Dictionary, current: Dictionary, reason: String):
 		if current.phase == "replacement" and not observations.has("entry_failure"): observations.entry_failure = reason
@@ -86,11 +92,28 @@ func configure_combat_content(controller: RefCounted, root: String, package: Dic
 	var private_policy := baseline.duplicate(true); private_policy.access = "participant"; private_policy.arrow_shortcut = false
 	write(root.path_join("interactions.json"),JSON.stringify({"domain":"move.interactions","path":"profiles","operation":"add","entries":[{"id":"controlled-private","value":private_policy}]}))
 	write(controller.mods.root.path_join("Overrides/interactions.json"),JSON.stringify({"domain":"move.interactions","path":"profiles","operation":"patch","entries":[{"id":"controlled-private","value":{"provenance":{"source":"captured loose retrieval policy"}}}]}))
+	if range_mod:
+		var living: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/move/interactions.json")).entries.filter(func(e): return e.id == "npc-visible")[0].value.info_reach
+		living.npc = 84.0
+		var remains: Dictionary = baseline.info_reach.duplicate()
+		remains.corpse = 41.0
+		manifest_data.content.append("sight.json")
+		write(root.path_join("mod.json"),JSON.stringify(manifest_data))
+		write(root.path_join("sight.json"),JSON.stringify({"domain":"move.interactions","path":"profiles","operation":"patch","entries":[{"id":"npc-visible","value":{"info_reach":living}},{"id":"ordinary","value":{"info_reach":remains}}]}))
+		living.npc = 88.0
+		write(controller.mods.root.path_join("Overrides/sight.json"),JSON.stringify({"domain":"move.interactions","path":"profiles","operation":"patch","entries":[{"id":"npc-visible","value":{"info_reach":living}}]}))
 	var npc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("settlement-archetypes.json")))
 	var arrows := {"id":"arrows","mode":"fixed","profile":"dfu-item-131","parameters":{"body":"male-human","category":"neutral","style":"default","quantity":100},"equipped":false,"required":true}
 	for entry: Dictionary in npc.entries:
 		if entry.id == "settlement-loadout": entry.value.entries.append(arrows.duplicate(true))
-		if entry.id == "settlement-humanoid": entry.value.loadout = "retrieval-arrows"
+		if entry.id == "settlement-humanoid":
+			# Same class construction facts as the shipped Archer. Keep the
+			# controlled arrow-only loadout to isolate last-take behaviour.
+			entry.value.loadout = "retrieval-arrows"
+			entry.value.policy = "class"
+			entry.value.public_name = "Archer"
+			entry.value.level = {"mode":"player","minimum":1,"maximum":4096}
+			entry.value.health = {"mode":"class","hp_per_level":16}
 	npc.entries.append({"id":"retrieval-arrows","value":{"schema":"npc-archetypes-v1","kind":"loadout","quality":"fixed","equipment_layout":"none","entries":[arrows],"provenance":{"source":"Existing ordinary arrows; no projectile recovery"}}})
 	write(root.path_join("settlement-archetypes.json"),JSON.stringify(npc))
 func activate_input(down: bool, consumed := false) -> void:
@@ -118,6 +141,14 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	controlled.capacity_bonus = 0; controlled.revision += 1
 	check("retrieval uses actual CHAR capacity",true,item_owner.capacity.projection(controlled,{"session":scope,"context":"player"},storage.player).ok)
 	if fixture.get("feedback_only",false):
+		var profile: Dictionary = interaction.policy().record.value.duplicate(true)
+		var validator := preload("res://scripts/data/interactions.gd").new()
+		check("physical action ranges unchanged",{"ordinary":3.2,"corpse":3.75,"npc":6.4,"door":3.2},profile.reach)
+		for field in ["reach","info_reach"]:
+			var invalid := profile.duplicate(true)
+			invalid[field].corpse = 76.8 if field == "reach" else INF
+			check("reject invalid "+field+" range",true,not validator.validate_record("ordinary",invalid).is_empty())
+		check("published targeting range",88.0 if range_mod else 76.8,core.items.definitions.domain_index(validator.DOMAIN).get("ray_metres"))
 		await arrow_shortcut_checks(shell,true)
 		var report := terminal(fixture)
 		report.fixture = "world-retrieval-v1"
@@ -485,6 +516,53 @@ func retrieval_property_checks(shell: Control, actor: String) -> void:
 	check("retrieval prompt cannot retarget replacement",false,ui.active())
 	controlled.access_allowed = true; controlled.property = "ordinary"; controlled.quest = "none"; controlled.required = []; controlled.access_revision += 1
 	i.unregister(box); box.free(); i.select_mode("grab"); aim_at(actor)
+func description_range(shell: Control, body: Node3D, id: String, dead: bool) -> void:
+	# Place the controlled eye along the clear Z axis, keeping the real
+	# target and physics space. Distances are to the surface, not its pivot.
+	var i: RefCounted = core.interactions
+	var view: RefCounted = shell_owner.view
+	var original: Vector3 = view.committed_eye
+	var facing: Dictionary = view.capture_facing(scope)
+	var tag := "corpse" if dead else "npc"
+	var threshold := (41.0 if dead else 88.0) if range_mod else 76.8
+	var record: Dictionary = i.policy("ordinary" if dead else "npc-visible").record
+	check(tag+" effective descriptive range",threshold,record.value.info_reach[tag])
+	if range_mod and not dead: check("loose sight winner","@loose",record.fields.info_reach.provider)
+	view.place_facing(scope,{"version":1,"yaw":0,"pitch":0})
+	view.place_origin(body.global_position+Vector3.BACK*4)
+	var near: Dictionary = i.target().get("target",{})
+	check(tag+" range reference hit",id,near.get("id"))
+	if near.get("id") == id:
+		var surface := body.global_position+Vector3.BACK*(4.0-float(near.distance))
+		var inside := surface+Vector3.BACK*(threshold-0.02)
+		view.place_origin(inside)
+		var aimed: Dictionary = i.target().get("target",{})
+		observations[tag+"_range"] = {"distance":aimed.get("distance"),"limit":threshold,"target":aimed.get("id")}
+		check(tag+" inside description edge",true,aimed.get("id") == id and absf(float(aimed.distance)-threshold+0.02) < 0.005)
+		if aimed.get("id") == id:
+			for code in ([KEY_3] if dead else [KEY_2,KEY_3,KEY_4]):
+				key_mode(code)
+				check(tag+" distant mode "+str(code),"You see a dead person." if dead else "You see an Archer.",tap().get("reason"))
+			key_mode(KEY_3)
+			view.place_origin(surface+Vector3.BACK*(threshold+0.02))
+			var outside := tap()
+			check(tag+" beyond description edge",false,outside.get("notice_key") in ["body","enemy"])
+			if dead and range_mod: check("shorter corpse policy wins inside longer ray","too_far",outside.get("notice_key"))
+			check(tag+" old hit fails revalidation",false,i._current(aimed,true))
+			var wall: StaticBody3D = contact_course.add_surface("sight-wall",surface+Vector3.BACK*34,Vector3(2,2,0.1))
+			await settle_frames(shell)
+			view.place_origin(inside)
+			check(tag+" nearer wall blocks long sight",["blocked",""],[tap().kind,i.last_result.reason])
+			wall.free(); await settle_frames(shell)
+			if dead:
+				view.place_origin(surface+Vector3.BACK*3.77)
+				for code in [KEY_1,KEY_2,KEY_4]:
+					key_mode(code)
+					check("outside physical corpse reach "+str(code),"too_far",tap().get("notice_key"))
+				check("no remote loot or quest attempts",[false,[]],[shell_owner.inventory_view.active(),controlled.route_calls.duplicate()])
+	view.place_origin(original)
+	view.place_facing(scope,facing)
+
 func arrow_shortcut_checks(shell: Control, feedback_only := false) -> void:
 	var source := spawn("humanoid")
 	check("retrieval arrow-only actual NPC",true,source.ok)
@@ -493,11 +571,13 @@ func arrow_shortcut_checks(shell: Control, feedback_only := false) -> void:
 	if feedback_only:
 		await settle_frames(shell)
 		var body: CharacterBody3D = core.enemies.placement._bodies[source.actor].node
+		await description_range(shell,body,source.actor,false)
 		var direction: Vector3 = (body.global_position-shell_owner.view_camera.global_position).normalized()
 		shell_owner.view.place_facing(scope,{"version":1,"yaw":rad_to_deg(atan2(direction.x,-direction.z)),"pitch":-rad_to_deg(asin(direction.y))})
 		check("living target",source.actor,core.interactions.target().get("target",{}).get("id"))
 		key_mode(KEY_3)
-		check("living Info only",["description",false,[]],[tap().get("notice_key"),shell_owner.inventory_view.active(),controlled.route_calls.duplicate()])
+		var living := tap()
+		check("living Info only",["enemy","You see an Archer.",false,[]],[living.get("notice_key"),living.get("reason"),shell_owner.inventory_view.active(),controlled.route_calls.duplicate()])
 		key_mode(KEY_2)
 	effects.apply(source.actor,"damage","health",1000000)
 	await settle_frames(shell); shell_owner.interaction_targets.synchronize(); await settle_frames(shell)
@@ -511,9 +591,12 @@ func arrow_shortcut_checks(shell: Control, feedback_only := false) -> void:
 	controlled.capacity_bonus = kg-int(core.actors.capacity_projection(scope,"player").kg); controlled.revision += 1
 	aim_at(source.actor)
 	if feedback_only:
+		await description_range(shell,shell_owner.interaction_targets.instances[s.corpse],s.corpse,true)
+		aim_at(source.actor)
 		check("aimed remains",s.corpse,core.interactions.target().get("target",{}).get("id"))
 		key_mode(KEY_3)
-		check("remains Info only",["description",before,false],[tap().get("notice_key"),item_owner.inspect(scope,arrows.id).record.quantity,shell_owner.inventory_view.active()])
+		var remains := tap()
+		check("remains Info only",["body","You see a dead person.",before,false],[remains.get("notice_key"),remains.get("reason"),item_owner.inspect(scope,arrows.id).record.quantity,shell_owner.inventory_view.active()])
 		key_mode(KEY_2)
 	var outcome := tap()
 	if feedback_only: check("arrow notice","arrows",outcome.get("notice_key"))
@@ -523,10 +606,19 @@ func arrow_shortcut_checks(shell: Control, feedback_only := false) -> void:
 	check("retrieval arrow shortcut feedback",true,outcome.reason.contains(str(before-remaining)) and outcome.reason.contains(str(remaining)))
 	controlled.capacity_bonus = 0; controlled.revision += 1
 	var draws: Dictionary = core.randomness.snapshot()
-	check("retrieval remaining arrows fit normal capacity",true,tap().ok)
+	var last_take := tap()
+	check("retrieval remaining arrows fit normal capacity",true,last_take.ok)
 	check("retrieval last take updates empty owner fact",true,corpse(source.actor).empty)
 	check("retrieval emptied corpse remains targetable",s.corpse,core.interactions.target().get("target",{}).get("id"))
-	if feedback_only: check("empty notice",["empty",false],[tap().get("notice_key"),shell_owner.inventory_view.active()])
+	if feedback_only:
+		check("arrow transfer text","You pluck your arrows out of the corpse.",last_take.get("reason"))
+		key_mode(KEY_3)
+		check("last transfer does not dismiss Info","You see a dead person.",tap().get("reason"))
+		key_mode(KEY_2)
+		check("empty notice",["empty",false],[tap().get("notice_key"),shell_owner.inventory_view.active()])
+		check("repeat empty is quiet","",tap().get("reason"))
+		key_mode(KEY_3)
+		check("empty notice also retires Info","",tap().get("reason"))
 	check("retrieval shortcut retry never rerolls",draws,core.randomness.snapshot())
 func human_retrieval(shell: Control, _actor: String, smoke := false) -> void:
 	var living := spawn()

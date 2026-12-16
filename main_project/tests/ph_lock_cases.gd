@@ -20,7 +20,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var failure: Dictionary = host.controller.prepared_content
 		observations.issues = failure.get("issues",[])
 		check("unsafe Info cannot publish",true,not failure.ok and not host.controller.menu_entered)
-		check("invalid provider and field identified",true,str(observations.issues).contains(PACKAGE) and str(observations.issues).contains("pure Info"))
+		check("invalid provider and field identified",true,str(observations.issues).contains(PACKAGE) and str(observations.issues).contains("scoped WORLD pile"))
 		invalid_fields()
 		return result()
 	check("complete PH composition",true,host.controller.prepared_content.ok)
@@ -172,6 +172,9 @@ func mode_checks() -> void:
 	for pair in [[KEY_1,"steal"],[KEY_2,"grab"],[KEY_3,"info"],[KEY_4,"talk"]]:
 		await tap(pair[0])
 		check("direct mode "+pair[1],[pair[1],pair[1]],[core.interactions.mode,hud.canvas.model.mode])
+		var label: String = "dialogue" if pair[1] == "talk" else pair[1]
+		check("DFU announcement "+label,"Interaction is now in "+label+" mode.",hud.canvas._announcement.text)
+		if pair[1] == "talk" and DisplayServer.get_name() != "headless": await capture(host,"mode-dialogue")
 		var submitted: int = hud.submitted
 		await tap(pair[0])
 		check("same mode stays quiet",submitted,hud.submitted)
@@ -454,16 +457,23 @@ func explore() -> void:
 	var target: Dictionary = core.interactions.target().get("target",{})
 	check("aimed cave door",door.id,target.get("id"))
 	if target.get("id") != door.id: return
+	if not await prepare_power("open",1): return
 	await tap(KEY_3)
 	var count: int = hud.submitted
 	await click_target()
-	check("no popup or toggle on unlocked Info",["mechanism.described",count,0,false,true],[core.interactions.last_result.get("notice_key"),hud.submitted,door.lock,door.open,door.motion.is_empty()])
-	await mouse(true); await tap(KEY_4); await mouse(false); await mouse(false)
-	check("single Talk toggle by release on physical door",["mechanism.moving",true],[core.interactions.last_result.get("notice_key"),not door.motion.is_empty()])
+	check("Info opens unlocked door without a popup",["mechanism.moving",count,0,false,false],[core.interactions.last_result.get("notice_key"),hud.submitted,door.lock,door.open,door.motion.is_empty()])
+	check("Info does not consume prepared Open on a toggle",true,core.object_spells._prepared.has("open"))
+	await tap(KEY_C)
 	check("old binding no longer resolves",false,core.interactions._current(target,true))
 	await frames(100)
 	check("ordinary door reached open endpoint",true,door.open)
+	aim_at(door.node.global_transform*door.centre); await settle_view()
+	await mouse(true); await tap(KEY_4); await mouse(false); await mouse(false)
+	check("single Talk toggle by release on physical door",["mechanism.moving",true],[core.interactions.last_result.get("notice_key"),not door.motion.is_empty()])
+	await frames(100)
+	check("Talk closes once",false,door.open)
 	observations.cave = {"key":target.key,"distance":target.distance,"result":core.interactions.last_result}
+	await dropped_pile()
 	await return_title()
 	if not await landing(): return
 	key(KEY_S,true); await frames(16); key(KEY_S,false); await settle_view()
@@ -473,16 +483,57 @@ func explore() -> void:
 	check("real pile aimed",pile.id,target.get("id"))
 	if target.get("id") != pile.id: return
 	var prior: Array = core.items.collections._records(pile.container).duplicate(true)
-	for code in [KEY_1,KEY_4,KEY_3]:
+	for code in [KEY_1,KEY_4,KEY_3,KEY_2]:
 		await tap(code); await click_target()
-		check("only approved pile Info responds","description" if code == KEY_3 else "mode_unavailable",core.interactions.last_result.get("notice_key"))
-		check("no window or loot",true,shell.windows.top().is_empty() and core.items.collections._records(pile.container) == prior)
-	await tap(KEY_2); await click_target()
-	check("Grab opens remote",true,shell.inventory_view.active())
-	if shell.inventory_view.active():
-		check("only original collection",pile.container,shell.inventory_view.context.remote.inventory)
+		check("pile opens in "+str(code),true,shell.inventory_view.active())
+		if not shell.inventory_view.active(): return
+		check("requested remote in Remove mode",[pile.container,"remove"],[shell.inventory_view.context.remote.inventory,shell.inventory_view.mode])
+		check("no automatic taking",prior,core.items.collections._records(pile.container))
 		await tap(KEY_ESCAPE)
 	await return_title()
+	select_control("Survey: Upper central hall"); await wait_entry(); await frames(12)
+	if not core.snapshot().ready: check("control entry",true,false); return
+	loc = shell.dungeon_assembly.mechanism_owner()
+	var control: Dictionary = loc._states["placement-00001/record-00231"]
+	var panel: Dictionary = loc._states["placement-00001/record-00230"]
+	check("linked panel is inspect-only",[["inspect"],false],[loc.target_binding(core.interactions,panel.key).get("capabilities"),loc.info_operates(panel.key)])
+	aim_at(control.node.global_transform*control.centre); await settle_view()
+	check("direct control in sight",control.id,core.interactions.target().get("target",{}).get("id"))
+	await tap(KEY_3); await click_target()
+	check("Info sends the direct trigger",false,panel.motion.is_empty())
+	await frames(120)
+	check("linked rotation reaches endpoint",true,panel.open)
+	aim_at(control.node.global_transform*control.centre); await settle_view()
+	await tap(KEY_1); await click_target()
+	check("Steal triggers the same control",false,panel.motion.is_empty())
+	await frames(120)
+	check("panel closes from second activation",false,panel.open)
+	await return_title()
+
+func dropped_pile() -> void:
+	await tap(KEY_B)
+	var ui: RefCounted = shell.inventory_view
+	check("inventory before dropping",true,ui.active())
+	if not ui.active(): return
+	ui.buttons.gold.pressed.emit(); shell.render(); await frames(2)
+	var dropped: Dictionary = ui.submit_quantity_text("4",ui.quantity_draft.prompt)
+	check("stock gold drop committed",true,dropped.get("committed",false))
+	if not dropped.get("committed",false): return
+	shell.render(); await settle_view()
+	var remote: Dictionary = ui.context.remote.inventory.duplicate(true)
+	await tap(KEY_ESCAPE)
+	key(KEY_S,true); await frames(18); key(KEY_S,false); await settle_view()
+	shell.interaction_targets.synchronize(); await frames(2)
+	var record: Dictionary = core.world.piles.records.values()[0]
+	var point := Vector3(record.placement[0],record.placement[1]+0.1,record.placement[2])
+	aim_at(point); await settle_view()
+	var aimed: Dictionary = core.interactions.target().get("target",{})
+	observations.drop = {"point":str(point),"target":aimed.get("id"),"distance":aimed.get("distance")}
+	check("aimed at the actual drop",record.id,aimed.get("id"))
+	if aimed.get("id") != record.id: return
+	await tap(KEY_3); await click_target()
+	check("dropped pile Info opens original remote",true,ui.active() and ui.context.remote.inventory == remote and ui.mode == "remove")
+	if ui.active(): await tap(KEY_ESCAPE)
 
 const LONG := "The tumblers resist your touch. A steadier hand might have better luck."
 const PACKAGE := "interaction.fixture"
@@ -511,7 +562,7 @@ func install_review(invalid: bool) -> void:
 	move.mode_labels.info = "Examine"
 	move.description.ordinary = "A weathered cache."
 	move.reach.ordinary = 0.5
-	if invalid: move.modes.info = "inspect"
+	move.modes.info = "inspect" if invalid else "describe"
 	patch_file(folder+"move.json","move.interactions","ordinary",{"mode_labels":move.mode_labels,"description":move.description,"reach":move.reach,"modes":move.modes})
 	var notices: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/hud.json")).entries[0].value.notices
 	notices.routes["interaction.description"] = "announcement"
@@ -528,7 +579,7 @@ func review_mods() -> void:
 	check("lock override exact winner","@loose",core.items.definitions.query("loc.mechanisms","layouts","privateers-hold").record.fields.overrides.provider)
 	check("guarded lock reaches original identity",[16,10],[door.trigger,door.lock])
 	await tap(KEY_3)
-	check("mode template","Interaction mode: Examine.",hud.canvas._announcement.text)
+	check("mode template","Interaction is now in Examine mode.",hud.canvas._announcement.text)
 	await click_target()
 	var label: Label = hud.canvas._announcement
 	check("loose label and installed exact chance",LONG+" (30%)",label.text)
@@ -555,23 +606,38 @@ func review_mods() -> void:
 	await tap(KEY_3); await click_target()
 	check("permitted Info text and route",["A weathered cache.",true],[hud.canvas._announcement.text,shell.windows.top().is_empty()])
 	await tap(KEY_2); await click_target()
-	check("mod retrieval out of reach",["too_far","That is too far away.",true],[core.interactions.last_result.get("notice_key"),hud.canvas._announcement.text,shell.windows.top().is_empty()])
+	check("mod retrieval out of reach",["too_far","You are too far away...",true],[core.interactions.last_result.get("notice_key"),hud.canvas._announcement.text,shell.windows.top().is_empty()])
 
 func invalid_fields() -> void:
 	var validator := preload("res://scripts/data/mechanisms.gd").new()
 	var v: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/loc/mechanism_profiles.json")).entries[0].value
-	for field in ["lock_text","modes","difficulty_labels","pick","bash","lock_lookup"]:
+	for field in ["lock_text","modes","direct_modes","difficulty_labels","pick","bash","lock_lookup"]:
 		var bad := v.duplicate(true)
 		match field:
 			"lock_text": bad.lock_text.retry = "  "
 			"modes": bad.modes.info = "pick"
+			"direct_modes": bad.direct_modes = ["grab","info","info"]
 			"difficulty_labels": bad.difficulty_labels[1].minimum = 0
 			"pick": bad.pick.minimum = 99
 			"bash": bad.bash.difficulty = 0.5
 			"lock_lookup": bad.lock_lookup.pop_back()
 		check("reject invalid "+field,true,not validator.validate_record("ordinary",bad).is_empty())
 	v.erase("lock_text")
+	v.erase("direct_modes")
+	v.modes.info = "info"
 	check("legacy profile remains valid","",validator.validate_record("ordinary",v))
+	var interactions := preload("res://scripts/data/interactions.gd").new()
+	var visible: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/move/interactions.json")).entries.filter(func(e): return e.id == "npc-visible")[0].value
+	visible.sight.an = "Missing name"
+	check("reject malformed enemy sight",true,not interactions.validate_record("npc-visible",visible).is_empty())
+	visible.erase("sight")
+	visible.modes.grab = "unavailable"; visible.modes.talk = "unavailable"
+	check("legacy generic NPC policy remains valid","",interactions.validate_record("npc-visible",visible))
+	visible.modes.steal = "inspect"
+	check("no NPC inventory route",true,not interactions.validate_record("npc-visible",visible).is_empty())
+	var enemy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/archers.json")).entries.filter(func(e): return e.value.kind == "archetype")[0].value
+	enemy.public_name = "Archer\nInjected"
+	check("reject multiline public name",true,not preload("res://scripts/data/enemy_archetypes.gd").new().validate_record("archer",enemy).is_empty())
 	var model: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/object_models.json")).entries[0].value
 	model.value.options.charges = 0
 	check("invalid Open rejected",true,not preload("res://scripts/data/object_spell_rules.gd").new().validate_record("open",model).is_empty())

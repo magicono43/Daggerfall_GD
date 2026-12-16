@@ -21,6 +21,7 @@ func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-hud-v1"; return r
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
+	if fixture.get("stage") in ["subjects","subjects-reader"]: return await preload("res://tests/ph_interaction_cases.gd").new().run(h,fixture)
 	if str(fixture.get("stage","")).begins_with("locks-"): return await preload("res://tests/ph_lock_cases.gd").new().run(h,fixture)
 	if str(fixture.get("stage","")).begins_with("imp-"): return await preload("res://tests/ph_imp_performance_cases.gd").new().run(h,fixture)
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.get("stage","review")
@@ -124,16 +125,17 @@ func interaction_checks() -> void:
 	if selected.is_empty(): return
 	var hud: Control = shell.gameplay_hud
 	hud.notices.current.clear(); hud.notices.queued.clear()
-	var request_sequence: int = core.interactions._serial
+	var state: Dictionary = mechanisms._states[selected.key]
 	for attempt in 2:
 		for down in [true,false]:
 			var event := InputEventMouseButton.new(); event.button_index = MOUSE_BUTTON_LEFT; event.pressed = down; event.position = host.controller.providers.view_composition.world_center()
 			host.get_viewport().push_input(event); await frames(2)
 		await present_frames(2)
-		check("stock activation produces classified feedback "+str(attempt),true,not core.interactions.last_result.get("reason","").is_empty() and core.interactions.last_result.has("notice_key"))
-	check("unlocked inspection has no invented DFU popup",{},hud.notices.current)
-	check("unlocked inspection is filtered after owner commitment",true,core.interactions.last_result.ok)
-	check("Info notice never changes gameplay request sequencing",request_sequence,core.interactions._serial)
+		check("Info toggles the unlocked door once "+str(attempt),"mechanism.moving",core.interactions.last_result.get("notice_key"))
+		await frames(100)
+		check("Info door endpoint "+str(attempt),attempt == 0,state.open)
+		walking.aim_at(state.node.global_transform*state.centre); await present_frames()
+	check("unlocked toggle has no invented popup",{},hud.notices.current)
 	observations.interaction = {"target":selected.id,"outcome":core.interactions.last_result,"text":hud.notices.current.get("text")}
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-real-interaction")
 

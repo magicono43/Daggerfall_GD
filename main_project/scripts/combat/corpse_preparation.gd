@@ -212,6 +212,21 @@ func target_status(scope: String, actor: String) -> Dictionary:
 	var s: Dictionary = _deaths[actor]
 	# Point revalidation never copies item receipts or death-work histories.
 	return {"ok":true,"corpse":s.corpse,"position":s.placement.get("position",[]).duplicate(),"ready":s.ready,"revision":s.revision}
+## Empty feedback retires the click response, not the target or its custody.
+## Scoped to the current empty state so a subsequent deposit re-enables it.
+func empty_dismissed(scope: String, actor: String) -> bool:
+	if not current(scope,actor): return false
+	var s: Dictionary = _deaths[actor]
+	return s.empty and s.presentation.get("empty_dismissed",false)
+
+func report_empty(owner: Object, scope: String, actor: String) -> bool:
+	var core: RefCounted = _core.get_ref()
+	if core == null or owner != core.interactions or core._save_capture or not current(scope,actor): return false
+	var s: Dictionary = _deaths[actor]
+	if not s.ready or not s.empty or s.presentation.get("empty_dismissed",false): return false
+	s.presentation.empty_dismissed = true
+	return true
+
 func refresh_empty(scope: String, actor: String) -> void:
 	if not current(scope,actor) or not _deaths[actor].ready: return
 	var s: Dictionary = _deaths[actor]
@@ -220,6 +235,7 @@ func refresh_empty(scope: String, actor: String) -> void:
 	if not count.ok: return
 	var empty: bool = count.count == 0
 	if empty == s.empty: return
+	s.presentation.erase("empty_dismissed")
 	s.empty = empty; s.revision += 1; changed.emit(projection(scope,actor))
 func attach_visuals(owner: Object) -> bool:
 	if _visuals != null and _visuals.get_ref() != null and _visuals.get_ref() != owner: return false

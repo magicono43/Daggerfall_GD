@@ -570,6 +570,15 @@ func _ticket_view(ticket: Dictionary) -> Dictionary:
 		_ticket_source = ticket
 	return _read_ticket
 
+## Only the authored public type is disclosed. Never expose actor IDs,
+## personal names, possessions or a name inferred from a sprite.
+func interaction_subject(scope: String, actor: String, dead: bool) -> Dictionary:
+	if not _actors.has(actor) or _defeated.has(actor) != dead: return {}
+	var state: Dictionary = _residents.get(_actors[actor],{})
+	if state.is_empty() or state.request.session != scope or not state.available: return {}
+	if not dead and not state.activated: return {}
+	return {"name":state.archetype.get("public_name",""),"person":state.archetype.policy in ["class","watch"]}
+
 func sensory_actor(scope: String, actor: String, readonly_ticket := false) -> Dictionary:
 	if _defeated.has(actor): return failure("defeated")
 	if not _sensory_current(scope,actor): return failure("stale")

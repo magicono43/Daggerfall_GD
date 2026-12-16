@@ -50,6 +50,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		for field in ["event","source","container","placement","presentation","policy","policy_identity"]:
 			if not state[field] is Dictionary: return fail("Malformed corpse record: "+field)
 		if state.ready != true or typeof(state.empty) != TYPE_BOOL or state.state != "ready" or state.reason != "" or not N.integer(state.revision,1,9007199254740991): return fail("Unfinished corpse preparation requires recovery before capture.")
+		if state.presentation.has("empty_dismissed") and (not state.empty or not is_same(state.presentation.empty_dismissed,true)): return fail("Only an empty corpse can have dismissed feedback.")
 		if not state.policy.get("work",[]).is_empty(): return fail("Required QUEST/grant work needs its real native provider.")
 		var source: Dictionary = state.source
 		if source.size() != 10 or not source.get("policy") is String or not source.get("pose") is Dictionary or not source.get("body") is Dictionary or not source.get("inventory") is Dictionary or not source.get("layout_ticket") is Dictionary or source.layout_ticket.size() != 1 or not source.layout_ticket.get("layout") is String or source.get("content") != 0: return fail("Complete retained death source required.")

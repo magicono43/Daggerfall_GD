@@ -1,5 +1,16 @@
 # Bounded NPC course baseline
 
+## Public enemy types, 2026-12-16
+
+`public_name` is an optional single-line archetype label (1–96 characters).
+The nine stock PH and encounter records use the English DFU 1.1.1 mobile
+names resolved by `TextManager.GetLocalizedEnemyName` from
+`Internal_Strings.csv` under the [DFU MIT license](DFU_LICENSE.txt).
+These are public types. Class and watch corpses are anonymous. Mods can
+replace the type and the `move.interactions` sight templates independently.
+An omitted name preserves generic disclosure. No name comes from an actor
+key, an inventory or an inferred visual.
+
 ## Autonomous caster baseline, 2026-12-09
 
 `casters.json` supplies Imp and Orc Shaman construction/body/ordinary loadouts;

@@ -233,6 +233,17 @@ coefficient conversion is implied. Genuine picking uses CHAR's actual practice
 owner and one owned RULE percentile; blocked retries use neither. Failed skill
 persists until greater live skill or fresh visit. Unlock survives later failures.
 
+### Dungeon mode dispatch · December 16, 2026
+
+Under [MOVE-019-D10](../../../design_docs/design/GAMEPLAY_DECISIONS.md#move-019-interview-decisions)
+the stock `modes.info` value `toggle_unlocked` toggles a still, unlocked
+ordinary door at action reach. A lock still uses inspection. Stock
+`direct_modes` admits all four modes for supported Direct triggers only.
+Legacy `info` stays descriptive and an omitted `direct_modes` retains
+Grab/Talk. MOVE verifies ordinary access for an Info operation and bypasses
+quest activation. Only a Grab/Talk toggle can use a prepared door power.
+Linked-only panels never gain direct activation through these mappings.
+
 ### Interaction feedback and physical eligibility · December 15, 2026
 
 LOC returns `locked` for a locked toggle and `lock_info` for inspection.

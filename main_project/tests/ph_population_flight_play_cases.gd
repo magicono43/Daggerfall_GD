@@ -118,7 +118,7 @@ func population_gameplay() -> void:
 	for repeat in 2:
 		shell.interaction_targets.synchronize(); await frames(2); aim_remains(review_actor)
 		activate_edge(true); activate_edge(false); shell.render(); await tick(2)
-		check("empty/depleted bat retrieval remains ordinary "+str(repeat),true,core.interactions.last_result.get("reason","").contains("nothing to take"))
+		check("empty/depleted bat reports only once "+str(repeat),"The body has no treasure." if repeat == 0 else "",core.interactions.last_result.get("reason"))
 	check("bat corpse is actually depleted",0,corpse_contents(review_actor).entries.size())
 	await save_branch("bat-depleted")
 	observations.bat_hits = bat_hits

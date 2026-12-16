@@ -143,7 +143,7 @@ func retrieve_population(defeated: Array) -> void:
 		if not path.is_empty(): await walk_population_path(path)
 		if corpse_contents(actor).entries.is_empty():
 			aim_remains(actor); activate_edge(true); activate_edge(false); shell.render(); await tick(2)
-			check("empty actual remains reports nothing to take",true,core.interactions.last_result.get("reason","").contains("nothing to take"))
+			check("empty actual remains reports nothing to take","The body has no treasure.",core.interactions.last_result.get("reason"))
 			continue
 		check("stock loot opens actual corpse "+actor,true,await open_population_remains(actor))
 		if not shell.inventory_view.active(): return

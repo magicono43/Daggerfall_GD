@@ -24,7 +24,7 @@ Baseline: local DFU 1.1.1 Release; exact commit unavailable per [repository over
 
 ### Door intent and locks
 
-Unlocked stationary doors toggle open/closed. Locked ordinary activation reports the lock; Steal requests eligible picking. Info only describes; bashing and Lock/Open effects require explicit action contracts under MOVE-018/019 and MAGIC. Requests during motion are ignored, not queued for later toggle. Policies support validated modding.
+Unlocked stationary doors toggle open/closed, including Info under MOVE-019-D10. Locked ordinary activation reports the lock, and Steal requests eligible picking. Info can activate a nearby Direct control, including a secret bookcase control. It cannot trigger a linked-only panel directly or spend Lock/Open. Bashing and Lock/Open require their own contracts. Requests during motion never queue a later toggle. Policies support validated modding.
 
 Use RULE-009 interior probability with explicit lock difficulty/current claimed level/live skill. After failure persist failed live skill per door; retry requires strictly greater live Lockpicking. Blocked attempts consume no roll/practice. Ordinary picking cannot defeat magically held locks. Exact magically held eligibility and bypasses belong to MAGIC.
 

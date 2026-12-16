@@ -5,7 +5,7 @@ Updated: 2026-11-08.
 
 ## Gameplay purpose and intended player experience
 
-Let players deliberately select Grab, Talk, Info or Steal, understand the selected mode and inspect permitted information without accidentally executing dialogue, theft or mechanisms. Target-specific mappings remain explicit and moddable.
+Let players deliberately select Grab, Talk, Info or Steal and understand the action that applies to each target. Target-specific mappings remain explicit and moddable. [MOVE-019-D10](../../GAMEPLAY_DECISIONS.md#move-019-interview-decisions) records the December 16, 2026 dungeon clarification.
 
 ## Confirmed requirements
 
@@ -19,7 +19,7 @@ Baseline: local DFU 1.1.1 Release; exact commit unavailable per [repository over
 - `ActivateBuilding` in Info discovers building identity and can show opening-status information. `ActivateStaticNPC` routes Info to `PresentNPCInfo`, while other modes may share NPC click behavior.
 - `ActivateMobileNPC` can route Info/Grab/Talk to dialogue; Steal attempts pickpocketing. `ActivateMobileEnemy` exposes descriptions in several modes and a separate Steal branch. Non-person quest clicks are suppressed in Info in `Update`.
 
-These observations show Info is not universally read-only in DFU. Target behavior below deliberately makes information activation safe from implicit non-information actions without promising every source target mapping is retained.
+DFU uses target-specific Info actions. The approved dungeon subset is below.
 
 ## Detailed rules and behaviors
 
@@ -31,7 +31,7 @@ Actual changes use concise mode notification and existing HUD mode indication wi
 
 ### Mode-to-target meaning
 
-Each supported target declares explicit validated mode mappings. Grab/Talk may intentionally share dialogue for NPCs. Steal cannot silently fall back to another criminal action; Info always remains informational. Unsupported mappings return appropriate effect-free/blocked outcomes under MOVE-018 rather than searching for unrelated actions.
+Each supported target declares explicit validated mode mappings. Grab/Talk may share dialogue for NPCs. Steal cannot silently fall back to another criminal action. Unsupported mappings give an effect-free or blocked outcome under MOVE-018.
 
 LAW, NPC, ITEM, QUEST and later MOVE interaction features own theft, access and action consequences. This specification does not authorize pickpocketing every actor or invent a new criminal fallback. Validated mod mappings cannot silently bypass Info safety or dispatch consumption; intentional changes to those semantics need explicit supported contracts/design review.
 
@@ -39,7 +39,9 @@ Capture mode when activation is released, alongside release-time target/action c
 
 ### Info and discovery
 
-Explicit Info activation may reveal permitted target descriptions and record specifically approved discoveries such as building identity. It cannot implicitly talk, steal, open containers, operate mechanisms or advance activation-triggered quests. Unsupported targets remain harmless.
+Explicit Info may reveal permitted descriptions and approved discoveries such as building identity. Dungeon Info can toggle a stationary unlocked ordinary door, trigger a Direct control or open ordinary WORLD treasure and player drops at physical reach. It cannot pick, use a prepared door spell, enter linked-only targets directly, talk, steal, open a protected container, take items or send an activation quest click.
+
+Grab, Talk and Info describe visible enemies by their public type. Info describes named remains repeatedly until an empty loot attempt. See [MOVE-022](MOVE-022.md) for dismissal. These descriptive paths do not use the contact or inventory permissions of the other actions.
 
 Hovering, selection and previews record no discoveries, run no quest scripts and consume no randomness. An actual Info discovery is distinct from a pure preview. Discovery notifications cannot trigger a quest's ordinary activation/click reaction; QUEST must explicitly define any discovery-based progression and its once-only semantics.
 
@@ -47,7 +49,7 @@ Descriptions cannot expose hidden inventory, undiscovered quest facts or private
 
 ### Inspection reach
 
-Visible building/NPC/enemy descriptions may be available beyond ordinary interaction distance. Use an explicit moddable inspection-distance policy and solid-obstruction checks; no through-wall information or universal unlimited inspection. Exact vanilla distance and per-target permissions must be specified before implementation is complete.
+The December 16, 2026 range clarification sets living enemy descriptions (Grab, Talk, Info) and corpse descriptions (Info) to DFU's 76.8 metres. Mods can change these two ranges independently. Measure to the visible hit surface and respect nearer solid obstructions. Corpse loot remains at 3.75 metres and doors, controls and ordinary piles at 3.2 metres in stock content. Separate building and civilian permissions remain with their owners.
 
 This resolves MOVE-018's Info-reach deferral: dispatch uses authorized Info reach rather than ordinary category action reach, while preserving obstruction, input and handler rules. Long-distance Info cannot authorize physical interaction or extend a later deferred theft/dialogue action's reach. Discovery availability beyond ordinary reach requires explicit target policy, not automatic inference from description permission.
 
@@ -100,7 +102,7 @@ Target: Godot 4.7.2. Keep selected mode, pure information query, permitted disco
 1. Four direct modes and forward/reverse cycle work once per press in approved order; fresh characters start Grab.
 2. Current-mode selection is a no-op; actual changes show eligible concise/HUD feedback without target highlights.
 3. Target mappings are explicit; shared Grab/Talk dialogue is intentional and Steal cannot silently become another crime.
-4. Info never implicitly talks, steals, opens/operates or triggers ordinary quest activation; unsupported targets stay harmless.
+4. Info operates only the allowed nearby dungeon targets. It preserves prepared powers, skips ordinary quest activation and never implicitly talks, steals or takes items.
 5. Only explicit permitted Info can record discovery; preview/hover/selection cannot mutate or roll.
 6. Long-range inspection obeys explicit distance/visibility permissions and cannot grant action reach or hidden identity/inventory facts.
 7. Deferred actions retain release-time mode and cannot be reinterpreted after mode changes.

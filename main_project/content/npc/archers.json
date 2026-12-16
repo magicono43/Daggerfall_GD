@@ -6,6 +6,7 @@
     {
       "id": "dungeon-archer",
       "value": {
+        "public_name": "Archer",
         "spells": {
           "mode": "explicit",
           "tiers": [],

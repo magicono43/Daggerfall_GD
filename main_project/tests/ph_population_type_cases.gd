@@ -93,7 +93,7 @@ func population_gameplay() -> void:
 		shell.interaction_targets.synchronize(); await frames(2); aim_remains(review_actor)
 		activate_edge(true); activate_edge(false); shell.render(); await tick(2)
 		check("empty remains are handled normally through stock ray","handled",core.interactions.last_result.get("kind"))
-		check("empty remains explain their lack of loot","There is nothing to take.",core.interactions.last_result.get("reason"))
+		check("empty remains explain their lack of loot","The body has no treasure.",core.interactions.last_result.get("reason"))
 		check("empty remains require no loot window",false,shell.inventory_view.active())
 	else: check("source skeleton corpse activates through stock ray",true,await open_population_remains(review_actor))
 	if shell.inventory_view.active():

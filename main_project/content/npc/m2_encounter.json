@@ -94,6 +94,7 @@
     {
       "id": "m2-rat",
       "value": {
+        "public_name": "Rat",
         "spells": {
           "mode": "explicit",
           "tiers": [],

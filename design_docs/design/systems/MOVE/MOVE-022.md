@@ -30,7 +30,7 @@ Opening/inspection and item transfer are separate. Opening does not transfer own
 
 Retain confirmation before eligible non-player household inspection. Valid player-owned house/ship storage opens without that warning. Confirmation revalidates original stable container, reach, permission and context under MOVE-018. Cancellation transfers nothing and cannot authorize content rerolls. Ownership uses validated target identity, not merely owning any ship or house.
 
-Info remains descriptive: no auto-collection, container opening, trade or implicit quest click under MOVE-019. Prompt and routing policies are moddable through validated contracts, not unrestricted bypass of ownership/target checks.
+Under MOVE-019-D10 all four modes can open ordinary dungeon treasure and dropped piles through validated WORLD access. Grab, Talk and Steal also use the loot path on ordinary remains. Info on a corpse remains descriptive. No automatic Info collection, trade, protected opening or implicit quest click is authorized.
 
 ### Shops and content generation
 
@@ -40,7 +40,7 @@ ITEM/ECON own stocking/restocking as authorized operations with retained results
 
 ### Corpses and automatic arrows
 
-Empty corpses provide concise feedback while remaining eligible for Info and valid quest interactions. Loot cleanup cannot disable unrelated target behavior or permanently hide later legitimate contents. Exact visual/removal lifetime is LOC/ITEM scope.
+An empty corpse remains eligible for repeated Info until a loot attempt reports no treasure. Silence both responses for this body while it stays empty. Taking the last item alone does not dismiss a body. Preserve its valid quest target and restore feedback if new contents arrive. Exact visual/removal lifetime is LOC/ITEM scope.
 
 Retain a moddable arrow-only corpse shortcut. Collect the maximum eligible quantity fitting ITEM capacity, leaving remainder with concise partial/full-capacity feedback. Failed collection leaves items safely in source; no duplication or weighted-admission bypass. Do not auto-select arrows from mixed loot or convert stolen/owned arrows to lawful property. ITEM owns stacking, quantity eligibility, weight rounding and transaction validation.
 
@@ -91,11 +91,11 @@ Target: Godot 4.7.2. Separate inspection, authorization, content preparation, tr
 ## Acceptance criteria
 
 1. Inspection and taking remain distinct; eligible private prompts respect ownership and revalidate original target without transfer on cancel.
-2. Info cannot generate/open/collect implicitly; player-owned storage bypasses warning only for validated ownership.
+2. Info can open existing public WORLD piles only. It cannot generate or collect. Player-owned storage bypasses warning only for validated ownership.
 3. Current shop authorization controls routing/purchases; old open flags cannot bypass changed context.
 4. Authorized generation publishes retained contents once; hover/cancel/reopen/load cannot reroll.
 5. Arrow-only shortcut takes maximum eligible fitting amount, leaves remainder and obeys capacity/ownership without mixed-loot selection.
-6. Empty-body feedback preserves Info/quest targeting and later legitimate contents.
+6. Empty-body feedback silences repeat messages without disabling valid quest targeting or later legitimate contents.
 7. Wagon Access/Leave/Cancel are distinct and revalidate ownership/original exit; access does not exit.
 8. Transfer/native restore cannot duplicate items, replay costs or reroll stock; supported restored UI revalidates context.
 

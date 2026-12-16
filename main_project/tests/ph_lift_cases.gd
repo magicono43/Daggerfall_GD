@@ -393,7 +393,8 @@ func mechanism_probe() -> void:
 	if lift_stage == "incompatible":
 		await incompatible_native()
 		return
-	select_control("Survey: Upper central hall" if lift_stage in ["source","mod-review","mod-speed"] else "Explore Privateer's Hold"); await wait_entry()
+	var survey := lift_stage in ["source","mod-review","mod-speed","interaction"]
+	select_control("Survey: Upper central hall" if survey else "Explore Privateer's Hold"); await wait_entry()
 	if lift_stage in ["source","writer"] and core.snapshot().ready:
 		# wait_entry returns on a render frame. A slow first frame can have
 		# already delivered several physics intervals to the live actors.
@@ -418,7 +419,7 @@ func mechanism_probe() -> void:
 		var points: PackedVector3Array = shape.shape.get_faces() if shape.shape is ConcavePolygonShape3D else shape.shape.points
 		check("physical source "+record,true,not points.is_empty())
 		observations.lift_source.append({"record":b.record,"identity":b.identity,"link":b.get("action_target",""),"bounds":b.bounds,"node":shape.get_parent().get_parent().global_transform,"collision":shape.global_transform,"shape":shape.shape.get_class(),"triangles":points.size()/3,"provenance":b.geometry_provenance,"record_sha256":preload("res://scripts/data/variant_resolution.gd").digest(b.record)})
-	if lift_stage not in ["source","mod-review","mod-speed"]:
+	if not survey:
 		var leg := 0
 		observations.route_pools = []
 		for waypoint: Vector3 in [Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(3.2,13.72,-11.7),Vector3(25,13.72,-25.6),Vector3(38.8,26.52,-25.6)]:
@@ -477,22 +478,19 @@ func mechanism_probe() -> void:
 		check("forged capability rejected",false,mechanism.target_current(forged))
 		var slab: Dictionary = mechanism.target_binding(core.interactions,"placement-00001/record-00304")
 		check("linked-only slab can be inspected",["inspect"],slab.get("capabilities"))
-		var draws: int = core.randomness.snapshot().sources.combat.logical_count
+		check("linked-only slab cannot receive Info directly",false,mechanism.info_operates("placement-00001/record-00304"))
 		await activate_door(KEY_3)
-		check("stock Info does not activate lift",true,mechanism.chains.is_empty())
-		var info_hold: int = core.gates.acquire("lift-info-purity",core.snapshot().session,["simulation"])
-		draws = core.randomness.snapshot().sources.combat.logical_count
+		check("stock Info starts the source lift",["mechanism.moving",1],[core.interactions.last_result.get("notice_key"),mechanism.chains.size()])
+		var info_hold: int = core.gates.acquire("lift-info-busy",core.snapshot().session,["simulation"])
+		var draws: int = core.randomness.snapshot().sources.combat.logical_count
 		var timestamp: int = core.calendar.query().timestamp
 		var query_started := Time.get_ticks_usec()
 		for index in 1000: mechanism.projection(lever.key)
 		observations.full_composition_queries = {"count":1000,"elapsed_usec":Time.get_ticks_usec()-query_started,"placements":a._committed.occurrences.size(),"bindings":a._committed.bindings.size(),"mechanisms":mechanism._states.size(),"npcs":core.enemies.placement._bodies.size(),"prepare_usec":observations.prepare_usec}
-		check("actual current Info dispatch",true,core.interactions.activate().ok)
+		check("second Info on moving lever is busy","mechanism.busy",core.interactions.activate().get("notice_key"))
 		check("Info consumes no gameplay roll independently of NPC time",draws,core.randomness.snapshot().sources.combat.logical_count)
 		check("Info advances no calendar time",timestamp,core.calendar.query().timestamp)
-		core.gates.release(info_hold,"lift-info-purity")
-		await activate_door(KEY_1)
-		check("wrong mode does not activate lift",true,mechanism.chains.is_empty())
-		await activate_door()
+		core.gates.release(info_hold,"lift-info-busy")
 		var started: bool = ["record-00301","record-00304","record-00303"].all(func(id: String): return not mechanism._states["placement-00001/"+id].motion.is_empty())
 		check("all required source nodes start at activation",true,started)
 		if not started:
@@ -506,10 +504,15 @@ func mechanism_probe() -> void:
 		await frames(65)
 		check("short control completes while translations remain busy",true,lever.motion.is_empty() and not mechanism._states["placement-00001/record-00304"].motion.is_empty())
 		aim_at(lever.node.global_transform*lever.centre); await frames(2)
+		await activate_door(KEY_1)
+		check("Steal also reaches the busy chain","mechanism.busy",core.interactions.last_result.get("notice_key"))
 		await activate_door()
 		observations.busy_activation = {"result":core.interactions.last_result.duplicate(true),"target":core.interactions.target()}
 		check("actual stock input reports chain-wide busy after control endpoint","mechanism.busy",core.interactions.last_result.get("notice_key"))
 		check("chain-wide busy input does not reverse or queue",1.0,mechanism._states["placement-00001/record-00304"].motion.to)
+		if lift_stage == "interaction":
+			await return_title()
+			return
 		riding_probe = true; shell.ground.committed.connect(observe_lift)
 		begin_cost_sample()
 		var running: int = core.actors.projection(core.snapshot().session,"player").record.progression.practice.running

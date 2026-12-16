@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('lift','source','reader','mods','speed','incompatible')][string]$Focus='lift',
+    [ValidateSet('lift','source','reader','mods','speed','incompatible','interaction')][string]$Focus='lift',
     [string]$ReadRun='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -39,7 +39,7 @@ try {
         $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "PH lift source changed: $($entry.Name)"}
     }
-    $stages=if($Focus -eq 'source'){@('source','reader')}elseif($Focus -eq 'reader'){@('reader')}elseif($Focus -eq 'mods'){@('mod-review','reader')}elseif($Focus -eq 'speed'){@('mod-speed','reader')}elseif($Focus -eq 'incompatible'){@('incompatible')}else{@('writer','reader')}
+    $stages=if($Focus -eq 'source'){@('source','reader')}elseif($Focus -in @('reader','interaction','incompatible')){@($Focus)}elseif($Focus -eq 'mods'){@('mod-review','reader')}elseif($Focus -eq 'speed'){@('mod-speed','reader')}else{@('writer','reader')}
     foreach($stage in $stages){
         $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-lift-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')

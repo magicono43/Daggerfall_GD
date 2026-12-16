@@ -91,6 +91,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				seen[entry.id] = true
 		"archetype":
 			var fields := ["schema","kind","policy","level","health","attributes","base_armor","body","loadout","spells","setup","team","reaction","provenance"]
+			if v.has("public_name"):
+				fields.append("public_name")
+				if not v.public_name is String or v.public_name.strip_edges().is_empty() or v.public_name != v.public_name.strip_edges() or v.public_name.length() > 96 or v.public_name.contains("\n") or v.public_name.contains("\r"): return "A single visible enemy name of up to 96 characters is required."
 			if v.has("sensing"): fields.append("sensing")
 			if v.has("movement"): fields.append("movement")
 			if v.has("attack"): fields.append("attack")

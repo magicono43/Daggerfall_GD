@@ -4,10 +4,12 @@ param(
     [switch]$Headless,
     [switch]$Check,
     [switch]$Feedback,
+    [switch]$RangeMod,
     [switch]$SmokeTest,
     [int]$TimeoutSeconds=240
 )
 $ErrorActionPreference='Stop'
+if($RangeMod){$Feedback=$true}
 if($Feedback -and $SmokeTest){throw 'Feedback selects a separate noninteractive course.'}
 if($Feedback){$Check=$true}
 if($SmokeTest -and $Headless){throw 'SmokeTest exercises the rendered human-review route. Use Headless -Check for the independent headless course.'}
@@ -29,7 +31,7 @@ $identity=Get-RetrievalIdentity
 $identity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity.json')
 $fixture=@{sandbox=$run.Replace('\','/');mode='world-retrieval';fixture='world-retrieval-v1';inputs=@{seed='32 zero bytes';clock=0;input_sequence='maintained owner requests'};classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');unreadable_root='';interactive_review=($SmokeTest -or (!$Check -and !$Headless));review_smoke=[bool]$SmokeTest}
 $fixturePath=Join-Path $run 'fixture.json'
-if($Feedback){$fixture.feedback_only=$true}
+if($Feedback){$fixture.feedback_only=$true;$fixture.range_mod=[bool]$RangeMod}
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
 $start=[Diagnostics.ProcessStartInfo]::new()
 $start.FileName=$Godot
@@ -60,7 +62,9 @@ if($process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to
 $result=Get-Content -Raw -LiteralPath (Join-Path $run 'result.json') | ConvertFrom-Json
 if($Feedback){
     if(!$result.ok -or $result.fixture -cne 'world-retrieval-v1'){throw "Failed feedback check: $run"}
-    foreach($name in @('living Info only','remains Info only','arrow notice','empty notice','retrieval shortcut retry never rerolls')){
+    $expected=@('living Info only','remains Info only','arrow notice','empty notice','retrieval shortcut retry never rerolls','npc inside description edge','corpse inside description edge','npc beyond description edge','corpse beyond description edge','no remote loot or quest attempts')
+    if($RangeMod){$expected+=@('loose sight winner','shorter corpse policy wins inside longer ray')}
+    foreach($name in $expected){
         if($name -cnotin $result.checks.scenario){throw "Missing $name in $run"}
     }
     Complete-DirectReviewArtifacts -Root $run -OwnedChild $process | Out-Null

@@ -200,10 +200,12 @@ group; superseded waiting entries are released too.
 
 `notices.routes` maps stable owner keys to `routine|announcement|off`; unlisted
 keys default off. Stock top popups include hand changes, native load/save success,
-pick results, empty remains and arrow transfer feedback. Draw/sheath, generic Info diagnostics and unlocked
-door inspection have no popup. Native named NPC/body feedback needs the actual
-disclosed name projection before admission; generic project descriptions are
-not a substitute. Modes, too-far and stale feedback, locked toggles, lock
+pick results, empty remains, arrow transfers and the disclosed `interaction.enemy`
+and `interaction.body` descriptions. Each fresh named click can append a row.
+The corpse owner suppresses further responses after an empty loot attempt.
+Draw/sheath, generic Info diagnostics and normal door movement have no popup.
+The mode template uses the DATA labels steal, grab, info and dialogue.
+Modes, too-far and stale feedback, locked toggles, lock
 inspection, restricted retries and direct prepared door outcomes use the
 1.5-second mid-screen announcement. Their `current-interaction` group
 makes a newer interaction replace obsolete mid-screen feedback. Generic blocked,

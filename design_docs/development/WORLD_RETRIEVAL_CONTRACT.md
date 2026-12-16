@@ -36,7 +36,7 @@ and its mod review complete, including the delivered repairs/export checkpoint;
 see [acceptance](evidence/IMP-021-ACCEPTANCE-2026-11-30.md). Named real-provider,
 native reconstruction and M2 gates remain separate.
 
-**Mod-review repairs, 2026-11-30:** `npc-visible` remains descriptive Info only;
+**Mod-review repairs, 2026-11-30 (historical, updated below):** `npc-visible` was descriptive Info only;
 an authored Grab-inspect mapping rejects publication, and MOVE independently
 blocks NPC entry into container opening. Stock world-inventory feedback now comes
 from the original checked lease's interaction policy, sharing `taken`, `partial`,
@@ -103,18 +103,73 @@ retaining a death association must not reserve invisible blocking space.
 `move.interactions:profiles`, `world-interaction-v1`, uses the normal DATA adapter,
 package add/replace/patch, captured loose precedence, attribution and run locking.
 Corpse policies explicitly reference interaction profiles; old complete policies
-without that additive reference remain untargetable for retrieval. Baseline reach
-is ordinary 3.2, corpse 3.75, NPC 6.4 metres. Explicit Info distances are 3.2/3.75/
-12.8 metres; all finite distances must lie in 0.05..32 metres. The ray's technical
-32-metre bound does not authorize action. Descriptions are permitted generic text,
-never inventory, hidden names, quest facts or incidental discovery.
-Stock HUD filters the generic `interaction.description` result. A HUD route can
-show an authored description without changing the permitted facts. Empty remains
-and arrow transfers have distinct `interaction.empty` and `interaction.arrows`
-routes using the current target policy's feedback. See the
-[PH mode comparison](evidence/PH-INTERACTION-MODES-AND-LOCKS-2026-12-15.md).
-`npc-visible` explicitly permits generic Info only; Grab/Talk/Steal have no
-dialogue, pickpocket or loot fallback. Mode labels are replaceable policy text.
+without that additive reference remain untargetable for retrieval.
+
+[MOVE-019-D10](../design/GAMEPLAY_DECISIONS.md#move-019-interview-decisions)
+updates the supported dungeon routes on December 16. Ordinary treasure and
+ground drops open in all four modes at 3.2 m. The Info mapping `use_pile`
+requires a current WORLD pile and respects both action and inspection reach.
+Info bypasses activation routes and observers. `describe` retains descriptive
+behavior. Talk/Steal inspection also requires WORLD. These shortcuts require
+ordinary, quest-free access without outstanding participants. Controlled,
+private and shop routes retain their own authorization.
+
+Corpse retrieval uses 3.75 m for Grab, Talk and Steal. Corpse Info and
+`npc-visible` descriptions (Grab, Talk, Info) use 76.8 m, DFU's
+3072 classic units at 0.025 m each. All require the first unobstructed
+current hit. The point of contact determines distance, independent of the
+target's centre.
+
+For `move.interactions:profiles`, patch the complete `info_reach` group on
+`npc-visible` for living subjects (`npc`) and `ordinary` for stock remains
+(`corpse`). Additional corpse profiles supply their own `info_reach.corpse`.
+Each of these sight fields accepts a finite 0.05–1024 m. The upper bound
+limits physics queries for authored content. Physical `reach` fields and
+other inspection fields retain 0.05–32 m. An Info action that moves a door,
+uses a control or opens a public pile must pass both applicable distances.
+
+DATA derives the maximum sight distance across the final winning profiles
+once per candidate, with a 32 m floor for existing action targeting and
+distance warnings. Only the matching published content ticket exposes it.
+Rejection or discard clears the candidate value. MOVE uses that length for
+both the solid and area rays, then checks the selected profile and mode
+again at the hit. This value is derived content and has no SAVE record.
+
+For example, an installed package declaring `data.world-interaction-v1` can
+set enemy descriptions to 84 m and corpse Info to 41 m with this contribution.
+A later loose file can replace just the `npc-visible` entry's `info_reach`
+group. Omit `reach` to preserve physical ranges.
+
+```json
+{
+  "domain": "move.interactions",
+  "path": "profiles",
+  "operation": "patch",
+  "entries": [
+    {"id": "npc-visible", "value": {
+      "info_reach": {"ordinary": 3.2, "corpse": 3.75, "npc": 84, "door": 3.2}
+    }},
+    {"id": "ordinary", "value": {
+      "info_reach": {"ordinary": 3.2, "corpse": 41, "npc": 12.8, "door": 3.2}
+    }}
+  ]
+}
+```
+
+NPC supplies only the archetype's public type and class flag. The optional `sight`
+templates format the enemy or body text. Missing names or templates fall back
+to the generic description, filtered by the stock HUD. No inventory, hidden
+name, quest disclosure, theft or dialogue follows from a description.
+
+An empty loot attempt sets `presentation.empty_dismissed` on that ready
+death and submits the policy's empty message once. The corpse owner retains
+the flag for MOVE and native restore only while the body remains empty.
+An actual content change clears it. Taking the last item or arrow alone
+leaves Info available. The target, visibility and custody remain intact.
+Absent means false. Native validation rejects a flag on occupied remains
+or any value other than true. No click history or pending receipt is saved.
+See the [comparison and evidence](evidence/PH-CONTEXT-INTERACTIONS-2026-12-16.md).
+Mode labels are replaceable policy text.
 Stock cycle keys are `]` and `[`; controller cycle slots start unbound and remain
 rebindable. A missing newly added binding uses existing compatible upgrade/conflict
 handling, preserving unrelated custom assignments.

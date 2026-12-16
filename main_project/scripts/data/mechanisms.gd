@@ -84,13 +84,18 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if not key is String or not o is Dictionary or not E.keys(o,["model","raw_lock","lock"]) or not E.N.integer(o.model,0,999999) or not E.N.integer(o.raw_lock,0,4294967295) or not E.N.integer(o.lock,0,19): return "Guarded physical lock override required."
 		return ""
 	var fields := ["schema","kind","duration","angle_degrees","lock_lookup","pick","bash","sounds","show_exact","difficulty_labels","modes","collision","provenance"]
+	if v.has("direct_modes"):
+		fields.append("direct_modes")
+		if not v.direct_modes is Array or v.direct_modes.size() > 4: return "Explicit direct mechanism modes required."
+		for mode in v.direct_modes:
+			if mode not in ["grab","talk","info","steal"] or v.direct_modes.count(mode) != 1: return "Unique supported direct mechanism modes required."
 	if v.has("lock_text"):
 		fields.append("lock_text")
 		if not E.keys(v.lock_text,LOCK_TEXT.keys()): return "Complete lock_text responses required."
 		for text in v.lock_text.values():
 			if not text is String or text.strip_edges().is_empty() or text.length() > 256: return "Bounded nonempty lock_text required."
 	if v.get("kind") != "profile" or not E.keys(v,fields): return "Complete door profile required."
-	if not v.modes is Dictionary or not E.keys(v.modes,["steal","grab","info","talk"]) or v.modes.info != "info": return "Explicit door modes with pure Info required."
+	if not E.keys(v.modes,["steal","grab","info","talk"]) or v.modes.info not in ["info","toggle_unlocked"]: return "Info can inspect or toggle ordinary unlocked doors only."
 	for mode in ["steal","grab","talk"]:
 		if v.modes[mode] not in ["toggle","pick","unavailable"]: return "Unsupported door mode mapping."
 	var c: Variant = v.collision

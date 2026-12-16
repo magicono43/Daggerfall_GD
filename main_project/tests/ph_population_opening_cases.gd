@@ -16,7 +16,7 @@ func population_combat_complete(defeated: Array) -> void:
 	check("ordinary ray selects empty rat remains",corpse.corpse,core.interactions.target().get("target",{}).get("id"))
 	activate_edge(true); activate_edge(false); shell.render(); await tick(2)
 	check("ordinary empty rat has no fabricated possessions",0,corpse_contents(actor).entries.size())
-	check("ordinary empty remains reports nothing to take",true,core.interactions.last_result.get("reason","").contains("nothing to take"))
+	check("ordinary empty remains reports nothing to take","The body has no treasure.",core.interactions.last_result.get("reason"))
 	check("empty source remains does not open a loot pane",false,shell.inventory_view.active())
 	await save_branch("opening-rat-empty")
 	write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"branches":branches}).get_string_from_utf8())

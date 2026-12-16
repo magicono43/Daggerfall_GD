@@ -274,10 +274,18 @@ func _begin(s: Dictionary) -> Dictionary:
 func admits_prepared_mode(mode: String) -> bool:
 	return mode in ["grab","talk"] and profile.modes.get(mode) == "toggle"
 
+## MOVE must apply physical reach and access whenever Info can change LOC.
+## Linked panels and locked or moving doors remain descriptive.
+func info_operates(key: String) -> bool:
+	if not live() or not _states.has(key): return false
+	var s: Dictionary = _states[key]
+	if s.ordinary: return profile.modes.info == "toggle_unlocked" and s.lock == 0 and s.motion.is_empty()
+	return "info" in profile.get("direct_modes",[]) and s.trigger in [2,6,7,9]
+
 func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	if owner != assembly.core.interactions or not owner.mechanism_request_current(target,mode) or not target_current(target): return fail("Stale mechanism request.")
 	var s: Dictionary = _states[target.key]
-	if mode == "info": return inspect(s)
+	if mode == "info" and not info_operates(s.key): return inspect(s)
 	if not _pick_pending.is_empty(): return fail("A lockpicking result is still being delivered.")
 	if not s.motion.is_empty(): return {"ok":true,"kind":"busy","reason":"The mechanism is moving."}
 	if "activate" not in target.capabilities: return fail("This mechanism requires a linked activation.")
@@ -288,7 +296,7 @@ func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 			if intent == "pick" and s.lock < HELD_LOCK: return _pick(s)
 			return inspect(s,"locked")
 		return _begin(s)
-	if mode not in ["grab","talk"] or s.trigger not in [2,6,7,9]: return fail("This mechanism does not accept that trigger.")
+	if mode not in profile.get("direct_modes",["grab","talk"]) or s.trigger not in [2,6,7,9]: return fail("This mechanism does not accept that trigger.")
 	return _activate_chain(s.key)
 
 func _activate_chain(key: String) -> Dictionary:

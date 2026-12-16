@@ -117,8 +117,9 @@
             "minimum": 90
           }
         ],
+        "direct_modes": ["grab", "talk", "info", "steal"],
         "modes": {
-          "info": "info",
+          "info": "toggle_unlocked",
           "talk": "toggle",
           "steal": "pick",
           "grab": "toggle"

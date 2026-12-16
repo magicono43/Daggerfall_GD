@@ -6,6 +6,7 @@
     {
       "id": "dungeon-imp",
       "value": {
+        "public_name": "Imp",
         "spells": {
           "mode": "explicit",
           "entries": [
@@ -122,6 +123,7 @@
     {
       "id": "dungeon-orc-shaman",
       "value": {
+        "public_name": "Orc Shaman",
         "spells": {
           "mode": "explicit",
           "entries": [

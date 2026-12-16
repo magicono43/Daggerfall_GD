@@ -3340,6 +3340,19 @@ The complete [MOVE-020 specification](systems/MOVE/MOVE-020.md) is approved — 
 
 ## MOVE-019 interview decisions
 
+**MOVE-019-D10 — 2026-12-16, user clarification.** For supported dungeon
+targets this updates the Info restrictions in MOVE-019-D02/D03, MOVE-021
+and MOVE-022, including MOVE-022-D06. At normal action reach Info toggles
+stationary unlocked doors, operates Direct controls and opens ordinary
+treasure and dropped piles. Locked doors report difficulty. Info never
+spends prepared door powers or sends activation quest clicks. Living enemies
+show their public type in Grab, Info and Talk. Corpse Info can repeat until
+an empty loot attempt, which reports no treasure once and silences both
+responses on that body. Preserve later contents and quest targeting.
+The user's same-day range clarification sets stock enemy descriptions and
+corpse Info to 76.8 m, independently moddable. Physical ranges stay unchanged.
+Original approvals below remain the history for all other behavior.
+
 - **MOVE-019-A01 — 2026-11-08 — Approved.** The user replied “I approve” to the explicit request to finalize MOVE-019 Draft v1. The [specification](systems/MOVE/MOVE-019.md) is finalized v1. Documented target mappings/disclosure, inspection distances, discovery/quest contracts, input/presentation, mod ordering and native verification dependencies remain open. Approval does not initiate implementation, coding tasks or another feature review.
 
 - **MOVE-019-D01 — 2026-11-08:** Retain Grab/Talk/Info/Steal with rebindable direct selection and forward/back cycling. Fresh characters default Grab. Actual mode changes use concise notification/existing HUD indication, without target highlights. User: “1. Yes” to first interview.
