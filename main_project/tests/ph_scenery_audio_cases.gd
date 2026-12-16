@@ -1,6 +1,7 @@
 extends "res://tests/ph_geometry_cases.gd"
 ## Real Explore PH activation, classic fixtures, view, gates and local mixer.
 const AudioPolicy = preload("res://scripts/data/local_audio_policy.gd")
+const Ambience = preload("res://tests/dungeon_ambience_cases.gd")
 const Costs = preload("res://tests/scenery_cost_cases.gd")
 const OpeningFire := "dungeon-scenery:placement-00001/record-00282"
 const OpeningPoint := Vector3(16.15,0.675,-42.15)
@@ -18,6 +19,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "references":
 		preload("res://tests/scenery_reference_cases.gd").run(self,host.controller.mods)
 		return result()
+	if stage == "ambience-mod": Ambience.install(self,host.controller.mods)
 	if stage == "mod": _install_mod()
 	if stage == "costs": Costs.install_range(self,host.controller.mods)
 	if stage in ["media-small","media-large"]:
@@ -31,6 +33,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	_audio = shell.local_audio
 	_scenery = _audio.get_node("DungeonSceneryAudio")
+	var spots: Node = _audio.get_node("DungeonAmbience")
+	check("title has no ambient schedule",false,spots.is_processing())
 	var baseline_buses := AudioServer.bus_count
 	check("title runs no fixture scheduler",false,_scenery.is_processing())
 	if stage == "reader":
@@ -68,19 +72,37 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not voice.is_empty():
 		check("source-derived fixed anchor",true,voice.node.global_position.distance_to(OpeningPoint) < 0.001)
 		check("world looping voice",true,voice.started and voice.node is AudioStreamPlayer3D and voice.node.stream.loop_mode == AudioStreamWAV.LOOP_FORWARD)
-		if stage == "mod":
+		if stage in ["ambience","ambience-mod","writer","reader"]:
+			check("bounded ambient work attached to current PH activation",true,spots.is_processing() and spots._scope == core.snapshot().session and spots._ticket == ticket)
+			if not result().ok: return result()
+		if stage == "ambience":
+			await Ambience.stock(self,spots,ticket)
+		elif stage == "ambience-mod":
+			Ambience.mod_checks(self,spots)
+		elif stage == "mod":
+			check("disabled ambient program schedules no work",true,not spots.is_processing() and spots._pool.is_empty())
 			await _mod_checks(voice)
 		elif stage == "stock":
+			# Keep the dedicated fire and enemy bus measurements independent
+			# of the randomized layer. The ambience course exercises both.
+			var quiet: int = shell.ambience_requests.acquire("scenery-check",core.snapshot().session,0.0)
 			await _stock_checks(voice)
+			shell.ambience_requests.release(quiet,"scenery-check")
 		elif stage == "costs":
 			if result().ok: Costs.measure(self,ticket)
 		elif stage == "writer":
+			spots._process(30.0)
+			check("save during actual ambient cue",true,_audio.voices.has(Ambience.Source))
 			core.saves.terminal.connect(_record_save_terminal)
 			var identity := await save_named("PH fire audio opening")
 			if not identity.is_empty(): write(sandbox.path_join("scenery-slot.json"),JSON.stringify(identity))
 		else:
+			check("cold load schedules afresh without replay",true,spots._remaining > 0 and not _audio.voices.has(Ambience.Source))
 			check("cold native activation recreates the opening audibility",true,core.last_intent.mode == "load" and voice.effective_gain > 0)
 	await return_title()
+	check("ambient state retired",true,not spots.is_processing() and spots._scope.is_empty() and spots._pool.is_empty() and spots.diagnostics.is_empty())
+	spots.activate(ticket)
+	check("late ticket cannot restart ambience",false,spots.is_processing())
 	check("CORE retirement removes scheduler work and diagnostics",true,_scenery._cells.is_empty() and _scenery.diagnostics.is_empty() and not _scenery.is_processing())
 	check("title releases all voice nodes and buses",true,_audio.voices.is_empty() and AudioServer.bus_count == baseline_buses)
 	check("retired placement cannot bind new voices",false,shell.dungeon_assembly.dungeon_scenery_sources(ticket).ok)
@@ -324,15 +346,22 @@ func _cancel_return(voice: Dictionary) -> bool:
 		AudioServer.remove_bus_effect(bus,AudioServer.get_bus_effect_count(bus)-1)
 	return true
 
-func _budget() -> void:
+func _budget(spots: Node = null, cue_seed := 0) -> void:
 	var scope: String = core.snapshot().session
 	var foreground: Array[String] = []
 	for i in _audio.MAX_VOICES:
 		var id := "fixture-budget-"+str(i)
 		var played: Dictionary = _audio.play(scope,id,420,"player-step",Vector3.ZERO,Callable(),true,0.0)
 		if played.ok: foreground.append(id)
+		if spots != null and foreground.size() == _audio.MAX_VOICES-1:
+			check("foreground first reclaims lower priority ambient cue",true,_audio.voices.has(OpeningFire) and not _audio.voices.has(Ambience.Source))
 	check("foreground wins even at the same priority",_audio.MAX_VOICES,foreground.size())
 	check("foreground steals the background loop",false,_audio.voices.has(OpeningFire))
+	if spots != null:
+		var omissions: int = _audio.omissions
+		spots._random.seed = cue_seed
+		spots._process(3.0)
+		check("ambient skips saturated mixer without displacing gameplay",true,_audio.omissions == omissions+1 and not _audio.voices.has(Ambience.Source))
 	_scenery._sample(_audio.listener.global_position)
 	check("background cannot evict foreground voices",true,foreground.all(func(id: String): return _audio.voices.has(id)))
 	for id in foreground: _audio.stop_source(id)
@@ -376,7 +405,8 @@ func _install_mod() -> void:
 	var root: String = host.controller.mods.root.path_join("Mods/SceneryAudio")
 	var package := manifest("test.scenery-audio")
 	package.capabilities = ["data.media-v1","data.local-audio-v1"]
-	package.content = ["exports.json","scenery.json"]
+	package.content = ["exports.json","scenery.json","ambience.json"]
+	write(root.path_join("ambience.json"),Ambience._patch([{"id":"dungeon","value":{"enabled":false}}]))
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	var media = preload("res://tests/replacement_fixture.gd")
 	write(root.path_join("exports.json"),JSON.stringify(media.envelope("exports","add",[media.export_entry("fire-test","fire.wav.bytes","pcm-wav-v1","audio")])))

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('stock','mod','restore','references','costs','media-small','media-large')][string]$Stage='stock',
+    [ValidateSet('stock','mod','restore','references','ambience','ambience-mod','costs','media-small','media-large')][string]$Stage='stock',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300
@@ -19,6 +19,7 @@ $identity=[ordered]@{
     files=[ordered]@{}
 }
 $inputs=@(
+    'scripts/av/dungeon_ambience.gd','scripts/av/ambience_requests.gd','content/av/dungeon_ambience.json','tests/dungeon_ambience_cases.gd',
     'scripts/av/audio_clip.gd','scripts/av/dungeon_scenery_audio.gd','scripts/av/local_audio.gd',
     'scripts/data/local_audio_policy.gd','scripts/loc/dungeon_assembly.gd','scripts/session/session_shell.gd',
     'scripts/startup/startup_shell.gd','content/av/dungeon_scenery_audio.json','content/av/local_audio.json',

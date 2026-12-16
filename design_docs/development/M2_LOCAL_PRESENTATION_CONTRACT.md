@@ -80,17 +80,20 @@ couples that filter to source gain, which would make opt-in filtering depend on
 volume. This implementation keeps obstruction/filtering independent of the
 validated mix. The spatial player permits the complete validated gain range up
 to cue 2 × source 2 rather than silently applying its default maximum.
-Profiles validate all finite distances, gains, response/filter bounds, priority
-and a one-shot maximum of 12 eligible seconds. Mods can replace these values and
-routing. A 16-source AV budget admits higher priority by retiring the oldest
-lower-priority source; ties retain the existing source and omit the new one.
-This fixed implementation budget is a concurrency bound, not retained history.
+Profiles validate finite distance, gain and filter parameters, priority and
+a one-shot lifetime limit from 0.1 to 120 eligible seconds. The dungeon
+ambience profile allows 60 seconds. Mods can replace these values and routing
+subject to each consumer's constraints. Background audio needs a spare slot
+in the 16-source AV budget. Foreground audio reclaims the lowest priority
+background slot first, oldest on a tie. If all slots are foreground, higher
+priority can displace the oldest lower-priority source. Otherwise the new
+request is omitted.
 A simulation-gated one-shot is omitted at delivery; it is never queued for
 resume. An ongoing source admitted while gated stays unstarted until eligible.
 Under CORE-016-D07 (2026-12-15), an ordinary pausing window requests
 simulation and menu pause. Music keeps its independent clock. Only while all
 simulation holds are ordinary menus and the session remains eligible do
-already-started background loops and enemy clips continue in local audio.
+already-started fixture loops, dungeon ambience and enemy clips continue.
 Other simulation voices freeze. New world one-shots remain omitted. Focus,
 recovery, transitions and explicit music holds retain their own gates.
 Natural finish retires the voice on the next update even across a hold.
@@ -114,6 +117,18 @@ playback choices effective and uses existing Retry Save. Existing movement volum
 and voice/accessibility choices remain independent. No sound history enters SAVE.
 NPC noise/hearing, combat, activity and gameplay RNG never consult audible gain,
 omission or obstruction. Presentation cue selection retains its own RNG.
+
+### Intermittent dungeon sounds
+
+The [dungeon program](../../main_project/scripts/av/DUNGEON_AMBIENCE.md)
+schedules a single independent spatial one-shot at a time. The listener
+sets the initial anchor. The sound stays in place if the listener moves.
+The optional `inverse` rolloff uses the ratio of near distance to distance
+clamped between near and far, raised to the profile exponent. Existing
+profiles default to `power`, which reaches silence at the far limit.
+The countdown freezes on pause. Sounds started before a menu can finish.
+Gameplay hearing, encounters, time advancement and SAVE ignore these cues.
+See the [Privateer's Hold results](evidence/PH-DUNGEON-AMBIENCE-2026-12-15.md).
 
 ### Fixed dungeon scenery loops
 
@@ -139,7 +154,7 @@ AV indexes the matching static anchors once per activation and samples nearby
 cells at 100 ms intervals through the actual resolved camera. At most four
 fixture loops share the existing 16-source budget. Priority, distance-adjusted
 cue gain and stable placement identity order eligible fixtures. Foreground
-cues reclaim a fixture slot first. Range exit releases the voice and its
+cues can reclaim a background slot. Range exit releases the voice and its
 filter bus. An ordinary menu keeps existing loops playing and suppresses new
 admissions. No missed fixture or enemy calls accumulate during the hold.
 While CORE withholds layout access, AV suspends sampling. Cancellation

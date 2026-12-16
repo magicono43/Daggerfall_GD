@@ -10,8 +10,9 @@ The [subsequent amendment](evidence/PH-SHARED-ALERT-2026-12-15.md)
 adopts a shared player alert and removes the default limit of three
 living ambient foes while retaining bounded placement.
 The earlier single-marker decision is superseded for
-authored melee. Intermittent dungeon ambience, human review, PH-21 and
-formal PH-25 remain separate.
+authored melee. [Intermittent dungeon sounds](evidence/PH-DUNGEON-AMBIENCE-2026-12-15.md)
+now use the DFU dungeon preset. Human review, PH-21 and formal PH-25
+remain separate.
 
 **PH enemy combat, 2026-12-12.** Point 13 cut mean enemy combat time
 from 1.046 to 0.895 ms across two rendered chases per build at 60 Hz.

@@ -40,6 +40,10 @@ func prepare_sound(sound: Variant) -> Dictionary:
 func play_background_loop(session: String, source: String, sound: Variant, profile_id: String, point: Vector3) -> Dictionary:
 	return play(session,source,sound,profile_id,point,Callable(),true,1.0,false,-1,true)
 
+func play_ambient(session: String, source: String, sound: Variant, profile_id: String, point: Vector3, gain: float) -> Dictionary:
+	# Spare voice only. Once started a one-shot may finish in a menu.
+	return play(session,source,sound,profile_id,point,Callable(),false,gain,false,-1,true,true)
+
 func play_enemy(session: String, source: String, sound: Variant, profile_id: String, point: Vector3, priority := -1) -> Dictionary:
 	return play(session,source,sound,profile_id,point,Callable(),false,1.0,false,priority,false,true)
 
@@ -52,18 +56,25 @@ func play(session: String, source: String, sound: Variant, profile_id: String, p
 	if p.is_empty(): return {"ok":false,"kind":"missing-audio-profile"}
 	if priority_override >= 0: p.priority = priority_override
 	if voices.has(source): return {"ok":true,"kind":"active-source","source":source}
+	# Skip unavailable background slots before any first-use decode.
+	if background and voices.size() >= MAX_VOICES:
+		omissions += 1
+		return {"ok":false,"kind":"audio-budget-omitted"}
 	var key := JSON.stringify(sound)
 	if not _clips.has(key):
 		var loaded := prepare_sound(sound)
 		if not loaded.ok: omissions += 1; return loaded
 	if voices.size() >= MAX_VOICES:
 		var victim := ""
-		# Continuous fixture beds only use spare voices. Foreground cues always
-		# reclaim a background voice first, regardless of the bed's tuning.
-		if not background:
-			for id: String in voices:
-				if voices[id].background and (victim.is_empty() or voices[id].serial < voices[victim].serial): victim = id
-		if victim.is_empty() and not background:
+		# Gameplay always wins. Reclaim the lowest priority background
+		# first, then the oldest within that priority.
+		for id: String in voices:
+			var current: Dictionary = voices[id]
+			if not current.background: continue
+			if victim.is_empty() or current.profile.priority < voices[victim].profile.priority or (
+					current.profile.priority == voices[victim].profile.priority and current.serial < voices[victim].serial):
+				victim = id
+		if victim.is_empty():
 			for id: String in voices:
 				if voices[id].profile.priority < p.priority and (victim.is_empty() or voices[id].serial < voices[victim].serial): victim = id
 		if victim.is_empty(): omissions += 1; return {"ok":false,"kind":"audio-budget-omitted"}
@@ -112,12 +123,14 @@ func play(session: String, source: String, sound: Variant, profile_id: String, p
 	submissions += 1
 	return {"ok":true,"kind":"submitted" if voices[source].started else "admitted-paused","source":source}
 static func falloff(distance: float, p: Dictionary) -> float:
+	if p.get("rolloff") == "inverse":
+		return pow(float(p.near_metres)/clampf(distance,p.near_metres,p.far_metres),float(p.exponent))
 	return pow(clampf(1.0-(distance-float(p.near_metres))/(float(p.far_metres)-float(p.near_metres)),0,1),float(p.exponent))
 func _update(id: String, delta: float) -> void:
 	var v: Dictionary = voices[id]; var p: Dictionary = v.profile; var node: Node = v.node
 	var eligible: bool = v.presentation_clock or (core.gates.simulation() and core.gates.intended_rate > 0)
 	# No new admission or restart on paused frames. Producers still run on
-	# simulation time. Only admitted beds and enemy clips keep their cursor.
+	# simulation time. Admitted beds, enemy and ambient cues keep their cursor.
 	if not eligible and v.started and v.menu_playback:
 		eligible = core.gates.menu_pause_only() and not core.busy()
 	if eligible: v.elapsed += delta

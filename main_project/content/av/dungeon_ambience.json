@@ -1,0 +1,40 @@
+{
+  "domain": "av.local-audio",
+  "path": "dungeon-ambience",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dungeon",
+      "value": {
+        "schema": "dungeon-ambience-v1",
+        "enabled": true,
+        "interval_seconds": [5, 27],
+        "distance_metres": [10.0, 20.0],
+        "placement": "sphere",
+        "profile": "dungeon-ambience",
+        "cues": [
+          "drip-short", "drip-long", "wind-moan", "wind-moan-deep", "door-open",
+          "grind", "strumming", "wind-blow-1", "wind-blow-1a", "wind-blow-1b",
+          "monster-roar", "gold-pieces", "bird-call", "door-close"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 DaggerfallUnityGame dungeon AmbientEffects (5 inclusive, 28 exclusive), AmbientEffectsPlayer.ApplyPresets and PlaySomewhereAround. Inclusive whole seconds here."
+        }
+      }
+    },
+    {"id": "drip-short", "value": {"schema": "dungeon-spot-v1", "sound": 63, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 63"}}},
+    {"id": "drip-long", "value": {"schema": "dungeon-spot-v1", "sound": 64, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 64"}}},
+    {"id": "wind-moan", "value": {"schema": "dungeon-spot-v1", "sound": 65, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 65"}}},
+    {"id": "wind-moan-deep", "value": {"schema": "dungeon-spot-v1", "sound": 66, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 66"}}},
+    {"id": "door-open", "value": {"schema": "dungeon-spot-v1", "sound": 67, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 67"}}},
+    {"id": "grind", "value": {"schema": "dungeon-spot-v1", "sound": 68, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 68"}}},
+    {"id": "strumming", "value": {"schema": "dungeon-spot-v1", "sound": 69, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 69"}}},
+    {"id": "wind-blow-1", "value": {"schema": "dungeon-spot-v1", "sound": 70, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 70"}}},
+    {"id": "wind-blow-1a", "value": {"schema": "dungeon-spot-v1", "sound": 71, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 71"}}},
+    {"id": "wind-blow-1b", "value": {"schema": "dungeon-spot-v1", "sound": 72, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 72"}}},
+    {"id": "monster-roar", "value": {"schema": "dungeon-spot-v1", "sound": 73, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 73"}}},
+    {"id": "gold-pieces", "value": {"schema": "dungeon-spot-v1", "sound": 74, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 74"}}},
+    {"id": "bird-call", "value": {"schema": "dungeon-spot-v1", "sound": 75, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 75"}}},
+    {"id": "door-close", "value": {"schema": "dungeon-spot-v1", "sound": 76, "weight": 1, "provenance": {"source": "DFU 1.1.1 SoundClips, DAGGER.SND ordinal 76"}}}
+  ]
+}

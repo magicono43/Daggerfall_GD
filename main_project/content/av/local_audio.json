@@ -144,6 +144,27 @@
       "id": "door"
     },
     {
+      "id": "dungeon-ambience",
+      "value": {
+        "schema": "local-audio-v1",
+        "routing": "world",
+        "gain": 1.0,
+        "near_metres": 13.0,
+        "far_metres": 104.0,
+        "rolloff": "inverse",
+        "exponent": 1.0,
+        "muffling": false,
+        "obstructed_gain": 0.35,
+        "cutoff_hz": 1800.0,
+        "response_seconds": 0.15,
+        "max_seconds": 60.0,
+        "priority": 0,
+        "provenance": {
+          "source": "DFU 1.1.1 AmbientEffectsPlayer.SpatializedPlayOneShot, minimum 13 and maximum 8 times minimum. Project inverse distance and live effects mix."
+        }
+      }
+    },
+    {
       "id": "dungeon-fire",
       "value": {
         "schema": "local-audio-v1",

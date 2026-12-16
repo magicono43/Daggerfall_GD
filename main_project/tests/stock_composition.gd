@@ -11,7 +11,7 @@ const EXPECTED := {
 	"av.dungeon-music":{"playlists":1},
 	"av.enemy-visuals":{"catalog":4043},
 	"av.first-person":{"profiles":1},
-	"av.local-audio":{"dungeon-scenery":8,"profiles":8},
+	"av.local-audio":{"dungeon-ambience":15,"dungeon-scenery":8,"profiles":9},
 	"av.spells":{"profiles":6},
 	"av.view":{"catalog":12},
 	"av.world-presentation":{"catalog":91},

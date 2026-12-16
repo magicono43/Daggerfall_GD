@@ -1080,6 +1080,10 @@ func synchronize_startup() -> void:
 		scenery_audio.name = "DungeonSceneryAudio"
 		local_audio.add_child(scenery_audio)
 		scenery_audio.bind(local_audio,dungeon_assembly)
+		var ambience := preload("res://scripts/av/dungeon_ambience.gd").new()
+		ambience.name = "DungeonAmbience"
+		local_audio.add_child(ambience)
+		ambience.bind(local_audio,dungeon_assembly,ambience_requests)
 		placement = preload("res://scripts/move/placement_authority.gd").new()
 		placement.core = core
 		placement.assembly = dungeon_assembly
