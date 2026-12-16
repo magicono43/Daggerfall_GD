@@ -31,6 +31,8 @@ func _ready() -> void:
 	shell.core.interactions.routine_notice.connect(notify)
 	shell.player_combat_input.routine_notice.connect(notify)
 	shell.core.casting.routine_notice.connect(notify)
+	shell.core.casting.ready_cleared.connect(_clear_aim)
+	shell.core.object_spells.door_result.connect(_door_result)
 	shell.core.health_effects.applied.connect(_health_applied)
 	shell.core.health_effects.resolved.connect(_health_resolved)
 	shell.core.conditions.symptom.connect(_condition_symptom)
@@ -85,15 +87,48 @@ func retire(session: String) -> void:
 	if is_instance_valid(canvas): canvas.free()
 	canvas = null # Release the retired actor's packet, including custom views.
 
+func _clear_aim(session: String) -> void:
+	if session != scope: return
+	if notices.announcement.get("aim",false): notices.announcement.clear()
+	if notices.current.get("aim",false): notices.current.clear()
+	notices.queued = notices.queued.filter(func(n): return not n.get("aim",false))
+
+func _door_result(session: String, action: String, result: Dictionary, cast: String) -> void:
+	notify(session,{"key":"magic.door","context":result.kind,"action":action,"order":int(cast.trim_prefix("cast-")),"text":result.get("reason","")})
+
+func door_text(action: String, kind: String, fallback: String) -> String:
+	if kind == "lock-failed": kind = "already"
+	var key := "door."+action+"."+kind
+	if kind in ["protected","busy","miss"]: key = "door."+kind
+	if kind == "already" and action == "lock" and fallback.is_empty():
+		var loc: Node = shell.dungeon_assembly.mechanism_owner()
+		if loc != null: fallback = loc._text("lock_failed")
+	var locale: String = shell.host.controller.providers.presentation.locale
+	var read := preload("res://scripts/data/text_catalog.gd").lookup(shell.core.magic.definitions,"spellbook",key,locale)
+	# A translated or overridden string wins. Otherwise keep the LOC
+	# profile's literal success / power line, including custom wording.
+	if not fallback.is_empty() and (not read.ok or (read.resolved_locale == "en" and str(read.winner.provider).begins_with("@shipped/"))): return fallback
+	return preload("res://scripts/ui/spellbook_text.gd").text(shell.core.magic.definitions,locale,key,"You must target a door.")
+
 func notify(session: String, descriptor: Dictionary) -> String:
 	if session != scope or scope.is_empty(): return "stale"
 	if not descriptor.get("key") is String: return "invalid"
-	var route: String = profile.notices.routes.get(descriptor.key,"off")
+	var route: String = profile.notices.routes.get(descriptor.key,"announcement" if descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected"] else "off")
 	if route == "off": return "filtered"
 	descriptor = descriptor.duplicate(true); descriptor.channel = route
 	if descriptor.key == "combat.blocked" and descriptor.get("context") in ["ready","hand"]:
 		descriptor.text = shell.recovery.label("weapon" if descriptor.context == "ready" else "hand",descriptor.text)
-	if route == "announcement":
+	if descriptor.has("prepared_action"):
+		descriptor.text = door_text(descriptor.prepared_action,descriptor.key.trim_prefix("interaction.mechanism."),descriptor.text)
+	if descriptor.key == "magic.door":
+		descriptor["aim"] = descriptor.context == "ready"
+		descriptor.text = door_text(descriptor.action,descriptor.context,descriptor.get("text",""))
+		descriptor.context = descriptor.action+"-"+descriptor.context+"-"+str(descriptor.order)
+		descriptor.group = "door-cast"
+		descriptor.supersedes = "door-cast"
+	elif descriptor.key == "magic.choice":
+		descriptor.group = "magic-choice"; descriptor.supersedes = "magic-choice"
+	elif route == "announcement":
 		descriptor.group = "current-interaction"; descriptor.supersedes = "current-interaction"
 	if descriptor.has("mode") and not profile.is_empty():
 		descriptor = descriptor.duplicate(true)

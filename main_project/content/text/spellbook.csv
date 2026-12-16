@@ -95,3 +95,33 @@ text-catalog-v1,text-token-v1,spellbook,en,effects.levitation.description,add,en
 text-catalog-v1,text-token-v1,spellbook,en,effects.water-walking.description,add,en,false,false,,false,Replaces ordinary swimming speed with standing Walk speed. This spell creates no solid water surface and grants no breathing protection.
 text-catalog-v1,text-token-v1,spellbook,en,effects.water-breathing.description,add,en,false,false,,false,Protects ordinary breath while submerged. When the last source ends underwater the ordinary reserve is restored once.
 text-catalog-v1,text-token-v1,spellbook,en,effects.recall.description,add,en,false,false,,false,After casting choose Set Anchor or Teleport. Successful arrival consumes the default anchor. Canceling or a failed arrival keeps the casting cost. Destinations must remain available and unobstructed.
+text-catalog-v1,text-token-v1,spellbook,en,effects.open.description,add,en,false,false,,false,Aim at a locked door. A successful spell opens locks up to your level. Stronger locks still cost magicka. An invalid target costs nothing.
+text-catalog-v1,text-token-v1,spellbook,en,effects.lock.description,add,en,false,false,,false,Aim at an unlocked door. Success sets its lock to your level and requests closing. An invalid target costs nothing.
+text-catalog-v1,text-token-v1,spellbook,en,effects.open.prepared,add,en,false,false,,false,Prepares Open on a successful cast. Use Grab or Talk on a door. Locks above your power resist. Abort Spell cancels preparation.
+text-catalog-v1,text-token-v1,spellbook,en,effects.lock.prepared,add,en,false,false,,false,Prepares Lock on a successful cast. Use Grab or Talk on an unlocked door to secure it and request closing. Abort Spell cancels preparation.
+text-catalog-v1,text-token-v1,spellbook,en,effects.identify.description,add,en,false,false,,false,Select unidentified carried items. Each valid batch costs magicka even if every attempt fails. Opening the picker costs no Identify magicka.
+text-catalog-v1,text-token-v1,spellbook,en,effects.create-item.description,add,en,false,false,,false,Pay on casting and choose one temporary item to carry. It disappears when its duration ends. Canceling keeps the casting cost.
+text-catalog-v1,text-token-v1,spellbook,en,effects.soul-trap.description,add,en,false,false,,false,Hit an eligible creature. While marked it can be captured on a lethal hit. Carry an empty soul gem. Without one the creature may survive.
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-undead.description,add,en,false,false,,false,Attempts to banish eligible nearby undead. Protected creatures remain. Banishment leaves no corpse or loot and captures no soul.
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-daedra.description,add,en,false,false,,false,Attempts to banish eligible nearby Daedra. Protected creatures remain. Banishment leaves no corpse or loot and captures no soul.
+text-catalog-v1,text-token-v1,spellbook,en,effects.training-silence.description,add,en,false,false,,false,Prevents the target from readying or releasing ordinary spells for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,door.open.ready,add,en,false,false,,false,Cast at a locked door.
+text-catalog-v1,text-token-v1,spellbook,en,door.lock.ready,add,en,false,false,,false,Cast at an unlocked door.
+text-catalog-v1,text-token-v1,spellbook,en,door.open.opened,add,en,false,false,,false,Unlock Successful.
+text-catalog-v1,text-token-v1,spellbook,en,door.lock.locked,add,en,false,false,,false,Lock Successful.
+text-catalog-v1,text-token-v1,spellbook,en,door.open.chance-failed,add,en,false,false,,false,Unlock Failed.
+text-catalog-v1,text-token-v1,spellbook,en,door.lock.chance-failed,add,en,false,false,,false,Lock Failed.
+text-catalog-v1,text-token-v1,spellbook,en,door.open.open-failed,add,en,false,false,,false,Lock is too powerful.
+text-catalog-v1,text-token-v1,spellbook,en,door.open.already,add,en,false,false,,false,Door is already unlocked.
+text-catalog-v1,text-token-v1,spellbook,en,door.lock.already,add,en,false,false,,false,Door is already locked.
+text-catalog-v1,text-token-v1,spellbook,en,door.protected,add,en,false,false,,false,This lock resists magic.
+text-catalog-v1,text-token-v1,spellbook,en,door.miss,add,en,false,false,,false,You must target a door.
+text-catalog-v1,text-token-v1,spellbook,en,door.busy,add,en,false,false,,false,The door is moving.
+text-catalog-v1,text-token-v1,spellbook,en,recall.anchor-set,add,en,false,false,,false,Anchor set.
+text-catalog-v1,text-token-v1,spellbook,en,recall.missing,add,en,false,false,,false,No Recall anchor has been set.
+text-catalog-v1,text-token-v1,spellbook,en,recall.arrived,add,en,false,false,,false,You return to your anchor.
+text-catalog-v1,text-token-v1,spellbook,en,recall.blocked,add,en,false,false,,false,Recall blocked. Your anchor remains set.
+text-catalog-v1,text-token-v1,spellbook,en,identify.quote,add,en,false,false,now:string:plain|batch:string:plain,false,{now:string:plain} now / {batch:string:plain} per batch
+text-catalog-v1,text-token-v1,spellbook,en,identify.funds,add,en,false,false,cost:string:plain|available:string:plain,false,{cost:string:plain} per batch. You have {available:string:plain} magicka.
+text-catalog-v1,text-token-v1,spellbook,en,identify.short,add,en,false,false,,false,Insufficient magicka for this batch.
+text-catalog-v1,text-token-v1,spellbook,en,identify.result,add,en,false,false,identified:string:plain|attempted:string:plain,false,{identified:string:plain} of {attempted:string:plain} items identified.

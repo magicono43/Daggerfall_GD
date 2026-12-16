@@ -60,6 +60,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if not p.get("actors",{}).has(payloads.get("base/character",{}).get("player","")): return fail("Required player knowledge missing.")
 	for actor: String in p.get("actors",{}):
 		if not chars.has(actor): return fail("Learned state references a missing CHAR actor.")
+	for f: Dictionary in p.get("casting",{}).get("flights",{}).values():
+		if f.flight.has("door") and (f.payload.caster != payloads["base/character"].player or not chars.has(f.payload.caster) or chars[f.payload.caster].record.current.health <= 0): return fail("Pending door settlement requires the same living player.")
 	for actor: String in p.get("casting",{}).get("casts",{}):
 		if not chars.has(actor): return fail("Paid recovery references a missing CHAR actor.")
 	return {"ok":true}

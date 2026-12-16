@@ -20,6 +20,14 @@ func install_timed() -> void:
 	package.dependencies = [{"id":"timed.fixture","version":"1.0.0"}]
 	package.content = ["spells.json","health.json","costs.json","scenario.json","models.json"]
 	package.capabilities = ["data.magic-definitions-v1","data.magic-health-v1","data.magic-casting-v1","data.m2-scenario-v1","data.magic-timed-v1"]
+	if stage == "dot":
+		var silence: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed_spells.json")).entries.filter(func(e): return e.id == "starter-silence")[0].value
+		silence.effects[0].settings.duration.base = 0
+		package.content.append("zero.json")
+		write(root.path_join("zero.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"patch","entries":[{"id":"starter-silence","value":{"target":"self","effects":silence.effects}}]}))
+		var flags: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/utility_models.json")).entries.filter(func(e): return e.id == "chameleon-true")[0].value.value
+		flags.concealment.break_magic = true
+		write(host.controller.mods.root.path_join("Overrides/break.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"patch","entries":[{"id":"chameleon-true","value":{"value":flags}}]}))
 	var requirements := {}
 	if stage == "class":
 		package.content.append("class-slot.json"); package.capabilities.append("data.npc-archetypes-v1")
@@ -42,7 +50,7 @@ func install_timed() -> void:
 		motion.speed = 0.05; motion.enhanced_positioning = false; motion.knockback.enabled = false
 		write(root.path_join("motion.json"),JSON.stringify({"domain":"npc.movement","path":"profiles","operation":"add","entries":[{"id":"utility-physical","value":motion}]}))
 		var tactics: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/spellcasting.json")).entries[0].value
-		tactics.order = ["ranged","melee","close","self"]; tactics.ranged.minimum = 0; tactics.ranged.yaw = 180; tactics.ranged.odds = {"numerator":1,"denominator":1}
+		tactics.order = ["ranged","melee","close","self","bow"]; tactics.ranged.minimum = 0; tactics.ranged.yaw = 180; tactics.ranged.odds = {"numerator":1,"denominator":1}
 		write(root.path_join("tactics.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":tactics}]}))
 		var melee: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/enemy_attacks.json")).entries[0].value
 		melee.windup_ns = 3000000000; melee.recovery_ns = 1000000000; melee.reach = 3; melee.start_degrees = 180; melee.commit_degrees = 180; melee.gate_divisor = 1000000; melee.gate_offset = 0
@@ -69,6 +77,9 @@ func install_timed() -> void:
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/definitions.json")).entries.filter(func(e: Dictionary): return e.id == "lesser-damage-health")[0].value
 	d.variants = ["utility-hit.default"]; d.targets = Magic.TARGETS; d.elements = Magic.ELEMENTS
 	extra.append({"id":"utility-hit","value":d})
+	if stage == "dot":
+		var control: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed_spells.json")).entries.filter(func(e): return e.id == "starter-silence")[0].value
+		extra.append(authored("utility-real-silence","self","magic",control.effects))
 	var profiles := [{"id":"utility-hit","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"damage","school":"destruction","recipients":"living-any","save_modifier":-10000},"provenance":{"fixture":"Guaranteed observable low-damage accepted hostility"}}}]
 	var costs := [{"id":"utility-hit","value":{"schema":"magic-casting-v1","kind":"effect","value":{"school":"destruction","components":{"magnitude":{"offset":0,"a":0,"b":1}},"fixed":0},"provenance":{"fixture":"Affordable real cost"}}}]
 	var social: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/utility_social_models.json")).entries.filter(func(e: Dictionary): return e.id == "pacify-humanoid")[0].value
@@ -94,6 +105,23 @@ func install_timed() -> void:
 	if stage == "physical":
 		package.content.append("shield-cost.json")
 		write(root.path_join("shield-cost.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":[{"id":"shield","value":{"value":{"school":"alteration","components":{"duration":{"offset":0,"a":0,"b":0},"magnitude":{"offset":0,"a":0,"b":0}},"fixed":5}}}]}))
+	if stage == "refusal":
+		extra.append(authored("limit-drain","self","magic",[component("drain-strength",1000)]))
+		extra.append(authored("incoming","self","magic",[component("utility-hit",1)]))
+		var absorb: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/counter_spells.json")).entries.filter(func(e): return e.id == "starter-spell-absorption")[0].value
+		absorb.effects[0].settings.chance.base = 100
+		extra.append(authored("admit-self-absorption","self","magic",absorb.effects))
+		var counter: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/counter_models.json")).entries.filter(func(e): return e.id == "spell-absorption")[0].value.value
+		counter.counter.self = true
+		write(host.controller.mods.root.path_join("Overrides/self-counter.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"patch","entries":[{"id":"spell-absorption","value":{"value":counter}}]}))
+		var prices := []
+		for source in [["attribute_costs","drain-strength"],["counter_costs","spell-absorption"]]:
+			var price: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/"+source[0]+".json")).entries.filter(func(e): return e.id == source[1])[0].value.value
+			for part: Dictionary in price.components.values(): part.a = 0
+			prices.append({"id":source[1],"value":{"value":price}})
+		write(host.controller.mods.root.path_join("Overrides/affordable.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":prices}))
+		profiles[0].value.value.save_modifier = 10000
+		write(host.controller.mods.root.path_join("Overrides/resisted.json"),JSON.stringify({"domain":"magic.health","path":"profiles","operation":"patch","entries":[{"id":"utility-hit","value":{"value":profiles[0].value.value}}]}))
 	write(root.path_join("spells.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"add","entries":extra}))
 	var grants: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value.magic.grants
 	for spell: Dictionary in extra:
@@ -130,8 +158,9 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if stage == "physical":
 		await utility_physical_checks()
 		core.gates.release(hold,"casting-test"); hold = 0; await return_title(); return result()
-	if stage == "dot":
-		await utility_dot_checks()
+	if stage in ["dot","refusal"]:
+		if stage == "dot": await utility_dot_checks()
+		else: await refusal_checks()
 		core.gates.release(hold,"casting-test"); hold = 0; await return_title(); return result()
 	if stage == "class":
 		await utility_class_checks()
@@ -196,7 +225,8 @@ func utility_class_checks() -> void:
 func utility_dot_checks() -> void:
 	var actor: String = core.player_actor; var scope: String = core.snapshot().session
 	var npc: String = core.enemies.sensory_roster(scope)[0]
-	await cast_checked("starter-invisibility-normal"); await cast_checked("utility-pacify-area")
+	await cast_checked("starter-invisibility-normal")
+	await cast_checked("utility-pacify-area")
 	check("initial DOT starts with an actual protected target",true,core.sensing.protects(npc,actor))
 	refill(); check("hostile DOT begins through paid production casting",true,begin_spell("utility-dot-area").ok)
 	core.health_effects.faults.after_timed_intake = true
@@ -209,6 +239,7 @@ func utility_dot_checks() -> void:
 	check("recovered initial hostile source breaks matching peace",false,core.sensing.protects(npc,actor))
 	check("DOT recovery finishes",true,tick(100).ok)
 	var dot: Dictionary = core.timed_effects._states[npc].values().filter(func(r: Dictionary): return r.effect == "utility-dot")[0].duplicate(true)
+	observations.dot = [dot.power,dot.percentage,dot.expires_ms,core.calendar.query().timestamp]
 	var first_count: int = outcomes.filter(func(e: Dictionary): return e.effect == "utility-dot" and e.get("tick",-1) == 0).size()
 	await cast_checked("starter-invisibility-normal"); await cast_checked("utility-pacify-area")
 	var before_health: int = core.actors.vital_projection(scope,npc).current.health
@@ -224,6 +255,39 @@ func utility_dot_checks() -> void:
 	check("accepted hostile extension breaks renewed peace",false,core.sensing.protects(npc,actor))
 	check("extension creates no extra initial payload or public health cue",first_count,outcomes.filter(func(e: Dictionary): return e.effect == "utility-dot" and e.get("tick",-1) == 0).size())
 	check("hostile source consequence releases processing state",true,core.timed_effects.capture_ready() and core.health_effects.capture_ready())
+	if not await cast_checked("starter-invisibility-normal") or not await cast_checked("starter-silence"): return
+	check("paid zero-duration Silence is refused","zero-duration",resolutions.back().kind)
+	check("MA-04 survives refused control",[false,1],[core.casting.conditions(actor).silenced,effect_rows("invisibility-normal").size()])
+	for spell in ["starter-chameleon-normal","starter-chameleon-true","starter-invisibility-true","starter-lesser-healing","starter-light"]:
+		if not await cast_checked(spell): return
+	check("healing and buffs preserve all sources",[1,1,1,1],cover_counts())
+	var utility: RefCounted = core.timed_effects.utility
+	for rejected in [{"accepted":false,"action":"drain"},{"accepted":false,"action":"silence"},{"accepted":true,"absorbed":true},{"accepted":true,"modified":0},{"accepted":false,"action":"damage-over-time"},{"accepted":true,"periodic":true},{"accepted":true,"action":"heal"}]:
+		check("non-hostile result "+str(rejected),false,utility.hostile_application({"action":"damage","modified":12}.merged(rejected,true)))
+	if not await cast_checked("starter-invisibility-normal") or not await cast_checked("utility-real-silence"): return
+	check("True Invisibility remains while the loose Chameleon break flag wins",[0,0,0,1],cover_counts())
+	check("actual control breaks Normal concealment",[true,0],[core.casting.conditions(actor).silenced,effect_rows("invisibility-normal").size()])
+
+func refusal_checks() -> void:
+	var scope: String = core.snapshot().session
+	var actor: String = core.player_actor
+	var npc: String = core.enemies.sensory_roster(scope)[0]
+	if not await cast_checked("limit-drain"): return
+	check("actual first drain consumes available ordinary strength",true,outcomes.back().actual > 0 and outcomes.back().accepted)
+	if not await cast_checked("starter-invisibility-normal") or not await cast_checked("limit-drain"): return
+	check("positive requested drain admits zero at the ordinary limit",[1000,0,false,1],[outcomes.back().modified,outcomes.back().actual,outcomes.back().accepted,effect_rows("invisibility-normal").size()])
+	if not await cast_checked("utility-pacify-area") or not await cast_checked("utility-hostile-area"): return
+	check("fully resisted real area effect preserves matching peace and concealment",["resisted",true,1],[resolutions.back().kind,core.sensing.protects(npc,actor),effect_rows("invisibility-normal").size()])
+	var count: int = outcomes.size()
+	check("miss aim accepted",true,shell.view.place_facing(scope,{"version":1,"yaw":0.0,"pitch":75.0}))
+	if not await cast_checked("utility-npc-bolt"): return
+	check("real missile misses without application",true,tick(500).ok and core.casting._flights.is_empty() and outcomes.size() == count and effect_rows("invisibility-normal").size() == 1)
+	if not await cast_checked("admit-self-absorption") or not await cast_checked("incoming"): return
+	check("actual absorption leaves concealment intact",[true,"absorbed",1],[outcomes.back().absorbed,resolutions.back().kind,effect_rows("invisibility-normal").size()])
+	check("all released work consumed",true,core.timed_effects.capture_ready() and core.health_effects.capture_ready())
+
+func cover_counts() -> Array:
+	return [effect_rows("invisibility-normal").size(),effect_rows("chameleon-normal").size(),effect_rows("chameleon-true").size(),effect_rows("invisibility-true").size()]
 func record_physical(event: Dictionary) -> void: physical_events.append(event.duplicate(true))
 func record_release(event: Dictionary) -> void: released_casts.append(event.duplicate(true))
 func physical_swing(npc: String) -> bool:
@@ -298,10 +362,20 @@ func utility_physical_checks() -> void:
 	check("canceled melee cannot deliver a later hit",npc_hits,physical_events.filter(func(e: Dictionary): return e.actor == npc).size())
 	check("canceled windup leaves player health unchanged",player_hp,health())
 	check("NPC spell refill uses actual CHAR",true,set_pool(npc,"magicka",int(core.actors.vital_projection(scope,npc).maximum.magicka)).ok)
-	await cast_checked("utility-hostile-area")
+	var shield: Dictionary = core.timed_effects._states[npc].values().filter(func(r): return r.model.action == "shield")[0]
+	var prior_capacity: int = shield.shield.remaining
+	if not await cast_checked("utility-hostile-area"): return
+	observations.after_hostility = {"last":outcomes.back(),"resolution":resolutions.back(),"protected":core.sensing.protects(npc,actor)}
+	check("real Shield debit is accepted despite zero health loss",[true,0,false,prior_capacity-1],[outcomes.back().accepted,outcomes.back().actual,outcomes.back().absorbed,core.timed_effects._states[npc][shield.id].shield.remaining])
+	check("actual hostile application releases matching peace before ranged choice",false,core.sensing.protects(npc,actor))
+	if core.sensing.protects(npc,actor): return
 	var cast := wait_spell_windup(npc)
 	check("real autonomous enemy bolt reaches unpaid windup",false,cast.is_empty())
-	if cast.is_empty(): observations.spell_state = core.enemy_spells._states; observations.casting = core.casting._casts; return
+	if cast.is_empty():
+		observations.spell_state = core.enemy_spells._states.duplicate(true)
+		observations.casting = core.casting._casts.duplicate(true)
+		observations.autonomy = [ai_starts,core.combat._states.duplicate(true),core.sensing.movement_intent(scope,npc),core.casting.conditions(npc),core.actors.vital_projection(scope,npc).current,core.casting.world.context().poses[npc].position]
+		return
 	var mana_before: int = core.actors.vital_projection(scope,npc).current.magicka
 	await cast_checked("utility-pacify-area")
 	check("pacification cancels actual NPC spell windup",false,core.casting._casts.has(npc))

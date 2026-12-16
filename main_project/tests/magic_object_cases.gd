@@ -18,8 +18,13 @@ func install_objects() -> void:
 		var effects: Array = row.value.effects.duplicate(true)
 		for entry: Dictionary in effects:
 			if entry.settings.has("chance"): entry.settings.chance = {"base":100,"plus":0,"per_level":1}
-		patches.append({"id":row.id,"value":{"effects":effects}})
-	if stage in ["mod-review","invalid"]: install_mod_objects(root,package)
+		var changes := {"effects":effects}
+		if stage in ["doors","basic","native","native-reader"] and row.id in ["starter-open","starter-lock"]: changes.target = "self"
+		patches.append({"id":row.id,"value":changes})
+	if stage == "doors":
+		write(host.controller.mods.root.path_join("Overrides/prepared.csv"),csv([row("door.lock.locked","en","WARD secured.","replace","en","",false,false,false,"spellbook")]))
+	if stage in ["mod-review","invalid","authoring"]: install_mod_objects(root,package)
+	if stage in ["touch","direct","billing","conflict","contacts","authoring"]: followup_content(root,package,patches)
 	write(root.path_join("spells.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"patch","entries":patches}))
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	host.controller.mods.rescan()
@@ -61,12 +66,18 @@ func install_object_encounter(root: String, package: Dictionary) -> void:
 	write(root.path_join("slots.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"add","entries":slots}))
 	var grants: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value.magic.grants
 	for row: Dictionary in case_spells: grants.append({"spell":row.id,"source":"objects-fixture","protected":false})
-	write(root.path_join("scenario.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"privateers-hold-geometry","value":{"requirements":requirements,"magic":{"grants":grants}}}]}))
+	var scenario := {"requirements":requirements,"magic":{"grants":grants}}
+	if stage in ["control","growth"]:
+		scenario.actor = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value.actor
+		scenario.actor.attributes.intelligence = 100 # 50 points on both sides of the price change.
+		if stage == "control": grants.resize(38)
+	write(root.path_join("scenario.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"privateers-hold-geometry","value":scenario}]}))
 	var soul: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/object_models.json")).entries.filter(func(r): return r.id == "soul-trap")[0].value.value
 	soul.save_modifier = -10000
 	write(root.path_join("object-models.json"),JSON.stringify({"domain":"magic.objects","path":"profiles","operation":"patch","entries":[{"id":"soul-trap","value":{"value":soul}}]}))
 	var interaction: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/move/interactions.json")).entries[0].value
-	interaction.reach.door = 32; interaction.info_reach.door = 32
+	if stage != "direct":
+		interaction.reach.door = 32; interaction.info_reach.door = 32
 	write(root.path_join("reach.json"),JSON.stringify({"domain":"move.interactions","path":"profiles","operation":"patch","entries":[{"id":"ordinary","value":interaction}]}))
 func install_mod_objects(root: String, package: Dictionary) -> void:
 	package.content.append_array(["extra-spells.json","extra-costs.json","extra-models.json","soul-policy.json","supplies.json","npc-payment.json"])
@@ -142,30 +153,63 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	var started_at: int = Time.get_ticks_usec()
 	host.controller.select_folder(input.classic_source)
 	observations.preparation_usec = Time.get_ticks_usec()-started_at
-	check("complete current DATA adapter composition publishes",stage != "invalid",host.controller.prepared_content.ok)
+	check("complete current DATA adapter composition publishes",stage not in ["invalid","conflict"],host.controller.prepared_content.ok)
+	if stage == "conflict":
+		var issues: Array = host.controller.prepared_content.get("issues",[])
+		observations.issues = issues
+		for id in ["starter-recall","starter-lock","starter-open"]:
+			check("conflict identifies the responsible effects provider for "+id,true,issues.any(func(r): return r.get("source") == id and r.get("provider",{}).get("provider") == "objects.fixture"))
+		check("both choice slots named",true,str(issues).contains("Slot 1 (magic.recall) conflicts with slot 2 (magic.identify)"))
+		check("broken sibling names missing reference",true,str(issues).contains("missing-door-effect"))
+		check("no partial publication",true,host.controller.providers.magic_data._index.is_empty())
+		var bad: Array = issues.filter(func(issue): return issue.get("source") == "starter-recall")
+		if bad.size() != 1: check("one exact rejection",1,bad.size()); return result()
+		var registry: RefCounted = host.controller.providers.definitions
+		var ticket: int = host.controller.prepared_content.get("ticket",-1)
+		var removed: Dictionary = registry.omit(bad[0].token,ticket,host.controller.mods)
+		check("omit responsible contribution only",true,removed.ok)
+		if not removed.ok: observations.omission = removed; return result()
+		host.controller.check_content()
+		check("new candidate validates",true,host.controller.prepared_content.ok)
+		if not host.controller.prepared_content.ok: observations.rebuild = host.controller.prepared_content.get("issues",[]); return result()
+		if not host.controller.menu_entered: host.controller.continue_to_menu("run")
+		for id in ["starter-recall","starter-open","starter-lock"]:
+			var resolved: Dictionary = registry.query(Magic.DOMAIN,"catalog",id)
+			check("unrelated loose label survives "+id,true,resolved.ok and resolved.record.value.name == "Later name only" and resolved.record.fields.name.provider == "@loose" and resolved.record.value.effects.size() == 1)
+		check("active publication cannot be replaced",false,registry.prepare(host.controller.mods,false).ok)
+		check("post-rejection point query remains usable",true,registry.point_query(Magic.DOMAIN,{"op":"spell","id":"starter-recall"}).ok)
+		return result()
 	if stage == "invalid":
 		observations.rejected_candidate = host.controller.prepared_content.get("issues",[])
 		check("invalid creation reference rejects without partial catalog",true,not host.controller.prepared_content.ok and host.controller.providers.magic_data._index.is_empty())
 		check("invalid diagnostics identify the creation mapping",true,host.controller.prepared_content.get("issues",[]).any(func(r): return str(r.get("reason","")).contains("Creation requires")))
 		return result()
 	if not host.controller.prepared_content.ok: observations.publication_failure = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("save" if stage in ["native","native-reader"] else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["native","native-reader","flight","flight-reader"] else "run"); host.render(); shell.synchronize_startup()
 	for id in ["open","lock","identify","create-item","soul-trap","dispel-undead","dispel-daedra"]:
 		check("qualified published object family resolves "+id,true,host.controller.providers.definitions.query("magic.objects","profiles",id).ok)
 	if stage == "publication": return result()
 	core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved)
 	core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
-	if stage == "native-reader":
-		await object_cold_reader()
+	if stage in ["native-reader","flight-reader"]:
+		if stage == "flight-reader": await read_doors()
+		else: await object_cold_reader()
 		if hold != 0: core.gates.release(hold,"casting-test"); hold = 0
 		if core.snapshot().ready: await return_title()
 		return result()
-	select_control("Survey: Upper central hall" if stage == "doors" else "Explore Privateer's Hold"); await wait_entry(); await frames(3)
+	select_control("Survey: Physical lock — review landing" if stage in ["touch","authoring"] else "Survey: Upper central hall" if stage in ["doors","direct","flight","contacts"] else "Explore Privateer's Hold"); await wait_entry(); await frames(3)
 	check("ordinary PH enters through real owners",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry_failure = {"state":core.snapshot(),"message":shell.message,"timings":core.provider.timings,"reason":observations.get("entry_reason","")}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
-	if stage == "doors": await door_objects()
+	if stage in ["control","growth"]: await control_checks()
+	elif stage == "doors": await door_objects()
+	elif stage == "touch": await touch_checks()
+	elif stage == "contacts": await contact_checks()
+	elif stage == "authoring": await authoring_checks()
+	elif stage == "starter": await starter_checks()
+	elif stage == "billing": await billing_checks()
+	elif stage in ["direct","flight"]: await direct_checks()
 	elif stage == "items": await item_objects()
 	elif stage in ["souls","soul-empty"]: await soul_objects()
 	elif stage in ["banishment","banish-daedra"]: await banish_objects()
@@ -254,14 +298,22 @@ func door_objects() -> void:
 	var loc: Node = shell.dungeon_assembly.mechanism_owner()
 	var key: String = found.target.key
 	var level: int = core.actors.magic_context(core.snapshot().session,core.player_actor,[]).level
+	var practice := training("mysticism")
 	await cast_checked("starter-lock")
+	check("no practice on preparation",practice,training("mysticism"))
 	var locked: Dictionary = core.interactions.activate()
-	check("stock door activation routes prepared Lock",true,locked.ok)
+	check("prepared mod activation routes prepared Lock",true,locked.ok)
+	core.interactions._feedback(locked)
+	check("single prepared activation uses replacement text","WARD secured.",shell.gameplay_hud.notices.announcement.get("text"))
+	core.interactions._feedback(core.interactions.result("handled","Ordinary lock.","mechanism.locked"))
+	check("ordinary matching mechanism kind keeps its literal","Ordinary lock.",shell.gameplay_hud.notices.announcement.get("text"))
+	shell.gameplay_hud.notices.announcement.clear()
+	check("first valid use earns practice",practice+1,training("mysticism"))
 	check("LOC commits captured caster difficulty",level,loc.projection(key).lock)
 	check("genuine Lock consumes preparation",false,core.object_spells._prepared.has("lock"))
 	await cast_checked("starter-open")
 	var opened: Dictionary = core.interactions.activate()
-	check("stock door activation routes prepared Open",true,opened.ok)
+	check("prepared mod activation routes prepared Open",true,opened.ok)
 	check("Open changes authoritative LOC lock",0,loc.projection(key).lock)
 	check("Open requests actual door motion",true,loc.projection(key).moving or loc.projection(key).open)
 	check("genuine Open consumes preparation",false,core.object_spells._prepared.has("open"))
@@ -283,6 +335,7 @@ func door_objects() -> void:
 	if DisplayServer.get_name() != "headless": shell.schedule_render(); await frames(3); await shot("prepared-door-choice")
 	var canceled_token: Dictionary = top.data.token.duplicate(true)
 	check("door choice cancel is accepted",true,shell.respond_object_choice(top,[],true).ok)
+	check("picker cancel earns nothing extra",practice+2,training("mysticism"))
 	check("cancel preserves both prepared sources",old,core.object_spells.prepared_projection())
 	check("fresh door activation opens another choice",true,core.interactions.activate().ok)
 	shell.sync_magic_choices(); top = shell.windows.top()
@@ -292,6 +345,10 @@ func door_objects() -> void:
 	check("stale owner callback preserves both preparations",old,core.object_spells.prepared_projection())
 	var selected: Dictionary = shell.respond_object_choice(top,["lock"])
 	check("selected door operation commits through LOC",true,selected.ok)
+	for i in 3: await host.get_tree().process_frame
+	check("LOC reports an actual success","locked",selected.get("kind","missing"))
+	check("picker result reaches visible gameplay","WARD secured.",shell.gameplay_hud.canvas._announcement.text)
+	if DisplayServer.get_name() != "headless": await shot("prepared-choice-result")
 	check("one operation leaves the other preparation",true,core.object_spells._prepared.has("open") and not core.object_spells._prepared.has("lock"))
 	check("stale door choice cannot repeat",false,shell.respond_object_choice(top,["lock"]).ok)
 func item_objects() -> void:
@@ -461,6 +518,7 @@ func current_object_facts() -> Dictionary:
 		absent[actor] = {"slot":r.request.slot,"layout":r.request.layout_ticket.request.layout,"definition":r.definition}
 	return preload("res://scripts/save/bounded_json.gd").normalize({"prepared":core.object_spells.prepared_projection(),"marks":core.object_spells.souls._marks,"souls":core.items.utility._stored,"items":items,"banished":absent,"pools":core.actors.vital_projection(core.snapshot().session,core.player_actor).current,"practice":core.actors.activity_projection(core.snapshot().session,core.player_actor).practice}.duplicate(true))
 func object_native_checks() -> void:
+	if not core.automap.ensure().ok: check("current map ready",true,false); return
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	await cast_checked("starter-open"); await cast_checked("starter-lock")
 	await cast_checked("starter-create-item"); shell.sync_magic_choices()
@@ -496,7 +554,7 @@ func object_native_checks() -> void:
 			check("native fixture identifies actual stored contents",true,shell.respond_object_choice(choice,[choice.data.choices[0].id]).ok)
 			shell.sync_magic_choices(); shell.respond_object_choice(shell.windows.top(),[],true); tick(100)
 		var before := current_object_facts()
-		var p := {"schema":"magic-objects-native-v1","serial":core.object_spells._serial,"prepared":core.object_spells._prepared.duplicate(true),"soul_serial":core.object_spells.souls._serial,"marks":core.object_spells.souls._marks.duplicate(true)}
+		var p := {"schema":"magic-objects-native-v2","serial":core.object_spells._serial,"prepared":core.object_spells._prepared.duplicate(true),"soul_serial":core.object_spells.souls._serial,"marks":core.object_spells.souls._marks.duplicate(true)}
 		check("current object state validates before capture",true,core.object_spells.persistence.save_validate(p).ok)
 		var invalid := p.duplicate(true); invalid.prepared.open.spell_signature = "changed"
 		check("changed prepared spell fingerprint rejects",false,core.object_spells.persistence.save_validate(invalid).ok)
@@ -625,7 +683,7 @@ func mod_object_checks() -> void:
 	check("source removal releases processing",true,core.health_effects.counter.capture_ready())
 	check("removed player claim can be genuinely reapplied",true,await projectile_object("starter-soul-trap",target))
 	marks = core.object_spells.souls._marks[target].values()
-	var object_payload := {"schema":"magic-objects-native-v1","serial":core.object_spells._serial,"prepared":core.object_spells._prepared.duplicate(true),"soul_serial":core.object_spells.souls._serial,"marks":core.object_spells.souls._marks.duplicate(true)}
+	var object_payload := {"schema":"magic-objects-native-v2","serial":core.object_spells._serial,"prepared":core.object_spells._prepared.duplicate(true),"soul_serial":core.object_spells.souls._serial,"marks":core.object_spells.souls._marks.duplicate(true)}
 	check("different model mark limits survive native validation",true,core.object_spells.persistence.save_validate(object_payload).ok)
 	var invalid: Dictionary = object_payload.duplicate(true); invalid.marks[target].values()[0].soul_signature = "changed"
 	check("native rejects changed required soul properties",false,core.object_spells.persistence.save_validate(invalid).ok)
@@ -694,8 +752,531 @@ func mod_identify_checks() -> void:
 	check("exact paid batch recovery completes",true,result.ok)
 	check("recovery never debits again",paid,mana())
 	check("recovery never rolls again",draws,core.randomness.snapshot().sources.magic)
-	check("paid batches add no extra release practice",practice,core.actors.activity_projection(core.snapshot().session,core.player_actor).practice)
+	practice.thaumaturgy += 1
+	check("first paid batch earns only its Identify practice",practice,core.actors.activity_projection(core.snapshot().session,core.player_actor).practice)
 	check("stale batch callback cannot repeat",false,shell.respond_object_choice(top,[id]).ok)
 	shell.sync_magic_choices(); shell.respond_object_choice(shell.windows.top(),[],true); tick(100)
 	var gem: Dictionary = core.items._possessions.values().filter(func(r): return r.kind == "soul-container")[0]
 	check("resolved mod label reaches stock ITEM disclosure","Runed vessel",core.items.utility.disclosure(gem).name)
+
+func control_checks() -> void:
+	var book: Control = shell.spellbook_view
+	book.open()
+	await frames(2)
+	check("selector enters",true,book.active())
+	if not book.active(): return
+	var rows: Array = book.model.entries
+	check("controlled learned rows",38 if stage == "control" else 38+case_spells.size(),rows.size())
+	observations.samples = []
+	observations.hz = Engine.physics_ticks_per_second
+	for sample in 6:
+		var started_at := Time.get_ticks_usec()
+		var matches := 0
+		for row: Dictionary in rows:
+			var captured: Dictionary = core.magic.capture(book.scope,book.model.actor,row.id)
+			var q: Dictionary = core.magic.current_quote(captured.intent)
+			if q.ok and q.cost == book._quotes[row.id].cost: matches += 1
+		var quoted := Time.get_ticks_usec()
+		book.rebuild_rows()
+		observations.samples.append([matches,quoted-started_at,Time.get_ticks_usec()-quoted])
+		check("same live quotes",rows.size(),matches)
+	book.close()
+	await frames(2)
+	var target := object_target()
+	if target.is_empty(): check("target present",true,false); return
+	var before := mana()
+	var q: Dictionary = core.casting.selection_quote(selection(core.player_actor,"starter-silence"))
+	observations.control = [before,q.cost]
+	check("adequate fixture magicka",50,before)
+	if before < int(q.cost): return
+	core.casting.world.sweep_probe = {"enabled":true}
+	var start := Time.get_ticks_usec()
+	check("Silencing Dart completes",true,await projectile_object("starter-silence",target))
+	observations.control.append_array([before-mana(),Time.get_ticks_usec()-start,resolutions,core.casting.world.sweep_probe])
+	check("Silencing Dart pays live quote",int(q.cost),before-mana())
+	check("ordinary projectile reaches actor",true,resolutions.any(func(r): return r.target == target))
+
+func followup_content(root: String, package: Dictionary, patches: Array) -> void:
+	var extra := []
+	var grants: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("scenario.json")))
+	var catalog: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/object_spells.json")).entries
+	if stage == "conflict":
+		var recall: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/movement_spells.json")).entries.filter(func(r): return r.id == "starter-recall")[0].value
+		var identify: Dictionary = catalog.filter(func(r): return r.id == "starter-identify")[0].value.effects[0]
+		patches.append({"id":"starter-recall","value":{"effects":recall.effects+[identify]}})
+		var labels := []
+		for patch: Dictionary in patches:
+			if patch.id == "starter-lock": patch.value.effects.append_array(patch.value.effects.duplicate(true))
+			if patch.id == "starter-open": patch.value.effects[0].effect = "missing-door-effect"
+			if patch.id in ["starter-recall","starter-open","starter-lock"]: labels.append({"id":patch.id,"value":{"name":"Later name only"}})
+		write(host.controller.mods.root.path_join("Overrides/labels.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"patch","entries":labels}))
+		return
+	for patch: Dictionary in patches:
+		if stage == "touch" and patch.id in ["starter-open","starter-lock"]:
+			extra.append(authored("touch-"+patch.id,"touch","magic",patch.value.effects))
+		if stage == "billing" and patch.id == "starter-identify":
+			patch.value.effects[0].settings.chance.base = 0
+			extra.append(authored("mixed-batch","self","magic",[component("health-test-flat",1)]+patch.value.effects))
+			var same: Dictionary = component("health-test-chance",1)
+			same.settings["chance"] = {"base":100,"plus":0,"per_level":1}
+			extra.append(authored("same-school","self","magic",[same]+patch.value.effects))
+			for file in ["models","costs"]:
+				var records: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Health/"+file+".json")))
+				var model: Dictionary = records.entries.filter(func(e): return e.id == "health-test-chance")[0]
+				model.value.value.school = "thaumaturgy"
+				write(host.controller.mods.root.path_join("Overrides/same-"+file+".json"),JSON.stringify({"domain":records.domain,"path":"profiles","operation":"patch","entries":[{"id":model.id,"value":{"value":model.value.value}}]}))
+	if not extra.is_empty():
+		package.content.append("fixed.json")
+		write(root.path_join("fixed.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"add","entries":extra}))
+		for spell: Dictionary in extra: grants.entries[0].value.magic.grants.append({"spell":spell.id,"source":"fixed-fixture","protected":false})
+		write(root.path_join("scenario.json"),JSON.stringify(grants))
+	if stage == "authoring":
+		var guarded := {"placement-00001/record-00284":{"model":55005,"raw_lock":16,"lock":2,"magic_protected":true}}
+		write(host.controller.mods.root.path_join("Overrides/guarded.json"),JSON.stringify({"domain":"loc.mechanisms","path":"layouts","operation":"patch","entries":[{"id":"privateers-hold","value":{"overrides":guarded}}]}))
+		write(host.controller.mods.root.path_join("Overrides/words.csv"),csv([row("effects.mod-open.prepared","en","Three tries. Use a door.","add","en","",false,false,false,"spellbook"),row("effects.mod-open.prepared","fr","Trois essais.","add","en","",false,false,false,"spellbook"),row("door.protected","en","WARD holds.","replace","en","",false,false,false,"spellbook")]))
+	if stage == "touch":
+		var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/casting.json")).entries[0].value.value
+		write(host.controller.mods.root.path_join("Overrides/touch.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":stock}}]}))
+	if stage == "contacts":
+		var flight_policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Health/policy.json"))).entries[0].value.value
+		flight_policy.flight.speed = 2
+		flight_policy.flight.lifetime_ms = 1000
+		write(host.controller.mods.root.path_join("Overrides/slow.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":flight_policy}}]}))
+	if stage == "direct":
+		var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Health/policy.json"))).entries[0].value.value
+		policy.flight.touch_reach = 3
+		policy.practice = {"mode":"actual-debit","numerator":1,"denominator":2}
+		var prices := []
+		for id in ["open","lock"]:
+			var price: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/object_costs.json")).entries.filter(func(r): return r.id == id)[0].value.value
+			price.components.chance = {"offset":24,"a":0,"b":0}
+			prices.append({"id":id,"value":{"value":price}})
+		write(host.controller.mods.root.path_join("Overrides/billing.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":prices+[{"id":"default","value":{"value":policy}}]}))
+		var art: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/presentation.json")).entries.filter(func(r): return r.id == "magic")[0].value.flight
+		art.height_metres = 0.88
+		write(host.controller.mods.root.path_join("Overrides/art.json"),JSON.stringify({"domain":"av.spells","path":"profiles","operation":"patch","entries":[{"id":"magic","value":{"flight":art}}]}))
+		write(host.controller.mods.root.path_join("Overrides/words.csv"),csv([row("door.lock.locked","en","Sealed by MAGIC.","replace","en","",false,false,false,"spellbook")]))
+		write(host.controller.mods.root.path_join("Overrides/rename.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"patch","entries":[{"id":"lock","value":{"label":"Seal the portal"}}]}))
+
+func training(school: String) -> int:
+	return core.actors._actors[core.player_actor].record.progression.practice[school]
+
+func door_state(key: String) -> Array:
+	return [mana(),training("mysticism"),core.randomness.snapshot().sources.magic.logical_count,shell.dungeon_assembly.mechanism_owner().projection(key).lock,training("lockpicking")]
+
+func settle_motion(key: String) -> void:
+	var loc: Node = shell.dungeon_assembly.mechanism_owner()
+	core.gates.release(hold,"casting-test"); hold = 0
+	for i in 180:
+		if not loc.projection(key).moving: break
+		await host.get_tree().physics_frame
+	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+	check("LOC motion settled",false,loc.projection(key).moving)
+
+func recover_timing() -> void:
+	core.gates.release(hold,"casting-test"); hold = 0
+	shell.retry_magic_timing()
+	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+	check("original delivery clears recovery",true,core.casting._step.is_empty() and core.casting._work.is_empty())
+
+func touch_checks() -> void:
+	var found := await visible_door()
+	if found.is_empty(): check("touch landing setup",true,false); return
+	var key: String = found.target.key
+	var loc: Node = shell.dungeon_assembly.mechanism_owner()
+	var s: Dictionary = loc._states[key]
+	var actor: String = core.player_actor
+	var scope: String = core.snapshot().session
+	check("touch natural target",[16,2],[s.trigger,s.lock])
+	var p: Dictionary = core.actors._actors[actor].record.progression
+	p.actual_level = 2; p.earned_target = 2
+	var before := door_state(key)
+	var refused := begin_spell("touch-starter-lock")
+	check("already locked touch is free and retained",["door_refused",true,before],[refused.kind,core.casting.readied(actor),door_state(key)])
+	var started_cast := begin_spell("touch-starter-open")
+	check("touch Open starts",true,started_cast.ok)
+	if not started_cast.ok: observations.touch = started_cast; return
+	var eye: Vector3 = shell.view.combat_aim(scope).origin
+	aim_object(eye+Vector3.FORWARD)
+	check("touch must requalify after windup",true,tick(200).ok)
+	check("lost contact, no last spell",[before,true,{}],[door_state(key),core.casting.readied(actor),core.casting._last])
+	aim_object(s.node.global_transform*s.centre)
+	s.magic_protected = true
+	refused = attempt_cast(actor)
+	check("explicit protection before roll",["protected",before],[refused.get("reason"),door_state(key)])
+	s.magic_protected = false
+	check("fresh input retains selection",true,attempt_cast(actor).ok)
+	check("touch recovery settles",true,tick(300).ok)
+	check("paid touch unlock",[before[0]-5,before[1]+1,before[2]+1,0,before[4]],door_state(key))
+	await settle_motion(key)
+	if not s.open: check("open targetable leaf",true,false); return
+	aim_object(s.node.global_transform*s.centre)
+	await frames(2)
+	var lock := begin_spell("touch-starter-lock")
+	check("touch Lock acquires nonblocking leaf",true,lock.ok)
+	if not lock.ok: observations.touch_lock = lock; return
+	check("touch Lock releases",true,tick(300).ok)
+	check("paid touch Lock",[before[0]-10,before[1]+2,before[2]+2,2,before[4]],door_state(key))
+	check("Lock requests closing",true,not s.motion.is_empty())
+	await settle_motion(key)
+	check("closed and secured",[false,2],[s.open,s.lock])
+
+func starter_checks() -> void:
+	var target := object_target()
+	if target.is_empty(): check("starter setup",true,false); return
+	var before := mana()
+	var price: Dictionary = core.casting.selection_quote(selection(core.player_actor,"starter-silence"))
+	var enemy: Dictionary = core.casting.quote_power(core.magic.definition("enemy-silence").spell,{"illusion":10})
+	check("full pool, training and enemy quotes",[25,18,37],[before,price.cost,enemy.cost])
+	check("fresh paid Dart starts",true,begin_spell("starter-silence").ok)
+	for i in 40:
+		if not tick(50).ok: check("dart step",true,false); return
+		if core.casting._flights.is_empty() and not core.casting.casting(core.player_actor): break
+	check("real hit",[7,true],[mana(),resolutions.any(func(r): return r.target == target)])
+	check("low funds refuse", "insufficient_magicka",begin_spell("starter-silence").get("kind"))
+	check("refusal free",7,mana())
+	var prior := training("mysticism")
+	var draws: int = core.randomness.snapshot().sources.magic.logical_count
+	var hp: int = core.actors.vital_projection(core.snapshot().session,target).current.health
+	if not launch_door("lock"): return
+	check("actor intercepts",true,tick(700).ok)
+	check("actor blocks without collateral",[7,prior,draws,hp],[mana(),training("mysticism"),core.randomness.snapshot().sources.magic.logical_count,core.actors.vital_projection(core.snapshot().session,target).current.health])
+
+func launch_door(action: String) -> bool:
+	var started_cast := begin_spell("starter-"+action)
+	check("aimed "+action,true,started_cast.ok)
+	if not started_cast.ok: observations.launch_failure = started_cast; return false
+	var released := tick(200)
+	check("released real flight",true,released.ok and core.casting._flights.has(started_cast.cast))
+	return released.ok and core.casting._flights.has(started_cast.cast)
+
+# A centre ray can graze a jamb with the much wider stock missile.
+# Find a clear firing angle during setup only. Launch always uses the live view.
+func line_to_leaf(s: Dictionary) -> bool:
+	var world: RefCounted = core.casting.world
+	var ctx: Dictionary = world.context()
+	var eye: Vector3 = shell.view.combat_aim(core.snapshot().session).origin
+	for offset: Vector3 in [Vector3.ZERO,Vector3.LEFT*0.4,Vector3.RIGHT*0.4,Vector3.FORWARD*0.4,Vector3.BACK*0.4,Vector3.LEFT*0.8,Vector3.RIGHT*0.8,Vector3.FORWARD*0.8,Vector3.BACK*0.8]:
+		var spot: Vector3 = s.node.global_transform*s.centre+offset
+		var hit: Dictionary = world.sweep(ctx,core.player_actor,eye,eye+eye.direction_to(spot)*10,0.45,false,true)
+		if hit.get("door",{}).get("id") != s.id: continue
+		aim_object(spot)
+		observations["offset-"+str(s.open)] = str(offset)
+		return true
+	check("unobstructed projectile setup "+str(s.open),true,false)
+	return false
+
+func direct_checks() -> void:
+	var loc: Node = shell.dungeon_assembly.mechanism_owner()
+	var key := "placement-00005/record-00001"
+	var s: Dictionary = loc._states.get(key,{})
+	if s.is_empty() or not s.ordinary or s.lock != 0: check("upper hall doorway setup",true,false); return
+	var eye: Vector3 = shell.view.combat_aim(core.snapshot().session).origin
+	observations.range_metres = eye.distance_to(s.node.global_transform*s.centre)
+	observations.key = key
+	if not line_to_leaf(s): return
+	if stage == "flight":
+		await save_doors(key)
+		return
+	var scope: String = core.snapshot().session
+	core.casting.world.sweep_probe = {"enabled":true}
+	var before := door_state(key)
+	if not launch_door("lock"): return
+	check("authored multiplier and no early practice",[before[0]-9,before[1],before[2],0,before[4]],door_state(key))
+	var reach: float = core.interactions.policy().record.value.reach.door
+	check("beyond touch and ordinary interaction range",true,reach == 3.2 and observations.range_metres > reach and core.interactions.target().get("target",{}).get("distance",0) > reach)
+	check("first 2m travel",true,tick(80).ok)
+	for frame in 3: await host.get_tree().process_frame
+	var av: Node = shell.spell_presentation
+	check("visible Magic missile",1,av.flights.size())
+	if av.flights.is_empty(): return
+	check("winning presentation",0.88,av.flights.values()[0].profile.height_metres)
+	if DisplayServer.get_name() != "headless": await shot("magic-flight")
+	if not tick(80).ok or core.casting.visible_flights().size() != 1: check("travel beyond touch",true,false); return
+	var position: Array = core.casting.visible_flights().values()[0].position
+	var travelled: float = eye.distance_to(Vector3(position[0],position[1],position[2]))
+	observations.travelled_metres = travelled
+	check("4m still in flight before impact",true,is_equal_approx(travelled,4.0) and training("mysticism") == before[1] and s.lock == 0)
+	if DisplayServer.get_name() != "headless": await shot("magic-flight-far")
+	aim_object(shell.view.combat_aim(scope).origin+Vector3.FORWARD)
+	core.object_spells.faults.door_after_operation = true
+	core.object_spells.faults.door_after_practice = true
+	check("lost LOC result holds impact",false,tick(800).ok)
+	var revision: int = s.revision
+	check("exact LOC state frozen",[1,before[2]+1],[s.lock,door_state(key)[2]])
+	if s.lock != 1: observations.failed = [door_state(key),core.casting.world.sweep_probe,shell.gameplay_hud.notices.announcement]; return
+	check("lost training acknowledgement holds",false,core.casting.retry_timing().ok)
+	recover_timing()
+	check("retained lock, one actual-debit award, no repeat",[revision,[before[0]-9,before[1]+4,before[2]+1,1,before[4]]],[s.revision,door_state(key)])
+	check("loose success wording","Sealed by MAGIC.",shell.gameplay_hud.notices.announcement.get("text"))
+	if DisplayServer.get_name() != "headless":
+		await shot("sealed")
+		var view: Control = shell.spellbook_view
+		view.open()
+		if not view.active(): check("direct selector",true,false); return
+		view.highlight(selection(core.player_actor,"starter-lock").entry)
+		check("direct mod caption and prose",true,view._effect_buttons[0].tooltip_text == "Seal the portal")
+		view.inspect_effect(0); await frames(3); await shot("direct-description")
+		view.dismiss(); view.close()
+	if not line_to_leaf(s): return
+	before = door_state(key)
+	if not launch_door("lock"): return
+	check("intervening CHAR refill",true,set_pool(core.player_actor,"magicka",24).ok)
+	core.object_spells.faults.door_after_refund = true
+	check("lost refund acknowledgement",false,tick(800).ok)
+	recover_timing()
+	check("no overfill or practice",[25,before[1],before[2],1,before[4]],door_state(key))
+	check("wrong state feedback","Door is already locked.",shell.gameplay_hud.notices.announcement.get("text"))
+	if not launch_door("open"): return
+	check("Open resolves",true,tick(800).ok)
+	check("direct Open applies",[16,before[1]+4,before[2]+1,0,before[4]],door_state(key))
+	await settle_motion(key)
+	if not s.open: check("open leaf available",true,false); return
+	await frames(2)
+	if not line_to_leaf(s): return
+	if not launch_door("lock"): return
+	check("open leaf resolves",true,tick(800).ok)
+	check("ranged Lock secures open leaf",[1,true],[s.lock,not s.motion.is_empty()])
+	observations.sweeps = core.casting.world.sweep_probe
+	check("receiver releases all paid work",true,core.casting._flights.is_empty() and core.health_effects._pending.is_empty())
+
+func save_doors(key: String) -> void:
+	if not core.automap.ensure().ok: check("map ready",true,false); return
+	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+	var records := []
+	for action in ["open","lock"]:
+		var before := door_state(key)
+		if not launch_door(action): return
+		if not tick(100).ok or core.casting._flights.size() != 1: check("flight after recovery",true,false); return
+		var next: Dictionary = core.casting.ready(core.magic,selection(core.player_actor,"starter-open"))
+		check("second selection is manually aimed",true,next.ok and not next.automatic)
+		if not next.ok: return
+		var saved: Dictionary = core.casting.native_state()
+		var id: String = saved.flights.keys()[0]
+		var tampered := saved.duplicate(true)
+		tampered.flights[id].payload.payment.debit = 0
+		check("invalid refund rejected",false,core.casting.validate_native(tampered,core.magic._actors).ok)
+		tampered = saved.duplicate(true); tampered.flights[id].flight.door = "lock" if action == "open" else "open"
+		check("substitution rejected",false,core.casting.validate_native(tampered,core.magic._actors).ok)
+		tampered = saved.duplicate(true); tampered.flights[id].payload.selection.source.grant = "different"
+		check("wrong learned source rejected",false,core.casting.validate_native(tampered,core.magic._actors).ok)
+		tampered = saved.duplicate(true); tampered.flights[id].payload.power.skills.clear()
+		check("missing practice basis rejected",false,core.casting.validate_native(tampered,core.magic._actors).ok)
+		tampered = saved.duplicate(true); tampered.flights[id].payload.effect_rules = "0".repeat(64)
+		check("wrong effect and practice terms rejected",false,core.casting.validate_native(tampered,core.magic._actors).ok)
+		tampered = saved.duplicate(true); tampered.flights[id].flight.speed += 1
+		check("wrong flight terms rejected",false,core.casting.validate_native(tampered,core.magic._actors).ok)
+		check("release debit only",before[0]-5,mana())
+		var slot := await save_named("Door flight "+action)
+		check("live flight saves",true,not slot.is_empty())
+		if slot.is_empty(): return
+		records.append({"identity":slot,"before":before,"key":key,"action":action,"id":id,"remaining":saved.flights[id].remaining_ns})
+		if shell.save_picker.active(): shell.save_picker.back()
+		if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+		check("original impact resolves",true,tick(800).ok)
+		if action == "open": check("invalid Open restored once",before,door_state(key))
+	write(sandbox.path_join("door-flights.json"),JSON.stringify(records))
+
+func read_doors() -> void:
+	var data := preload("res://scripts/save/bounded_json.gd").new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("door-flights.json")))
+	check("two pre-impact generations",true,data.ok and data.value.size() == 2)
+	if not data.ok: return
+	var cues := []
+	var listen := func(event): cues.append(event.kind)
+	core.casting.presentation_cue.connect(listen)
+	for record: Dictionary in data.value:
+		_native_origin = core.snapshot().session; _pause_native = true
+		await load_slot(record.identity)
+		check("fresh reader replaces session",true,core.snapshot().ready and core.snapshot().session != _native_origin)
+		if not core.snapshot().ready or core.snapshot().session == _native_origin: observations.load_failure = [shell.message,core.last_intent]; break
+		var before: Array = record.before
+		check("no launch, debit or practice replay",[before[0]-5,before[1],0,0,before[4]],door_state(record.key))
+		check("exact flight lifetime",record.remaining,core.casting._flights.get(record.id,{}).get("remaining_ns"))
+		check("loaded aim requires a fresh edge",true,core.casting.readied(core.player_actor) and not core.casting._ready[core.player_actor].automatic and not core.casting.casting(core.player_actor))
+		check("no launch replay",[],cues.duplicate())
+		check("restored impact",true,tick(800).ok)
+		var hit: bool = record.action == "lock"
+		var expected := [before[0]-5 if hit else before[0],before[1]+1 if hit else before[1],1 if hit else 0,1 if hit else 0,before[4]]
+		check("restored hit or single refund",expected,door_state(record.key))
+		check("no replay on next step",true,tick(100).ok and door_state(record.key) == expected and core.casting._flights.is_empty())
+		check("restored readiness retained",true,core.casting.readied(core.player_actor))
+		check("impact only",["impact"],cues.duplicate())
+		cues.clear()
+	core.casting.presentation_cue.disconnect(listen)
+
+func billing_checks() -> void:
+	var actor: String = core.player_actor
+	if not set_pool(actor,"magicka",0).ok: check("zero magicka setup",true,false); return
+	var initial := training("thaumaturgy")
+	var book: Control = shell.spellbook_view
+	book.open()
+	if not book.active(): check("selector",true,false); return
+	var row_id: String = selection(actor,"starter-identify").entry
+	var text: String = book._list.get_item_text(book._row_indexes[row_id])
+	book.highlight(row_id)
+	var caption: String = book._effect_buttons[0].get_child(0).text
+	check("actual split quote",true,text == "0 - Identify" and caption.contains("0 now") and caption.contains("5 per batch") and not book._unaffordable[row_id])
+	if DisplayServer.get_name() != "headless":
+		await frames(3); await shot("identify-cost")
+		book.inspect_effect(0); await frames(3); await shot("identify-description")
+		book.dismiss()
+	book.close()
+	if not begin_spell("starter-identify").ok or not tick(200).ok: check("free release",true,false); return
+	shell.sync_magic_choices()
+	var top: Dictionary = shell.windows.top()
+	check("empty pool opens with no training",[0,initial,0],[mana(),training("thaumaturgy"),top.data.get("available")])
+	if top.data.choices.is_empty(): check("item to identify",true,false); return
+	var key: String = top.data.choices[0].id
+	check("unaffordable",false,shell.respond_object_choice(top,[key]).ok)
+	check("error visible",true,not shell.windows.top().data.get("notice","").is_empty())
+	check("cancel preserves practice",true,shell.respond_object_choice(top,[],true).ok and training("thaumaturgy") == initial)
+	tick(100); refill()
+	var healing := training("restoration")
+	if not begin_spell("mixed-batch").ok or not tick(200).ok: check("mixed release",true,false); return
+	check("ordinary release only",[20,healing+1,initial],[mana(),training("restoration"),training("thaumaturgy")])
+	shell.sync_magic_choices(); top = shell.windows.top()
+	for invalid in [[],["stale"],[key,key]]:
+		check("invalid selection",false,shell.respond_object_choice(top,invalid).ok)
+	check("no invalid payment or practice",[20,initial],[mana(),training("thaumaturgy")])
+	for fault in ["identify_after_payment","identify_after_item","identify_after_practice"]:
+		core.object_spells.faults[fault] = true
+		check("retain "+fault,false,shell.respond_object_choice(top,[key]).ok)
+		check("no repeated payment",15,mana())
+		check("outstanding work blocks cancel",false,shell.respond_object_choice(top,[],true).ok)
+	check("recovery finishes",true,shell.respond_object_choice(top,[key]).ok)
+	for batch in [1,2]:
+		top = shell.windows.top()
+		check("failed rolls still train once",[25-5*(batch+1),initial+1,"0 of 1 items identified."],[mana(),training("thaumaturgy"),top.data.get("notice")])
+		if batch == 1: check("repeat failed batch",true,shell.respond_object_choice(top,[key]).ok)
+	if DisplayServer.get_name() != "headless": shell.render(); await frames(3); await shot("batch-result")
+	check("cancel releases picker",true,shell.respond_object_choice(top,[],true).ok and core.object_spells._choice.is_empty())
+	tick(100); refill()
+	if not begin_spell("same-school").ok or not tick(200).ok: check("same school setup",true,false); return
+	shell.sync_magic_choices(); top = shell.windows.top()
+	check("same school immediate component still trains",[20,initial+2],[mana(),training("thaumaturgy")])
+	check("same school paid component trains independently",true,shell.respond_object_choice(top,[key]).ok and mana() == 15 and training("thaumaturgy") == initial+3)
+	shell.respond_object_choice(shell.windows.top(),[],true)
+
+func contact_checks() -> void:
+	var found := await visible_door(true)
+	if found.is_empty(): check("visible doorway",true,false); return
+	var key: String = found.target.key
+	var s: Dictionary = shell.dungeon_assembly.mechanism_owner()._states[key]
+	if not line_to_leaf(s): return
+	var actor: String = core.player_actor
+	var scope: String = core.snapshot().session
+	var world: RefCounted = core.casting.world
+	var aim: Dictionary = shell.view.ray_context(scope)
+	var eye: Vector3 = aim.origin
+	var ctx: Dictionary = world.context()
+	var end: Vector3 = eye+aim.direction*10
+	var hit: Dictionary = world.sweep(ctx,actor,eye,end,0.45,false,true)
+	if hit.get("door",{}).get("key") != key: check("door binding",true,false); return
+	var stale: Dictionary = hit.door.duplicate(true)
+	stale.owner_revision += 1
+	check("stale contact rejected","miss",core.interactions.spell_admission(stale,"lock"))
+	var ticket: int = core.magic.definitions.content_ticket()
+	check("active content blocks republication",false,core.magic.definitions.prepare(host.controller.mods,false).ok)
+	check("old ticket remains usable",[ticket,true],[core.magic.definitions.content_ticket(),core.magic.definition("starter-lock").ok])
+	var walls := []
+	for n in [1,4]:
+		while walls.size() < n:
+			var body := StaticBody3D.new()
+			var shape := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(0.2,0.2,0.2); shape.shape = box; body.add_child(shape)
+			shell.dungeon_assembly._live.add_child(body)
+			body.global_position = eye+aim.direction*1.5
+			walls.append(body)
+		await frames(2)
+		world.sweep_probe = {"enabled":true}
+		for doors in [false,true]:
+			for distance in [0.2,3.0]:
+				var sample: Dictionary = world.sweep(ctx,actor,eye,eye+aim.direction*distance,0.45,false,doors)
+				check("first solid or empty flight",[distance > 1,{}],[sample.hit,sample.get("door",{})])
+		var overlap: Dictionary = world.sweep(ctx,actor,walls[0].global_position,end,0.45,false,true)
+		check("initial overlap refuses door",[0.0,{}],[overlap.fraction,overlap.get("door",{})])
+		observations["queries-"+str(n)] = world.sweep_probe
+		check("bounded queries independent of count",{"enabled":true,"door-step-2":1,"door-impact-3":1,"door-impact-1":1,"ordinary-step-2":1,"ordinary-impact-2":1},world.sweep_probe)
+	for wall: Node in walls: wall.free()
+	await frames(2)
+	world.sweep_probe = {}
+	var original := door_state(key)
+	var cues := []
+	core.casting.presentation_cue.connect(func(event): cues.append(event.kind))
+	if not launch_door("lock"): return
+	if not tick(150).ok: check("first flight advances",true,false); return
+	if not launch_door("open"): return
+	check("independent payments before expiry",[2,original[0]-10],[core.casting._flights.size(),mana()])
+	if core.casting._flights.size() != 2: return
+	check("unchanged while paused",false,core.gates.simulation())
+	await frames(3)
+	check("paused flight count",2,core.casting._flights.size())
+	check("second recovery ends",true,tick(150).ok)
+	var ready: Dictionary = core.casting.ready(core.magic,selection(actor,"starter-lock"))
+	core.casting.feedback(actor,ready)
+	check("new prompt","Cast at an unlocked door.",shell.gameplay_hud.notices.announcement.get("text"))
+	check("first expiry",true,tick(550).ok)
+	check("only one refund",[1,original[0]-5],[core.casting._flights.size(),mana()])
+	check("second expiry",true,tick(400).ok)
+	check("expiry refunds without roll or impact",[original,0,0],[door_state(key),cues.count("impact"),core.casting._flights.size()])
+	check("late result leaves new readiness","Cast at an unlocked door.",shell.gameplay_hud.notices.announcement.get("text"))
+	check("stale results still delivered",true,"You must target a door." in shell.gameplay_hud.notices.rows())
+	if not launch_door("lock"): return
+	if not tick(150).ok: check("terminal flight advances",true,false); return
+	check("terminal cast",true,begin_spell("health-test-kill").ok)
+	check("death settles",true,tick(200).ok)
+	check("no orphaned refund or practice",["dead",0,0,original[1]],[core.snapshot().status,core.casting._flights.size(),core.health_effects._pending.size(),training("mysticism")])
+
+func authoring_checks() -> void:
+	var found := await visible_door()
+	if found.is_empty(): check("guarded landing",true,false); return
+	var loc: Node = shell.dungeon_assembly.mechanism_owner()
+	var key: String = found.target.key
+	var s: Dictionary = loc._states[key]
+	var actor: String = core.player_actor
+	check("published protection bound to exact PH lock",[16,2,true],[s.trigger,s.lock,s.magic_protected])
+	if not s.magic_protected: return
+	var before := door_state(key)
+	if not launch_door("open"): return
+	check("protected impact refunds",true,tick(400).ok and door_state(key) == before)
+	check("literal protected wording","WARD holds.",shell.gameplay_hud.notices.announcement.get("text"))
+	var definitions: RefCounted = core.magic.definitions
+	const Text = preload("res://scripts/ui/spellbook_text.gd")
+	for id in ["open","lock","identify","create-item","soul-trap","dispel-undead","dispel-daedra"]:
+		var spell: Dictionary = selection(actor,"starter-"+id).settings
+		var copy: Dictionary = Text.describe(definitions,"en",spell.effects[0],spell.target)
+		check("stock prose for "+id,true,copy.description.contains("\n\n"))
+	var mixed: Dictionary = selection(actor,"starter-recall").settings.duplicate(true)
+	mixed.effects.append(selection(actor,"starter-identify").settings.effects[0])
+	var adapter: RefCounted = host.controller.providers.magic_data
+	check("structural inspection remains available",true,adapter._check_spell(mixed,adapter._index,false).ok)
+	check("executable path rejects invalid interaction pair",false,core.health_effects.compatibility(mixed).ok)
+	check("published Recall remains resolvable",true,core.magic.definition("starter-recall").ok)
+	var book: Control = shell.spellbook_view
+	book.open()
+	if not book.active(): check("prepared book setup",true,false); return
+	book.highlight(selection(actor,"objects-open").entry)
+	var copy: Dictionary = Text.describe(definitions,"en",book.intent.settings.effects[0],"self")
+	check("translated prepared description",true,Text.describe(definitions,"fr",book.intent.settings.effects[0],"self").description.ends_with("Trois essais."))
+	check("renamed prepared alias and literal override",true,copy.label == "Authored mod-open" and copy.description.contains("Three tries. Use a door."))
+	if DisplayServer.get_name() != "headless":
+		book.inspect_effect(0); await frames(3)
+		check("deferred list focus leaves effect popup in control",true,book.modal() and book._popup_blocker.has_focus())
+		await shot("prepared-description"); book.dismiss()
+		check("dismiss restores normal list navigation",Control.FOCUS_ALL,book._list.focus_mode)
+	book.close()
+	await mod_identify_checks()
+	var practice := training("mysticism")
+	check("prepared alias follows loose charge count",3,core.object_spells._prepared.get("open",{}).get("charges"))
+	var refusal: Dictionary = core.interactions.activate()
+	check("protected activation preserves charge and practice",true,refusal.ok and core.object_spells._prepared.open.charges == 3 and training("mysticism") == practice)
+	shell.gameplay_hud.notices.announcement.clear()
+	core.interactions._feedback(refusal)
+	check("protected preparation also honors literal text","WARD holds.",shell.gameplay_hud.notices.announcement.get("text"))
+	# Drop only this controlled protection after proving the real published guard.
+	s.magic_protected = false
+	for remaining in [2,1]:
+		var result: Dictionary = core.interactions.activate()
+		check("valid paid failure consumes one charge, trains once",[true,remaining,practice+1,2],[result.ok,core.object_spells._prepared.open.charges,training("mysticism"),s.lock])
+	check("spent training terms released",{},core.object_spells._prepared.open.training)

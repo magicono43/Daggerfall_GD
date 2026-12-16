@@ -80,16 +80,18 @@ func model(id: String) -> Dictionary:
 func compatibility(spell: Dictionary) -> Dictionary:
 	var loaded := _load()
 	if not loaded.ok: return loaded
-	var models := {}; var choices := 0
+	var models := {}; var providers := []
 	for entry: Dictionary in spell.effects:
 		var read := model(entry.effect)
 		if not read.ok: return read
 		models[entry.effect] = read.value
-		if read.value.action in ["dispel-magic","recall","identify","create-item"]: choices += 1
-	if choices > 1: return fail("Only one post-cast interaction per spell is supported; choose one Dispel, Recall, Identify or Create Item entry.")
-	var costs: Dictionary = _core.get_ref().casting.effect_cost_signature(spell)
+		providers.append("magic."+read.value.action if read.value.get("family") in ["object","counter"] else "")
+	var supported := D.composition(spell.target,providers)
+	if not supported.ok: return supported
+	var costs: Dictionary = _core.get_ref().casting.effect_cost_signature(spell,"magic.open" in providers or "magic.lock" in providers)
 	if not costs.ok: return costs
-	return {"ok":true,"fingerprint":Hash.digest({"schema":Rules.VERSION,"policy":_policy_digest,"models":models,"counter":counter.policy(),"costs":costs.fingerprint})}
+	var door: String = providers[0].trim_prefix("magic.") if spell.target != "self" and providers.size() == 1 and providers[0] in ["magic.open","magic.lock"] else ""
+	return {"ok":true,"door":door,"fingerprint":Hash.digest({"schema":Rules.VERSION,"policy":_policy_digest,"models":models,"counter":counter.policy(),"costs":costs.fingerprint})}
 func actor_eligibility(actor: String, spell: Dictionary) -> Dictionary:
 	for entry: Dictionary in spell.effects:
 		var read := model(entry.effect)
@@ -193,7 +195,7 @@ func _prepare(payload: Dictionary, delivery: Dictionary) -> Dictionary:
 	var ticket := _ticket(payload)
 	if _pending.has(id):
 		return {"ok":true,"ticket":ticket} if _pending[id].ticket == ticket and _pending[id].hash == _hash(payload) else fail("Changed prepared delivery identity.")
-	_pending[id] = {"ticket":ticket,"hash":_hash(payload),"budget":int(payload.payment.debit),"phase":"prepared","kind":delivery.kind,"target":0,"entry":0,"current":{},"outcome":{}}
+	_pending[id] = {"ticket":ticket,"hash":_hash(payload),"door":compatible.door,"budget":int(payload.payment.debit),"phase":"prepared","kind":delivery.kind,"target":0,"entry":0,"current":{},"outcome":{}}
 	return {"ok":true,"ticket":ticket}
 func delivery_restore(ticket: Dictionary, payload: Dictionary, flight: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -215,6 +217,11 @@ func delivery_commit(ticket: Dictionary, payload: Dictionary, delivery: Dictiona
 func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var spell: Dictionary = payload.selection.settings
+	if not state.door.is_empty():
+		var settled: Dictionary = c.object_spells.direct(self,payload,state.door,state.delivery.get("door",{}),state.current)
+		if not settled.ok: return settled
+		_finish(state)
+		return {"ok":true}
 	while state.target < state.delivery.targets.size():
 		if payload.session != c.snapshot().session or _pending.get(payload.cast) != state: return fail("The effect delivery's scope retired.")
 		var target: String = state.delivery.targets[state.target]
@@ -396,6 +403,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		var admitted: Dictionary = c.timed_effects.admit(self,payload,entry,work.target,int(work.amount),int(work.percentage),work.operation,int(state.entry),int(work.raw))
 		if not admitted.ok: return admitted
 		if _fault("after_timed_intake"): return fail("Assigned timed application awaits its exact acknowledgement.")
+		work["accepted"] = admitted.get("accepted",false)
 		if profile.action in c.timed_effects.Rules.PERIODIC:
 			work["settlement"] = {"terminal":admitted.get("terminal",false),"interrupted":admitted.get("interrupted",false)}
 			var consumed: Dictionary = c.timed_effects.release_application(self,work.operation)
@@ -412,7 +420,6 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			if not source_amount.ok: return source_amount
 			work["requested"] = source_raw.amount; work.amount = source_amount.amount; work["unit"] = source_amount.unit
 			work["source_admission"] = true
-			work["accepted"] = admitted.kind in ["applied","merged"]
 			work["result"] = {"applied":admitted.actual,"utility":true,"kind":admitted.kind}
 		else: work["result"] = {"applied":admitted.actual,"timed":true,"kind":admitted.kind}
 		work["resolution"] = admitted.kind; work.phase = "consequence"
@@ -441,7 +448,10 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		var event := {"session":payload.session,"operation":work.operation,"cast":payload.cast,"caster":payload.caster,"target":work.target,"effect":entry.effect,"element":spell.element,"action":work.action,"pool":work.pool,"requested":work.get("requested",work.raw),"modified":work.amount,"actual":work.result.applied,"death":work.result.get("phase") == "dead","absorbed":work.get("absorbed",false),"reflector":work.get("reflector",""),"return_count":work.get("bounces",0)}
 		event["unit"] = work.get("unit","internal-64" if work.pool == "fatigue" else "points")
 		if work.has("settlement"): event["settlement"] = work.settlement.duplicate(true)
-		if work.has("accepted"): event["accepted"] = work.accepted
+		# A committed Shield debit is real damage to protection even when
+		# health loss is zero. Spell Absorption intercepts before this step.
+		var shield_loss: int = work.result.get("shield",{}).get("absorbed",0)
+		event["accepted"] = work.get("accepted",int(event.actual) > 0 or shield_loss > 0)
 		if work.has("hostile"): event["hostile"] = work.hostile
 		if work.has("transfer_result"):
 			event["transfer"] = true; event["receiver"] = payload.caster; event["gain"] = work.transfer_result.gain; event["receiver_kind"] = work.transfer_result.receiver_kind
@@ -522,6 +532,9 @@ func validate_component(entry: Dictionary, level: int) -> Dictionary:
 	if read.value.get("family") == "object": return _core.get_ref().object_spells.validate_component(entry,level)
 	if read.value.get("family") in ["social","counter"]: return {"ok":true}
 	return {"ok":true} if entry.settings.has("magnitude") and not entry.settings.has("duration") else fail("Unsupported immediate health components.")
+func direct_current(payload: Dictionary, action: String, target: Dictionary, work: Dictionary) -> bool:
+	var state: Dictionary = _pending.get(_active,{})
+	return _busy and _active == payload.cast and state.get("door") == action and state.hash == _hash(payload) and state.delivery.get("door") == target and is_same(state.current,work)
 func utility_operation_current(operation: String, target: String) -> bool:
 	var w: Dictionary = _pending.get(_active,{}).get("current",{})
 	return _busy and w.get("phase") == "social-intake" and w.get("operation") == operation and w.get("target") == target
@@ -547,7 +560,7 @@ func outcome_current(event: Dictionary) -> bool:
 func perception_outcome(scope: String, id: String) -> Dictionary:
 	var event: Dictionary = _pending.get(_active,{}).get("outcome",{})
 	if periodic.running and periodic.work.get("outcome",{}).get("operation") == id: event = periodic.work.outcome
-	if event.get("session") != scope or event.get("operation") != id or not event.get("hostile",true) or not event.get("accepted",true) or event.get("action") not in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease","soul-trap"]: return fail("No current committed hostile spell outcome.")
+	if event.get("session") != scope or event.get("operation") != id or not preload("res://scripts/magic/utility_effects.gd").hostile_reaction(event): return fail("No current committed hostile spell outcome.")
 	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":event.target,"attacker":event.caster,"clue":{},"provenance":"Actual MAGIC/CHAR health outcome; no fabricated positional observation"}
 func delivery_finish(ticket: Dictionary) -> Dictionary:
 	var state: Dictionary = _pending.get(ticket.get("cast",""),{})

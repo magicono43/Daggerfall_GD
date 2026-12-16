@@ -75,7 +75,9 @@ func validate_references(resources: Dictionary) -> Array:
 			continue
 		var d: Dictionary = effects.get(id,{}).get("value",{})
 		if d.get("kind") != "effect" or d.get("provider") != "magic."+p.action or d.get("provider_version") != "1.0.0" or d.get("components") != components(p.action) or resources.get("magic.casting:profiles",{}).get("records",{}).get(id,{}).get("value",{}).get("value",{}).get("school") != p.school: issues.append({"source":id,"reason":"Matching object effect definition, component order and cost required."})
-		if p.action != "soul-trap" and (d.get("targets") != ["self"] or p.recipients != "living-self"): issues.append({"source":id,"reason":"This object operation requires the qualified self adapter."})
+		if p.action in ["open","lock"]:
+			if p.recipients != "living-self" or not D.strings(d.get("targets",[]),["self","touch","projectile"]) or d.get("elements") != ["magic"]: issues.append({"source":id,"reason":"Door powers support self preparation or direct touch/projectile with Magic."})
+		elif p.action != "soul-trap" and (d.get("targets") != ["self"] or p.recipients != "living-self"): issues.append({"source":id,"reason":"This object operation requires the qualified self adapter."})
 		if p.action == "create-item":
 			var supported_bodies: Array = construction.get("policy",{}).get("value",{}).get("bodies",[])
 			for race in p.options.bodies:

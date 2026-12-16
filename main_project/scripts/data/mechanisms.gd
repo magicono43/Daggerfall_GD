@@ -8,10 +8,10 @@ const LOCK_TEXT := {
 	"retry":"Your Lockpicking skill must improve before another attempt.",
 	"picked":"The lock clicks open.",
 	"pick_failed":"It does not unlock.",
-	"opened":"Open unlocked the door.",
-	"open_failed":"The lock is too difficult for the prepared Open spell.",
-	"locked":"Lock secured the door.",
-	"lock_failed":"Lock cannot change an existing lock."
+	"opened":"Unlock Successful.",
+	"open_failed":"Lock is too powerful.",
+	"locked":"Lock Successful.",
+	"lock_failed":"Door is already locked."
 }
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 var classic: RefCounted
@@ -81,7 +81,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			seen[s.key] = true
 		for key in v.overrides:
 			var o: Variant = v.overrides[key]
-			if not key is String or not o is Dictionary or not E.keys(o,["model","raw_lock","lock"]) or not E.N.integer(o.model,0,999999) or not E.N.integer(o.raw_lock,0,4294967295) or not E.N.integer(o.lock,0,19): return "Guarded physical lock override required."
+			if not key is String or not o is Dictionary or not E.keys(o,["model","raw_lock","lock"]+(["magic_protected"] if o.has("magic_protected") else [])) or not o.get("magic_protected",false) is bool or not E.N.integer(o.model,0,999999) or not E.N.integer(o.raw_lock,0,4294967295) or not E.N.integer(o.lock,0,19): return "Guarded physical lock override required."
 		return ""
 	var fields := ["schema","kind","duration","angle_degrees","lock_lookup","pick","bash","sounds","show_exact","difficulty_labels","modes","collision","provenance"]
 	if v.has("direct_modes"):

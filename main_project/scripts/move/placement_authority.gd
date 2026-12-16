@@ -602,7 +602,12 @@ func bind_ground(owner: RefCounted) -> bool:
 func recall_arrival(owner: RefCounted, anchor: Dictionary) -> Dictionary:
 	if core.recall != owner or not owner.arrival_current(anchor) or _committing or core.gates.simulation() or _actor_scope != core.snapshot().session or _ground_owner == null or _ground_owner.get_ref() == null or not preload("res://scripts/magic/recall.gd")._valid_anchor(anchor): return {"ok":false,"reason":"Current gated Recall arrival required."}
 	var ground: RefCounted = _ground_owner.get_ref()
-	if ground._busy or not ground._pending.is_empty() or not ground._after_pending.is_empty() or not air.pending.is_empty() or not ground._air_sources.is_empty() or ground.mechanisms.provider != null: return {"ok":false,"reason":"Settle physical movement/support providers before Recall arrival."}
+	if ground._busy or not ground._pending.is_empty() or not ground._after_pending.is_empty() or not air.pending.is_empty() or not ground._air_sources.is_empty() or not ground._platform.is_empty() or not ground.mechanisms.attachment.is_empty() or not ground.crush_pending.is_empty() or not ground.crush_outcomes.is_empty() or not ground._jump_debt.is_empty(): return {"ok":false,"reason":"Settle physical movement/support providers before Recall arrival."}
+	# A registered PH source bridge is present even far from its moving
+	# supports. Validate that bridge at this gated displacement only.
+	if ground.mechanisms.provider != null:
+		var bridge: RefCounted = preload("res://scripts/move/source_support_native.gd").bridge(self,ground)
+		if bridge == null or ground.mechanisms._busy or ground.mechanisms.reconstruction_required or not ground.mechanisms.pending_commit.is_empty() or bridge.mechanism_checkpoint().is_empty(): return {"ok":false,"reason":"Settle mechanism movement before Recall arrival."}
 	var world: Dictionary = core.world.projection(_actor_scope)
 	if not world.ok or world.state.layout != anchor.layout: return {"ok":false,"reason":"Required cross-location reconstruction provider unavailable; anchor retained."}
 	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()

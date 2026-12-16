@@ -924,11 +924,12 @@ func magic_defender(scope: String, actor: String, policy: Dictionary) -> Diction
 		racial = policy.races[record.identity.race].duplicate(true)
 	return {"ok":true,"revision":record.revision,"willpower":entry.derived.attributes.willpower.live,"level":record.progression.actual_level,"racial":racial,"career":career,"biography":0,"provenance":"Current CHAR race/career/Willpower; authored no-biography grants; no active defensive effects"}
 
-## MAGIC owns the one unfinished release; CHAR publishes validated practice once.
+## MAGIC owns the release or deferred use. CHAR publishes validated practice once.
 ## No separate CHAR receipt survives the synchronous owner handoff.
 func magic_practice(owner: Object, request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if owner != core.casting or not owner.practice_current(request): return fail("Exact MAGIC release practice required.")
+	if owner not in [core.casting,core.object_spells] or not owner.practice_current(request): return fail("Exact MAGIC practice request required.")
+	if _motion_custody.has(request.actor): return fail("Settle performed movement before awarding spell practice.")
 	var begun := _begin(request.session,{},request.actor)
 	if not begun.ok: return begun
 	var checked: Dictionary = activity.prepare()

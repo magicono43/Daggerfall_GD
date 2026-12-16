@@ -20,6 +20,8 @@ references. There is no record-deletion or implicit list-merge operation.
 | `magic.definitions` / `catalog` | `magic-definitions-v1` / `data.magic-definitions-v1` | Effect/variant IDs, labels, supported settings/targets/elements, explicit classic mappings, recipes/eligibility metadata, native spells, book-access policy |
 | `magic.casting` / `profiles` | `magic-casting-v1` / `data.magic-casting-v1` | School/component cost models; complete quote, timing, interruption, practice, automatic-selection, NPC payment, delivery and hand-art policy |
 | `magic.health` / `profiles` | `magic-health-v1` / `data.magic-health-v1` | Immediate heal/damage aliases, recipients, save modifier, racial/NPC defense parameters and supported innate absorption |
+| `magic.objects` / `profiles` | `magic-objects-v1` / `data.magic-objects-v1` | Door preparations, Identify, creation, soul capture and banishment |
+| `magic.counter` / `profiles` | `magic-counter-v1` / `data.magic-counter-v1` | Recall consumption and counter effects |
 | `magic.timed` / `profiles` | `magic-timed-v1` / `data.magic-timed-v1` | Attribute fortification, Paralysis, Silence, Free Action; explicit continuous lifetime and overlap profiles |
 | `magic.attribute` / `profiles` | `magic-attribute-v1` / `data.magic-attribute-v1` | Persistent damage permissions and ordinary-limit policy, matching-attribute repair/transfer and oldest/newest repair order |
 | `magic.conditions` / `profiles` | `magic-conditions-v1` / `data.magic-conditions-v1` | Ordinary lifecycle/model/contact identities, typed payloads, susceptibility, matching, remedies and knowledge |
@@ -35,6 +37,87 @@ Patches merge **top-level record fields only**. Supplying `effects`, `labels`,
 complete required contents. In particular the `value` inside casting/health
 policy records is a complete policy object, not a dotted-path/deep patch.
 Contributor/field provenance remains available through DATA queries.
+
+## Door magic, Identify and Recall
+
+Each spell has one fixed target and element. To change Open to On Touch
+and keep Lock at range, use this package file or put it in `Overrides/`.
+Both existing grants and their authored settings stay intact.
+
+```json
+{"domain":"magic.definitions","path":"catalog","operation":"patch","entries":[
+  {"id":"starter-open","value":{"target":"touch","element":"magic"}},
+  {"id":"starter-lock","value":{"target":"projectile","element":"magic"}}
+]}
+```
+
+Use `"target":"self"` on either spell to opt into the old prepared
+interaction. The next file changes Open to three charges when prepared.
+`living-self` describes the preparation recipient. Direct delivery always
+checks a real door and uses captured level. Its single effect cannot share a
+refund with a sibling. The authored target controls the cost multiplier.
+A self bundle may still prepare both powers. To protect a particular
+ordinary door against either delivery style, set `magic_protected` to
+`true` on its guarded `loc.mechanisms` layout override. For example,
+the PH landing's `placement-00001/record-00284` entry takes
+`{"model":55005,"raw_lock":16,"lock":2,"magic_protected":true}`.
+Preserve the other entries when replacing the layout's `overrides` field.
+The model and raw lock guard against applying a patch to the wrong door.
+A high numeric difficulty by itself is still a paid attempt.
+
+```json
+{"domain":"magic.objects","path":"profiles","operation":"patch","entries":[
+  {"id":"open","value":{"value":{"action":"open","school":"mysticism",
+    "recipients":"living-self","save_modifier":0,
+    "options":{"charges":3,"power":"captured","recast":"strongest"}}}}
+]}
+```
+
+Use 1–64 charges, `captured` or `current` power, and `replace` or
+`strongest` recasting. See [object models](object_models.json) for
+Identify batch size, item eligibility and knowledge. The book quotes
+release and batch separately. One cast can train its Identify component
+only on the first paid valid batch. A failed roll still counts. Prepared
+doors earn practice only on their first valid use. Direct spells earn it
+only for the matching lock state, even on a failed chance or power check.
+Changing `practice` requires supplying the full default casting policy.
+Cost-based awards use the appropriate payment bucket and integer ratio.
+For example, actual debit 9 with numerator 1 and denominator 2 earns 4.
+The training Dart cost model in [timed costs](timed_costs.json) is
+`training-silence`. Changing it leaves `enemy-silence` on `silence`.
+
+This separate file keeps the local Recall anchor after a successful arrival.
+
+```json
+{"domain":"magic.counter","path":"profiles","operation":"patch","entries":[
+  {"id":"recall","value":{"value":{"action":"recall","school":"mysticism",
+    "recipients":"living-self","save_modifier":0,"recall":{"consume":false}}}}
+]}
+```
+
+A local arrival still needs safe placement. Combine at most one of Recall,
+Identify, Create Item and Dispel Magic in an executable spell. A later name
+patch cannot repair an invalid effects array. A new effect alias needs a
+matching model, definition, variant and cost. Use the same registered
+provider, school and supported settings across those records. Keep the
+original spell ID to preserve the grant. Start a fresh session after changing
+content. Old object snapshots and changed required fingerprints are incompatible.
+
+Translate or replace `door.open.ready`, `door.lock.locked`, `recall.anchor-set`,
+`identify.result` or `effects.open.prepared` using the exact token declarations
+in [spellbook text](../text/spellbook.csv). For example, a loose CSV containing
+the following row replaces the direct and prepared Lock success message.
+
+```csv
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,spellbook,en,door.lock.locked,replace,en,false,false,,false,Sealed by MAGIC.
+```
+
+The default English result uses the LOC profile's matching literal where
+available. A translation or explicit text replacement takes precedence.
+Magic flight art, size and sound use [presentation](presentation.json).
+A complete flight field replaces its predecessor. Concealment profiles
+keep their own `break_magic` flag. A zero-duration Silence cannot trigger it.
 
 ## Timed buffs and debuffs
 

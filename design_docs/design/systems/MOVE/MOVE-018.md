@@ -1,5 +1,7 @@
 # MOVE-018 — Targeting and dispatch order
 
+**2026-12-16 amendment.** Ready door magic consumes Activate once in every interaction mode. No collateral operation or skill pick. Prepared mods retain Grab/Talk, Info and the two-power choice. Validate forward touch before debit and again at release. The first projectile collision controls. A nearer actor, ambiguity, obstruction, expiry, stale identity, motion, protection or wrong lock state earns no attempt. Refund only actual debit through CHAR up to current capacity. An eligible hit rolls once before testing captured level. Failure remains paid. See the [PH magic follow-up](../../../development/evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
+
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-08: “I approve”.
 Updated: 2026-11-08.
 

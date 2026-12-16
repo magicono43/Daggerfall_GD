@@ -247,6 +247,34 @@
       }
     },
     {
+      "id": "training-silence",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "illusion",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            },
+            "chance": {
+              "offset": 0,
+              "a": 0.5,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "Authored affordable native training cost; replaceable",
+          "license": "project-authored",
+          "difference": "PH training copy of Silence. Player chance coefficient 0.5 instead of 1. Enemy pricing and effect behavior unchanged."
+        }
+      }
+    },
+    {
       "id": "silence",
       "value": {
         "schema": "magic-casting-v1",

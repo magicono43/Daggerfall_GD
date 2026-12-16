@@ -1,5 +1,7 @@
 # MAGIC-024 — Recall anchor and teleport
 
+**2026-12-16 amendment.** Recall reports anchor capture, missing anchor, obstruction or arrival in gameplay after dismissal. Cancel is quiet. Failure retains the old local anchor and successful arrival uses the authored consumption rule. See the [PH magic follow-up](../../../development/evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
+
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-10: “I approve”.
 Updated: 2026-11-10.
 

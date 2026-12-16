@@ -441,8 +441,9 @@ func stock_course(hold: int) -> void:
 	await click_inventory(book_key)
 	check("Sheet Inventory opens selector",true,view.active())
 	if not view.active(): return
-	view.highlight(fire)
+	view.highlight(known.filter(func(entry: Array): return entry[1] == "starter-open")[0][0])
 	await press(KEY_ENTER)
+	check("Inventory Use hands off the aimed Open prompt","Cast at a locked door.",shell.gameplay_hud.notices.announcement.get("text"))
 	check("Ready unwinds Sheet and Inventory to gameplay",true,shell.windows.layers().is_empty() and core.gates.gameplay_input() and core.casting.readied(actor) and not core.casting.casting(actor))
 	core.casting.cancel(scope,actor,core.casting.ready_context(scope,actor))
 	await drop_course(book)

@@ -42,7 +42,7 @@ func choose(token: Dictionary, action: String) -> Dictionary:
 	if action == "anchor":
 		result = _capture()
 	elif action == "teleport":
-		if _anchor.is_empty(): result = fail("No Recall anchor has been set.")
+		if _anchor.is_empty(): result = fail("No Recall anchor has been set.").merged({"feedback":"missing"})
 		else:
 			var world: Dictionary = c.world.projection(_scope)
 			if not world.ok: result = world
@@ -52,6 +52,7 @@ func choose(token: Dictionary, action: String) -> Dictionary:
 				result = c.placement.recall_arrival(self,_anchor)
 				if _pending.get("token") != token or _scope != c.snapshot().session: return fail("The Recall arrival's session retired.")
 				if result.ok and _pending.policy.consume: _anchor.clear()
+				result["feedback"] = "arrived" if result.ok else "blocked"
 	_close()
 	return result
 func arrival_current(anchor: Dictionary) -> bool:

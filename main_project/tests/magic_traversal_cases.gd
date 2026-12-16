@@ -158,6 +158,15 @@ func recall_checks() -> void:
 		if not core.placement.air.airborne: break
 		if not step_motion().ok: return
 	if not await recall_cast(): return
+	var hud: Control = shell.gameplay_hud
+	var missing_cost := mana()
+	check("no anchor refuses",false,shell.respond_magic_choice(shell.windows.top(),"teleport").ok)
+	for frame in 5: await host.get_tree().process_frame
+	check("visible no-anchor feedback","No Recall anchor has been set.",hud.canvas._announcement.text)
+	check("no-anchor attempt remains paid",missing_cost,mana())
+	if DisplayServer.get_name() != "headless": await shot("recall-no-anchor")
+	if not tick(100).ok or not await recall_cast(): return
+	var submitted: int = hud.submitted
 	var paid_mana := mana()
 	var token: Dictionary = core.recall.choice_projection().token
 	var time_before: int = core.calendar.query().timestamp
@@ -165,6 +174,7 @@ func recall_checks() -> void:
 	check("choice retains exact calendar time",time_before,core.calendar.query().timestamp)
 	if DisplayServer.get_name() != "headless": await shot("recall-paid-choice")
 	check("cancel stock Recall picker",true,shell.respond_magic_choice(shell.windows.top(),"").ok)
+	check("cancel stays quiet",submitted,hud.submitted)
 	check("canceled Recall retains committed cost",paid_mana,mana())
 	check("canceled Recall creates no anchor",{},core.recall.current_anchor())
 	check("stale Recall callback rejects",false,core.recall.choose(token,"anchor").ok)
@@ -172,6 +182,8 @@ func recall_checks() -> void:
 	if not await recall_cast(): return
 	check("actual anchor choice succeeds",true,shell.respond_magic_choice(shell.windows.top(),"anchor").ok)
 	var anchor: Dictionary = core.recall.current_anchor()
+	for frame in 5: await host.get_tree().process_frame
+	check("visible capture","Anchor set.",hud.canvas._announcement.text)
 	check("current anchor is retained",true,not anchor.is_empty())
 	check("MOVE rejects arrival outside the owner's paid arrival phase",false,core.placement.recall_arrival(core.recall,anchor).ok)
 	check("anchor choice has no old character snapshot",false,anchor.has("vitals") or anchor.has("effects"))
@@ -188,6 +200,9 @@ func recall_checks() -> void:
 	paid_mana = mana()
 	var rejected: Dictionary = shell.respond_magic_choice(shell.windows.top(),"teleport")
 	check("current full capsule obstruction rejects arrival",false,rejected.ok)
+	check("obstruction reached rather than a pending provider",true,rejected.get("reason","").contains("obstructed"))
+	for frame in 5: await host.get_tree().process_frame
+	check("visible blocked destination","Recall blocked. Your anchor remains set.",hud.canvas._announcement.text)
 	check("failed arrival preserves selected anchor",anchor,core.recall.current_anchor())
 	check("failed arrival retains committed payment",paid_mana,mana())
 	obstruction.free(); await frames(2)
@@ -197,6 +212,8 @@ func recall_checks() -> void:
 	var arrived: Dictionary = shell.respond_magic_choice(shell.windows.top(),"teleport")
 	check("current-location Recall commits validated placement",true,arrived.ok)
 	if not arrived.ok: observations.recall_arrival = arrived; return
+	for frame in 5: await host.get_tree().process_frame
+	check("visible successful arrival","You return to your anchor.",hud.canvas._announcement.text)
 	check("successful default Recall consumes its anchor",{},core.recall.current_anchor())
 	check("actual placement reaches intended anchor",true,core.placement._actor.position.distance_to(preload("res://scripts/save/native_context.gd").unpack(anchor.position)) < 0.00001)
 	check("arrival retains current paid magicka",paid_mana,mana())
@@ -221,6 +238,10 @@ func recall_checks() -> void:
 	check("Recall native fixture resolves actual support",true,step_motion().ok)
 	await recall_native_checks()
 func recall_native_checks() -> void:
+	# Host physics is suspended by this controlled clock.
+	var map_ready: Dictionary = core.automap.ensure()
+	check("current automap visit prepared for native capture",true,map_ready.ok)
+	if not map_ready.ok: return
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	var motion: Dictionary = core.movement.native_capture()
 	check("real post-choice NPC preparation captures against sensing clock",true,motion.ok)

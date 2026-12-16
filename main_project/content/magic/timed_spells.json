@@ -355,6 +355,45 @@
       }
     },
     {
+      "id": "training-silence",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Silence",
+        "provider": "magic.timed-silence",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "training-silence.default"
+        ],
+        "classic": [],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "MAGIC-018/022; native timed family",
+          "license": "project-authored",
+          "difference": "PH training copy of Silence. Player chance coefficient 0.5 instead of 1. Enemy pricing and effect behavior unchanged."
+        }
+      }
+    },
+    {
       "id": "silence",
       "value": {
         "schema": "magic-definitions-v1",
@@ -470,8 +509,8 @@
         "icon": 0,
         "effects": [
           {
-            "effect": "silence",
-            "variant": "silence.default",
+            "effect": "training-silence",
+            "variant": "training-silence.default",
             "settings": {
               "duration": {
                 "base": 1,

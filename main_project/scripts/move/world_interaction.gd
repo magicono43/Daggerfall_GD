@@ -63,7 +63,10 @@ func _mechanism(t: Dictionary, selected: String) -> Dictionary:
 		var profile := policy(t.policy)
 		return result("blocked",profile.record.value.feedback.unavailable if profile.ok else "","blocked")
 	var semantic := "mechanism."+str(outcome.get("kind","result"))
-	return result("handled",outcome.get("reason",""),semantic)
+	var handled := result("handled",outcome.get("reason",""),semantic)
+	# A normal locked-door response can share a kind with a prepared Lock.
+	if outcome.has("prepared_action"): handled["prepared_action"] = outcome.prepared_action
+	return handled
 var _routes: Array = []
 var diagnostics: Array = []
 var mode := "grab"
@@ -155,7 +158,9 @@ func _feedback(outcome: Dictionary) -> void:
 	# Occlusion by an ordinary wall is a silent blocked ray.
 	if reason.is_empty(): return
 	var key: String = outcome.get("notice_key",outcome.kind)
-	routine_notice.emit(_scope,{"key":"interaction."+key,"context":outcome.get("notice_context",key)+":"+mode,"text":reason})
+	var notice := {"key":"interaction."+key,"context":outcome.get("notice_context",key)+":"+mode,"text":reason}
+	if outcome.has("prepared_action"): notice["prepared_action"] = outcome.prepared_action
+	routine_notice.emit(_scope,notice)
 
 func _physics() -> Dictionary:
 	var core: RefCounted = _core.get_ref()
@@ -225,6 +230,37 @@ func target() -> Dictionary:
 	resolved.hit = [hit.position.x,hit.position.y,hit.position.z]
 	if physics.ticket != s.ticket or not shell.view.ray_context_current(ray): return result("blocked")
 	return {"ok":true,"target":resolved}
+## Only the collision owner supplies this witness. Collapse repeated faces of
+## one body, never choose among distinct hits or look through an unknown solid.
+func spell_contact(owner: RefCounted, context: Dictionary, contacts: Array, point: Vector3) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.casting.world or context.scope != _scope or contacts.is_empty(): return {}
+	var loc: Node = c.placement.assembly.mechanism_owner()
+	var target := {}
+	for hit: Dictionary in contacts:
+		var binding: Dictionary = _targets.get(hit.collider_id,{})
+		if binding.get("category") != "door" or binding.ticket != context.ticket or (not target.is_empty() and target.id != binding.id): return {}
+		if loc == null or loc.key_for(hit.collider) != binding.key: return {}
+		target = binding
+	var p: Dictionary = loc.projection(target.key)
+	if not p.ok: return {}
+	return target.merged({"owner_revision":p.revision,"definition":p.definition,"visit":p.visit,"hit":[point.x,point.y,point.z]})
+
+func _spell_current(t: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if t.is_empty() or t.get("session") != _scope or c.snapshot().session != _scope or not c.snapshot().ready or c.snapshot().status != "alive": return false
+	var binding: Dictionary = _bindings.get(t.id,{})
+	if binding.get("incarnation") != t.get("incarnation") or binding.is_empty(): return false
+	var collider: Object = binding.collider.get_ref()
+	var loc: Node = c.placement.assembly.mechanism_owner()
+	return is_instance_valid(collider) and collider.is_inside_tree() and loc != null and loc.owns_target(t.key,collider) and loc.target_current(t)
+
+func spell_admission(t: Dictionary, action: String) -> String:
+	if not _spell_current(t): return "miss"
+	var access := _access(t,false,true)
+	if not access.ok or not _public_access(access.facts): return "protected" if _spell_current(t) else "miss"
+	return _core.get_ref().placement.assembly.mechanism_owner().magic_admission(t,action,true)
+
 func _current(t: Dictionary, inspection := false) -> bool:
 	var physics := _physics()
 	if not physics.ok or t.get("session") != _scope or t.get("ticket") != physics.ticket or t.get("geometry_serial") != physics.serial: return false
@@ -264,8 +300,8 @@ func _current(t: Dictionary, inspection := false) -> bool:
 	# Target Areas are ignored for sight checks; physical solids remain blocking.
 	var obstruction: Dictionary = physics.space.intersect_ray(q)
 	return obstruction.is_empty() or aim.origin.distance_to(obstruction.position)+0.002 >= aim.origin.distance_to(point)
-func _access(t: Dictionary, confirmation := false) -> Dictionary:
-	if not _current(t) or _provider == null or _provider.get_ref() == null or _player == null or _player.get_ref() == null: return {"ok":false,"kind":"stale_world_access"}
+func _access(t: Dictionary, confirmation := false, spell := false) -> Dictionary:
+	if not (_spell_current(t) if spell else _current(t)) or _provider == null or _provider.get_ref() == null or _player == null or _player.get_ref() == null: return {"ok":false,"kind":"stale_world_access"}
 	var core: RefCounted = _core.get_ref()
 	var p := policy(t.policy)
 	if not p.ok: return p
@@ -274,7 +310,7 @@ func _access(t: Dictionary, confirmation := false) -> Dictionary:
 		if not ready.ok: return ready
 	var facts: Variant = _provider.get_ref().interaction_access({"session":_scope,"actor":_context.actor,"target":t.duplicate(true),"confirmation":confirmation})
 	if not core._plain_data(facts,true) or not facts is Dictionary or facts.get("ok") != true or not Data.E.N.integer(facts.get("revision"),0,9007199254740991) or facts.get("quest") not in ["none","required"] or facts.get("property") not in ["ordinary","private","owned","shop"] or typeof(facts.get("allowed")) != TYPE_BOOL or not facts.get("required") is Array or facts.required.size() > 2: return {"ok":false,"kind":"required_access_facts"}
-	if not _current(t) or not facts.allowed: return {"ok":false,"kind":"access_rejected"}
+	if not (_spell_current(t) if spell else _current(t)) or not facts.allowed: return {"ok":false,"kind":"access_rejected"}
 	if _provider.get_ref().interaction_revision() != facts.revision: return {"ok":false,"kind":"stale_access_facts"}
 	if facts.get("target") != t.id or facts.get("actor") != _context.actor or facts.get("session") != _scope or facts.get("inspection") not in ["none","required"]: return {"ok":false,"kind":"required_scoped_property_facts"}
 	if facts.inspection == "required": return {"ok":false,"kind":"required_LAW_inspection_provider"}

@@ -250,8 +250,10 @@ func finish_bookcase(control: Dictionary, walked: bool) -> void:
 				h.observations.blocker_diagnostics = {"target":t,"geometry_serial":physics.serial,"scope":core.interactions._scope,"binding_incarnation":binding.get("incarnation"),"owner_current":mechanisms.target_current(t),"owns_collider":mechanisms.owns_target(door.key,binding.collider.get_ref()),"aim":aim.origin,"point":point,"obstruction":str(obstruction)}
 			h.check("ordinary route can aim its blocking door",door.id,core.interactions.target().get("target",{}).get("id"))
 			if core.interactions.target().get("target",{}).get("id") == door.id:
-				if door.lock > 0 and not await magic.cast(h,"starter-open",203): return
-				h.observations.blocker_activation = core.interactions.activate(); await h.frames(110)
+				if door.lock > 0:
+					if not await magic.cast(h,"starter-open",203): return
+				else: h.observations.blocker_activation = core.interactions.activate()
+				await h.frames(110)
 				h.observations.blocker_after = mechanisms.projection(door.key)
 				h.check("ordinary activation admits the blocking door",true,door.open and door.lock == 0)
 				if door.open:

@@ -1,5 +1,7 @@
 # MAGIC-025 — Concealment, detection and light
 
+**2026-12-16 amendment.** Only meaningful hostile applications can break matching peace and source-specific concealment. Refusal, zero admitted strength, absorption, healing and later periodic ticks do not count. Hostile source creation and genuine lifetime extension count even when there is no new initial pulse. Physical positive D0 remains independent. See the [PH magic follow-up](../../../development/evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
+
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-10: “I approve”.
 Updated: 2026-11-10.
 

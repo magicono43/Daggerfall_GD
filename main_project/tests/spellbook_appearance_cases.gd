@@ -37,6 +37,13 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	configure(h)
 	var ordinary: bool = stage in ["appearance-native","appearance-reader"]
 	if not ordinary: install_polish()
+	else:
+		# Controlled high cost across both native processes. All stock rows
+		# now fit a full Explore pool, including the training Silence alias.
+		var price: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed_costs.json")).entries.filter(func(e): return e.id == "training-silence")[0].value.value
+		price.components.chance.a = 1
+		write(host.controller.mods.root.path_join("Overrides/appearance-price.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":[{"id":"training-silence","value":{"value":price}}]}))
+		host.controller.mods.rescan()
 	if stage in ["appearance-mod","appearance-invalid"]: install_appearance_mod()
 	if DisplayServer.get_name() != "headless": host.get_window().size = Vector2i(1280,800)
 	if stage == "appearance-invalid":
@@ -94,6 +101,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	check("ordinary selected ink follows palette",Color(view._palette.selected),view._list.get_item_custom_fg_color(selected_index))
 	check("ordinary hover ink follows palette",Color(view._palette.hover),view._list.get_item_custom_fg_color(hover_index))
 	var blocked: int = view._row_indexes[entry_for("starter-silence" if ordinary else "polish-00")]
+	check("palette control is genuinely unaffordable",true,view._unaffordable[view._rows[blocked].id])
 	check("unaffordable normal ink uses declared blend",true,view._list.get_item_custom_fg_color(blocked).is_equal_approx(Color(view._palette.normal).lerp(Color(view._palette.unaffordable),view._palette.unaffordable_mix)))
 	await shot("spellbook-context-colors")
 	await row_motion(view,picked)

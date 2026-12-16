@@ -1,5 +1,7 @@
 # MAGIC-003 — Ready spell and affordability
 
+**2026-12-16 amendment.** The stock Open and Lock spells are standalone Magic projectiles. An author can choose On Touch instead. A finished spell has one target. Explicit self variants keep prepared activation and charges. This supersedes older stock preparation wording. Executable bundles may contain at most one post-cast interaction across Recall, Identify, Create Item and Dispel Magic. Check resolved providers before publication and again at delivery. Identify quotes release and batch separately. Recall reports the committed local outcome after closing. See the [PH magic follow-up](../../../development/evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
+
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-09: “I approve”.
 Updated: 2026-11-09.
 

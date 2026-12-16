@@ -311,11 +311,11 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 	var p: Dictionary = read.value
 	if p.action == "fortify" and power == 0 and p.cap_bonus == 0: return _ordinary_application(operation,"no-effect")
 	if p.action == "paralysis" and statuses(target).free_action:
-		_application = {"operation":operation,"result":{"ok":true,"kind":"protected","actual":0}}; return _application.result.duplicate(true)
+		_application = {"operation":operation,"result":{"ok":true,"kind":"protected","accepted":false,"actual":0}}; return _application.result.duplicate(true)
 	var measured := duration(entry,int(payload.power.level))
 	if not measured.ok: return measured
 	if measured.units == 0:
-		_application = {"operation":operation,"result":{"ok":true,"kind":"zero-duration","actual":0}}; return _application.result.duplicate(true)
+		_application = {"operation":operation,"result":{"ok":true,"kind":"zero-duration","accepted":false,"actual":0}}; return _application.result.duplicate(true)
 	var span := _span(measured.units,p.timing_profile)
 	if not span.ok: return fail("Timed lifetime exceeds the clock domain.")
 	var clock: Dictionary = c.calendar.query()
@@ -330,6 +330,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 	var matched := ""
 	for id: String in records:
 		if records[id].source == source: matched = id; break
+	var extended := false
 	var merge: bool = not matched.is_empty() and p.stacking in ["extend","refresh"]
 	if merge:
 		var old: Dictionary = records[matched]
@@ -339,6 +340,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 			expires = int(old.expires_ms)+int(span.whole)+(int(old.expires_fraction)+int(span.fraction))/Clock.FRACTION_SCALE
 			expires_fraction = (int(old.expires_fraction)+int(span.fraction))%Clock.FRACTION_SCALE
 		if expires > int(old.expires_ms) or (expires == int(old.expires_ms) and expires_fraction > int(old.expires_fraction)):
+			extended = true
 			old.expires_ms = expires; old.expires_fraction = expires_fraction
 	else:
 		if p.stacking == "replace" and not matched.is_empty(): records.erase(matched)
@@ -355,7 +357,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 			if not phase.ok: return phase
 			records[id]["periodic"] = {"level":int(payload.power.level),"magnitude":entry.settings.magnitude.duplicate(true),"element":payload.selection.settings.element,"cast":payload.cast,"fixed_raw":raw,"next_ms":phase.whole,"next_fraction":phase.fraction,"sequence":0,"utility_source":_source(payload,entry,100,component)}
 	if not fits_stats(target,records): return _ordinary_application(operation,"modifier-domain")
-	_application = {"operation":operation,"actor":target,"published":false,"records":records,"result":{"ok":true,"kind":"merged" if merge else "applied","actual":0 if merge else power,"contribution":matched if merge else "timed-"+str(_serial)}}
+	_application = {"operation":operation,"actor":target,"published":false,"records":records,"result":{"ok":true,"kind":"merged" if merge else "applied","accepted":not merge or extended,"actual":0 if merge else power,"contribution":matched if merge else "timed-"+str(_serial)}}
 	if not merge and p.action in Rules.PERIODIC:
 		var id: String = _application.result.contribution
 		# A suppressed accepted contribution ages without an initial payload.
@@ -399,7 +401,7 @@ func _deliver_pulse(request: Dictionary) -> Dictionary:
 	_pulse_dispatch = {}
 	return result if result is Dictionary else fail("Periodic payload callback failed.")
 func _ordinary_application(operation: String, kind: String) -> Dictionary:
-	_application = {"operation":operation,"published":true,"result":{"ok":true,"kind":kind,"actual":0}}
+	_application = {"operation":operation,"published":true,"result":{"ok":true,"kind":kind,"accepted":false,"actual":0}}
 	return _application.result.duplicate(true)
 func fits_stats(actor: String, records: Dictionary, damage: Variant = null) -> bool:
 	var c: RefCounted = _core.get_ref()

@@ -2,6 +2,8 @@
 
 # Object utility spell owner contract
 
+**2026-12-16 amendment.** The stock Open and Lock spells are standalone Magic projectiles. An author can choose On Touch instead. A finished spell has one target. Explicit self variants keep prepared activation and charges. This supersedes older stock preparation wording. Practice follows MAGIC-004-D08 as amended. Direct doors earn it on a valid attempt, prepared doors at first valid use and Identify on the first paid valid batch. Other components retain release awards, including repeated schools under per-effect rules. LOC owns stationary lock state and noncrushing motion. A future static LOC-003 entrance needs a stable doorway identity and MOVE-020 persistence. A successful spell changes its lock only. Static art stays still. Separate activation, entry, ownership, permission and LAW checks remain required. The magic-objects-native-v2 snapshot retains current prepared powers, any still outstanding practice terms and current soul marks. Settle performed MOVE work before prepared practice writes. CHAR refuses to invalidate motion custody. Reject earlier object shapes. Open choices and unfinished settlement block capture. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
+
 Implementation assignment: the user's 2026-12-10 request to implement the remaining
 utility spells, then review their mod support and fix issues found in that scope.
 Authority: [MAGIC-027](../design/systems/MAGIC/MAGIC-027.md), its approved interview

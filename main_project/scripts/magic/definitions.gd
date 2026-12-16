@@ -146,7 +146,10 @@ func _build(resources: Dictionary) -> Dictionary:
 		if not index.effects.has(r.effect) or r.variant not in index.effects[r.effect].value.variants or id not in index.effects[r.effect].value.recipes: issues.append({"source":id,"reason":"Recipe reference/index mismatch."})
 	for id: String in index.spells:
 		var checked := _check_spell(index.spells[id].value,index,true)
-		if not checked.ok: issues.append({"source":id,"target":checked.get("target",""),"reason":checked.reason})
+		if not checked.ok:
+			var row: Dictionary = index.spells[id]
+			var origin: Dictionary = row.fields[checked.get("field","effects")]
+			issues.append({"source":id,"target":checked.get("target",""),"reason":checked.reason,"referring":row.identity,"provider":origin,"token":origin.get("token",""),"omittable":not str(origin.provider).begins_with("@shipped/")})
 	for id: String in resources.get(Inputs.DOMAIN+":catalog",{}).get("records",{}):
 		var record: Dictionary = resources[Inputs.DOMAIN+":catalog"].records[id]
 		if record.value.kind != "spell_source": continue
@@ -206,23 +209,45 @@ func finish_candidate(_resources: Dictionary, valid: bool) -> void:
 				_index.summaries[id] = {"ok":true,"name":read.spell.name,"fingerprint":read.fingerprint,"controlled":read.controlled,"requirements":read.requirements} if read.ok else read
 		measurements.merge({"conversion_usec":Time.get_ticks_usec()-started,"effects":_index.effects.size(),"native_spells":_index.spells.size(),"classic_sources":_index.sources.size(),"builds":builds})
 	_pending = {}
+## Used by candidate validation and the executable receiver. Structural
+## inspection may describe a combination for which no delivery adapter exists.
+static func composition(target: String, providers: Array) -> Dictionary:
+	var first := -1
+	for slot in providers.size():
+		var provider: String = providers[slot]
+		if provider in ["magic.open","magic.lock"] and target != "self":
+			if providers.size() != 1 or target not in ["touch","projectile"]:
+				return fail("direct_door_bundle","Direct %s at slot %d must be the sole component. Conflicting slot %d cannot share its refund." % [provider,slot+1,2 if slot == 0 else 1],{"slot":slot,"provider":provider})
+		if provider in ["magic.dispel-magic","magic.recall","magic.identify","magic.create-item"]:
+			if first >= 0:
+				return fail("conflicting_choices","Only one post-cast interaction is supported. Slot %d (%s) conflicts with slot %d (%s)." % [first+1,providers[first],slot+1,provider],{"slot":slot,"provider":provider})
+			first = slot
+	return {"ok":true}
+
 func _check_spell(v: Dictionary, index: Dictionary, required: bool) -> Dictionary:
 	var controlled := false
 	var available := true
 	var requirements := {}
+	var providers := []
 	for slot in v.effects.size():
 		var e: Dictionary = v.effects[slot]
 		var record: Dictionary = index.effects.get(e.effect,{})
 		if record.is_empty(): return fail("missing_effect","Required effect missing: "+e.effect,{"slot":slot,"target":e.effect})
 		var effect: Dictionary = record.value
-		if e.variant not in effect.variants or v.target not in effect.targets or v.element not in effect.elements: return fail("unsupported_combination","Unsupported effect variant/target/element.",{"slot":slot,"target":e.effect})
+		if e.variant not in effect.variants or v.target not in effect.targets or v.element not in effect.elements:
+			var field := "effects" if e.variant not in effect.variants else "target" if v.target not in effect.targets else "element"
+			return fail("unsupported_combination","Unsupported effect variant/target/element.",{"slot":slot,"target":e.effect,"field":field})
 		var reason := settings_reason(e.settings,effect.components)
 		if not reason.is_empty(): return fail("invalid_parameters",reason,{"slot":slot,"target":e.effect})
 		var provider := _provider(effect)
 		requirements[effect.provider] = effect.provider_version
+		providers.append(effect.provider)
 		if required and not provider.available: return fail("unavailable_provider","Required effect provider unavailable: "+effect.provider,{"slot":slot,"target":e.effect,"provider":effect.provider})
 		controlled = controlled or provider.controlled
 		available = available and provider.available
+	if required:
+		var supported := composition(v.target,providers)
+		if not supported.ok: return supported
 	return {"ok":true,"semantic_valid":true,"provider_available":available,"controlled":controlled,"semantic_ready":available and not controlled,"requirements":requirements}
 func _fingerprint(spell: Dictionary, index: Dictionary) -> String:
 	var dependencies := {}

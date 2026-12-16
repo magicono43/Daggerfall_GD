@@ -36,7 +36,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	if core.magic.definitions != null: profile["base/active-effects"] = {"owner":core.timed_effects.persistence,"schema":preload("res://scripts/magic/timed_native.gd").VERSION,"required":false,"recovery":"","consequence":""}
 	if core.magic.definitions != null: profile["base/recall"] = {"owner":core.recall,"schema":"magic-recall-native-v1","required":true,"recovery":"","consequence":""}
 	if core.magic.definitions != null: profile["base/conditions"] = {"owner":core.conditions.persistence,"schema":"ordinary-conditions-native-v1","required":true,"recovery":"","consequence":""}
-	if core.magic.definitions != null: profile["base/object-spells"] = {"owner":core.object_spells.persistence,"schema":"magic-objects-native-v1","required":true,"recovery":"","consequence":""}
+	if core.magic.definitions != null: profile["base/object-spells"] = {"owner":core.object_spells.persistence,"schema":"magic-objects-native-v2","required":true,"recovery":"","consequence":""}
 	if core.magic.definitions != null: profile["base/item-utility"] = {"owner":core.items.utility.persistence,"schema":"item-utility-native-v1","required":true,"recovery":"","consequence":""}
 	return profile
 

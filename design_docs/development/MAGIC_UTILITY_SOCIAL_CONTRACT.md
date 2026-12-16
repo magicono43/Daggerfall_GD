@@ -1,5 +1,7 @@
 # MAGIC utility and social families
 
+**2026-12-16 amendment.** Only meaningful hostile applications can break matching peace and source-specific concealment. Refusal, zero admitted strength, absorption, healing and later periodic ticks do not count. Hostile source creation and genuine lifetime extension count even when there is no new initial pulse. A positive Shield capacity loss reported by CHAR is meaningful damage even if health is unchanged. Spell Absorption intercepts before damage. Physical positive D0 remains independent. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
+
 Scope: the MAGIC-025 Light, Invisibility/Chameleon Normal/True and detection
 baseline, and MAGIC-026 Charm/Pacification subsets assigned by the
 [December 10 prompt](handoffs/MAGIC-COUNTERMAGIC-UTILITY-MOVEMENT-PROMPT.md).

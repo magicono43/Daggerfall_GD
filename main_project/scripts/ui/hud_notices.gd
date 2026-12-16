@@ -49,11 +49,14 @@ func submit(session: String, descriptor: Dictionary, now: float) -> String:
 	var n := descriptor.duplicate(true)
 	n.count = 1; n.last = now; n.queue_until = now+float(policy.queued_seconds)
 	n.until = now+float(policy.announcement_duration)
+	var group: String = n.get("supersedes","")
+	if not group.is_empty():
+		var stale := func(old: Dictionary): return old.get("group","") == group and int(old.get("order",0)) <= int(n.get("order",0))
+		queued = queued.filter(func(old: Dictionary): return not stale.call(old))
+		if stale.call(current): current.clear()
+		if stale.call(announcement): announcement.clear()
+		elif announcement.get("group") == group: n.channel = "routine"
 	if n.get("channel","routine") == "announcement":
-		var group: String = n.get("supersedes","")
-		if not group.is_empty():
-			queued = queued.filter(func(old: Dictionary): return old.get("group","") != group)
-			if current.get("group","") == group: current.clear()
 		if announcement.is_empty() or (not group.is_empty() and announcement.get("group","") == group):
 			announcement = n; return "announcement"
 		n.channel = "routine"

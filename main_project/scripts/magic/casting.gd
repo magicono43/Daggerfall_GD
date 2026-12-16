@@ -34,12 +34,16 @@ signal changed(actor: String)
 signal started(event: Dictionary)
 signal released(event: Dictionary)
 signal presentation_cue(event: Dictionary)
+signal ready_cleared(session: String)
 signal routine_notice(session: String, descriptor: Dictionary)
 func feedback(actor: String, result: Dictionary, origin := "") -> void:
 	if actor != _core.get_ref().player_actor or result.get("reason","").is_empty(): return
 	# A first recast or abort can be refused before any spell owns a scope.
 	var session: String = _scope if origin.is_empty() else origin
 	if session.is_empty() or session != _core.get_ref().snapshot().session or _hold != 0: return
+	if not result.get("door","").is_empty():
+		routine_notice.emit(session,{"key":"magic.door","context":"ready" if result.ok else result.reason,"action":result.door,"order":_serial+1})
+		return
 	routine_notice.emit(session,{"key":"magic.ready" if result.ok else "magic.blocked","context":result.get("kind","casting"),"text":result.reason,"group":"magic"})
 func cue_current(event: Dictionary) -> bool: return not event.is_empty() and event == _av_current and event.session == _core.get_ref().snapshot().session
 func _cue(kind: String, descriptor: Dictionary) -> void:
@@ -66,6 +70,16 @@ func actor_died(scope: String, actor: String) -> void:
 	_ready.erase(actor)
 	if _casts.get(actor,{}).get("phase") == "windup":
 		_admission_offsets.erase(_casts[actor].id); _casts.erase(actor)
+	if actor == _core.get_ref().player_actor: _discard_door_flights(actor)
+
+# A terminal caster cannot receive a later door refund or practice. The
+# receiver may still be publishing the lethal effect. Retry after it finishes.
+func _discard_door_flights(actor: String) -> void:
+	for id: String in _flights.keys():
+		var f: Dictionary = _flights[id]
+		if f.payload.caster == actor and f.flight.has("door") and not f.has("impact"):
+			if _receive("delivery_cancel",[f.prepared.ticket]).ok: _flights.erase(id)
+
 func retire_caster(scope: String, actor: String) -> void:
 	actor_died(scope,actor)
 	if scope == _scope: _last.erase(actor)
@@ -142,7 +156,7 @@ func model(effect: String) -> Dictionary:
 	_models[effect] = read.record.value.value
 	return {"ok":true,"value":_models[effect]}
 ## Narrow immutable cost compatibility for future effect absorption valuation.
-func effect_cost_signature(spell: Dictionary) -> Dictionary:
+func effect_cost_signature(spell: Dictionary, pending_practice := false) -> Dictionary:
 	var loaded := _load()
 	if not loaded.ok: return loaded
 	var models := {}
@@ -150,7 +164,9 @@ func effect_cost_signature(spell: Dictionary) -> Dictionary:
 		var read := model(entry.effect)
 		if not read.ok: return read
 		models[entry.effect] = read.value
-	return {"ok":true,"fingerprint":preload("res://scripts/data/variant_resolution.gd").digest({"models":models,"minimum":_policy.minimum,"origin":_policy.skill_origin,"divisor":_policy.skill_divisor,"targets":_policy.targets})}
+	var terms := {"models":models,"minimum":_policy.minimum,"origin":_policy.skill_origin,"divisor":_policy.skill_divisor,"targets":_policy.targets}
+	if pending_practice: terms["practice"] = _policy.practice
+	return {"ok":true,"fingerprint":preload("res://scripts/data/variant_resolution.gd").digest(terms)}
 func _valid(selection: Dictionary) -> Dictionary: return _core.get_ref().magic.validate(selection)
 func selection_quote(selection: Dictionary) -> Dictionary:
 	var checked := _valid(selection)
@@ -174,17 +190,24 @@ func quote(actor: String, spell: Dictionary) -> Dictionary:
 func quote_power(spell: Dictionary, skills: Dictionary) -> Dictionary:
 	var loaded := _load()
 	if not loaded.ok: return loaded
-	var models := {}; var deferred := []; var immediate := []
-	for entry: Dictionary in spell.effects:
+	var models := {}; var deferred := []; var immediate := []; var delayed := {}
+	for slot in spell.effects.size():
+		var entry: Dictionary = spell.effects[slot]
 		var read := model(entry.effect)
 		if not read.ok: return read
 		models[entry.effect] = read.value
 		var definition: Dictionary = _core.get_ref().magic.definitions.query(D.DOMAIN,"catalog",entry.effect)
 		if not definition.ok: return definition
-		if definition.record.value.get("provider") == "magic.identify": deferred.append(entry)
+		var provider: String = definition.record.value.get("provider","")
+		if provider in ["magic.open","magic.lock","magic.identify"]: delayed[slot] = provider.trim_prefix("magic.")
+		if provider == "magic.identify": deferred.append(entry)
 		else: immediate.append(entry)
 	var result: Dictionary = Costs.quote(spell,models,skills,_policy)
-	if not result.ok or deferred.is_empty(): return result
+	if not result.ok: return result
+	if not delayed.is_empty():
+		result["delayed"] = delayed
+		if spell.target != "self" and delayed.get(0) in ["open","lock"]: result["door"] = delayed[0]
+	if deferred.is_empty(): return result
 	if deferred.size() != 1: return fail("unsupported_payment_split","One deferred Identify entry per spell is supported.")
 	var immediate_spell: Dictionary = spell.duplicate(); immediate_spell.effects = immediate
 	var deferred_spell: Dictionary = spell.duplicate(); deferred_spell.effects = deferred
@@ -262,12 +285,13 @@ func ready(owner: Object, selection: Dictionary, template := "", aim := {}) -> D
 	var read := _admission(selection,template,true)
 	if not read.ok: return read
 	_scope = selection.session
-	var automatic: bool = player and _policy.spells.get(selection.spell,{}).get("automatic",_policy.automatic[selection.settings.target])
+	if player and _ready.has(actor): ready_cleared.emit(_scope)
+	var automatic: bool = player and not read.quote.has("door") and _policy.spells.get(selection.spell,{}).get("automatic",_policy.automatic[selection.settings.target])
 	_automatic_sequence += 1
 	var handoff := {"session":_scope,"actor":actor,"entry":selection.entry,"sequence":_automatic_sequence}
 	_ready[actor] = {"selection":selection.duplicate(true),"template":template,"aim":aim.duplicate(true),"automatic":automatic,"handoff":handoff,"requests":{"input":0,"selection":0,"coordinator":0}}
 	changed.emit(actor)
-	return {"ok":true,"kind":"readied","actor":actor,"automatic":automatic,"handoff":handoff.duplicate(true),"cost":read.quote.cost,"reason":"Spell readied."}
+	return {"ok":true,"kind":"readied","actor":actor,"automatic":automatic,"handoff":handoff.duplicate(true),"cost":read.quote.get("release_cost",read.quote.cost),"reason":"Spell readied.","door":read.quote.get("door","")}
 static func valid_aim(a: Variant) -> bool:
 	return D.keys(a,["origin","direction"]) and a.origin is Vector3 and a.origin.is_finite() and a.direction is Vector3 and a.direction.is_finite() and absf(a.direction.length()-1.0) < 0.00001
 func update_npc_aim(owner: Object, scope: String, actor: String, cast: String, aim: Dictionary) -> Dictionary:
@@ -279,8 +303,11 @@ func ready_context(scope: String, actor: String) -> Dictionary:
 	return _ready[actor].handoff.duplicate(true)
 func cancel(scope: String, actor: String, context: Dictionary) -> Dictionary:
 	if scope != _core.get_ref().snapshot().session or (not _scope.is_empty() and scope != _scope) or (_ready.has(actor) and context != _ready[actor].handoff): return fail("stale_cancel","The canceled preparation is no longer current.")
+	if not _busy and _casts.get(actor,{}).get("phase") == "windup" and _step.is_empty() and _work.is_empty() and actor == _core.get_ref().player_actor and _ready.has(actor) and quote(actor,_ready[actor].selection.settings).has("door"):
+		_admission_offsets.erase(_casts[actor].id); _casts.erase(actor)
 	if _busy or _casts.has(actor): return fail("casting_busy","Actual casting cannot be canceled as an uncast selection.")
 	_ready.erase(actor); changed.emit(actor)
+	if actor == _core.get_ref().player_actor: ready_cleared.emit(scope)
 	return {"ok":true,"kind":"cancelled"}
 func casting(actor: String) -> bool: return _casts.has(actor)
 ## NPC relationship changes may withdraw an unpaid intended attack. Released
@@ -316,7 +343,7 @@ func attempt(owner: Object, request: Dictionary) -> Dictionary:
 	# Touch gets actual release validation again after wind-up. This early query
 	# supports MOVE-018 first refusal without probing hidden defenses.
 	if r.selection.settings.target == "touch":
-		var touch: Dictionary = world.prepare(actor,r.selection.settings,r.aim,_policy.flight)
+		var touch := _contact(r,admitted.quote)
 		if not touch.ok: return touch
 	if _serial >= 9007199254740990: return fail("sequence_exhausted","Cast identity exhausted.")
 	_serial += 1
@@ -354,6 +381,7 @@ func invalidate(selection: Dictionary) -> void:
 	var actor: String = selection.actor
 	if _ready.get(actor,{}).get("selection") == selection:
 		_ready.erase(actor)
+		if actor == _core.get_ref().player_actor: ready_cleared.emit(_scope)
 		if _casts.get(actor,{}).get("phase") == "windup":
 			_admission_offsets.erase(_casts[actor].id); _casts.erase(actor)
 	if _last.get(actor) == selection: _last.erase(actor)
@@ -395,7 +423,9 @@ func _run_step() -> Dictionary:
 		if _step.is_empty() or _scope != packet.session or _step.get("packet") != packet: return fail("retired_interval","The casting interval retired during delivery.")
 		if not moved.ok: return moved
 		_step.flight_index += 1
-		if _core.get_ref().snapshot().status == "dead": _packet = int(_step.packet.interval); _step.clear(); return {"ok":true}
+		if _core.get_ref().snapshot().status == "dead":
+			_discard_door_flights(_core.get_ref().player_actor)
+			_packet = int(_step.packet.interval); _step.clear(); return {"ok":true}
 	while _step.actor_index < _step.actors.size():
 		var actor: String = _step.actors[_step.actor_index]
 		if not _casts.has(actor): _step.actor_index += 1; _step.actor_phase = "start"; continue
@@ -420,7 +450,9 @@ func _run_step() -> Dictionary:
 				last_result = result
 				if not result.ok and _casts.has(actor): return result
 				if not result.ok: feedback(actor,result)
-				if _core.get_ref().snapshot().status == "dead": _packet = int(_step.packet.interval); _step.clear(); return {"ok":true}
+				if _core.get_ref().snapshot().status == "dead":
+					_discard_door_flights(_core.get_ref().player_actor)
+					_packet = int(_step.packet.interval); _step.clear(); return {"ok":true}
 				if not _casts.has(actor): continue
 			_step.actor_phase = "flight"
 		if _step.actor_phase == "flight":
@@ -433,6 +465,19 @@ func _run_step() -> Dictionary:
 		_step.actor_index += 1; _step.actor_phase = "start"
 	_packet = int(_step.packet.interval); _step.clear()
 	return {"ok":true}
+func _contact(r: Dictionary, price: Dictionary) -> Dictionary:
+	var selection: Dictionary = r.selection
+	var policy: Dictionary = _policy.flight
+	if price.has("door"): policy = policy.merged({"door":price.door})
+	var delivery: Dictionary = world.prepare(selection.actor,selection.settings,r.aim,policy)
+	if not delivery.ok or not price.has("door"): return delivery
+	if delivery.kind == "flight":
+		delivery["door"] = price.door
+	else:
+		var admission: String = _core.get_ref().interactions.spell_admission(delivery.get("door",{}),price.door)
+		if admission != "eligible": return D.fail("door_refused",admission,{"door":price.door})
+	return delivery
+
 func _release(cast: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = cast.actor
 	if not c.provider.has_method("magic_actor_boundary"): return fail("actor_boundary_unavailable","Required caster activity settlement owner unavailable.")
@@ -452,9 +497,9 @@ func _release(cast: Dictionary) -> Dictionary:
 				_casts.erase(actor); changed.emit(actor)
 				return fail("npc_release_cancelled","The retained NPC spell target or shot is no longer eligible.")
 			r.aim = tactical.aim
-	var delivery: Dictionary = world.prepare(actor,cast.selection.settings,r.aim,_policy.flight)
+	var delivery := _contact(r,read.quote)
 	if not delivery.ok:
-		if delivery.get("kind") in ["no_touch_target","invalid_release_aim"]: _casts.erase(actor)
+		if delivery.get("kind") in ["no_touch_target","invalid_release_aim","door_refused"]: _casts.erase(actor)
 		return delivery
 	var source_origin: Array = delivery.get("source_origin",delivery.get("position",delivery.get("origin",[])))
 	delivery.erase("source_origin") # Presentation context never changes payload/native flight shapes.
@@ -479,13 +524,33 @@ func _release(cast: Dictionary) -> Dictionary:
 func practice_awards(quote: Dictionary, debit: int, actor: String) -> Dictionary:
 	var awards := {}
 	if actor != _core.get_ref().player_actor: return {"ok":true,"awards":awards}
-	for school in quote.schools:
-		var mode: String = _policy.practice.mode
-		var amount: int = int((debit if mode == "actual-debit" else int(quote.cost) if mode == "calculated-cost" else 1)*int(_policy.practice.numerator)/int(_policy.practice.denominator))
+	var mode: String = _policy.practice.mode
+	var delayed: Dictionary = quote.get("delayed",{})
+	var pending := {}
+	for i in quote.schools.size():
+		var school: String = quote.schools[i]
+		var batch: bool = delayed.get(i) == "identify"
+		var cost: int = int(quote.deferred_cost) if batch else int(quote.get("release_cost",quote.cost))
+		var basis := cost if mode == "calculated-cost" else (cost if batch else debit) if mode == "actual-debit" else 1
+		var amount := int(basis*int(_policy.practice.numerator)/int(_policy.practice.denominator))
 		var total: int = int(awards.get(school,0))+amount if mode == "per-effect" else maxi(int(awards.get(school,0)),amount)
 		if total > 1000000: return fail("unsupported_practice_amount","Calculated practice exceeds CHAR's supported action domain; no release/payment committed.")
-		awards[school] = total
-	return {"ok":true,"awards":awards}
+		if delayed.has(i):
+			if amount > 0: pending[i] = {school:amount}
+		else: awards[school] = total
+	# A same-school immediate entry still trains. Distinct-school awards
+	# already earned by that entry must not recur on deferred use.
+	if mode != "per-effect":
+		for i in pending.keys():
+			if awards.has(quote.schools[i]) and (mode == "distinct-school" or delayed[i] != "identify"): pending.erase(i)
+	return {"ok":true,"awards":awards,"pending":pending}
+
+func deferred_award(payload: Dictionary, component: int) -> Dictionary:
+	var q := quote_power(payload.selection.settings,payload.power.skills)
+	if not q.ok: return q
+	var plan := practice_awards(q,int(payload.payment.debit),payload.caster)
+	if not plan.ok: return plan
+	return {"ok":true,"awards":plan.get("pending",{}).get(component,{}),"shared":_policy.practice.mode != "per-effect"}
 func vital_operation_current(r: Dictionary) -> bool:
 	return not _work.is_empty() and _work.get("request") == r and _work.phase == "payment"
 func practice_current(r: Dictionary) -> bool: return not _work.is_empty() and _work.get("practice") == r and _work.phase == "practice"
@@ -514,9 +579,10 @@ func _continue_release() -> Dictionary:
 		_work.phase = "practice"
 	if _work.phase == "practice":
 		if actor == c.player_actor and not c.actors.vital_projection(_scope,actor).get("zero_health",true):
-			_work["practice"] = {"session":_scope,"actor":actor,"cast":cast.id,"awards":_work.awards}
-			var practiced: Dictionary = c.actors.magic_practice(self,_work.practice)
-			if not practiced.ok: return practiced
+			if not _work.awards.is_empty():
+				_work["practice"] = {"session":_scope,"actor":actor,"cast":cast.id,"awards":_work.awards}
+				var practiced: Dictionary = c.actors.magic_practice(self,_work.practice)
+				if not practiced.ok: return practiced
 			if c.magic.validate(cast.selection).ok: _last[actor] = cast.selection.duplicate(true)
 		_work.phase = "vital-finish"
 		_work.erase("awards"); _work.erase("practice")
@@ -552,13 +618,15 @@ func _fly(id: String, ns: int) -> Dictionary:
 		contact = world.flight(flight.payload.caster,flight.flight,step/1000000000.0)
 		if not contact.ok: return contact
 		flight.flight = contact.flight; flight.remaining_ns -= step
+		if not contact.impact and flight.remaining_ns == 0 and flight.flight.has("door"):
+			contact = {"impact":true,"expired":true,"delivery":{"door":{},"origin":flight.flight.position,"targets":[],"mode":"projectile"}}
 		if contact.get("impact",false): flight["impact"] = contact.duplicate(true)
 	if contact.get("impact",false):
 		if not contact.get("committed",false):
 			var delivered: Dictionary = _receive("delivery_commit",[flight.prepared.ticket,flight.payload.duplicate(true),contact.delivery])
 			if not delivered.get("ok",false): return fail("impact_recovery","Released impact requires its exact-ticket recovery.")
 			flight.impact["committed"] = true
-			_cue("impact",{"session":_scope,"cast":id,"caster":flight.payload.caster,"spell":flight.payload.selection.spell,"element":flight.payload.selection.settings.element,"mode":flight.flight.mode,"point":contact.delivery.origin.duplicate(),"source":[],"flight":true})
+			if not contact.get("expired",false): _cue("impact",{"session":_scope,"cast":id,"caster":flight.payload.caster,"spell":flight.payload.selection.spell,"element":flight.payload.selection.settings.element,"mode":flight.flight.mode,"point":contact.delivery.origin.duplicate(),"source":[],"flight":true})
 		var finished := _receive("delivery_finish",[flight.prepared.ticket])
 		if not finished.get("ok",false): return fail("impact_cleanup_recovery","Impact cleanup remains unfinished.")
 		_flights.erase(id)
@@ -631,7 +699,7 @@ func validate_native(p: Dictionary, actors: Dictionary) -> Dictionary:
 		var f: Variant = p.flights[id]
 		if not cast_id(id,int(p.serial)) or not D.keys(f,["payload","prepared","flight","remaining_ns"]) or not D.N.integer(f.remaining_ns,1,60000000000): return fail("invalid_casting_state","Complete live released flight required.")
 		var flight: Variant = f.flight
-		if not D.keys(flight,["ok","kind","mode","position","direction","radius","speed","area_radius"]) or flight.kind != "flight" or flight.mode not in ["projectile","area-range"] or not numeric_vector(flight.position) or not numeric_vector(flight.direction): return fail("invalid_casting_state","Invalid saved flight geometry.")
+		if not D.keys(flight,["ok","kind","mode","position","direction","radius","speed","area_radius"]+(["door"] if flight is Dictionary and flight.has("door") else [])) or flight.kind != "flight" or flight.mode not in ["projectile","area-range"] or not numeric_vector(flight.position) or not numeric_vector(flight.direction): return fail("invalid_casting_state","Invalid saved flight geometry.")
 		if flight.ok != true or absf(preload("res://scripts/combat/magic_contact_world.gd").point(flight.direction).length()-1.0) > 0.00001: return fail("invalid_casting_state","Saved released direction must be normalized.")
 		for key in ["radius","speed","area_radius"]:
 			if not Rules.number(flight[key],0.001,60000): return fail("invalid_casting_state","Invalid saved flight dimension.")
@@ -643,12 +711,25 @@ func validate_native(p: Dictionary, actors: Dictionary) -> Dictionary:
 		if f.prepared.ticket.session != f.payload.session or not D.IDs.valid_id(f.payload.session): return fail("invalid_casting_state","Required released scope attribution mismatch.")
 		if cast_ids.has(id) and cast_ids[id] != f.payload.caster: return fail("invalid_casting_state","Released flight/cast attribution mismatch.")
 		if not valid_selection_shape(f.payload.selection) or f.payload.selection.actor != f.payload.caster or f.payload.selection.settings.target != flight.mode: return fail("invalid_casting_state","Captured caster/target attribution mismatch.")
+		var door := ""
 		if not _controlled:
 			var compatible: Dictionary = _core.get_ref().health_effects.compatibility(f.payload.selection.settings)
+			door = compatible.get("door","")
 			if not compatible.ok or compatible.fingerprint != f.payload.effect_rules: return fail("incompatible_payload","Required released effect policy changed.")
 		var spell: Dictionary = _core.get_ref().magic.definition(f.payload.selection.get("spell",""))
 		if not spell.ok or spell.fingerprint != f.payload.selection.get("fingerprint") or spell.spell != f.payload.selection.get("settings"): return fail("incompatible_payload","Required released effect/provider/settings unavailable.")
 		if not f.payload.power is Dictionary or not f.payload.power.get("skills") is Dictionary or not D.N.integer(f.payload.power.get("level"),1,1000000): return fail("invalid_casting_state","Required captured caster power missing.")
+		if door != "" or flight.has("door"):
+			var q := quote_power(spell.spell,f.payload.power.skills)
+			if not q.ok or q.get("door","") != flight.get("door","") or q.has("door") != flight.has("door"): return fail("invalid_casting_state","Released delivery operation changed.")
+			if q.has("door"):
+				if door != q.door: return fail("invalid_casting_state","Door operation disagrees with its retained receiver.")
+				var s: Dictionary = f.payload.selection
+				var e: Dictionary = actors.get(s.actor,{}).get("entries",{}).get(s.entry,{})
+				if e.is_empty() or e.spell != s.spell or e.source != s.source or e.revision != s.entry_revision or s.variant != e.variant or s.session != f.payload.session or f.payload.payment != {"cost":q.cost,"debit":q.cost}: return fail("invalid_casting_state","Exact door release, source and debit required.")
+				var power: Dictionary = f.payload.power
+				if not D.keys(power,["ok","living","revision","template","skills","level","magicka"]) or power.ok != true or power.living != true or power.template != "" or not D.N.integer(power.revision,1,9007199254740990) or not D.N.integer(power.magicka,q.cost,1000000000) or not D.keys(power.skills,[q.schools[0]]): return fail("invalid_casting_state","Invalid captured player practice or payment terms.")
+				if f.remaining_ns > _policy.flight.lifetime_ms*1000000 or flight.radius != _policy.flight.radius or flight.speed != _policy.flight.speed or flight.area_radius != _policy.flight.area_radius: return fail("invalid_casting_state","Door flight terms differ from the locked profile.")
 	return {"ok":true}
 static func valid_selection_shape(s: Variant) -> bool:
 	if not D.keys(s,["schema","session","actor","entry","spell","variant","source","settings","entry_revision","content","fingerprint"]) or s.schema != "magic-selection-v1" or not s.settings is Dictionary or not s.source is Dictionary: return false
@@ -678,6 +759,7 @@ func restore_native(scope: String, p: Dictionary) -> Dictionary:
 		if _casts[actor].phase == "windup": _casts.erase(actor)
 	for flight: Dictionary in _flights.values():
 		flight.payload.session = scope
+		flight.payload.selection.session = scope; flight.payload.selection.content = c.magic.definitions.content_ticket()
 		flight.prepared.ticket.session = scope
 		var restored: Dictionary = _receive("delivery_restore",[flight.prepared.ticket,flight.payload.duplicate(true),flight.flight.duplicate(true)])
 		if not restored.get("ok",false): return fail("delivery_restore_failed","Required released payload reconstruction failed.")

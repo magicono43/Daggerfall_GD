@@ -15,7 +15,9 @@
           "chance"
         ],
         "targets": [
-          "self"
+          "self",
+          "touch",
+          "projectile"
         ],
         "elements": [
           "magic"
@@ -50,7 +52,7 @@
         "kind": "spell",
         "name": "Open",
         "variant": "native-object",
-        "target": "self",
+        "target": "projectile",
         "element": "magic",
         "icon": 0,
         "effects": [
@@ -85,7 +87,9 @@
           "chance"
         ],
         "targets": [
-          "self"
+          "self",
+          "touch",
+          "projectile"
         ],
         "elements": [
           "magic"
@@ -120,7 +124,7 @@
         "kind": "spell",
         "name": "Lock",
         "variant": "native-object",
-        "target": "self",
+        "target": "projectile",
         "element": "magic",
         "icon": 0,
         "effects": [

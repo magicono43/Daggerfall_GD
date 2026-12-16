@@ -4,6 +4,7 @@ extends RefCounted
 const D = preload("res://scripts/magic/definitions.gd")
 const Contact = preload("res://scripts/combat/melee_contact.gd")
 var _shell: WeakRef
+var sweep_probe: Dictionary = {} # Optional aggregate counts, no frame history.
 func _init(shell: RefCounted) -> void: _shell = weakref(shell)
 func fail(reason: String) -> Dictionary: return D.fail("magic_geometry_unavailable",reason)
 static func vector(v: Vector3) -> Array: return [v.x,v.y,v.z]
@@ -68,7 +69,19 @@ func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dict
 		var contact := area(ctx,pose.position,float(policy.area_radius),actor,true,mode)
 		contact["source_origin"] = vector(aim.origin); return contact
 	if mode == "touch":
-		var hit := sweep(ctx,actor,aim.origin,aim.origin+aim.direction*float(policy.touch_reach),float(policy.touch_radius),true)
+		var end: Vector3 = aim.origin+aim.direction*float(policy.touch_reach)
+		var door: String = policy.get("door","")
+		var hit := sweep(ctx,actor,aim.origin,end,float(policy.touch_radius),true,not door.is_empty())
+		if not door.is_empty():
+			# The sphere supplies obstruction and actor priority. Require a
+			# forward surface within reach, even for initial overlap.
+			var target: Dictionary = hit.get("door",{})
+			if not target.is_empty():
+				var ray := PhysicsRayQueryParameters3D.create(aim.origin,end,0xffffffff & ~preload("res://scripts/loc/mechanisms.gd").TARGET_LAYER,ctx.exclude)
+				ray.collide_with_areas = true; ray.hit_from_inside = true
+				var witness: Dictionary = ctx.space.intersect_ray(ray)
+				if witness.is_empty() or _shell.get_ref().core.interactions.spell_contact(self,ctx,[witness],witness.position).get("id") != target.id: target = {}
+			return {"ok":true,"kind":"contact","door":target,"targets":[],"origin":vector(hit.point),"mode":mode,"source_origin":vector(aim.origin)}
 		if hit.actor.is_empty(): return D.fail("no_touch_target","No potentially eligible unobstructed actor is in touch range.")
 		return {"ok":true,"kind":"contact","targets":[hit.actor],"origin":vector(hit.point),"mode":mode,"source_origin":vector(aim.origin)}
 	return {"ok":true,"kind":"flight","mode":mode,"position":vector(aim.origin),"direction":vector(aim.direction),"radius":float(policy.radius),"speed":float(policy.speed),"area_radius":float(policy.area_radius)}
@@ -89,14 +102,22 @@ static func capsule_fraction(start: Vector3, end: Vector3, pose: Dictionary, rad
 		if Geometry3D.get_closest_point_to_segment(p,low,high).distance_squared_to(p) <= total*total: right = middle
 		else: left = middle
 	return right
-func sweep(ctx: Dictionary, caster: String, start: Vector3, end: Vector3, radius: float, touch := false) -> Dictionary:
+func sweep(ctx: Dictionary, caster: String, start: Vector3, end: Vector3, radius: float, touch := false, door := false) -> Dictionary:
 	var sphere := SphereShape3D.new(); sphere.radius = radius
 	var query := PhysicsShapeQueryParameters3D.new(); query.shape = sphere; query.transform = Transform3D(Basis(),start); query.motion = end-start; query.exclude = ctx.exclude; query.margin = 0.0
 	var fraction := 2.0; var actor := ""
-	if not ctx.space.intersect_shape(query,1).is_empty(): fraction = 0.0
+	if door:
+		query.collide_with_areas = true
+		query.collision_mask = 0xffffffff & ~preload("res://scripts/loc/mechanisms.gd").TARGET_LAYER
+	var contacts: Array = ctx.space.intersect_shape(query,8 if door else 1)
+	var unsafe := 0.0
+	var queries := 1
+	if not contacts.is_empty(): fraction = 0.0
 	else:
 		var motion: PackedFloat32Array = ctx.space.cast_motion(query)
-		if motion.size() == 2 and motion[0] < 1.0: fraction = float(motion[0])
+		queries += 1
+		if motion.size() == 2 and motion[0] < 1.0:
+			fraction = float(motion[0]); unsafe = float(motion[1])
 	var ids: Array = ctx.poses.keys(); ids.sort()
 	for id: String in ids:
 		if id == caster: continue
@@ -113,7 +134,20 @@ func sweep(ctx: Dictionary, caster: String, start: Vector3, end: Vector3, radius
 				if ctx.space.intersect_ray(ray).is_empty(): potential = true; break
 			if not potential: continue
 		fraction = at; actor = id
-	return {"hit":fraction <= 1.0,"actor":actor,"point":start.lerp(end,minf(1,fraction)),"fraction":fraction}
+	var result := {"hit":fraction <= 1.0,"actor":actor,"point":start.lerp(end,minf(1,fraction)),"fraction":fraction}
+	if door and result.hit and actor.is_empty():
+		# cast_motion supplies fractions only. Resolve identity at its unsafe
+		# boundary, never with a second sweep or a ray from the current view.
+		if contacts.is_empty():
+			query.motion = Vector3.ZERO
+			query.transform.origin = start.lerp(end,unsafe)
+			contacts = ctx.space.intersect_shape(query,8)
+			queries += 1
+		if contacts.size() < 8: result["door"] = _shell.get_ref().core.interactions.spell_contact(self,ctx,contacts,result.point)
+	if sweep_probe.get("enabled",false):
+		var key := ("door" if door else "ordinary")+("-impact-" if result.hit else "-step-")+str(queries)
+		sweep_probe[key] = int(sweep_probe.get(key,0))+1
+	return result
 func area(ctx: Dictionary, origin: Vector3, radius: float, caster: String, exclude_caster: bool, mode: String) -> Dictionary:
 	var candidates := []
 	for actor: String in ctx.poses:
@@ -147,8 +181,11 @@ func flight(caster: String, f: Dictionary, seconds: float) -> Dictionary:
 	var ctx := context()
 	if not ctx.ok: return ctx
 	var start := point(f.position); var end := start+point(f.direction)*float(f.speed)*seconds
-	var hit := sweep(ctx,caster,start,end,float(f.radius))
+	var hit := sweep(ctx,caster,start,end,float(f.radius),false,f.has("door"))
 	var next: Dictionary = f.duplicate(true); next.position = vector(hit.point)
 	if not hit.hit: return {"ok":true,"impact":false,"flight":next}
 	var delivered: Dictionary = area(ctx,hit.point,float(f.area_radius),caster,false,f.mode) if f.mode == "area-range" else {"ok":true,"kind":"contact","targets":[] if hit.actor.is_empty() else [hit.actor],"origin":vector(hit.point),"mode":f.mode}
+	if f.has("door"):
+		delivered.targets = []
+		delivered["door"] = hit.get("door",{})
 	return {"ok":true,"impact":true,"flight":next,"delivery":delivered}

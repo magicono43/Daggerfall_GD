@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('publication','basic','doors','items','souls','soul-empty','banishment','banish-daedra','native','native-reader','mod-review','invalid')][string]$Stage='basic',
+    [ValidateSet('authoring','contacts','control','growth','direct','touch','flight','flight-reader','billing','conflict','starter','publication','basic','doors','items','souls','soul-empty','banishment','banish-daedra','native','native-reader','mod-review','invalid')][string]$Stage='basic',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240
@@ -20,7 +20,7 @@ foreach($case in $cases){$casePath=Join-Path $project ('tests/'+$case+$(if($case
 $inputs+=@(Get-Item $PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")
 foreach($entry in $inputs){$identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash}
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -eq 'native'){@('native','native-reader')}else{@($Stage)}
+$courses=if($Stage -eq 'flight'){@('flight','flight-reader')}elseif($Stage -eq 'native'){@('native','native-reader')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='magic-objects-v1';stage=$course;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary PH / real paid casts and impacts / explicit scoped COMBAT and MOVE consumers'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')

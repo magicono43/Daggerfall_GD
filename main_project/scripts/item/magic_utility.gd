@@ -75,6 +75,7 @@ func identify(owner: Object, token: Dictionary, selected: Array, choice: Diction
 		var paid: Dictionary = c.actors.vital_intake(owner,w.request)
 		if not paid.ok: return paid
 		w.phase = "items"
+		if owner._fault("identify_after_payment"): return fail("Paid Identify batch awaits confirmation.")
 	if w.phase == "items":
 		while int(w.cursor) < w.items.size():
 			var row: Dictionary = w.items[w.cursor]

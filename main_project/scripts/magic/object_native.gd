@@ -1,6 +1,6 @@
 extends RefCounted
 ## Prepared powers and current Soul Trap marks; unresolved choices are not saved.
-const VERSION := "magic-objects-native-v1"
+const VERSION := "magic-objects-native-v2"
 const D = preload("res://scripts/magic/definitions.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
@@ -21,11 +21,15 @@ func save_validate(p: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var ids := {}
 	for action: String in p.prepared:
 		var r: Variant = p.prepared[action]
-		if action not in ["open","lock"] or not D.keys(r,["id","effect","signature","level","charges","caster","spell","spell_signature"]) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.N.integer(r.level,1,1000000) or not D.N.integer(r.charges,1,64) or not str(r.id).begins_with("prepared-") or not str(r.id).substr(9).is_valid_int() or str(r.id) != "prepared-"+str(int(str(r.id).substr(9))) or not D.N.integer(int(str(r.id).substr(9)),1,p.serial) or ids.has(r.id): return fail("Invalid prepared source/charge identity.")
+		if action not in ["open","lock"] or not D.keys(r,["id","effect","signature","level","charges","caster","spell","spell_signature","training"]) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.N.integer(r.level,1,1000000) or not D.N.integer(r.charges,1,64) or not str(r.id).begins_with("prepared-") or not str(r.id).substr(9).is_valid_int() or str(r.id) != "prepared-"+str(int(str(r.id).substr(9))) or not D.N.integer(int(str(r.id).substr(9)),1,p.serial) or ids.has(r.id): return fail("Invalid prepared source/charge identity.")
 		ids[r.id] = true
 		var read: Dictionary = a.model(r.effect)
 		var spell: Dictionary = a.core().magic.definition(r.spell)
-		if not read.ok or read.value.action != action or Hash.digest(read.value) != r.signature or int(r.charges) > int(read.value.options.charges) or not spell.ok or spell.fingerprint != r.spell_signature or not spell.spell.effects.any(func(entry): return entry.effect == r.effect): return fail("Prepared power requires its exact compatible model and containing spell.")
+		if not read.ok or read.value.action != action or Hash.digest(read.value) != r.signature or int(r.charges) > int(read.value.options.charges) or not spell.ok or spell.fingerprint != r.spell_signature or spell.spell.target != "self" or not spell.spell.effects.any(func(entry): return entry.effect == r.effect): return fail("Prepared power requires its exact compatible model and containing spell.")
+		if not r.training is Dictionary: return fail("Prepared practice terms required.")
+		if not r.training.is_empty():
+			var t: Dictionary = r.training
+			if not D.keys(t,["cast","component","skills","terms"]) or not a.core().casting.cast_id(t.cast,9007199254740990) or not D.N.integer(t.component,0,spell.spell.effects.size()-1) or spell.spell.effects[t.component].effect != r.effect or not t.skills is Dictionary or not a.core().casting.quote_power(spell.spell,t.skills).ok or not t.terms is String or t.terms != a.core().health_effects.compatibility(spell.spell).get("fingerprint","") or t.terms == "": return fail("Incompatible prepared practice terms.")
 	ids = {}
 	for target: String in p.marks:
 		if not D.IDs.valid_id(target) or not p.marks[target] is Dictionary or p.marks[target].is_empty() or p.marks[target].size() > 128: return fail("Invalid current soul-recipient map.")
@@ -48,6 +52,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var chars: Dictionary = payloads.get("base/character",{}).get("records",{})
 	var player: String = payloads.get("base/character",{}).get("player","")
 	for r: Dictionary in p.prepared.values():
+		if not r.training.is_empty() and not _owner.get_ref().core().casting.cast_id(r.training.cast,payloads.get("base/magic",{}).get("casting",{}).get("serial",0)): return fail("Prepared cast outside current sequence.")
 		if r.caster != player or not chars.has(player) or chars[player].record.current.health == 0: return fail("Prepared door power requires its living player adapter.")
 	var npc: Dictionary = payloads.get("base/npc",{})
 	for target: String in p.marks:

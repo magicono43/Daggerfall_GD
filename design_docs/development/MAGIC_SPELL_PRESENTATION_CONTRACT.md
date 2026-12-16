@@ -1,5 +1,7 @@
 # Spell projectile and impact presentation
 
+**2026-12-16 amendment.** Direct ranged door spells follow the selected Magic flight, hand, sound and impact profiles. Readiness, contact and expiry use separate localized feedback. A later readiness prompt takes precedence over a late result. Restoring a flight reconstructs its remaining travel without replaying launch. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
+
 User-authorized extension, 2026-12-09: connect projectile/impact visuals and sounds
 to the delivered casting and immediate-health owners. This is a bounded sprite
 and audio slice of AV-008/009, not acceptance of IMP-024/033 or M3. See the

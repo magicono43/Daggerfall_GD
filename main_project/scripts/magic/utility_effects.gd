@@ -82,16 +82,27 @@ func break_concealment(actor: String, operation: String, trigger: String) -> Dic
 		_removal = {"session":t._scope,"actor":actor,"operation":"conceal-"+operation.sha256_text(),"ids":ids}
 	elif _removal.actor != actor or _removal.operation != "conceal-"+operation.sha256_text(): return fail("A previous offensive cleanup needs recovery.")
 	return finish_pending()
+## Initial source acceptance is distinct from later pulses. In particular
+## a duration extension may have no second immediate vital delta.
+static func hostile_application(event: Dictionary) -> bool:
+	return not event.get("periodic",false) and event.get("accepted",false) and event.get("hostile",true) and not event.get("absorbed",false) and int(event.modified) > 0 and event.action in ["damage","drain","paralysis","silence","damage-over-time","drain-attribute","poison","disease","soul-trap","banish"]
+
+# A later pulse may still alert an unprotected recipient. It is never a
+# second source application or a reason to remove newly established peace.
+static func hostile_reaction(event: Dictionary) -> bool:
+	if event.get("periodic",false): return event.action == "damage" and int(event.actual) > 0
+	return hostile_application(event)
+
 func magic_relationship_outcome(event: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not c.health_effects.outcome_current(event): return fail("Current accepted magical outcome required.")
-	if not event.get("periodic",false) and event.get("accepted",true) and event.get("hostile",true) and event.action in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease","soul-trap"] and int(event.modified) > 0 and not event.get("absorbed",false):
+	if hostile_application(event):
 		return c.sensing.break_peace(self,event.session,event.target,event.caster)
 	return {"ok":true}
 func release_magic_outcome(event: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not c.health_effects.outcome_current(event): return fail("Current accepted magical outcome required.")
-	if not event.get("periodic",false) and event.get("accepted",true) and event.get("hostile",true) and event.action in ["damage","paralysis","silence","damage-over-time","drain-attribute","poison","disease","soul-trap","banish"] and int(event.modified) > 0 and not event.get("absorbed",false): return break_concealment(event.caster,event.operation,"magic")
+	if hostile_application(event): return break_concealment(event.caster,event.operation,"magic")
 	return {"ok":true}
 func physical_outcome(event: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()

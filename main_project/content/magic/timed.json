@@ -284,6 +284,31 @@
       }
     },
     {
+      "id": "training-silence",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "silence",
+          "school": "illusion",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "dispellable": true
+        },
+        "provenance": {
+          "source": "Approved MAGIC-008/009/018/022; authored bounded native baseline",
+          "license": "project-authored",
+          "difference": "PH training copy of Silence. Player chance coefficient 0.5 instead of 1. Enemy pricing and effect behavior unchanged."
+        }
+      }
+    },
+    {
       "id": "silence",
       "value": {
         "schema": "magic-timed-v1",

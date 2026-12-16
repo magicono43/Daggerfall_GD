@@ -15,6 +15,10 @@ func result() -> Dictionary:
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	if stage in ["locks-mod","locks-invalid"]: install_review(stage == "locks-invalid")
+	if stage in ["locks-modes","locks-prepared"]:
+		patch_file("Overrides/prepared.json","magic.definitions","starter-open",{"target":"self"},"catalog")
+		patch_file("Overrides/prepared-lock.json","magic.definitions","starter-lock",{"target":"self"},"catalog")
+		host.controller.mods.rescan()
 	host.controller.select_folder(fixture.classic_source)
 	if stage == "locks-invalid":
 		var failure: Dictionary = host.controller.prepared_content
@@ -56,11 +60,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if await aim_lock(): await retry_pick()
 		await return_title()
 		return result()
-	if stage == "locks-open":
-		seed_for(0)
+	if stage in ["locks-open","locks-prepared"]:
 		for level in [1,2]:
+			seed_for(-1 if stage == "locks-open" and level == 1 else 0)
 			if not await landing(): return result()
-			await try_open(level)
+			if stage == "locks-prepared": await try_open(level)
+			else: await direct_open(level)
 			await return_title()
 		core.randomness._material_provider = host.fixture_actor_material
 		return result()
@@ -263,6 +268,72 @@ func prepare_power(action: String, level: int) -> bool:
 	check("real paid preparation "+action,level,prepared.get("level"))
 	return prepared.get("level") == level
 
+func direct_facts() -> Array:
+	var p: Dictionary = core.actors._actors[core.player_actor].record.progression.practice
+	return [magicka(),p.mysticism,p.lockpicking,core.randomness.snapshot().sources.magic.logical_count,door.lock]
+
+func direct_open(level: int) -> void:
+	var actor: String = core.player_actor
+	var progress: Dictionary = core.actors._actors[actor].record.progression
+	progress.actual_level = level; progress.earned_target = level
+	var start := direct_facts()
+	check("raw natural landing lock",[16,2],[door.trigger,door.lock])
+	core.casting.world.sweep_probe = {"enabled":true}
+	await tap(KEY_F)
+	var book: Control = shell.spellbook_view
+	check("F reaches actual selector",true,book.active())
+	if not book.active(): return
+	var rows: Array = book.model.entries.filter(func(e): return e.spell == "starter-open")
+	check("one Open grant",1,rows.size())
+	if rows.size() != 1: return
+	book.highlight(rows[0].id)
+	check("projectile price and target",[5,"projectile"],[book._quotes[rows[0].id].cost,book.intent.settings.target])
+	await tap(KEY_ENTER)
+	check("free manual aim",[true,false,start],[core.casting.readied(actor),core.casting.casting(actor),direct_facts()])
+	check("visible aim prompt","Cast at a locked door.",hud.canvas._announcement.text)
+	if DisplayServer.get_name() != "headless": await capture(host,"open-aim-"+str(level))
+	if level == 1:
+		await mouse(true); await tap(KEY_C); await mouse(false)
+		check("Abort dismisses only the aim prompt",false,hud.notices.announcement.get("aim",false))
+		check("Abort stops unpaid windup",[false,false,start],[core.casting.readied(actor),core.casting.casting(actor),direct_facts()])
+		await tap(KEY_F)
+		if not book.active(): check("selector after Abort",true,false); return
+		book.highlight(rows[0].id); await tap(KEY_ENTER)
+		var wall := blocker()
+		await settle_view(); await click_target(); await frames(30)
+		check("nearer wall refunds with no draw or practice",start,direct_facts())
+		check("visible obstruction","You must target a door.",hud.canvas._announcement.text)
+		wall.free(); await settle_view()
+		await tap(KEY_Q)
+		check("Recast readies actual release without payment",[true,start,"Cast at a locked door."],[core.casting.readied(actor),direct_facts(),hud.canvas._announcement.text])
+		await click_target(); await frames(30)
+		check("paid failed chance",[start[0]-5,start[1]+1,start[2],start[3]+1,2],direct_facts())
+		check("visible failed roll","Unlock Failed.",hud.canvas._announcement.text)
+		if DisplayServer.get_name() != "headless": await capture(host,"open-failed")
+		await tap(KEY_Q)
+	var before := direct_facts()
+	var old: Dictionary = core.interactions.target().get("target",{})
+	await click_target()
+	for i in 45:
+		if not core.casting.visible_flights().is_empty(): break
+		await frames(1)
+	var seen: Dictionary = core.casting.visible_flights()
+	check("actual magic flight with no early practice",[before[0]-5,before[1],before[2],before[3],2],direct_facts())
+	check("no prepared source",{},core.object_spells.prepared_projection())
+	if not seen.is_empty() and level == 2:
+		check("same Magic presentation","magic",seen.values()[0].element)
+		aim_at(shell.view.combat_aim(core.snapshot().session).origin+Vector3.FORWARD)
+	await frames(25)
+	var success := level == 2
+	check("exact valid attempt",[before[0]-5,before[1]+1,before[2],before[3]+1,0 if success else 2],direct_facts())
+	check("actual lock result","Unlock Successful." if success else "Lock is too powerful.",hud.canvas._announcement.text)
+	check("motion only after unlock",success,not door.motion.is_empty() or door.open)
+	observations.get_or_add("direct",[]).append([level,seen,direct_facts(),hud.canvas._announcement.text,core.casting.world.sweep_probe])
+	if DisplayServer.get_name() != "headless": await capture(host,"open-"+str(level))
+	if success and door.lock == 0:
+		if not old.is_empty(): check("old target stale",false,loc.target_current(old))
+		await passage()
+
 func try_open(level: int) -> void:
 	check("fresh natural lock for Open",2,door.lock)
 	if not await prepare_power("open",level): return
@@ -276,7 +347,9 @@ func try_open(level: int) -> void:
 	wall.free(); await settle_view()
 	if not await aim_lock(): return
 	var old: Dictionary = core.interactions.target().target
+	var practice: int = core.actors._actors[core.player_actor].record.progression.practice.mysticism
 	await click_target(); await mouse(false)
+	check("prepared practice after MOVE settlement",[practice+1,true],[core.actors._actors[core.player_actor].record.progression.practice.mysticism,core.gates.gameplay_input()])
 	var success := level >= 2
 	check("one Open operation",["mechanism.opened" if success else "mechanism.open-failed",false,paid,0 if success else 2,success],[core.interactions.last_result.get("notice_key"),core.object_spells._prepared.has("open"),magicka(),door.lock,not door.motion.is_empty()])
 	check("visible spell result",core.interactions.last_result.reason,hud.canvas._announcement.text)
@@ -330,6 +403,7 @@ func seed_for(roll: int) -> void:
 		if roll > 0 and combat.bounded(100).value+1 != roll: continue
 		if roll == 19 and combat.bounded(100).value+1 > 18: continue
 		var magic: RefCounted = Seeds.derive(bytes,"magic").source
+		if roll == -1 and magic.bounded(100).value < 80: continue
 		if magic.bounded(100).value >= 60 or magic.bounded(100).value >= 60 or magic.bounded(100).value >= 60: continue
 		core.randomness._material_provider = func(_ticket, _mode): return Seeds.validate_material(bytes)
 		observations.get_or_add("materials",[]).append(bytes.hex_encode())
@@ -543,8 +617,9 @@ func patch_file(path: String, domain: String, id: String, value: Dictionary, res
 func install_review(invalid: bool) -> void:
 	var folder := "Mods/Interactions/"
 	var package := manifest(PACKAGE)
-	package.content = ["doors.json","layout.json","move.json","hud.json","magic.json"]
-	package.capabilities = ["data.nonmagical-mechanisms-v1","data.world-interaction-v1","data.hud-profiles-v1","data.magic-objects-v1"]
+	package.content = ["prepared.json","doors.json","layout.json","move.json","hud.json","magic.json"]
+	patch_file(folder+"prepared.json","magic.definitions","starter-open",{"target":"self"},"catalog")
+	package.capabilities = ["data.magic-definitions-v1","data.nonmagical-mechanisms-v1","data.world-interaction-v1","data.hud-profiles-v1","data.magic-objects-v1"]
 	write(host.controller.mods.root.path_join(folder+"mod.json"),JSON.stringify(package))
 	var physical: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/loc/mechanism_profiles.json")).entries[0].value
 	physical.pick.offset = 65

@@ -194,7 +194,7 @@ func rebuild() -> void:
 			if active() and generation == _generation and not modal(): activate(id))
 	rebuild_rows(); refresh(); call_deferred("focus_list",_generation)
 func focus_list(generation: int) -> void:
-	if active() and generation == _generation and _confirm.is_empty() and is_instance_valid(_list): _list.grab_focus()
+	if active() and generation == _generation and not modal() and is_instance_valid(_list): _list.grab_focus()
 func build_list_scroll(generation: int) -> void:
 	_list_arrows.clear()
 	var native: VScrollBar = _list.get_v_scroll_bar()
@@ -254,7 +254,7 @@ func rebuild_rows() -> void:
 		for row: Dictionary in _rows:
 			var q: Dictionary = _quotes[row.id]
 			if not q.ok: sort_mode = "manual"; notice = phrase("messages","cost_sort"); break
-			priced[row.id] = int(q.cost)
+			priced[row.id] = int(q.get("release_cost",q.cost))
 		if sort_mode == "cost": _rows.sort_custom(func(a: Dictionary,b: Dictionary): return priced[a.id] < priced[b.id] if priced[a.id] != priced[b.id] else a.id < b.id)
 	if sort_mode == "name": _rows.sort_custom(func(a: Dictionary,b: Dictionary):
 		var comparison: int = a.name.naturalnocasecmp_to(b.name)
@@ -264,8 +264,13 @@ func rebuild_rows() -> void:
 	var vital: Dictionary = shell.core.actors.vital_projection(scope,model.actor)
 	for row: Dictionary in _rows:
 		var quote: Dictionary = _quotes[row.id]
-		_list.add_item(display((str(quote.cost) if quote.ok else "?")+" - "+row.name).text); _list.set_item_tooltip(_list.item_count-1,row.name)
-		_unaffordable[row.id] = not quote.ok or (vital.ok and int(quote.cost) > int(vital.current.magicka))
+		var price := str(quote.cost) if quote.ok else "?"
+		if quote.has("deferred_cost"):
+			price = Copy.text(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,"identify.quote","{now:string:plain} now / {batch:string:plain} per batch",{"now":str(quote.release_cost),"batch":str(quote.deferred_cost)})
+		var listed := str(quote.release_cost) if quote.has("deferred_cost") else price
+		_list.add_item(display(listed+" - "+row.name).text)
+		_list.set_item_tooltip(_list.item_count-1,row.name+" - "+price if quote.has("deferred_cost") else row.name)
+		_unaffordable[row.id] = not quote.ok or (vital.ok and int(quote.get("release_cost",quote.cost)) > int(vital.current.magicka))
 		_row_indexes[row.id] = _list.item_count-1
 	var found := -1
 	for i in _rows.size():
@@ -327,15 +332,21 @@ func details() -> void:
 		_icons.target.texture = art.icon("target",Data.TARGETS.find(spell.target)); _icons.element.texture = art.icon("element",Data.ELEMENTS.find(spell.element))
 		_icons.target.tooltip_text = spell.target; _icons.element.tooltip_text = spell.element
 		for e: Dictionary in spell.effects:
-			var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,e)
+			var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,e,spell.target)
 			var button := Button.new(); button.custom_minimum_size = Vector2(0,28); button.clip_contents = true; button.tooltip_text = disclosed.label
 			for state in ["normal","hover","pressed","disabled"]: button.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 			var focus := StyleBoxFlat.new(); focus.bg_color = Color.TRANSPARENT; focus.border_color = Color("c4b751"); focus.set_border_width_all(0); button.add_theme_stylebox_override("focus",focus)
 			lines.add_child(button)
-			var label := ink(button,disclosed.caption,Rect2(0,0,r("details").size.x,28),true)
+			var caption: String = disclosed.caption
+			var quote: Dictionary = _quotes[selected]
+			if quote.get("delayed",{}).get(_effect_buttons.size()) == "identify":
+				var price := Copy.text(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,"identify.quote","{now:string:plain} now / {batch:string:plain} per batch",{"now":str(quote.release_cost),"batch":str(quote.deferred_cost)})
+				caption += "\n"+price
+				button.tooltip_text += " - "+price
+			var label := ink(button,caption,Rect2(0,0,r("details").size.x,28),true)
 			label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			label.max_lines_visible = 2; label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; label.add_theme_constant_override("line_spacing",5)
-			button.set_meta("accessible_label",disclosed.label); _effect_buttons.append(button)
+			button.set_meta("accessible_label",button.tooltip_text); _effect_buttons.append(button)
 			var generation := _generation; var exact := intent.duplicate(true); var index: int = _effect_buttons.size()-1
 			button.pressed.connect(func():
 				if active() and generation == _generation and intent == exact and not modal(): inspect_effect(index))
@@ -369,7 +380,8 @@ func activate(id: String) -> void:
 			shell.inventory_view.close()
 		if shell.character_view.active(): shell.character_view.close()
 		shell.action_input.native_handoff()
-		shell.core.casting.automatic_handoff.call_deferred(result.handoff.duplicate(true))
+		if not result.get("door","").is_empty(): shell.core.casting.feedback(result.actor,result,result.handoff.session)
+		else: shell.core.casting.automatic_handoff.call_deferred(result.handoff.duplicate(true))
 		return
 	notice = result.get("reason","")
 	if result.ok and id in ["up","down"]: sort_mode = "manual"; _sort_cursor = profile.sorts.find("manual"); shell.host.controller.providers.spellbook_art.play(shell.host,"edit")
@@ -442,7 +454,7 @@ func icon_pack_action(picker: Control) -> Callable:
 		if is_instance_valid(window) and active() and _popup == window and not window.is_queued_for_deletion(): window.select_pack(index)
 func inspect_effect(index: int) -> void:
 	if not active() or modal() or intent.is_empty() or index < 0 or index >= intent.settings.effects.size(): return
-	var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,intent.settings.effects[index])
+	var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,intent.settings.effects[index],intent.settings.target)
 	prepare_popup()
 	_popup = preload("res://scripts/ui/spellbook_popup.gd").build(self,disclosed.description,[])
 	var exact: Panel = _popup; var generation := _generation

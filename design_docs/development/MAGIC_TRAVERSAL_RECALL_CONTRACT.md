@@ -1,5 +1,7 @@
 # Magical traversal and Recall owner contract
 
+**2026-12-16 amendment.** The visible gameplay notice follows the committed choice after the picker closes. Failed teleport preserves the anchor. Cancel stays quiet. A settled stock PH mechanism bridge without support or pending movement may use ordinary placement. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
+
 Issued assignment: [remaining spell handoff](handoffs/MAGIC-COUNTERMAGIC-UTILITY-MOVEMENT-PROMPT.md).
 Gameplay authority remains MAGIC-023/024 and MOVE-009/010/013/014/015/026/027.
 This contract describes the bounded implementation; it grants no parent acceptance.

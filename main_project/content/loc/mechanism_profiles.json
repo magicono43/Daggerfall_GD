@@ -58,10 +58,10 @@
           "retry": "Your Lockpicking skill must improve before another attempt.",
           "picked": "The lock clicks open.",
           "pick_failed": "It does not unlock.",
-          "opened": "Open unlocked the door.",
-          "open_failed": "The lock is too difficult for the prepared Open spell.",
-          "locked": "Lock secured the door.",
-          "lock_failed": "Lock cannot change an existing lock."
+          "opened": "Unlock Successful.",
+          "open_failed": "Lock is too powerful.",
+          "locked": "Lock Successful.",
+          "lock_failed": "Door is already locked."
         },
         "difficulty_labels": [
           {

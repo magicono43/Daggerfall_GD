@@ -378,6 +378,11 @@ func sync_magic_choices() -> void:
 	var opened: Dictionary = windows.open("magic-choice",core.snapshot().session,data)
 	if opened.kind == "applied": _magic_choice_layer = opened.id; schedule_render()
 
+func _magic_text(key: String, fallback: String, values := {}) -> String:
+	return preload("res://scripts/ui/spellbook_text.gd").text(core.magic.definitions,host.controller.providers.presentation.locale,key,fallback,values)
+func _choice_notice(session: String, kind: String, text: String) -> void:
+	if not text.is_empty(): gameplay_hud.notify(session,{"key":"magic.choice","context":kind,"text":text})
+
 func respond_magic_choice(top: Dictionary, selected: String) -> Dictionary:
 	if windows.top().get("id") != top.get("id"): return {"ok":false,"reason":"This choice is no longer current."}
 	if top.data.kind in ["identify","create-item","door"]: return respond_object_choice(top,[] if selected.is_empty() else [selected],selected.is_empty())
@@ -387,7 +392,10 @@ func respond_magic_choice(top: Dictionary, selected: String) -> Dictionary:
 	else: r = counter.cancel(top.scope,core.player_actor,top.data.operation) if selected.is_empty() else counter.choose(top.scope,core.player_actor,top.data.operation,selected)
 	if r.ok or (top.data.kind == "recall" and not core.recall.choice_projection().get("active",false)):
 		windows.close(top.id,true); _magic_choice_layer = ""; action_input.native_handoff()
-		if top.data.kind == "recall": message = "" if selected.is_empty() else r.get("reason",r.get("kind","Recall complete.")).replace("_"," ").capitalize()
+		if top.data.kind == "recall":
+			var outcome: String = r.get("feedback",r.get("kind",""))
+			message = "" if selected.is_empty() else _magic_text("recall."+outcome,r.get("reason","Recall unavailable."))
+			_choice_notice(top.scope,outcome,message)
 		else: message = "" if selected.is_empty() else "Dispel failed." if r.get("kind") == "chance-failed" else "Spell dispelled."
 	else: windows.update_data(top.id,{"notice":r.get("reason","The selection is unavailable.")})
 	schedule_render()
@@ -397,8 +405,15 @@ func respond_object_choice(top: Dictionary, selected: Array, cancel := false) ->
 	var result: Dictionary = core.object_spells.cancel(top.data.token) if cancel else core.object_spells.choose(top.data.token,selected)
 	if result.ok or not core.object_spells.choice_projection().get("active",false):
 		windows.close(top.id,true); _magic_choice_layer = ""; action_input.native_handoff()
-		message = "" if cancel else "%d of %d items identified." % [int(result.identified),int(result.attempted)] if result.get("kind") == "identified" else result.get("reason",result.get("kind","Complete")).replace("-"," ").capitalize()
+		message = "" if cancel else result.get("reason",result.get("kind","Complete"))
 		sync_magic_choices()
+		if result.get("kind") == "identified":
+			message = _magic_text("identify.result","{identified:string:plain} of {attempted:string:plain} items identified.",{"identified":str(result.identified),"attempted":str(result.attempted)})
+			if windows.top().get("data",{}).get("kind") == "identify": windows.update_data(windows.top().id,{"notice":message})
+			else: _choice_notice(top.scope,"identified",message)
+		elif top.data.kind == "door" and not cancel:
+			if result.has("prepared_action"): message = gameplay_hud.door_text(result.prepared_action,result.kind,message)
+			_choice_notice(top.scope,"door",message)
 	else:
 		var current: Dictionary = core.object_spells.choice_projection()
 		windows.update_data(top.id,current.merged({"notice":result.get("reason","This operation needs recovery.")},true))
@@ -430,7 +445,12 @@ func render_magic_choice(top: Dictionary) -> void:
 func render_object_choice(top: Dictionary) -> void:
 	var kind: String = top.data.kind
 	host.label("Identify" if kind == "identify" else "Create Item" if kind == "create-item" else "Prepared door magic",24)
-	host.label("Choose unidentified carried items. Each nonempty batch costs %d magicka; canceling costs no Identify magicka." % int(top.data.get("cost",0)) if kind == "identify" else "Choose one temporary item. The cast's magicka has been spent." if kind == "create-item" else "Choose one prepared spell for this door. Cancel preserves both preparations.")
+	if kind == "identify":
+		var cost := int(top.data.get("cost",0))
+		var available := int(top.data.get("available",0))
+		host.label(_magic_text("identify.funds","{cost:string:plain} per batch. You have {available:string:plain} magicka.",{"cost":str(cost),"available":str(available)}))
+		if cost > available and not top.data.get("pending",false): host.label(_magic_text("identify.short","Insufficient magicka for this batch."))
+	else: host.label("Choose one temporary item. The cast's magicka has been spent." if kind == "create-item" else "Choose one prepared spell for this door. Cancel preserves both preparations.")
 	if top.data.has("notice"): host.label(top.data.notice)
 	if top.data.get("pending",false) and kind != "door":
 		host.button("Retry pending operation",func(): respond_object_choice(top,top.data.selection))

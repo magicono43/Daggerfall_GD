@@ -1,5 +1,7 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**2026-12-16 amendment.** The stock Open and Lock spells are standalone Magic projectiles. An author can choose On Touch instead. A finished spell has one target. Explicit self variants keep prepared activation and charges. This supersedes older stock preparation wording. Executable bundles may contain at most one post-cast interaction across Recall, Identify, Create Item and Dispel Magic. Check resolved providers before publication and again at delivery. Identify quotes release and batch separately. Recall reports the committed local outcome after closing. Starter Silencing Dart uses the training-silence cost alias. Enemy Silence still uses silence. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
+
 ## Physical opening and recovery · 2026-12-13
 
 The [PH-27 follow-up](evidence/PH-27-PHYSICAL-SPELLBOOK-FOLLOWUP-2026-12-13.md)

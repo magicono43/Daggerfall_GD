@@ -6,6 +6,7 @@ const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const Actions = preload("res://scripts/data/mechanism_actions.gd")
 const TARGET_LAYER := 1 << 20
+const LEAF_LAYER := 1 << 21 # Nonblocking, targetable door leaves only.
 ## Matches the existing source guard and NPC exclusion. A live Lock spell
 ## can reach this strength even on an initially ordinary door.
 const HELD_LOCK := 20
@@ -109,6 +110,7 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 		target.shape = box; target.transform = Transform3D(Basis.IDENTITY,local_bounds.get_center())
 		var guard := Plan.fingerprint(owner.registry,b.identity,b.record,resource_identity(b.geometry_provenance),spec.overrides.get(key,{}),secrets.get(key,{}),profile,selection.record.identity,read.record.identity,b.transform)
 		_states[key] = {"id":"mechanism-"+Hash.digest([layout_ref,key]),"key":key,"ordinary":ordinary,"node":node,"body":body,"area":area,"base":node.transform,"box":box,"centre":local_bounds.get_center(),"definition":guard,"lock":lock,"failed_skill":null,"open":false,"pending":false,"motion":{},"revision":0,"action":b.record.get("action",{}).duplicate(true),"link":b.get("action_target",""),"trigger":int(b.record.get("trigger_starting_lock",0)),"identity":b.identity.duplicate(true)}
+		_states[key].magic_protected = spec.overrides.get(key,{}).get("magic_protected",false)
 		_states[key].sound = int(b.record.get("sound_index",0))
 		_states[key].motion_definition = secrets.get(key,{}).get("motion",{}).duplicate(true)
 		_states[key].blocked = false
@@ -243,7 +245,9 @@ func target_current(t: Dictionary) -> bool:
 	return p.ok and t.get("category") == ("door" if p.ordinary else "mechanism") and t.get("capabilities") == _capabilities(_states[p.key]) and _targetable(_states[p.key]) and p.session == t.get("session") and p.visit == t.get("visit") and p.ticket == t.get("ticket") and p.revision == t.get("owner_revision") and p.definition == t.get("definition") and p.id == t.get("id")
 func _targetable(s: Dictionary) -> bool:
 	return not s.ordinary or (bool(profile.collision.target_moving) if not s.motion.is_empty() else bool(profile.collision.target_open) if s.open else true)
-func _target_layer(s: Dictionary) -> void: s.area.collision_layer = TARGET_LAYER if _targetable(s) else 0
+func _target_layer(s: Dictionary) -> void:
+	var leaf: bool = s.ordinary and (s.open or not s.motion.is_empty())
+	s.area.collision_layer = (TARGET_LAYER | LEAF_LAYER if leaf else TARGET_LAYER) if _targetable(s) else 0
 func classification(hit: Dictionary) -> Dictionary:
 	var key := key_for(hit.get("collider"))
 	if key.is_empty() or not live(): return {}
@@ -391,14 +395,25 @@ func finish_chains(source_clock := true) -> Dictionary:
 				chain.waiting.erase(key)
 		if chain.waiting.is_empty() and not chain.members.any(func(key: String): return not _states[key].motion.is_empty()): chains.erase(root)
 	return {"ok":true}
-## MAGIC supplies an exact prepared request. LOC retains lock/motion authority;
+## MAGIC supplies an exact direct or prepared request. LOC retains lock/motion authority;
 ## a lock commit does not promise unobstructed closure or legal entry.
+## Admission does not infer anti-magic from numeric difficulty. A previous
+## player Lock can legitimately set difficulty at or above HELD_LOCK.
+func magic_admission(target: Dictionary, action: String, direct: bool) -> String:
+	if not target_current(target) or action not in target.capabilities: return "miss"
+	var s: Dictionary = _states[target.key]
+	if not s.ordinary: return "miss"
+	if not s.motion.is_empty() or not _pick_pending.is_empty(): return "busy"
+	if s.magic_protected or not assembly.core.world.unclaimed_physical_context(scope()).ok: return "protected"
+	if direct and ((action == "open") == (s.lock == 0)): return "already"
+	return "eligible"
+
 func magic_operation(owner: Object, request: Dictionary) -> Dictionary:
 	var c: RefCounted = assembly.core
-	if owner != c.object_spells or not owner.door_current(request) or request.get("session") != scope() or not target_current(request.get("target",{})) or request.get("action") not in ["open","lock"] or not preload("res://scripts/data/actor_input_formats.gd").integer(request.get("power"),1,1000000): return fail("Exact current prepared door operation required.")
+	if owner != c.object_spells or not owner.door_current(request) or request.get("session") != scope() or not target_current(request.get("target",{})) or request.get("action") not in ["open","lock"] or not preload("res://scripts/data/actor_input_formats.gd").integer(request.get("power"),1,1000000): return fail("Exact current door spell operation required.")
 	var s: Dictionary = _states[request.target.key]
-	if not s.ordinary or request.action not in request.target.capabilities or not s.motion.is_empty() or not _pick_pending.is_empty(): return {"ok":true,"kind":"busy","attempted":false,"reason":"The door cannot accept this attempt yet."}
-	if not c.world.unclaimed_physical_context(scope()).ok: return fail("A required legal or quest door provider is unavailable; preparation remains set.")
+	var admission := magic_admission(request.target,request.action,request.get("direct",false))
+	if admission != "eligible": return {"ok":true,"kind":admission,"attempted":false,"reason":"This lock resists magic." if admission == "protected" else "The door cannot accept this attempt yet."}
 	if request.action == "open":
 		if int(s.lock) > int(request.power): return {"ok":true,"kind":"open-failed","attempted":true,"reason":_text("open_failed")}
 		if s.lock != 0: s.lock = 0; s.failed_skill = null; _changed(s); cue.emit(s.key,"unlock",s.node.global_position)
