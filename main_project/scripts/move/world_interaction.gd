@@ -50,13 +50,11 @@ func _mechanism(t: Dictionary, selected: String) -> Dictionary:
 	if selected != "info" and not _access(t).ok: return result("blocked","Required mechanism access is unavailable.")
 	_mechanism_request = {"target":t.duplicate(true),"mode":selected}
 	var outcome := {"ok":true,"kind":"not-applicable"}
-	if selected in ["grab","talk"] and ("open" in t.capabilities or "lock" in t.capabilities):
+	if ("open" in t.capabilities or "lock" in t.capabilities) and owner.admits_prepared_mode(selected):
 		outcome = _core.get_ref().object_spells.door(self,t,selected)
 	if outcome.ok and outcome.kind == "not-applicable": outcome = owner.activate(self,t,selected)
 	_mechanism_request.clear()
 	var semantic := "mechanism."+str(outcome.get("kind","result"))
-	var current: Dictionary = owner.projection(t.key)
-	if outcome.get("kind") == "described" and selected == "info" and current.get("ordinary",false) and current.get("lock",0) > 0: semantic = "mechanism.lock_info"
 	return result("handled" if outcome.ok else "blocked",outcome.get("reason",""),semantic)
 var _routes: Array = []
 var diagnostics: Array = []
@@ -403,7 +401,7 @@ func _open(intent: Dictionary) -> Dictionary:
 	_lease = intent.duplicate(true); _lease.remote = remote.duplicate(true)
 	var contents: Dictionary = core.items.collections.projection(_player.get_ref(),{"session":_scope,"context":remote.context},remote.inventory)
 	if not contents.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
-	if contents.entries.is_empty() and not core.world.treasure.target_current(t): _lease.clear(); return result("handled",v.feedback.empty)
+	if contents.entries.is_empty() and not core.world.treasure.target_current(t): _lease.clear(); return result("handled",v.feedback.empty,"empty")
 	if t.category == "corpse" and v.arrow_shortcut and contents.entries.all(func(r: Dictionary): return r.stack_type == "arrow" and not r.state.quest and not r.state.enchanted and r.state.bindings.is_empty()):
 		var taken := shortcut(contents.entries)
 		_lease.clear(); return taken
@@ -562,7 +560,7 @@ func shortcut(entries: Array) -> Dictionary:
 		if moved.get("committed",false): count += int(moved.get("fitting",{}).get("quantity",0))
 		remaining += int(r.quantity)-int(moved.get("fitting",{}).get("quantity",0))
 		if not moved.ok and moved.get("committed",false): return result("deferred",v.feedback.unavailable)
-	return result("handled",(v.feedback.full if count == 0 else v.feedback.partial if remaining > 0 else v.feedback.taken).replace("{quantity}",str(count)).replace("{remainder}",str(remaining)))
+	return result("handled",(v.feedback.full if count == 0 else v.feedback.partial if remaining > 0 else v.feedback.taken).replace("{quantity}",str(count)).replace("{remainder}",str(remaining)),"arrows")
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_scope = ""; _lease.clear(); pending.clear(); _moves.clear(); _targets.clear(); _containers.clear(); _bindings.clear(); _permit.clear(); _context.clear(); _routes.clear(); _provider = null; _player = null; cancel_hold(); mode = "grab"

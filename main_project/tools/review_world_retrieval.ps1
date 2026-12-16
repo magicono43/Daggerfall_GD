@@ -3,10 +3,13 @@ param(
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [switch]$Headless,
     [switch]$Check,
+    [switch]$Feedback,
     [switch]$SmokeTest,
     [int]$TimeoutSeconds=240
 )
 $ErrorActionPreference='Stop'
+if($Feedback -and $SmokeTest){throw 'Feedback selects a separate noninteractive course.'}
+if($Feedback){$Check=$true}
 if($SmokeTest -and $Headless){throw 'SmokeTest exercises the rendered human-review route. Use Headless -Check for the independent headless course.'}
 . "$PSScriptRoot/run_artifacts.ps1"
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
@@ -26,6 +29,7 @@ $identity=Get-RetrievalIdentity
 $identity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity.json')
 $fixture=@{sandbox=$run.Replace('\','/');mode='world-retrieval';fixture='world-retrieval-v1';inputs=@{seed='32 zero bytes';clock=0;input_sequence='maintained owner requests'};classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');unreadable_root='';interactive_review=($SmokeTest -or (!$Check -and !$Headless));review_smoke=[bool]$SmokeTest}
 $fixturePath=Join-Path $run 'fixture.json'
+if($Feedback){$fixture.feedback_only=$true}
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
 $start=[Diagnostics.ProcessStartInfo]::new()
 $start.FileName=$Godot
@@ -54,6 +58,15 @@ $after | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'sou
 if(($identity | ConvertTo-Json -Depth 8 -Compress) -cne ($after | ConvertTo-Json -Depth 8 -Compress)){throw "Source changed during check: $run"}
 if($process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "Engine failure: $run"}
 $result=Get-Content -Raw -LiteralPath (Join-Path $run 'result.json') | ConvertFrom-Json
+if($Feedback){
+    if(!$result.ok -or $result.fixture -cne 'world-retrieval-v1'){throw "Failed feedback check: $run"}
+    foreach($name in @('living Info only','remains Info only','arrow notice','empty notice','retrieval shortcut retry never rerolls')){
+        if($name -cnotin $result.checks.scenario){throw "Missing $name in $run"}
+    }
+    Complete-DirectReviewArtifacts -Root $run -OwnedChild $process | Out-Null
+    Write-Output "PASS $($result.count) feedback assertions; $run"
+    return
+}
 if(!$result.ok -or $result.count -lt 40){throw "Incomplete or failed retrieval check: $run"}
 $inventory=Get-Content -Raw -LiteralPath "$PSScriptRoot/../tests/world_retrieval_inventory.json" | ConvertFrom-Json
 $selection=if($SmokeTest){'review_rendered'}elseif($Headless){'headless'}else{'rendered'}

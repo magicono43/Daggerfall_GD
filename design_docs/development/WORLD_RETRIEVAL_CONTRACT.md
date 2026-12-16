@@ -108,6 +108,11 @@ is ordinary 3.2, corpse 3.75, NPC 6.4 metres. Explicit Info distances are 3.2/3.
 12.8 metres; all finite distances must lie in 0.05..32 metres. The ray's technical
 32-metre bound does not authorize action. Descriptions are permitted generic text,
 never inventory, hidden names, quest facts or incidental discovery.
+Stock HUD filters the generic `interaction.description` result. A HUD route can
+show an authored description without changing the permitted facts. Empty remains
+and arrow transfers have distinct `interaction.empty` and `interaction.arrows`
+routes using the current target policy's feedback. See the
+[PH mode comparison](evidence/PH-INTERACTION-MODES-AND-LOCKS-2026-12-15.md).
 `npc-visible` explicitly permits generic Info only; Grab/Talk/Steal have no
 dialogue, pickpocket or loot fallback. Mode labels are replaceable policy text.
 Stock cycle keys are `]` and `[`; controller cycle slots start unbound and remain

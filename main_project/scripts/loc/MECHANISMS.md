@@ -233,6 +233,26 @@ coefficient conversion is implied. Genuine picking uses CHAR's actual practice
 owner and one owned RULE percentile; blocked retries use neither. Failed skill
 persists until greater live skill or fresh visit. Unlock survives later failures.
 
+### Interaction feedback and physical eligibility · December 15, 2026
+
+LOC returns `locked` for a locked toggle and `lock_info` for inspection.
+Both come from the same current lock, skill, eligibility and RULE hooks.
+Unqualified diagnostic descriptions stay `described`. MOVE carries the outcome
+to the [HUD](../ui/GAMEPLAY_HUD.md) without another door query. The ordered
+`difficulty_labels` contain complete replaceable messages. The first minimum
+is zero, further minima increase through at most 100, and `show_exact` appends
+the resolved percentage only to an eligible chance. A profile may replace
+`lock_text` as a complete group of eight nonblank strings of up to 256 characters.
+Older profiles omitting this group use the adapter's compatibility defaults.
+
+The existing source boundary of 20 also applies to the strength of a live
+Lock on an ordinary door. At or above it a physical pick or bash never draws.
+No new support for initially protected source doors follows. Failed-skill
+restrictions and held locks have their own explanations. The profile remains
+part of the native mechanism fingerprint, including text. Changing that profile
+can invalidate older saves. No migration or new stored work was added.
+See the [focused comparison and checks](../../../design_docs/development/evidence/PH-INTERACTION-MODES-AND-LOCKS-2026-12-15.md).
+
 | State/work | Owner, purpose and required consumers | Release |
 | --- | --- | --- |
 | Admission/profile and source fingerprints | DATA/LOC; preparation, targets, RULE, native compatibility | Content/layout incarnation retires |

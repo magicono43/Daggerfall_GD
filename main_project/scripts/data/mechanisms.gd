@@ -2,6 +2,17 @@ extends RefCounted
 ## Replaceable nonmagical LOC policy. Source bytes remain immutable inputs.
 const DOMAIN := "loc.mechanisms"
 const VERSION := "nonmagical-mechanisms-v1"
+## Optional on existing complete profiles. Patches replace the whole text group.
+const LOCK_TEXT := {
+	"held":"This is a magically held lock...",
+	"retry":"Your Lockpicking skill must improve before another attempt.",
+	"picked":"The lock clicks open.",
+	"pick_failed":"It does not unlock.",
+	"opened":"Open unlocked the door.",
+	"open_failed":"The lock is too difficult for the prepared Open spell.",
+	"locked":"Lock secured the door.",
+	"lock_failed":"Lock cannot change an existing lock."
+}
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 var classic: RefCounted
 func _init(source: RefCounted = null) -> void: classic = source
@@ -72,7 +83,13 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			var o: Variant = v.overrides[key]
 			if not key is String or not o is Dictionary or not E.keys(o,["model","raw_lock","lock"]) or not E.N.integer(o.model,0,999999) or not E.N.integer(o.raw_lock,0,4294967295) or not E.N.integer(o.lock,0,19): return "Guarded physical lock override required."
 		return ""
-	if v.get("kind") != "profile" or not E.keys(v,["schema","kind","duration","angle_degrees","lock_lookup","pick","bash","sounds","show_exact","difficulty_labels","modes","collision","provenance"]): return "Complete door profile required."
+	var fields := ["schema","kind","duration","angle_degrees","lock_lookup","pick","bash","sounds","show_exact","difficulty_labels","modes","collision","provenance"]
+	if v.has("lock_text"):
+		fields.append("lock_text")
+		if not E.keys(v.lock_text,LOCK_TEXT.keys()): return "Complete lock_text responses required."
+		for text in v.lock_text.values():
+			if not text is String or text.strip_edges().is_empty() or text.length() > 256: return "Bounded nonempty lock_text required."
+	if v.get("kind") != "profile" or not E.keys(v,fields): return "Complete door profile required."
 	if not v.modes is Dictionary or not E.keys(v.modes,["steal","grab","info","talk"]) or v.modes.info != "info": return "Explicit door modes with pure Info required."
 	for mode in ["steal","grab","talk"]:
 		if v.modes[mode] not in ["toggle","pick","unavailable"]: return "Unsupported door mode mapping."
@@ -81,7 +98,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if typeof(v.show_exact) != TYPE_BOOL or not v.difficulty_labels is Array or v.difficulty_labels.is_empty() or v.difficulty_labels.size() > 16: return "Explicit lock description policy required."
 	var threshold := -1
 	for label: Variant in v.difficulty_labels:
-		if not label is Dictionary or not E.keys(label,["minimum","text"]) or not E.N.integer(label.minimum,0,100) or label.minimum <= threshold or (threshold == -1 and label.minimum != 0) or not label.text is String or label.text.is_empty() or label.text.length() > 256: return "Ordered bounded qualitative thresholds starting at zero required."
+		if not label is Dictionary or not E.keys(label,["minimum","text"]) or not E.N.integer(label.minimum,0,100) or label.minimum <= threshold or (threshold == -1 and label.minimum != 0) or not label.text is String or label.text.strip_edges().is_empty() or label.text.length() > 256: return "Ordered bounded qualitative thresholds starting at zero required."
 		threshold = int(label.minimum)
 	if not E.number(v.duration,0.05,30) or not E.number(v.angle_degrees,-180,180) or absf(float(v.angle_degrees)) < 1 or not v.lock_lookup is Array or v.lock_lookup.size() != 16: return "Finite motion and sixteen-entry source lock lookup required."
 	for lock in v.lock_lookup:

@@ -49,29 +49,72 @@
         },
         "provenance": {
           "source": "DFU 1.1.1 MIT: DaggerfallActionDoor defaults and RDBLayout.AddActionDoor lock lookup; angle +90 in the Godot reflected frame corresponds to Unity -90. RULE-009 integer interior formula; COMBAT-006 interior bash. SoundClips selectors use external DAGGER.SND through the existing classic decoder.",
+          "feedback": "DFU 1.1.1 MIT, PlayerActivate.LookAtInteriorLock and Internal_Strings.csv (lockpickChance1–3, lockpickChance list, magicLock, lockpickingSuccess/Failure). Project retry and spell responses.",
           "collision": "MOVE-021 ordinary open/moving nonblocking; visually closed pending solid-occupant clearance; no timeout or pushing."
         },
         "show_exact": false,
+        "lock_text": {
+          "held": "This is a magically held lock...",
+          "retry": "Your Lockpicking skill must improve before another attempt.",
+          "picked": "The lock clicks open.",
+          "pick_failed": "It does not unlock.",
+          "opened": "Open unlocked the door.",
+          "open_failed": "The lock is too difficult for the prepared Open spell.",
+          "locked": "Lock secured the door.",
+          "lock_failed": "Lock cannot change an existing lock."
+        },
         "difficulty_labels": [
           {
-            "text": "This lock is very difficult.",
+            "text": "This lock has nothing to fear from you...",
             "minimum": 0
           },
           {
-            "text": "This lock is difficult.",
+            "text": "It'd be a miracle if you picked this lock...",
             "minimum": 30
           },
           {
-            "text": "This lock is moderately difficult.",
+            "text": "This lock looks to be beyond your skills...",
+            "minimum": 35
+          },
+          {
+            "text": "You doubt your ability to open this lock...",
+            "minimum": 45
+          },
+          {
+            "text": "This lock looks difficult...",
             "minimum": 50
           },
           {
-            "text": "This lock seems easy.",
+            "text": "You would be challenged by this lock...",
+            "minimum": 55
+          },
+          {
+            "text": "This lock would prove a good challenge...",
+            "minimum": 60
+          },
+          {
+            "text": "You think you should be able to pick this lock...",
+            "minimum": 65
+          },
+          {
+            "text": "This lock seems relatively easy...",
+            "minimum": 70
+          },
+          {
+            "text": "You are amused by this lock...",
             "minimum": 75
           },
           {
-            "text": "This lock seems very easy.",
-            "minimum": 95
+            "text": "You laugh at the amateur quality of this lock...",
+            "minimum": 80
+          },
+          {
+            "text": "You see a pathetic excuse for a lock...",
+            "minimum": 85
+          },
+          {
+            "text": "This lock is an insult to your abilities...",
+            "minimum": 90
           }
         ],
         "modes": {

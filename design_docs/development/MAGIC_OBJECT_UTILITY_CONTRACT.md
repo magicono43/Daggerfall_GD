@@ -41,6 +41,9 @@ Declared alternatives support finite charge counts, strongest-on-recast and live
 activation-time level. Recasts never add charges to an incumbent implicitly.
 
 MOVE supplies the actual current door target and validates its reach/access.
+Only a Grab or Talk mapping resolved by LOC as a toggle may offer the prepared
+operation. Info, unavailable modes and explicit picking cannot spend a charge.
+See the [PH interaction checks](evidence/PH-INTERACTION-MODES-AND-LOCKS-2026-12-15.md).
 MAGIC submits an exact prepared request; LOC owns lock mutation and motion. A
 moving, stale or unsupported target preserves preparation. A genuine eligible
 attempt consumes one charge even if Open lacks sufficient power or Lock finds an

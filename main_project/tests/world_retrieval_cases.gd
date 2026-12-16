@@ -16,9 +16,16 @@ class InteractionParticipant:
 	var admit_callback: Callable
 	var capacity_callback: Callable
 	var owned_actor := "player"
+	# This controlled QUEST participant never advances time.
+	func rest_current(session: String, version: int) -> bool:
+		return version == 1 and not session.is_empty() and items._scope == session
+	func rest_query(_request: Dictionary) -> Dictionary:
+		return {"kind":"blocked","revision":1,"reason":"restricted","cutoff":-1}
 	func bindings() -> Array:
 		var services := super.bindings()
 		for service: Dictionary in services:
+			if service.has("corpse_work"):
+				service.rest_participant = {"id":"retrieval-quest","version":1,"roles":["guard"],"required":true,"fallback":"block"}
 			if service.has("item_contexts"):
 				service.item_contexts[0].capacity = {"kind":"carried","actor":"player","profile":"baseline-capacity","access":"baseline-access","wagon":"","exit":""}
 				service.item_contexts[0].pool.append("dfu-item-131")
@@ -48,6 +55,13 @@ class InteractionParticipant:
 		var key: String = r.operation+":"+r.phase
 		if not followups.has(key): followups[key] = {"ok":true,"request":r.duplicate(true),"receipt":{"controlled":key}}
 		return {"ok":false} if lose_followup else followups[key].duplicate(true)
+func complete_player_entry(shell: Control) -> bool:
+	var observe := func(_previous: Dictionary, current: Dictionary, reason: String):
+		if current.phase == "replacement" and not observations.has("entry_failure"): observations.entry_failure = reason
+	core.state_changed.connect(observe)
+	var ready := super.complete_player_entry(shell)
+	core.state_changed.disconnect(observe)
+	return ready
 func create_participant() -> RefCounted:
 	var p := InteractionParticipant.new()
 	effects = Effects.new(); motion_facts = preload("res://tests/attack_cases.gd").AttackFacts.new()
@@ -57,6 +71,13 @@ func create_participant() -> RefCounted:
 	return p
 func configure_combat_content(controller: RefCounted, root: String, package: Dictionary) -> void:
 	super.configure_combat_content(controller,root,package)
+	# The inherited construction course includes a flying actor even though
+	# retrieval spawns only grounded actors. Its body needs a matching policy.
+	var slots_path: String = controller.mods.root.path_join("Mods/NPC/slots.json")
+	var slots: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slots_path))
+	for entry: Dictionary in slots.entries:
+		if entry.id == "course-flying": entry.value.movement = "flying-melee"
+	write(slots_path,JSON.stringify(slots))
 	var manifest_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("mod.json")))
 	manifest_data.capabilities.append_array(["data.world-interaction-v1","data.item-capacity-tender-v1"]); manifest_data.content.append_array(["interactions.json","retrieval-weight.json"])
 	write(root.path_join("mod.json"),JSON.stringify(manifest_data))
@@ -96,6 +117,11 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("retrieval stock player binding",true,shell_owner.bind_inventory(controlled,view_context()).ok)
 	controlled.capacity_bonus = 0; controlled.revision += 1
 	check("retrieval uses actual CHAR capacity",true,item_owner.capacity.projection(controlled,{"session":scope,"context":"player"},storage.player).ok)
+	if fixture.get("feedback_only",false):
+		await arrow_shortcut_checks(shell,true)
+		var report := terminal(fixture)
+		report.fixture = "world-retrieval-v1"
+		return report
 	var blade := grant("dfu-item-113")
 	combat.request_ready(); execute(blade.record,"equip","right-hand")
 	for index in 3: update(1000000000)
@@ -459,22 +485,38 @@ func retrieval_property_checks(shell: Control, actor: String) -> void:
 	check("retrieval prompt cannot retarget replacement",false,ui.active())
 	controlled.access_allowed = true; controlled.property = "ordinary"; controlled.quest = "none"; controlled.required = []; controlled.access_revision += 1
 	i.unregister(box); box.free(); i.select_mode("grab"); aim_at(actor)
-func arrow_shortcut_checks(shell: Control) -> void:
+func arrow_shortcut_checks(shell: Control, feedback_only := false) -> void:
 	var source := spawn("humanoid")
 	check("retrieval arrow-only actual NPC",true,source.ok)
 	if not source.ok: return
 	core.enemies.placement._bodies[source.actor].node.position.x = -1.5
+	if feedback_only:
+		await settle_frames(shell)
+		var body: CharacterBody3D = core.enemies.placement._bodies[source.actor].node
+		var direction: Vector3 = (body.global_position-shell_owner.view_camera.global_position).normalized()
+		shell_owner.view.place_facing(scope,{"version":1,"yaw":rad_to_deg(atan2(direction.x,-direction.z)),"pitch":-rad_to_deg(asin(direction.y))})
+		check("living target",source.actor,core.interactions.target().get("target",{}).get("id"))
+		key_mode(KEY_3)
+		check("living Info only",["description",false,[]],[tap().get("notice_key"),shell_owner.inventory_view.active(),controlled.route_calls.duplicate()])
+		key_mode(KEY_2)
 	effects.apply(source.actor,"damage","health",1000000)
 	await settle_frames(shell); shell_owner.interaction_targets.synchronize(); await settle_frames(shell)
 	var s := corpse(source.actor)
 	check("retrieval arrow-only ready",true,s.ready)
+	if not s.ready: return
 	var arrows: Dictionary = contents(source.actor).entries[0]
 	var before: int = arrows.quantity
 	var load: Dictionary = item_owner.capacity.projection(controlled,{"session":scope,"context":"player"},storage.player)
 	var kg := int(ceil(float(load.load)*float(load.accounting.quantum_nanokg)/1e9))+1
 	controlled.capacity_bonus = kg-int(core.actors.capacity_projection(scope,"player").kg); controlled.revision += 1
 	aim_at(source.actor)
+	if feedback_only:
+		check("aimed remains",s.corpse,core.interactions.target().get("target",{}).get("id"))
+		key_mode(KEY_3)
+		check("remains Info only",["description",before,false],[tap().get("notice_key"),item_owner.inspect(scope,arrows.id).record.quantity,shell_owner.inventory_view.active()])
+		key_mode(KEY_2)
 	var outcome := tap()
+	if feedback_only: check("arrow notice","arrows",outcome.get("notice_key"))
 	var remaining: int = item_owner.inspect(scope,arrows.id).record.quantity
 	check("retrieval arrow shortcut partial",true,outcome.ok and remaining > 0 and remaining < before)
 	check("retrieval arrow shortcut no inventory",false,shell_owner.inventory_view.active())
@@ -484,6 +526,7 @@ func arrow_shortcut_checks(shell: Control) -> void:
 	check("retrieval remaining arrows fit normal capacity",true,tap().ok)
 	check("retrieval last take updates empty owner fact",true,corpse(source.actor).empty)
 	check("retrieval emptied corpse remains targetable",s.corpse,core.interactions.target().get("target",{}).get("id"))
+	if feedback_only: check("empty notice",["empty",false],[tap().get("notice_key"),shell_owner.inventory_view.active()])
 	check("retrieval shortcut retry never rerolls",draws,core.randomness.snapshot())
 func human_retrieval(shell: Control, _actor: String, smoke := false) -> void:
 	var living := spawn()

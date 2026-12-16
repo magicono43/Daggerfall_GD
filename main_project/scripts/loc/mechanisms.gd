@@ -6,6 +6,9 @@ const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const Actions = preload("res://scripts/data/mechanism_actions.gd")
 const TARGET_LAYER := 1 << 20
+## Matches the existing source guard and NPC exclusion. A live Lock spell
+## can reach this strength even on an initially ordinary door.
+const HELD_LOCK := 20
 var assembly: Node
 var profile := {}
 var _states := {}
@@ -84,7 +87,7 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 				var o: Dictionary = spec.overrides[key]
 				if o.model != b.record.model_id or o.raw_lock != raw: return fail("Lock correction input guard differs: "+key)
 				lock = int(o.lock)
-			if lock >= 20: return fail("Required magical lock owner unavailable: "+key)
+			if lock >= HELD_LOCK: return fail("Required magical lock owner unavailable: "+key)
 		var node: Node3D = b.node
 		var body: StaticBody3D = b.body
 		var collision: CollisionShape3D = body.get_child(0)
@@ -168,7 +171,7 @@ func npc_route_door(r: Dictionary) -> Dictionary:
 	var key := key_for(hit.get("collider"))
 	if key.is_empty() or not _states[key].ordinary: return {"ok":true,"found":false}
 	var s: Dictionary = _states[key]
-	return {"ok":true,"found":true,"id":s.id,"revision":int(s.revision)+1,"position":hit.position,"closed":not s.open,"moving":not s.motion.is_empty(),"locked":s.lock > 0,"held":false,"bash_eligible":s.lock > 0 and s.lock < 20,"useful":true,"provenance":"LOC first solid route contact; current nonmagical lock/motion facts"}
+	return {"ok":true,"found":true,"id":s.id,"revision":int(s.revision)+1,"position":hit.position,"closed":not s.open,"moving":not s.motion.is_empty(),"locked":s.lock > 0,"held":s.lock >= HELD_LOCK,"bash_eligible":s.lock > 0 and s.lock < HELD_LOCK,"useful":true,"provenance":"LOC first solid route contact; current lock/motion facts"}
 func _npc_door(id: String) -> Dictionary:
 	return _states.get(_ids.get(id,""),{})
 func npc_attack_door(r: Dictionary) -> Dictionary:
@@ -181,7 +184,7 @@ func npc_attack_door(r: Dictionary) -> Dictionary:
 	var ray := PhysicsRayQueryParameters3D.create(pose.position,centre)
 	ray.exclude = [pose.rid]; ray.hit_from_inside = true
 	var hit: Dictionary = assembly.placement_space(ticket).intersect_ray(ray)
-	var eligible: bool = not hit.is_empty() and key_for(hit.get("collider")) == s.key and s.lock > 0 and s.lock < 20
+	var eligible: bool = not hit.is_empty() and key_for(hit.get("collider")) == s.key and s.lock > 0 and s.lock < HELD_LOCK
 	return {"ok":true,"id":s.id,"revision":int(s.revision)+1,"closed":not s.open,"moving":not s.motion.is_empty(),"eligible":eligible,"position":hit.get("position",centre),"provenance":"LOC actual selected door surface and current nonmagical lock/motion"}
 func npc_open(owner: Object, r: Dictionary) -> Dictionary:
 	var c: RefCounted = assembly.core
@@ -202,7 +205,7 @@ func npc_bash(owner: Object, r: Dictionary) -> Dictionary:
 	var s := _npc_door(r.intent.target)
 	if s.is_empty() or int(s.revision)+1 != r.contact.get("door_revision"): return {"ok":true,"kind":"stale-door"}
 	var policy: Dictionary = c.movement.profile(r.intent.actor)
-	if not policy.ok or not policy.value.bash_doors or s.lock <= 0 or s.lock >= 20 or s.open or not s.motion.is_empty() or not _pick_pending.is_empty(): return {"ok":true,"kind":"door-skipped"}
+	if not policy.ok or not policy.value.bash_doors or s.lock <= 0 or s.lock >= HELD_LOCK or s.open or not s.motion.is_empty() or not _pick_pending.is_empty(): return {"ok":true,"kind":"door-skipped"}
 	var lease: Dictionary = c.randomness.source(scope(),self,"combat")
 	if not lease.ok: return lease
 	var chance: int = clampi(int(profile.bash.offset)+int(profile.bash.difficulty)*int(s.lock),0,100)
@@ -266,6 +269,11 @@ func _begin(s: Dictionary) -> Dictionary:
 	_changed(s)
 	if not s.ordinary or not s.open: cue.emit(s.key,"open",s.node.global_position)
 	return {"ok":true,"kind":"moving","reason":""}
+## A prepared power can replace a supported door toggle, never a disabled
+## interaction or an explicit picking request. Info remains a separate read.
+func admits_prepared_mode(mode: String) -> bool:
+	return mode in ["grab","talk"] and profile.modes.get(mode) == "toggle"
+
 func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	if owner != assembly.core.interactions or not owner.mechanism_request_current(target,mode) or not target_current(target): return fail("Stale mechanism request.")
 	var s: Dictionary = _states[target.key]
@@ -276,8 +284,9 @@ func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	if s.ordinary:
 		var intent: String = profile.modes.get(mode,"unavailable")
 		if intent == "unavailable": return fail("This interaction is unavailable for this door.")
-		if intent == "pick" and s.lock > 0: return _pick(s)
-		if s.lock > 0: return inspect(s)
+		if s.lock > 0:
+			if intent == "pick" and s.lock < HELD_LOCK: return _pick(s)
+			return inspect(s,"locked")
 		return _begin(s)
 	if mode not in ["grab","talk"] or s.trigger not in [2,6,7,9]: return fail("This mechanism does not accept that trigger.")
 	return _activate_chain(s.key)
@@ -383,15 +392,17 @@ func magic_operation(owner: Object, request: Dictionary) -> Dictionary:
 	if not s.ordinary or request.action not in request.target.capabilities or not s.motion.is_empty() or not _pick_pending.is_empty(): return {"ok":true,"kind":"busy","attempted":false,"reason":"The door cannot accept this attempt yet."}
 	if not c.world.unclaimed_physical_context(scope()).ok: return fail("A required legal or quest door provider is unavailable; preparation remains set.")
 	if request.action == "open":
-		if int(s.lock) > int(request.power): return {"ok":true,"kind":"open-failed","attempted":true,"reason":"The lock is too difficult for the prepared Open spell."}
+		if int(s.lock) > int(request.power): return {"ok":true,"kind":"open-failed","attempted":true,"reason":_text("open_failed")}
 		if s.lock != 0: s.lock = 0; s.failed_skill = null; _changed(s); cue.emit(s.key,"unlock",s.node.global_position)
 		if not s.open: _begin(s)
-		return {"ok":true,"kind":"opened","attempted":true,"reason":"Open unlocked the door."}
-	if int(s.lock) != 0: return {"ok":true,"kind":"lock-failed","attempted":true,"reason":"Lock cannot change an existing lock."}
+		return {"ok":true,"kind":"opened","attempted":true,"reason":_text("opened")}
+	if int(s.lock) != 0: return {"ok":true,"kind":"lock-failed","attempted":true,"reason":_text("lock_failed")}
 	s.lock = int(request.power); s.failed_skill = null; _changed(s)
 	if s.open: _begin(s)
-	return {"ok":true,"kind":"locked","attempted":true,"reason":"Lock secured the door."}
-func inspect(s: Dictionary) -> Dictionary:
+	return {"ok":true,"kind":"locked","attempted":true,"reason":_text("locked")}
+func _text(key: String) -> String:
+	return profile.get("lock_text",Data.LOCK_TEXT)[key]
+func inspect(s: Dictionary, locked_kind := "lock_info") -> Dictionary:
 	if not s.ordinary:
 		var busy := false
 		var blocked := false
@@ -402,18 +413,22 @@ func inspect(s: Dictionary) -> Dictionary:
 		return {"ok":true,"kind":"described","reason":s.motion_definition.get("label",plan.nodes.get(s.key,{}).get("label","A mechanism"))+(" — blocked; waiting for clearance." if blocked else " — moving." if busy else ".")}
 	if not s.motion.is_empty(): return {"ok":true,"kind":"described","reason":"The door is moving."}
 	if s.lock == 0: return {"ok":true,"kind":"described","reason":"An unlocked door."}
-	if not _pick_pending.is_empty(): return {"ok":true,"kind":"described","reason":"A lockpicking result is still being delivered."}
+	if s.lock >= HELD_LOCK: return {"ok":true,"kind":locked_kind,"reason":_text("held")}
+	if not _pick_pending.is_empty(): return {"ok":true,"kind":locked_kind,"reason":"A lockpicking result is still being delivered."}
 	var core: RefCounted = assembly.core
 	var actor: Dictionary = core.actors.physical_projection(scope(),core.player_actor)
 	if not actor.ok: return actor
-	if s.failed_skill != null and int(actor.skills.lockpicking) <= int(s.failed_skill): return {"ok":true,"kind":"described","reason":"The door is locked. Your Lockpicking skill must improve before another attempt."}
+	if s.failed_skill != null and int(actor.skills.lockpicking) <= int(s.failed_skill): return {"ok":true,"kind":locked_kind,"reason":_text("retry")}
 	var chance := _chance(s,actor)
 	_operation.clear()
 	if not chance.ok: return chance
+	return {"ok":true,"kind":locked_kind,"reason":difficulty_text(chance.value)}
+func difficulty_text(chance: int) -> String:
 	var description := ""
 	for label: Dictionary in profile.difficulty_labels:
-		if chance.value >= int(label.minimum): description = label.text
-	return {"ok":true,"kind":"described","reason":"The door is locked. "+description+(" ("+str(chance.value)+"%)" if profile.show_exact else "")}
+		if chance < int(label.minimum): break
+		description = label.text
+	return description+(" ("+str(chance)+"%)" if profile.show_exact else "")
 func _chance(s: Dictionary, actor: Dictionary) -> Dictionary:
 	var core: RefCounted = assembly.core
 	_operation = {"key":s.key,"revision":s.revision,"actor":core.player_actor,"actor_revision":actor.revision,"session":scope()}
@@ -431,7 +446,7 @@ func _pick(s: Dictionary) -> Dictionary:
 	var actor: Dictionary = core.actors.physical_projection(scope(),core.player_actor)
 	if not actor.ok or not core.actors.encounter_capabilities(scope(),core.player_actor).get("voluntary",false): return fail("Current CHAR lockpicking facts unavailable.")
 	var skill: int = actor.skills.lockpicking
-	if s.failed_skill != null and skill <= int(s.failed_skill): return {"ok":true,"kind":"retry_blocked","reason":"You need greater Lockpicking skill to try this lock again."}
+	if s.failed_skill != null and skill <= int(s.failed_skill): return {"ok":true,"kind":"retry_blocked","reason":_text("retry")}
 	var chance := _chance(s,actor)
 	if not chance.ok: return chance
 	var source: Dictionary = core.randomness.source(scope(),self,"combat")
@@ -453,6 +468,7 @@ func bash(owner: Object, request: Dictionary) -> Dictionary:
 	if not s.motion.is_empty(): return {"ok":true,"kind":"busy"}
 	cue.emit(key,"bash",request.contact.point)
 	if s.open or s.lock == 0: return _begin(s)
+	if s.lock >= HELD_LOCK: return {"ok":true,"kind":"held"}
 	var source: Dictionary = core.randomness.source(scope(),self,"combat")
 	if not source.ok: return source
 	var chance: int = clampi(int(profile.bash.offset)+int(profile.bash.difficulty)*int(s.lock),0,100)
@@ -478,7 +494,8 @@ func _finish_pick() -> Dictionary:
 	assembly.core.actors.release_lockpick_practice(self,work.request)
 	_pick_pending = {}; _operation.clear()
 	if work.success: cue.emit(s.key,"unlock",s.node.global_position); _begin(s)
-	return {"ok":true,"kind":"picked" if work.success else "pick_failed","reason":"You unlocked the door." if work.success else "You failed to pick the lock."}
+	var outcome := "picked" if work.success else "pick_failed"
+	return {"ok":true,"kind":outcome,"reason":_text(outcome)}
 func _occupied(s: Dictionary, pose: Transform3D) -> bool:
 	var query := PhysicsShapeQueryParameters3D.new(); query.shape = s.box
 	query.transform = s.node.get_parent().global_transform*pose*Transform3D(Basis.IDENTITY,s.centre)

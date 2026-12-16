@@ -199,12 +199,13 @@ Replacing a current routine/announcement requires an explicit matching supersess
 group; superseded waiting entries are released too.
 
 `notices.routes` maps stable owner keys to `routine|announcement|off`; unlisted
-keys default off. Stock top popups: hand changes, native load/save success and
-successful/failed lockpicks. Draw/sheath, generic Info diagnostics and unlocked
+keys default off. Stock top popups include hand changes, native load/save success,
+pick results, empty remains and arrow transfer feedback. Draw/sheath, generic Info diagnostics and unlocked
 door inspection have no popup. Native named NPC/body feedback needs the actual
 disclosed name projection before admission; generic project descriptions are
-not a substitute. Modes, too-far feedback and dungeon lock inspection
-use the 1.5-second mid-screen announcement; their `current-interaction` group
+not a substitute. Modes, too-far and stale feedback, locked toggles, lock
+inspection, restricted retries and direct prepared door outcomes use the
+1.5-second mid-screen announcement. Their `current-interaction` group
 makes a newer interaction replace obsolete mid-screen feedback. Generic blocked,
 unimplemented and diagnostic outcome strings do not enter the native popup.
 Required owner surfaces remain independently available.
