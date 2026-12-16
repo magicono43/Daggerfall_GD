@@ -47,6 +47,7 @@ func install_polish() -> void:
 		profile.fields.details[2] = 70; profile.fields.magicka = [221,2,35,10]; profile.labels.ready = "Prepare"
 		write(root.path_join("profile.json"),JSON.stringify({"domain":"ui.spellbook","path":"profiles","operation":"patch","entries":[{"id":"default","value":profile}]}))
 		text.append(row("labels.exit","en","Leave","replace","en","",false,false,false,"spellbook"))
+		text.append(row("labels.sort","en","Change sorting order","replace","en","",false,false,false,"spellbook"))
 		text.append(row("effects.lesser-heal-health.description","en","A modded healing description: {magnitude_prose:string:plain}.","replace","en","magnitude_prose:string:plain",false,false,false,"spellbook"))
 	write(root.path_join("text.csv"),csv(text))
 	write(root.path_join("mod.json"),JSON.stringify(package))
@@ -66,7 +67,9 @@ func mod_ui_checks(view: Control) -> void:
 	for id: String in ["forget","up","sort","down","exit"]:
 		check("replacement frame keeps semantic caption "+id,true,view.buttons[id].get_children().any(func(c): return c is Label and not c.text.is_empty()))
 	check("legacy Ready metadata does not create a button",false,view.buttons.has("ready"))
-	check("text catalog caption wins","Leave",view.buttons.exit.tooltip_text)
+	check("text catalog caption wins","Leave",view.buttons.exit.get_meta("accessible_label"))
+	await hover_check(view.buttons.exit,"spellbook-short-caption")
+	await hover_check(view.buttons.sort,"spellbook-clipped-caption","Change sorting order")
 	check("optional header geometry reaches actual label",221,int(view._magicka.position.x))
 	check("targeted details width reaches actual panel",70,int(view._details.size.x))
 	view.highlight(entry_for("starter-lesser-healing")); await frames(2)

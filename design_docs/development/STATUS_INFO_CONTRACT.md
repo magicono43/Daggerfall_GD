@@ -40,13 +40,13 @@ old view and snapshot. This informational snapshot has no native SAVE payload.
 | Location | WORLD `status_context(session)` supplies its current stable location/layout identity. The resolved DATA display map names `packs/classic#place-04310` as Privateer's Hold. No dungeon name is inferred from an arbitrary filename or hardcoded in the owner. |
 | Clock/date | Actual TIME calendar timestamp and decoded weekday/date; no system/wall clock and no offline advancement. Current opening is 13:30, Middas4 Morning Star405 according to the resolved calendar policy. Stock wording follows the screenshot without printing year; templates may use `{year}`. |
 | Region/legal standing | No delivered regional legal owner supplies this fact. Stock says legal standing is unknown, without inventing a jurisdiction or common-citizen reputation. |
-| Disease/poison | No delivered MAGIC status projection qualifies these conditions. Stock says disease/poison status is unknown and includes current CHAR pool values. Full HP does not imply no illness. |
+| Disease/poison | [MAGIC conditions](MAGIC_CONDITIONS_CONTRACT.md#knowledge-and-native-save) supplies player-visible symptoms. A known empty list selects `healthy` (“You are healthy.” in stock English), including when every condition is hidden. Any disclosed symptoms remain visible. A missing or invalid read selects `unknown_health` with available CHAR pools. Full HP never decides this. |
 
 The two-page model is one coherent opening snapshot. It is not a continuously
 running disease poll or a saved diagnostic record; reopening reads current facts.
 Future live/replacement views can request another scoped read without mutation.
 
-## Future owner sections
+## Owner sections
 
 The actual session mode includes a declaration in its existing readiness service
 inventory, for example:
@@ -90,9 +90,9 @@ owner's binding; the section then becomes unknown (or ordinary WORLD identity ca
 still supply its bounded location). No pending receipt or completed read history
 waits for an owner to be installed later.
 
-The currently shipped profile registers no fake LAW or MAGIC provider. Controlled
-providers in tests demonstrate these hooks, not delivered disease/poison/legal
-gameplay or disclosure qualification.
+Ordinary PH binds MAGIC's conditions service. Controlled providers still exercise
+LAW, malformed responses and provider removal. The [playtest checks](evidence/PH-STATUS-AND-TOOLTIPS-2026-12-15.md)
+distinguish these from the ordinary empty state and actual hidden and disclosed conditions.
 
 ## DATA, text and view replacement
 
@@ -132,7 +132,7 @@ parchment, sound, nearest sampling and1.2 aspect correction.
 | Current two-page view model | Detached opening text/capability snapshot for the current UI chain | Close/retirement/replacement; no persistence/history or callback replay |
 | Stage1/2 and input identities | Keep one fresh input from advancing twice or reaching gameplay | Key/button release and chain close; current binding epoch is scalar, not a dedup history |
 
-Current CHAR facts, TIME clock, WORLD visit and future LAW/MAGIC facts retain their
+Current CHAR facts, TIME clock, WORLD visit, MAGIC conditions and future LAW facts retain their
 own lifetimes and existing native schemas. Status never spends time, practice,
 pools, RNG, legal standing or effect state. Settled native load rebinds current
 providers and the next Status request reads restored facts; UI windows are not

@@ -111,6 +111,11 @@ func click() -> void:
 func _poll_eligibility() -> void:
 	_eligibility.clear()
 	for choice in ["timed","healed","loiter"]: _eligibility[choice] = shell.core.rest.query(choice)
+func choice_hint(control: Button, eligibility: Dictionary) -> void:
+	var hint: String = control.get_meta("caption_hint","")
+	if eligibility.get("kind") != "allowed":
+		hint = control.get_meta("accessible_label")+" - "+message(eligibility.get("reason","unverified"))
+	if control.tooltip_text != hint: control.tooltip_text = hint
 func choose(choice: String) -> void:
 	if not active() or shell.core.rest.active(): return
 	mode = choice; feedback = ""
@@ -179,7 +184,7 @@ func _process(delta: float) -> void:
 	if _poll > 0.25 and not shell.core.rest.active() and shell.core.rest.projection().is_empty():
 		_poll = 0; _poll_eligibility()
 		for key in _eligibility:
-			if buttons.has(key): buttons[key].tooltip_text = label(key)+("" if _eligibility[key].get("kind") == "allowed" else " - "+message(_eligibility[key].get("reason","unverified")))
+			if buttons.has(key): choice_hint(buttons[key],_eligibility[key])
 	refresh()
 func geometry(view_scale: float) -> void:
 	_last_size = get_viewport_rect().size; _scale = view_scale
@@ -210,7 +215,7 @@ func ink(parent: Control, text: String, rect: Rect2, wrapped := false) -> Label:
 	parent.add_child(node); return node
 func button(parent: Control, id: String, text: String, rect: Rect2, callback: Callable, sprite := false) -> Button:
 	var node := Button.new(); node.position = rect.position; node.size = rect.size
-	node.tooltip_text = text; node.set_meta("accessible_label",text)
+	node.set_meta("accessible_label",text)
 	node.add_theme_font_size_override("font_size",7)
 	for state in ["normal","hover","pressed","disabled","focus"]:
 		var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT
@@ -232,6 +237,7 @@ func button(parent: Control, id: String, text: String, rect: Rect2, callback: Ca
 		var text_height := float(lines*caption.get_line_height()+maxi(0,lines-1)*caption.get_theme_constant("line_spacing"))
 		caption.scale.y = minf(1.0,(rect.size.y-2)/maxf(1.0,text_height))
 		caption.size.y = (rect.size.y-2)/caption.scale.y
+		if caption.scale.y < 1.0: node.set_meta("caption_hint",text)
 	var generation := _generation
 	node.pressed.connect(func():
 		if active() and generation == _generation: click(); callback.call())
@@ -333,8 +339,7 @@ func rebuild(value := "") -> void:
 		for spec in [["timed",4],["healed",53],["loiter",102]]:
 			var choice: String = spec[0]
 			var control := button(_canvas,choice,label(choice),Rect2(x+spec[1],63,48,24),choose.bind(choice),true)
-			var permitted: Dictionary = _eligibility.get(choice,{})
-			if permitted.get("kind") != "allowed": control.tooltip_text += " - "+message(permitted.get("reason","unverified"))
+			choice_hint(control,_eligibility.get(choice,{}))
 		if prompt: popup(localized("prompt."+mode,("Loiter " if mode == "loiter" else "Rest ")+label("hours")),true,value)
 		elif not feedback.is_empty():
 			popup(feedback,false,"",func(): feedback = ""; _focus = mode; rebuild())

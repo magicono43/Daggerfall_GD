@@ -522,7 +522,7 @@ func replacement_course() -> void:
 	var late: Callable = inv.rows["starter-spellbook"]
 	if not await choose("Use starter-spellbook"): return
 	var view: Control = shell.spellbook_view
-	check("replacement presents visible label edit",true,view is ReplacementBook and view.active() and view.buttons.exit.tooltip_text == "Leave" and view.notice == "Replacement selector")
+	check("replacement presents visible label edit",true,view is ReplacementBook and view.active() and view.buttons.exit.get_meta("accessible_label") == "Leave" and view.notice == "Replacement selector")
 	if not view.active(): return
 	await shot("replacement-edit")
 	await click_control(view.buttons.exit)
@@ -554,13 +554,13 @@ func replacement_course() -> void:
 	view = shell.spellbook_view
 	check("explicit retry opens stock",true,view.active() and view.get_meta("provider") == "stock.spellbook-v1")
 	if not view.active(): return
-	check("stock opening excludes targeted edit","Exit",view.buttons.exit.tooltip_text)
+	check("stock opening excludes targeted edit","Exit",view.buttons.exit.get_meta("accessible_label"))
 	await shot("replacement-fallback")
 	await click_control(view.buttons.exit)
 	check("fallback preserves locked load order",plan,host.controller.mods.selection())
 	views.fail_create = false
 	if not await choose("Use starter-spellbook"): return
-	check("fresh opening restores edited provider",true,shell.spellbook_view is ReplacementBook and shell.spellbook_view.active() and shell.spellbook_view.buttons.exit.tooltip_text == "Leave")
+	check("fresh opening restores edited provider",true,shell.spellbook_view is ReplacementBook and shell.spellbook_view.active() and shell.spellbook_view.buttons.exit.get_meta("accessible_label") == "Leave")
 	await press(KEY_ESCAPE)
 	views.fail_create = true
 	if not await choose("Use review-spare-book") or not check_recovery(holds): return
@@ -587,7 +587,7 @@ func replacement_course() -> void:
 	await click_control(sheet.buttons.spellbook)
 	if not check_recovery(holds): return
 	if not await choose(RETRY): return
-	check("Sheet recovery reaches stock selector",true,shell.spellbook_view.active() and shell.spellbook_view.buttons.exit.tooltip_text == "Exit")
+	check("Sheet recovery reaches stock selector",true,shell.spellbook_view.active() and shell.spellbook_view.buttons.exit.get_meta("accessible_label") == "Exit")
 	await press(KEY_ESCAPE)
 	check("Back returns to Sheet without a second error",true,sheet.active() and not is_instance_valid(sheet._popup))
 	await press(KEY_ESCAPE)
@@ -605,7 +605,7 @@ func replacement_course() -> void:
 	if not check_recovery(holds): return
 	await shot("replacement-recovery")
 	if not await choose(RETRY): return
-	check("failed open also supports explicit clean retry",true,shell.spellbook_view.active() and shell.spellbook_view.buttons.exit.tooltip_text == "Exit")
+	check("failed open also supports explicit clean retry",true,shell.spellbook_view.active() and shell.spellbook_view.buttons.exit.get_meta("accessible_label") == "Exit")
 	await press(KEY_ESCAPE)
 	if not await choose("Use starter-spellbook") or not check_recovery(holds): return
 	var pending: Dictionary = shell.windows.top()

@@ -45,7 +45,9 @@ func button(parent: Control, key: String, label: String, rect: Rect2, callback: 
 	node.custom_minimum_size = Vector2.ZERO
 	node.position = rect.position; node.size = rect.size
 	node.text = ""
-	node.tooltip_text = label
+	# The frame already labels its actions and tabs. The wagon explains
+	# unavailable access, and icon/slot controls still need their names.
+	node.tooltip_text = label if not sprite or key == "wagon" else ""
 	node.set_meta("accessible_label",label)
 	for state in ["normal","hover","pressed","focus","disabled"]:
 		var box := StyleBoxFlat.new()
@@ -97,7 +99,7 @@ func render(stock: RefCounted) -> void:
 		var action: String = spec[0]
 		button(root,"mode-"+action,action.capitalize(),Rect2(226,spec[1],31,14),view.set_mode.bind(action),true,view.mode == action)
 	var gold := button(root,"gold","Gold",Rect2(226,126,31,14),view.gold,true,view.currency_policy().get("mode") == "stacks" and view.category == "gold")
-	gold.tooltip_text = ""; gold.mouse_entered.connect(show_gold); gold.focus_entered.connect(show_gold)
+	gold.mouse_entered.connect(show_gold); gold.focus_entered.connect(show_gold)
 	button(root,"exit","Exit",Rect2(222,178,39,22),view.close)
 	# DFU uses the default FONT0003 at 0.43 scale, not the narrow FONT0002.
 	details = text(root,"",Rect2(225,145,35/0.43,32/0.43))

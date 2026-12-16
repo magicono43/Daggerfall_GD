@@ -192,7 +192,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not carried_template.is_empty():
 		check("ITEM stable-template capability sees actual carried custody",true,core.items.spellbook_access(core.snapshot().session,core.player_actor,[carried_template]).allowed)
 	check("ITEM cannot infer possession from source catalog",false,core.items.spellbook_access(core.snapshot().session,core.player_actor,["dfu-item-133"]).allowed)
-	check("knowledge registry cannot claim healthy conditions",true,core.status_info.query(host.controller.providers.presentation.locale).health.contains("unknown"))
+	check("opening the selector leaves the healthy Status projection intact","You are healthy.",core.status_info.query(host.controller.providers.presentation.locale).health)
 	check("inspection changes no gameplay facts",before,facts())
 	await shot("spellbook-starter" if stage == "preview" else "spellbook-populated")
 	if stage != "preview": await populated(view,before)
@@ -393,7 +393,8 @@ func media_checks(view: Control) -> void:
 	var providers: RefCounted = host.controller.providers
 	check("higher resolution frame reaches real consumer",Vector2i(518,328),providers.spellbook_art.resolve("spellbook.frame").pixel_size)
 	check("higher resolution icon atlas preserves logical cells",Vector2(32,32),providers.spellbook_art.icon("icon",0).get_size())
-	check("literal catalog reaches actual Exit control","Return to origin",view.buttons.exit.tooltip_text)
+	check("literal catalog reaches actual Exit control","Return to origin",view.buttons.exit.get_meta("accessible_label"))
+	check("clipped Exit caption retains the full text","Return to origin",view.buttons.exit.get_tooltip())
 	var sound: Dictionary = providers.media.resolve("spellbook.edit","audio")
 	check("captured loose audio overrides package", "@loose",sound.target_record.winner.provider)
 	check("existing audio preference owner accepts volume",true,providers.local_audio_preferences.select("audio/effects_percent",25.0).get("application") == "accepted")

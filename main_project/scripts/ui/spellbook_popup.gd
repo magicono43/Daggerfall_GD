@@ -23,7 +23,7 @@ static func build(view: Control, text: String, options: Array) -> Panel:
 	root.set_meta("text",text); root.set_meta("scroll",scroll)
 	for index in options.size():
 		var option: Dictionary = options[index]
-		var button := Button.new(); button.name = option.id; button.tooltip_text = option.label
+		var button := Button.new(); button.name = option.id
 		button.set_meta("accessible_label",option.label); button.add_theme_font_size_override("font_size",7)
 		button.position = Vector2(floorf(width/2)-48+index*64,height-32); root.add_child(button)
 		var sprite: Dictionary = view.shell.host.controller.providers.creation_art.resolve("creation.dialog."+option.id)

@@ -67,7 +67,7 @@ func style_focus(button: Button) -> void:
 	var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT; style.border_color = Color("f3ef2c"); style.set_border_width_all(0); button.add_theme_stylebox_override("focus",style)
 func footer(id: String, label: String, geometry: Rect2, callback: Callable) -> Button:
 	var view: Control = _view.get_ref(); var button := Button.new(); button.name = id
-	button.text = label; button.tooltip_text = label; button.set_meta("accessible_label",label)
+	button.text = label; button.set_meta("accessible_label",label)
 	button.add_theme_font_override("font",view.font_for(label)); button.add_theme_font_size_override("font_size",7)
 	button.position = geometry.position; add_child(button); button.size = geometry.size; style_focus(button)
 	button.pressed.connect(view.icon_picker_action(self,-1,callback))
@@ -83,7 +83,7 @@ func rebuild_page() -> void:
 	if pack == "classic":
 		_count = preload("res://scripts/magic/definitions.gd").SPELL_ICON_COUNT
 		for index in range(page*PAGE_SIZE,mini(_count,(page+1)*PAGE_SIZE)):
-			var label: String = preload("res://scripts/ui/spellbook_text.gd").text(view.shell.core.magic.definitions,view.shell.host.controller.providers.presentation.locale,"labels.icon_number","Spell icon {index}",{"index":str(index+1)})
+			var label: String = preload("res://scripts/ui/spellbook_text.gd").text(view.shell.core.magic.definitions,view.shell.host.controller.providers.presentation.locale,"labels.icon_number","Spell icon {index:string:plain}",{"index":str(index+1)})
 			entries.append({"choice":index,"label":label,"name":"icon-"+str(index)})
 	else:
 		var read: Dictionary = view.shell.core.magic.definitions.point_query(Icons.DOMAIN,{"op":"page","pack":pack,"offset":page*PAGE_SIZE,"limit":PAGE_SIZE})

@@ -171,20 +171,24 @@ func rebuild() -> void:
 	for id: String in profile.controls:
 		if id == "ready": continue # Legacy v1 rectangle; activation is double-click / Enter / controller Confirm.
 		var v: Array = profile.controls[id]; var button := Button.new(); button.position = Vector2(v[0],v[1]); button.clip_contents = true
-		button.add_theme_font_size_override("font_size",7); button.add_theme_font_override("font",font_for(phrase("labels",id)))
+		var title := phrase("labels",id)
+		button.add_theme_font_size_override("font_size",7); button.add_theme_font_override("font",font_for(title))
 		for state in ["normal","hover","pressed","disabled","focus"]:
 			var style := StyleBoxFlat.new(); style.bg_color = Color("57534b") if id == "ready" else Color.TRANSPARENT; style.border_color = Color("c4b751"); style.set_border_width_all(0); button.add_theme_stylebox_override(state,style)
-		_canvas.add_child(button); button.size = Vector2(v[2],v[3]); button.tooltip_text = phrase("labels",id); button.set_meta("accessible_label",button.tooltip_text)
+		_canvas.add_child(button); button.size = Vector2(v[2],v[3]); button.set_meta("accessible_label",title)
 		# Preserve original stone/button pixels for the stock English captions.
 		# Replaced/localized labels cover only the caption, never the frame border.
-		if not shell.host.controller.providers.spellbook_art.caption_in_frame(art,id,v,phrase("labels",id)):
+		if not shell.host.controller.providers.spellbook_art.caption_in_frame(art,id,v,title):
 			var cover := TextureRect.new(); cover.position = Vector2(1,1); cover.size = button.size-Vector2(2,2); cover.mouse_filter = Control.MOUSE_FILTER_IGNORE; cover.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			if art.ok:
 				var stone := AtlasTexture.new(); stone.atlas = art.texture
 				var ratio: Vector2 = art.texture.get_size()/Vector2(259,164); stone.region = Rect2(Vector2(3,2)*ratio,Vector2(18,8)*ratio); cover.texture = stone
 			button.add_child(cover)
-			var caption := ink(button,phrase("labels",id),Rect2(Vector2.ZERO,button.size)); caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			var caption := ink(button,title,Rect2(Vector2.ZERO,button.size)); caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			caption.tooltip_text = ""
+			if caption.get_theme_font("font").get_string_size(caption.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x > button.size.x or caption.get_line_count()*caption.get_line_height() > button.size.y:
+				button.tooltip_text = title
 		buttons[id] = button
 		button.pressed.connect(func():
 			if active() and generation == _generation and not modal(): activate(id))

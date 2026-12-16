@@ -1,5 +1,5 @@
 extends "res://tests/ph_geometry_cases.gd"
-## Status read-only integration. Future LAW/MAGIC are controlled probes only.
+## Ordinary PH uses MAGIC. Controlled sections exercise missing and invalid reads.
 func press(code: Key) -> void:
 	key(code,true); await frames(2); key(code,false); await frames(2)
 func shot(name: String) -> void:
@@ -38,9 +38,13 @@ class Factory:
 func install_mod(invalid: bool) -> void:
 	var root: String = host.controller.mods.root
 	var package := manifest("status.fixture"); package.content = ["status.json"]; package.capabilities = ["data.status-profile-v1"]
+	if stage == "mod":
+		package.content.append("text.csv"); package.capabilities.append("text-catalog-v1")
+		write(root.path_join("Mods/Status/text.csv"),csv([row("healthy","fr","Vous êtes en bonne santé.","add","en","",false,false,false,"status")]))
 	write(root.path_join("Mods/Status/mod.json"),JSON.stringify(package))
 	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/status.json")).entries[0].value
 	profile.view = "status.fixture"; profile.locations["packs/classic#place-04310"].name = "Modded Hold"
+	if stage == "mod": profile.templates.healthy = "You feel well."
 	_valid_mod = {"domain":"ui.status","path":"profiles","operation":"patch","entries":[{"id":"default","value":profile}]}
 	var candidate := _valid_mod.duplicate(true)
 	if invalid: candidate.entries[0].value.weekdays = []
@@ -86,8 +90,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("opening Status preserves time/pools/practice",before,facts())
 	check("live TIME calendar is present",true,view.model.summary.contains("13:30") and view.model.summary.contains("Middas") and view.model.summary.contains("4th") and view.model.summary.contains("Morning Star"))
 	check("missing LAW is explicit",true,view.model.summary.contains("standing is unknown"))
-	check("missing effects do not claim healthy",true,view.model.health.contains("status is unknown") and not view.model.health.contains("You are healthy."))
-	check("current pools remain available",true,view.model.health.contains("Health:"))
+	var expected := "You feel well." if stage == "mod" else "You are healthy."
+	check("ordinary PH has a qualified conditions provider","known",view.model.capabilities.conditions)
+	check("current conditions select healthy text",expected,view.model.health)
+	if stage == "mod": check("localized catalog overrides the profile","Vous êtes en bonne santé.",core.status_info.query("fr").health)
 	check("normal gameplay backdrop stays visible",false,host.get_node("StartupBackdrop").visible)
 	check("one current popup retained",1,view._panels.size())
 	check("actual WORLD name",true,view.model.summary.contains("Loose Hold" if stage in ["mod","factory"] else "Privateer's Hold"))
@@ -98,6 +104,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("held opening echo cannot advance",1,view.stage)
 	await pointer(Vector2(20,20))
 	check("outside click opens second popup",2,view.stage)
+	check("actual second popup displays resolved wording",expected,view._scroll.get_child(0).text)
 	check("summary remains behind health",2,view._panels.size())
 	check("summary remains visible",true,view._panels[0].is_visible_in_tree())
 	await shot("status-health")
@@ -124,6 +131,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	return result()
 func hooks_and_input() -> void:
 	var scope: String = core.snapshot().session
+	check("detach actual MAGIC status section",true,core.status_info.remove(core.conditions,scope,"conditions"))
+	await press(KEY_H); await press(KEY_H)
+	var missing: String = shell.status_view._scroll.get_child(0).text
+	check("missing effects do not claim healthy",true,missing.begins_with("Disease and poison status is unknown.") and not missing.contains("You are healthy."))
+	check("current pools remain available",true,missing.contains("Health:"))
+	await press(KEY_ESCAPE)
 	var law := Section.new(); law.scope = scope; law.value = {"kind":"known","revision":1,"jurisdiction":"Daggerfall","standing":"a common citizen"}
 	var effects := Section.new(); effects.scope = scope; effects.value = {"kind":"known","revision":1,"healthy":true,"messages":[]}
 	check("future real-owner section interface binds",true,core.status_info.bind(scope,[law.service("legal","LAW"),effects.service("conditions","MAGIC")]).ok)

@@ -317,11 +317,13 @@ func basic_conditions() -> void:
 	check("waiting applies no initial damage",base_health,health())
 	check("waiting hides illness HUD",0,core.conditions.disclosed_effects(scope,actor).groups.size())
 	var status_before: Dictionary = core.randomness.snapshot()
+	var unchanged := rows()
 	check("stock Status opens during hidden incubation",true,shell.open_status().ok)
-	check("stock Status reports knowledge-safe no symptoms","You have no known symptoms.",shell.status_view.model.get("health"))
+	check("stock Status reveals nothing during incubation","You are healthy.",shell.status_view.model.get("health"))
 	shell.status_view.proceed(); await frames(2); await shot("condition-incubating-status"); shell.status_view.close()
+	check("Status preserves hidden condition and timing",unchanged,rows())
 	check("Status inspection consumes no condition RNG",status_before,core.randomness.snapshot())
-	var unchanged := rows(); var random_before: Dictionary = core.randomness.snapshot()
+	var random_before: Dictionary = core.randomness.snapshot()
 	if not await cast_checked("course-waiting-spell"): return
 	check("same-type waiting exposure is redundant",unchanged,rows())
 	check("waiting interval before due succeeds",true,tick(300).ok)
@@ -365,6 +367,12 @@ func basic_conditions() -> void:
 	check("condition recovery cast finishes",true,tick(100).ok)
 	check("zero onset payload occurs on admission",base_health-3,health())
 	check("single immediate tick ends as residue","residual",condition_row("course-immediate").get("state"))
+	var disclosed: String = core.status_info.query("en").health
+	check("residual poison is disclosed",true,disclosed.contains("Poison symptoms"))
+	if not await cast_checked("course-disease-spell"): return
+	check("coexisting disease is still hidden","hidden",condition_row("course-disease").get("knowledge"))
+	check("only disclosed poison remains visible with hidden disease",disclosed,core.status_info.query("en").health)
+	if not await cast_checked("course-cure-disease"): return
 	if not await cast_checked("course-repair-all-strength"): return
 	check("fully repaired poison residue has no remaining purpose",0,rows().size())
 	if not await cast_checked("course-cure-poison"): return

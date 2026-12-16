@@ -74,7 +74,7 @@ does not create a separate gold balance or infer unavailable bank accounts.
 | Miscellaneous | Current skills excluded from all three named groups, by stable identity, in two columns with the same row fields. Raw practice is never shown. |
 | Eight attributes | Centered title, left-aligned flavor description, effective-value rating and actual CHAR modifiers/pools. A difference also shows permanent/current values. Overview drained/increased color remains. Individual effect disclosure is not invented from arithmetic differences. |
 | Inventory | Opens the actual admitted Inventory context above the sheet. Equipment editing stays with ITEM/Inventory; close returns to the sheet. |
-| Spellbook / Log | Explicitly unavailable pending their real UI/gameplay owners. No spell or quest state is fabricated. |
+| Spellbook / Log | Spellbook opens the [ordinary selector](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md). Log remains explicitly unavailable pending its owner. |
 | History | Explicitly unavailable until CHAR publishes frozen completed history. Current authored PH identity `m2-authored` has no qualified backstory. An opaque biography identity or raw DATA template is not proof of completed history. Creation's draft evaluator is not reused as a live owner or rerun to invent history/rewards. |
 | Exit | Closes the ordinary sheet through the window owner. |
 
@@ -117,6 +117,14 @@ cover their old baked label. Text collection `character` provides `label.*` and
 entries win; shipped English fallback leaves profile overrides intact. Text is
 literal, without executable interpolation. Classic CSV catalogs have Godot's
 `keep` import metadata; the project text-token adapter reads their raw bytes.
+
+Main controls use the resolved caption as their accessible name. The stock
+sheet omits caption echoes, expands abbreviated attributes with their resolved
+detail titles and exposes clipped row text on hover. A mod can add a literal
+`hint.<control>` key to collection `character` independently of `label.<control>`.
+For example, `hint.gold` can describe the banking dialog without renaming Gold.
+See the [playtest comparison and focused checks](evidence/PH-STATUS-AND-TOOLTIPS-2026-12-15.md).
+
 Geometry edits are coordinates within the logical320×200 image. Substantial
 relocation should be paired with a matching `character.frame` asset or whole-view
 replacement; editing hit coordinates does not reconstruct the stone artwork's

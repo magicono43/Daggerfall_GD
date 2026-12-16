@@ -1,13 +1,13 @@
 extends "res://tests/ph_geometry_cases.gd"
-## Scoped real PH integration; missing progression/LAW/MAGIC remain explicit.
+## Scoped real PH integration through the ordinary stock controls.
 func press(code: Key) -> void:
 	key(code,true); await frames(2); key(code,false); await frames(2)
 func shot(name: String) -> void:
 	if DisplayServer.get_name() != "headless": await capture(host,name)
 func pointer(point: Vector2, button := MOUSE_BUTTON_LEFT) -> void:
 	var event := InputEventMouseButton.new(); event.button_index = button; event.position = point; event.pressed = true
-	host.get_viewport().push_input(event); await host.get_tree().process_frame
-	event.pressed = false; host.get_viewport().push_input(event); await host.get_tree().process_frame
+	host.get_viewport().push_input(event,true); await host.get_tree().process_frame
+	event.pressed = false; host.get_viewport().push_input(event,true); await host.get_tree().process_frame
 func facts() -> Dictionary:
 	return {"time":core.calendar.query().timestamp,"vitals":core.actors.vital_projection(core.snapshot().session,core.player_actor).current,"practice":core.actors.activity_projection(core.snapshot().session,core.player_actor).practice.duplicate()}
 var sheet_factory := SheetFactory.new()
@@ -30,12 +30,17 @@ func install_sheet() -> void:
 	write(root.path_join("Mods/Sheet/mod.json"),JSON.stringify(package))
 	sheet_profile = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/character_sheet.json")).entries[0].value
 	sheet_profile.view = "sheet.fixture"; sheet_profile.labels.history = "Origins"
+	if stage == "mod": sheet_profile.values.level[2] = 1
 	sheet_profile.attributes.reverse()
 	sheet_path = root.path_join("Mods/Sheet/sheet.json")
 	var candidate := sheet_profile.duplicate(true)
 	if stage == "invalid": candidate.doll = [250,0,120,184]
 	write(sheet_path,JSON.stringify({"domain":"ui.character","path":"profiles","operation":"patch","entries":[{"id":"default","value":candidate}]}))
 	if stage == "mod":
+		var catalog := [row("label.gold","en","Coins","replace","en","",false,false,false,"character"),
+			row("hint.gold","en","Inspect your bank accounts.","add","en","",false,false,false,"character")]
+		write(root.path_join("Mods/Sheet/text.csv"),csv(catalog))
+		package.content.append("text.csv"); package.capabilities.append("text-catalog-v1")
 		var details: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/character_details.json")).entries[0].value
 		details.attributes.strength.title = "MIGHT"
 		for id in details.skill_attributes: details.skill_attributes[id] = "luck"
@@ -111,6 +116,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("real encumbrance available",false,view.model.values.encumbrance.contains("?"))
 	check("mouse mode starts without focus border",0,view.buttons.history.get_theme_stylebox("focus").border_width_left)
 	check("canvas covers fitted viewport",true,view._canvas.get_global_rect().get_center().distance_to(host.get_viewport_rect().get_center()) < 1 and view._canvas.scale.x > 1)
+	if stage == "hover":
+		await hover_checks(view)
+		core.gates.release(hold,"sheet-review")
+		await return_title()
+		return result()
+	if stage == "mod":
+		check("catalog names the Gold target","Coins",view.buttons.gold.get_meta("accessible_label"))
+		check("catalog redraws Gold caption",true,all_text(view.buttons.gold).contains("Coins:"))
+		await hover_check(view.buttons.gold,"mod-gold","Inspect your bank accounts.")
+		check("clipped Level value remains readable",view.model.values.level,view.buttons.level.get_tooltip())
+		check("reordered attribute expands to mod title","MIGHT",view.buttons["attribute/strength"].get_tooltip())
 	await shot("character-sheet")
 	if DisplayServer.get_name() == "headless":
 		# Match the maintained Rest fixture: headless has no native pointer hit
@@ -123,7 +139,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	view.dismiss()
 	if stage in ["mod","factory"]:
 		check("loose geometry wins through actual control",Vector2(70,165),view.buttons.history.position)
-		check("package caption reaches actual control","Origins",view.buttons.history.tooltip_text)
+		check("package caption reaches actual control","Origins",view.buttons.history.get_meta("accessible_label"))
 		check("attribute reorder preserves stable identity",float(view.model.profile.attribute_rect[1]+7*view.model.profile.attribute_step),view.buttons["attribute/strength"].position.y)
 		check("requested replacement or explicit fallback",true,view.get_meta("review_factory",false) if stage == "mod" else view.get_meta("provider") == "stock.character-v1")
 	await press(KEY_TAB)
@@ -145,8 +161,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("keyboard confirms ordinary grouped skill row","",view._popup_kind); view.dismiss()
 	view.stat("attributes","strength"); await press(KEY_ESCAPE)
 	check("Esc dismisses detail without closing sheet",true,view.active() and not is_instance_valid(view._popup))
-	view.activate("health"); check("health uses qualified Status condition projection",true,view._scroll.get_child(0).get_child(0).text.contains("status is unknown")); view.dismiss()
-	for id in ["level","gold","affiliations","spellbook","log","history"]:
+	view.activate("health"); check("health uses qualified Status condition projection","You are healthy.",view._scroll.get_child(0).get_child(0).text); view.dismiss()
+	view.activate("spellbook"); await frames(2)
+	check("Spellbook opens the real selector",true,shell.spellbook_view.active())
+	shell.spellbook_view.close(); await frames(3)
+	for id in ["level","gold","affiliations","log","history"]:
 		view.activate(id); check("button opens truthful details: "+id,true,is_instance_valid(view._popup)); view.dismiss()
 	await dialog_cases(view)
 	view.activate("inventory"); await frames(2); shell.render()
@@ -203,6 +222,96 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	await return_title()
 	check("retirement releases Character Sheet",true,view.model.is_empty() and view.scope.is_empty())
 	return result()
+func hover_check(target: Button, id: String, expected := "") -> void:
+	check(id+" resolved hover",expected,target.get_tooltip())
+	if DisplayServer.get_name() == "headless": return
+	var viewport := host.get_viewport()
+	var motion := InputEventMouseMotion.new()
+	motion.position = target.get_global_rect().get_center(); motion.global_position = motion.position
+	viewport.push_input(motion,true)
+	var delay: float = ProjectSettings.get_setting("gui/timers/tooltip_delay_sec",0.5)
+	await host.get_tree().create_timer(delay+0.2).timeout
+	check(id+" real GUI pick after delay",true,viewport.gui_get_hovered_control() == target)
+	var tips := viewport.find_children("*","PopupPanel",true,false).filter(func(p): return p.visible)
+	check(id+" delayed popup",0 if expected.is_empty() else 1,tips.size())
+	await shot("hover-"+id)
+func hover_click(target: Button) -> void:
+	if DisplayServer.get_name() == "headless": target.pressed.emit()
+	else: await pointer(target.get_global_rect().get_center())
+	await frames(3)
+func hover_checks(view: Control) -> void:
+	var before := facts()
+	for id in view.model.profile.controls:
+		check("named sheet action "+id,view.text(id),view.buttons[id].get_meta("accessible_label"))
+		check("quiet sheet action "+id,"",view.buttons[id].get_tooltip())
+	for id: String in ["gold","level"]:
+		var target: Button = view.buttons[id]
+		check("visible value "+id,view.model.values[id],view._values[id].text)
+		check("no overlapping value hint "+id,"",view._values[id].get_tooltip())
+		await hover_check(target,"sheet-"+id)
+		for keyboard in [false,true]:
+			if keyboard:
+				target.grab_focus(); await press(KEY_ENTER)
+			else: await hover_click(target)
+			var body := all_text(view._popup) if is_instance_valid(view._popup) else ""
+			var expected: String = view.message_text("bank" if id == "gold" else "pending")
+			check(id+(" Enter" if keyboard else " button")+" opens details",true,body.contains(expected))
+			if not is_instance_valid(view._popup): return
+			if not keyboard: await shot("detail-"+id)
+			await press(KEY_ESCAPE)
+			check("dismiss "+id+" returns to sheet",true,view.active() and not is_instance_valid(view._popup))
+	await hover_check(view.buttons["attribute/strength"],"attribute",view.model.details.attributes.strength.title)
+	await press(KEY_B)
+	var inventory: RefCounted = shell.inventory_view
+	check("stock Inventory opened from sheet",true,inventory.active() and inventory._classic)
+	if not inventory.active() or not inventory._classic: return
+	for id in ["filter-equipment","filter-magic","filter-misc","filter-ingredients","mode-info","mode-equip","mode-remove","mode-use","gold","exit"]:
+		check("quiet named Inventory control "+id,true,inventory.buttons[id].get_tooltip().is_empty() and not inventory.buttons[id].get_meta("accessible_label").is_empty())
+	check("Inventory keeps unavailable reason",true,inventory.buttons.wagon.get_tooltip().contains("unavailable"))
+	var items: Array = inventory.buttons.keys().filter(func(id): return id.begins_with("item-carried-"))
+	check("Inventory keeps carried item details",true,not items.is_empty() and not inventory.buttons[items[0]].get_tooltip().is_empty())
+	await hover_check(inventory.buttons["mode-use"],"inventory-use")
+	await hover_click(inventory.buttons["mode-use"])
+	check("Use still selects its action","use",inventory.mode)
+	await press(KEY_ESCAPE); await press(KEY_F)
+	var book: Control = shell.spellbook_view
+	check("stock Spellbook opened from sheet",true,book.active() and not book._rows.is_empty())
+	if not book.active() or book._rows.is_empty(): return
+	for id in book.buttons:
+		check("named spell action "+id,book.phrase("labels",id),book.buttons[id].get_meta("accessible_label"))
+		check("quiet spell action "+id,"",book.buttons[id].get_tooltip())
+	book.highlight(book._rows[0].id)
+	await hover_check(book.buttons.forget,"spellbook-delete")
+	await hover_click(book.buttons.forget)
+	check("Delete opens confirmation",true,book.modal() and book._popup_buttons.has("no"))
+	if not book._popup_buttons.has("no"): return
+	await hover_check(book._popup_buttons.no,"spellbook-no")
+	await hover_click(book._popup_buttons.no)
+	check("No keeps selected spell",true,not book.modal() and not book.intent.is_empty())
+	check("icon keeps its action",true,not book._icon_button.get_tooltip().is_empty())
+	await hover_click(book._icon_button)
+	check("icon chooser opened",true,book._popup_buttons.has("cancel"))
+	if not book._popup_buttons.has("cancel"): return
+	check("icon number resolves in shipped catalog",true,Catalog.lookup(core.magic.definitions,"spellbook","labels.icon_number","en").ok)
+	check("icon choices retain names","Spell icon 1",book._popup.choice_buttons[0].get_tooltip())
+	await hover_check(book._popup_buttons.cancel,"icon-cancel")
+	await hover_click(book._popup_buttons.cancel)
+	check("Cancel returns to book",false,book.modal())
+	await press(KEY_ESCAPE); await press(KEY_ESCAPE); await press(KEY_R)
+	var rest: Control = shell.rest_view
+	check("Rest choices available",true,rest.active() and rest.buttons.has("timed"))
+	if not rest.buttons.has("timed"): return
+	var timed: Button = rest.buttons.timed
+	check("Rest retains resolved caption",rest.label("timed"),timed.get_meta("accessible_label"))
+	rest.choice_hint(timed,{"kind":"blocked","reason":"restricted"})
+	check("blocked choice explains refusal",true,timed.get_tooltip().contains(rest.message("restricted")))
+	await host.get_tree().create_timer(0.35).timeout
+	await hover_check(timed,"rest-timed")
+	await hover_click(timed)
+	check("timed prompt keeps entry guidance",true,rest.prompt and rest._edit.get_tooltip().contains("Enter"))
+	await press(KEY_ESCAPE); await press(KEY_ESCAPE)
+	check("Back closes without starting Rest",true,not rest.active() and not core.rest.active())
+	check("inspection preserved owner state",before,facts())
 func rename_cases(view: Control) -> void:
 	var actor: Dictionary = core.actors.sheet_projection(view.scope,view.model.actor)
 	view.activate("name"); view._edit.text = "   "; view.submit_name()

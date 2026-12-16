@@ -1,6 +1,23 @@
 extends Control
 ## Full-screen inspection. Owner projections are the only source of actor facts.
 const TARGETS = preload("res://scripts/ui/character_sheet_views.gd").TARGETS
+
+# Ink ignores the mouse. Check for overflow on the actual hit target, using
+# the current value even when vitals or the player's name have changed.
+class SheetButton:
+	extends Button
+	var value_label: Label
+	func clipped(label: Label) -> bool:
+		if label.get_line_count() * label.get_line_height() > label.size.y: return true
+		if label.autowrap_mode != TextServer.AUTOWRAP_OFF: return false
+		return label.get_theme_font("font").get_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.get_theme_font_size("font_size")).x > label.size.x
+	func _get_tooltip(_at: Vector2) -> String:
+		if is_instance_valid(value_label) and clipped(value_label): return value_label.text
+		if not tooltip_text.is_empty(): return tooltip_text
+		for child in get_children():
+			if child is Label and clipped(child): return get_meta("accessible_label")
+		return ""
+
 var shell: RefCounted
 var layer := ""
 var scope := ""
@@ -87,11 +104,18 @@ func ink(parent: Control, value: String, rect: Rect2, wrapped := false) -> Label
 	node.text = rendered; node.position = rect.position; node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(node); node.size = rect.size; return node
 func control(id: String, rect: Rect2, callback: Callable) -> Button:
-	var node := Button.new(); node.position = rect.position; node.size = rect.size
+	var node := SheetButton.new(); node.position = rect.position; node.size = rect.size
 	node.add_theme_font_size_override("font_size",7)
 	node.clip_contents = true
-	node.tooltip_text = text(id) if not id.begins_with("attribute/") else id.trim_prefix("attribute/").capitalize()
-	node.set_meta("accessible_label",node.tooltip_text)
+	if id.begins_with("attribute/"):
+		var attribute := id.trim_prefix("attribute/")
+		var title := phrase("detail."+attribute+".title",model.details.attributes[attribute].title)
+		node.set_meta("accessible_label",title)
+		node.tooltip_text = title # Expand the abbreviated heading.
+	else:
+		node.set_meta("accessible_label",text(id))
+		node.tooltip_text = phrase("hint."+id,"")
+		node.value_label = _values.get(id)
 	for state in ["normal","hover","pressed","disabled","focus"]:
 		var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT
 		if state == "focus": style.border_color = Color("c4b751"); style.set_border_width_all(1 if _navigation else 0)
@@ -120,7 +144,7 @@ func rebuild() -> void:
 		# Font fallback metrics may exceed a classic row. Keep its glyphs in the
 		# authored field even when the native Label minimum grows.
 		var field := Control.new(); field.position = Vector2(r[0],r[1]); field.size = Vector2(r[2],r[3]); field.clip_contents = true; field.mouse_filter = Control.MOUSE_FILTER_IGNORE; _canvas.add_child(field)
-		var label := ink(field,model.values[id],Rect2(0,0,r[2],r[3])); label.tooltip_text = model.values[id]; _values[id] = label
+		_values[id] = ink(field,model.values[id],Rect2(0,0,r[2],r[3]))
 	for index in model.profile.attributes.size():
 		var id: String = model.profile.attributes[index]; var r: Array = model.profile.attribute_rect
 		var button := control("attribute/"+id,Rect2(r[0],r[1]+index*model.profile.attribute_step,r[2],r[3]),stat.bind("attributes",id))
@@ -135,10 +159,12 @@ func rebuild() -> void:
 	for id in model.profile.controls:
 		var r: Array = model.profile.controls[id]; var button := control(id,Rect2(r[0],r[1],r[2],r[3]),activate.bind(id))
 		# Custom captions must not leave the old baked caption beneath them.
-		if id not in ["name","level","gold","health"] and (not str(model.profile_fields.labels.provider).begins_with("@shipped/") or text(id) != model.profile.labels[id]):
+		var caption: String = button.get_meta("accessible_label")
+		if str(model.profile_fields.labels.provider).begins_with("@shipped/") and caption == model.profile.labels[id]: continue
+		if id not in ["name","level","gold","health"]:
 			var cover := ColorRect.new(); cover.color = Color("56565b"); cover.position = Vector2.ONE; cover.size = button.size-Vector2(2,2); cover.mouse_filter = Control.MOUSE_FILTER_IGNORE; button.add_child(cover)
-			var label := ink(button,text(id),Rect2(1,0,button.size.x-2,button.size.y),true); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; label.clip_text = true
-		elif id in ["name","level","gold","health"] and (not str(model.profile_fields.labels.provider).begins_with("@shipped/") or text(id) != model.profile.labels[id]):
+			var label := ink(button,caption,Rect2(1,0,button.size.x-2,button.size.y),true); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; label.clip_text = true
+		else:
 			var value: Array = model.profile.values[id]
 			var value_rect := Rect2(value[0],value[1],value[2],value[3])
 			var width: float = button.size.x
@@ -147,7 +173,7 @@ func rebuild() -> void:
 			# extend its backing beyond this control's own geometry.
 			if value_rect.intersects(Rect2(button.position,button.size)) and value[0] > r[0]: width = clampf(value[0]-r[0]-1,0,button.size.x)
 			var cover := ColorRect.new(); cover.color = Color("56565b"); cover.size = Vector2(width,r[3]); cover.mouse_filter = Control.MOUSE_FILTER_IGNORE; button.add_child(cover)
-			var label := ink(button,text(id)+":",Rect2(0,0,width,r[3])); label.clip_text = true
+			var label := ink(button,caption+":",Rect2(0,0,width,r[3])); label.clip_text = true
 	refresh()
 	if buttons.has(_focus): buttons[_focus].call_deferred("grab_focus")
 func refresh() -> void:
@@ -273,7 +299,7 @@ func skills(tier: String) -> void:
 		var amount := str(model.facts.skills[id].live)+"%"
 		var attribute: String = text("attribute."+model.details.skill_attributes[id])
 		var caption: String = title+" "+amount+" "+attribute
-		var button := Button.new(); button.tooltip_text = caption; button.custom_minimum_size = Vector2(cell_width,model.details.layout.line_height)
+		var button := SheetButton.new(); button.custom_minimum_size = Vector2(cell_width,model.details.layout.line_height)
 		button.add_theme_font_size_override("font_size",7); button.set_meta("accessible_label",caption)
 		for state in ["normal","hover","pressed","focus"]:
 			var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT

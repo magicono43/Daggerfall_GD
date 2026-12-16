@@ -11,7 +11,8 @@ adopts a shared player alert and removes the default limit of three
 living ambient foes while retaining bounded placement.
 The earlier single-marker decision is superseded for
 authored melee. [Intermittent dungeon sounds](evidence/PH-DUNGEON-AMBIENCE-2026-12-15.md)
-now use the DFU dungeon preset. Human review, PH-21 and formal PH-25
+now use the DFU dungeon preset. [Status and menu hover text](evidence/PH-STATUS-AND-TOOLTIPS-2026-12-15.md)
+cover playtest notes 5 and 6 under PH-22. Human review, PH-21 and formal PH-25
 remain separate.
 
 **PH enemy combat, 2026-12-12.** Point 13 cut mean enemy combat time

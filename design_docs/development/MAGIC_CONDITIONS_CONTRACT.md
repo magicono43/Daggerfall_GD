@@ -40,7 +40,7 @@ The baseline rat and giant bat phases use verified DFU ordinary disease candidat
 
 ## Knowledge and native SAVE
 
-Profiles declare initial hidden/symptomatic/identified knowledge, symptom text and whether a real tick identifies the illness. Baseline waiting illnesses reveal no name or countdown. Symptoms disclose a generic family and treatment information; getters and Status consume no RNG. Status reports no **known** symptoms when hidden incubation is the only state. Actual player symptoms use the normal notice projection. Hidden UI never pauses progression.
+Profiles declare initial hidden/symptomatic/identified knowledge, symptom text and whether a real tick identifies the illness. Baseline waiting illnesses reveal no name or countdown. Symptoms disclose a generic family and treatment information. Getters and Status consume no RNG. [Status](STATUS_INFO_CONTRACT.md) says “You are healthy.” when a known read has no disclosed symptoms, including silent incubation. Opening it never diagnoses or changes a condition. Actual player symptoms use the normal notice projection. Hidden UI never pauses progression.
 
 Stock Status consumes the authored symptom text for disclosed conditions, retaining
 the generic family caption until identification. Tick identification also upgrades

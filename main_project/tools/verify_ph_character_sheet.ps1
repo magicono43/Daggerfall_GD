@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('preview','logic','mod','invalid','factory','review','review-invalid','review-media-invalid')][string]$Stage='preview',
+    [ValidateSet('preview','hover','logic','mod','invalid','factory','review','review-invalid','review-media-invalid')][string]$Stage='preview',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
