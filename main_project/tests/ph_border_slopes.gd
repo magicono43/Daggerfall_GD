@@ -18,18 +18,26 @@ var solver: RefCounted
 var core: RefCounted
 
 static func install(test: RefCounted, mods: RefCounted) -> void:
+	var markers := {}
+	for id: String in FLOORS:
+		var foot: Vector3 = FLOORS[id][0]
+		var crest: Vector3 = FLOORS[id][1]
+		var direction := (crest-foot).slide(Vector3.UP).normalized()
+		markers[id] = [foot-direction*(2.2 if id == LEAD else 1.2),direction]
+	install_markers(test,mods,markers)
+
+## Local movement fixtures share the same isolated marker package and route IDs.
+static func install_markers(test: RefCounted, mods: RefCounted, markers: Dictionary) -> void:
 	# Separate marker-only block. No collision, source replacement, opening or survey edits.
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry_layout.json")).entries[0].value.data
 	var reviews: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value.review_routes
 	var block := {"mode":"authored","format":"RDB","records":[],"structure":{"width":1,"height":1,"model_references":[],"roots":[[]]}}
 	var ref := "packs/border.review#markers"
 	data.placements.append({"id":"border-markers","context":"dungeon","block":ref,"transform":Format.transform([0,0,0],[0,0,0])})
-	for id: String in FLOORS:
-		var foot: Vector3 = FLOORS[id][0]
-		var crest: Vector3 = FLOORS[id][1]
-		var direction := (crest-foot).slide(Vector3.UP).normalized()
-		var point := foot-direction*(2.2 if id == LEAD else 1.2)
-		var key := "border-"+str(FLOORS.keys().find(id))
+	for id: String in markers:
+		var point: Vector3 = markers[id][0]
+		var direction: Vector3 = markers[id][1]
+		var key := "border-"+str(markers.keys().find(id))
 		var pose := Format.transform([roundi(point.x*40),roundi(-point.y*40),roundi(-point.z*40)],[0,0,0])
 		block.records.append({"id":key,"type":"flat","transform":pose,"texture":{"archive":199,"record":10},"marker_purpose":"dungeon-start","flags":0})
 		block.structure.roots[0].append(key)

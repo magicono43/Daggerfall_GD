@@ -1,18 +1,25 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('contact','casting','pillars','native','rappel','rules','pillar-probe','polish-probe','polish','footings','transitions','grips','ramp-probe','throne-lip')][string]$Route='contact',
+    [ValidateSet('contact','casting','pillars','native','rappel','rules','pillar-probe','polish-probe','polish','footings','transitions','grips','ramp-probe','throne-lip','cave')][string]$Route='contact',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
-    [int]$TimeoutSeconds=300
+    [int]$TimeoutSeconds=300,
+    [ValidateRange(0,600)][int]$PlaySeconds=0
 )
 # Focused production climbing courses. Isolated storage, source hashes, no copy/export.
 $ErrorActionPreference='Stop'
+if($PlaySeconds -gt 0){
+    if($Mode -ne 'rendered' -or $Route -ne 'cave'){throw 'Use -PlaySeconds with -Mode rendered -Route cave.'}
+    $TimeoutSeconds+=$PlaySeconds
+}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.checks/ph-climb-'+$Route+'-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $extra=@('tests/ph_geometry_cases.gd','tests/ph_movement_cases.gd','tests/ph_climbing_cases.gd','tests/ph_climb_polish_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/dungeon_opening_geometry_observation.json','tools/verify_ph_climbing.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
 $extra += 'tests/ph_climb_grip_cases.gd'
+$extra += 'tests/ph_cave_climbing.gd'
+$extra += 'tests/ph_border_slopes.gd'
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.gdshader')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
@@ -32,6 +39,10 @@ try {
     $stages=if($Route -eq 'native'){@('movement-review','movement-contact-reader')}else{@('movement-review')}
     foreach($stage in $stages){
         $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$stage;movement_focus=$Route;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; full capsule; stock WALK/Activate; selected source stair routes'}}
+        if($Route -eq 'cave'){
+            $fixture.play_seconds=$PlaySeconds
+            $fixture.inputs.input_sequence='PH west cave marker, stock Walk, W / idle / ceiling / S / A / D / W+A'
+        }
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()

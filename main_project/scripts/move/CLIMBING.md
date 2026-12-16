@@ -1,5 +1,8 @@
 # Climbing and edges — IMP-040 C1
 
+**Starting cave follow-up, 2026-12-16.** See the [angled join and blocked-work
+measurements](../../../design_docs/development/evidence/PH-STARTING-CAVE-CLIMBING-2026-12-16.md).
+
 **Player preparation follow-up, 2026-12-07:** LOC validates the same current
 layout/root/body/solid layer/shape/pristine binding before a stock immutable-mesh
 contact query. It prepares the existing source/transform fingerprint only when
@@ -75,6 +78,12 @@ eligible simulation seconds, retained with full native JSON precision, carrying
 phase remainder and at most one due check per supported ≤0.1s step. Secure idle
 does not advance continuation; slipping recovery continues without input.
 Blocked movement proposals cannot generate continuation checks/practice.
+The due preview stops at the first accepted fragment. Even a blocked
+preview grants no placement permission. Placement solves current motion
+again after the intervening activity and skill work. An optional MOVE
+work counter is shared only for one instrumented physics step. The fixture
+reads and replaces it each tick and clears it on exit. Retirement also
+clears it. No result is reused across steps or added to SAVE.
 The entry timer clears when grip succeeds; the continuation/recovery phase
 clears on exit. Release gating retains only the consumed-intent flags, not a
 past wall normal. Numeric input bounds use direct comparisons, including the
@@ -89,6 +98,17 @@ fragment0.015m, connection witness tolerance0.012m. A shared-vertex epsilon is
 1% of that witness tolerance. Correction consumes actual route distance; it
 cannot add to a diagonal or cut through a pillar. Ground/ceiling clearance remains
 the existing full-shape policy. No second classic-source conversion occurs.
+
+For separated inside-corner contacts, the closest point on the intersection
+of the measured planes is relative to the active sphere centre, including
+its height offset. Both faces must be present within the local join tolerance
+with matching identity and normal. The redirected tangent spends the same
+budget. If world-coordinate rounding puts an endpoint over budget, shorten
+and remeasure it before clearance. On a blocked planar tangent with negligible
+correction, an obstructed shortest prefix eliminates the remaining halvings
+for that sample. Other samples, bridge proof and upward ledge discovery stay
+available. Every new input step sees current geometry.
+
 Adhesion closes reachable separation over as many bounded fragments as needed;
 it does not require a complete reach correction to fit inside one fragment.
 Inclined ledge endpoints use the standing capsule's spherical-cap clearance,

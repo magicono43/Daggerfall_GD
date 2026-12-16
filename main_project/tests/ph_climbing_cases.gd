@@ -20,6 +20,8 @@ func observe_mechanism(key: String, kind: String, _point: Vector3) -> void:
 	var state: Dictionary = mechanisms._states[key]
 	moving_surfaces.append(not shell.dungeon_assembly.climb_surface(shell.placement.snapshot().ticket,{"collider":state.body,"shape":0}).get("ok",false))
 func run(h: Control, fixture: Dictionary) -> Dictionary:
+	if fixture.get("movement_focus") == "cave":
+		preload("res://tests/ph_cave_climbing.gd").install(self,h.controller.mods)
 	if fixture.get("movement_focus") == "rules":
 		var root: String = h.controller.mods.root
 		var package := manifest("climb.review"); package.content = ["climb.json"]; package.capabilities = ["data.climb-policy-v1"]
@@ -40,6 +42,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-climbing-v1"; return r
 func movement_review() -> void:
+	if movement_focus == "cave":
+		await preload("res://tests/ph_cave_climbing.gd").new().run(self)
+		return
 	if stage == "movement-contact-reader":
 		await climbing_reader()
 		return

@@ -1,3 +1,7 @@
+**PH-28 playtest note 4, 2026-12-16.** [Starting cave repair and retest](evidence/PH-STARTING-CAVE-CLIMBING-2026-12-16.md)
+cover the west wall turn, the climbing hitch and a sustained ceiling stop.
+Matching the exact playtest wall and human feel review remain open.
+
 **PH-23 / PH-28 playtest note 13, 2026-12-16.** The south border corridor
 triggered a real grip during Walk. [Location, fix and near-slope retest](evidence/PH-BORDER-SLOPES-2026-12-16.md)
 cover the affected floor permissions. Human feel review remains open.

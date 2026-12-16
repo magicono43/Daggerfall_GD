@@ -52,6 +52,69 @@ func course(label: String, surface: RefCounted, start: Vector3, toward: Vector3,
 	check(label+" completes bounded route",not blocked and spent > distance-0.05,{"position":position,"spent":spent,"contact":contact})
 	check(label+" all committed volumes clear and speed bounded",safe)
 	return {"position":position,"contact":contact,"spent":spent,"normals":normals.size()}
+func leaning_corner(surface: RefCounted, gap: float) -> void:
+	# Two inward-leaning planes on ONE collider. Removing the middle strip
+	# leaves both mathematical planes and the initial contacts unchanged.
+	var bottom := Vector3(7,0,-40)
+	var top := bottom+Vector3(1.025,6.4,0.175)
+	var first := Vector3(0.21,0,-0.98).normalized()
+	var second := Vector3(0.622165,0,0.775515).normalized()
+	var points := PackedVector3Array()
+	for axis: Vector3 in [first,second]:
+		var start := bottom+axis*gap
+		var end := bottom+axis*4
+		var high := top+axis*gap
+		var far := top+axis*4
+		points.append_array(PackedVector3Array([start,end,high,end,far,high]))
+	var wall := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var mesh := ConcavePolygonShape3D.new()
+	mesh.set_faces(points)
+	mesh.backface_collision = true
+	collision.shape = mesh
+	collision.set_meta("index",preload("res://scripts/loc/climb_mesh.gd").new(points))
+	wall.add_child(collision)
+	root.add_child(wall)
+	await physics_frame
+	await physics_frame
+	var normal := first.cross(top-bottom).normalized()
+	var position := bottom.lerp(top,0.56)+first*1.25+normal*0.312-Vector3.UP*0.6
+	var held: Dictionary = surface.probe(position,-normal)
+	var ready: bool = surface.clear(position) and not held.is_empty() and absf(held.offset-0.6) < 0.001
+	check("leaning upper-cap approach, cut "+str(gap),ready,held)
+	if not ready:
+		wall.free()
+		return
+	var safe := true
+	var peak := 0
+	var rounded := 0
+	var switches := 0
+	var stopped := false
+	for tick in 100:
+		surface.work = Surface.Work.new()
+		var travel: Dictionary = surface.follow(position,held,Vector2.LEFT,0.024613)
+		peak = maxi(peak,surface.work.attempts)
+		rounded += surface.work.rounded
+		if travel.contact.normal.dot(held.normal) < 0.95: switches += 1
+		held = travel.contact
+		position = travel.position
+		safe = safe and surface.clear(position) and travel.distance <= 0.024614
+		if travel.blocked:
+			stopped = true
+			break
+	surface.work = null
+	var detail := {"pose":position,"peak":peak,"rounded":rounded,"changes":switches}
+	if gap > 0:
+		check("infinite planes cannot bridge missing angled seam",safe and switches == 0 and held.normal.dot(normal) > 0.999 and stopped,detail)
+		surface.work = Surface.Work.new()
+		var blocked: Dictionary = surface.follow(position,held,Vector2.LEFT,0.024613)
+		check("cut seam stays blocked without repeated shortening",blocked.blocked and blocked.distance == 0.0 and surface.work.attempts <= 3,[surface.work.attempts,surface.work.rays,blocked])
+		surface.work = null
+	else:
+		check("one smooth change across leaning faces",safe and not stopped and switches == 1 and position.z > -39.4,detail)
+		check("no repeated shortening on unobstructed tangent",peak <= 4,detail)
+	wall.free()
+
 func run() -> void:
 	locations = Locations.new(); root.add_child(locations)
 	a = Authority.new(); a.assembly = locations; a._state = {"ticket":{}}; root.add_child(a)
@@ -59,6 +122,8 @@ func run() -> void:
 	var pillar := box("square",Vector3(0,4,0),Vector3(4,8,4))
 	await physics_frame; await physics_frame
 	var surface := Surface.new(a); surface.prepare({"radius":0.3,"height":1.8,"margin":0.001},policy)
+	await leaning_corner(surface,0.0)
+	await leaning_corner(surface,0.08)
 	var perimeter := 16.0+TAU*(0.3+float(policy.gap))
 	var collar := StaticBody3D.new(); collar.name = "collar"
 	var bevel_points := PackedVector3Array([Vector3(97,0,2),Vector3(103,0,2),Vector3(103,0.8,1.6),Vector3(97,0,2),Vector3(103,0.8,1.6),Vector3(97,0.8,1.6)])
@@ -146,7 +211,15 @@ func run() -> void:
 	var contact: Dictionary = surface.probe(Vector3(0,4,2.312),Vector3.FORWARD)
 	var rise: Dictionary = surface.follow(Vector3(0,4,2.312),contact,Vector2(0,-1),0.5)
 	check("ceiling blocks full standing capsule while preserving support",rise.blocked and surface.clear(rise.position) and not rise.contact.is_empty() and rise.position.y < 4.1)
+	surface.work = Surface.Work.new()
+	var blocked: Dictionary = surface.follow(rise.position,rise.contact,Vector2.UP,0.024613)
+	check("blocked tangent exits at each sample",blocked.blocked and blocked.distance == 0 and surface.work.attempts <= 3,surface.work.attempts)
+	surface.work = null
 	ceiling.free(); facets.free(); gap_left.free(); gap_right.free(); split_left.free(); split_right.free()
+	await physics_frame
+	await physics_frame
+	var resumed: Dictionary = surface.follow(rise.position,rise.contact,Vector2.UP,0.024613)
+	check("removing obstruction wakes same held intent immediately",not resumed.blocked and resumed.distance > 0.0246)
 	pillar.free(); front.free(); side.free(); a.free(); locations.free()
 	var output := JSON.stringify({"ok":checks.all(func(c): return c.ok),"checks":checks},"\t")
 	var path := "res://tests/.checks/climb-surface-result.json"

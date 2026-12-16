@@ -1,5 +1,21 @@
 extends RefCounted
 ## Read-only local contact/route solver. Placement remains the only body writer.
+const MAX_HALVINGS := 8
+
+## Optional one-step totals shared by the planning and placement solvers.
+class Work extends RefCounted:
+	var follows := 0
+	var follow_usec := 0
+	var fragments := 0
+	var attempts := 0
+	var probes := 0
+	var rays := 0
+	var routes := 0
+	var joins := 0
+	var bridges := 0
+	var redirects := 0
+	var rounded := 0
+var work: Work
 var a: Node3D
 var space: PhysicsDirectSpaceState3D
 var dimensions := {}
@@ -14,8 +30,10 @@ func prepare(p: Dictionary, settings: Dictionary, layout: Dictionary = {}) -> vo
 	shape = a._capsule(p)
 func clear(position: Vector3) -> bool: return space != null and a._volume(space,shape,position,dimensions)
 func route(from: Vector3, to: Vector3) -> bool:
+	if work != null: work.routes += 1
 	return clear(to) and a._route(space,shape,from,to,dimensions)
 func ray(from: Vector3, to: Vector3) -> Dictionary:
+	if work != null: work.rays += 1
 	var q := PhysicsRayQueryParameters3D.create(from,to,0xffffffff)
 	if is_instance_valid(a._actor): q.exclude = [a._actor.get_rid()]
 	return space.intersect_ray(q)
@@ -45,6 +63,7 @@ func contact(hit: Dictionary, center: Vector3, offset := 0.0, identity_cache: Va
 	if separation > dimensions.radius+tuning.reach+0.001: return {}
 	return {"record":identity.record,"definition":identity.definition,"point":point,"normal":n.normalized(),"offset":offset}
 func probe(center: Vector3, toward: Vector3, previous: Dictionary = {}, sample_offsets: Array = []) -> Dictionary:
+	if work != null: work.probes += 1
 	if space == null: return {}
 	# The sphere gives true radial edge normals on convex facets. A thin ray alone
 	# cannot find the Minkowski offset arc around the corner of a solid pillar.
@@ -84,6 +103,7 @@ func probe(center: Vector3, toward: Vector3, previous: Dictionary = {}, sample_o
 		if distance < best_distance: best = found; best_distance = distance
 	return best
 func connected(old: Dictionary, next: Dictionary, center: Vector3) -> bool:
+	if work != null: work.joins += 1
 	# Identity equality never grants a disconnected portion of the same mesh.
 	var distance: float = old.point.distance_to(next.point)
 	# A shared geometric vertex is itself the connection witness. A ray aimed
@@ -98,24 +118,27 @@ func connected(old: Dictionary, next: Dictionary, center: Vector3) -> bool:
 		var witness := ray(midpoint+normal*(dimensions.radius+tuning.reach),midpoint-normal*tolerance)
 		return not witness.is_empty() and witness.position.distance_to(midpoint) <= tolerance
 	var n: Vector3 = old.normal; var m: Vector3 = next.normal
-	if absf(n.y) > 0.001 or absf(m.y) > 0.001: return false
 	var cosine := n.dot(m)
 	if absf(cosine) > 0.99: return false
-	# Concave joins have separated body contact points. Prove the intersection
-	# actually exists on BOTH solids, including distinct records. A nearby wall
-	# with a real gap cannot borrow a mathematical infinite-plane intersection.
-	var rhs := Vector2(n.dot(old.point),m.dot(next.point))
-	var determinant := n.x*m.z-n.z*m.x
-	if absf(determinant) < 0.01: return false
-	var corner := Vector3((rhs.x*m.z-n.z*rhs.y)/determinant,center.y+float(old.get("offset",0.0)),(n.x*rhs.y-rhs.x*m.x)/determinant)
-	if center.distance_to(corner) > dimensions.radius*1.65+tuning.reach: return false
+	# Concave contacts are separated. Project the active sphere centre onto
+	# the two planes' intersection line, which can lean in all three axes.
+	# The displacement lies in span(n,m) and must satisfy both plane equations.
+	var sample := center+Vector3.UP*float(old.get("offset",0.0))
+	var d := n.dot(old.point-sample)
+	var e := m.dot(next.point-sample)
+	var corner := sample+(n*(d-cosine*e)+m*(e-cosine*d))/(1.0-cosine*cosine)
+	if sample.distance_to(corner) > dimensions.radius*1.65+tuning.reach: return false
+	# Prove BOTH faces at the seam. A plane intersection, or a hit on the
+	# other face of the same mesh, cannot bridge a gap.
 	for c: Dictionary in [old,next]:
 		var normal: Vector3 = c.normal
 		var inset: Vector3 = (c.point-corner).normalized()*float(tuning.join_tolerance)*0.25
 		var witness := contact(ray(corner+inset+normal*(dimensions.radius+tuning.reach),corner+inset-normal*tuning.join_tolerance),corner+inset+normal*(dimensions.radius+tuning.gap))
-		if witness.is_empty() or witness.record != c.record or witness.point.distance_to(corner) > tuning.join_tolerance: return false
+		if (witness.is_empty() or witness.record != c.record or witness.definition != c.definition
+				or witness.normal.dot(normal) < 0.999 or witness.point.distance_to(corner) > tuning.join_tolerance): return false
 	return true
 func sample_bridge(center: Vector3, old: Dictionary, next: Dictionary) -> bool:
+	if work != null: work.bridges += 1
 	# Changing the capsule's height sample is a contact-frame change, not body
 	# travel. Prove a continuous measured surface between the two witnesses;
 	# sharing a collider, or touching both with a tall capsule, is insufficient.
@@ -136,7 +159,8 @@ func sample_bridge(center: Vector3, old: Dictionary, next: Dictionary) -> bool:
 		previous = found
 	return previous.record == next.record and previous.definition == next.definition and previous.point.distance_to(next.point) <= tuning.join_tolerance
 
-func follow(from: Vector3, current: Dictionary, intent: Vector2, metres: float) -> Dictionary:
+func follow(from: Vector3, current: Dictionary, intent: Vector2, metres: float, preview := false) -> Dictionary:
+	var started := Time.get_ticks_usec() if work != null else 0
 	var position := from; var support := current.duplicate(true); var spent := 0.0; var blocked := false
 	var fragments := 0
 	while metres-spent > 0.00001:
@@ -155,9 +179,16 @@ func follow(from: Vector3, current: Dictionary, intent: Vector2, metres: float) 
 				if not alternative.is_empty() and sample_bridge(position,support,candidate): part = alternative; break
 		if part.is_empty(): blocked = true; break
 		position = part.position; support = part.contact; spent += part.distance
+		# Continuation only asks whether a real fragment is possible. Placement
+		# still solves from current geometry after the skill and activity callbacks.
+		if preview: break
+	if work != null:
+		work.follows += 1
+		work.follow_usec += Time.get_ticks_usec()-started
 	return {"position":position,"contact":support,"distance":spent,"blocked":blocked}
 
 func fragment(position: Vector3, support: Dictionary, intent: Vector2, budget: float) -> Dictionary:
+	if work != null: work.fragments += 1
 	var stride := budget
 	var n: Vector3 = support.normal
 	var right := Vector3.UP.cross(n).normalized()
@@ -166,7 +197,8 @@ func fragment(position: Vector3, support: Dictionary, intent: Vector2, budget: f
 	var redirected := false
 	# Reprojection follows measured contact, with every correction charged to
 	# this fragment's travel budget. Bisection shortens near obstructed routes.
-	for attempt in 9:
+	for attempt in MAX_HALVINGS+1:
+		if work != null: work.attempts += 1
 		var target := position+direction*stride
 		var offset_y: float = support.get("offset",0.0)
 		var origin := target+Vector3.UP*offset_y
@@ -177,6 +209,7 @@ func fragment(position: Vector3, support: Dictionary, intent: Vector2, budget: f
 				# Change the contact frame at the existing clear pose, then spend
 				# the same fragment along the connected wall. No free travel.
 				n = found.normal; support = found
+				if work != null: work.redirects += 1
 				right = Vector3.UP.cross(n).normalized(); up = n.cross(right).normalized()
 				direction = (right*intent.x-up*intent.y).normalized(); redirected = true
 				continue
@@ -189,9 +222,24 @@ func fragment(position: Vector3, support: Dictionary, intent: Vector2, budget: f
 			# the complete correction at once strands otherwise reachable grips.
 			target = position+(target-position).limit_length(budget)
 			var travel := position.distance_to(target)
-			if travel <= budget+0.000001 and travel > 0.000001 and route(position,target):
-				var verified := probe(target,-normal,found)
-				if not verified.is_empty():
-					return {"position":target,"contact":verified,"distance":travel}
+			if travel > budget+0.000001:
+				# Adding a short displacement to a single-precision world pose
+				# can round the endpoint back outside the budget. Leave room
+				# for one float rounding error before halving a clear stride.
+				if work != null: work.rounded += 1
+				var allowance := target.length()*5.96046448e-8 # 2^-24
+				target = position+(target-position).limit_length(maxf(budget*0.5,budget-allowance))
+				travel = position.distance_to(target)
+			if travel <= budget+0.000001 and travel > 0.000001:
+				if route(position,target):
+					var verified := probe(target,-normal,found)
+					if not verified.is_empty():
+						return {"position":target,"contact":verified,"distance":travel}
+				elif attempt == 0 and correction.length_squared() < 1e-10 and n.dot(normal) > 0.99999:
+					# On a planar tangent every halving traverses the same initial
+					# corridor. If even the last prefix is obstructed, change sample
+					# now. Bends and adhesion still need their own projected tests.
+					var shortest := stride/(1 << MAX_HALVINGS)
+					if not route(position,position+direction*shortest): return {}
 		stride *= 0.5
 	return {}

@@ -3,6 +3,7 @@ extends RefCounted
 const Surface = preload("res://scripts/move/climb_surface.gd")
 const Mapping = preload("res://scripts/rule/random_mapping.gd")
 var owner: WeakRef
+var work: Surface.Work
 var policy := {}
 var state := {"schema":"move-climb-state-v1","mode":"","contact":{},"entry":0.0,"phase":0.0,"rappel_gate":false,"gate":false,"velocity":0.0,"check_sequence":0,"rappel_sequence":0}
 var pending := {} # Assigned check inputs/result until CHAR and MOVE consume it.
@@ -15,6 +16,7 @@ var release_posture := "standing"
 func _init(coordinator: RefCounted) -> void: owner = weakref(coordinator)
 func active() -> bool: return state.mode in ["secure","slipping","rappel","top-out"]
 func retire() -> void:
+	work = null
 	var g: RefCounted = owner.get_ref()
 	if save_hold != 0: g.core.gates.release(save_hold,"move-rappel"); save_hold = 0
 	state = {"schema":"move-climb-state-v1","mode":"","contact":{},"entry":0.0,"phase":0.0,"rappel_gate":false,"gate":false,"velocity":0.0,"check_sequence":0,"rappel_sequence":0}
@@ -24,6 +26,7 @@ func solver(posture: Dictionary, ticket: Dictionary = {}) -> RefCounted:
 	var p: Dictionary = g.placement._receipts[g.placement._state.handoff_id].policy.duplicate()
 	p.height = posture.height; p.margin = g.profile.surface.motion_margin
 	var result := Surface.new(g.placement); result.prepare(p,policy,ticket)
+	result.work = work
 	return result
 func release(impulse := Vector3.ZERO, gate := false) -> void:
 	var g: RefCounted = owner.get_ref()
@@ -89,7 +92,7 @@ func plan(delta: float, posture: Dictionary, selected: Dictionary, forward: Vect
 				if state.mode == "secure":
 					var rate := speed(selected,context)
 					if not rate.ok: return rate
-					var preview: Dictionary = surface.follow(center,contact,intent,rate.value*delta*intent.length())
+					var preview: Dictionary = surface.follow(center,contact,intent,rate.value*delta*intent.length(),true)
 					if preview.distance < 0.000001:
 						result.phase = minf(result.phase,cadence)
 						return result # Blocked proposals cannot create checks/practice.
