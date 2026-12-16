@@ -110,7 +110,11 @@ are explicit. Marker-normalized mappings preserve captured gameplay durations.
 Optional profiles can name one terminal compatible presentation fallback; source
 identity remains unchanged. Optional failure is cached/diagnosed and omitted;
 explicit retry clears only presentation caches. Required failure acquires a
-scoped CORE recovery hold. Retirement releases it.
+scoped CORE recovery hold. The [live recovery screen](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)
+keeps that hold across failed attempts. Retry samples the current presentation
+without advancing gameplay. Success, a confirmed end of visibility or retirement
+releases this hold. A required one-shot combat cue has no safe replay.
+Its screen offers confirmed return to title or shutdown.
 
 The 2026-11-30 mod-review repair permits `idle` plus up to 64 stable authored
 action direction IDs in classic `directions`, sprite `sequences`, and model

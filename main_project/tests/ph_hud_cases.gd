@@ -234,9 +234,8 @@ func live_checks() -> void:
 	await press(KEY_Z)
 	var notice_count: int = hud.submitted
 	await press(KEY_F11)
-	check("quickload without target keeps a required message surface","message",shell.windows.top().get("window"))
-	check("required save feedback is never a routine toast",notice_count,hud.submitted)
-	await press(KEY_ESCAPE)
+	check("missing quicksave is brief and nonblocking",[true,true,"session.quick_blocked"],[shell.windows.top().is_empty(),core.gates.gameplay_input(),hud.notices.announcement.get("key")])
+	check("one notice for the rejected shortcut",notice_count+1,hud.submitted)
 	check("real hand request emits one routine outcome","combat.hand",hud.notices.current.get("key"))
 	check("hand notice reflects committed owner",true,hud.notices.current.get("text","").contains(core.player_combat.projection().hand))
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-hand-notice")

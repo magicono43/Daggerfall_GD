@@ -91,6 +91,8 @@ func notify(session: String, descriptor: Dictionary) -> String:
 	var route: String = profile.notices.routes.get(descriptor.key,"off")
 	if route == "off": return "filtered"
 	descriptor = descriptor.duplicate(true); descriptor.channel = route
+	if descriptor.key == "combat.blocked" and descriptor.get("context") in ["ready","hand"]:
+		descriptor.text = shell.recovery.label("weapon" if descriptor.context == "ready" else "hand",descriptor.text)
 	if route == "announcement":
 		descriptor.group = "current-interaction"; descriptor.supersedes = "current-interaction"
 	if descriptor.has("mode") and not profile.is_empty():

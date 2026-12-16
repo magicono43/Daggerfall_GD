@@ -25,7 +25,12 @@ var casting_hands: Control
 signal recovery(result: Dictionary)
 func retry() -> void:
 	_textures.clear(); _models.clear(); _failed_profiles.clear(); _model_key = ""; diagnostic.clear()
-	_release_required()
+	# Keep the gate until the current presentation actually resolves. A failed
+	# retry must not expose an eligible physics tick between two render frames.
+	if _required_hold != 0 and core.player_combat.current():
+		var state: Dictionary = core.player_combat.presentation()
+		if state.ok and not state.visible: _release_required()
+		else: _sample(state,0.0)
 func _release_required() -> void:
 	if _required_hold != 0: core.gates.release(_required_hold,"first-person-art"); _required_hold = 0
 func _unavailable(p: Dictionary) -> void:

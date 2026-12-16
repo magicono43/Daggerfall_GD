@@ -254,7 +254,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 		if notice.is_empty(): notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
 		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
 		if context.has("world_access") and mode in ["remove","transfer","equip"]: notice = _world_notice(result,target)
-	if (_classic or mode == "use") and not result.ok:
+	if (_classic or mode == "use") and not result.ok and result.get("kind") != "required_followup_pending":
 		feedback_message(notice)
 		if mode == "use": notice = "" # The customized layout also has an inline status line.
 	refresh()

@@ -1,3 +1,8 @@
+**Live session recovery, 2026-12-16.** [Focused evidence and retest](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)
+cover temporary HUD refusals, pending item delivery in Pause and required
+owner recovery windows. The existing remains route also passed its rendered
+junction check. Wider qualification and exports remain deferred.
+
 **PH playtest follow-up, 2026-12-15.** The [five-group evidence](evidence/PH-PLAYTEST-FOLLOWUP-2026-12-15.md)
 covers junction remains, casting, menu playback, combat and the first Archer shot.
 The [next playtest and COMBAT-015 amendment](evidence/PH-HUMAN-ATTACKS-AND-AUDIO-2026-12-15.md)

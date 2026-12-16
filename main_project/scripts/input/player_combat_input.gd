@@ -59,11 +59,13 @@ func edge(e: Dictionary) -> bool:
 		if e.kind == "started":
 			last_result = owner.request_ready()
 			if last_result.ok: routine_notice.emit(e.session,{"key":"combat.ready","context":str(last_result.drawn),"text":"","drawn":last_result.drawn})
+			else: routine_notice.emit(e.session,{"key":"combat.blocked","context":"ready","text":"You can't change your weapon right now."})
 		return true
 	if e.action == "switch_hand":
 		if e.kind == "started":
 			last_result = owner.request_hand()
 			if last_result.ok: routine_notice.emit(e.session,{"key":"combat.hand","context":last_result.hand,"text":"","hand":last_result.hand})
+			else: routine_notice.emit(e.session,{"key":"combat.blocked","context":"hand","text":"You can't switch hands right now."})
 		return true
 	if e.kind != "started":
 		if e.kind == "released": owner.bow_input_release(); reset("deliberate")

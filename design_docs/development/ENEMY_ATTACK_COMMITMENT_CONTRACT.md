@@ -151,7 +151,13 @@ Packets must be settled current TIME packets, at most one eligible second. Per a
 
 Technical errors stop the packet; newer packets are rejected until its outstanding work is recovered. Assigned draws, elapsed time, marker and emitted request survive exact retry. Exact packet replay may cross a pause/focus eligibility generation but cannot cross another TIME packet. Actor retirement can invalidate sensing; replay may finish issued obligations, while new starts require fresh sensing. Callback queries, diagnostics, duplicate packets and receipt reads cannot roll or deliver again.
 
-The stock session shell holds simulation/input on an attack failure and exposes **Retry enemy attack settlement**. `retry_enemy_attacks` releases only its own hold, retries the exact packet and re-holds on failure; it does not mark required owners permanently lost. Other pause/focus holds remain authoritative. No voluntary movement was performed in that interrupted packet, so retry settles COMBAT only and subsequent movement reassesses on a fresh interval without catch-up displacement. Retirement releases this scoped recovery hold.
+The stock shell holds simulation, input and SAVE on an attack failure.
+The [recovery window](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)
+offers **Retry**. `retry_enemy_attacks` releases only its own hold, retries
+the exact packet and reacquires the hold on failure. Other pause and focus
+holds remain authoritative. On success, remaining owners finish the admitted
+interval in order. There is no catch-up player displacement. Retirement releases
+this scoped recovery hold.
 
 An attack ID is a session-scoped `enemy-melee-N` operation handle, not a new persistent instance category. `result(session,id)` is limited to current outstanding attack work. Finished/cancelled recovery releases that record; later attacks or actor removal do not preserve historical lookup. Capacity guards bound outstanding work, not the number of attacks over a session. Current cooldown/cadence and the scoped sequence counter replace completed histories in SAVE. Marker delivery is simulation-owned; there is no presentation callback that authorizes damage.
 

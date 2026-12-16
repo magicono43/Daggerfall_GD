@@ -57,8 +57,13 @@ func _mechanism(t: Dictionary, selected: String) -> Dictionary:
 		outcome = _core.get_ref().object_spells.door(self,t,selected)
 	if outcome.ok and outcome.kind == "not-applicable": outcome = owner.activate(self,t,selected)
 	_mechanism_request.clear()
+	if not outcome.ok:
+		_core.get_ref().diagnostic.emit(outcome.get("reason","Mechanism unavailable."))
+		if _scope.is_empty() or t.session != _scope: return result("blocked")
+		var profile := policy(t.policy)
+		return result("blocked",profile.record.value.feedback.unavailable if profile.ok else "","blocked")
 	var semantic := "mechanism."+str(outcome.get("kind","result"))
-	return result("handled" if outcome.ok else "blocked",outcome.get("reason",""),semantic)
+	return result("handled",outcome.get("reason",""),semantic)
 var _routes: Array = []
 var diagnostics: Array = []
 var mode := "grab"
@@ -66,6 +71,7 @@ var last_result := {}
 var pending := {}
 var persistence: RefCounted
 signal changed
+signal handoff_pending(session: String)
 signal routine_notice(session: String, descriptor: Dictionary)
 func _init(core: RefCounted) -> void:
 	_core = weakref(core); core.state_changed.connect(on_core_state)
@@ -139,13 +145,18 @@ func edge(e: Dictionary) -> bool:
 	if e.kind != "released" or e.hold != _hold: return true
 	_hold = -1
 	last_result = activate()
-	if last_result.kind != "not_applicable":
-		var reason: String = last_result.get("reason","")
-		if not reason.is_empty() and last_result.kind in ["handled","blocked"]:
-			routine_notice.emit(_scope,{"key":"interaction."+last_result.get("notice_key",last_result.kind),"context":last_result.notice_context+":"+mode,"text":reason})
-		else: shell.message = reason # Deferred/required decisions keep their owning route.
-		shell.schedule_render()
+	if _scope == e.session: _feedback(last_result)
 	return true
+
+func _feedback(outcome: Dictionary) -> void:
+	# Deferred prompts and committed transfers have independent owners.
+	if outcome.kind not in ["handled","blocked"]: return
+	var reason: String = outcome.get("reason","")
+	# Occlusion by an ordinary wall is a silent blocked ray.
+	if reason.is_empty(): return
+	var key: String = outcome.get("notice_key",outcome.kind)
+	routine_notice.emit(_scope,{"key":"interaction."+key,"context":outcome.get("notice_context",key)+":"+mode,"text":reason})
+
 func _physics() -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if _shell == null or _shell.get_ref() == null or core.busy() or not core.snapshot().ready or _scope != core.snapshot().session or core.snapshot().status != "alive": return {"ok":false}
@@ -417,15 +428,17 @@ func confirm(id: String, answer: Dictionary) -> Dictionary:
 	if answer.get("response") != "yes": return result("handled")
 	var checked := _access(intent.target,true)
 	if intent.get("invalidated",false) or not checked.ok or checked.facts != intent.facts:
-		_shell.get_ref().message = policy(intent.target.policy).record.value.feedback.stale
+		_feedback(result("blocked",policy(intent.target.policy).record.value.feedback.stale,"stale"))
 		return {"ok":true,"kind":"cancelled_stale"}
 	# WindowStack closes the confirmed prompt before the next window is admitted.
 	call_deferred("_confirmed_open",intent)
 	return {"ok":true,"kind":"confirmed"}
 func _confirmed_open(intent: Dictionary) -> void:
+	if intent.target.session != _scope or _shell.get_ref() == null: return
+	if not _shell.get_ref().windows.top().is_empty() or not _core.get_ref().gates.gameplay_input(): return
 	last_result = _open(intent)
 	if last_result.kind == "handled": observe_result(intent.packet,last_result)
-	_shell.get_ref().message = last_result.get("reason",""); _shell.get_ref().schedule_render()
+	if intent.target.session == _scope: _feedback(last_result)
 func _open(intent: Dictionary) -> Dictionary:
 	# Only container-bearing target categories have the required ITEM binding.
 	if intent.get("target",{}).get("category") not in ["ordinary","corpse"]: return result("blocked","This interaction is not available.")
@@ -560,7 +573,10 @@ func transfer(owner: Object, r: Dictionary, expected_revision := -1) -> Dictiona
 	_busy = false
 	if not moved.get("committed",false): return moved
 	_core.get_ref().corpses.refresh_empty(_scope,_lease.target.get("actor",""))
-	return _followup(key)
+	if _scope != r.session or not _moves.has(key): return {"ok":false,"kind":"stale_followup"}
+	var outcome := _followup(key)
+	if _scope == r.session and _moves.has(key): handoff_pending.emit(_scope)
+	return outcome
 func _followup(key: String) -> Dictionary:
 	if _following: return {"ok":false,"kind":"followup_busy"}
 	_following = true
@@ -579,13 +595,14 @@ func _followup(key: String) -> Dictionary:
 		s.acks[phase] = ack.duplicate(true)
 	var owner: Object = _player.get_ref() if _player != null else null
 	if owner == null:
-		_following = false; return {"ok":false,"kind":"required_followup_pending"}
+		_following = false; return s.result.merged({"ok":false,"kind":"required_followup_pending"},true)
 	var released: Dictionary = _core.get_ref().items.collections.release_delivery(owner,s.request)
 	_following = false
 	if not released.ok: return s.result.merged({"ok":false,"kind":"required_followup_pending"},true)
 	var completed: Dictionary = s.result.duplicate(true)
 	_moves.erase(key)
 	return completed
+func has_pending_followups() -> bool: return not _moves.is_empty()
 func pending_followups() -> Array:
 	# A failed final delivery release is still unfinished work even when all
 	# gameplay acknowledgements have arrived; keep the same Retry entry visible.

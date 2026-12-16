@@ -773,6 +773,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") == "types": script = "res://tests/ph_population_type_cases.gd"
 			if fixture.get("stage") == "opening": script = "res://tests/ph_population_opening_cases.gd"
 			if fixture.get("stage") in ["corner","corner-ready"]: script = "res://tests/ph_corner_cases.gd"
+			if fixture.get("stage") == "recovery": script = "res://tests/ph_recovery_cases.gd"
 			if fixture.get("stage") in ["human","shots","moving-shots","archer-pursuit","strafe"]: script = "res://tests/ph_human_combat_cases.gd"
 			if fixture.get("stage") == "voices": script = "res://tests/ph_enemy_voice_cases.gd"
 			if fixture.get("stage") == "combo": script = "res://tests/ph_combo_cases.gd"

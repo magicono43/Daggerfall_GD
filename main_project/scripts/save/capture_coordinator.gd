@@ -159,6 +159,9 @@ func dispose() -> bool:
 func pending() -> bool:
 	return not _publication.is_empty()
 
+func publishing_quicksave() -> bool:
+	return pending() and _publication.request.mode == "quick"
+
 func publication_state() -> Dictionary:
 	if not pending(): return {"pending":false}
 	return {"pending":true,"session":_publication.request.session,"operation":_publication.request.operation,"phase":_publication.get("phase","capturing"),"recovery_required":_publication.get("awaiting_recovery",false)}

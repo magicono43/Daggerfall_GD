@@ -224,8 +224,11 @@ record/frame decoding is checked when preparing the actor's complete profile.
 
 Missing or malformed selected art produces attributable AV recovery, showing no
 substitute capsule/species/placeholder as success. The actor, stats and collision
-remain admitted. The stock session reports the affected actor and offers retry;
-installed content changes require configuration repair/restart. No optional image
+remain admitted. During play, AV identifies the affected actor in diagnostics.
+A [timed HUD notice](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)
+points to **Retry enemy presentation** in Pause. The failure alone grants no
+simulation hold. Installed content changes require configuration repair and
+restart. No optional image
 fallback exists. Deliberate legacy omission and explicit death omission are the
 only baseline omissions. Unsupported animated 3D/shader/executable, spell,
 ranged and transformation providers are rejected/unavailable rather than inferred.

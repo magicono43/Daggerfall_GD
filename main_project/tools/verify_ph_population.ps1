@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','corner','corner-ready','human','shots','moving-shots','archer-pursuit','strafe','voices','combo','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','corner','corner-ready','recovery','human','shots','moving-shots','archer-pursuit','strafe','voices','combo','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -120,6 +120,7 @@ $extra += @('tests/world_atlas_reference.gd','tests/fixtures/world_atlas_before_
 $extra += @('tests/world_shader_specialization_cases.gd')
 $extra += @('tests/npc_stair_settlement_cases.gd')
 $extra += @('tests/air_current_occupancy_cases.gd','tests/enemy_slice_feedback_cases.gd','tests/ph_stairs_death_cases.gd','tests/ph_corner_cases.gd','tests/enemy_slice_feedback_mod_cases.gd','tests/ph_orc_door_cases.gd','tests/enemy_audio_schedule_cases.gd')
+if($Focus -eq 'recovery'){$extra+=@('tests/ph_recovery_cases.gd','tests/custody_delivery_cases.gd')}
 if($Focus -in @('human','shots','moving-shots','archer-pursuit','strafe','voices','combo')){$extra+='tests/ph_human_combat_cases.gd'}
 if($Focus -eq 'voices'){$extra+='tests/ph_enemy_voice_cases.gd'}
 if($Focus -eq 'combo'){$extra+='tests/ph_combo_cases.gd'}

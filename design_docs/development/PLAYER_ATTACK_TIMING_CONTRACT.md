@@ -197,8 +197,10 @@ claim contact, fatigue, practice, health or exhaustion settlement. Captured
 obligations remain `settled:false` for later increments. Missing/failing consumer
 returns unavailable/recovery. Exact packet retry retains elapsed, direction,
 marker and issued request. Newer packets are blocked until recovery. The stock
-shell acquires its own input/simulation hold and exposes **Retry player attack
-timing**; retry releases only that hold and never donates catch-up motion.
+shell acquires its own input, simulation and SAVE hold. The
+[recovery window](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)
+offers **Retry** and **Cancel remaining attack work**. Retry releases only
+that hold and never donates catch-up motion.
 If enemy COMBAT failed first, its successful exact retry passes the same settled
 packet to player timing once, without recognizing new attack input; a player
 failure transfers recovery to its own scoped hold rather than losing that interval.

@@ -228,8 +228,13 @@ projectile recovery. Temporary transfer receipts retain actual quantity, origina
 custody, lineage changes and outstanding required follow-up. Retry reconciles
 follow-up only, even when original target access has since ended. A partial-stack
 move is an acquisition regardless of unchanged collection entry count.
-The stock shell exposes Retry item handoff for outstanding work. A duplicate
-request returns its retained result or resumes outstanding LAW/QUEST phases only.
+The stock inventory closes normally after commitment. The shell holds at most
+one reminder for this opening and checks MOVE again when the HUD returns.
+While work remains, Pause offers **Retry item handoff** even after the notice
+expires or a HUD policy hides it. SAVE stays ineligible until required consumers
+and final ITEM release finish. Retry resumes only outstanding delivery and
+release. It requires no surviving lease and cannot reissue the transfer.
+See the [live recovery checks](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md).
 
 ## Presentation and later gates
 

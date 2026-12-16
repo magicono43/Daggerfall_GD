@@ -1,5 +1,11 @@
 # Physical bows and enemy archers — IMP-041
 
+**Live recovery, 2026-12-16.** A failed flight or impact holds simulation,
+input and SAVE. [Retry](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)
+continues the owner's retained flight index and impact phase. Success passes
+the original interval to casting and later owners once. The shell cannot
+resubmit ammunition, advance the same flight again or add elapsed time.
+
 Authorized by the issued [handoff](handoffs/IMP-041-BOWS-ENEMY-ARCHERS-PROMPT.md).
 Gameplay authority remains COMBAT-007/008/009/017, NPC-016, shared physical RULE
 and the approved owner/lifetime decisions. The bounded implementation is delivered

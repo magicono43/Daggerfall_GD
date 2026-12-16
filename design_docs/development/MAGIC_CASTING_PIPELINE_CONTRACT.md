@@ -168,6 +168,13 @@ to the former conservative shell barrier; derived casting owners and controlled
 compositions retain it. Actual payment/intake rejection and
 exact retry remain mandatory. See the [PH performance evidence](evidence/PH-IMP-AUTOMAP-PERFORMANCE-2026-12-11.md).
 
+Ordinary refusals use the current input session for HUD feedback, including
+recast before the first preparation. An outstanding technical release holds
+input, simulation and SAVE. **Retry** in the [live recovery window](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)
+resumes the owner's exact phase through `retry_timing`. Acknowledgement and
+cleanup cannot debit, deliver or award practice twice. A completed immediate
+cast grants no additional TIME interval.
+
 Default wind-up stops on source invalidation or death. Under the 2026-12-15
 MAGIC-004-D04 clarification, stock `interrupt.climbing` and `paralyzed` are
 false. Selection, admission and wind-up share these restrictions. The optional

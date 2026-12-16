@@ -301,6 +301,29 @@ func activity_execute(request: Dictionary) -> Dictionary:
 	# Stop voluntary advancement, preserving velocity and future passive history.
 	return {"ok":true,"revision":_sequence,"stopped":true}
 
+## Project only real stops. Ordinary batched travel and hold acquisition
+## during synchronous landing settlement are not failed requests.
+func recovery_kind() -> String:
+	if scope.is_empty() or (_hold == 0 and _mechanism_hold == 0 and _landing_hold == 0 and _crush_hold == 0): return ""
+	if _attempted or not _jump_debt.is_empty(): return "activity"
+	if not placement.air.pending.is_empty(): return "landing"
+	if not crush_pending.is_empty(): return "crush"
+	if _crush_hold != 0: return "clearance"
+	if not mechanisms.pending_commit.is_empty() and not mechanisms.reconstruction_required: return "mechanism"
+	return "stopped"
+
+func retry_recovery(session: String) -> Dictionary:
+	if _busy or not _scope_current(session): return {"ok":false,"kind":"stale"}
+	match recovery_kind():
+		"activity": return retry_activity()
+		"landing","crush","mechanism":
+			var settled := retry_activity()
+			if not settled.ok or not _scope_current(session): return settled
+			if not placement.air.pending.is_empty(): return retry_landing()
+			if not crush_pending.is_empty(): return retry_crush()
+			return retry_mechanism()
+	return {"ok":false,"kind":"no_replayable_motion"}
+
 func retry_activity() -> Dictionary:
 	if _busy: return {"ok":false,"reason":"Ground delivery reentrant."}
 	if _pending.is_empty() and _jump_debt.is_empty(): return {"ok":true,"unchanged":true}
@@ -433,7 +456,7 @@ func physics_step(delta: Variant) -> Dictionary:
 	if not crush_pending.is_empty(): return {"ok":false,"reason":"Settle retained compression before further travel."}
 	if _attempted or not _after_pending.is_empty(): return {"ok":false,"reason":"Settle committed activity before further travel."}
 	if not core.gates.simulation():
-		if not _pending.is_empty(): retry_activity()
+		if _hold == 0 and not _pending.is_empty(): retry_activity()
 		return {"ok":true,"suspended":true}
 	if typeof(delta) != TYPE_FLOAT or not is_finite(delta) or delta <= 0.0 or delta > 0.1: return _stop("Unsupported physics interval.")
 	var rate: float = core.gates.intended_rate

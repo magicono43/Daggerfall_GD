@@ -35,9 +35,12 @@ signal started(event: Dictionary)
 signal released(event: Dictionary)
 signal presentation_cue(event: Dictionary)
 signal routine_notice(session: String, descriptor: Dictionary)
-func feedback(actor: String, result: Dictionary) -> void:
+func feedback(actor: String, result: Dictionary, origin := "") -> void:
 	if actor != _core.get_ref().player_actor or result.get("reason","").is_empty(): return
-	routine_notice.emit(_core.get_ref().snapshot().session,{"key":"magic.ready" if result.ok else "magic.blocked","context":result.get("kind","casting"),"text":result.reason,"group":"magic"})
+	# A first recast or abort can be refused before any spell owns a scope.
+	var session: String = _scope if origin.is_empty() else origin
+	if session.is_empty() or session != _core.get_ref().snapshot().session or _hold != 0: return
+	routine_notice.emit(session,{"key":"magic.ready" if result.ok else "magic.blocked","context":result.get("kind","casting"),"text":result.reason,"group":"magic"})
 func cue_current(event: Dictionary) -> bool: return not event.is_empty() and event == _av_current and event.session == _core.get_ref().snapshot().session
 func _cue(kind: String, descriptor: Dictionary) -> void:
 	if descriptor.get("session") != _core.get_ref().snapshot().session: return
@@ -333,19 +336,19 @@ func attempt(owner: Object, request: Dictionary) -> Dictionary:
 		if result.ok or not _casts.has(actor): _immediate = ""
 		result = _recover(result) if not _immediate.is_empty() or not _work.is_empty() else result
 	return result
-func automatic_handoff(handoff := {}) -> Dictionary:
+func automatic_handoff(handoff := {}, announce := true) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var r: Dictionary = _ready.get(c.player_actor,{})
 	if r.is_empty() or not r.automatic: return {"ok":true,"kind":"none"}
 	if handoff.is_empty() or handoff != r.handoff or handoff.session != c.snapshot().session: return fail("stale_handoff","This selection's UI handoff is no longer current.")
 	_ready[c.player_actor].automatic = false
 	var result := attempt(c.magic,{"session":_scope,"actor":c.player_actor,"ready":handoff,"origin":"selection","sequence":handoff.sequence}) if c.gates.gameplay_input() else fail("automatic_blocked","Selection's one automatic attempt was suspended; fresh input is required.")
-	if not result.ok: feedback(c.player_actor,result)
+	if announce and not result.ok: feedback(c.player_actor,result,handoff.session)
 	return result
 func recast() -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not _last.has(c.player_actor): return fail("no_last_spell","No ordinary released spell is available to recast.")
 	var result := ready(c.magic,_last[c.player_actor])
-	if result.ok and result.automatic: return automatic_handoff(result.handoff)
+	if result.ok and result.automatic: return automatic_handoff(result.handoff,false)
 	return result
 func invalidate(selection: Dictionary) -> void:
 	var actor: String = selection.actor
@@ -415,8 +418,8 @@ func _run_step() -> Dictionary:
 				var result := retry_release() if not _work.is_empty() else _release(cast)
 				if _step.is_empty() or _scope != packet.session or _step.get("packet") != packet: return fail("retired_interval","The casting interval retired during release.")
 				last_result = result
-				if not result.ok: feedback(actor,result)
 				if not result.ok and _casts.has(actor): return result
+				if not result.ok: feedback(actor,result)
 				if _core.get_ref().snapshot().status == "dead": _packet = int(_step.packet.interval); _step.clear(); return {"ok":true}
 				if not _casts.has(actor): continue
 			_step.actor_phase = "flight"

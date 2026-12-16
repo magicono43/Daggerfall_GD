@@ -20,10 +20,10 @@ func edge(e: Dictionary) -> bool:
 		if e.kind == "started":
 			if not casting.readied(actor) and not casting.casting(actor) and not shell.core.object_spells.prepared_projection().is_empty(): last_result = shell.core.object_spells.cancel_preparations(e.session)
 			else: last_result = casting.cancel(e.session,actor,casting.ready_context(e.session,actor))
-			casting.feedback(actor,last_result)
+			casting.feedback(actor,last_result,e.session)
 		return true
 	if e.action == "recast":
-		if e.kind == "started": last_result = casting.recast(); casting.feedback(actor,last_result)
+		if e.kind == "started": last_result = casting.recast(); casting.feedback(actor,last_result,e.session)
 		return true
 	if e.kind == "released" and _activation_hold == e.hold: _activation_hold = -1; return true
 	if e.kind != "started": return false
@@ -32,7 +32,6 @@ func edge(e: Dictionary) -> bool:
 	last_result = casting.attempt(shell.core.magic,{"session":e.session,"actor":actor,"ready":casting.ready_context(e.session,actor),"origin":"input","sequence":e.sequence})
 	# Only an ordinary no-contact touch allows MOVE-018 environmental fallthrough.
 	if last_result.get("kind") == "no_touch_target": return false
-	casting.feedback(actor,last_result)
+	casting.feedback(actor,last_result,e.session)
 	_activation_hold = e.hold
-	if not last_result.ok: shell.message = last_result.get("reason",""); shell.schedule_render()
 	return true

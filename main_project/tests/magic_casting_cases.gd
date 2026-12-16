@@ -137,6 +137,10 @@ func tick(ms: int) -> Dictionary:
 	return result
 func refill() -> void:
 	var v: Dictionary = core.actors.vital_projection(core.snapshot().session,core.player_actor)
+	# The focused course starts with a full pool. CHAR rejects zero intake.
+	if v.current.magicka == v.maximum.magicka:
+		check("pool already full on entry",v.maximum.magicka,v.current.magicka)
+		return
 	check("controlled pool setup uses CHAR intake",true,lab.set_pool(core.player_actor,"magicka",int(v.maximum.magicka)).ok)
 func start_self() -> void:
 	refill()
@@ -188,7 +192,15 @@ func failure_checks() -> void:
 	shell.render()
 	check("stock recovery panel is visible",true,host.panel.get_parent().get_parent().visible)
 	await shot("casting-recovery")
-	check("same-ticket technical recovery through stock control",true,select_control("Retry magic release"))
+	check("stock magic recovery owns input",["gameplay-recovery","magic",false],[shell.windows.top().get("window"),shell.windows.top().get("data",{}).get("reason"),core.gates.gameplay_input()])
+	receiver.fail_finish = true
+	if not select_control("Retry"): return
+	await frames(3)
+	check("failed retry preserves paid release and UI",[true,count+1,true],[core.gates.blocked("save"),receiver.deliveries.size(),button("Retry") != null])
+	receiver.fail_finish = false
+	check("same-ticket technical recovery through stock control",true,select_control("Retry"))
+	await frames(3)
+	check("only independent fixture pause remains",[true,false,true],[shell.windows.top().is_empty(),core.gates.simulation(),core.gates.gameplay_input()])
 	check("recovery did not pay twice",paid.vitals,core.actors.vital_projection(core.snapshot().session,actor).current)
 	check("recovery did not repeat delivery",count+1,receiver.deliveries.size())
 	check("recovery releases phase tree",{},magic._step)
@@ -439,6 +451,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("one laboratory service after successful entry",1,core.provider._inventory_services.filter(func(s): return s.role == "controlled-casting-laboratory").size())
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	var magic: RefCounted = core.casting; var actor: String = core.player_actor
+	if stage == "recovery":
+		await failure_checks()
+		core.gates.release(hold,"casting-test"); await return_title()
+		return result()
 	check("casting guard uses actual Rest participant composition",true,core.rest.participants.entries.has("magic-casting"))
 	check("settled casting does not veto rest",true,magic.rest_quiet())
 	var before := facts(); var random_before: Dictionary = core.randomness.snapshot()

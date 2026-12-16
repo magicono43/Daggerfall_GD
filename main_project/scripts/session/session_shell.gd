@@ -45,7 +45,8 @@ var movement_audio: AudioStreamPlayer
 var movement_audio_preferences: RefCounted
 var _movement_audio_cue: Callable
 var _movement_audio_ready: Callable
-var _ground_message := ""
+var recovery: RefCounted
+var _interval_recovery := {} # One unfinished stage before the next TIME packet.
 var vitals_view: Control
 var gameplay_hud: Control
 var creation_view: RefCounted
@@ -207,6 +208,9 @@ func _retry_spellbook(layer: Dictionary) -> void:
 	var reason: String = outcome.get("reason","The selected spellbook is no longer available.")
 	if not target.is_empty() and inventory_view.has_method("feedback_message"):
 		inventory_view.feedback_message(reason)
+	elif origin.is_empty():
+		core.diagnostic.emit(reason)
+		recovery.notify(layer.scope,"session.unavailable","spellbook",recovery.label("spellbook","Spellbook is unavailable."))
 	else:
 		var scope: String = layer.scope
 		_spellbook_prompt("message",scope,{"text":reason},func() -> Dictionary:
@@ -326,8 +330,8 @@ func _mechanism_status(key: String, text: String) -> void:
 	if mechanisms != null and mechanisms.live(): gameplay_hud.notify(core.snapshot().session,{"key":"mechanism.status","context":key,"text":text})
 
 func native_gameplay_view() -> bool:
-	if core.casting._hold != 0 or not core.casting._step.is_empty() or not core.casting._work.is_empty(): return false
-	return core.snapshot().ready and not core.busy() and core.snapshot().session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending() and core.interactions.pending_followups().is_empty() and _enemy_spell_recovery_packet.is_empty() and _attack_recovery_packet.is_empty() and _player_recovery_packet.is_empty() and not core.calendar.pending() and (ground == null or ground.reason.is_empty()) and (not is_instance_valid(first_person_visuals) or first_person_visuals._required_hold == 0) and (not is_instance_valid(enemy_visuals) or enemy_visuals.failures.is_empty())
+	var state := core.snapshot()
+	return state.ready and not core.busy() and state.session == _native_reveal_scope and windows.top().is_empty() and quit_phase.is_empty() and not action_input.disconnect_pending()
 
 func show_native_loaded(result: Dictionary) -> void:
 	gameplay_hud.notify(result.session,{"key":"session.loaded","context":str(result.id),"text":save_text("result.loaded","Saved session restored.")})
@@ -536,19 +540,24 @@ var death_view: ColorRect
 var _death_movie_ticket: Dictionary = {}
 var _stock_provider_composed := false
 
+func progress_exhaustion() -> void:
+	var scope: String = core.gates.session
+	var collapse: Dictionary = core.resource_consequences.progress()
+	if core.gates.session != scope: return
+	if not collapse.ok:
+		recovery.collapse_failed(scope,collapse)
+	elif collapse.get("incapacitated",false) and windows.top().is_empty() and not _render_pending:
+		schedule_render()
+
 func advance_calendar(delta: float) -> bool:
 	update_costs.clear()
-	if not _enemy_spell_recovery_packet.is_empty(): return false
+	if not _enemy_spell_recovery_packet.is_empty() or not _interval_recovery.is_empty(): return false
 	if core.rest.active():
 		core.rest.advance(delta,rest_view != null and rest_view.active() and quit_phase.is_empty())
 		if not core.rest.active() and not quit_phase.is_empty(): advance_shutdown()
 		return false # No ordinary interval or MOVE debt for a rest-owned frame.
 	if core.resource_consequences.active() and (not core.calendar.pending() or core.resource_consequences.owns_calendar()):
-		var collapse: Dictionary = core.resource_consequences.progress()
-		var state: Dictionary = core.resource_consequences.projection()
-		message = state.get("reason","") if collapse.ok else collapse.get("reason","Exhaustion requires recovery.")
-		if not collapse.ok: core.diagnostic.emit(message)
-		schedule_render()
+		if not recovery.collapse_stopped(): progress_exhaustion()
 		return false # Protected collapse owns this frame; no ordinary MOVE interval.
 	var phase_started := Time.get_ticks_usec()
 	# Legacy controlled startup fixtures explicitly omit DATA/TIME. A real
@@ -564,11 +573,12 @@ func advance_calendar(delta: float) -> bool:
 			var result: Dictionary = core.player_combat.advance_continuation(packet)
 			if not result.ok:
 				_player_recovery_packet = packet
-				_player_recovery_hold = core.gates.acquire("player-attack-recovery",core.snapshot().session,["simulation","input"])
-				message = "Committed strike continuation requires recovery: "+str(result.get("kind","unavailable")); schedule_render()
+				_player_recovery_hold = core.gates.acquire("player-attack-recovery",core.snapshot().session,["simulation","input","save"])
+				core.diagnostic.emit("Committed strike continuation: "+str(result.get("kind","unavailable")))
+				schedule_render()
 			return false
 	if not core.calendar.pending() and not core.gates.simulation(): return true
-	if core.calendar.pending() and core.busy(): return false # Load preflight retains backlog; no new input or fatal recovery.
+	if core.calendar.pending() and (core.busy() or core.calendar.scheduler.operation.failed): return false
 	if core.calendar.committing(): return false
 	var original_scope: String = core.gates.session
 	var checked: Dictionary = core.advance_calendar_frame(self,delta)
@@ -581,15 +591,12 @@ func advance_calendar(delta: float) -> bool:
 	if checked.get("required_due_work",false) and checked.ok:
 		if not core.calendar._continuous_effects or not core.continue_continuous_calendar_interval(self).ok: return false
 	if checked.get("required_due_work",false) and checked.get("kind") == "failed":
-		var failure: String = checked.get("reason","Required calendar settlement needs owner reconciliation.")
-		if message != failure:
-			message = failure
-			schedule_render()
-		return false # TIME's retained hold remains; only explicit checked retry resumes.
-	if not checked.ok:
-		message = checked.get("reason","Required calendar accounting failed.")
-		core.required_service_lost(core.snapshot().session,"calendar-clock")
+		core.diagnostic.emit(checked.get("reason","Required calendar settlement needs owner reconciliation."))
 		schedule_render()
+		return false
+	if not checked.ok:
+		core.diagnostic.emit(checked.get("reason","Required calendar accounting failed."))
+		core.required_service_lost(original_scope,"calendar-clock")
 		return false
 	update_costs.calendar_usec = Time.get_ticks_usec()-phase_started
 	return _after_calendar_interval(original_scope)
@@ -600,7 +607,7 @@ func _after_calendar_interval(original_scope: String) -> bool:
 	if core.sensing._provider != null and core.gates.simulation():
 		var perception: Dictionary = core.sensing.advance(core._calendar_current.duplicate(true))
 		if not perception.ok:
-			message = "NPC sensing requires recovery: "+str(perception.get("kind","unavailable"))
+			core.diagnostic.emit("NPC sensing: "+str(perception.get("kind","unavailable")))
 			core.required_service_lost(original_scope,"npc-sensing")
 			return false
 	update_costs.sensing_usec = Time.get_ticks_usec()-phase_started
@@ -609,8 +616,11 @@ func _after_calendar_interval(original_scope: String) -> bool:
 		var tactical: Dictionary = core.enemy_spells.advance(core._calendar_current.duplicate(true))
 		if core.snapshot().session != original_scope: return false
 		if not tactical.ok:
+			core.diagnostic.emit("Enemy spell decision: "+str(tactical.get("kind","unavailable")))
+			if core.enemy_spells._hold == 0:
+				core.required_service_lost(original_scope,"npc-spellcasting")
+				return false
 			_enemy_spell_recovery_packet = core._calendar_current.duplicate(true)
-			message = "Enemy spell decision requires recovery: "+str(tactical.get("kind","unavailable"))
 			schedule_render(); return false
 	update_costs.enemy_spells_usec = Time.get_ticks_usec()-phase_started
 	return _after_enemy_spell_decisions(original_scope,core._calendar_current.duplicate(true))
@@ -622,10 +632,9 @@ func _after_enemy_spell_decisions(original_scope: String, packet: Dictionary) ->
 		var attacks: Dictionary = _advance_enemy_attack(core._calendar_current.duplicate(true))
 		if core.gates.session != original_scope: return false
 		if not attacks.ok:
-			message = "Enemy attack requires recovery: "+str(attacks.get("kind","unavailable"))
-			core.diagnostic.emit(message)
+			core.diagnostic.emit("Enemy attack: "+str(attacks.get("kind","unavailable")))
 			_attack_recovery_packet = core._calendar_current.duplicate(true)
-			_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",original_scope,["simulation","input"])
+			_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",original_scope,["simulation","input","save"])
 			schedule_render()
 			return false
 	update_costs.enemy_combat_usec = Time.get_ticks_usec()-phase_started
@@ -641,9 +650,8 @@ func _after_enemy_attacks(original_scope: String, packet: Dictionary) -> bool:
 		if core.snapshot().session != original_scope: return false
 		if not player.ok:
 			_player_recovery_packet = core._calendar_current.duplicate(true)
-			_player_recovery_hold = core.gates.acquire("player-attack-recovery",original_scope,["simulation","input"])
-			message = "Player timing requires recovery: "+str(player.get("kind","unavailable"))
-			core.diagnostic.emit(message)
+			_player_recovery_hold = core.gates.acquire("player-attack-recovery",original_scope,["simulation","input","save"])
+			core.diagnostic.emit("Player timing: "+str(player.get("kind","unavailable")))
 			schedule_render(); return false
 		player_combat_input.after_interval(core._calendar_current.duplicate(true))
 	update_costs.player_combat_usec = Time.get_ticks_usec()-phase_started
@@ -652,40 +660,82 @@ func _after_enemy_attacks(original_scope: String, packet: Dictionary) -> bool:
 func _after_player_attacks(original_scope: String, packet: Dictionary) -> bool:
 	if packet != core._calendar_current or core.snapshot().session != original_scope: return false
 	if core.gates.simulation():
-		var performed: Dictionary = ground.retry_activity() if ground != null and core.archery.requires_actor_boundary() else {"ok":true}
+		if ground != null and core.archery.requires_actor_boundary():
+			var performed: Dictionary = ground.retry_activity()
+			if not performed.ok: return _retain_interval("before_arrows",packet,performed)
 		var arrows_started := Time.get_ticks_usec()
-		var arrows: Dictionary = core.archery.advance(packet) if performed.ok else performed
+		var arrows: Dictionary = core.archery.advance(packet)
 		update_costs.arrows_usec = Time.get_ticks_usec()-arrows_started
-		if not arrows.ok:
-			message = "Physical arrows require recovery: "+str(arrows.get("kind","unavailable")); schedule_render(); return false
+		if not arrows.ok: return _owner_failed(original_scope,"arrows",arrows,core.archery._hold)
+	return _after_arrows(original_scope,packet)
+
+func _after_arrows(original_scope: String, packet: Dictionary) -> bool:
+	if packet != core._calendar_current or core.snapshot().session != original_scope: return false
 	if core.magic.definitions != null and core.gates.simulation():
 		var magic_started := Time.get_ticks_usec()
 		var needs_boundary: bool = core.casting.requires_actor_boundary() if core.casting.has_method("requires_actor_boundary") else (not core.casting._casts.is_empty() or not core.casting._flights.is_empty())
-		var settled: Dictionary = ground.retry_activity() if ground != null and needs_boundary else {"ok":true}
-		var magic_tick: Dictionary = core.casting.advance(core._calendar_current.duplicate(true)) if settled.get("ok",false) else settled
+		if ground != null and needs_boundary:
+			var settled: Dictionary = ground.retry_activity()
+			if not settled.ok: return _retain_interval("before_magic",packet,settled)
+		var magic_tick: Dictionary = core.casting.advance(packet)
 		update_costs.magic_usec = Time.get_ticks_usec()-magic_started
-		if not magic_tick.ok:
-			message = magic_tick.get("reason","Magic timing/delivery requires recovery."); schedule_render(); return false
-	return _after_magic_interval(original_scope,core._calendar_current.duplicate(true))
+		if not magic_tick.ok: return _owner_failed(original_scope,"magic",magic_tick,core.casting._hold)
+	return _after_magic_interval(original_scope,packet)
+
+func _owner_failed(scope: String, role: String, result: Dictionary, hold: int) -> bool:
+	if scope != core.gates.session: return false
+	core.diagnostic.emit(role+": "+str(result.get("reason",result.get("kind","unavailable"))))
+	if hold == 0: core.required_service_lost(scope,role)
+	schedule_render()
+	return false
+
+# A failed precondition has no arrow/casting step to retry yet. Retain only
+# the admitted interval and the first owner that hasn't run. The same fence
+# protects failed retirement of already-applied effects.
+func _retain_interval(stage: String, packet: Dictionary, result: Dictionary) -> bool:
+	if packet.get("session") != core.gates.session or packet != core._calendar_current: return false
+	var token := core.gates.acquire("interval-recovery",packet.session,["simulation","input","save"])
+	if packet.session != core.gates.session: return false
+	_interval_recovery = {"stage":stage,"packet":packet.duplicate(true),"token":token}
+	return _owner_failed(packet.session,stage,result,token)
+
+func retry_interval() -> void:
+	if _interval_recovery.is_empty(): return
+	var packet: Dictionary = _interval_recovery.packet
+	if packet != core._calendar_current or packet.session != core.gates.session: return
+	var stage: String = _interval_recovery.stage
+	if core.gates.blocked_except_scoped("simulation",["interval-recovery"],packet.session,{"interval-recovery":_interval_recovery.token}): return
+	core.gates.release(_interval_recovery.token,"interval-recovery")
+	_interval_recovery = {}
+	if stage == "before_arrows": _after_player_attacks(packet.session,packet)
+	elif stage == "before_magic": _after_arrows(packet.session,packet)
+	else: _after_magic_interval(packet.session,packet)
+	schedule_render()
 
 func retry_enemy_spell_decisions() -> void:
 	var packet: Dictionary = _enemy_spell_recovery_packet.duplicate(true)
+	if packet.is_empty() or packet.get("session") != core.gates.session: return
 	var recovered: Dictionary = core.enemy_spells.retry()
+	if packet.session != core.gates.session: return
 	if recovered.ok:
 		_enemy_spell_recovery_packet.clear()
 		_after_enemy_spell_decisions(packet.session,packet)
-	else: message = recovered.get("reason",recovered.get("kind","Enemy spell decision remains unfinished."))
+	else: core.diagnostic.emit(recovered.get("reason",recovered.get("kind","Enemy spell decision remains unfinished.")))
 	schedule_render()
+
 func retry_physical_arrows() -> void:
 	var packet: Dictionary = core.archery._step.get("packet",{}).duplicate(true)
+	if packet.is_empty() or packet.get("session") != core.gates.session: return
 	var result: Dictionary = core.archery.retry()
-	if result.ok and not packet.is_empty(): _after_player_attacks(packet.session,packet)
-	else: message = result.get("kind","Arrow recovery remains unfinished.")
+	if packet.session != core.gates.session: return
+	if result.ok: _after_arrows(packet.session,packet)
+	else: core.diagnostic.emit(result.get("kind","Arrow recovery remains unfinished."))
 	schedule_render()
 
 func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
+	if original_scope != core.gates.session or packet != core._calendar_current: return false
 	var retired: Dictionary = core.timed_effects.drain_retirements()
-	if not retired.ok: message = retired.get("reason","Effect retirement needs recovery."); schedule_render(); return false
+	if not retired.ok: return _retain_interval("effects",packet,retired)
 	sync_magic_choices()
 	var phase_started := Time.get_ticks_usec()
 	if core.movement._provider != null and core.gates.simulation():
@@ -694,7 +744,7 @@ func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 		# of moving on stale intent or treating that known retirement as a failure.
 		var motion: Dictionary = {"ok":true,"kind":"sensing-interval-retired"} if core.sensing.interval_retired(packet) else core.movement.advance(packet)
 		if not motion.ok:
-			message = "NPC movement requires recovery: "+str(motion.get("kind","unavailable"))
+			core.diagnostic.emit("NPC movement: "+str(motion.get("kind","unavailable")))
 			core.required_service_lost(original_scope,"npc-movement")
 			return false
 	update_costs.movement_usec = Time.get_ticks_usec()-phase_started
@@ -707,10 +757,12 @@ func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 	return true
 
 func retry_magic_timing() -> void:
+	var scope := core.gates.session
 	var packet: Dictionary = core.casting._step.get("packet",{}).duplicate(true)
 	var result: Dictionary = core.casting.retry_timing()
-	if result.ok and not packet.is_empty() and packet.session == core.snapshot().session: _after_magic_interval(packet.session,packet)
-	message = "" if result.ok else result.get("reason","Magic recovery remains pending.")
+	if scope != core.gates.session: return
+	if result.ok and not packet.is_empty(): _after_magic_interval(scope,packet)
+	elif not result.ok: core.diagnostic.emit(result.get("reason","Magic recovery remains pending."))
 	schedule_render()
 
 func _advance_enemy_attack(packet: Dictionary) -> Dictionary:
@@ -738,7 +790,7 @@ func retry_player_attacks() -> Dictionary:
 		if packet.get("contract") != "combat-continuation-v1":
 			player_combat_input.after_interval(packet)
 			_after_player_attacks(packet.session,packet)
-	else: _player_recovery_hold = core.gates.acquire("player-attack-recovery",core.snapshot().session,["simulation","input"])
+	else: _player_recovery_hold = core.gates.acquire("player-attack-recovery",core.snapshot().session,["simulation","input","save"])
 	schedule_render()
 	return result
 
@@ -755,12 +807,15 @@ func retry_enemy_attacks() -> Dictionary:
 		_attack_recovery_packet.clear(); message = ""
 		if not _after_enemy_attacks(original_scope,settled_packet): result = {"ok":false,"kind":"later_owner_recovery","reason":message}
 	else:
-		_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",core.snapshot().session,["simulation","input"])
-		message = "Enemy attack recovery remains pending: "+str(result.get("kind","unavailable"))
+		_attack_recovery_hold = core.gates.acquire("enemy-attack-recovery",core.snapshot().session,["simulation","input","save"])
+		core.diagnostic.emit("Enemy attack recovery remains pending: "+str(result.get("kind","unavailable")))
 	schedule_render()
 	return result
 
 func retire_attack_recovery(scope: String) -> void:
+	if _interval_recovery.get("packet",{}).get("session") == scope:
+		core.gates.release(_interval_recovery.token,"interval-recovery")
+		_interval_recovery = {}
 	if _attack_recovery_packet.get("session") != scope: return
 	core.gates.release(_attack_recovery_hold,"enemy-attack-recovery")
 	_attack_recovery_hold = 0; _attack_recovery_packet.clear()
@@ -768,13 +823,14 @@ func retire_attack_recovery(scope: String) -> void:
 func retry_calendar_settlement() -> Dictionary:
 	if not core.calendar.pending() or not core.calendar.scheduler.operation.failed: return {"ok":false,"kind":"rejected","reason":"No retained calendar failure to reconcile."}
 	var original_scope: String = core.gates.session
-	var result: Dictionary = core.calendar.continue_pending(self,core.calendar.scheduler.ticket())
+	var scheduler: RefCounted = core.calendar.scheduler
+	var result: Dictionary = scheduler.recover(self,scheduler.ticket()) if scheduler.operation.owner.get_ref() == self else core.calendar.continue_pending(self,scheduler.ticket())
 	if core.gates.session != original_scope: return result
-	message = result.get("reason","")
+	if not result.ok: core.diagnostic.emit(result.get("reason","Calendar recovery remains pending."))
 	if result.ok and result.get("kind") == "completed" and core.calendar._continuous_effects:
 		var approved: Dictionary = core.continue_continuous_calendar_interval(self)
-		if not approved.ok: result = approved; message = approved.get("reason","Calendar continuation was retired.")
-		elif not _after_calendar_interval(original_scope): result = {"ok":false,"kind":"later_owner_recovery","reason":message}
+		if not approved.ok: result = approved
+		elif not _after_calendar_interval(original_scope): result = {"ok":false,"kind":"later_owner_recovery"}
 	schedule_render()
 	return result
 
@@ -906,6 +962,10 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		message = save_outcome(result)
 		schedule_render())
 	core.saves.terminal.connect(func(result: Dictionary):
+		if result.get("session",core.gates.session) != core.gates.session: return
+		# The live shortcut presents its own outcome once the await returns.
+		# Do not retain a second copy that surfaces in the next unrelated menu.
+		if core.saves.publishing_quicksave() and result.session == _native_reveal_scope and result.get("warnings",[]).is_empty() and quit_phase.is_empty(): return
 		message = save_outcome(result)
 		if not result.get("warnings",[]).is_empty(): message += " "+save_text("result.cleanup_pending","File cleanup is pending. Retry file cleanup.")
 		schedule_render()
@@ -914,6 +974,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	windows = Windows.new(core)
 	action_input = Actions.new(core,windows)
 	host = shell
+	recovery = preload("res://scripts/session/gameplay_recovery.gd").new(self)
 	core.completion.presentation_owner = weakref(self)
 	view_camera = Camera3D.new()
 	view_camera.name = "ResolvedLookCamera"
@@ -929,7 +990,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	host.move_child(first_person_visuals,1) # Above world backdrop, below HUD/menu.
 	first_person_visuals.bind(core,host.controller.providers)
 	first_person_visuals.recovery.connect(func(result: Dictionary):
-		message = "Required first-person art unavailable: "+str(result.get("kind","resource failure"))+". Repair selected content and retry presentation."
+		core.diagnostic.emit("Required first-person art: "+str(result.get("kind","resource failure")))
 		schedule_render())
 	combat_feedback = preload("res://scripts/av/combat_feedback.gd").new()
 	host.add_child(combat_feedback)
@@ -941,9 +1002,10 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	host.add_child(arrow_visuals); arrow_visuals.bind(core)
 	utility_presentation = preload("res://scripts/av/utility_magic.gd").new()
 	host.add_child(utility_presentation); utility_presentation.bind(core,self)
-	combat_feedback.ineffective_material.connect(func(text: String): message = text; schedule_render())
+	combat_feedback.ineffective_material.connect(func(text: String):
+		recovery.notify(combat_feedback._scope,"combat.ineffective","material",text))
 	combat_feedback.recovery.connect(func(result: Dictionary):
-		message = "Required combat cue unavailable: "+str(result.get("kind","resource failure"))+". Return to the menu to repair selected content."
+		core.diagnostic.emit("Required combat effect: "+str(result.get("kind","resource failure")))
 		schedule_render())
 	view = preload("res://scripts/input/view_cursor.gd").new(action_input,host.get_viewport(),view_camera)
 	core.automap.bind_view(view)
@@ -994,9 +1056,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	action_input.controller_changed.connect(schedule_render)
 	action_input.cancelled.connect(func(report: Dictionary): gameplay_cancelled.emit(report))
 	action_input.failure.connect(func(report: Dictionary):
-		message = report.reason
-		host.controller.logger.message("WARNING", report.reason)
-		schedule_render())
+		core.diagnostic.emit(report.reason)
+		recovery.notify(core.gates.session,"session.input_cancelled","overflow",recovery.label("input","Too many inputs. Release the controls and try again.")))
 	core.formulas = host.controller.providers.formulas
 	core.calendar.definitions = host.controller.providers.definitions
 	core.bind_calendar_source(self)
@@ -1009,6 +1070,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core.terminal.connect(func(result: Dictionary):
 		message = save_outcome(result) if core.last_intent.get("selection",{}).get("schema") == "native-load-selection-v1" else str(result.reason) if result.kind == "Failed" else ""
 		if result.get("loaded") == true: show_native_loaded(result)
+		if result.kind == "Failed" and core.last_intent.get("selection",{}).get("origin") == "quick" and core.snapshot().ready and windows.top().is_empty():
+			windows.open("message",result.session,{"text":message})
 		if save_picker != null: save_picker.operation_finished(result)
 		schedule_render()
 		if not quit_phase.is_empty():
@@ -1044,11 +1107,10 @@ func schedule_render() -> void:
 		host.call_deferred("render")
 
 func _corpse_changed(fact: Dictionary) -> void:
-	# Deferred remains work gates inspection and SAVE, never live play. Keep
-	# recovery controls in the real pause window with its own input/cursor hold.
+	if fact.get("session") != core.gates.session: return
 	if fact.get("state") in ["failed-with-recovery","pending-required-work"] and windows.top().is_empty():
-		gameplay_hud.notify(fact.session,{"key":"interaction.remains_pending","context":fact.corpse,"text":"Remains aren't ready. Retry from the pause menu."})
-	schedule_render()
+		recovery.notify(fact.session,"interaction.remains_pending",fact.corpse,recovery.label("remains","Remains aren't ready. Retry from the pause menu."))
+	if windows.top().get("window") == "pause": schedule_render()
 
 func synchronize_startup() -> void:
 	if host.controller.providers.magic_data != null: core.magic.definitions = host.controller.providers.definitions
@@ -1103,10 +1165,10 @@ func synchronize_startup() -> void:
 		corpse_visuals = preload("res://scripts/av/corpse_visuals.gd").new()
 		enemy_placement.add_child(corpse_visuals)
 		corpse_visuals.bind(core,host.controller.providers)
-		corpse_visuals.finalized_text.connect(func(text: String): message = text; schedule_render())
+		corpse_visuals.finalized_text.connect(func(text: String):
+			recovery.notify(core.gates.session,"interaction.remains_ready","ready",text))
 		enemy_visuals.recovery.connect(func(actor: String, result: Dictionary):
-			message = "Enemy visual unavailable for %s: %s. Repair selected content and retry presentation." % [actor,result.get("kind",result.get("reason","unavailable"))]
-			schedule_render())
+			recovery.enemy_art(enemy_visuals._scope,actor,result))
 		dungeon_assembly.geometry_committed.connect(core.enemies.geometry_changed)
 		dungeon_assembly.geometry_committed.connect(core.sensing.geometry_changed)
 		core.retiring.connect(enemy_placement.retire_scope)
@@ -1124,15 +1186,9 @@ func synchronize_startup() -> void:
 		host.controller.controls.attach(ground)
 		ground.committed.connect(func(result: Dictionary):
 			first_person_visuals.movement(result)
-			view.place_origin(result.get("view_position",result.position),result.get("cosmetic_offset",Vector3.ZERO))
-			if not _ground_message.is_empty() and ground.reason.is_empty() and message == _ground_message:
-				message = ""
-				_ground_message = ""
-				schedule_render())
+			view.place_origin(result.get("view_position",result.position),result.get("cosmetic_offset",Vector3.ZERO)))
 		ground.failed.connect(func(result: Dictionary):
-			_ground_message = result.reason
-			message = result.reason
-			host.controller.logger.message("WARNING",result.reason)
+			core.diagnostic.emit(result.reason)
 			schedule_render())
 		placement.pose_committed.connect(func(state: Dictionary):
 			view.place_facing(state.session,{"version":1,"yaw":rad_to_deg(atan2(state.forward.x,-state.forward.z)),"pitch":0.0})
@@ -1219,15 +1275,14 @@ func quicksave() -> void:
 	var origin: String = core.snapshot().session
 	var checked: Dictionary = await core.saves.quicksave()
 	if core.snapshot().session != origin: return
-	message = save_outcome(checked)
-	if checked.get("committed",false): gameplay_hud.notify(origin,{"key":"session.saved","context":str(checked.get("operation","quick")),"text":message})
-	elif windows.top().is_empty(): windows.open("message",origin,{"text":message})
-	schedule_render()
+	if checked.get("committed",false):
+		gameplay_hud.notify(origin,{"key":"session.saved","context":str(checked.get("operation","quick")),"text":save_outcome(checked)})
+	else: required_save_feedback(checked)
 
 func quickload() -> Dictionary:
 	if core.busy() or core.saves.pending():
 		required_save_feedback({"kind":"busy"})
-		return {"kind":"busy","reason":message}
+		return {"kind":"busy","reason":_save_feedback_text}
 	var catalog: RefCounted = core.saves.publication_catalog()
 	if catalog == null:
 		required_save_feedback({"kind":"storage_unavailable"})
@@ -1239,15 +1294,27 @@ func quickload() -> Dictionary:
 	var selected: Dictionary = core.saves.load_selection(target.reference.identity,target.revision,"quick")
 	if not selected.ok: required_save_feedback(selected); return selected
 	var result := request("load",selected.selection)
-	message = save_outcome(result)
-	schedule_render()
+	if result.kind in ["busy","unavailable","stale"]: required_save_feedback(result)
 	return result
 
 func required_save_feedback(value: Dictionary) -> void:
-	message = save_outcome(value)
-	# A bare Minimal view must not hide save/load failures. Existing decisions,
-	# operation recovery and picker surfaces keep their own navigation.
-	if not core.busy() and windows.top().is_empty(): windows.open("message",core.snapshot().session,{"text":message})
+	var scope := core.gates.session
+	var feedback := save_outcome(value)
+	var kind: String = value.get("kind","")
+	if value.get("pending",false) and core.saves.publication_state().get("recovery_required",false):
+		recovery.notify(scope,"session.quick_blocked","storage",recovery.label("storage","Save unconfirmed. Retry storage recovery in Pause."))
+		if windows.top().get("window") == "pause": schedule_render()
+		return
+	# CORE-018 distinguishes ordinary refusals from actual write/load
+	# failures. Never cover a prompt or picker with a shortcut result.
+	if kind in ["missing_quicksave","busy","unsettled"] or (kind == "required_capture_failed" and (core.interactions.has_pending_followups() or not core.corpses.recovery_preparations(scope).is_empty())):
+		if kind in ["unsettled","required_capture_failed"]:
+			feedback = recovery.label("save_wait","Can't save yet. Check Pause for unfinished actions.")
+		if scope == _native_reveal_scope and not scope.is_empty():
+			recovery.notify(scope,"session.quick_blocked",kind,feedback)
+			return
+	message = feedback
+	if not core.busy() and windows.top().is_empty(): windows.open("message",scope,{"text":message})
 	schedule_render()
 
 func request(mode: String, selection: Dictionary = {}) -> Dictionary:
@@ -1343,7 +1410,7 @@ func focus_changed(focused: bool) -> void:
 	schedule_render()
 
 func pause() -> void:
-	if core.snapshot().ready and windows.top().is_empty():
+	if core.snapshot().ready and windows.top().is_empty() and recovery.kind().is_empty():
 		windows.open("pause", core.snapshot().session)
 
 func capture_recovery(pressed: bool, echo := false, identity := "escape") -> void:
@@ -1393,31 +1460,29 @@ func deliver_input() -> Array[Dictionary]:
 	if context == windows.context_generation and scope == core.gates.session and action_input.context_current(shortcuts[0]):
 		var selected := windows.dispatch_actions(shortcuts.map(func(edge: Dictionary): return edge.action))
 		if selected.kind == "dispatch":
-			if selected.action == "inventory":
-				var opened := open_inventory()
-				message = "" if opened.ok else str(opened.get("reason",opened.get("kind","unavailable")))
-			elif selected.action == "status":
-				var opened: Dictionary = open_status()
-				message = "" if opened.ok else opened.get("reason","Status is unavailable.")
-			elif selected.action == "character":
-				var opened: Dictionary = open_character()
-				message = "" if opened.ok else opened.get("reason","Character Sheet is unavailable.")
-			elif selected.action == "spellbook":
-				var opened: Dictionary = open_spellbook()
-				message = "" if opened.ok or opened.get("kind") == "view_unavailable" else opened.get("reason","Spellbook is unavailable.")
-			elif selected.action == "automap":
-				var opened: Dictionary = open_automap()
-				message = "" if opened.ok else opened.get("reason","Automap is unavailable.")
-			elif selected.action == "quicksave": quicksave()
-			elif selected.action == "quickload": quickload()
-			elif selected.action == "rest":
-				var opened: Dictionary = open_rest()
-				message = "" if opened.ok else opened.get("reason","Rest is unavailable.")
-			else: message = "%s support is unavailable." % str(selected.action).capitalize()
-			schedule_render()
+			var opened: Dictionary
+			match selected.action:
+				"quicksave": quicksave(); return results
+				"quickload": quickload(); return results
+				"inventory": opened = open_inventory()
+				"status": opened = open_status()
+				"character": opened = open_character()
+				"spellbook": opened = open_spellbook()
+				"automap": opened = open_automap()
+				"rest": opened = open_rest()
+				_: opened = {"ok":false,"kind":"unsupported"}
+			if scope != core.gates.session: return results
+			if opened.ok: message = ""
+			elif windows.top().is_empty():
+				if opened.has("reason"): core.diagnostic.emit(opened.reason)
+				var fallback := "%s is unavailable." % str(selected.action).capitalize()
+				if scope == _native_reveal_scope:
+					recovery.notify(scope,"session.unavailable",selected.action,recovery.label(selected.action,fallback))
+				else: message = fallback; schedule_render()
 		elif not windows.last_feedback.is_empty():
-			message = windows.last_feedback
-			schedule_render()
+			if scope == _native_reveal_scope:
+				recovery.notify(scope,"session.quick_blocked","conflict",recovery.label("conflict",windows.last_feedback))
+			else: message = windows.last_feedback; schedule_render()
 	return results
 
 func options() -> void:
@@ -1462,6 +1527,10 @@ func options() -> void:
 		pause()
 
 func render() -> void:
+	# Reconcile against the current owner state, never the callback that
+	# queued this render. Fold the recovery window's own signals into it.
+	_render_pending = true
+	recovery.synchronize()
 	var backdrop := host.get_node_or_null("StartupBackdrop")
 	if backdrop != null: backdrop.visible = not core.snapshot().ready or core.busy() or core.gates.session.is_empty() or not windows.top().is_empty()
 	_render_pending = false
@@ -1484,6 +1553,7 @@ func render() -> void:
 		host.logging_status = null
 		host.get_viewport().gui_release_focus()
 		vitals_view.release_navigation_focus()
+		view._sync()
 		return
 	var showing_creation: bool = creation_view != null and creation_view.active() and windows.top().get("window") == "creation" and not core.busy()
 	var showing_inventory: bool = windows.top().get("window") in ["inventory","inventory-quantity"] and not core.busy()
@@ -1505,7 +1575,7 @@ func render() -> void:
 		host.controller.controls.attach(player_combat_input)
 		if binding_editor == null:
 			binding_editor = preload("res://scripts/input/binding_editor.gd").new(host.controller.controls,action_input,self)
-	if not message.is_empty() and not showing_inventory and not showing_picker:
+	if not message.is_empty() and not showing_inventory and not showing_picker and windows.top().get("window") != recovery.WINDOW:
 		host.label(message)
 		if not _save_feedback_text.is_empty() and message.begins_with(_save_feedback_text): host.panel.get_child(host.panel.get_child_count()-1).tooltip_text = _save_diagnostic
 	if action_input.disconnect_pending():
@@ -1519,6 +1589,11 @@ func render() -> void:
 				host.button("Select Controller %d · %s" % [device,Input.get_joy_name(device)], func(): action_input.select_controller(device))
 	if not quit_phase.is_empty():
 		render_quit()
+		return
+	if windows.top().get("window") == recovery.WINDOW and not core.busy() and state.ready and state.status == "alive":
+		recovery.render(windows.top())
+		restore_focus()
+		view._sync()
 		return
 	if windows.top().get("window") == "vitals_details":
 		host.label("Vitals and disclosed effects")
@@ -1576,10 +1651,14 @@ func render() -> void:
 		view._sync()
 		return
 	if state.application == "recovery":
-		host.label(save_text("load.recovery","Session unavailable. Safe recovery required. Retry starts a fresh request."))
-		host.essential_button("retry", func(): request(str(core.last_intent.get("mode", "new")), core.last_intent.get("selection", {})))
-		host.button(save_text("load.main_menu","Return to Main Menu"), func(): core.recover_menu())
-		host.essential_button("return_setup", return_to_setup)
+		if not state.session.is_empty():
+			host.label(recovery.label("service","A required game service stopped. Return to the title screen to start again or load a save."))
+			host.button(recovery.label("title","Return to Title"),func(): request("return"))
+		else:
+			host.label(save_text("load.recovery","Session unavailable. Safe recovery required. Retry starts a fresh request."))
+			host.essential_button("retry", func(): request(str(core.last_intent.get("mode", "new")), core.last_intent.get("selection", {})))
+			host.button(save_text("load.main_menu","Return to Main Menu"), func(): core.recover_menu())
+			host.essential_button("return_setup", return_to_setup)
 	elif state.status == "dead":
 		host.label("You have died.",24)
 		host.button("Return to Title",func(): request("return"))
@@ -1618,33 +1697,7 @@ func render() -> void:
 		var top := windows.top()
 		if top.is_empty():
 			if core.gates.hud_visible(): host.label("Mode: "+core.interactions.mode_label())
-			if not core.interactions.pending_followups().is_empty():
-				host.label("Item transfer follow-up is pending.")
-				host.button("Retry item handoff",func():
-					var checked: Dictionary = core.interactions.retry_followups()
-					message = "Item handoff settled." if checked.ok else checked.get("reason","Item handoff remains pending."); schedule_render())
-			if is_instance_valid(enemy_visuals) and not enemy_visuals.failures.is_empty():
-				host.label("Required enemy presentation is unavailable. Installed replacements require configuration repair and restart.")
-				host.button("Retry enemy presentation",func(): enemy_visuals.retry(); enemy_visuals.synchronize(); schedule_render())
-			if is_instance_valid(first_person_visuals) and first_person_visuals._required_hold != 0:
-				host.button("Retry first-person presentation",func(): first_person_visuals.retry(); schedule_render())
-			if not _attack_recovery_packet.is_empty():
-				host.label("Enemy attack settlement requires recovery.")
-				host.button("Retry enemy attack settlement",retry_enemy_attacks)
-			if not _enemy_spell_recovery_packet.is_empty(): host.button("Retry enemy spell decision",retry_enemy_spell_decisions)
-			if not core.archery._step.is_empty(): host.button("Retry physical arrows",retry_physical_arrows)
-			if not _player_recovery_packet.is_empty():
-				host.button("Retry player attack",retry_player_attacks)
-				host.button("Cancel remaining attack work",func(): core.player_combat.cancel("recovery_cancelled"); retry_player_attacks())
-			if not core.casting._work.is_empty() or not core.casting._step.is_empty() or not core.casting._immediate.is_empty():
-				host.label("Magic release requires recovery.")
-				host.button("Retry magic release",retry_magic_timing)
-			elif core.calendar.pending():
-				host.label("Required calendar settlement is pending.")
-				if core.calendar.scheduler.operation.failed:
-					host.label("Owner reconciliation is required before retry.")
-					host.button("Retry calendar settlement",func(): retry_calendar_settlement())
-			else: host.label("Session ready.")
+			host.label("Session ready.")
 			host.button("Pause", pause)
 		elif top.window == "pause":
 			host.label("Paused", 24)
@@ -1654,6 +1707,7 @@ func render() -> void:
 				host.label("Geometry review: source doors are closed; mechanisms, population, treasure and exterior travel are deferred. Walking saves preserve this review composition.",15)
 				host.label(core.world.projection(state.session).state.knowledge.label+"\nPhysical position (metres): "+str(placement.snapshot().position),15)
 			elif m2_walking(): host.label("Finish your swing and close inventory before saving." if core.physical.available() else "Save/load is available. Combat, opponents and loot are pending.",15)
+			recovery.render_pause(top)
 			if not core.corpses.recovery_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			host.button("Save",func(): open_save_picker("save"))
 			host.button("Load",func(): open_save_picker("load"))
@@ -1759,10 +1813,13 @@ func unavailable(text: String, reason: String) -> void:
 	host.panel.add_child(button)
 
 func render_remains_recovery(scope: String) -> void:
-	host.label("Some remains are not ready to inspect.")
-	host.button("Retry remains preparation",func():
+	var id: String = windows.top().id
+	host.label(recovery.label("remains_pause","Some remains are not ready to inspect."))
+	host.button(recovery.label("retry_remains","Retry remains preparation"),func():
+		if core.busy() or core.gates.session != scope or windows.top().get("id") != id: return
 		var checked: Dictionary = core.corpses.retry_preparations(scope)
-		message = "Remains are ready." if checked.ok else "Remains are still unavailable."
+		if core.gates.session != scope or windows.top().get("id") != id: return
+		windows.update_data(id,{"feedback":recovery.label("ready","Remains are ready.") if checked.ok else recovery.label("not_ready","Remains are still unavailable.")})
 		schedule_render())
 
 func _render_music_mix(window_id: String, generation: int) -> void:
