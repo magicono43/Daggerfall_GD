@@ -1,3 +1,11 @@
+**Blocked flight trial, 2026-12-17.** On exhausting an airborne approach
+or detour with no route left, use a 500 ms eligible wait for the shipped
+250 ms flight setting. A mod-supplied `retry_ns` remains literal. Keep
+the original clock for successful waypoint expiry, ground movement and
+door interactions. The current NPC deadline follows existing release and
+native continuation rules. See [the comparison](evidence/PH-FLIGHT-RETRY-2026-12-17.md)
+for the measured delay after a clue changes.
+
 **Door-capable ground detours, 2026-12-17.** The original first-fragment
 shortcut still excludes door and clearance capabilities. After checking
 clearance and handling the first actual door, a blocked ground pursuer

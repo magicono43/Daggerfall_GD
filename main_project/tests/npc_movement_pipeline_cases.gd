@@ -422,7 +422,24 @@ func exercise_ground_proposals() -> void:
 	check("stale start rejects","pose_changed",physical.first_ground_route(m,"course","one",ticket,start+Vector3.RIGHT,options,tuning,bounds).get("kind"))
 	check("stale ticket rejects","stale",physical.first_ground_route(m,"course","one",{},start,options,tuning,bounds).get("kind"))
 	exercise_air_proposals()
+	exercise_flight_retry()
 	completed = true
+
+func exercise_flight_retry() -> void:
+	var entries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries
+	var profile: Dictionary = entries.filter(func(e): return e.id == "flying-melee")[0].value
+	var policy := preload("res://scripts/data/npc_movement.gd")
+	var source := {"provider":"@shipped/"+policy.VERSION}
+	var definitions := preload("res://scripts/data/definition_registry.gd").new()
+	definitions._active = {"resources":{"npc.movement:profiles":{"records":{"flyer":{"fields":{"retry_ns":source}}}}}}
+	check("stock exhausted air search waits half a second",500000000,policy.blocked_flight_interval(profile,definitions,"flyer"))
+	var route := {}
+	m._flight_waypoint(route,profile,Vector3.UP,4.0)
+	check("successful one-second route keeps its original grace",1250000000,route.route_until-m._elapsed)
+	source.provider = "@loose"
+	check("explicit quarter-second override survives",250000000,policy.blocked_flight_interval(profile,definitions,"flyer"))
+	profile.retry_ns = 320000000
+	check("custom retry remains exact",320000000,policy.blocked_flight_interval(profile,definitions,"flyer"))
 
 func exercise_air_proposals() -> void:
 	arrange_search(10.0)

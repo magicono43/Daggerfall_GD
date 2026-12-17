@@ -9,6 +9,17 @@ const DEFAULT_TURNING := {"mode":"stepped","interval_ns":62500000,"step_degrees"
 # DFU EnemySenses prediction tick and EnemyMotor detour retention (MIT).
 static func preparation_interval(profile: Dictionary) -> int: return int(profile.get("preparation_ns",62500000))
 static func route_interval(profile: Dictionary) -> int: return int(profile.get("route_ns",750000000))
+## Only an exhausted air search gets the slower stock retry. Keep the
+## published retry for successful waypoint lifetime, native profile matching
+## and authored overrides (including a mod that explicitly selects 250 ms).
+static func blocked_flight_interval(profile: Dictionary, definitions: RefCounted, id: String) -> int:
+	var interval := int(profile.retry_ns)
+	if interval != 250000000 or not profile.has("flight"): return interval
+	var read: Dictionary = definitions.query(DOMAIN,"profiles",id)
+	if read.ok and read.record.fields.get("retry_ns",{}).get("provider") == "@shipped/"+VERSION:
+		return 500000000
+	return interval
+
 static func turning_policy(profile: Dictionary) -> Dictionary:
 	return DEFAULT_TURNING.merged(profile.get("turning",{}),true)
 static func turning_reason(value: Variant) -> String:

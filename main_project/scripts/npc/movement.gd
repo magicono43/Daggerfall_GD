@@ -458,10 +458,13 @@ func _ground_after_obstruction(actor: String, a: Dictionary, p: Dictionary, star
 	var search := _stock_ground_route(actor,a,p,start,destination,medium.bounds)
 	return search if search.ok and search.available else {}
 
-func _blocked(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: Dictionary, destination: Vector3, checked: Dictionary) -> Dictionary:
+func _blocked(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: Dictionary, destination: Vector3, checked: Dictionary, exhausted_flight := false) -> Dictionary:
 	var door := _doors(actor,s,intent,p,a,destination)
 	if not door.ok: return door
-	s.retry = _elapsed+int(p.retry_ns)
+	var delay := int(p.retry_ns)
+	if exhausted_flight:
+		delay = Data.blocked_flight_interval(p,_core.get_ref().actors.definitions,a.movement)
+	s.retry = _elapsed+delay
 	return _finish(s,{"ok":true,"kind":"blocked_wait","reason":checked.get("kind","blocked"),"door":door})
 
 func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: Dictionary, destination: Vector3) -> Dictionary:
@@ -812,7 +815,9 @@ func _advance_actor(actor: String) -> Dictionary:
 					if mode == "air": motion = motion.limit_length(route_delta.length())
 					checked = _probe(actor,a.layout_ticket,motion,p,mode)
 					if checked.ok: tactic.kind = "detour"
-			if not checked.ok: return _blocked(actor,s,intent,p,a,destination,checked)
+			if not checked.ok:
+				var exhausted_flight: bool = mode == "air" and not s.has_route and tactic.kind in ["approach","detour"]
+				return _blocked(actor,s,intent,p,a,destination,checked,exhausted_flight)
 			var actual: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
 			if not actual.ok: return actual
 			var latest: Dictionary = core.sensing.movement_intent(_scope,actor)
