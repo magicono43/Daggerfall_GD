@@ -41,8 +41,12 @@ Inspect the applicable boundaries:
   a bad reference and verify the rebuild preserves B's valid change.
 - Shipped, package and loose overrides use the approved deterministic precedence;
   corrections match their intended inputs and do not overwrite external changes.
-- Consumers use resolved definitions rather than copied vanilla tables. Owner
-  validation remains authoritative even when presentation reflects custom values.
+- Check resolved definitions at the consumer and authoritative validation
+  at the owner. For Daggerfall_GD UI, check the
+  stock render against **Default UI fidelity** in `AGENTS.md` and verify
+  the override independently through the same control or interaction.
+  Look for fixed stock dimensions that clip translated text, hardcoded
+  strings or cues, and optional features that leak into the stock UI.
 - Supported assets preserve their declared geometry/frame/audio contracts, and
   missing optional media does not accidentally become a gameplay prerequisite.
 - Persistence/restore, resource lifetime and script permissions remain consistent
@@ -70,17 +74,12 @@ assertions through focused stages. Batch compatible repairs and exercise the
 affected real consumer when ready; do not repeat the whole journey and every
 save generation for each invalid-input or cache repair.
 
-Controlled projections can isolate a consumer, but label them honestly: replacing
-a cached texture in a fixture does not qualify package discovery/publication;
-validating a schema does not prove a live gameplay effect. Separate code-inspected,
-fixture-verified and real-integration results. Use existing evidence when fresh;
-do not launch all regressions/exports merely because the feature supports mods.
-Map each repair to the coverage it can invalidate and record the relevant input
-identities/reuse reason. Preserve unchanged motion, presentation and restore
-evidence while adding a small test for the changed boundary; rerun an actual
-consumer/restore case when that behavior changes. A new whole-file hash does not
-by itself erase all earlier coverage. Never relabel an old run as a current build,
-weaken assertions or use a controlled result to close a real-provider gate.
+Distinguish source inspection, controlled fixtures and real integrations.
+A cached texture substitution proves only the consumer. A schema check
+cannot establish gameplay behavior. Map repairs to affected coverage and
+rerun changed consumer or restore cases. Reuse unaffected passes with their
+original identities and reasons. Keep assertions and real-provider gates
+intact. A changed whole-file hash alone does not invalidate all evidence.
 
 ## Deliver findings
 

@@ -34,8 +34,10 @@ Include the information needed to execute and judge this increment:
 - Required authority documents, prerequisite delivery evidence and useful entry
   points/callers. Include exact paths; do not make the next agent rediscover them.
 - Owner/interface constraints, supported data/mod paths and relevant user decisions.
-- Explicit exclusions and later integration obligations that could be mistaken
-  for requirements of this increment.
+- For Daggerfall_GD UI or text, point to **Default UI fidelity** in `AGENTS.md`.
+  Include known DFU entry points, screenshot states, approved differences
+  and a focused rendered comparison. Separate opt-in enhancements from stock.
+- Explicit exclusions and later integration obligations.
 - Observable acceptance criteria. Smoke test setup, then check the smallest
   owner, rejection and retry cases before the affected real route. Identify
   current fast stages and batch fixes.
@@ -62,15 +64,9 @@ Include the information needed to execute and judge this increment:
   A handoff must not assign a global historical-run inventory or storage-allocation
   sweep as routine cleanup; older-root maintenance needs explicit user scope.
 
-Prefer links plus concise decisions over copied design catalogs. Do not rely on
-phrases such as "as discussed above" or inaccessible temporary build paths. Include
-a reproducible command when it matters, checking its current suite/fixture names
-against maintained launchers rather than copying an unverified old invocation.
-
-Read the prompt as a fresh agent: can it tell what to build, what must already work,
-what it may change, how to check success, and what it must leave open? If several
-increments are possible, explain the dependency-based recommendation rather than
-silently reordering approved work.
+Link decisions and accessible evidence. Check any commands against current
+launchers. Read the prompt as a fresh agent and verify scope, prerequisites,
+checks and open gates are clear. Explain dependency-based ordering choices.
 
 ## Delivery and authorization
 
@@ -79,10 +75,8 @@ or required by the project's handoff workflow. Preparing an assignment does not
 authorize its implementation, start another agent/chat, send a message, accept a
 prior increment, mark the parent task complete, or commit/push changes.
 
-Do not alter existing acceptance history to make the handoff look ready. State any
-remaining prerequisite or user decision plainly. Refer to the available
-implement-increment workflow for delivery and proportionate verification, without
-requiring unrelated skills to be loaded.
+Preserve acceptance history. State missing prerequisites or decisions and
+refer to implement-increment for delivery.
 
 ## Daggerfall_GD context
 

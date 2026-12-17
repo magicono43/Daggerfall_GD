@@ -19,42 +19,47 @@
 
 Build the approved Daggerfall-style RPG in **Godot 4.7.2**, progressing through playable vertical slices in [the roadmap](design_docs/development/ROADMAP.md). Prioritize Windows within the verification scope authorized below and preserve the approved platform adapter boundaries.
 
-- Keep `reference_material/` (including `reference_material/daggerfall-unity-1.1.1-cve-2025/`), `base_data_files/`, and external classic data read-only. Use DFU as evidence for specified behavior.
+- Keep `reference_material/` (including `reference_material/daggerfall-unity-1.1.1-cve-2025/`), `base_data_files/`, and external classic data read-only.
 - Create recreation code in `main_project/`, which contains `project.godot` and is the game directory for IMP-001. Repository-relative documentation paths start at this repository root; Godot `res://` paths start at `main_project/`.
 - Use **GDScript** for the main game, UI and tools, and **C++ GDExtensions** for native adapters, as approved by the user on 2026-11-18. Follow existing project conventions within that split. Approved mod languages are Luau for restricted scripts and GDScript for trusted scripts. Native media/runtime adapters follow the linked contracts.
 
+## Default UI fidelity
+
+**User direction, 2026-12-17.** Match the pinned Daggerfall Unity (DFU) UI
+as closely as possible for all new and changed player-facing interfaces and
+text, starting with the first implementation. Explicit user requests and
+approved project differences take precedence.
+
+- Before editing, trace the equivalent DFU interaction from trigger through
+  feedback and dismissal. Check the actual controls, resources and localized
+  strings. Use the closest established pattern if there is no direct equivalent.
+- Match layout, scale, spacing, fonts, colors, wording, formatting, sounds,
+  timing, input, focus and state transitions as applicable. Keep enhancements
+  opt-in. Preserve stable IDs, localization and replaceable defaults through
+  the approved mod interfaces. Keep gameplay decisions with their owners.
+- Compare a focused stock Godot render with the same DFU state at a comparable
+  scale. Use available screenshots and source measurements. Check interaction
+  and cue timing separately. Fix discrepancies within scope and recheck before
+  showing the result. Identify intentional differences, assumptions and
+  unverified details. Passing functional tests alone cannot establish fidelity.
+
 ## Standing data-source and correction policy
 
-**User clarification, 2026-11-21:** Modding is the highest overall priority.
-Exact vanilla Daggerfall values and bug-for-bug fidelity are not project goals;
-baseline values are expected to be changed or replaced through mods.
+**User clarification, 2026-11-21.** Modding is the highest overall priority.
+Gameplay may use corrected values and need not reproduce original bugs.
+For presentation follow [Default UI fidelity](#default-ui-fidelity).
 
-- Choose whichever source makes the most sense for the assigned work: original
-  Daggerfall data, DFU packaged data, DFU corrections, or an explicitly documented
-  combination. DFU data and corrections are allowed, not merely reference-only.
-  Prefer a coherent, usable and moddable baseline that is reasonably consistent
-  with related Daggerfall content over unnecessary exact-original parity.
-- Use engineering judgment to adopt sensible source data and routine corrections
-  within the authorized task. Do not ask for separate permission merely because
-  a value/correction comes from DFU, differs from vanilla, or lacks an original
-  executable comparison. Explain the choice, check relevant consistency and
-  references, and record provenance, licensing and intentional differences.
-- Keep baseline choices and corrections explicit and replaceable. Preserve stable
-  identities, deterministic publication, correction provenance and later mod/loose
-  override precedence. Match a correction's intended input so it does not overwrite
-  externally modified values accidentally. Never bake vanilla values into owners
-  where the approved data/mod interfaces should supply them.
-- This standing authorization supersedes older blanket reference-only wording and
-  per-correction approval requirements for routine data/compatibility choices.
-  It does not authorize unrelated tasks, material changes to explicitly approved
-  gameplay/architecture, unsupported behavior, source-file mutation or false
-  readiness claims. Ask only when a concrete material conflict or design choice
-  remains; ordinary source selection and consistency fixes should proceed.
-
-See `PROJECT-DATA-D01` in
-[GAMEPLAY_DECISIONS.md](design_docs/design/GAMEPLAY_DECISIONS.md). Historical
-approvals and execution evidence describe what was adopted at the time; they are
-not a standing ban on adopting further DFU data or corrections.
+- Choose a coherent baseline from original data, DFU packaged data, DFU
+  corrections or a documented combination. Check consistency and references.
+  Record rationale, provenance, licensing and intentional differences.
+- Keep defaults replaceable through approved data/mod interfaces. Preserve
+  stable identities, deterministic publication and later mod/loose overrides.
+  Apply corrections only to matching inputs so external edits survive.
+- [PROJECT-DATA-D01](design_docs/design/GAMEPLAY_DECISIONS.md) supersedes
+  older reference-only and per-correction restrictions. Routine choices within
+  scope need no separate permission or original-executable comparison. Preserve
+  read-only sources, approved gameplay, architecture and readiness limits.
+  Resolve material conflicts with the user.
 
 ### Unknown classic action records
 
@@ -105,7 +110,7 @@ for a policy audit. Respect tighter user exclusions for the assigned task.
 - CORE owns session lifetime and requester-scoped gates. DATA owns resolved definitions. MOVE owns physical pose, WORLD geography/residency, and LOC layouts.
 - CHAR owns actor/vital state, ITEM possessions/custody, MAGIC effects, QUEST runtime facts, FACT standing/politics, LAW legal state, and ECON settlement.
 - SAVE coordinates owner-defined snapshots and restore. UI/AV present owner results. Preserve stable identity, scoped callbacks and ordered commitment. Retain outcomes only while outstanding delivery/recovery needs them; restore current state without replaying completed actions.
-- Follow task-specific clock, RNG, content publication, settlement and persistence contracts. Never silently redesign approved mechanics or treat reference-source behavior as automatic approval.
+- Follow task-specific clock, RNG, content publication, settlement and persistence contracts. Reference behavior alone never authorizes new mechanics or changes to approved gameplay or architecture.
 
 ## Implementation and dependencies
 
@@ -303,23 +308,14 @@ permission to repeat corpus sweeps during unrelated work.
 
 ### Iterative UI polish — user preference, 2026-11-26
 
-For small presentation iterations, use the repository's
-[fast-ui-polish skill](.agents/skills/fast-ui-polish/SKILL.md). Default to a focused
-rendered preview and affected control/focus/scrolling checks. Defer broader
-regressions and exports/comprehensive checks to a separately and explicitly
-user-authorized presentation checkpoint. Several approved changes alone do not
-authorize that checkpoint. This refines the per-iteration headless/rendered cadence
-below for visual-only changes. Functional/owner-boundary changes need appropriate
-targeted verification, and named acceptance gates remain required but pending
-until their execution is authorized. Record deferred checks accurately. Do not
-rerun the full creator and both exports, or scan all historical artifacts, for
-every spacing/color tweak.
+For visual-only iterations use [fast-ui-polish](.agents/skills/fast-ui-polish/SKILL.md).
+A focused rendered comparison and affected input, focus, scrolling and clipping
+checks normally suffice. Functional or owner changes need targeted verification
+under the normal cadence. Accumulated UI approvals never authorize broader checks.
 
-- Select targeted checks for the changed behavior and its affected callers;
-  unrelated IMP work does not automatically require the dungeon stress suite.
-  Schedule independent checks concurrently where practical under the concurrency
-  guidance above; prefer one demanding job at a time rather than serializing
-  every operation.
+### Targeted verification and cleanup
+
+- Select checks for the changed behavior and directly affected callers.
 - Run authorized automated and manual checks through production interfaces with disposable storage. Control seed, clock and input where relevant. Task checklists do not override the explicit authorization gate above.
 - Use independent headless and rendered commands under IMP-003/DEV-014 for the targeted scope, reusing valid evidence under the cadence above. Run focused rendered checks for affected frame, presentation or playback behavior. Broader suites and required exported checks remain pending until explicitly authorized by the user.
 - Assert rejected, interrupted, repeated and restored outcomes as specified. Record fixture/build identity, expected/actual results, and unavailable or skipped checks.

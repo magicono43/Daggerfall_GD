@@ -12,6 +12,11 @@ earlier gates this delivery needs. Distinguish an intermediate increment from
 a final checkpoint. Neither grants permission for comprehensive verification
 or user acceptance.
 
+In Daggerfall_GD apply **Default UI fidelity** in `AGENTS.md` during initial
+implementation, including incidental text and HUD feedback. Trace the pinned
+DFU interaction and its resources before choosing a layout or wording. Define
+the expected player-visible states and how mods can replace the defaults.
+
 ## Plan the cost before editing
 
 Trace the operation from caller to consumer. What triggers it, how often, at
@@ -49,12 +54,12 @@ design when the added complexity has no demonstrated payoff.
 
 ## Verify the increment proportionately
 
-- When a signature changes, trace direct calls, overrides and inherited
-  fixtures. Parse-check affected entry scripts early. Exercise success and
-  failure through a real caller before trusting a longer course.
-- When a public result, reason or handoff changes, search callers and
-  maintained fixtures for the old outcome. Exercise the smallest affected
-  case, even when the signature stays the same.
+- Trace changed signatures, results and handoffs through callers, overrides
+  and inherited fixtures. Parse-check entry scripts early. Exercise success
+  and failure through the smallest real caller.
+- For UI, compare the actual stock render and behavior with the reference
+  states before delivery. Correct discrepancies, check a relevant override
+  when that path changes and show the result. Keep later polish focused.
 - Start with the smallest meaningful owner/interface check. Smoke test fixture
   startup, resources, preconditions and the intended branch before a long route,
   simulation or cold-load course. When content or shared providers change,
@@ -88,22 +93,15 @@ defects. Report any unresolved tradeoff or missing measurement.
 
 ## Reuse evidence and preparation carefully
 
-Before repeating expensive work, map the latest delta to the observations it can
-invalidate: behavior, callers, fixtures, data, dependencies and configuration.
-Retain unaffected passing evidence after checking those dependencies, and add
-focused evidence for the changed boundary. A shared filename, new whole-file
-hash, documentation edit or late review fix alone does not invalidate every
-observation. For example, a validator rejection can be checked without replaying
-an unchanged boarding route. Record the old run's actual identity and the reuse
-reason; never describe it as execution of the latest build.
+Map changes to the behavior, callers, data, fixtures and configuration they
+can invalidate. Reuse unaffected passes with the original identity and reason.
+A shared filename or new whole-file hash alone does not invalidate a course.
+Revalidate prepared artifacts against their inputs and expected outputs.
 
-Independent headless/rendered and separate-process restore obligations apply to
-the relevant delivered scope, not every intermediate edit. Rerun affected modes
-or restore cases when their behavior changes. Reuse compatible saved generations
-as inputs to reader checks when formats/definitions still match. An executable
-or prepared artifact itself is reusable only when its relevant inputs and required
-outputs still match. None of this waives named real integrations or makes a failed,
-interrupted, unavailable or invalidated result pass.
+Independent headless, rendered and separate-process restore obligations apply
+to delivered scope. Rerun affected modes when behavior changes. Reuse saved
+generations under compatible formats and definitions. Preserve real-provider
+gates and never count failed, interrupted, missing or stale evidence as passing.
 
 Keep one compact ledger in the existing progress record. Identify the code,
 inputs, checks, outcomes, evidence reused and open obligations. Include
@@ -139,9 +137,6 @@ authorization that is actually absent.
 
 ## Daggerfall_GD context
 
-In this repository follow AGENTS.md, the assigned IMP task and handoff.
-Use `design_docs/development/PERFORMANCE_ENGINEERING.md` for the applicable
-cost checks, including realistic full composition on shared paths. Preserve
-owner and mod boundaries, Windows-first requirements and the focused UI
-workflow. Never infer playable entry, native SAVE or milestone readiness
-from a controlled fixture or an intermediate increment's passing checks.
+Follow AGENTS.md, the assigned IMP task and handoff. Preserve Windows-first,
+owner and mod requirements. Check shared paths with realistic full composition.
+Keep playable entry, native SAVE and milestone claims within demonstrated scope.
