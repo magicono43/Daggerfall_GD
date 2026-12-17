@@ -523,7 +523,14 @@ func _project_targets(resources: Dictionary, result: Dictionary, domain: String,
 		if parts.size() != 2: continue
 		var key := domain+":"+parts[0]
 		var id := parts[1]
-		if not resources.has(key) or not resources[key].records.has(id): continue
+		if not resources.has(key): continue
+		if not resources[key].records.has(id):
+			# A missing selected row can be caused by whole-resource replacement.
+			# Expose just that provenance, even after a later unrelated add.
+			if resources[key].has("replacement_source"):
+				if not result.has(key): result[key] = {"domain":domain,"path":parts[0],"records":{}}
+				result[key].replacement_source = resources[key].replacement_source.duplicate(true)
+			continue
 		if not result.has(key):
 			result[key] = {"domain":domain,"path":parts[0],"records":{}}
 		if not result[key].records.has(id):

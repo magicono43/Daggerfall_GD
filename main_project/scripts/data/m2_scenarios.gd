@@ -184,7 +184,15 @@ func validate_references(resources: Dictionary) -> Array:
 				if arrivals.get("routes",[]).filter(func(r: Dictionary): return r.id == review.id and r.kind == "general").size() != 1: reason = "Required explicit survey route absent."
 		if not reason.is_empty(): issues.append({"source":DOMAIN+":catalog","target":id,"reason":reason,"referring":record.identity,"provider":record.winner,"omittable":false})
 		var profile: String = v.lighting.get("profile","")
-		if not profile.is_empty() and not resources.get(Lighting.DOMAIN+":"+Lighting.PATH,{}).get("records",{}).has(profile):
+		var profiles: Dictionary = resources.get(Lighting.DOMAIN+":"+Lighting.PATH,{})
+		if not profile.is_empty() and not profiles.get("records",{}).has(profile):
 			var attribution: Dictionary = record.fields.lighting
-			issues.append({"source":DOMAIN+":catalog","target":profile,"reason":"Selected dungeon lighting profile is absent.","referring":record.identity,"provider":attribution,"token":attribution.get("token",""),"omittable":not str(attribution.provider).begins_with("@shipped/")})
+			# A shipped selection cannot be repaired by omitting its scenario.
+			# An authored bad reference stays attributable to the selecting field.
+			if str(attribution.provider).begins_with("@shipped/"):
+				attribution = profiles.get("replacement_source",attribution)
+			var token: String = attribution.get("token","")
+			issues.append({"source":str(attribution.provider)+"/"+str(attribution.get("file","")),"target":profile,
+				"reason":"Selected dungeon lighting profile is absent.","referring":record.identity,
+				"provider":attribution,"token":token,"omittable":not token.is_empty() and not str(attribution.provider).begins_with("@shipped/")})
 	return issues

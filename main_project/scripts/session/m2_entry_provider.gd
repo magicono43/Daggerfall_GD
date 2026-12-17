@@ -224,8 +224,7 @@ func _prepare_lighting(policy: Dictionary, layout: Dictionary, scope: String) ->
 		lighting.prepare(data.record.value,sources)
 		_lighting = lighting
 		shell.host.add_child(lighting)
-		lighting.update_anchor(shell.view.committed_eye)
-		shell.view.origin_committed.connect(lighting.update_anchor)
+		lighting.bind_view(shell.view)
 		return {"ok":true}
 	# Existing M2 room fixtures and previously authored inspection overrides.
 	_lighting = Node3D.new(); _lighting.name = "M2Presentation"

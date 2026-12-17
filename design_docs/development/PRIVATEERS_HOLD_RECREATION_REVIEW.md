@@ -642,6 +642,8 @@ The remaining PH-19 soundscape and parent IMP-035 gates remain open.
 **PH-18 fixed dungeon lighting, 2026-12-13.** The playable dungeon uses an
 authored ambient floor and a bounded pool of RDB/fixture lights on fresh entry
 and native restore. See the [source trace, verification and manual review](evidence/PH-18-DUNGEON-LIGHTING-2026-12-13.md).
+The [December 16 range follow-up](evidence/PH-DUNGEON-LIGHT-RANGE-2026-12-16.md)
+compares the throne gallery and stair views, turn behavior and mod recovery.
 Player review and parent AV/IMP-035 gates remain open.
 
 ### Continuation, usability and acceptance

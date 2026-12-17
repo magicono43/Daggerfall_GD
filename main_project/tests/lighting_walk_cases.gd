@@ -10,6 +10,7 @@ var _rig: Node3D
 var _camera: Camera3D
 var _world: SubViewport
 var _sample := Vector3.INF
+var _direction := Vector3.INF
 var _previous := {}
 var _changes := []
 var _intervals := []
@@ -27,12 +28,14 @@ static func install(t: RefCounted) -> void:
 
 func _state() -> Dictionary:
 	var ids := []
+	var energies := []
 	var shadow := ""
 	for light: OmniLight3D in _rig._pool:
 		var id: String = light.get_meta("source") if light.visible else ""
 		ids.append(id)
+		energies.append(light.light_energy)
 		if light.visible and light.shadow_enabled: shadow = id
-	return {"slots":ids,"shadow":shadow,"pose":_camera.global_transform}
+	return {"slots":ids,"energies":energies,"shadow":shadow,"pose":_camera.global_transform}
 
 func _observe() -> void:
 	var now := Time.get_ticks_usec()
@@ -46,11 +49,12 @@ func _observe() -> void:
 		_intervals.append(gap)
 		if gap > _max_gap.get("us",0): _max_gap = {"us":gap,"draw":frame,"eye":str(_rig._last_sample)}
 	_last = now
-	if _sample == _rig._last_sample:
-		_previous.pose = _camera.global_transform
+	var current := _state()
+	if _sample == _rig._last_sample and _direction == _rig._forward and current.slots == _previous.slots and current.shadow == _previous.shadow:
+		_previous = current
 		return
 	_sample = _rig._last_sample
-	var current := _state()
+	_direction = _rig._forward
 	var incoming := []
 	var outgoing := []
 	var old: Array = _previous.get("slots",[])
@@ -101,7 +105,7 @@ func run(t: RefCounted, rig: Node3D) -> void:
 	RenderingServer.frame_post_draw.connect(_observe)
 	var reached := await route.walk_path(points,0.08)
 	route.key(KEY_W,false)
-	await t.frames(2)
+	await t.frames(12)
 	RenderingServer.frame_post_draw.disconnect(_observe)
 	var end: Vector3 = t.shell.placement.snapshot().position
 	t.observations.end = str(end)
@@ -127,7 +131,7 @@ func _apply(state: Dictionary, emitters: Dictionary) -> void:
 			var source: Dictionary = emitters[id]
 			light.position = source.position
 			light.light_color = source.color
-			light.light_energy = source.energy
+			light.light_energy = state.energies[index]
 			light.omni_range = source.range
 			light.shadow_enabled = id == state.shadow
 

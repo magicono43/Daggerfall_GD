@@ -9,6 +9,7 @@ const StockInventory := {"classic":71,"zero_radius":0,"matched_flats":93,"fixtur
 var _scope := ""
 var _magic_active := false
 var _first_view_ready := false
+var movement_focus := "lighting"
 
 func _observe_first_view(_previous: Dictionary, state: Dictionary, _reason: String) -> void:
 	if not state.ready: return
@@ -29,6 +30,14 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await preload("res://tests/held_view_sampler.gd").smoke(self)
 		return result()
 	if stage == "walk": preload("res://tests/lighting_walk_cases.gd").install(self)
+	if stage == "writer":
+		var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LightingData.FILE)).entries[0].value
+		write(host.controller.mods.root.path_join("Overrides/ph-lighting.json"),JSON.stringify({
+			"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"replace",
+			"entries":[{"id":LightingData.STOCK,"value":References.legacy(stock)}]}))
+	if stage == "range":
+		preload("res://tests/lighting_range_cases.gd").install(self,host.controller.mods)
+		if not result().ok: return result()
 	if stage == "references":
 		References.install(self,host.controller.mods)
 		if not result().ok: return result()
@@ -38,7 +47,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			"entries":[{"id":LightingData.STOCK,"value":{"light_limit":13}}]}))
 		write(host.controller.mods.root.path_join("Overrides/ph-invalid-scenario.json"),JSON.stringify({
 			"domain":Scenario.DOMAIN,"path":"catalog","operation":"patch",
-			"entries":[{"id":Scenario.ENTRY_KEY,"value":{"lighting":{"profile":"absent"}}}]}))
+			"entries":[{"id":Scenario.KEY,"value":{"lighting":{"profile":"absent"}}}]}))
+		write(host.controller.mods.root.path_join("Overrides/ph-remove.json"),JSON.stringify({
+			"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"replace","entries":[]}))
+		var custom: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LightingData.FILE)).entries[0]
+		custom.id = "survivor"
+		write(host.controller.mods.root.path_join("Overrides/ph-survivor.json"),JSON.stringify({
+			"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"add","entries":[custom]}))
 	host.controller.select_folder(fixture.classic_source)
 	if stage == "references":
 		References.recover(self,host.controller)
@@ -48,8 +63,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("invalid lighting prevents menu publication",false,content.ok)
 		var issues: Array = content.get("issues",[])
 		check("invalid light limit identifies its contribution",true,issues.any(func(i: Dictionary): return "local light budget" in i.reason and i.omittable))
-		check("missing selected profile identifies its contribution",true,issues.any(func(i: Dictionary): return i.get("target") == "absent" and i.omittable and i.provider.provider == "@loose"))
+		check("bad selection points to its own field",true,issues.any(func(i: Dictionary): return i.get("target") == "absent" and i.omittable and i.provider.provider == "@loose" and i.provider.file == "ph-invalid-scenario.json"))
 		observations.issues = issues
+		var removed := issues.filter(func(i: Dictionary): return i.get("target") == LightingData.STOCK)
+		check("removed profile points to replacement despite subsequent add",true,removed.size() == 1 and removed[0].omittable and removed[0].provider.file == "ph-remove.json" and removed[0].token == removed[0].provider.token)
+		if not result().ok: return result()
+		var registry: RefCounted = host.controller.providers.definitions
+		var before: int = registry.catalog_counts().records
+		check("replacement omission",true,registry.omit(removed[0].token,content.ticket,host.controller.mods).ok)
+		host.controller.check_content()
+		var retry: Dictionary = host.controller.prepared_content
+		check("only unrelated failures remain and later add survives",true,not retry.ok and retry.issues.size() == 2 and registry.catalog_counts().records == before+1 and registry.content_ticket() < 0)
 		return result()
 	check("complete provider composition prepares",true,content.ok)
 	if not content.ok:
@@ -65,6 +89,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "reader":
 		saved = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("lighting-slot.json")))
 		await load_slot(saved.identity)
+	elif stage == "range":
+		check("checked gallery marker accepted","pending",shell.start_m2("border-0").get("kind"))
+		await wait_entry()
 	elif stage == "survey":
 		check("authored upper hall arrival accepted","pending",shell.start_m2("survey-1").get("kind"))
 		await wait_entry()
@@ -86,7 +113,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("stock PH has no camera inspection light",false,is_instance_valid(core.provider._light))
 	check("light rig initialized for the revealed scope",_scope,lighting.scope)
 	_inventory(lighting,ticket)
-	if stage == "held":
+	if stage == "range":
+		if result().ok: await preload("res://tests/lighting_range_cases.gd").run(self,lighting,ticket)
+	elif stage == "held":
 		if result().ok: await preload("res://tests/lighting_view_cases.gd").run(self,lighting,ticket)
 	elif stage == "walk":
 		if result().ok: await preload("res://tests/lighting_walk_cases.gd").new().run(self,lighting)
@@ -94,6 +123,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if result().ok: preload("res://tests/lighting_cost_cases.gd").run(self,ticket)
 	elif stage == "references":
 		check("AV consumes surviving shadow setting",1,lighting._active.values().filter(func(light): return light.shadow_enabled).size())
+		References.renderer(self,lighting)
 	elif stage == "reader":
 		await _reader(lighting,saved)
 	elif stage == "survey":
@@ -132,9 +162,14 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 
 func _write_reader_override() -> void:
 	var ambient := {"background":[0.012,0.013,0.018],"color":[0.72,0.75,0.85],"energy":0.46}
+	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LightingData.FILE)).entries[0].value
+	var custom := profile.merged({"ambient":ambient,"view_distance":60,"light_limit":5,"shadow_limit":1,"view_bias":3},true)
 	write(host.controller.mods.root.path_join("Overrides/ph-lighting.json"),JSON.stringify({
-		"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"patch",
-		"entries":[{"id":LightingData.STOCK,"value":{"ambient":ambient,"light_limit":5,"shadow_limit":1}}]}))
+		"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"add",
+		"entries":[{"id":References.CUSTOM,"value":custom}]}))
+	write(host.controller.mods.root.path_join("Overrides/ph-scenario.json"),JSON.stringify({
+		"domain":Scenario.DOMAIN,"path":"catalog","operation":"patch",
+		"entries":[{"id":Scenario.ENTRY_KEY,"value":{"lighting":{"profile":References.CUSTOM}}}]}))
 
 func _inventory(lighting: Node3D, ticket: Dictionary) -> void:
 	var projection: Dictionary = shell.dungeon_assembly.dungeon_light_sources(ticket)
@@ -151,11 +186,14 @@ func _inventory(lighting: Node3D, ticket: Dictionary) -> void:
 	check("west gallery hanging lamp uses its authored RDB source","placement-00002/record-00022",indexed.get("placement-00002/record-00023"))
 	check("candle without a nearby RDB source gets a local emitter","placement-00001/record-00273",indexed.get("placement-00001/record-00273"))
 	check("decorative cold hanging sphere contributes no emitter",false,indexed.has("placement-00001/record-00077"))
-	check("renderer budget follows published profile",5 if stage in ["reader","references"] else 8,lighting._pool.size())
+	var slots := 5 if stage in ["reader","references"] else 8 if stage == "writer" else 12
+	check("renderer budget follows published profile",slots,lighting._pool.size())
+	if stage == "writer":
+		check("legacy v1 distance, fade and immediate distance-only selection",true,lighting._view_distance == 22 and lighting._pool[0].distance_fade_begin == 16.25 and lighting._view_bias == 0 and lighting._swap_seconds == 0 and not shell.view.direction_committed.is_connected(lighting.update_direction))
 	check("revealed view has a bounded active set",true,lighting._active.size() > 0 and lighting._active.size() <= lighting._pool.size())
 	observations.inventory = lighting.inventory
 	observations.opening_active = lighting._active.keys()
-	if stage in ["reader","survey"]: return
+	if stage in ["reader","survey","range"]: return
 	var local: OmniLight3D = lighting._active.get(OpeningLight)
 	check("opening fire uses its nearby original light record",true,is_instance_valid(local))
 	if local == null: return
@@ -186,7 +224,7 @@ func _sample_layout(lighting: Node3D) -> void:
 	shell.view.place_origin(Vector3(400,0,400))
 	check("no runner or registered local light far from the layout",true,lighting._active.is_empty() and not lighting.is_processing())
 	shell.view.place_origin(original)
-	check("all sources can present and the whole layout stays bounded",true,activated.size() == StockInventory.sources and peak <= 8)
+	check("all sources can present and the whole layout stays bounded",true,activated.size() == StockInventory.sources and peak == 12)
 	observations.sampling = {"represented":activated.size(),"max_active":peak,"whole_layout_anchor_walk_us":elapsed}
 
 func _cast_light(lighting: Node3D) -> void:
@@ -219,7 +257,9 @@ func _verify_magic(lighting: Node3D) -> void:
 		check("MAGIC light and fixed-light palette use separate nodes",true,node.get_child(0) is OmniLight3D and node.get_parent() != lighting)
 
 func _reader(lighting: Node3D, saved: Dictionary) -> void:
-	var profile: Dictionary = host.controller.providers.definitions.query(LightingData.DOMAIN,LightingData.PATH,LightingData.STOCK)
+	var profile: Dictionary = host.controller.providers.definitions.query(LightingData.DOMAIN,LightingData.PATH,References.CUSTOM)
+	check("fresh process selects added cosmetic profile",true,profile.ok and lighting._view_distance == 60 and lighting._pool[0].distance_fade_begin == 54.25 and lighting._view_bias == 3 and shell.view.direction_committed.is_connected(lighting.update_direction))
+	if not result().ok: return
 	check("native reader uses current loose lighting profile","@loose",profile.record.fields.ambient.provider)
 	var environment: Environment = lighting.get_child(0).environment
 	check("native reader applies the current ambient tuning",true,is_equal_approx(environment.ambient_light_energy,0.46))

@@ -85,6 +85,7 @@ static func _sweep(t: RefCounted, profile: Dictionary, input: Dictionary, path: 
 	t.check("past threshold wakes selection",moved,rig._last_sample)
 	var visits := []
 	var eligible := []
+	var active := []
 	var above := 0
 	var trace := []
 	var admitted := 0
@@ -105,6 +106,7 @@ static func _sweep(t: RefCounted, profile: Dictionary, input: Dictionary, path: 
 				var old := rig._active.keys()
 				rig.update_anchor(eye)
 				var selected := rig._active.keys()
+				active.append(selected.size())
 				trace.append(selected)
 				var incoming := 0
 				for id: String in selected: incoming += int(not old.has(id))
@@ -119,7 +121,7 @@ static func _sweep(t: RefCounted, profile: Dictionary, input: Dictionary, path: 
 	t.check("all path points resampled to eligible budget",true,valid)
 	var report := {"sources":rig.inventory.sources,"cells":rig._cells.size(),"slots":rig._pool.size(),
 		"visits":Stats.stats(visits,"count","work"),"eligible":Stats.stats(eligible,"count","work"),
-		"above_budget":above,"admitted":admitted,"replaced":replaced,"stationary_1000_us":stationary,
+		"above_budget":above,"active":Stats.stats(active,"count","work"),"admitted":admitted,"replaced":replaced,"stationary_1000_us":stationary,
 		"updates":Stats.stats(updates,"us","elapsed"),"sweep":Stats.stats(timings,"us","elapsed"),
 		"selection_digest":JSON.stringify(trace).sha256_text()}
 	rig.free()
@@ -130,7 +132,7 @@ static func run(t: RefCounted, ticket: Dictionary) -> void:
 	var input: Dictionary = t.shell.dungeon_assembly.dungeon_light_sources(ticket)
 	t.observations.loc_us = Time.get_ticks_usec()-start
 	var profile: Dictionary = t.host.controller.providers.definitions.query(Lighting.DOMAIN,Lighting.PATH,Lighting.STOCK).record.value
-	var wide := profile.merged({"view_distance":40},true)
+	var wide := profile.merged({"view_distance":64},true)
 	t.check("valid wider profile","",Lighting.new().validate_record(Lighting.STOCK,wide))
 	t.check("stock occurrence inputs",true,input.ok and input.lights.size() == 71 and input.fixtures.size() == 186)
 	if not t.result().ok: return
@@ -141,6 +143,13 @@ static func run(t: RefCounted, ticket: Dictionary) -> void:
 	probe.free()
 	t.check("same 78 stock source positions",78,path.size())
 	if not t.result().ok: return
+	var horizontal := []
+	for eye: Vector3 in path:
+		var count := 0
+		for point: Vector3 in path:
+			count += int(Vector2(eye.x-point.x,eye.z-point.z).length_squared() < profile.view_distance**2)
+		horizontal.append(count)
+	t.observations.horizontal = Stats.stats(horizontal,"count","work")
 	var blocks := {}
 	t.observations.costs = blocks
 	for label: String in ["stock","wide","distant"]:
@@ -156,4 +165,5 @@ static func run(t: RefCounted, ticket: Dictionary) -> void:
 		t.check("full scan visits entire layout "+label,scan.sources*path.size(),int(scan.visits.total))
 		if not t.result().ok: return
 	t.check("wide stresses eligibility",true,blocks.wide.grid.eligible.total > blocks.stock.grid.eligible.total)
-	t.check("remote placements preserve local work and slots",true,blocks.stock.grid.visits == blocks.distant.grid.visits and blocks.stock.grid.selection_digest == blocks.distant.grid.selection_digest and blocks.distant.grid.slots == 8)
+	t.check("3D excludes vertically distant sources",true,t.observations.horizontal.total > blocks.stock.grid.eligible.total)
+	t.check("remote placements preserve local work and slots",true,blocks.stock.grid.visits == blocks.distant.grid.visits and blocks.stock.grid.selection_digest == blocks.distant.grid.selection_digest and blocks.distant.grid.slots == 12)

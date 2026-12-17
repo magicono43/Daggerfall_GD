@@ -151,12 +151,16 @@
           }
         },
         "match_metres": 2.65,
-        "view_distance": 22,
-        "light_limit": 8,
+        "view_distance": 51.5,
+        "view_bias": 5,
+        "turn_degrees": 3,
+        "snap_degrees": 30,
+        "swap_seconds": 0.16,
+        "light_limit": 12,
         "shadow_limit": 0,
         "provenance": {
           "placement": "Pinned classic BLOCKS.BSA RDB radii and placements. DFU 1.1.1 RDBLayout.IsTorchFlat (MIT) identifies burning flats. Other emitters were identified by their classic TEXTURE.210 art and nearby RDB lights.",
-          "tuning": "PH-18 Godot AV engineering tuning for a visible dark floor and warm local pools. Values are replaceable; no gameplay inputs."
+          "tuning": "PH-18 Godot AV tuning. DFU 1.1.1 DungeonLightHandler (MIT) inspired 51.5 m reach. Use 3D distance, bounded view priority and gradual swaps. Cosmetic only."
         }
       }
     }

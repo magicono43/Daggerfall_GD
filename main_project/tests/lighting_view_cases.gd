@@ -41,10 +41,10 @@ static func run(t: RefCounted, rig: Node3D, ticket: Dictionary) -> void:
 	if not t.result().ok: return
 	var saved: Vector2 = view.facing
 	var hold: int = t.core.gates.acquire(OWNER,scope,["simulation","input","save"])
-	var original := _visible(t,rig)
-	var installed: Array = rig._active.values()
 	t._face_fire()
 	await t.frames(4)
+	var original := _visible(t,rig)
+	var installed: Array = rig._active.values()
 	var pose: Transform3D = view.camera.global_transform
 	var settings := _settings(composition)
 	var data: RefCounted = t.host.controller.providers.definitions
@@ -64,6 +64,7 @@ static func run(t: RefCounted, rig: Node3D, ticket: Dictionary) -> void:
 				if not t.result().ok: break
 				var reference := Rig.new()
 				reference.prepare(tuned,sources)
+				reference.update_direction(-view.camera.global_basis.z)
 				reference.update_anchor(view.committed_eye)
 				for id: String in reference._active:
 					if reference._active[id].shadow_enabled: wanted.append(id)
@@ -85,9 +86,10 @@ static func run(t: RefCounted, rig: Node3D, ticket: Dictionary) -> void:
 		if is_instance_valid(light):
 			light.show()
 			light.shadow_enabled = false
+	t.check("held light settings restored",original,_visible(t,rig))
 	var restored: bool = view.place_facing(scope,{"version":1,"yaw":saved.x,"pitch":saved.y})
 	var released: bool = t.core.gates.release(hold,OWNER)
-	t.check("restore held view and release requester",true,released and restored and is_instance_valid(rig) and _visible(t,rig) == original)
+	t.check("restore held view and release requester",true,released and restored and view.facing.is_equal_approx(saved) and is_instance_valid(rig))
 	if images.has("stock") and images.has("ambient"): t._check_contrast(images.stock,images.ambient)
 	t.check("complete held blocks",5,result.blocks.size())
 	for label: String in result.blocks:
