@@ -199,6 +199,10 @@ func _living(actor: String, resource_target := false) -> Dictionary:
 func _geometry(layout: Dictionary) -> Dictionary:
 	var p: Node3D = _core.get_ref().enemies.placement
 	if not is_instance_valid(p) or not is_instance_valid(p.assembly): return fail("physical_geometry_unavailable")
+	# The stock dungeon view always has collision when activated. Ask for
+	# that fact without copying its layout and ticket on every damage phase.
+	if p.assembly.get_script() == preload("res://scripts/loc/dungeon_assembly.gd") and p.assembly.activation_current(layout):
+		return {"ok":true,"eligible":true,"reason":"layout-replaced"}
 	var ready: Dictionary = p.assembly.readiness(layout)
 	if not ready.get("ok",false) or not ready.get("collision_ready",false): return fail("physical_geometry_unavailable")
 	return {"ok":true,"eligible":ready.get("activated",false),"reason":"layout-replaced"}
@@ -456,7 +460,7 @@ func resolve(r: Dictionary) -> Dictionary:
 	var result := _settle(s)
 	_busy = false
 	return result if result.ok else _recovery(s,result)
-func _valid(s: Dictionary, broken_source_allowed := false) -> Dictionary:
+func _valid(s: Dictionary, broken_source_allowed := false, allow_adjacent := false) -> Dictionary:
 	if _core.get_ref().snapshot().status == "dead": return {"ok":true,"eligible":false,"reason":"player-dead"}
 	var geometry := _geometry(s.request.layout)
 	if not geometry.ok or not geometry.eligible: return geometry
@@ -473,15 +477,25 @@ func _valid(s: Dictionary, broken_source_allowed := false) -> Dictionary:
 		var source := source_valid(s.request.actor,s.request.source)
 		if not source.ok: return source
 		if not source.valid: return {"ok":true,"eligible":false,"reason":"source-changed"}
+	# Only a positive, pure read may cover adjacent local bookkeeping.
+	# Never retain it in the operation, including across a failed delivery.
+	if allow_adjacent and paired and s.request.get("origin") == "enemy":
+		var core: RefCounted = _core.get_ref()
+		if (core.physical == self and core.items.equipment.get_script() == preload("res://scripts/item/equipment.gd")
+				and core.items.condition.get_script() == preload("res://scripts/item/condition.gd")):
+			return {"ok":true,"eligible":true,"adjacent":true}
 	return {"ok":true,"eligible":true}
 func _settle(s: Dictionary) -> Dictionary:
 	if s.request.session != _scope or not current(true): return fail("physical_scope_retired")
+	var first_valid := false
 	if not s.has("slots"):
 		if _core.get_ref().snapshot().status == "dead": s.termination = "player-dead"; s.stop_attack = true; return _complete(s)
 		if not _allowed(s): return fail("physical_simulation_suspended")
-		var valid := _valid(s)
+		var valid := _valid(s,false,true)
 		if not valid.ok: return valid
 		if not valid.eligible: s.termination = valid.get("reason","interrupted"); s.stop_attack = true; return _complete(s)
+		# _award has no work for an enemy. Slot selection reads local data.
+		first_valid = valid.get("adjacent",false)
 		var awarded := _award(s)
 		if not awarded.ok: return awarded
 		if s.request.source.kind == "weapon": s["slots"] = [{"id":"weapon","active":true}]
@@ -492,9 +506,11 @@ func _settle(s: Dictionary) -> Dictionary:
 		if not slot.active:
 			s.components.append({"id":slot.id,"kind":"inactive","D0":0,"Dp":0,"actual_loss":0}); s.next += 1; continue
 		if s.component.is_empty():
-			var valid := _valid(s)
-			if not valid.ok: return valid
-			if not valid.eligible: s.termination = valid.get("reason","interrupted"); s.stop_attack = true; break
+			if not first_valid:
+				var valid := _valid(s)
+				if not valid.ok: return valid
+				if not valid.eligible: s.termination = valid.get("reason","interrupted"); s.stop_attack = true; break
+			first_valid = false
 			if not _allowed(s): return fail("physical_simulation_suspended")
 			var context := _numeric_context(s,slot)
 			if not context.ok: return context
@@ -617,6 +633,9 @@ func _component(s: Dictionary, c: Dictionary) -> Dictionary:
 		if not numeric.ok: return numeric
 		c.trace.append("numeric"); c.phase = "payload"
 		if _fault(s,"after_numeric"): return fail("physical_numeric_ack_lost")
+	# An explicitly absent payload or strike cannot change eligibility.
+	# Every real effect, formula, wear, health write and retry checks afresh.
+	var adjacent_valid := false
 	for phase in ["payload","wear","strike","physical","reaction"]:
 		if s.request.session != _scope or not current(true): return fail("physical_scope_retired")
 		if c.phase != phase: continue
@@ -624,8 +643,12 @@ func _component(s: Dictionary, c: Dictionary) -> Dictionary:
 			c.outcomes[phase] = {"ok":true,"kind":"not-hit"}
 		else:
 			var issued: bool = c.requests.has(phase) or (phase == "physical" and c.has("health_request")) or (phase == "wear" and c.has("wear_targets"))
-			if not issued:
-				var valid := _valid(s,c.source_broken)
+			var skip_check := adjacent_valid
+			adjacent_valid = false
+			if not issued and not skip_check:
+				var empty_effect: bool = phase in ["payload","strike"] and s.attacker.value.get(phase) == "none"
+				var valid := _valid(s,c.source_broken,empty_effect)
+				adjacent_valid = valid.get("adjacent",false)
 				if not valid.ok: return valid
 				if not valid.eligible:
 					c["termination"] = valid.get("reason","interrupted"); s.termination = c.termination
@@ -633,7 +656,7 @@ func _component(s: Dictionary, c: Dictionary) -> Dictionary:
 					s.stop_attack = not attacker.get("eligible",false) or c.termination in ["source-changed","layout-replaced"]
 					c.phase = "complete"
 					return {"ok":true}
-				if not _allowed(s): return fail("physical_simulation_suspended")
+			if not issued and not _allowed(s): return fail("physical_simulation_suspended")
 			var result := {}
 			if phase == "wear": result = _wear(s,c)
 			elif phase == "physical": result = _health(s,c)

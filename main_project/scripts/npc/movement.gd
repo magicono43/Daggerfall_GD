@@ -87,6 +87,16 @@ func bash_unavailable(owner: RefCounted, scope: String, actor: String, door: Str
 	if owner != _core.get_ref().combat or scope != _scope: return
 	if _bash_intents.get(actor,{}).get("door") == door: _bash_intents.erase(actor)
 
+## Only for the stock combat step. A pending bash can address a different
+## target, so never use player distance to reject it.
+func player_melee_ticket(scope: String, actor: String, provider: RefCounted) -> Dictionary:
+	if scope != _scope or not current() or _provider.get_ref() != provider or _bash_intents.has(actor): return {}
+	var core: RefCounted = _core.get_ref()
+	var read: Dictionary = core.sensing.runtime_movement_read(scope,actor)
+	if not read.intent.ok or read.intent.target != core.player_actor or read.intent.destination.is_empty(): return {}
+	if not _profile(actor,read.actor).ok: return {}
+	return read.actor.layout_ticket.duplicate(true)
+
 ## NPC submits fresh intent, with controlled RULE source selection until IMP-019.
 ## Durable active target/source/timing belongs exclusively to COMBAT.
 func attack_intent(actor: String) -> Dictionary:
@@ -427,13 +437,26 @@ static func _can_resize(a: Dictionary, p: Dictionary) -> bool:
 func _stock_ground_route(actor: String, a: Dictionary, p: Dictionary, start: Vector3, destination: Vector3, bounds: AABB) -> Dictionary:
 	var delta := destination-start
 	delta.y = 0
-	if (delta.length_squared() <= 1e-12 or p.detour_probes == 0 or _can_resize(a,p)
-			or p.open_doors or p.bash_doors or _provider.get_ref().has_method("movement_route")):
+	if delta.length_squared() <= 1e-12 or p.detour_probes == 0 or _provider.get_ref().has_method("movement_route"):
 		return {"ok":true,"available":false}
 	var direct := delta.normalized()
 	var options: Array[Vector3] = []
 	for index in int(p.detour_probes): options.append(_detour_motion(direct,index,p.detour_metres))
 	return _core.get_ref().enemies.placement.first_ground_route(self,_scope,actor,a.layout_ticket,start,options,p.surface,bounds)
+
+## Clearance and first-solid door handling have already had their turn.
+## Requalify after the last handoff. No medium, body, support or space
+## observation from the direct attempt is valid for this search.
+func _ground_after_obstruction(actor: String, a: Dictionary, p: Dictionary, start: Vector3, destination: Vector3) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if p.detour_probes == 0 or not current() or core.movement != self or knocked_back(actor): return {}
+	var provider: RefCounted = _provider.get_ref()
+	if (provider.get_script() == null or provider.get_script().resource_path != "res://scripts/session/m2_encounter_facts.gd"
+			or not provider.prepared_movement_queries(core)): return {}
+	var medium := _media_record(provider.movement_media({"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket}))
+	if not medium.ok or not medium.water.is_empty() or not medium.hazards.is_empty(): return {}
+	var search := _stock_ground_route(actor,a,p,start,destination,medium.bounds)
+	return search if search.ok and search.available else {}
 
 func _blocked(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: Dictionary, destination: Vector3, checked: Dictionary) -> Dictionary:
 	var door := _doors(actor,s,intent,p,a,destination)
@@ -714,7 +737,8 @@ func _advance_actor(actor: String) -> Dictionary:
 		var attempt := _try_direct(actor,a,s,intent,fragment.media,p,mode,motion,ns,tactic.forward,pose,clean_intent)
 		if not attempt.ok: return attempt
 		if (stock_start and attempt.get("available",false) and not attempt.committed
-				and mode == "ground" and tactic.kind in ["approach","detour"]):
+				and mode == "ground" and tactic.kind in ["approach","detour"]
+				and not (_can_resize(a,p) or p.open_doors or p.bash_doors)):
 			var search := _stock_ground_route(actor,a,p,pose.position,destination,fragment.media.bounds)
 			if not search.ok: return search
 			if search.available:
@@ -772,6 +796,11 @@ func _advance_actor(actor: String) -> Dictionary:
 					# Level options must not retain a blocked pitch.
 					direct = Vector3(direct.x,0,direct.z).normalized()
 					searched = _flight_detour(actor,a,s,p,pose.position,destination,direct,dry_flight)
+				if not s.has_route and mode == "ground" and stock_start and (_can_resize(a,p) or p.open_doors or p.bash_doors):
+					var plan := _ground_after_obstruction(actor,a,p,pose.position,destination)
+					searched = not plan.is_empty()
+					if plan.has("route"):
+						s.route = plan.route; s.has_route = true; s.route_until = _elapsed+Data.route_interval(p)
 				if not s.has_route and not searched:
 					for index in int(p.detour_probes):
 						var candidate := _probe(actor,a.layout_ticket,_detour_motion(direct,index,p.detour_metres),p,mode,0.0,true)

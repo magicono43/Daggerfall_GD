@@ -1,3 +1,12 @@
+**Door-capable ground detours, 2026-12-17.** The original first-fragment
+shortcut still excludes door and clearance capabilities. After checking
+clearance and handling the first actual door, a blocked ground pursuer
+can start a *fresh* ordered MOVE search in that fragment. Requalify
+the stock provider and dry bounds, reacquire body, space, support and
+player pose, and discard the search on return. Keep custom routing,
+water, hazards and uncertain cases on individual probes. A waypoint
+still requires the ordinary short motion check. See the [comparison](evidence/PH-MELEE-DETOURS-2026-12-17.md).
+
 **Flight probe cost, 2026-12-17.** In the qualified dry search below,
 MOVE prepares the live body RID, basis and doubled surface margin once.
 A blocked proposal needs only one reported contact. A clear proposal

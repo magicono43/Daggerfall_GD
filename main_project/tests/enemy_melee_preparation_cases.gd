@@ -104,9 +104,13 @@ func compare_reads() -> void:
 	var state := {"request":request,"id":"test"}
 	check("stock pair is eligible",true,facts.physical_melee_eligible(core,SCOPE,"a","b"))
 	var pair: Dictionary = p._valid(state)
+	request.origin = "player"
+	check("player practice requires fresh validation",pair,p._valid(state,false,true))
+	request.origin = "enemy"
+	check("pure enemy pair covers local work",true,p._valid(state,false,true).get("adjacent",false))
 	p._provider = weakref(other)
 	check("custom pair does not qualify",false,other.physical_melee_eligible(core,SCOPE,"a","b"))
-	check("individual and paired output",pair,p._valid(state))
+	check("custom pair always revalidates",pair,p._valid(state,false,true))
 	check("custom restrictions delivered in order",["a","b"],other.queries)
 	p._provider = weakref(facts)
 	core.actors._actors.b.record.current.health = 0
@@ -140,7 +144,7 @@ func delivery() -> void:
 	var swing := {"id":id,"intent":intent,"windup_ns":1,"recovery_ns":50000000,"elapsed_ns":1,"pending":pending,"marker":true,"phase":"settling","draws":{"interval":4},"cancelled":false,"outcome":{}}
 	a._states.a.attack = swing
 	var request := {"session":SCOPE,"operation":id,"attack":id,"actor":"a","target":"player","source":source,"direction":"","elapsed_ms":1,"layout":ticket,"origin":"enemy","contact":{},"aim":{}}
-	p._targets[id] = {"request":request,"complete":true,"components":[],"receipt":{"schema":p.CONTRACT,"kind":"hit","operation":id},"effect_requests":[{"provider":"fixture","request":{"id":id}}]}
+	p._targets[id] = {"request":request,"complete":true,"components":[],"receipt":{"schema":p.CONTRACT,"kind":"hit","operation":id,"stop_attack":false},"effect_requests":[{"provider":"fixture","request":{"id":id}}]}
 	var released := []
 	p.operation_released.connect(func(operation: String):
 		released.append(operation)

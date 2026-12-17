@@ -82,7 +82,15 @@ Its WORLD and ordinary ITEM proof allows fresh CHAR, paralysis, knockback
 and casting reads. It carries no actor decision. The original waiting-only
 interface cannot authorize a due attack.
 
-COMBAT drops the read before calling NPC for intent, resolving new contact,
+**2026-12-17.** After ordinary timing and restrictions, a fresh opportunity
+can end in a miss inside this pure read. Require current player pursuit,
+no bash or unfinished admission, live poses and the same conservative
+capsule exclusion using the resolved scale, reach and start prediction.
+Preserve source readiness and protection. A possible contact or an
+unproven condition still needs ordinary intent. No opportunity draw or
+retained pose follows a proven miss. See [the chase comparison](evidence/PH-MELEE-DETOURS-2026-12-17.md).
+
+COMBAT drops the read before calling NPC for full intent, resolving new contact,
 issuing or retrying delivery, entering ordinary provider dispatch, failing
 or leaving the packet, and on retirement. A later actor therefore sees
 changes made by an earlier settlement. A changed composition or failed

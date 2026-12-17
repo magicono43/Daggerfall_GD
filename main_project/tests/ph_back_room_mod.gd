@@ -15,12 +15,19 @@ func mod_row(id: String, value: Dictionary) -> Dictionary:
 func install_overrides(mods: RefCounted) -> void:
 	package_dir = mods.root.path_join("Mods/Junction")
 	var package: Dictionary = manifest(PACKAGE)
-	package.capabilities = ["data.npc-archetypes-v1","data.npc-movement-v1","data.npc-sensing-v1"]
-	package.content = ["motion.json","actor.json","sense.json"]
+	package.capabilities = ["data.npc-archetypes-v1","data.npc-movement-v1","data.npc-sensing-v1","data.enemy-attacks-v1"]
+	package.content = ["motion.json","actor.json","sense.json","melee.json"]
 	write(package_dir+"/mod.json",JSON.stringify(package))
 	var catalog := {}
 	for entry: Dictionary in JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/dungeon_enemies.json")).entries:
 		catalog[entry.id] = entry.value
+	# The east resident starts across the solid door, just inside the
+	# extended start range and outside the unextended commitment range.
+	var attacks: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/enemy_attacks.json")).entries
+	var melee: Dictionary = attacks.filter(func(entry): return entry.id == "orc")[0].value
+	melee.reach = 6.75; melee.metres_per_reference = 2.0; melee.prediction_metres = 0.0
+	file(package_dir+"/melee.json","combat.enemy-attacks","profiles",[mod_row("junction-reach",melee)])
+	file(mods.root.path_join("Overrides/prediction.json"),"combat.enemy-attacks","profiles",[mod_row("junction-reach",{"prediction_metres":1.0})],"patch")
 	var profiles: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries
 	var motion: Dictionary = profiles.filter(func(p): return p.id == "door-capable")[0].value
 	var sense: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value
@@ -39,6 +46,7 @@ func install_overrides(mods: RefCounted) -> void:
 		var actor: Dictionary = catalog["dungeon-orc"].duplicate(true)
 		actor.movement = id; actor.sensing = "junction-hearing"
 		if id == "junction-tall": actor.body = "junction-body"
+		else: actor.attack = "junction-reach"
 		additions.append(mod_row(id,actor))
 		source.selection.id = id+"-source"
 		var profile: Dictionary = catalog["ground-melee-baseline"].duplicate(true)
@@ -53,7 +61,8 @@ func install_overrides(mods: RefCounted) -> void:
 	file(package_dir+"/motion.json","npc.movement","profiles",[mod_row("junction-east",east),mod_row("junction-tall",tall)])
 	file(mods.root.path_join("Overrides/reach.json"),"npc.movement","profiles",[mod_row("junction-east",{"door_reach":1.5 if refusal else 0.1})],"patch")
 	if stage == "back-rooms-invalid":
-		package.content.append_array(["z-bad-link.json","z-bad-reach.json","z-bad-stealth.json"])
+		package.content.append_array(["z-bad-link.json","z-bad-reach.json","z-bad-stealth.json","z-bad-melee.json"])
+		file(package_dir+"/z-bad-melee.json","combat.enemy-attacks","profiles",[mod_row("junction-reach",{"reach":-1})],"patch")
 		write(package_dir+"/mod.json",JSON.stringify(package))
 		file(package_dir+"/z-bad-stealth.json","npc.sensing","policies",[mod_row("stock",{"stealth_requires_clear_path":1})],"patch")
 		file(package_dir+"/z-bad-link.json","npc.archetypes","catalog",[mod_row("junction-tall",{"movement":"missing"})],"patch")
@@ -70,15 +79,19 @@ func invalid() -> void:
 	check("missing link attributed before later name edit",true,observations.rejections.any(func(issue): return issue.get("provider",{}).get("file") == "z-bad-link.json" and issue.get("target") == "missing" and issue.omittable))
 	var invalid_reach := false
 	var invalid_flag := false
+	var invalid_melee := false
 	for issue: Dictionary in observations.rejections:
 		if issue.kind != "invalid" or not issue.omittable: continue
 		var source: Variant = JSON.parse_string(issue.source)
 		if source is Dictionary and source.file == "z-bad-stealth.json" and "Boolean Stealth" in issue.reason: invalid_flag = true
 		if source is Dictionary and source.file == "z-bad-reach.json" and "Bounded metres" in issue.reason: invalid_reach = true
+		if source is Dictionary and source.file == "z-bad-melee.json" and "Bounded reach" in issue.reason: invalid_melee = true
+	check("invalid melee reach attributed despite later loose prediction",true,invalid_melee)
 	check("invalid Stealth rule attributed to the managed patch",true,invalid_flag)
 	check("out-of-range reach attributed to the patch",true,invalid_reach)
 	var package: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(package_dir+"/mod.json"))
 	package.content.erase("z-bad-link.json"); package.content.erase("z-bad-reach.json"); package.content.erase("z-bad-stealth.json")
+	package.content.erase("z-bad-melee.json")
 	write(package_dir+"/mod.json",JSON.stringify(package))
 	host.controller.mods.rescan()
 	host.controller.check_content()
@@ -90,8 +103,20 @@ func invalid() -> void:
 	var actor: Dictionary = defs.query("npc.archetypes","catalog","junction-tall").record
 	check("later name survives repaired link",["Tower Guard","junction-tall"],[actor.value.public_name,actor.value.movement])
 
+	var attack: Dictionary = defs.query("combat.enemy-attacks","profiles","junction-reach").record
+	check("prediction survives correction",[6.75,1.0,"@loose"],[attack.value.reach,attack.value.prediction_metres,attack.fields.prediction_metres.provider])
+
 func course() -> void:
 	var defs: RefCounted = host.controller.providers.definitions
+	var attack: Dictionary = defs.query("combat.enemy-attacks","profiles","junction-reach").record
+	check("managed melee and loose prediction",[PACKAGE,"@loose"],[attack.fields.reach.provider,attack.fields.prediction_metres.provider])
+	var melee: Dictionary = core.combat.profile(actors[1]).value
+	var contact = preload("res://scripts/combat/melee_contact.gd")
+	check("prediction applies only at start",[14.5,13.5],[contact.contact_reach(melee,true),contact.contact_reach(melee,false)])
+	var base := melee.duplicate(true); base.prediction_metres = 0.0
+	check("live capsule falls inside only the extended start",[true,false],[
+		contact.outside_player_reach(core,scope,actors[1],core.world._ticket,base),
+		contact.outside_player_reach(core,scope,actors[1],core.world._ticket,melee)])
 	var senses: Dictionary = defs.query("npc.sensing","policies","junction-hearing").record
 	check("stable sensing identity, loose cover winner",[PACKAGE,"@loose",true],[senses.identity.package,senses.fields.stealth_requires_clear_path.provider,senses.value.stealth_requires_clear_path])
 	var policy: Dictionary = defs.query("npc.movement","profiles","junction-east").record
@@ -108,6 +133,12 @@ func course() -> void:
 	check("both start undetected",true,samples.front().pair.all(func(b): return not b.prior))
 	check("cover blocks Stealth during arrival",true,samples.all(func(r): return r.pair.all(func(b): return b.stealth.is_empty())))
 	check("arrival audible only on south side",true,samples.any(func(r): return r.pair[0].sense == "hearing") and samples.all(func(r): return not r.pair[1].prior))
+	if stopped: return
+	var south: String = actors[0]
+	core.combat._prepare_step_read()
+	check("distant audible player misses before admission",true,core.combat._outside_start_reach(south,core.combat.profile(south).value))
+	check("extended initiation needs full contact",false,core.combat._outside_start_reach(south,melee))
+	core.combat._waiting_read = null
 	await walk_to(Vector3(60.8,0,-22.4),"noise")
 	# Stay aligned until the long-room actor reaches the panel. An early
 	# withdrawal leaves a legitimate hearing area behind the frame.

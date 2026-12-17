@@ -17,8 +17,14 @@ where applicable and live MAGIC paralysis status. A failed proof goes
 through the ordered individual checks, including the existing exhaustion
 continuation exception and failure classification. Custom providers retain
 monitored dispatch. Projectiles still validate only the current defender.
-No proof survives a check. Geometry and source validity remain separate
-and repeat at their existing phase boundaries.
+**2026-12-17.** For enemy melee with stock equipment and condition owners,
+a positive paired check may span local slot selection before the first
+active component or an explicitly absent payload or strike before the
+next phase. Simulation permission remains separate. No result crosses
+a formula, actual effect, wear, health handoff, retry or component.
+Stock dungeon activation proves collision readiness without copying the
+layout. Stale and custom views retain the full readiness check. See the
+[measurements and mod cases](evidence/PH-MELEE-DETOURS-2026-12-17.md).
 
 Stock COMBAT can read its own locked model directly during natural source
 selection. Current NPC admission and both model ranks remain required.

@@ -98,7 +98,7 @@ func run() -> void:
 	m._provider = weakref(facts); m._scope = "course"; m._content = 1; m._timed_preparation = true
 	m._profiles.stock = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries[0].value
 	for id in ["one","two","goal"]:
-		c.actors._actors[id] = {"record":{"session":"course","content":1,"revision":1,"required_sources":{},"obligations":[],"current":{"health":10,"fatigue":10},"progression":{"actual_level":4}},"derived":{"skills":{"stealth":{"live":20}}}}
+		c.actors._actors[id] = {"record":{"session":"course","content":1,"revision":1,"required_sources":{},"obligations":[],"current":{"health":10,"fatigue":10},"progression":{"actual_level":4}},"derived":{"limits":{},"units":{},"skills":{"stealth":{"live":20}}}}
 	resident("one",0); resident("two",0.78)
 	var grant: Dictionary = c._bind_enemy_requesters([{"owner":"NPC","lifetime":"session","ready":true,"provider":requester,"enemy_contexts":{"dungeon":["one","two"]}}])
 	await physics_frame; await physics_frame
@@ -266,6 +266,31 @@ func exercise_search() -> void:
 	check("first due packet retries once",["detour",1,9],[due.get("tactic"),one.sequence,physical.motion_costs.one.segments])
 	if not failures.is_empty(): return
 
+	# A door-capable actor must consult the actual door provider first.
+	# With no mechanism here its ordered fallback must agree with the
+	# individual probes, including the failed search and the retry timer.
+	p.open_doors = true
+	for budget in [6,8]:
+		p.detour_probes = budget
+		var reference := Extension.new(c,shell)
+		reference._scope = "course"
+		m._provider = weakref(reference)
+		arrange_search(0.62)
+		var ordinary: Dictionary = m._advance_actor("one")
+		var expected: Dictionary = m._states.one
+		var deadline: int = expected.get("route_until",expected.retry)-m._elapsed
+		check("custom door fallback retains individual probes "+str(budget),true,ordinary.ok and physical.motion_costs.one.searches == 0 and reference.calls > 0)
+		if not failures.is_empty(): return
+		m._provider = weakref(facts)
+		arrange_search(0.62)
+		var chosen: Dictionary = m._advance_actor("one")
+		state = m._states.one
+		check("door fallback result "+str(budget),ordinary,chosen)
+		check("door fallback destination and clock "+str(budget),[expected.route,expected.has_route,deadline],[state.route,state.has_route,state.get("route_until",state.retry)-m._elapsed])
+		check("one fresh door fallback search "+str(budget),[1,mini(budget,7)],[physical.motion_costs.one.searches,physical.motion_costs.one.candidates])
+		if not failures.is_empty(): return
+	p.open_doors = false
+
 	var custom := Routed.new(c,shell); custom._scope = "course"; m._provider = weakref(custom)
 	arrange_search(0.62)
 	var routed: Dictionary = m._advance_actor("one")
@@ -318,6 +343,40 @@ func exercise_lost_sight() -> void:
 	track.destination = clue; track.observation = clue
 	check("clear old point respects classic spacing","face",m._advance_actor("one").get("tactic"))
 
+func exercise_melee_start() -> void:
+	# The same live pair, two metres apart. A failed proof must return to
+	# ordinary source, targeting and geometry checks, never grant a start.
+	var attacks: RefCounted = c.combat
+	for owner: RefCounted in [attacks,c.physical]:
+		owner._scope = "course"; owner._provider = weakref(facts)
+	attacks._real_settlement = true
+	c.enemies._forget_runtime_actor("one")
+	c.enemies._residents.one.archetype.physical = "beast"
+	c.physical._policy = {"ranks":{"base":0}}
+	c.physical._definitions.beast = {"value":{"kind":"model","natural_rank":0,"minimum_rank":0}}
+	var p := {"reach":0.75,"metres_per_reference":2.0,"prediction_metres":0.0}
+	attacks._prepare_step_read()
+	check("distant player permits a pure miss",true,attacks._outside_start_reach("one",p))
+	p.prediction_metres = 0.2
+	check("tangent to predicted capsule needs full contact",false,attacks._outside_start_reach("one",p))
+	p.prediction_metres = 0.0
+	m._bash_intents.one = {"door":"nearby"}
+	check("bash target may be closer",false,attacks._outside_start_reach("one",p))
+	m._bash_intents.clear()
+	c.items.equipment._pending.one = {}
+	check("equipment recovery cannot be hidden by distance",false,attacks._outside_start_reach("one",p))
+	c.items.equipment._pending.clear()
+	c.placement._state.ticket = {}
+	check("stale placement cannot prove a miss",false,attacks._outside_start_reach("one",p))
+	c.placement._state.ticket = ticket
+	c.sensing._peace.one = {"goal":true}
+	check("protected remains distinct from miss",false,attacks._outside_start_reach("one",p))
+	c.sensing._peace.clear()
+	m._provider = weakref(extension)
+	check("replacement source selection still runs",false,attacks._outside_start_reach("one",p))
+	m._provider = weakref(facts)
+	attacks._waiting_read = null
+
 func exercise_ground_proposals() -> void:
 	arrange_search(10.0)
 	var one: Dictionary = physical._bodies.one
@@ -349,6 +408,7 @@ func exercise_ground_proposals() -> void:
 	check("live player precedes static obstruction",false,physical.static_route_blocker(m,"course","one",ticket,start,behind_wall).get("blocked"))
 	player.position = behind_wall
 	check("player beyond the wall cannot mask it",true,physical.static_route_blocker(m,"course","one",ticket,start,behind_wall).get("blocked"))
+	exercise_melee_start()
 	c.player_actor = ""; c.placement._actor = null; c.placement._shape = null; player.free()
 	check("proposals leave physical state untouched",[start,0,{}],[one.node.global_position,one.sequence,one.last])
 	one.node.position.z = 6.0; one.node.force_update_transform(); physical._index_body("one")

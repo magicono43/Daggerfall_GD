@@ -413,6 +413,31 @@ func _advance_idle(actor: String, packet: Dictionary) -> Dictionary:
 func settled_interval(packet: Dictionary) -> bool:
 	var core: RefCounted = _core.get_ref()
 	return not _busy and not _scope.is_empty() and core.snapshot().session == _scope and core.snapshot().ready and packet == _packet and _result.get("ok",false) and packet == core._calendar_current and core.calendar.ordinary_interval_settled(packet)
+## Reject only a fresh, ordinary player melee opportunity. The step read
+## proves the stock participants and current WORLD/ITEM context. Preserve
+## source errors even for distant actors. A weapon still needs preference
+## and condition checks, while a sole natural source needs no selection.
+func _outside_start_reach(actor: String, profile_value: Dictionary) -> bool:
+	if not (_waiting_read is WaitingRead and _waiting_read.restrictions.is_valid() and _stock_step_provider()): return false
+	var core: RefCounted = _core.get_ref()
+	var provider: RefCounted = _provider.get_ref()
+	if not core.physical.binding_matches(provider) or core.sensing.protects(actor,core.player_actor): return false
+	var ticket: Dictionary = core.movement.player_melee_ticket(_scope,actor,provider)
+	if ticket.is_empty() or not Contact.outside_player_reach(core,_scope,actor,ticket,profile_value): return false
+	if not core.actors.vital_projection(_scope,core.player_actor).ok: return false
+	var items: Dictionary = core.items.equipment.attack_sources(_scope,actor)
+	if not items.ok or items.sources.is_empty(): return false
+	var source: Dictionary = items.sources.front()
+	if items.sources.size() != 1 or source.kind != "natural":
+		var choice: Dictionary = provider.movement_attack_source({"session":_scope,"actor":actor,"target":core.player_actor,"sources":items.sources})
+		if not choice.ok: return false
+		source = choice.source
+	var captured: Dictionary = core.physical.capture_source(_scope,actor,source)
+	if not captured.ok: return false
+	if source.kind == "natural": return true
+	var valid: Dictionary = _source_valid(actor,captured.source)
+	return valid.ok and valid.valid
+
 func _advance_actor(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" and _states.has(actor):
@@ -478,6 +503,9 @@ func _advance_actor(actor: String) -> Dictionary:
 	if frozen or not facts.living or restrictions.knockback or restrictions.block_start or restrictions.interrupt or s.remaining_ns > 0 or s.eligible_offsets.is_empty() or core.sensing._last_packet != _packet or core.casting.casting(actor) or core.enemy_spells.blocks_melee(actor,_packet):
 		s.packet = _packet.interval; return {"ok":true,"kind":"waiting"}
 	var admission: Dictionary = s.get("admission",{})
+	if admission.is_empty() and s.draws.is_empty() and _outside_start_reach(actor,p):
+		s.packet = _packet.interval
+		return {"ok":true,"kind":"miss"}
 	_waiting_read = null
 	var proposed: Dictionary = core.movement.attack_intent(actor) if admission.is_empty() else {"ok":true,"available":true,"intent":admission.intent.duplicate(true)}
 	if not proposed.ok: return proposed

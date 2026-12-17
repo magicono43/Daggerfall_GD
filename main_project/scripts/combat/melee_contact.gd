@@ -43,6 +43,20 @@ static func beyond_reach(origin: Vector3, pose: Dictionary, reach: float) -> boo
 	var padding: float = (1.0+origin.length()+pose.position.length()+reach)*0.000001
 	return origin.distance_squared_to(point) > pow(reach+float(pose.shape.radius)+padding,2)
 
+static func contact_reach(profile: Dictionary, start: bool) -> float:
+	return float(profile.reach)*float(profile.metres_per_reference)+(float(profile.prediction_metres) if start else 0.0)
+
+## A current stock step can disprove an actor start with one live LOC read.
+## No pose is retained. Unavailable geometry and borderline contacts fall
+## through to the ordinary validation, cone, blockers and solid rays.
+static func outside_player_reach(core: RefCounted, scope: String, actor: String, ticket: Dictionary, profile: Dictionary) -> bool:
+	var placement: Node = core.enemies.placement
+	var space: PhysicsDirectSpaceState3D = placement.assembly.placement_space(ticket)
+	if space == null: return false
+	var source: Dictionary = placement._sensory_pose(scope,actor,ticket,space)
+	var target: Dictionary = core.placement._sensory_pose(scope,ticket,space)
+	return source.ok and target.ok and beyond_reach(source.position,target,contact_reach(profile,true))
+
 static func query(core: RefCounted, scope: String, actor: String, target: String, ticket: Dictionary, profile: Dictionary, start: bool) -> Dictionary:
 	var source: Dictionary = core.enemies.placement.sensory_pose(scope,actor,ticket)
 	var intended: Dictionary = core.placement.sensory_pose(scope,ticket) if target == core.player_actor else core.enemies.placement.sensory_pose(scope,target,ticket)
@@ -51,7 +65,7 @@ static func query(core: RefCounted, scope: String, actor: String, target: String
 	if not source.ok or not intended.ok: return {"ok":false,"kind":"contact_pose_unavailable"}
 	var space: PhysicsDirectSpaceState3D = core.enemies.placement.assembly.placement_space(ticket)
 	if space == null: return {"ok":false,"kind":"geometry_unavailable"}
-	var reach: float = float(profile.reach)*float(profile.metres_per_reference)+(float(profile.prediction_metres) if start else 0.0)
+	var reach := contact_reach(profile,start)
 	if beyond_reach(source.position,intended,reach): return {"ok":true,"kind":"miss"}
 	var angle: float = profile.start_degrees if start else profile.commit_degrees
 	var relative: Vector3 = intended.position-source.position
