@@ -4,11 +4,11 @@ const BLOOD := "combat/blood"
 const FLASH := "combat/flashing"
 const VOICES := "combat/pain_voices"
 const PLAYER_VOICES := "combat/player_pain_voices"
-const DEFAULTS := {BLOOD:true,FLASH:"normal",VOICES:true,PLAYER_VOICES:false,DEATH_TEXT:true}
+const DEFAULTS := {BLOOD:true,FLASH:"normal",VOICES:true,PLAYER_VOICES:false,DEATH_TEXT:false}
 var settings: RefCounted
 func declare_settings(owner: RefCounted) -> void:
 	settings = owner
-	owner.declare(DEATH_TEXT,true,TYPE_BOOL,"live")
+	owner.declare(DEATH_TEXT,DEFAULTS[DEATH_TEXT],TYPE_BOOL,"live")
 	owner.declare(BLOOD,true,TYPE_BOOL,"live")
 	owner.declare(FLASH,"normal",TYPE_STRING,"live",func(v: String): return v in ["normal","reduced","off"])
 	owner.declare(VOICES,true,TYPE_BOOL,"live")

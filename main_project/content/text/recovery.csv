@@ -41,6 +41,8 @@ text-catalog-v1,text-token-v1,recovery,en,play.service,add,en,false,false,,false
 text-catalog-v1,text-token-v1,recovery,en,play.remains_pause,add,en,false,false,,false,"Some remains are not ready to inspect."
 text-catalog-v1,text-token-v1,recovery,en,play.retry_remains,add,en,false,false,,false,"Retry remains preparation"
 text-catalog-v1,text-token-v1,recovery,en,play.ready,add,en,false,false,,false,"Remains are ready."
+text-catalog-v1,text-token-v1,recovery,en,play.enemy_death,add,en,false,false,name:string:plain,false,"{name:string:plain} just died."
+text-catalog-v1,text-token-v1,recovery,en,play.enemy_unknown,add,en,false,false,,false,"An enemy just died."
 text-catalog-v1,text-token-v1,recovery,en,play.not_ready,add,en,false,false,,false,"Remains are still unavailable."
 text-catalog-v1,text-token-v1,recovery,en,play.conflict,add,en,false,false,,false,"Quicksave and quickload conflict. Neither was submitted."
 text-catalog-v1,text-token-v1,recovery,en,play.inventory,add,en,false,false,,false,"Inventory is unavailable."

@@ -163,11 +163,24 @@ classic pixels remain Bethesda content and are not bundled. Explicit gender/body
 variant inputs come from optional `corpse_form`, never inferred from a label.
 Cosmetic selected-image failure uses the generic fallback.
 
-Existing immediate lethal feedback is retained. No second collapse/body sound is
-added; silent preparation/retry avoids duplicate lethal cues. Optional finalized
-death text defaults on through the normal settings owner and stock preferences.
-It uses generic disclosed wording, current camera frustum and unobstructed line of
-sight, and a retained coordinator observation receipt that scene refresh does not replay. No pickup sound or loot window is introduced.
+Immediate lethal feedback and the [current body-fall sound](FIRST_PERSON_FEEDBACK_CONTRACT.md)
+remain independent of the optional HUD notice. The 2026-12-16 revision to
+COMBAT-020-D11 defaults **Enemy death messages** off. Explicit saved values of
+`combat/death_text` still win. A successful live finalization gets one chance
+to notify, subject to the setting, camera frustum and unobstructed line of sight.
+A skipped observation never becomes a delayed announcement when the setting,
+view or scene changes. Manual recovery retains its separate readiness feedback.
+
+For visible deaths, UI resolves the public `npc.archetypes` record's
+`public_name` through the same NPC projection as inspection. The localized
+`text.catalogs` collection `recovery` supplies `play.enemy_death` with the
+literal `{name:string:plain}` token. Replace that row with e.g.
+`Defeated {name:string:plain}!` to change the wording. Replace
+`play.enemy_unknown` (no tokens) for an unnamed enemy. Names are never
+evaluated as formatting. The HUD's existing `interaction.remains_ready`
+route remains configurable and uses distinct actor contexts so two quick
+kills cannot collapse into the first enemy's name. No internal identifier
+appears in the displayed sentence. See the [focused evidence](evidence/PH-GALLERY-AND-DEATH-MESSAGES-2026-12-16.md).
 
 Empty markers, pending work and remaining contents are retained. Scene unload or
 quest completion alone authorizes no disposal. Reset/content-disposition providers

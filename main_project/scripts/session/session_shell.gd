@@ -1186,8 +1186,7 @@ func synchronize_startup() -> void:
 		corpse_visuals = preload("res://scripts/av/corpse_visuals.gd").new()
 		enemy_placement.add_child(corpse_visuals)
 		corpse_visuals.bind(core,host.controller.providers)
-		corpse_visuals.finalized_text.connect(func(text: String):
-			recovery.notify(core.gates.session,"interaction.remains_ready","ready",text))
+		corpse_visuals.visible_death.connect(recovery.enemy_death)
 		enemy_visuals.recovery.connect(func(actor: String, result: Dictionary):
 			recovery.enemy_art(enemy_visuals._scope,actor,result))
 		dungeon_assembly.geometry_committed.connect(core.enemies.geometry_changed)
@@ -1924,7 +1923,7 @@ func render_settings(top: Dictionary) -> void:
 	for preference: String in [combat_preferences.BLOOD,combat_preferences.VOICES,combat_preferences.PLAYER_VOICES,combat_preferences.DEATH_TEXT]:
 		var toggle := CheckButton.new()
 		toggle.name = "DeathText" if preference == combat_preferences.DEATH_TEXT else "BloodEffects" if preference == combat_preferences.BLOOD else "PlayerPainVoices" if preference == combat_preferences.PLAYER_VOICES else "PainVoices"
-		toggle.text = "Finalized death text" if preference == combat_preferences.DEATH_TEXT else "Blood Effects" if preference == combat_preferences.BLOOD else "Player Pain Voices" if preference == combat_preferences.PLAYER_VOICES else "NPC pain voices"
+		toggle.text = "Enemy death messages" if preference == combat_preferences.DEATH_TEXT else "Blood Effects" if preference == combat_preferences.BLOOD else "Player Pain Voices" if preference == combat_preferences.PLAYER_VOICES else "NPC pain voices"
 		toggle.button_pressed = combat_preferences.value(preference)
 		host.panel.add_child(toggle)
 		toggle.toggled.connect(func(enabled: bool):

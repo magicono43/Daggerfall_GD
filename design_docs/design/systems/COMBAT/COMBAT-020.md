@@ -63,7 +63,7 @@ Publish finalization/loot-ready outcome only when its defined gameplay boundary 
 
 ### Optional alert and presentation
 
-Enemy-death text alert is settings-configurable and enabled by default. Present once after successful finalization, separate from any immediate death visuals. Respect legitimately available identity/location information: do not reveal hidden enemy names/positions through alert. No new mandatory death popup, camera movement or player death sequence is added.
+Enemy death messages default off per the 2026-12-16 revision of COMBAT-020-D11. When enabled, present a single mod-replaceable message after successful finalization for a visible enemy. Use its public archetype name or an anonymous fallback. Never disclose a hidden identity or position. Immediate death visuals, camera and player death handling are independent.
 
 Missing text/audio never blocks death/corpse work. Already-played feedback must not replay on retry/restore. AV owns collapse sound/asset mappings, visibility/disclosure eligibility and duplicate sound arbitration with COMBAT-012 lethal feedback. Detailed corpse art/placement belongs to COMBAT-021.
 
@@ -71,7 +71,7 @@ Missing text/audio never blocks death/corpse work. Already-played feedback must 
 
 One authoritative Death Confirmed per actor death operation; one successful finalization boundary per same operation; applicable first-injury/kill/reward/transfer contributions counted under stable owner identities. Confirmed dead actor's living threat contribution=0 regardless of pending finalization. No new XP amount, kill-credit formula, loot generation distribution or corpse lifetime is selected.
 
-Enemy-death text preference default=true. Required-work retry/wait budgets must be bounded but numeric defaults remain QUEST/CORE dependencies. Source flag polling/frame count is not a gameplay clock or proof of acknowledgment. No native unit/animation duration formula is added.
+The `combat/death_text` preference defaults to false. Saved values retain precedence. Required-work retry/wait budgets must be bounded but numeric defaults remain QUEST/CORE dependencies. Source flag polling/frame count is not a gameplay clock or proof of acknowledgment. No native unit/animation duration formula is added.
 
 ## Required data
 
@@ -95,7 +95,7 @@ Verify another living threat while one dies, pending corpse rest/threat checks, 
 
 ## Configuration and balancing options
 
-Settings-configurable death text enabled by default; owner-declared quest required-work/retry/recovery and notification policies; validated content/mod integrations may define supported additional death reactions. This feature does not approve generic arbitrary death replacement, resurrection, reward values, quest auto-success, corpse disposal or new loot formulas. Exact schemas/provider precedence and recovery budgets remain dependencies.
+Settings control optional death messages. Owners declare required quest work, retry, recovery and notification policies. Validated content/mod integrations may define supported additional death reactions. This feature does not approve generic arbitrary death replacement, resurrection, reward values, quest auto-success, corpse disposal or new loot formulas. Exact schemas/provider precedence and recovery budgets remain dependencies.
 
 ## Save/load considerations
 
@@ -119,7 +119,7 @@ Target Godot 4.7.2. Separate authoritative death, ordered required quest work, c
 6. Pending remains inventory is unavailable; safe gameplay may continue, optional visuals may show and attempted interaction can explain temporary state.
 7. Late valid quest grants address retained corpse association exactly once without corpse recreation/reset of prior loot.
 8. Retries retain prepared identities/results rather than reroll loot/reward/kill counts; partial errors resume/reconcile pending work explicitly.
-9. Optional death text defaults on, once after finalization with safe disclosure; missing/disabled audio/text cannot block gameplay completion or replay effects.
+9. Optional death text defaults off. An enabled alert appears once after finalization with safe disclosure. Missing or disabled audio/text cannot block gameplay completion or replay effects.
 10. Coherent pending-death saves restore progress without death/inventory/reward replay; unsafe save phases block temporarily with explanation.
 
 ## Contradiction review

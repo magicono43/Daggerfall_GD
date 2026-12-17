@@ -265,7 +265,7 @@ func render_review(shell: Control, fixture: Dictionary, actors: Array) -> void:
 	var column := VBoxContainer.new(); column.add_theme_constant_override("separation",10); margin.add_child(column)
 	var title := Label.new(); title.text = "CORPSE PREPARATION"; title.add_theme_font_size_override("font_size",24); column.add_child(title)
 	var body_text := Label.new(); body_text.text = "One death · retained items · checked placement\nReady / empty / unavailable markers\nNonblocking remains; retrieval is the next increment.\nControlled QUEST / MAGIC prerequisites remain gated."; column.add_child(body_text)
-	var toggle := CheckButton.new(); toggle.text = "Finalized death text"; toggle.name = "DeathTextReview"
+	var toggle := CheckButton.new(); toggle.text = "Enemy death messages"; toggle.name = "DeathTextReview"
 	var pref: RefCounted = shell.controller.providers.combat_preferences
 	toggle.button_pressed = pref.value(pref.DEATH_TEXT)
 	toggle.toggled.connect(func(v: bool): pref.select(pref.DEATH_TEXT,v))
@@ -316,12 +316,13 @@ func real_location_course(shell: Control) -> void:
 
 func preference_checks(shell: Control) -> void:
 	var preferences: RefCounted = shell.controller.providers.combat_preferences
-	check("corpse finalized text defaults on",true,preferences.value(preferences.DEATH_TEXT))
+	check("corpse finalized text defaults off",false,preferences.value(preferences.DEATH_TEXT))
 	shell_owner.windows.open("settings",scope); shell_owner.render()
 	var window: Dictionary = shell_owner.windows.top()
 	var toggle: CheckButton = shell.find_child("DeathText",true,false)
 	check("corpse stock death text control",true,toggle != null)
 	if toggle == null: return
+	toggle.button_pressed = true
 	toggle.button_pressed = false
 	check("corpse stock text preference applies",false,preferences.value(preferences.DEATH_TEXT))
 	check("corpse text preference saved",false,shell.controller.settings.load_config(shell.controller.settings.path).get_value("combat","death_text"))

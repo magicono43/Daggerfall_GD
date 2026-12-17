@@ -18,10 +18,19 @@ func _retire(scope: String) -> void:
 	if _handoff_scope == scope: _handoff_scope = ""
 	if _collapse_failure == scope: _collapse_failure = ""
 
-func label(key: String, fallback: String) -> String:
+func label(key: String, fallback: String, values: Dictionary = {}) -> String:
 	var providers: RefCounted = shell.host.controller.providers
 	var presentation: RefCounted = providers.get("presentation")
-	return Text.text(providers.get("definitions"),presentation.locale if presentation != null else "en","play."+key,fallback,{},"recovery")
+	return Text.text(providers.get("definitions"),presentation.locale if presentation != null else "en","play."+key,fallback,values,"recovery")
+
+## AV already confirmed visibility. The actor key separates adjacent kills
+## in the HUD queue, and only the authored public name enters the text.
+func enemy_death(actor: String) -> void:
+	var scope: String = shell.core.gates.session
+	var subject: Dictionary = shell.core.enemies.interaction_subject(scope,actor,true)
+	var public_name: String = subject.get("name","")
+	var text := label("enemy_unknown","An enemy just died.") if public_name.is_empty() else label("enemy_death","{name:string:plain} just died.",{"name":public_name})
+	notify(scope,"interaction.remains_ready",actor,text)
 
 func notify(scope: String, key: String, context: String, text: String) -> void:
 	if scope.is_empty() or scope != shell.core.snapshot().session or not shell.core.snapshot().ready: return

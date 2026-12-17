@@ -2722,6 +2722,7 @@ The complete [COMBAT-021 specification](systems/COMBAT/COMBAT-021.md) is approve
 
 - **COMBAT-020-D10 — 2026-11-08:** Native saves support confirmed-dead/pending quest-corpse finalization when progress/obligations captured coherently. Restore continues without death replay/incomplete loot. If operation not safely serializable, temporarily block save with explanation. User: “1. Yes” to fourth interview.
 - **COMBAT-020-D11 — 2026-11-08:** Optional enemy-death text alert enabled by default, settings-configurable, once after successful finalization without hidden name/location disclosure. Missing text/audio never blocks death/corpse completion. User: “2. Yes” to fourth interview.
+  - **2026-12-16 user revision.** Default the alert off and preserve explicit saved choices. When enabled, show a DFU-style death sentence using the visible enemy's authored public name. Mods may replace both the name and sentence. Keep the single finalization, disclosure and recovery rules.
 
 The complete [COMBAT-020 specification](systems/COMBAT/COMBAT-020.md) is approved — finalized v1 under COMBAT-020-A01. Documented owner dependencies remain open. No implementation is authorized.
 

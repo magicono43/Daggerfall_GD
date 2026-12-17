@@ -1,5 +1,9 @@
 # PH playtest note 18 — Enemy knockback and falls
 
+**Later screenshot follow-up.** [The gallery and the hall floor](PH-GALLERY-AND-DEATH-MESSAGES-2026-12-16.md)
+are the two levels from the reported 39 HP fall. The earlier 7 HP result
+below applies to the ledge above the gallery.
+
 2026-12-16, Windows, Godot 4.7.2.stable.official.ed1daf0bf. Focused work from
 [the handoff](../handoffs/PH-POLISH-ENEMY-KNOCKBACK-AND-FALLS-PROMPT.md) on
 `5a960b8` plus the uncommitted changes below. See [IMP-020](../tasks/IMP-020.md),

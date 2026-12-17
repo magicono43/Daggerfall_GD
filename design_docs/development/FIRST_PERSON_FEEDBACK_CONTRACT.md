@@ -1,5 +1,11 @@
 **Physical archery extension, 2026-12-10:** Actual first-person bow frames sample captured COMBAT time, including full-draw holding and cooldown hiding. Current arrow visuals and release/impact audio observe COMBAT; neither presentation refresh nor a cosmetic failure creates or repeats a shot. No-ammo input uses the DATA HUD announcement route. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md).
 
+**2026-12-16, first contact.** Classic impact animation setup uses the
+already decoded first image for both its frame count and texture. Subsequent
+frames keep their original order, validation and timing. See [first-hit
+measurements](evidence/PH-GALLERY-AND-DEATH-MESSAGES-2026-12-16.md) and the
+[optional enemy messages](CORPSE_PREPARATION_CONTRACT.md).
+
 **2026-12-05 PH-15 C2:** PH-15 C2 carries ITEM dye appearance separately from gameplay material, validates required classic remaps and isolates effective remaps in the texture cache. See [weapon material presentation](WEAPON_MATERIAL_PRESENTATION_CONTRACT.md).
 
 **Delivery lifetime refinement, 2026-12-02:** Existing swing/miss/impact choices

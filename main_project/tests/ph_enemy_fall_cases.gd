@@ -1,28 +1,39 @@
 extends "res://tests/ph_population_play_cases.gd"
-## Test-only arrival and fixed source above the throne banners. All solids, entry
+## Test-only arrival and fixed source on the two throne-room ledges. All solids, entry
 ## checks, equipment, attack and subsequent eligible movement use stock owners.
 const STEP := 1.0/60.0
 const FallEffects = preload("res://tests/ph_fall_effect_saves.gd")
 var landings := []
 var review: RefCounted
-const HEIGHT := 32.0
-const THRONE_DAMAGE := 7 # Both motors touch the same floor 6.4 m below.
+const PLAYER_STAGES := ["fall-player","fall-run","fall-gallery-player","fall-rappel"]
+var lip := Vector3(44.95,32.0,-20.0)
+var run_up := 0.0
+var floor_y := 25.6
+var expected_damage := 7
 var movement_focus := "fall"
 var opponent := ""
 var hit_events := []
-var start_x := 44.95
 
 func install() -> void:
 	core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
 		var material := PackedByteArray(); material.resize(32); material[0] = 12
 		return preload("res://scripts/rule/seed_derivation.gd").validate_material(material)
 	var mods: RefCounted = host.controller.mods
-	if stage in ["fall-player","fall-run"]:
-		preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"throne":[Vector3(start_x,HEIGHT,-20),Vector3.LEFT]})
+	var gallery := stage in ["fall-gallery","fall-gallery-player","fall-rappel"]
+	if gallery:
+		lip = Vector3(38.95,25.6,-15)
+		floor_y = 12.8
+		expected_damage = 39
+	if stage in ["fall-level","fall-force"]: run_up = 2.5
+	var start := lip+Vector3.RIGHT*run_up
+	# Give the arrival probe clearance over the fractional-height gallery mesh.
+	var arrival := start+Vector3.UP*0.075 if gallery else start
+	if stage in PLAYER_STAGES:
+		var facing := Vector3.RIGHT if stage == "fall-rappel" else Vector3.LEFT
+		preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"throne":[arrival,facing]})
 		mods.rescan()
 		check("player marker profile saved",true,mods.save_profile().ok)
 		return
-	if stage in ["fall-level","fall-force"]: start_x += 2.5
 	if stage in ["fall-force","fall-air-push"]:
 		# The stock attack recovery can outlast the whole push. Leave
 		# enough supported travel for the ordinary settled SAVE boundary.
@@ -31,14 +42,14 @@ func install() -> void:
 		force.decay = 5.0 if stage == "fall-force" else 13.0
 		force.speed_cap = 1.0 if stage == "fall-force" else 3.25
 		write(mods.root.path_join("Overrides/remaining.json"),JSON.stringify({"domain":"npc.movement","path":"profiles","operation":"patch","entries":[{"id":"door-capable","value":{"knockback":force}}]}))
-	preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"throne":[Vector3(start_x+1.45,HEIGHT,-20),Vector3.LEFT]})
+	preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"throne":[arrival+Vector3.RIGHT*1.45,Vector3.LEFT]})
 	var layout_path: String = mods.root.path_join("Overrides/border-layout.json")
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(layout_path))
 	var data: Dictionary = layout.entries[0].value.data
 	var path: String = mods.root.path_join("Mods/BorderReview/block.json")
 	var envelope: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
 	var block: Dictionary = envelope.entries[0].value.data
-	var pose := preload("res://scripts/data/layout_formats.gd").transform([roundi(start_x*40),-1280,800],[0,0,0])
+	var pose := preload("res://scripts/data/layout_formats.gd").transform([roundi(start.x*40),roundi(-start.y*40),roundi(-start.z*40)],[0,0,0])
 	var marker := {"id":"rim","type":"flat","transform":pose,"texture":{"archive":199,"record":16},"marker_purpose":"fixed-enemy","flags":0,"sound_index":1,"magnitude":15}
 	block.records.append(marker)
 	block.structure.roots[0].append("rim")
@@ -57,11 +68,28 @@ func install() -> void:
 		source.selection.id = "rim-flier"
 		source.support.flying_centre_y = 1.25
 		write(mods.root.path_join("Overrides/rim-flier.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"add","entries":[{"id":"rim-flier","value":custom},{"id":"rim-flying-body","value":flying}]}))
+	if stage == "fall-death-unknown": source.selection.id = "unnamed-rim"
+	if stage == "fall-death-bat":
+		source.selection.id = "dungeon-bat"
+		source.support.flying_centre_y = 1.1
 	data.population.sources.append(source)
 	write(path,JSON.stringify(envelope))
 	write(layout_path,JSON.stringify(layout))
 	var hp := 20 if stage in ["fall-lethal","fall-airborne"] else 66
-	write(mods.root.path_join("Overrides/rim-health.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-skeleton","value":{"health":{"mode":"monster","minimum":hp,"maximum":hp}}}]}))
+	if stage.begins_with("fall-death"): hp = 12
+	var fields := {"health":{"mode":"monster","minimum":hp,"maximum":hp}}
+	if stage == "fall-death-mod":
+		fields.public_name = "Ash {Guardian}"
+		write(mods.root.path_join("Overrides/defeat.csv"),csv([row("play.enemy_death","en","Defeated {name:string:plain}!","replace","en","name:string:plain",false,false,false,"recovery")]))
+	var operation := "patch"
+	if stage == "fall-death-unknown":
+		var catalog: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/dungeon_enemies.json")).entries
+		var original: Dictionary = catalog.filter(func(r): return r.id == "dungeon-skeleton")[0].value
+		fields = original.merged(fields,true)
+		fields.erase("public_name")
+		operation = "add"
+	var target: String = source.selection.id if stage.begins_with("fall-death") else "dungeon-skeleton"
+	write(mods.root.path_join("Overrides/rim-health.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":operation,"entries":[{"id":target,"value":fields}]}))
 	if stage in ["fall-mod","fall-definitions"]:
 		review = preload("res://tests/ph_enemy_fall_mod.gd").new()
 		review.install(self)
@@ -96,7 +124,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	# No voluntary pursuit while setting up the fixed comparison.
 	core.sensing._candidate_targets.clear()
-	if stage in ["fall-player","fall-run"]:
+	if stage in PLAYER_STAGES:
 		await player_drop()
 		await return_title()
 		return finish_population()
@@ -104,7 +132,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("one authored target",1,sources.size())
 	if sources.size() == 1:
 		opponent = sources[0].actor
-		await course()
+		if stage.begins_with("fall-death"): await preload("res://tests/ph_death_notice.gd").new().inspect(self)
+		else: await course()
 	await return_title()
 	return finish_population()
 
@@ -121,15 +150,33 @@ func player_floor() -> Dictionary:
 	if hit.is_empty(): return {}
 	return {"y":hit.position.y,"x":at.x,"z":at.z,"record":shell.dungeon_assembly._hit_record(hit.collider,hit.shape)}
 
+func rappel_grip() -> bool:
+	key(KEY_S,true)
+	for i in 100:
+		await tick()
+		if shell.ground.climbing.state.mode == "rappel": break
+	key(KEY_S,false)
+	var entered: bool = shell.ground.climbing.state.mode == "rappel"
+	check("backward approach starts rappel",true,entered)
+	if not entered: return false
+	for i in 100:
+		await tick()
+		if shell.ground.climbing.state.mode != "rappel": break
+	var secure: bool = shell.ground.climbing.state.mode == "secure" and shell.placement.air.protections.has("@move/climb")
+	check("rappel reaches protected grip",true,secure)
+	return secure
+
 func player_drop() -> void:
 	opponent = core.player_actor
+	if stage in ["fall-gallery-player","fall-rappel"]: await tick(8)
 	var start := player_floor()
 	var initial := hp()
 	observations.start = start
 	observations.before = initial
-	var aligned: bool = not start.is_empty() and start.record == "placement-00001/record-00174" and absf(start.x-start_x)<0.01 and absf(start.z+20)<0.01 and absf(start.y-HEIGHT)<0.01
+	var aligned: bool = not start.is_empty() and start.record == "placement-00001/record-00174" and Vector3(start.x,start.y,start.z).distance_to(lip)<0.01
 	check("player at skeleton starting point on same upper floor",true,aligned)
 	if not aligned: return
+	if stage == "fall-gallery-player" and DisplayServer.get_name() != "headless": await capture(host,"gallery-before")
 	var observer := func(outcome: Dictionary):
 		landings.append({"distance":outcome.distance,"damage":outcome.damage,"loss":outcome.health.get("applied",0),"protected":outcome.protected})
 	shell.ground.landed.connect(observer)
@@ -138,35 +185,51 @@ func player_drop() -> void:
 	var at: Vector3 = shell.placement._actor.global_position
 	var trajectory := 0.0
 	var gait := ""
-	if running: key(KEY_SHIFT,true)
-	key(KEY_W,true)
+	var rappel := stage == "fall-rappel"
+	var top := float(start.y)
+	if rappel:
+		if not await rappel_grip():
+			observations.climb = shell.ground.climbing.state.duplicate(true)
+			shell.ground.landed.disconnect(observer)
+			return
+		check("no damage before release",initial,hp())
+		at = shell.placement._actor.global_position
+		top = at.y-shell.placement.snapshot().shape.height*0.5
+		observations.grip_feet = top
+		key(KEY_CTRL,true)
+	else:
+		if running: key(KEY_SHIFT,true)
+		key(KEY_W,true)
 	for i in 120:
 		await tick()
+		if rappel and i == 0: key(KEY_CTRL,false)
 		var next: Vector3 = shell.placement._actor.global_position
 		trajectory += at.distance_to(next)
 		at = next
 		if gait.is_empty(): gait = shell.ground.last.get("gait",{}).get("gait","")
 		if shell.placement.air.airborne: peak = maxf(peak,shell.placement.air.peak)
 		if not landings.is_empty() or not core.gates.simulation(): break
-	key(KEY_W,false)
+	if not rappel: key(KEY_W,false)
 	if running: key(KEY_SHIFT,false)
 	observations.gait = gait
 	observations.trajectory = trajectory
-	check("ordinary approach gait","run" if running else "walk",gait)
+	if not rappel: check("ordinary approach gait","run" if running else "walk",gait)
 	var finish := player_floor()
 	observations.finish = finish
+	if stage == "fall-gallery-player" and DisplayServer.get_name() != "headless": await capture(host,"gallery-after")
 	observations.landings = landings
 	observations.peak = peak if is_finite(peak) else null
 	observations.after = hp()
-	check("player reaches same lower platform",true,not finish.is_empty() and finish.record == start.record and absf(finish.y-25.6)<0.01 and absf(finish.z+20)<0.01)
+	check("player reaches same lower platform",true,not finish.is_empty() and finish.record == start.record and absf(finish.y-floor_y)<0.01 and absf(finish.z-lip.z)<0.01)
 	if core.gates.simulation(): await tick(6)
 	shell.ground.landed.disconnect(observer)
 	check("one actual player landing",1,landings.size())
 	if landings.size() != 1 or finish.is_empty(): return
 	var event: Dictionary = landings[0]
-	check("player feet traverse throne drop",true,not event.protected and absf(event.distance-6.4)<0.03)
+	check("player feet traverse throne drop",true,not event.protected and absf(event.distance-(top-floor_y))<0.03)
 	check("stock player landing formula",int(maxf(0.0,5*(event.distance-5))),event.damage)
-	check("matched stock throne drop",THRONE_DAMAGE,event.damage)
+	if rappel: check("release omits protected height",true,event.damage < expected_damage)
+	else: check("matched stock throne drop",expected_damage,event.damage)
 	check("actual HP loss matches landing once",event.damage,initial-hp())
 	check("settled CHAR amount",event.damage,event.loss)
 
@@ -177,10 +240,11 @@ func course() -> void:
 	var space: PhysicsDirectSpaceState3D = body.node.get_world_3d().direct_space_state
 	observations.spawn = {"actor":start,"player":shell.placement.snapshot().position,"hp":hp()}
 	observations.floors = []
-	for x: float in [45.0,44.81,44.79,44.775,44.75,44.7,44.65,44.5,44.0,43.0,42.5]:
-		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x,32.2,-20),Vector3(x,20,-20),1,[body.node.get_rid()]))
+	for offset: float in [0.2,0.01,-0.01,-0.025,-0.05,-0.1,-0.15,-0.3,-0.8,-1.8,-2.3]:
+		var x := lip.x-0.15+offset
+		var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x,lip.y+0.2,lip.z),Vector3(x,floor_y-1,lip.z),1,[body.node.get_rid()]))
 		if not floor_hit.is_empty(): observations.floors.append([x,floor_hit.position.y,shell.dungeon_assembly._hit_record(floor_hit.collider,floor_hit.shape)])
-	var valid_spawn: bool = absf(start.x-start_x)<0.001 and absf(start.y-(33.25 if stage in ["fall-flight","fall-effects"] else 32.95))<0.02 and absf(shell.placement.snapshot().position.x-start.x-1.45)<0.01 and observations.floors.size()==11 and absf(observations.floors[0][1]-32.0)<0.001 and absf(observations.floors[-1][1]-25.6)<0.001
+	var valid_spawn: bool = absf(start.x-lip.x-run_up)<0.001 and absf(start.z-lip.z)<0.001 and absf(start.y-lip.y-(1.25 if stage in ["fall-flight","fall-effects"] else 0.95))<0.02 and absf(shell.placement.snapshot().position.x-start.x-1.45)<0.01 and observations.floors.size()==11 and absf(observations.floors[0][1]-lip.y)<0.001 and absf(observations.floors[-1][1]-floor_y)<0.001
 	check("aligned near two actual throne floors",true,valid_spawn)
 	if not valid_spawn: return
 	if stage not in ["fall-flight","fall-effects"] and not ground_checks(body,start): return
@@ -197,7 +261,7 @@ func ground_checks(body: Dictionary, start: Vector3) -> bool:
 	observations.ground_500_usec = Time.get_ticks_usec()-started
 	check("ordinary grounded step",500,valid)
 	if stage not in ["fall-level","fall-force"]:
-		var route: Dictionary = body.motor.ground_route(start,Vector3.LEFT*0.6,tuning)
+		var route: Dictionary = body.motor.ground_route(start,Vector3.LEFT*(1.0 if stage == "fall-gallery" else 0.6),tuning)
 		check("voluntary motor refuses the open edge",true,not route.ok and route.kind == "unsafe_drop")
 		if route.ok: return false
 	return valid == 500
@@ -332,11 +396,11 @@ func observe_push(body: Dictionary, start: Vector3, force: Dictionary) -> void:
 	var landing: Dictionary = landings[0]
 	var delta: Vector3 = start-landing.position
 	observations.travel = delta
-	check("full travel onto actual lower floor",true,absf(delta.x-expected)<0.005 and absf(delta.y-6.4)<0.02 and absf(landing.distance-(start.y-body.body.height*0.5-landing.impact_base))<0.001)
+	check("full travel onto actual lower floor",true,absf(delta.x-expected)<0.005 and absf(delta.y-(lip.y-floor_y))<0.02 and absf(landing.distance-(start.y-body.body.height*0.5-landing.impact_base))<0.001)
 	if stage == "fall-mod": review.verify(force,landing)
 	else:
 		check("single independent hard landing",true,landing.hard and not landing.protected and landing.damage == int(5*(landing.distance-5)))
-		check("matched stock throne drop",THRONE_DAMAGE,landing.damage)
+		check("matched stock throne drop",expected_damage,landing.damage)
 	check("force, fall, impulse acknowledgement and HP delivery released",true,not movement.knocked_back(opponent) and not movement.falls.active.has(opponent) and movement.falls.pending.is_empty() and movement._impulse_receipts.is_empty() and core.actors.projection(scope,opponent).record.get("vitals",{}).get("receipt_count",0) == 0)
 	var dead := stage in ["fall-lethal","fall-airborne"]
 	check("correct lethal transition",dead,core.enemies._defeated.has(opponent))
@@ -553,6 +617,21 @@ func resume_descent(expected: Dictionary) -> void:
 
 func read_landing() -> void:
 	var expected: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("population-expected.json"))).value
+	if expected.has("death_setting"):
+		var pref: RefCounted = host.controller.providers.combat_preferences
+		check("saved death message choice at fresh launch",expected.death_setting,pref.value(pref.DEATH_TEXT))
+		select_control("Survey: border-0")
+		await wait_entry()
+		check("fresh entry with saved preference",true,core.snapshot().ready)
+		if not core.snapshot().ready: return
+		shell.windows.open("settings",core.snapshot().session)
+		shell.render()
+		var toggle := host.find_child("DeathText",true,false) as CheckButton
+		check("settings shows saved opt-in",true,toggle != null and toggle.button_pressed == expected.death_setting)
+		shell.windows.close(shell.windows.top().id)
+		shell.render()
+		await return_title()
+		return
 	opponent = expected.actor
 	if expected.has("effect_saves"):
 		await FallEffects.new().reader(self,expected)

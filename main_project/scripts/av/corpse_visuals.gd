@@ -6,7 +6,7 @@ var instances := {}
 var preferences: RefCounted
 var notices := {}
 var diagnostic_labels := false
-signal finalized_text(text: String)
+signal visible_death(actor: String)
 func bind(core: RefCounted, providers: RefCounted) -> void:
 	_core = weakref(core)
 	core.corpses.attach_visuals(self)
@@ -39,7 +39,8 @@ func synchronize() -> void:
 				var camera := preload("res://scripts/av/view_camera.gd").resolve(get_viewport())
 				if camera != null and camera.is_position_in_frustum(instance.root.global_position):
 					var space: PhysicsDirectSpaceState3D = core.enemies.placement.assembly.placement_space(s.source.layout_ticket)
-					if space != null and space.intersect_ray(PhysicsRayQueryParameters3D.create(camera.global_position,instance.root.global_position+Vector3.UP*0.05)).is_empty(): finalized_text.emit("Remains are ready.")
+					if space != null and space.intersect_ray(PhysicsRayQueryParameters3D.create(camera.global_position,instance.root.global_position+Vector3.UP*0.05)).is_empty():
+						visible_death.emit(s.actor)
 func _create(s: Dictionary) -> void:
 	var root := Node3D.new(); root.name = "Remains"
 	var selected: String = s.policy.variants.get(s.source.get("variant",""),s.policy.art)

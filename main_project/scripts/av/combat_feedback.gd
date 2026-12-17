@@ -237,7 +237,9 @@ func _spawn_blood(id: String, p: Dictionary, point: Vector3) -> void:
 	else:
 		var loaded: Dictionary = providers.classic.mobile_image(int(p.archive),int(p.record),0)
 		if not loaded.ok: resource_failure(id,p,loaded); return
-		for index in int(loaded.metadata.frames):
+		# The metadata read already decoded frame zero.
+		frames.append(ImageTexture.create_from_image(loaded.resource.image))
+		for index in range(1,int(loaded.metadata.frames)):
 			var frame: Dictionary = providers.classic.mobile_image(int(p.archive),int(p.record),index)
 			if not frame.ok: resource_failure(id,p,frame); return
 			frames.append(ImageTexture.create_from_image(frame.resource.image))
