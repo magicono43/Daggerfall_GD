@@ -130,6 +130,11 @@ func claim(level: int) -> void:
 	if not result.ok: progress(result.reason); return
 	allocation = result
 	if not _start_inline(v): draw()
+	# One presentation-clock voice for a newly prepared reward. Rebuilding,
+	# editing or resuming the same draft cannot retrigger the gong.
+	if result.newly_prepared and v.model.profile.get("level_up_sound",true) and is_instance_valid(v.shell.local_audio):
+		var source := "character-level-"+str(result.ticket.serial)
+		v.shell.local_audio.play(v.scope,source,{"target":"character.level-up"},"interface",Vector3.ZERO,Callable(),false,1.0,true)
 
 func _start_inline(v: Control) -> bool:
 	# The classic sprite has room for two digits. Use the full editor when a

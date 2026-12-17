@@ -52,12 +52,23 @@ func open_menu() -> Dictionary:
 	_hold = c.gates.acquire(c.calendar.activity_hold_owner(ID),scope,["simulation","input"])
 	_outcome.clear()
 	return {"ok":true}
-func close_menu() -> Dictionary:
+func close_menu(on_dismiss: Callable = Callable()) -> Dictionary:
 	if _busy or active(): return fail()
 	var c: RefCounted = _core.get_ref()
+	_busy = true
 	if _hold != 0: c.gates.release(_hold,c.calendar.activity_hold_owner(ID)); _hold = 0
+	# Keep the settled endpoint available only through synchronous delivery.
+	# No view-supplied reason, saved ticket or later opening can stand in for it.
+	if on_dismiss.is_valid(): on_dismiss.call()
 	_outcome.clear()
+	_busy = false
 	return {"ok":true}
+
+func dismissing_sleep(session: String, actor: String, endpoint: int) -> bool:
+	return _busy and _hold == 0 and _outcome.get("settled",false) and current() \
+		and _outcome.session == session and _outcome.actor == actor and _outcome.endpoint == endpoint \
+		and _outcome.terminal in ["completed","stopped","interrupted"] and _outcome.mode != "loiter" and _outcome.elapsed_ms > 0
+
 func projection() -> Dictionary:
 	if not active(): return _outcome.duplicate(true)
 	var c: RefCounted = _core.get_ref()

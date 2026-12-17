@@ -15,11 +15,14 @@ normally shows a single parchment line with the percentage toward the next
 unearned level, rounded down. Current practice stays private.
 
 The December 17, 2026 user revision supersedes the original PH-29 opening
-and presentation instructions. Dismissing the settled result of positive
-sleep that earned a new level opens the selected sheet immediately when safe.
-The same automatic setting applies to deliberate openings with pending levels.
-Manual claim leaves the sheet closed after sleep. Unsafe dismissal preserves
-the reward for later. On an unsafe deliberate opening the sheet gives a
+and presentation instructions. When the default skill check runs after sleep
+and an unprepared level is due, dismissing the result opens the selected
+sheet immediately. This includes Stop and enemy interruptions. Play the
+LevelUp gong when the owner prepares the reward. A mod may require quiet
+conditions for Rest via `progression.reward.rest_requires_safety` or disable
+all automatic entry with `progression.reward.automatic` set to false.
+Live gains during recovery retain the ordinary safety checks. A guarded
+dismissal preserves the reward for later. On an unsafe deliberate opening the sheet gives a
 reason and offers Claim Reward to retry. Live play outside Rest never forces
 the sheet open. Loading and passive refresh cannot open or prepare a reward.
 
@@ -81,8 +84,12 @@ the patch. A deferral-enabled profile always offers Later in the full editor.
   The current visit retains enemy assignments. New construction and combat
   read the actual claimed level.
 - [CHAR-015](../design/systems/CHAR/CHAR-015.md) checks current living control,
-  action custody, suspension, rest, combat, archery, casting, timed effects and
-  NPC threat before sheet pause and again on admission. Only the current
+  action custody, suspension, rest and timed effects before sheet pause and
+  again on admission. Combat, archery, casting and NPC threat also gate
+  ordinary claims. Under D10 the automatic default Rest route skips these
+  quiet conditions only while TIME delivers the current living sleep result
+  and its endpoint matches CHAR's last default check for the same actor and
+  session. A deferred draft cannot use this exception. Only the current
   sheet's own pause is excluded. The allocation has a separate scoped CORE
   hold even with UI pause disabled. Revalidate exact ownership after gate
   notifications and before commitment. A covered or stale control cannot
@@ -105,7 +112,8 @@ the patch. A deferral-enabled profile always offers Later in the full editor.
 | CHAR ordered ordinary claims, each identified by kind and earned level | Allocation and SAVE need every earned, unclaimed level | Remove only the confirmed head. No completed reward history |
 | CHAR one draft with head identity, class HP, pool, roll, Endurance, gain, starting and working attributes | UI edits and owner validation. SAVE carries it only after supported deferral | Preserve through rejection and deferral. Delete at confirmation or actor retirement |
 | CHAR active sheet ticket, edit generation and CORE token | Reject stale controls, block other admission and save while allocating | Release on confirmation, enabled deferral or retirement. Never serialized |
-| Rest view opening earned target | Compare with the settled actor once on leaving Rest to detect a newly earned level | Clear on close or retirement. Never serialized |
+| Rest view opening earned target and TIME's settled outcome | Detect a new live gain or match a default checkpoint on dismissal | Clear on synchronous close delivery or retirement. Never serialized |
+| AV level voice | Play one interface cue while allocation pauses the world | Release on playback completion, ordinary voice eviction or session retirement. No SAVE entry or replay on draft resume |
 | Sheet selection and projected limits | Present the active CHAR draft without changing gameplay | Replace on edit, release on completion or teardown. Never serialized |
 | CHAR exact TIME end request | TIME reconciles a lost response without repeating the end check | Release on acknowledgement or scope retirement. Excluded during active rest |
 | CHAR resolved career tiers and factors | Avoid repeated catalog reads in live batches | Replace on content, actor selection or class change. Clear on retirement. Rebuild on demand |
@@ -140,7 +148,7 @@ this candidate if the remaining definitions validate.
 | cap, mastery, restricted_at, restrict | 1–1,000,000 global cap. Positive mastery at most cap. Restricted threshold 0 through mastery. Boolean restriction switch |
 | carryover, consume_blocked, max_gains | Two Booleans. Reset requires one gain. Carryover allows 1–1,000 |
 | counts, step, offset | Primary and Major 0–3, Minor 0–6. At least one contributor. Step 1–12,000,000. Offset from step through twice step minus one to start at level one |
-| reward | Ordered pool_min and pool_max in 0–10,000. hp_divisor 1–65,535, endurance_divisor and hp_min 1–10,000, hp_offset −10,000 through 10,000. Booleans automatic and defer. artifact_points 0–10,000 is reserved for a distinct future reward |
+| reward | Ordered pool_min and pool_max in 0–10,000. hp_divisor 1–65,535, endurance_divisor and hp_min 1–10,000, hp_offset −10,000 through 10,000. Booleans automatic and defer. Optional boolean rest_requires_safety defaults to false. artifact_points 0–10,000 is reserved for a distinct future reward |
 
 The supported level domain ends at 1,024. DATA checks the conservative maximum
 ranked range, threshold arithmetic and cumulative HP for playable careers.
@@ -185,7 +193,20 @@ $r.reward.defer = $true
   entries=@(@{id='player'; value=@{progression=$r}})} | ConvertTo-Json -Depth 12
 ```
 
-For a loose override, change Medical to 3 in that output and place the complete
+To keep automatic opening and require safety on interrupted sleep, keep
+`automatic` true and add this line before serializing the progression block.
+
+```powershell
+$r.reward | Add-Member -NotePropertyName rest_requires_safety -NotePropertyValue $true -Force
+```
+
+The [character profile](CHARACTER_SHEET_CONTRACT.md) controls the cue
+independently. Set `level_up_sound` to false to turn it off. To use a
+different clip, declare an audio export and replace the
+`character.level-up` media target. The `progress-mod` fixture demonstrates
+both declarations with a private sample.
+
+For a loose override, change Medical to 3 in the first example's output and place the complete
 contribution in `Overrides/growth.json`. The [maintained fixture](../../main_project/tests/ph_progression_cases.gd)
 exercises this precedence plus a class factor of 65,536, average reflex of
 49,152, altered ranks, caps, costs, reward rules and a trusted view. Register

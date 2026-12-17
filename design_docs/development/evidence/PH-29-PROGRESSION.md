@@ -6,6 +6,91 @@ sleep and settled SAVE boundaries, and a focused mod review with repairs.
 [Implementation contract and working mod example](../SKILL_ADVANCEMENT_CONTRACT.md).
 The [task](../tasks/IMP-039.md) remains separately gated.
 
+## Interrupted Rest and LevelUp sound, December 17, 2026
+
+The user clarified the default trigger after testing the stock sheet.
+CHAR-015-D10 and UI-012-D04 supersede the safe-only dismissal rule below.
+The reference is the pinned DFU 1.1.1 source, MIT, under
+`Assets/Scripts`. In `Game/UserInterfaceWindows/DaggerfallRestWindow.cs`,
+`EndRest` routes the enemy interruption message through the same
+`RestFinishedPopup_OnClose` as normal completion. In
+`Game/Entities/PlayerEntity.cs`, `RaiseSkills` requires more than 360
+minutes and opens the sheet when `CheckForLevelUp` succeeds.
+`DaggerfallCharacterSheetWindow.UpdatePlayerValues` plays
+`SoundClips.LevelUp` once on entry. `SoundClips.cs`, `Game/DaggerfallUI.cs`,
+`Internal/DaggerfallAudioSource.cs` and `SoundReader.cs` establish spatial
+blend zero and ordinal 96. The mastery fanfare uses ordinal 32.
+
+The Godot [Rest handoff](../REST_ACTIVITY_CONTRACT.md) keeps settlement
+before dismissal. TIME makes the endpoint available during one synchronous
+callback. CHAR matches the actor, session, mode, last check, automatic
+policy and pending unprepared reward before allowing entry in the presence
+of threats. Ordinary openings, active locks and live-mode guards remain.
+The hold is still mandatory once allocation begins. No SAVE field changes.
+The [sheet](../CHARACTER_SHEET_CONTRACT.md) submits the new reward's
+interface cue once. The normal audio resolver handles replacement, effects
+volume, mute, playback and release. This adds no idle gameplay polling,
+per-frame media resolution or new shipped DATA records.
+
+**Focused evidence.** Windows Godot 4.7.2 ed1daf0bf, base `d9d1326` plus
+the changes in this delivery. The zero-pattern seed, DATA opening time,
+normal Explore PH entry, disposable storage and runner identities described
+below apply. `DAGGER.SND` SHA-256 starts `FBB6195BA72F9B27`. Reproduce with
+`& ./main_project/tools/verify_ph_rest.ps1 -Mode headless -Stage progress-interrupt`
+or select the mode and stage in the table. Exact roots under
+`main_project/tests/.runs/` include `level-rest-1017` for script parsing.
+
+| Mode and stage | Passing checks and directory |
+| --- | --- |
+| Headless progress-interrupt | 20 in `ph-rest-headless-9315556e12f04930a8c086a989f45fdc` |
+| Rendered progress-interrupt | 23 in `ph-rest-rendered-677b784d403d4270a1ec0405bacddc4f` |
+| Headless progress-safe | 19 in `ph-rest-headless-fced932aa96444c8aa41ae13379b6731` |
+| Headless progress-live-interrupt | 24 in `ph-rest-headless-80d50e236c06431999288dfea017213d` |
+| Headless progress-mod and progress-deferred | 52 and 24 in `ph-rest-headless-84f6ce6c767148f5a00d1ea7bb4ffc38` |
+| Headless progress-stop | 20 in `ph-rest-headless-b3facaf2c90540f28b35aa3cb6d6b1b1` |
+| Rendered progress-stock | 54 in `ph-rest-rendered-8907a7a27e904eda99e54c8ca3cd1857` |
+| Headless progress-writer and progress-reader | 81 and 28 in `ph-rest-headless-3ecff69eb18f4bc2807e47a654617687` |
+
+The writer exercised an unrelated simulation hold at dismissal, ordinary
+enemy refusal, retry and confirmation. A fresh reader loaded pending and
+confirmed saves without replay. In total 345 focused assertions passed.
+Headless logs included the existing root certificate store warning.
+After process exits, activity, containment and reparse checks, removed
+18 generated shader caches (2,331,960 logical bytes) from these nine
+roots and verified all 144 retained files by SHA-256 (3,380,772 logical
+bytes). Comprehensive qualification and Windows exports remain deferred
+awaiting explicit user instruction and authorization.
+
+The Stop case ended sleep with the stock control and moved the hostile
+nearby before dismissal. The additional fixture branch did not change
+the already exercised enemy interruption or its production dependencies.
+The interruption used seeded practice and controlled placement of a real
+hostile two metres away after seven of eight requested hours. TIME ended
+with `interrupted` and `threat`. No roll occurred until the result was
+dismissed. The hostile still blocked ordinary safety while the stock
+sheet held allocation. The rendered check compared all 41,428 mono PCM
+samples with ordinal 96 (classic ID 364, 11,025 Hz, 3.758 seconds).
+The isolated Godot mixer measured 4,608 frames at 48 kHz and peak 0.545
+while gameplay was paused. The player was released after the clip finished.
+No second submission on edits or Exit. Inspected `level-interrupted.png`.
+The completed sleep route delivered identical source samples on pointer
+dismissal. Its allocation and distribution captures retained the same
+layout, control focus and previews. The earlier revision had no level cue.
+The new route uses one first-use decode cached by the session audio owner.
+No startup preload, new per-frame producer or measured hitch budget.
+Mixer evidence does not establish physical speaker output.
+
+**Mod review.** A loose policy requiring safety and a separate silent
+profile suppressed immediate entry and playback. A live-mode character
+with a one-point step retained the pending level until safe manual opening.
+Malformed switch types failed validation. The trusted detailed view and
+manual-claim package replaced the audio target with a 22,050 Hz 16-bit
+verification WAV. The real interface player received its eight PCM bytes.
+Deferral and cold resume preserved edits without a repeat draw or cue.
+Caps, conflict reconciliation and the next ordered reward passed. No
+regression was found within this scope. The prior popup, SAVE and layout
+evidence remains historical and applies only to unchanged behavior.
+
 ## Stock Level and Rest revision, December 17, 2026
 
 The user's three reference images and UI-012-D03 supersede the earlier
@@ -117,7 +202,8 @@ storage. Close that game normally at the end of the review.
 & ./main_project/tools/verify_ph_rest.ps1 -Mode rendered -Stage progress-stock -Interactive
 ```
 
-1. Check the level 2 proposal and four points beside Strength. Select a row,
+1. Listen for one gong as the sheet opens. Check the level 2 proposal and
+   four points beside Strength. Select a row,
    click above the counter to increase it and below to refund. Try Exit early,
    dismiss the reminder and spend all four points. Changed values stay green
    with zero left. Press Exit to confirm.

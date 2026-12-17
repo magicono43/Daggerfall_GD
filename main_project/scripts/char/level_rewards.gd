@@ -53,6 +53,18 @@ func _blocked(c: RefCounted, scope: String, layer: String, hold := 0) -> bool:
 		if c.gates.blocked_except_scoped(channel,owners,scope,exact): return true
 	return false
 
+## Only the vanilla checkpoint that CHAR actually ran for this settled
+## sleep can open a pending reward in the presence of an enemy.
+func rest_claim_due(scope: String) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	if not a._current_actor(scope,c.player_actor): return false
+	var p: Dictionary = a._actors[c.player_actor].record.progression
+	var reward: Dictionary = a._policy.value.progression.reward
+	return reward.automatic and not reward.get("rest_requires_safety",false) \
+		and p.policy.mode == "vanilla-ranked-v1" and not p.pending.is_empty() and p.draft.is_empty() \
+		and c.rest.dismissing_sleep(scope,c.player_actor,p.last_advancement.instant)
+
 func safety(scope: String, layer := "") -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var c: RefCounted = a._core.get_ref()
@@ -64,6 +76,7 @@ func safety(scope: String, layer := "") -> Dictionary:
 	if _blocked(c,scope,layer): return fail("Finish the current action before claiming.")
 	var v: Dictionary = a.encounter_capabilities(scope,actor)
 	if not v.get("voluntary",false) or c.rest.active() or a._motion_custody.has(actor) or a.activity.pending.has(actor) or not c.timed_effects.capture_ready(): return fail("Finish the current action before claiming.")
+	if rest_claim_due(scope): return {"ok":true}
 	if not c.player_combat.rest_quiet() or not c.combat.rest_quiet() or not c.archery.rest_quiet() or not c.casting.rest_quiet(): return fail("Wait until combat and casting have ended.")
 	if not c.rest.policy.has("safety"): return fail("Cannot check nearby threats.")
 	var threat: Dictionary = c.sensing.rest_threat(scope,actor,c.rest.policy.safety)
@@ -95,7 +108,8 @@ func _begin(scope: String, layer: String, expected_level: int) -> Dictionary:
 	if not a._fresh() or not c.gates.safe or _blocked(c,scope,layer,hold) or not a._current_actor(scope,actor) or windows.get_ref().top().get("id") != layer or not is_same(a._actors[actor].record,record):
 		c.gates.release(hold,HOLD)
 		return a._end(fail("The sheet changed while preparing this reward."))
-	if p.draft.is_empty():
+	var prepared: bool = p.draft.is_empty()
+	if prepared:
 		var growth: int = a._actors[actor].derived.formulas.growth.value
 		if record.base_health+Rule.gain(career.hp,growth,r) > a.MAXIMUM:
 			c.gates.release(hold,HOLD)
@@ -118,7 +132,9 @@ func _begin(scope: String, layer: String, expected_level: int) -> Dictionary:
 		record.revision += 1
 	_serial += 1
 	_active = {"session":scope,"actor":actor,"layer":layer,"hold":hold,"serial":_serial,"edit":0}
-	return a._end(_view(record))
+	var view := _view(record)
+	view.newly_prepared = prepared
+	return a._end(view)
 
 func _view(record: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()

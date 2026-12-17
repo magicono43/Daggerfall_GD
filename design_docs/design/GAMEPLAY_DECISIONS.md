@@ -4305,6 +4305,7 @@ The complete [CHAR-016 specification](systems/CHAR/CHAR-016.md) is approved unde
 - **CHAR-015-D07 — 2026-11-06:** Support validated mod-only close/resume deferral, disabled by default. Retain partial allocation/rolled results and apply no benefits before confirmation. User: “1. Yes” to third interview.
 - **CHAR-015-D08 — 2026-11-06:** Process rewards in acquisition order without interrupting an active reward. Ordinary levels are separate claims in level order; prepare each only when allocation begins so later rewards use permanent Endurance after prior commits. User: “2. Yes” to third interview.
 - **CHAR-015-D09 — 2026-11-06:** Pending eligibility waits for character-sheet opening or safe claim action, not forced combat allocation. Once vanilla allocation starts, pause gameplay and block gameplay return until confirmation. User: “3. Yes” to third interview.
+- **CHAR-015-D10 — 2026-12-17:** The user clarified D09 for default skill gains on Rest. A qualifying sleep opens allocation on result dismissal even when interrupted by enemies. Ordinary openings and live gains retain the safety checks. Mods may require safety on Rest too. See UI-012-D04.
 
 The complete [CHAR-015 specification](systems/CHAR/CHAR-015.md) is approved under CHAR-015-A01 above. No implementation is authorized.
 
@@ -5518,6 +5519,7 @@ The interview reply also included “3. Yes”. The interview contained two ques
 | UI-012-D01 | 2026-11-16 | Confirmed | Opening the stock character sheet automatically begins pending allocation when safe, as requested. Make the trigger moddable. |
 | UI-012-D02 | 2026-11-16 | Confirmed | Use a clean overview of effective stats and skills with separate details for permanent values and disclosed modifiers. Include History and Rename and support modded layout and presentation. User replied “2. Yes”. |
 | UI-012-D03 | 2026-12-17 | Confirmed | User requested the DFU-style Level percentage and on-sheet allocation immediately after leaving Rest on a new level. Highlight changed attributes until Exit confirms. Preserve CHAR-015 safety and atomic rewards. Detailed requirements are optional. |
+| UI-012-D04 | 2026-12-17 | Confirmed | User clarified that a qualifying default Rest opens distribution even on interruption. Play the DFU LevelUp gong when allocation begins. Support overrides for admission and sound. See CHAR-015-D10. |
 
 - **UI-012-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-012 specification](systems/UI/UI-012.md) is finalized v1, including manual retry after unsafe entry, return to the sheet between rewards and a moddable claim trigger.
 

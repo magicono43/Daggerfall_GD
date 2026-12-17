@@ -13,7 +13,7 @@ Choose a safe time to claim a pending reward, distribute its points and confirm 
 
 ## Confirmed requirements
 
-CHAR-015-D01–D09 in [the decision log](../../GAMEPLAY_DECISIONS.md) establish ordinary/artifact baselines, atomic confirmation, distinct ordered rewards, capped remainder handling, mandatory vanilla allocation, unchanged current health, optional mod deferral and safe player-initiated presentation.
+CHAR-015-D01–D10 in [the decision log](../../GAMEPLAY_DECISIONS.md) establish ordinary/artifact baselines, atomic confirmation, distinct ordered rewards, capped remainder handling, mandatory vanilla allocation, unchanged current health, optional mod deferral, safe player-initiated presentation and immediate allocation after qualifying Rest.
 
 CHAR-014 supplies actual/earned target levels and preserved backlog. CHAR-011 governs permanent bounds/live modifiers; allocation changes permanent values, not temporary bonuses. CHAR-005 supplies class HP parameters. CHAR-013 gains/eligibility do not automatically interrupt combat or grant these rewards. CORE/SAVE scope and duplicate-safe restoration remain binding.
 
@@ -63,7 +63,7 @@ Confirm only a valid complete allocation, then atomically commit actual level wh
 
 ### Presentation and deferral
 
-Pending eligibility waits for character-sheet opening or a safe player claim action; it does not force allocation during combat. Integrate an explicit safe-entry policy with UI/COMBAT rather than assume every sheet opening is a safe claim. Exact threat/control conditions are an integration dependency; mandatory allocation cannot be imposed on an unsafe running fight.
+**CHAR-015-D10, December 17, 2026.** When the default skill check runs on completed, stopped or interrupted sleep and a level is due, dismissing the result opens allocation before play resumes, even with enemies nearby. The exception lasts only for delivery of that settled result. Keep living control, session, action custody and suspension checks. A live gain, ordinary sheet opening or later retry retains combat and threat checks. Mods can require those checks on Rest as well.
 
 Once vanilla allocation begins, hold gameplay suspension and block return to gameplay until confirmation. Refreshing/cancelling/closing the window cannot discard or postpone the active reward. Save/recovery/quit behavior must preserve consistency, not grant permission to lose the reward. Exact application-quit UI is outside this feature.
 

@@ -91,8 +91,10 @@ func open() -> Dictionary:
 func close() -> void:
 	if not active(): return
 	if shell.core.rest.active(): shell.core.rest.stop(shell.core.rest.projection().activity); return
+	shell.core.rest.close_menu(_dismiss)
+
+func _dismiss() -> void:
 	var outcome: Dictionary = shell.core.rest.projection()
-	if not shell.core.rest.close_menu().ok: return
 	if shell.windows.close(layer,true).kind != "applied": return
 	var previous := _earned_at_open
 	_earned_at_open = -1
@@ -102,12 +104,13 @@ func close() -> void:
 	_canvas = null; _edit = null; _dismiss_action = Callable()
 	# Every held attack/movement control must return to neutral after rest.
 	shell.action_input.native_handoff(); shell.schedule_render()
-	# Both Rest holds must be gone before checking safety. Compare with entry
-	# so a previously deferred level cannot turn a later sleep into a prompt.
+	# Both holds are gone. Only CHAR can recognize the just-completed skill
+	# checkpoint. Live gains still need new eligibility and the usual safety.
 	if previous < 0 or not outcome.get("settled",false) or outcome.mode == "loiter" or outcome.elapsed_ms <= 0 or outcome.reason == "dead": return
 	if not shell.quit_phase.is_empty() or not shell.windows.top().is_empty(): return
 	var level: Dictionary = shell.core.actors.level_summary(outcome.session,outcome.actor)
-	if not level.ok or not level.view.automatic or level.view.earned <= previous or level.view.pending <= 0: return
+	if not level.ok or not level.view.automatic or level.view.pending <= 0: return
+	if level.view.earned <= previous and not shell.core.actors.rewards.rest_claim_due(outcome.session): return
 	if shell.ground != null: shell.ground.retry_activity()
 	if shell.core.actors.rewards.safety(outcome.session).ok: shell.open_character()
 func back() -> void:

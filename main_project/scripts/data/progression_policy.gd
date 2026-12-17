@@ -20,7 +20,8 @@ static func validate(r: Variant, skills: Dictionary) -> String:
 	if count == 0 or not N.integer(r.get("step"),1,12000000) or not N.integer(r.get("offset"),int(r.step),2*int(r.step)-1): return "Contributors and a level-one starting threshold required."
 	if Rule.candidate(count*int(r.cap),0,r) > Rule.MAX_LEVEL: return "Level range exceeds supported progression arithmetic."
 	var reward: Variant = r.get("reward")
-	if not reward is Dictionary or reward.size() != 9 or not reward.get("automatic") is bool or not reward.get("defer") is bool: return "Explicit claim and deferral switches required."
+	if not reward is Dictionary or not reward.get("automatic") is bool or not reward.get("defer") is bool: return "Explicit claim and deferral switches required."
+	if reward.size() != (10 if reward.has("rest_requires_safety") else 9) or not reward.get("rest_requires_safety",false) is bool: return "Invalid rest reward safety setting."
 	if not N.integer(reward.get("pool_min"),0,10000) or not N.integer(reward.get("pool_max"),int(reward.pool_min),10000) or not N.integer(reward.get("artifact_points"),0,10000): return "Invalid point pool."
 	if not N.integer(reward.get("hp_min"),1,10000) or not N.integer(reward.get("hp_offset"),-10000,10000) or not N.integer(reward.get("hp_divisor"),1,65535) or not N.integer(reward.get("endurance_divisor"),1,10000): return "Invalid health formula."
 	return ""

@@ -66,7 +66,7 @@ does not create a separate gold balance or infer unavailable bank accounts.
 | Clickable target | Behavior and authority |
 | --- | --- |
 | Name | Shared Unicode name field and CHAR-007 validator. Trimmed, nonblank,31-grapheme limit, no control/bidi formatting; invalid input is retained and explained. Native paste preserves raw validation rather than silently dropping line breaks; composition owns its keys. CHAR commits against expected session/actor/content/revision. Name changes no durable identity, portrait, history, skills, progression or item custody. Cancel changes nothing. |
-| Level | [PH-29 progression](SKILL_ADVANCEMENT_CONTRACT.md) shows the whole percentage toward the next unearned level. The detailed profile adds contributors and requirements. Safe post-sleep entry or deliberate opening prepares one pending reward unless manual claim is selected. Only CHAR confirms. |
+| Level | [PH-29 progression](SKILL_ADVANCEMENT_CONTRACT.md) shows the whole percentage toward the next unearned level. The detailed profile adds contributors and requirements. Automatic entry prepares one pending reward on a qualifying Rest dismissal, including interruption, or on safe deliberate opening. Only CHAR confirms. |
 | Gold | Actual ITEM physical coin count in the overview. The popup has Region / Account / Loan / Loan Due Date headings; banking remains explicitly unavailable. Unknown accounts do not become a fabricated `None` row. |
 | Health | The same checked conditions/unknown projection as Status, including current pools when conditions are unknown. Full HP does not assert freedom from disease/poison. |
 | Affiliations | Explicitly unavailable until a qualified FACT/guild projection exists; unknown is not an assertion of no memberships. |
@@ -129,6 +129,14 @@ to replace the built-in wording. The 15×20 `creation.stat-spinner` follows
 the selected attribute by ID. Missing artwork, insufficient space, a pool over
 99, conflicts or enabled deferral use the full editor. Both editors use the
 same ticketed CHAR requests and independently configured automatic trigger.
+
+The optional `level_up_sound` boolean on the same record defaults to true.
+Set it to false to silence the level cue. A media package can replace the
+`character.level-up` audio target with a supported export using `data.media-v1`.
+The baseline is DAGGER.SND ordinal 96. Play it once on a successful
+`rewards.begin` with `newly_prepared` true, using the interface profile and
+presentation clock. A deferred resume, edit, refresh or unsuccessful claim
+does not start another voice. Missing audio never blocks the allocation.
 
 The profile exposes stable controls, value fields, paper-doll rectangle, attribute
 order/column and labels/messages. Reordering attributes redraws headings by identity

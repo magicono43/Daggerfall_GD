@@ -3,6 +3,7 @@ extends "res://tests/ph_rest_cases.gd"
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	if stage == "progress-sheet": install_sheet_override()
+	if stage in ["progress-safe","progress-live-interrupt"]: install_rest_override()
 	if stage in ["progress-mod","progress-hook","progress-invalid"]: install_progression(stage == "progress-invalid")
 	if stage in ["progress-mod","progress-hook","progress-deferred","progress-invalid"]:
 		check("trusted sheet replacement registered",true,_registered)
@@ -47,7 +48,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var preview: Dictionary = v.owner.attribute_preview(core,v.owner.token(),Scenario.captured_actor({"actor":actor}).attributes,{"numerator":1,"denominator":1},v.inputs.numeric.progression.reward)
 		check("creation preview and actual HP modifier agree",_first_gain()-20,preview.get("values",{}).get("growth"))
 		v.exit(); shell.render()
-	if stage == "progress-live":
+	if stage in ["progress-live","progress-live-interrupt"]:
 		var mode: OptionButton = host.panel.find_child("FreshAdvancement",true,false)
 		check("fresh mode selector available",true,mode != null)
 		if mode == null: return result()
@@ -66,6 +67,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				await save_state("Live practice",[])
 	elif stage == "progress-rules": rule_checks()
 	elif stage == "progress-sheet": await sheet_route()
+	elif stage in ["progress-interrupt","progress-stop","progress-safe","progress-live-interrupt"]: await interrupt_route()
 	elif stage in ["progress-mod","progress-hook"]: await mod_route()
 	elif stage in ["progress-writer","progress-stock"]: await stock_route(stage == "progress-writer")
 	if not core.actors.rewards.active() and not core.rest.active(): await return_title()
@@ -219,6 +221,143 @@ func save_state(label: String, rows: Array) -> bool:
 	write(sandbox.path_join("development.json"),JSON.stringify({"branches":rows}))
 	return true
 
+func install_rest_override() -> void:
+	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/baseline.json")).entries[0].value
+	var reward: Dictionary = policy.progression.reward
+	var sheet: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/character_sheet.json")).entries[0].value
+	reward.rest_requires_safety = "true"
+	sheet.level_up_sound = 0
+	check("mistyped rest safety rejected",false,preload("res://scripts/data/progression_policy.gd").validate(policy.progression,policy.skills).is_empty())
+	check("mistyped sound switch rejected",false,preload("res://scripts/data/character_sheet_profile.gd").new().validate_record("default",sheet).is_empty())
+	var folder: String = host.controller.mods.root.path_join("Overrides")
+	if stage == "progress-safe":
+		reward.rest_requires_safety = true
+		write(folder.path_join("silent.json"),patch("ui.character","profiles","default",{"level_up_sound":false}))
+	else:
+		reward.erase("rest_requires_safety")
+		# A single recovery gain reaches a real live-mode level.
+		policy.progression.step = 1; policy.progression.offset = 1
+	write(folder.path_join("growth.json"),patch("actor.baseline","policy","player",{"progression":policy.progression}))
+	host.controller.mods.rescan()
+
+func gong(v: Control, replacement := false) -> void:
+	var source := "character-level-"+str(v.progression.allocation.ticket.serial)
+	var voice: Dictionary = shell.local_audio.voices.get(source,{})
+	check("allocation submits a level voice",false,voice.is_empty())
+	if voice.is_empty(): return
+	var node: AudioStreamPlayer = voice.node
+	var stream: AudioStreamWAV = node.stream
+	check("nonspatial one-shot runs during the reward hold",[true,true,false,false,false],[voice.started,voice.presentation_clock,voice.ongoing,node.stream_paused,core.gates.simulation()])
+	var media: Dictionary = host.controller.providers.media.resolve("character.level-up","audio")
+	observations.gong = {"source":source,"rate":stream.mix_rate,"seconds":stream.get_length(),"bytes":stream.data.size(),"provenance":media.get("provenance",{})}
+	if replacement:
+		check("package audio reaches the real interface voice",[22050,AudioStreamWAV.FORMAT_16_BITS,8],[stream.mix_rate,stream.format,stream.data.size()])
+		return
+	var decoded: Dictionary = host.controller.providers.classic.decode_sound({"ordinal":96})
+	check("classic LevelUp resource available",true,decoded.ok)
+	if not decoded.ok: return
+	var clip: Dictionary = decoded.value.projection()
+	var original: PackedByteArray = stream.data
+	var samples: PackedInt32Array = clip.samples
+	var same := original.size() == samples.size() and not samples.is_empty()
+	if same:
+		for i in samples.size():
+			if original[i] != (samples[i] & 255): same = false; break
+	check("exact ordinal 96 PCM reaches playback",[true,11025,false,AudioStreamWAV.FORMAT_8_BITS],[same,stream.mix_rate,stream.stereo,stream.format])
+
+func measure_gong() -> void:
+	# Isolate the actual one-shot from music and the Rest dismissal click.
+	if not observations.has("gong"): return
+	var source: String = observations.gong.source
+	if not shell.local_audio.voices.has(source): check("gong still playing",true,false); return
+	var node: AudioStreamPlayer = shell.local_audio.voices[source].node
+	var original := node.bus
+	AudioServer.add_bus()
+	var bus := AudioServer.bus_count-1
+	AudioServer.set_bus_name(bus,"LevelTest")
+	AudioServer.set_bus_send(bus,original)
+	var meter := AudioEffectCapture.new()
+	meter.buffer_length = 0.6
+	AudioServer.add_bus_effect(bus,meter)
+	node.bus = AudioServer.get_bus_name(bus)
+	await host.get_tree().create_timer(0.3).timeout
+	var count := meter.get_frames_available()
+	var peak := 0.0
+	if count:
+		for frame in meter.get_buffer(count): peak = maxf(peak,maxf(absf(frame.x),absf(frame.y)))
+	if is_instance_valid(node): node.bus = original
+	AudioServer.remove_bus(bus)
+	observations.gong.mix = {"frames":count,"rate":AudioServer.get_mix_rate(),"peak":peak}
+	check("gong reaches mixer while gameplay paused",true,count > 0 and peak > 0.00001 and not core.gates.simulation())
+	await host.get_tree().create_timer(observations.gong.seconds+0.25).timeout
+	check("finished one-shot released during allocation",true,not shell.local_audio.voices.has(source) and not is_instance_valid(node))
+
+func interrupt_route() -> void:
+	var scope: String = core.snapshot().session
+	var live := stage == "progress-live-interrupt"
+	var p: Dictionary = player().progression
+	var origin: Dictionary = shell.placement.sensory_pose(scope,core.world._ticket)
+	var body: CharacterBody3D
+	for id: String in core.enemies.sensory_roster(scope):
+		var resident: Dictionary = core.enemies.sensory_actor(scope,id)
+		if resident.ok and resident.activated and resident.reaction == "hostile":
+			body = core.enemies.placement._bodies[id].node
+			break
+	check("real hostile for interruption",true,origin.ok and is_instance_valid(body))
+	if not origin.ok or not is_instance_valid(body): return
+	var original := body.global_transform
+	await press(KEY_R)
+	if not shell.rest_view.active(): check("ordinary Rest opens",true,false); return
+	if not live: p.practice.axe = 9
+	p.practice.medical = 31
+	player().revision += 1
+	if not start_owned("timed","8").ok: return
+	for i in 30000:
+		if not core.rest.active() or core.rest.projection().recovered_hours == 7: break
+		core.rest.advance(0.05,true)
+	check("seven hours of real recovery before interruption",true,core.rest.active() and core.rest.projection().recovered_hours == 7)
+	if not core.rest.active(): return
+	# On Stop the hostile arrives after settlement, before dismissal.
+	if stage == "progress-stop":
+		shell.rest_view.refresh()
+		shell.rest_view.buttons.stop.pressed.emit()
+	else: body.global_position = origin.position+Vector3.FORWARD*2
+	drive()
+	var outcome: Dictionary = core.rest.projection()
+	observations.rest = outcome
+	var stopped := stage == "progress-stop"
+	check("qualifying sleep ends before requested hour eight",["stopped" if stopped else "threat","stopped" if stopped else "interrupted",25200000,1,1,0],[outcome.reason,outcome.terminal,outcome.elapsed_ms,p.actual_level,p.pending.size(),draws()])
+	if core.rest.active() or p.pending.size() != 1: body.global_transform = original; return
+	if stopped: body.global_position = origin.position+Vector3.FORWARD*2
+	shell.rest_view.refresh()
+	var v: Control = shell.character_view
+	check("result stays first and silent",[true,false,false],[shell.rest_view.active(),v.active(),core.actors.rewards.rest_claim_due(scope)])
+	var count: int = shell.local_audio.submissions
+	key(KEY_ENTER,true); key(KEY_ENTER,false)
+	check("dismissal authority expired",false,core.actors.rewards.rest_claim_due(scope))
+	if live or stage == "progress-safe":
+		check("guarded interruption preserves pending without sound",[false,false,1,0,count],[v.active(),core.actors.rewards.active(),p.pending.size(),draws(),shell.local_audio.submissions])
+		check("manual opening still sees the enemy",false,core.actors.rewards.safety(scope).ok)
+		body.global_transform = original
+		shell.open_character()
+	check("allocation owns input",true,v.active() and v.progression.inline_active() and not shell.rest_view.active() and not core.gates.simulation())
+	if not v.progression.inline_active(): body.global_transform = original; return
+	if stage == "progress-safe":
+		check("disabled cue does not block reward",[count,2],[shell.local_audio.submissions,draws()])
+	else:
+		gong(v)
+		check("exactly one new voice",count+1,shell.local_audio.submissions)
+	var submitted: int = shell.local_audio.submissions
+	if stage in ["progress-interrupt","progress-stop"]:
+		check("hostile still in range during allocation",true,core.sensing.rest_threat(scope,core.player_actor,core.rest.policy.safety).get("blocked",false))
+		if DisplayServer.get_name() != "headless":
+			await measure_gong()
+			await capture(host,"level-interrupted")
+		body.global_transform = original
+	for i in v.progression.allocation.pool: v.progression.controls["spend/strength"].pressed.emit()
+	v.buttons.exit.pressed.emit()
+	check("one confirmation, no extra sound or roll",[2,[],2,submitted,false],[player().progression.actual_level,player().progression.pending,draws(),shell.local_audio.submissions,v.active()])
+
 func earn(expected_level := 2) -> bool:
 	await press(KEY_R)
 	if not shell.rest_view.active(): observations.failure = shell.message; check("real rest opens",true,false); return false
@@ -319,6 +458,7 @@ func stock_route(save: bool) -> void:
 	if not v.progression.inline_active():
 		observations.reason = v._scroll.get_child(0).get_child(0).text if is_instance_valid(v._scroll) else shell.message
 		return
+	if not save: gong(v)
 	if host.fixture.get("interactive",false):
 		while is_instance_valid(host): await host.get_tree().process_frame
 	var d: Dictionary = v.progression.allocation
@@ -496,6 +636,14 @@ func install_progression(invalid: bool) -> void:
 	var package := manifest("development.fixture")
 	package.content = ["growth.json","class.json","actor.json","sheet.json","reflex.json"]
 	package.capabilities = ["data.actor-baseline-v1","data.actor-inputs-v1","data.m2-scenario-v1","data.character-sheet-profile-v1","data.creation-identity-v1"]
+	if stage == "progress-mod":
+		const Media = preload("res://tests/replacement_fixture.gd")
+		package.capabilities.append("data.media-v1")
+		package.content.append_array(["exports.json","targets.json"])
+		write(folder.path_join("exports.json"),JSON.stringify(Media.envelope("exports","add",[Media.export_entry("cue","cue.wav.bytes","pcm-wav-v1","audio")])))
+		write(folder.path_join("targets.json"),JSON.stringify(Media.envelope("targets","add",[Media.target("character.level-up","development.fixture","cue","audio")])))
+		var file := FileAccess.open(folder.path_join("cue.wav.bytes"),FileAccess.WRITE)
+		file.store_buffer(FileAccess.get_file_as_bytes("res://content/media/verification/pcm-16-1-22050.wav.bytes")); file.close()
 	write(folder.path_join("mod.json"),JSON.stringify(package))
 	var source: String = host.fixture.classic_source.path_join("CLASS16.CFG")
 	var career: Dictionary = preload("res://scripts/data/actor_input_formats.gd").decode("career-cfg-v1",FileAccess.get_file_as_bytes(source),source).records.career
@@ -612,6 +760,7 @@ func mod_route() -> void:
 	v.progression.controls.claim.pressed.emit()
 	var d: Dictionary = v.progression.allocation
 	if d.is_empty(): check("manual claim prepared",true,false); return
+	if stage == "progress-mod": gong(v,true)
 	check("modded roll, reward order and gain",[2,5,20,_first_gain(),2],[d.claim.level,d.pool,d.roll,d.gain,draws()])
 	v.progression.controls["spend/endurance"].pressed.emit()
 	check("capped allocation requires explicit discard",false,core.actors.rewards.request(v.progression.allocation.ticket,"confirm").ok)
@@ -631,7 +780,9 @@ func resume_deferred(v: Control, draft: Dictionary) -> void:
 	var before := draws()
 	var initial: int = player().base_health
 	if not v.progression.controls.has("claim"): check("claim present",true,false); return
+	var submitted: int = shell.local_audio.submissions
 	v.progression.controls.claim.pressed.emit()
+	check("resuming a deferred roll is silent",submitted,shell.local_audio.submissions)
 	var d: Dictionary = v.progression.allocation
 	check("resumed without draws",[draft.working,draft.gain,before],[d.working,d.gain,draws()])
 	v.progression.controls.defer.pressed.emit(); v.close()
