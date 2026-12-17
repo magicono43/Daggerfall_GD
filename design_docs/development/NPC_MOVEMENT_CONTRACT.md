@@ -1,3 +1,17 @@
+**Ground pursuit at melee spacing, 2026-12-17.** An old visual observation
+can put a ground pursuer within its spacing distance across a wall. After
+ordinary tactical selection, face or strafe may instead advance towards
+the authorized remembered or predicted point when it lies beyond the
+0.3 m ground waypoint tolerance and MOVE finds static geometry first on
+the segment. Keep the tactical draws and clock. Limit travel to the point
+and retain normal attack restrictions, capsule validation, route proposals,
+door permissions and retry timing. Current sight, hearing areas, clear
+lines, actor-first hits, ongoing detours and flight keep their existing
+rules. MOVE checks the current owner, body, layout and space. Its answer
+expires on use within that fragment and grants no door or movement authority.
+No retained record, sensing refresh or native SAVE change.
+See [playtest note 22 and mod checks](evidence/PH-BACK-ROOM-ORC-DOORS-2026-12-17.md).
+
 **Relevance scheduling follow-up, 2026-12-06:** The [scheduler](NPC_RELEVANCE_CONTRACT.md) selects ordinary tactical updates while all MOVE bodies remain resident. Useful pursuit, impulses, unfinished contact/media and retained tactical settlement force updates, including obligations arising later in the current interval. Sleeping does not erase pose, shape, routes or current owner facts. Existing native full-height/unfinished-work boundaries remain.
 
 **Retired contact clarification:** `retired_contacts` contains unacknowledged contact/hazard obligations, not completed histories. Its unsupported recovery path currently blocks native capture. Do not erase performed effects to make a save pass or copy it as a permanent diagnostic archive; qualify actual owner completion/cancellation and release when that integration is assigned.

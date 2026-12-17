@@ -1,3 +1,8 @@
+**PH playtest note 22, 2026-12-17.** [Back-room orcs and doors](evidence/PH-BACK-ROOM-ORC-DOORS-2026-12-17.md)
+identifies the east junction as the best seeded match, distinguishes
+unaware waits from an obstructed pursuit and verifies both thresholds.
+The original room match and human feel remain open.
+
 **PH playtest note 18, 2026-12-16.** [Enemy knockback and falls](evidence/PH-ENEMY-FALLS-2026-12-16.md)
 covers the throne ledge, lower platform, protected flight, landing damage,
 remains and mod overrides. [Matched drops and airborne saves](evidence/PH-ENEMY-FALLS-2026-12-16.md#matched-drops-and-airborne-saves)

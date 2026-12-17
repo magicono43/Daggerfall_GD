@@ -667,13 +667,28 @@ func _advance_actor(actor: String) -> Dictionary:
 			if tactic.forward.length_squared() < 0.5: tactic.forward = s.forward
 		else: tactic = _tactic(s,intent,c,p,a,pose.position,route_destination)
 		if not tactic.ok: return tactic
+		# Keep the tactical clock and draws. At melee spacing a wall can
+		# still separate us from a lost sighting. Approach only that point
+		# until the line clears. Crowd occlusion keeps normal positioning.
+		var point_distance := 0.0
+		if mode == "ground" and tactic.kind in ["face","strafe"]:
+			var seen: Dictionary = intent.track.get("observation",{})
+			if seen.get("sense") == "sight" and seen.simulation_ns < core.sensing._elapsed:
+				var distance := Vector2(destination.x-pose.position.x,destination.z-pose.position.z).length()
+				if distance > 0.3:
+					var barrier: Dictionary = core.enemies.placement.static_route_blocker(self,_scope,actor,a.layout_ticket,pose.position,destination)
+					if not barrier.ok: return barrier
+					if barrier.blocked:
+						point_distance = distance
+						tactic.kind = "approach"; tactic.motion = tactic.forward; tactic.multiplier = 1.0
 		var ns := mini(50000000,int(_packet.elapsed_ns)-int(s.done))
 		var speed: float = float(p.speed)*float(tactic.multiplier)
 		if c.attack_movement == "reduced": speed *= float(c.attack_multiplier)*(1.0 if c.get("casting",false) else float(p.attack_multiplier))
 		var motion: Vector3 = tactic.motion*speed*(float(ns)/1e9)
 		if mode == "ground": motion.y = 0
 		elif s.has_route: motion = motion.limit_length(pose.position.distance_to(s.route))
-		if tactic.kind == "approach": motion = motion.limit_length(maxf(0,pose.position.distance_to(destination)-float(p.spacing)))
+		if point_distance > 0.0: motion = motion.limit_length(point_distance)
+		elif tactic.kind == "approach": motion = motion.limit_length(maxf(0,pose.position.distance_to(destination)-float(p.spacing)))
 		var attempt := _try_direct(actor,a,s,intent,fragment.media,p,mode,motion,ns,tactic.forward,pose,clean_intent)
 		if not attempt.ok: return attempt
 		if (stock_start and attempt.get("available",false) and not attempt.committed

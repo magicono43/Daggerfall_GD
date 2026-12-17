@@ -45,6 +45,7 @@ var extension := Extension.new(c,shell)
 var m: RefCounted = c.movement
 var physical := preload("res://scripts/move/actor_placement.gd").new()
 var step_id := 0
+var completed := false
 
 func resident(id: String, x: float) -> void:
 	var request := {"session":"course","context":"dungeon","slot":id,"actor":id,"content":1,"operation":id,"layout_ticket":ticket}
@@ -103,6 +104,7 @@ func run() -> void:
 	await physics_frame; await physics_frame
 	check("qualified stock actor course",true,grant.ok and m.current() and facts.prepared_movement_queries(c) and c.sensing.runtime_movement_read("course","one").intent.ok)
 	if failures.is_empty(): exercise()
+	if failures.is_empty(): check("reached final route checks",true,completed)
 	scene.free(); c.dispose()
 	print(JSON.stringify({"suite":"npc-movement-pipeline","ok":failures.is_empty(),"checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)
@@ -164,7 +166,7 @@ func exercise() -> void:
 	c.combat._states.one = {"attack":{"phase":"active","profile":{"movement":"hold","movement_multiplier":0.0}}}
 	check("current melee hold",["attack_hold",5],[m._advance_actor("one").kind,one.sequence])
 	c.combat._states.clear(); packet()
-	m._impulses.one = {"strength":1.0,"interval":step_id}
+	m._impulses.one = {"strength":1.0,"interval":step_id,"ticket":ticket,"direction":Vector3.LEFT,"policy":m._profiles.stock.knockback}
 	check("late impulse precedes voluntary travel",["new-impulse",5],[m._advance_actor("one").kind,one.sequence])
 	m._impulses.clear()
 	packet(); c.world._state.access.permitted = false
@@ -274,8 +276,47 @@ func exercise_search() -> void:
 	check("route callback invalidates all borrowed facts",["stale",2,1,0,before,0],[stale.get("kind"),custom.routes,physical.motion_costs.one.segments,physical.motion_costs.one.searches,one.node.global_transform,one.sequence])
 	check("route request was detached",[1,Vector3(9,0.44,0)],[ticket.request.content_ticket,c.sensing._tracks.one.goal.destination.position])
 	one.layout_ticket = ticket; m._provider = weakref(facts)
+	if failures.is_empty(): exercise_lost_sight()
 	if failures.is_empty(): exercise_ground_proposals()
 	physical.measure_motion = false; physical.motion_costs.clear()
+
+func exercise_lost_sight() -> void:
+	arrange_search(10.0)
+	var one: Dictionary = physical._bodies.one
+	var track: Dictionary = c.sensing._tracks.one.goal
+	one.node.position.z = -6.0; one.node.force_update_transform(); physical._index_body("one")
+	var clue := {"sense":"sight","precision":"exact","position":Vector3(1.5,0.44,-6),"simulation_ns":1}
+	track.observation = clue
+	track.destination = clue
+	c.sensing._elapsed = 2
+	var advance: Dictionary = m._advance_actor("one")
+	check("wall inside melee spacing keeps pursuit of the old sighting",true,advance.get("tactic") == "approach" and advance.travel.x > 0.066)
+	check("movement cannot refresh the clue",1,track.observation.simulation_ns)
+	if not failures.is_empty(): return
+	packet()
+	track.destination = {"sense":"hearing","precision":"area","centre":clue.position,"radius":3.0}
+	track.observation = track.destination
+	check("hearing inside its search area still stops","search_area",m._advance_actor("one").kind)
+	packet()
+	track.destination = clue; track.observation = clue
+	track.remaining = 0
+	check("expired contact stops before planning","pursuit_stopped",m._advance_actor("one").kind)
+	check("no extra movement on area arrival or expiry",1,one.sequence)
+	check("no probe on area arrival or expiry",1,physical.motion_costs.one.get("route_rays"))
+	arrange_search(0.78)
+	for id in ["one","two"]:
+		var body: CharacterBody3D = physical._bodies[id].node
+		body.position.z = -6.0; body.force_update_transform(); physical._index_body(id)
+	var start: Vector3 = one.node.global_position
+	check("intervening actor takes precedence over the wall",false,physical.static_route_blocker(m,"course","one",ticket,start,clue.position).get("blocked"))
+	check("stale route origin rejects","stale",physical.static_route_blocker(m,"course","one",ticket,start+Vector3.RIGHT,clue.position).get("kind"))
+	check("stale layout rejects","stale",physical.static_route_blocker(m,"course","one",{},start,clue.position).get("kind"))
+	check("rejections do not touch physics",1,physical.motion_costs.one.get("route_rays"))
+	arrange_search(10.0)
+	clue.position.z = 0
+	track = c.sensing._tracks.one.goal
+	track.destination = clue; track.observation = clue
+	check("clear old point respects classic spacing","face",m._advance_actor("one").get("tactic"))
 
 func exercise_ground_proposals() -> void:
 	arrange_search(10.0)
@@ -303,6 +344,11 @@ func exercise_ground_proposals() -> void:
 	check("player blocks candidate midway",false,physical.first_ground_route(m,"course","one",ticket,start,options,tuning,bounds).has("route"))
 	player.position.x = -3
 	check("next search observes vacated player space",route,physical.first_ground_route(m,"course","one",ticket,start,options,tuning,bounds))
+	var behind_wall := start+Vector3.RIGHT*2
+	player.position = start+Vector3.RIGHT*0.8
+	check("live player precedes static obstruction",false,physical.static_route_blocker(m,"course","one",ticket,start,behind_wall).get("blocked"))
+	player.position = behind_wall
+	check("player beyond the wall cannot mask it",true,physical.static_route_blocker(m,"course","one",ticket,start,behind_wall).get("blocked"))
 	c.player_actor = ""; c.placement._actor = null; c.placement._shape = null; player.free()
 	check("proposals leave physical state untouched",[start,0,{}],[one.node.global_position,one.sequence,one.last])
 	one.node.position.z = 6.0; one.node.force_update_transform(); physical._index_body("one")
@@ -315,3 +361,4 @@ func exercise_ground_proposals() -> void:
 	check("step opportunity precedes deflection rejection",step.position,route.get("route"))
 	check("stale start rejects","pose_changed",physical.first_ground_route(m,"course","one",ticket,start+Vector3.RIGHT,options,tuning,bounds).get("kind"))
 	check("stale ticket rejects","stale",physical.first_ground_route(m,"course","one",{},start,options,tuning,bounds).get("kind"))
+	completed = true

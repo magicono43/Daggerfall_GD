@@ -633,6 +633,38 @@ func _motion_context(owner: RefCounted, scope: String, actor: String, ticket: Di
 	if core == null or owner != core.movement or core.snapshot().session != scope or not core.gates.simulation() or not _bodies.has(actor) or _bodies[actor].session != scope or _bodies[actor].layout_ticket != ticket: return failure("stale")
 	return _current_query(_bodies[actor].request,true)
 
+## A remembered destination can be close in metres but behind a frame.
+## Only the first solid counts. This probe cannot select or operate a door.
+func static_route_blocker(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3, destination: Vector3) -> Dictionary:
+	var current := _motion_context(owner,scope,actor,ticket)
+	if not current.ok: return current
+	var body: CharacterBody3D = _bodies[actor].node
+	if not is_instance_valid(body) or body.global_position != start or not destination.is_finite(): return failure("stale")
+	var space: PhysicsDirectSpaceState3D = current.get("space")
+	if space == null: space = assembly.placement_space(ticket)
+	if space == null or space != body.get_world_3d().direct_space_state: return failure("stale")
+	var ray := PhysicsRayQueryParameters3D.create(start,destination,0xffffffff,[body.get_rid()])
+	ray.hit_from_inside = true
+	if measure_motion:
+		var sample := _motion_sample(actor)
+		sample.route_rays = sample.get("route_rays",0)+1
+	var hit := space.intersect_ray(ray)
+	if not hit.get("collider") is StaticBody3D: return {"ok":true,"blocked":false}
+	# An earlier mover may already occupy the line in this interval,
+	# before its new pose reaches the physics snapshot. Check only the
+	# segment up to the hit, treating the ray as a zero-radius capsule.
+	var end: Vector3 = hit.position
+	var bounds := AABB(start.min(end),(end-start).abs()).grow(0.001)
+	for other: Dictionary in source_occupants(scope,ticket,bounds):
+		if other.actor != actor and capsule_route_overlaps(start,end,0,0,other.position,other.height,other.radius,0):
+			return {"ok":true,"blocked":false}
+	var placement: Node = _core.get_ref().placement
+	if is_instance_valid(placement):
+		var player: Dictionary = placement._sensory_pose(scope,ticket,space)
+		if player.ok and capsule_route_overlaps(start,end,0,0,player.position,player.shape.height,player.shape.radius,0):
+			return {"ok":true,"blocked":false}
+	return {"ok":true,"blocked":true}
+
 ## Pure bounded native NPC route; planning never moves the physical body.
 func probe_motion(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, displacement: Vector3, tuning: Dictionary, mode: String, clearance_height := 0.0) -> Dictionary:
 	if not measure_motion: return _probe_motion(owner,scope,actor,ticket,displacement,tuning,mode,clearance_height)
