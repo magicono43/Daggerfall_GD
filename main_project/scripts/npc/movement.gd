@@ -149,8 +149,15 @@ func profile(actor: String) -> Dictionary:
 	var read := _profile(actor)
 	return {"ok":true,"value":read.value.duplicate(true)} if read.ok else read
 
+## MOVE must validate every incoming capsule, even a sleeping resident
+## whose policy has never been used. A placement-only read must not add
+## that definition to the saved set of motion profiles.
+func placement_surface(actor: String) -> Dictionary:
+	var read := _profile(actor,{},false)
+	return {"ok":true,"surface":read.value.surface.duplicate(true)} if read.ok else read
+
 ## Owner-internal borrowed definition. Never passed to a provider or mutated.
-func _profile(actor: String, supplied_actor: Dictionary = {}) -> Dictionary:
+func _profile(actor: String, supplied_actor: Dictionary = {}, retain := true) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	# A caller may reuse its current read only before a callback/commit. No actor
 	# projection or binding authorization is kept with the definition cache.
@@ -161,6 +168,7 @@ func _profile(actor: String, supplied_actor: Dictionary = {}) -> Dictionary:
 	if not _profiles.has(a.movement):
 		var read: Dictionary = core.actors.definitions.query(Data.DOMAIN,"profiles",a.movement)
 		if not read.ok: return read
+		if not retain: return {"ok":true,"value":read.record.value}
 		_profiles[a.movement] = read.record.value.duplicate(true)
 	return {"ok":true,"value":_profiles[a.movement]}
 func _decision_request(actor: String, intent: Dictionary) -> Dictionary:

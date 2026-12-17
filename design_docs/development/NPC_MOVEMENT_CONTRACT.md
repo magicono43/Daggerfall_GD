@@ -1,3 +1,17 @@
+**Flight probe cost, 2026-12-17.** In the qualified dry search below,
+MOVE prepares the live body RID, basis and doubled surface margin once.
+A blocked proposal needs only one reported contact. A clear proposal
+uses the ordinary travel correction, endpoint, occupancy and bounds
+checks. Diagonal proposals share horizontal endpoints in the same
+search. Keep every direction in order and always query the current
+physics space. No scratch crosses a callback, retry, commit or save.
+Ordinary segments retain full contact reporting for their response.
+On native placement, validate every incoming capsule against its current
+surface. Resolve unused profiles for that check without adding them to
+the hydrated set of movement profiles. A sleeping resident must not
+change the next capture simply because MOVE rebuilt its body.
+See [trace comparisons and mod coverage](evidence/PH-BLOCKED-FLIGHT-2026-12-17.md).
+
 **Obstructed flight, 2026-12-17.** Covered Stealth can bring a nearby flyer
 into pursuit. A failed first dry step can share one fresh MOVE admission,
 player pose, starting capsule check and native scratch across its ordered

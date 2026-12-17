@@ -1,6 +1,7 @@
 extends Node3D
 ## Actor-scoped MOVE placement. Independent capsules never reuse the player body.
 ## Dry ground and innate flight share the same current capsule registry.
+const AirSweep = preload("res://scripts/move/npc_kinematic_motor.gd").AirSweep
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 var assembly: Node
 var _core: WeakRef
@@ -139,12 +140,12 @@ func native_commit(owner: Object, packet: Dictionary, r: Dictionary, body: Dicti
 	if not _native_permit.is_empty() or owner != core.placement.persistence or packet.phase != "placement" or not core.reconstruction.participant_current(owner,packet): return failure("unauthorized_native_placement")
 	_native_permit = {"owner":owner,"packet":packet,"request":r.duplicate(true)}
 	if continued:
-		var selected: Dictionary = core.movement.profile(r.actor)
+		var selected: Dictionary = core.movement.placement_surface(r.actor)
 		if not selected.ok: _native_permit.clear(); return selected
 		# A continued native contact is not an overlap of the actual capsule.
 		# Motion uses its skin; restore must not expand a settled body into a wall.
 		_native_permit["margin"] = 0.0
-		_native_permit["surface"] = selected.value.surface.duplicate(true)
+		_native_permit["surface"] = selected.surface
 		# The incoming MOVE participant has validated this exact actor's
 		# unresolved segment and linked it to the saved motion cursor.
 		_native_permit["falling"] = packet.payload.get("npc_falls",{}).get("actors",{}).has(r.actor)
@@ -769,26 +770,29 @@ func first_air_route(owner: RefCounted, scope: String, actor: String, ticket: Di
 	if state.body.locomotion != "flying": return failure("invalid_air_route")
 	var motor: Node = state.motor
 	if not motor.contact_volume_clear(prepared.space,motor._shape.shape,start,tuning): return {"ok":true,"available":true}
-	prepared.search = {
-		"parameters":PhysicsTestMotionParameters3D.new(),"hit":PhysicsTestMotionResult3D.new(),
-		"player":_player_capsule(scope,ticket,prepared)
-	}
+	var sweep := AirSweep.new(motor,prepared.space,tuning)
+	var sample: Dictionary = _motion_sample(actor) if measure_motion else {}
+	prepared.search = {"sweep":sweep,"player":_player_capsule(scope,ticket,prepared)}
 	for offset: Vector3 in offsets:
 		var align := start+offset
 		var length := start.distance_to(align)
-		var rise := _air_leg(scope,actor,start,align,length,tuning,prepared,bounds)
+		var rise := _air_leg(scope,actor,start,align,length,sweep,sample,prepared,bounds)
 		if not rise.ok: continue
 		var crossing := across.limit_length(8.0-length)
 		for angle: float in angles:
 			var next := align+crossing.rotated(Vector3.UP,angle)
 			var total := length+Vector3(rise.position).distance_to(next)
-			if _air_leg(scope,actor,rise.position,next,total,tuning,prepared,bounds).ok:
+			if _air_leg(scope,actor,rise.position,next,total,sweep,sample,prepared,bounds).ok:
 				return {"ok":true,"available":true,"route":align,"end":next,"length":length+crossing.length()}
+	# Preserve the original addition order and yaw order. The horizontal
+	# endpoint is common to all heights in this one search.
+	var ends: Array[Vector3] = []
+	for angle: float in angles: ends.append(start+across.rotated(Vector3.UP,angle))
 	for offset: Vector3 in offsets:
-		for angle: float in angles:
-			var next := start+across.rotated(Vector3.UP,angle)+offset
+		for end: Vector3 in ends:
+			var next := end+offset
 			var length := start.distance_to(next)
-			if _air_leg(scope,actor,start,next,length,tuning,prepared,bounds).ok:
+			if _air_leg(scope,actor,start,next,length,sweep,sample,prepared,bounds).ok:
 				return {"ok":true,"available":true,"route":next,"length":length}
 	# Final level proposals use the requested displacement directly (as in
 	# probe_motion), then the native endpoint as the waypoint.
@@ -798,9 +802,15 @@ func first_air_route(owner: RefCounted, scope: String, actor: String, ticket: Di
 			return {"ok":true,"available":true,"route":checked.position,"level":true}
 	return {"ok":true,"available":true}
 
-func _air_leg(scope: String, actor: String, start: Vector3, end: Vector3, length: float, tuning: Dictionary, prepared: Dictionary, bounds: AABB) -> Dictionary:
+func _air_leg(scope: String, actor: String, start: Vector3, end: Vector3, length: float, sweep: AirSweep, sample: Dictionary, prepared: Dictionary, bounds: AABB) -> Dictionary:
 	if length > 8.0 or not end.is_finite(): return failure("invalid_air_route")
-	var checked := _probe_body_motion(scope,actor,end-start,tuning,"air",start,prepared)
+	var displacement := end-start
+	var started: int = Time.get_ticks_usec() if measure_motion else 0
+	var checked := sweep.probe(start,displacement)
+	if measure_motion:
+		sample.segments += 1; sample.motor_usec += Time.get_ticks_usec()-started
+	if not checked.ok: return checked
+	checked = _check_occupancy(scope,actor,checked,sweep.motor._shape.shape,prepared.search.player,sweep.tuning)
 	if not checked.ok: return checked
 	return _dry_bounds(checked,prepared.environment.bounds,bounds)
 
@@ -844,15 +854,17 @@ func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tun
 	var started: int = Time.get_ticks_usec() if measure_motion else 0
 	var checked: Dictionary
 	if candidate and mode == "ground": checked = state.motor._ground_candidate(prepared.search,displacement,tuning)
-	elif candidate: checked = state.motor._air_candidate(prepared.space,position,displacement,tuning,prepared.search)
+	elif candidate: checked = prepared.search.sweep.probe(position,displacement)
 	else: checked = state.motor.segment(position,displacement,tuning,mode == "ground")
 	if measure_motion:
 		var sample := _motion_sample(actor)
 		sample.segments += 1; sample.motor_usec += Time.get_ticks_usec()-started
 	if not checked.ok: return checked
-	# The engine handles static contacts. MOVE's current registry additionally
-	# catches neighboring actors moved earlier in this same physics packet.
-	var shape: CapsuleShape3D = state.motor._shape.shape
+	return _check_occupancy(scope,actor,checked,state.motor._shape.shape,player,tuning)
+
+# The engine handles static contacts. MOVE's current registry additionally
+# catches neighboring actors moved earlier in this same physics packet.
+func _check_occupancy(scope: String, actor: String, checked: Dictionary, shape: CapsuleShape3D, player: Dictionary, tuning: Dictionary) -> Dictionary:
 	if checked.path.size() > 1 and _route_occupied(scope,actor,checked.path,shape,player,float(tuning.motion_margin)): return failure("occupied")
 	return {"ok":true,"position":checked.position,"path":checked.path,"deflected":checked.get("deflected",false),"shape":{"radius":float(shape.radius),"height":float(shape.height)}}
 

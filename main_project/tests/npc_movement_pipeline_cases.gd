@@ -396,4 +396,26 @@ func exercise_air_proposals() -> void:
 	check("clear diagonal when lift occupied",true,diagonal.get("route") == route.end and not diagonal.has("end"))
 	other.node.position.x = 10; other.node.force_update_transform(); physical._index_body("two")
 	check("fresh vertical search",route,physical.first_air_route(m,"course","one",ticket,start,across,offsets,angles,tuning,bounds))
+	# All 16 vertical legs fit, while this narrow fan has no horizontal
+	# exit. Exhaust every admitted slot without reducing the search budget.
+	var heights: Array[Vector3] = []
+	var fan: Array[float] = []
+	var exits: Array[Vector3] = []
+	for i in 8:
+		heights.append(Vector3.UP*float(i+1)*0.05)
+		heights.append(-heights.back())
+	for i in range(-8,9):
+		fan.append(i*0.02)
+		if i != 0: exits.append(across.rotated(Vector3.UP,fan.back()))
+	physical.motion_costs.clear()
+	var blocked: Dictionary = physical.first_air_route(m,"course","one",ticket,start,across,heights,fan,tuning,bounds,exits)
+	check("full blocked flight budget preserves every option",true,blocked.get("available",false) and not blocked.has("route") and physical.motion_costs.one.segments == 576)
+	# Exercise the regular motor as an independent reference at the wall,
+	# floor and joint, including blocked-to-clear transitions on one query.
+	var space: PhysicsDirectSpaceState3D = one.node.get_world_3d().direct_space_state
+	var sweep := preload("res://scripts/move/npc_kinematic_motor.gd").AirSweep.new(one.motor,space,tuning)
+	for from: Vector3 in [start,start+Vector3.UP*0.3,start]:
+		for motion: Vector3 in [across,Vector3.DOWN,Vector3(2,-1.15,0),Vector3.BACK*2,Vector3.UP*0.3]:
+			var ordinary: Dictionary = one.motor.segment(from,motion,tuning,false)
+			check("prepared flight matches full motor "+str(from)+" "+str(motion),ordinary,sweep.probe(from,motion))
 	check("air route leaves motion untouched",[start,0,{}],[one.node.global_position,one.sequence,one.last])
