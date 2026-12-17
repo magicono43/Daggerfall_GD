@@ -1002,6 +1002,15 @@ func sheet_projection(scope: String, actor: String) -> Dictionary:
 	view.merge({"identity":entry.record.identity.duplicate(),"career":entry.record.career,"career_name":custom.get("name",career.record.value.data.name),"attributes":attributes,"skills":skills,"groups":groups,"level":entry.record.progression.actual_level,"pending":entry.record.progression.pending.size(),"fatigue_scale":_policy.value.fatigue_scale})
 	return view
 
+## The stock sheet and Rest need only current advancement, never the full
+## per-skill cost calculation or any private practice counters.
+func level_summary(scope: String, actor: String) -> Dictionary:
+	if not _current_actor(scope,actor) or actor != _core.get_ref().player_actor: return fail("Current player required.")
+	var rules: Dictionary = _policy.value.progression
+	var view := preload("res://scripts/rule/progression.gd").progress(_actors[actor].record.progression,rules)
+	view.automatic = rules.reward.automatic
+	return {"ok":true,"view":view}
+
 func level_projection(scope: String, actor: String) -> Dictionary:
 	if not _current_actor(scope,actor) or actor != _core.get_ref().player_actor: return fail("Current player required.")
 	return advancement.inspect(_actors[actor].record)

@@ -23,7 +23,8 @@ static func rect(v: Variant) -> bool:
 static func words(v: Variant) -> bool: return v is String and not v.strip_edges().is_empty() and v.length() <= 2000
 func validate_record(id: String, v: Dictionary) -> String:
 	if id == "details": return preload("res://scripts/data/character_details.gd").validate(v)
-	if id != "default" or v.size() != 10 or v.get("schema") != VERSION or not preload("res://scripts/mod/package_library.gd").valid_id(v.get("view")): return "Complete Character Sheet profile required."
+	if id != "default" or v.size() != (11 if v.has("detailed_progression") else 10) or v.get("schema") != VERSION or not preload("res://scripts/mod/package_library.gd").valid_id(v.get("view")): return "Complete Character Sheet profile required."
+	if not v.get("detailed_progression",false) is bool: return "Character Sheet detailed_progression must be boolean."
 	if not rect(v.get("doll")) or not rect(v.get("attribute_rect")) or v.attribute_rect[2] < 3 or v.attribute_rect[3] < 19: return "Bounded Character Sheet geometry required."
 	if not v.get("attributes") is Array or v.attributes.size() != 8 or not preload("res://scripts/data/actor_baseline.gd").ATTRIBUTES.all(func(id): return id in v.attributes): return "Eight distinct supported attributes required."
 	if typeof(v.get("attribute_step")) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(float(v.attribute_step)) or v.attribute_step < v.attribute_rect[3] or v.attribute_rect[1]+7*v.attribute_step+v.attribute_rect[3] > 200: return "Bounded attribute column required."

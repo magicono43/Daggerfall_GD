@@ -256,9 +256,11 @@ func popup_clicks(view: Control) -> void:
 			if not view.active(): return
 			if is_instance_valid(view._popup): view.dismiss()
 	view.activate("level"); await frames(3)
-	if not view.progression.controls.has("requirements"): check("requirements button",true,false); return
-	await pointer(view.progression.controls.requirements.get_global_rect().get_center())
-	check("level button opens requirements","requirements",view._popup_kind)
+	check("stock Level is a plain progress message",true,view._popup_buttons.is_empty() and all_text(view._popup).contains("Progress made to the next level: 86%"))
+	view.dismiss()
+	# Exercise the optional long page directly here. The package route in
+	# ph_progression_cases verifies its opt-in and native button.
+	view.progression.requirements()
 	if view._popup_kind != "requirements": return
 	await frames(3)
 	var bar: VScrollBar = view._scroll.get_v_scroll_bar()
@@ -273,8 +275,7 @@ func popup_clicks(view: Control) -> void:
 	await pointer(view._scroll.get_global_rect().get_center())
 	check("plain requirements text dismisses","",view._popup_kind)
 	if is_instance_valid(view._popup): view.dismiss()
-	view.activate("level"); await frames(3)
-	await pointer(view.progression.controls.requirements.get_global_rect().get_center())
+	view.progression.requirements()
 	if view._popup_kind != "requirements": check("requirements reopen",true,false); return
 	await frames(3)
 	await pointer(view._popup.get_global_rect().position+Vector2(3,3))
@@ -328,7 +329,7 @@ func hover_checks(view: Control) -> void:
 				target.grab_focus(); await press(KEY_ENTER)
 			else: await hover_click(target)
 			var body := all_text(view._popup) if is_instance_valid(view._popup) else ""
-			var expected: String = view.message_text("bank" if id == "gold" else "pending")
+			var expected: String = view.message_text("bank") if id == "gold" else "Progress made to the next level: 86%"
 			check(id+(" Enter" if keyboard else " button")+" opens details",true,body.contains(expected))
 			if not is_instance_valid(view._popup): return
 			if not keyboard: await shot("detail-"+id)

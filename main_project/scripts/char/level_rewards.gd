@@ -178,14 +178,35 @@ func _change(a: RefCounted, ticket: Dictionary, action: String, attribute: Strin
 	_active.edit += 1
 	return _view(record)
 
+## Reuse the committed formulas (including active effects and overrides) only
+## on a new edit. No prospective value is published to other gameplay owners.
+func preview(ticket: Dictionary) -> Dictionary:
+	if _busy or not active() or ticket != _active or windows.get_ref().top().get("id") != ticket.layer: return fail("Obsolete reward preview.")
+	var a: RefCounted = _owner.get_ref()
+	var begun: Dictionary = a._begin(ticket.session,{},ticket.actor)
+	if not begun.ok: return begun
+	_busy = true
+	var entry: Dictionary = a._actors[ticket.actor]
+	var next := _candidate(entry.record,entry.record.progression.draft)
+	var career: Dictionary = a._career(next.career)
+	var result: Dictionary = a._derive(next,entry.derived.sources,career) if career.ok else career
+	_busy = false
+	if not result.ok: return a._end(result)
+	if not a._fresh() or _active != ticket: return a._end(fail("Character changed during preview."))
+	return a._end({"ok":true,"maximum":result.limits,"capacity":result.formulas.capacity.value})
+
+func _candidate(record: Dictionary, view: Dictionary) -> Dictionary:
+	var next: Dictionary = record.duplicate(false)
+	next.attributes = view.working.duplicate()
+	next.base_health += view.gain
+	return next
+
 func _commit(a: RefCounted, ticket: Dictionary, entry: Dictionary, view: Dictionary) -> Dictionary:
 	var record: Dictionary = entry.record
 	if not a._permanent(view.working,a._policy.value.attributes) or not a._number(record.base_health+view.gain,1,a.MAXIMUM): return fail("Unsupported permanent reward.")
 	var career: Dictionary = a._career(record.career)
 	if not career.ok: return career
-	var next: Dictionary = record.duplicate(false)
-	next.attributes = view.working.duplicate()
-	next.base_health += view.gain
+	var next := _candidate(record,view)
 	next.revision += 1
 	next.progression = record.progression.duplicate(false)
 	next.progression.actual_level = view.claim.level
@@ -204,4 +225,4 @@ func _commit(a: RefCounted, ticket: Dictionary, entry: Dictionary, view: Diction
 	entry.record = next
 	entry.derived = derived
 	_release()
-	return {"ok":true,"confirmed":true,"level":view.claim.level,"gain":view.gain,"discarded":view.remaining}
+	return {"ok":true,"confirmed":true,"level":view.claim.level,"gain":view.gain,"discarded":view.remaining,"pending":next.progression.pending.size()}

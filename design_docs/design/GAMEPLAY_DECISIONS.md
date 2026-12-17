@@ -5517,6 +5517,7 @@ The interview reply also included “3. Yes”. The interview contained two ques
 | --- | --- | --- | --- |
 | UI-012-D01 | 2026-11-16 | Confirmed | Opening the stock character sheet automatically begins pending allocation when safe, as requested. Make the trigger moddable. |
 | UI-012-D02 | 2026-11-16 | Confirmed | Use a clean overview of effective stats and skills with separate details for permanent values and disclosed modifiers. Include History and Rename and support modded layout and presentation. User replied “2. Yes”. |
+| UI-012-D03 | 2026-12-17 | Confirmed | User requested the DFU-style Level percentage and on-sheet allocation immediately after leaving Rest on a new level. Highlight changed attributes until Exit confirms. Preserve CHAR-015 safety and atomic rewards. Detailed requirements are optional. |
 
 - **UI-012-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-012 specification](systems/UI/UI-012.md) is finalized v1, including manual retry after unsafe entry, return to the sheet between rewards and a moddable claim trigger.
 

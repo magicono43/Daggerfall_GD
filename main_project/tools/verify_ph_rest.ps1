@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('progress-stock','progress-cost','progress-live','progress-rules','progress-writer','progress-reader','progress-mod','progress-hook','progress-deferred','progress-invalid','preview','polish','followup','ui','behavior','threat','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
+    [ValidateSet('progress-stock','progress-sheet','progress-cost','progress-live','progress-rules','progress-writer','progress-reader','progress-mod','progress-hook','progress-deferred','progress-invalid','preview','polish','followup','ui','behavior','threat','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -12,7 +12,7 @@ $run=Join-Path $project ('tests/.runs/ph-rest-'+$Mode+'-'+[Guid]::NewGuid().ToSt
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity['classic_sources']=[ordered]@{}
-foreach($source in @('REST00I0.IMG','REST01I0.IMG','REST02I0.IMG','ART_PAL.COL','FONT0003.FNT','CLASS16.CFG')){
+foreach($source in @('REST00I0.IMG','REST01I0.IMG','REST02I0.IMG','CHAR02I1.IMG','ART_PAL.COL','FONT0003.FNT','CLASS16.CFG')){
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }

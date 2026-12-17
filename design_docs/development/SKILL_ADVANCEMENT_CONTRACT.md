@@ -10,18 +10,31 @@ authored player and ordinary level rewards.
 Select **Skill gains on rest** or **Live skill gains** on the title screen
 before choosing Explore Privateer's Hold, including a review route or outfit.
 The scenario supplies the initial default. The selection travels with the fresh
-entry intent. Load uses the saved mode. N opens the Character Sheet. Select
-Level for the contributing skills, current sum, next threshold and Skill
-Requirements. The latter shows how much raw practice a point costs. Current
-practice stays private. The main sheet continues to show the claimed level.
+entry intent. Load uses the saved mode. N opens the Character Sheet. Level
+normally shows a single parchment line with the percentage toward the next
+unearned level, rounded down. Current practice stays private.
 
-A gain never opens a window. A deliberate safe opening with pending levels
-prepares the oldest reward unless manual claim is enabled. If unsafe, the
-sheet gives a reason and Claim Reward retries. Close the sheet to finish an
-action or move away. Spend or refund with the plus and minus controls, then
-confirm. At all permanent caps the discard action names the exact remainder.
-The summary returns to the sheet. Select Claim Reward for each later level.
-A deferral-enabled profile also offers Later.
+The December 17, 2026 user revision supersedes the original PH-29 opening
+and presentation instructions. Dismissing the settled result of positive
+sleep that earned a new level opens the selected sheet immediately when safe.
+The same automatic setting applies to deliberate openings with pending levels.
+Manual claim leaves the sheet closed after sleep. Unsafe dismissal preserves
+the reward for later. On an unsafe deliberate opening the sheet gives a
+reason and offers Claim Reward to retry. Live play outside Rest never forces
+the sheet open. Loading and passive refresh cannot open or prepare a reward.
+
+The stock sheet previews the proposed level, health limit and working
+permanent attributes. Select an attribute to move the counter. Its upper
+and lower arrows spend and refund a point. Green values mark changes.
+Fatigue and capacity preview the selected formulas. Exit confirms only when
+all spendable points have been assigned. Capped remainder requires explicit
+discard. A later queued level needs a separate Claim Reward. The last Exit
+returns to play. No preview grants benefits.
+
+Set the optional boolean `detailed_progression` on `ui.character:profiles`,
+record `default`, to restore the detailed progress, Skill Requirements and
+allocation pages. The [sheet contract](CHARACTER_SHEET_CONTRACT.md) includes
+the patch. A deferral-enabled profile always offers Later in the full editor.
 
 ## Ownership and order
 
@@ -92,6 +105,8 @@ A deferral-enabled profile also offers Later.
 | CHAR ordered ordinary claims, each identified by kind and earned level | Allocation and SAVE need every earned, unclaimed level | Remove only the confirmed head. No completed reward history |
 | CHAR one draft with head identity, class HP, pool, roll, Endurance, gain, starting and working attributes | UI edits and owner validation. SAVE carries it only after supported deferral | Preserve through rejection and deferral. Delete at confirmation or actor retirement |
 | CHAR active sheet ticket, edit generation and CORE token | Reject stale controls, block other admission and save while allocating | Release on confirmation, enabled deferral or retirement. Never serialized |
+| Rest view opening earned target | Compare with the settled actor once on leaving Rest to detect a newly earned level | Clear on close or retirement. Never serialized |
+| Sheet selection and projected limits | Present the active CHAR draft without changing gameplay | Replace on edit, release on completion or teardown. Never serialized |
 | CHAR exact TIME end request | TIME reconciles a lost response without repeating the end check | Release on acknowledgement or scope retirement. Excluded during active rest |
 | CHAR resolved career tiers and factors | Avoid repeated catalog reads in live batches | Replace on content, actor selection or class change. Clear on retirement. Rebuild on demand |
 | UI detached projections, controls and HUD feedback | Display gains, a reason, requirements or current draft | Replace on edit or navigation, expire notices, clear on close or retirement. Never replay on load |

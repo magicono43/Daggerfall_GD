@@ -58,7 +58,11 @@ WORLD/LOC/MOVE supply the actual qualified dungeon, physical poses and geometry.
 NPC supplies hostility, target sight and proximity, COMBAT unfinished attacks, CHAR
 current living state/recovery/practice, and RULE the existing recovery formulas.
 UI/AV present projections and sound feedback. CHAR alone consumes practice
-and establishes eligibility. Rest never grants a claimed level.
+and establishes eligibility. Rest never grants a claimed level. On dismissal
+of a positive sleep result the stock view releases its menu and layer before
+checking for newly earned eligibility. When automatic claim is enabled and
+the player is safe it opens the selected [Character Sheet](CHARACTER_SHEET_CONTRACT.md)
+once. Refused or unsafe entry leaves CHAR's queue intact.
 
 The current PH composition explicitly inventories every enabled service in
 `rest.participants.inventory`. It has real CHAR recovery, NPC sensing/movement,

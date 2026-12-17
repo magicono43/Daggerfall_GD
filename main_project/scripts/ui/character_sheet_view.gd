@@ -83,7 +83,7 @@ func close() -> void:
 	if shell.windows.close(layer,true).kind != "applied": return
 	clear(); shell.action_input.native_handoff(); shell.schedule_render()
 func clear() -> void:
-	progression.controls = {}; progression.allocation = {}
+	progression.clear()
 	layer = ""; scope = ""; model.clear(); buttons.clear(); _values.clear(); _attributes.clear(); _down.clear(); _texture = null; hide()
 	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
 	_canvas = null; _popup = null; _edit = null; _scroll = null; _popup_kind = ""
@@ -91,6 +91,7 @@ func clear() -> void:
 func retire(session: String) -> void:
 	if session == scope: clear()
 func back() -> void:
+	if _popup_kind == "reward-notice": dismiss(); return
 	if shell.core.actors.rewards.owns(layer): return
 	if _popup_kind == "requirements": progression.progress(); return
 	if is_instance_valid(_popup): dismiss()
@@ -133,7 +134,8 @@ func control(id: String, rect: Rect2, callback: Callable) -> Button:
 	_canvas.add_child(node); buttons[id] = node
 	var generation := _generation
 	node.pressed.connect(func():
-		if active() and generation == _generation and not is_instance_valid(_popup): click(); callback.call())
+		if active() and generation == _generation and buttons.get(id) == node and not node.disabled and not is_instance_valid(_popup) and not shell.core.busy() and shell.quit_phase.is_empty():
+			click(); callback.call())
 	node.focus_entered.connect(func(): _focus = id)
 	# Reapply after replacing native theme minimums; the original default
 	# button font/style can otherwise leave an 8px classic hit region enlarged.
@@ -185,7 +187,13 @@ func rebuild() -> void:
 			var cover := ColorRect.new(); cover.color = Color("56565b"); cover.size = Vector2(width,r[3]); cover.mouse_filter = Control.MOUSE_FILTER_IGNORE; button.add_child(cover)
 			var label := ink(button,caption+":",Rect2(0,0,width,r[3])); label.clip_text = true
 	refresh()
-	if buttons.has(_focus): buttons[_focus].call_deferred("grab_focus")
+	_focus_main.call_deferred(_generation)
+
+func _focus_main(generation: int) -> void:
+	# A reward can take focus in the same opening that builds the sheet.
+	if generation != _generation or not active() or is_instance_valid(_popup) or progression.inline_active(): return
+	if buttons.has(_focus): buttons[_focus].grab_focus()
+
 func refresh() -> void:
 	if layer.is_empty(): return
 	var area := get_viewport_rect().size
@@ -209,12 +217,18 @@ func _process(delta: float) -> void:
 				for b in _popup_buttons:
 					if not b.disabled: b.grab_focus(); break
 			else: _scroll.grab_focus()
+		elif progression.inline_active():
+			progression.restore_focus()
 		else:
 			var read: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
 			if read.ok: model = read; rebuild()
 	_foreground = visible
 	if not visible: return
-	refresh(); _poll += delta
+	refresh()
+	# The mandatory hold freezes simulation. Keep the proposed values in
+	# place until an edit, confirmation, or teardown.
+	if progression.inline_active(): return
+	_poll += delta
 	if _poll >= 0.25:
 		_poll = 0
 		var vitals: Dictionary = shell.core.actors.vital_projection(scope,model.actor)
@@ -231,6 +245,9 @@ func _process(delta: float) -> void:
 				var divisor: int = model.facts.fatigue_scale if pool == "fatigue" else 1
 				_values[pool].text = "%d/%d" % [vitals.current[pool]/divisor,vitals.maximum[pool]/divisor]
 func activate(id: String) -> void:
+	if id == "exit" and progression.inline_active():
+		progression.confirm_exit()
+		return
 	if shell.core.actors.rewards.owns(layer): return
 	match id:
 		"exit": close()
@@ -253,6 +270,7 @@ func activate(id: String) -> void:
 			popup(message_text("history"))
 		_: popup(message_text(id))
 func stat(group: String, id: String) -> void:
+	if group == "attributes" and progression.inline_active(): progression.select_attribute(id); return
 	if group == "attributes": attribute_detail(id); return
 	var value: Dictionary = model.facts[group][id]
 	var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
@@ -342,7 +360,7 @@ func skills(tier: String) -> void:
 	fit_popup(cell_width*table.columns+8*(table.columns-1))
 	if not selected.is_empty(): _popup_buttons[0].call_deferred("grab_focus")
 func popup(value: String, kind := "info") -> void:
-	if shell.core.actors.rewards.owns(layer) and kind != "allocation": return
+	if shell.core.actors.rewards.owns(layer) and kind not in ["allocation","reward-notice"]: return
 	if is_instance_valid(_popup): _remove_popup()
 	_popup_kind = kind; _popup_generation += 1
 	_popup = Panel.new()
@@ -418,11 +436,15 @@ func name_error(reason: String) -> void:
 	var label := ink(list,reason,Rect2(0,0,256,24),true)
 	label.name = "NameError"; fit_popup(_scroll.size.x)
 func dismiss() -> void:
+	if _popup_kind == "reward-notice":
+		_remove_popup()
+		progression.restore_focus()
+		return
 	if shell.core.actors.rewards.owns(layer): return
 	_remove_popup()
 
 func _remove_popup() -> void:
-	progression.controls = {}
+	if _popup_kind != "reward-notice": progression.controls = {}
 	if is_instance_valid(_popup): _popup.hide(); _popup.queue_free()
 	_popup = null; _edit = null; _scroll = null; _popup_kind = ""
 	_popup_generation += 1; _popup_buttons.clear()

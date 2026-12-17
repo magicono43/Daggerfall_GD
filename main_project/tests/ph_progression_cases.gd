@@ -2,6 +2,7 @@ extends "res://tests/ph_rest_cases.gd"
 ## Disposable Explore PH fixture. Each stage uses the production session.
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	if stage == "progress-sheet": install_sheet_override()
 	if stage in ["progress-mod","progress-hook","progress-invalid"]: install_progression(stage == "progress-invalid")
 	if stage in ["progress-mod","progress-hook","progress-deferred","progress-invalid"]:
 		check("trusted sheet replacement registered",true,_registered)
@@ -9,6 +10,20 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	var started := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-started
+	if stage == "progress-sheet":
+		check("malformed detailed setting blocks publication",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
+		var failed: Dictionary = host.controller.prepared_content
+		var issues: Array = failed.get("issues",[])
+		check("one invalid sheet contribution",1,issues.size())
+		if issues.size() != 1: return result()
+		observations.rejection = issues[0].reason
+		check("diagnostic identifies the invalid loose file",["@loose","z-invalid.json","Character Sheet detailed_progression must be boolean."],[issues[0].provider.provider,issues[0].provider.file,issues[0].reason])
+		# Loose bytes are locked for this launch. Omit only the malformed
+		# contribution and retain both earlier valid layers.
+		var omission: Dictionary = host.controller.providers.definitions.omit(issues[0].token,failed.ticket,host.controller.mods)
+		check("exact invalid setting omitted",true,omission.ok)
+		if not omission.ok: return result()
+		host.controller.check_content()
 	if stage == "progress-invalid":
 		invalid_profiles()
 		return result()
@@ -50,6 +65,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			if not core.rest.active() and player().skills.medical == 11:
 				await save_state("Live practice",[])
 	elif stage == "progress-rules": rule_checks()
+	elif stage == "progress-sheet": await sheet_route()
 	elif stage in ["progress-mod","progress-hook"]: await mod_route()
 	elif stage in ["progress-writer","progress-stock"]: await stock_route(stage == "progress-writer")
 	if not core.actors.rewards.active() and not core.rest.active(): await return_title()
@@ -203,7 +219,7 @@ func save_state(label: String, rows: Array) -> bool:
 	write(sandbox.path_join("development.json"),JSON.stringify({"branches":rows}))
 	return true
 
-func earn() -> bool:
+func earn(expected_level := 2) -> bool:
 	await press(KEY_R)
 	if not shell.rest_view.active(): observations.failure = shell.message; check("real rest opens",true,false); return false
 	var p: Dictionary = player().progression
@@ -219,12 +235,11 @@ func earn() -> bool:
 	drive()
 	observations.rest = core.rest.projection()
 	check("positive sleep completes at seven hours",25200000,observations.rest.elapsed_ms)
-	check("Axe and Medical earn level two only at endpoint",[11,11,0,0,6,62,1,2,1],[player().skills.axe,player().skills.medical,p.practice.axe,medical(),p.practice["long-blade"],p.current_sum,p.actual_level,p.earned_target,p.pending.size()])
+	check("Axe and Medical earn levels only at endpoint",[11,11,0,0,6,62,1,expected_level,expected_level-1],[player().skills.axe,player().skills.medical,p.practice.axe,medical(),p.practice["long-blade"],p.current_sum,p.actual_level,p.earned_target,p.pending.size()])
 	check("clock advanced before dismissal",core.calendar.query().timestamp,p.last_advancement.instant)
-	if core.rest.active() or p.pending.size() != 1: return false
-	shell.rest_view.close()
+	if core.rest.active() or p.pending.size() != expected_level-1: return false
 	await frames(2)
-	check("sheet remains closed",false,shell.character_view.active())
+	check("result owns input until dismissal",true,shell.rest_view.active() and not shell.character_view.active() and draws() == 0)
 	check("HUD receives committed gains",true,shell.gameplay_hud.notices.announcement.get("group") == "skills" or shell.gameplay_hud.notices.current.get("group") == "skills")
 	return true
 
@@ -261,16 +276,12 @@ func click_reward(button: Button) -> void:
 		host.get_viewport().push_input(event,true)
 		await frames(2)
 
-func stock_route(save: bool) -> void:
-	if not await earn(): return
-	if host.fixture.get("interactive",false):
-		# Hand back normal play at the earned, unclaimed boundary.
-		while is_instance_valid(host): await host.get_tree().process_frame
-	var rows := []
-	var scope: String = core.snapshot().session
-	if save and not await save_state("Pending level",rows): return
-	var before := facts_now()
-	var start := draws()
+func pending_route(scope: String, start: int, rows: Array) -> void:
+	var blocked: int = core.gates.acquire("controlled-unsafe",scope,["simulation"])
+	await press(KEY_ENTER)
+	check("unsafe Rest dismissal preserves pending reward",[false,false,start],[shell.rest_view.active(),shell.character_view.active(),draws()])
+	core.gates.release(blocked,"controlled-unsafe")
+	if shell.character_view.active() or not await save_state("Pending level",rows): return
 	if not threat_refusal(scope,start): return
 	var hold: int = core.gates.acquire("controlled-unsafe",scope,["simulation"])
 	var opened: Dictionary = shell.open_character()
@@ -282,23 +293,75 @@ func stock_route(save: bool) -> void:
 	v.refresh()
 	check("unsafe retry and passive refresh cannot prepare",[start,false],[draws(),core.actors.rewards.active()])
 	v.dismiss(); v.close()
-	shell.windows.no_ui_pause = true
 	await press(KEY_N)
-	check("safe deliberate N allocates under no-pause profile","allocation",v._popup_kind)
-	if v._popup_kind != "allocation":
+	check("safe deliberate N allocates under no-pause profile",true,v.progression.inline_active())
+
+func stock_route(save: bool) -> void:
+	var v: Control = shell.character_view
+	await press(KEY_N)
+	if not v.active(): check("ordinary sheet opens",true,false); return
+	await click_reward(v.buttons.level)
+	if not is_instance_valid(v._scroll): check("Level opens parchment",true,false); return
+	check("one-line truncated progress, no controls",["Progress made to the next level: 86%",0],[v._scroll.get_child(0).get_child(0).text,v._popup_buttons.size()])
+	if DisplayServer.get_name() != "headless": await capture(host,"level-progress")
+	await press(KEY_ESCAPE)
+	v.close()
+	if not await earn(): return
+	var rows := []
+	var scope: String = core.snapshot().session
+	var before := facts_now()
+	var start := draws()
+	shell.windows.no_ui_pause = save # Writer also verifies the opt-out from ordinary UI pause.
+	if save: await pending_route(scope,start,rows)
+	else:
+		await click_reward(shell.rest_view.buttons.dismiss)
+		check("dismissing Rest opens allocation on the sheet",true,v.active() and v.progression.inline_active() and not is_instance_valid(v._popup))
+	if not v.progression.inline_active():
 		observations.reason = v._scroll.get_child(0).get_child(0).text if is_instance_valid(v._scroll) else shell.message
 		return
+	if host.fixture.get("interactive",false):
+		while is_instance_valid(host): await host.get_tree().process_frame
 	var d: Dictionary = v.progression.allocation
 	observations.reward = d
 	check("stock reward prepared exactly once",true,d.pool >= 4 and d.pool <= 6 and d.roll >= 10 and d.roll <= 20 and d.gain == d.roll and draws() == start+2)
 	check("no early benefits",[before.attributes,1,before.base,before.health],[player().attributes,player().progression.actual_level,player().base_health,player().current.health])
+	check("proposed level, health and pool",["2","%d/%d" % [before.health,before.base+d.gain],str(d.pool),Vector2(176,6)],[v._values.level.text,v._values.health.text,v.progression._points.text,v.progression._spinner.position])
+	if DisplayServer.get_name() != "headless": await capture(host,"level-allocation")
+	var generation: int = v._generation
+	var art: RefCounted = host.controller.providers.creation_art
+	var decodes: int = art.measurements.baseline_decodes
+	await click_reward(v.buttons.exit)
+	check("incomplete Exit warns without committing","reward-notice",v._popup_kind)
+	await press(KEY_ESCAPE)
+	check("warning returns to allocation",true,v.progression.inline_active() and v._popup_kind.is_empty())
 	check("save blocked during allocation",false,core.begin_save_capture(core.saves,scope).ok)
 	v.back(); v.close(); v.dismiss(); v.refresh()
 	check("stock allocation cannot escape",true,v.active() and not core.gates.simulation() and shell.windows.close(v.layer,true).kind == "busy" and shell.windows.return_to_game(scope).kind == "busy")
 	check("incomplete confirmation rejected",false,core.actors.rewards.request(d.ticket,"confirm").ok)
 	check("stock deferral rejected",false,core.actors.rewards.request(d.ticket,"defer").ok)
 	check("no spending below permanent start",false,core.actors.rewards.request(d.ticket,"refund","endurance").ok)
-	var old: Button = v.progression.controls["spend/endurance"]
+	var old: Button = v.progression.controls["spend/strength"]
+	# Pending SAVE and the unsafe route can consume fatigue before the hold.
+	var current_fatigue: int = player().current.fatigue
+	var displayed_fatigue: int = current_fatigue/v.model.facts.fatigue_scale
+	await click_reward(old)
+	check("strength previews the capacity formula and fatigue",["51","%d/76" % v.model.carried.load,"%d/101" % displayed_fatigue,current_fatigue],[v._attributes.strength.text,v._values.encumbrance.text,v._values.fatigue.text,player().current.fatigue])
+	await click_reward(v.buttons["attribute/intelligence"])
+	await click_reward(v.progression.controls["spend/intelligence"])
+	await click_reward(v.buttons["attribute/willpower"])
+	for i in d.pool-2: await click_reward(v.progression.controls["spend/willpower"])
+	check("split allocation follows the final row",["0",Vector2(176,54),Color.GREEN,Color.GREEN,Color.GREEN,before.attributes],[v.progression._points.text,v.progression._spinner.position,v._attributes.strength.get_theme_color("font_color"),v._attributes.intelligence.get_theme_color("font_color"),v._attributes.willpower.get_theme_color("font_color"),player().attributes])
+	if DisplayServer.get_name() != "headless": await capture(host,"level-distributed")
+	for i in d.pool-2: v.progression.controls["refund/willpower"].pressed.emit()
+	v.buttons["attribute/intelligence"].pressed.emit()
+	v.progression.controls["refund/intelligence"].pressed.emit()
+	v.buttons["attribute/strength"].pressed.emit()
+	await click_reward(v.progression.controls["refund/strength"])
+	check("refund restores yellow and derived previews",[Color("f3ef2c"),v.model.values.encumbrance,v.model.values.fatigue],[v._attributes.strength.get_theme_color("font_color"),v._values.encumbrance.text,v._values.fatigue.text])
+	await click_reward(v.buttons["attribute/endurance"])
+	check("counter follows selected row",Vector2(176,102),v.progression._spinner.position)
+	if not v.progression.controls.has("spend/endurance"): return
+	old = v.progression.controls["spend/endurance"]
 	await click_reward(old)
 	check("pointer spends through the stock control",d.pool-1,v.progression.allocation.remaining)
 	if v.progression.allocation.remaining == d.pool: return
@@ -315,29 +378,33 @@ func stock_route(save: bool) -> void:
 		v.progression.controls["spend/endurance"].pressed.emit()
 		if i == 1:
 			await frames(3)
-			check("allocation owns focus",true,v._scroll.is_ancestor_of(host.get_viewport().gui_get_focus_owner()))
-			if DisplayServer.get_name() != "headless": await capture(host,"level-allocation")
+			check("allocation owns focus",true,host.get_viewport().gui_get_focus_owner() in v.progression.controls.values())
+	v._process(0.3)
+	check("green working value and zero remain until Exit",["0",Color.GREEN,str(50+d.pool),50,1],[v.progression._points.text,v._attributes.endurance.get_theme_color("font_color"),v._attributes.endurance.text,player().attributes.endurance,player().progression.actual_level])
+	check("idle and edits reuse canvas and art",[generation,decodes],[v._generation,art.measurements.baseline_decodes])
+	await frames(3)
 	var final: Dictionary = v.progression.allocation.ticket
 	var covered: int = core.gates.acquire("controlled-focus-loss",scope,["simulation","input"])
 	check("covered confirmation leaves complete draft intact",[false,1,before.base,start+2,final],[core.actors.rewards.request(final,"confirm").ok,player().progression.actual_level,player().base_health,draws(),v.progression.allocation.ticket])
 	core.gates.release(covered,"controlled-focus-loss")
-	var button: Button = v.progression.controls.confirm
-	button.grab_focus()
-	await press(KEY_ENTER)
+	if save:
+		v.buttons.exit.grab_focus()
+		await press(KEY_ENTER)
+	else: await click_reward(v.buttons.exit)
 	check("atomic confirmation",[2,0,50+d.pool,before.base+d.gain,before.health,{},start+2],[player().progression.actual_level,player().progression.pending.size(),player().attributes.endurance,player().base_health,player().current.health,player().progression.draft,draws()])
 	if core.actors.rewards.active(): observations.failure = "confirmation still active"; return
 	check("no repeat from obsolete ticket",false,core.actors.rewards.request(final,"confirm").ok)
 	check("this visit keeps assigned opponents",before.enemies,facts_now().enemies)
 	check("recomputed fatigue maximum",6400+d.pool*64,core.actors.vital_projection(scope,core.player_actor).maximum.fatigue)
+	check("Exit returns to play",false,v.active())
+	await press(KEY_N)
+	if not v.active(): check("sheet reopens",true,false); return
 	check("level UI refreshed",2,v.model.facts.level)
 	await frames(2)
 	if DisplayServer.get_name() != "headless": await capture(host,"level-confirmed")
-	v.progression.controls.requirements.pressed.emit()
-	check("requirements reachable","requirements",v._popup_kind)
-	await frames(3)
-	if DisplayServer.get_name() != "headless": await capture(host,"skill-requirements")
-	var explanation: String = v._scroll.get_child(0).get_child(0).text
-	check("resolved actual level and costs visible",true,explanation.contains("level 2") and explanation.contains("x12") and explanation.contains("one gain per check"))
+	v.activate("level")
+	check("new level progress resets to zero","Progress made to the next level: 0%",v._scroll.get_child(0).get_child(0).text)
+	check("detailed requirements absent by default",true,v.progression.controls.is_empty())
 	check("no current raw counters on sheet",false,v.model.facts.has("practice"))
 	v.dismiss(); v.close()
 	shell.windows.no_ui_pause = false
@@ -366,8 +433,9 @@ func read_generations() -> void:
 		else:
 			check("unprepared level prepares only on safe opening",2,draws())
 			if not core.actors.rewards.active(): return
+			v.buttons["attribute/luck"].pressed.emit()
 			for i in v.progression.allocation.pool: v.progression.controls["spend/luck"].pressed.emit()
-			v.progression.controls.confirm.pressed.emit()
+			v.buttons.exit.pressed.emit()
 			check("loaded pending level can commit",2,player().progression.actual_level)
 		v.dismiss(); v.close()
 		hold = core.gates.acquire("controlled-cold-observation","",["simulation","input"])
@@ -377,6 +445,50 @@ var _sheet_factory := preload("res://tests/ph_character_sheet_cases.gd").SheetFa
 
 func patch(domain: String, path: String, id: String, value: Dictionary) -> String:
 	return JSON.stringify({"domain":domain,"path":path,"operation":"patch","entries":[{"id":id,"value":value}]})
+
+func install_sheet_override() -> void:
+	var root: String = host.controller.mods.root
+	var folder := root.path_join("Mods/Sheet")
+	var package := manifest("sheet.fixture")
+	package.content = ["sheet.json","text.csv","growth.json"]
+	package.capabilities = ["data.character-sheet-profile-v1","text-catalog-v1","data.actor-baseline-v1"]
+	write(folder.path_join("mod.json"),JSON.stringify(package))
+	var order: Array = preload("res://scripts/data/actor_baseline.gd").ATTRIBUTES.duplicate()
+	order.reverse()
+	write(folder.path_join("sheet.json"),patch("ui.character","profiles","default",{"attributes":order,"detailed_progression":true}))
+	write(folder.path_join("text.csv"),csv([row("level.progress","en","Next rank {percent:string:plain}%","add","en","percent:string:plain",false,false,false,"character")]))
+	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/baseline.json")).entries[0].value.progression
+	rules.offset = 1; rules.step = 1
+	write(folder.path_join("growth.json"),patch("actor.baseline","policy","player",{"progression":rules}))
+	write(root.path_join("Overrides/sheet.json"),patch("ui.character","profiles","default",{"detailed_progression":false}))
+	write(root.path_join("Overrides/z-invalid.json"),patch("ui.character","profiles","default",{"detailed_progression":"false"}))
+	host.controller.mods.rescan(); host.controller.mods.edit("sheet.fixture","toggle")
+
+func sheet_route() -> void:
+	var v: Control = shell.character_view
+	await press(KEY_N)
+	if not v.active(): check("custom sheet opens",true,false); return
+	check("loose classic wins and preserves package row order",["@loose",false,"luck"],[v.model.profile_fields.detailed_progression.provider,v.model.profile.detailed_progression,v.model.profile.attributes[0]])
+	await click_reward(v.buttons.level)
+	if not is_instance_valid(v._scroll): check("translated Level opens",true,false); return
+	check("localized percentage uses selected step","Next rank 0%",v._scroll.get_child(0).get_child(0).text)
+	v.dismiss(); v.close()
+	if not await earn(3): return
+	await press(KEY_ENTER)
+	check("reordered sheet selects first stable attribute",true,v.progression.controls.has("spend/luck"))
+	if not v.progression.controls.has("spend/luck"): return
+	var pool: int = v.progression.allocation.pool
+	var initial: int = player().attributes.luck
+	for i in pool: v.progression.controls["spend/luck"].pressed.emit()
+	v.buttons.exit.pressed.emit()
+	check("first Exit leaves later reward unprepared",[initial+pool,2,2,true],[player().attributes.luck,player().progression.actual_level,draws(),v.progression.controls.has("claim")])
+	if not v.progression.controls.has("claim"): return
+	await click_reward(v.progression.controls.claim)
+	if not v.progression.inline_active(): check("next claim ready",true,false); return
+	check("second reward needs deliberate action",[3,4],[v.progression.allocation.claim.level,draws()])
+	for i in v.progression.allocation.pool: v.progression.controls["spend/luck"].pressed.emit()
+	v.buttons.exit.pressed.emit()
+	check("last Exit closes without extra draw",[false,3,4],[v.active(),player().progression.actual_level,draws()])
 
 func install_progression(invalid: bool) -> void:
 	var root: String = host.controller.mods.root
@@ -398,7 +510,7 @@ func install_progression(invalid: bool) -> void:
 	write(folder.path_join("reflex.json"),patch("char.identity","policy","stock",{"reflexes":reflexes}))
 	var order: Array = preload("res://scripts/data/actor_baseline.gd").ATTRIBUTES.duplicate()
 	order.reverse()
-	write(folder.path_join("sheet.json"),patch("ui.character","profiles","default",{"view":"development.fixture","attributes":order}))
+	write(folder.path_join("sheet.json"),patch("ui.character","profiles","default",{"view":"development.fixture","attributes":order,"detailed_progression":true}))
 	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/baseline.json")).entries[0].value.progression
 	r.factors.medical = 4; r.cap = 12; r.mastery = 11; r.restricted_at = 11
 	r.carryover = true; r.consume_blocked = false; r.max_gains = 3; r.interval_minutes = 0
@@ -481,13 +593,19 @@ func mod_route() -> void:
 	check("multipoint, simultaneous mastery and blocked preservation",[12,11,64,12,3,2],[player().skills.medical,player().skills.axe,medical(),p.current_sum,p.earned_target,p.pending.size()])
 	if p.pending.size() != 2: return
 	shell.rest_view.close()
+	check("manual profile suppresses post-rest opening",[false,0],[shell.character_view.active(),draws()])
 	var before := facts_now()
 	await press(KEY_N)
 	var v: Control = shell.character_view
 	check("trusted replacement manual opening",true,v.get_meta("review_factory",false) and v._popup_kind == "progress" and v.model.profile.attributes[0] == "luck" and draws() == 0)
 	if not v.progression.controls.has("claim"): return
 	check("displayed Endurance modifier matches selected rule",_first_gain()-20,v.model.facts.modifiers.growth)
-	v.progression.controls.requirements.pressed.emit()
+	check("package selects detailed sheet",true,v.model.profile.get("detailed_progression",false) and v.progression.controls.has("requirements"))
+	if not v.progression.controls.has("requirements"): return
+	await click_reward(v.progression.controls.requirements)
+	check("requirements reachable","requirements",v._popup_kind)
+	if v._popup_kind != "requirements": return
+	if DisplayServer.get_name() != "headless": await capture(host,"skill-requirements")
 	var explanation: String = v._scroll.get_child(0).get_child(0).text
 	check("resolved carryover and loose values explained",true,explanation.contains("up to 3") and explanation.contains("keep practice") and explanation.contains("x3") and explanation.contains("Reflex 0.75"))
 	v.back()

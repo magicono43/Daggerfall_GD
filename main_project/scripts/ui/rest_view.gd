@@ -29,6 +29,7 @@ var _keyboard_navigation := false
 var _popup: Control
 var _dismiss_action := Callable()
 var _admission_only := false
+var _earned_at_open := -1
 ## Trusted replacement factories may opt into an exact elapsed readout.
 var show_elapsed := false
 func bind(game_shell: RefCounted) -> void: shell = game_shell
@@ -81,6 +82,8 @@ func open() -> Dictionary:
 	_reason_override = not str(definition.record.fields.reasons.provider).begins_with("@shipped/")
 	var opened: Dictionary = shell.windows.open("rest-blocked" if _admission_only else "rest",scope,{"required_choice":true},false)
 	if opened.kind != "applied": owner.close_menu(); return {"ok":false}
+	var level: Dictionary = shell.core.actors.level_summary(scope,shell.core.player_actor)
+	_earned_at_open = level.view.earned if level.ok else -1
 	layer = opened.id; mode = ""; prompt = false; feedback = message(denied) if _admission_only else ""; _phase = ""; _focus = "dismiss" if _admission_only else "timed"
 	_was_foreground = false; _keyboard_navigation = false
 	visible = true; rebuild()
@@ -88,13 +91,25 @@ func open() -> Dictionary:
 func close() -> void:
 	if not active(): return
 	if shell.core.rest.active(): shell.core.rest.stop(shell.core.rest.projection().activity); return
+	var outcome: Dictionary = shell.core.rest.projection()
 	if not shell.core.rest.close_menu().ok: return
-	shell.windows.close(layer,true); layer = ""; scope = ""; visible = false
+	if shell.windows.close(layer,true).kind != "applied": return
+	var previous := _earned_at_open
+	_earned_at_open = -1
+	layer = ""; scope = ""; visible = false
 	_textures.clear(); buttons.clear(); _eligibility.clear(); _down.clear()
 	if is_instance_valid(_canvas): _canvas.queue_free()
 	_canvas = null; _edit = null; _dismiss_action = Callable()
 	# Every held attack/movement control must return to neutral after rest.
 	shell.action_input.native_handoff(); shell.schedule_render()
+	# Both Rest holds must be gone before checking safety. Compare with entry
+	# so a previously deferred level cannot turn a later sleep into a prompt.
+	if previous < 0 or not outcome.get("settled",false) or outcome.mode == "loiter" or outcome.elapsed_ms <= 0 or outcome.reason == "dead": return
+	if not shell.quit_phase.is_empty() or not shell.windows.top().is_empty(): return
+	var level: Dictionary = shell.core.actors.level_summary(outcome.session,outcome.actor)
+	if not level.ok or not level.view.automatic or level.view.earned <= previous or level.view.pending <= 0: return
+	if shell.ground != null: shell.ground.retry_activity()
+	if shell.core.actors.rewards.safety(outcome.session).ok: shell.open_character()
 func back() -> void:
 	if _admission_only: close()
 	elif prompt: prompt = false; feedback = ""; _focus = mode; rebuild()
@@ -102,6 +117,7 @@ func back() -> void:
 	else: close()
 func retire(session: String) -> void:
 	if session != scope: return
+	_earned_at_open = -1
 	layer = ""; scope = ""; visible = false; buttons.clear(); _textures.clear(); _eligibility.clear(); _down.clear()
 	if is_instance_valid(_canvas): _canvas.queue_free()
 	_canvas = null; _edit = null; _dismiss_action = Callable()

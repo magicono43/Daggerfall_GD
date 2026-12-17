@@ -6,6 +6,75 @@ sleep and settled SAVE boundaries, and a focused mod review with repairs.
 [Implementation contract and working mod example](../SKILL_ADVANCEMENT_CONTRACT.md).
 The [task](../tasks/IMP-039.md) remains separately gated.
 
+## Stock Level and Rest revision, December 17, 2026
+
+The user's three reference images and UI-012-D03 supersede the earlier
+manual-opening route and detailed default. In the read-only local DFU 1.1.1
+MIT reference under `Assets/Scripts/Game`, `UserInterfaceWindows/DaggerfallRestWindow.cs`
+calls `RaiseSkills` on result dismissal. `Entities/PlayerEntity.cs` posts the
+sheet when `CheckForLevelUp` succeeds. `DaggerfallCharacterSheetWindow.cs`
+truncates Level progress, handles an incomplete Exit and previews secondary
+stats. `UserInterface/StatsRollout.cs` and `UpDownSpinner.cs` select a row,
+move the counter and spend or refund a point. The implementation reuses
+the external `CHAR02I1.IMG` through the existing creation media target.
+No new shipped records or copied assets. The user screenshots describe
+DFU's presentation. CHAR still settles gains before dismissal and commits
+the level, attributes and maximum health together on confirmation.
+
+**Current verification.** Windows Godot 4.7.2 ed1daf0bf, base `45a4d84`
+plus these changes. The same disposable seed, calendar and arena2 source
+as below apply. The Rest runner now pins `CHAR02I1.IMG` (SHA-256 prefix
+`52F78F0B509EA36C`). Source identities, fixtures and results live under
+`main_project/tests/.runs/` in the following exact directories.
+
+| Check | Result and root |
+| --- | --- |
+| Script parse | Passed in `level-sheet-0942` |
+| Early progress-stock | 44 headless in `ph-rest-headless-fb817ae4f6e14b1ab4204db7e60f3726` and 48 rendered in `ph-rest-rendered-16b01e74d3b34ef28cab648ab8e89239`. Both exposed a deferred focus warning. The sheet now yields initial focus to the spinner or popup. |
+| progress-stock rendered | 50 passed in `ph-rest-rendered-764225f7cff84eacbb437effc9fcb8ef`. No focus warning. Inspected progress, allocation, split allocation and committed captures. |
+| progress-sheet headless | 23 passed in `ph-rest-headless-f9174810feb84826a75fe4faf576fafe`. Earlier `ph-rest-headless-133e27f8e92f47029339155432c08666` failed during fixture recovery because rewriting a locked loose file does not change that launch. Use the exact omission token. |
+| progress-writer and progress-reader headless | 81 and 28 passed in `ph-rest-headless-de9e679e290345b59f3b74fdc4aa0782`. Earlier `ph-rest-headless-1fa735a8a2c9452db4431ac6f6471f77` assumed full fatigue after unpaused play. The fixture now checks the current pool against CHAR before and after the preview, plus the exact new maximum. This assertion-only change leaves the rendered observations valid. |
+| progress-mod and progress-deferred rendered | 49 and 24 passed in `ph-rest-rendered-173ddd0201ec481ea88d470a77f92bbb`. Inspected the opt-in requirements view. |
+| Character Sheet popup rendered | 43 passed in `ph-character-rendered-2453d29293b6405e9faa0115e38ba3f2`. All four margins dismiss Level. Long-page scrolling, native clicks, focus and rename remained functional. |
+
+After owned processes exited, checked activity, containment and reparse
+points for these ten roots. Removed 36 generated D3D12 shader caches
+(4,663,920 logical bytes). Verified 172 retained files by SHA-256
+(5,416,049 logical bytes), including failure evidence, reports, source
+identities, inputs, saves and captures. No exports or broad checks ran.
+
+The rendered fixture entered Explore PH and seeded near-threshold practice
+only. Seven real in-game hours produced Axe and Medical increases. Pointer
+dismissal opened level 2 with HP 45/63 and four points. The first distribution
+raised STR, INT and WIL (51, 51, 52), previewed fatigue 100/101 and load
+28/76 and left all authoritative values intact. Refund restored the original
+values and colors. The test then assigned all four to END and confirmed with
+Exit. The sheet reopened with level 2, no draft and 0% progress. Current HP
+remained 45. The normal Level read uses the current sum and threshold instead
+of enumerating skill costs. Draft previews run at preparation and after edits,
+never in the frame poll. The sheet generation and baseline decode counters
+stayed at 3 and 2 over selection, edits and idle refresh. Two arrow controls
+are replaced per edit or selection so obsolete callbacks cannot spend again.
+No wall-time budget or high-volume mod performance claim follows from this.
+
+**Mod review.** `progress-sheet` adds an opt-in package, reversed attribute
+order, a localized percentage and a one-point level step. A string-valued
+switch failed before publication with the correct loose file named. Omitting
+that file retained a valid loose false over package true. The review caught
+the need to pass the percentage as a plain string for catalog interpolation.
+The selected first row raised Luck, and the second queued level drew only
+after a separate claim. The stock Rest view uses the selected sheet factory.
+Authors replacing the entire Rest view control their own dismissal path.
+The rendered package verified manual opening with no earlier RNG draws, the
+detailed pages on a trusted factory, selected costs, deferral, reconciliation,
+capped discard and a second process loading the same prepared reward. The
+headless writer exercised an unsafe dismissal, a real nearby hostile, safe
+retry with normal UI pause disabled and keyboard Exit. The independent
+reader loaded both pending and confirmed states without replay.
+No change to practice, reward RNG, content precedence or native SAVE schema.
+The older rule, live-mode and provider results below remain scoped to those
+unchanged behaviors. They are historical runs.
+
 ## Character Sheet parchment clicks, December 17, 2026
 
 On `e82af77` the full panel rectangle reserved clicks for GUI controls.
@@ -41,19 +110,20 @@ retained files by SHA-256, totaling 413,137 logical bytes.
 
 Run the following from the repository root for a disposable near-threshold
 explorer. It performs the seven-hour rest with real Medical recovery and
-leaves control with the player before claiming. It does not use normal save
+leaves control with the player on the automatically opened sheet. It does not use normal save
 storage. Close that game normally at the end of the review.
 
 ```powershell
 & ./main_project/tools/verify_ph_rest.ps1 -Mode rendered -Stage progress-stock -Interactive
 ```
 
-1. Press N away from enemies. Check the level 2 proposal and note current HP.
-   Raise Endurance, refund once and spend all four points. Escape cannot
-   dismiss the stock allocation. Confirm.
-2. Expect +18 maximum HP for this fixed seed, unchanged current HP, level 2,
-   zero pending, current sum 62 and target 77. Open Skill requirements and
-   scroll. Save and reload. N must not offer that same reward.
+1. Check the level 2 proposal and four points beside Strength. Select a row,
+   click above the counter to increase it and below to refund. Try Exit early,
+   dismiss the reminder and spend all four points. Changed values stay green
+   with zero left. Press Exit to confirm.
+2. Expect +18 maximum HP for this fixed seed and unchanged current HP.
+   Reopen with N. Level should show 0% now. Save and reload. N must not
+   offer that same reward.
 3. For ordinary play, relaunch with a **fresh character**. On the title screen
    choose Skill gains on rest or Live skill gains, then Explore Privateer's Hold.
    Check N → Level before and after practice. In the default mode sleep
@@ -86,6 +156,8 @@ as a pass.
 & ./main_project/tools/verify_ph_rest.ps1 -Mode headless -Stage progress-live
 & ./main_project/tools/verify_ph_rest.ps1 -Mode headless -Stage progress-stock
 & ./main_project/tools/verify_ph_rest.ps1 -Mode rendered -Stage progress-stock
+& ./main_project/tools/verify_ph_rest.ps1 -Mode headless -Stage progress-sheet
+& ./main_project/tools/verify_ph_rest.ps1 -Mode rendered -Stage progress-mod
 & ./main_project/tools/verify_ph_rest.ps1 -Mode headless -Stage progress-writer
 & ./main_project/tools/verify_ph_rest.ps1 -Mode headless -Stage progress-invalid
 & ./main_project/tools/verify_ph_rest.ps1 -Mode headless -Stage progress-mod

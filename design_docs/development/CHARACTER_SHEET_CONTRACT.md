@@ -66,7 +66,7 @@ does not create a separate gold balance or infer unavailable bank accounts.
 | Clickable target | Behavior and authority |
 | --- | --- |
 | Name | Shared Unicode name field and CHAR-007 validator. Trimmed, nonblank,31-grapheme limit, no control/bidi formatting; invalid input is retained and explained. Native paste preserves raw validation rather than silently dropping line breaks; composition owns its keys. CHAR commits against expected session/actor/content/revision. Name changes no durable identity, portrait, history, skills, progression or item custody. Cancel changes nothing. |
-| Level | [PH-29 progression](SKILL_ADVANCEMENT_CONTRACT.md) shows actual and pending levels, ranked contributors, next unearned target and skill requirements. Deliberate safe openings prepare one reward unless manual claim is selected. Only CHAR confirms. |
+| Level | [PH-29 progression](SKILL_ADVANCEMENT_CONTRACT.md) shows the whole percentage toward the next unearned level. The detailed profile adds contributors and requirements. Safe post-sleep entry or deliberate opening prepares one pending reward unless manual claim is selected. Only CHAR confirms. |
 | Gold | Actual ITEM physical coin count in the overview. The popup has Region / Account / Loan / Loan Due Date headings; banking remains explicitly unavailable. Unknown accounts do not become a fabricated `None` row. |
 | Health | The same checked conditions/unknown projection as Status, including current pools when conditions are unknown. Full HP does not assert freedom from disease/poison. |
 | Affiliations | Explicitly unavailable until a qualified FACT/guild projection exists; unknown is not an assertion of no memberships. |
@@ -112,6 +112,23 @@ actually intersects the caption's control; separate values cannot hide the label
 or enlarge its backing outside the control.
 Top-level patches replace complete members. Unsupported/out-of-bounds candidates
 fail before publication; correction uses ordinary atomic candidate preparation.
+
+The optional boolean `detailed_progression` defaults to false for existing
+profiles. To enable the detailed pages, use a package with capability
+`data.character-sheet-profile-v1` or place this JSON in `Overrides/sheet.json`.
+
+```json
+{"domain":"ui.character","path":"profiles","operation":"patch",
+ "entries":[{"id":"default","value":{"detailed_progression":true}}]}
+```
+
+The classic view uses `character` text keys `level.progress`
+(`percent:string:plain`), `reward.spend` and `reward.refund`
+(`name:string:plain`), and `reward.unspent`. Add these keys to a text catalog
+to replace the built-in wording. The 15×20 `creation.stat-spinner` follows
+the selected attribute by ID. Missing artwork, insufficient space, a pool over
+99, conflicts or enabled deferral use the full editor. Both editors use the
+same ticketed CHAR requests and independently configured automatic trigger.
 
 The profile exposes stable controls, value fields, paper-doll rectangle, attribute
 order/column and labels/messages. Reordering attributes redraws headings by identity
