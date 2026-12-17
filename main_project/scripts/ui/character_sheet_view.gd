@@ -330,13 +330,17 @@ func skills(tier: String) -> void:
 		table.remove_child(measure); measure.queue_free()
 	cell_width = minf(cell_width,(model.details.layout.maximum_width-2*model.details.layout.padding-8)/table.columns)
 	var recent_color := Color.html(model.profile.get("recent_skill_color","#b2cfff"))
+	# FONT0003 uses six ink rows in a seven-pixel cell. Keep the full
+	# glyphs and shadow, but drop the extra leading between skill entries.
+	var row_height: float = model.details.layout.line_height-2
+	var classic_font: Font = shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
 	for id: String in selected:
 		var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
 		var amount := str(model.facts.skills[id].live)+"%"
 		var attribute: String = text("attribute."+model.details.skill_attributes[id]) if model.details.skill_attributes.has(id) else "-"
 		var caption: String = title+" "+amount+" "+attribute
-		var button := SheetButton.new(); button.custom_minimum_size = Vector2(cell_width,model.details.layout.line_height)
-		button.add_theme_font_size_override("font_size",7); button.set_meta("accessible_label",caption)
+		var button := SheetButton.new(); button.custom_minimum_size = Vector2(cell_width,row_height)
+		button.add_theme_font_size_override("font_size",5); button.set_meta("accessible_label",caption)
 		for state in ["normal","hover","pressed","focus"]:
 			var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT
 			if state == "focus": style.border_color = Color("c4b751"); style.set_border_width_all(1 if _navigation else 0)
@@ -346,9 +350,10 @@ func skills(tier: String) -> void:
 		var name_label := ink(button,title,Rect2(0,0,cell_width-48,8))
 		var percent_label := ink(button,amount,Rect2(cell_width-46,0,24,8))
 		var stat_label := ink(button,attribute,Rect2(cell_width-21,0,21,8))
-		if facts.recent_skills.has(id):
-			for label: Label in [name_label,percent_label,stat_label]:
-				label.add_theme_color_override("font_color",recent_color)
+		for label: Label in [name_label,percent_label,stat_label]:
+			if label.get_theme_font("font") != classic_font:
+				button.custom_minimum_size.y = maxf(button.custom_minimum_size.y,label.get_line_height())
+			if facts.recent_skills.has(id): label.add_theme_color_override("font_color",recent_color)
 		var generation := _popup_generation
 		var modified: bool = model.facts.skills[id].live != model.facts.skills[id].permanent
 		button.pressed.connect(func():
@@ -397,9 +402,12 @@ func fit_popup(content_width := 0.0) -> void:
 			child.custom_minimum_size.x = 0; child.size.x = width
 			child.custom_minimum_size.y = maxi(1,child.get_line_count())*maxf(child.get_line_height(),layout.line_height)
 		height += child.get_combined_minimum_size().y
-	_popup.size = Vector2(width+2*layout.padding,minf(height+2*layout.padding,layout.maximum_height))
+	var inset := Vector2(layout.padding,layout.padding)
+	if _popup_kind == "skills": inset.y = maxf(8,inset.y-4)
+	_popup.size = Vector2(width+2*inset.x,minf(height+2*inset.y,layout.maximum_height))
 	_popup.position = (Vector2(320,200)-_popup.size)/2
-	_scroll.position = Vector2(layout.padding,layout.padding); _scroll.size = _popup.size-Vector2.ONE*2*layout.padding
+	_scroll.position = inset; _scroll.size = _popup.size-2*inset
+	if _popup_kind == "skills": _scroll.size.y += 1 # Last descender's shadow.
 	list.size = Vector2(width,height)
 func rename_prompt() -> void:
 	popup("","rename"); _name_revision = model.revision

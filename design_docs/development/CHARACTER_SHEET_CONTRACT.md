@@ -176,6 +176,11 @@ source/license provenance. Patches replace complete top-level members. Validatio
 rejects unknown skills/attributes, incomplete rating arrays, unsupported template
 placeholders, nonfinite/unsupported geometry and a dialog width too narrow for the
 name editor. These mappings/descriptions do not change gameplay skill mechanics.
+Skill tables use two logical pixels less than the configured line height
+and four less than the configured vertical padding (minimum eight). This
+gives stock rows a six-pixel pitch with ten pixels above and below. Taller
+locale fallback fonts can expand individual rows. Horizontal padding,
+column widths and the other dialogs keep their existing layout rules.
 Rating bands are presentation-only deciles, clamped safely at the ends rather than
 DFU's upper sentinel overflow. Catalog `detail.<attribute>.title/description`,
 `detail.<attribute>.rating.<0..9>` and `detail.<template>` override the resolved

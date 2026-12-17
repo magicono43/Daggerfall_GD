@@ -410,6 +410,7 @@ func skill_rows(v: Control, title: String, color: Color) -> void:
 		check("three Primary skills open",true,false)
 		return
 	var first: Button = v._popup_buttons[0]
+	check("compact Primary parchment and row pitch",[38.0,6.0,false],[v._popup.size.y,v._popup_buttons[1].position.y-first.position.y,v._scroll.get_v_scroll_bar().visible])
 	check("resolved skill name and live value",[title,"11%"],[first.get_child(0).text,first.get_child(1).text])
 	for i in 3:
 		var expected := color if i == 0 else Color("f3ef2c")
@@ -454,11 +455,27 @@ func skill_only_route() -> void:
 	var v: Control = shell.character_view
 	if not v.active(): check("ordinary sheet opens",true,false); return
 	await click_reward(v.buttons.miscellaneous)
+	if v._popup_kind != "skills" or v._popup_buttons.size() != 23:
+		check("all Miscellaneous skills available",true,false)
+		return
+	var first: Button = v._popup_buttons.front()
+	var last: Button = v._popup_buttons.back()
+	check("compact two-column parchment and row pitch",[92.0,6.0,false],[v._popup.size.y,v._popup_buttons[2].position.y-first.position.y,v._scroll.get_v_scroll_bar().visible])
+	check("last skill fully visible",true,v._scroll.get_global_rect().encloses(last.get_global_rect()))
+	if DisplayServer.get_name() != "headless": await capture(host,"recent-miscellaneous")
 	var tinted := []
 	for row: Button in v._popup_buttons:
 		if row.get_child(0).get_theme_color("font_color") == Color("b2cfff"): tinted.append(row.get_child(0).text)
 	tinted.sort()
 	check("only the four improved schools are tinted",["Alteration","Destruction","Illusion","Restoration"],tinted)
+	await press(KEY_TAB)
+	check("focus moves to second skill",true,v._popup_buttons[1].has_focus())
+	if DisplayServer.get_name() != "headless":
+		var clicks := [0]
+		last.pressed.connect(func(): clicks[0] += 1)
+		await click_reward(last)
+		check("bottom skill accepts a single click",[1,""],[clicks[0],v._popup_kind])
+		await click_reward(v.buttons.miscellaneous)
 	await press(KEY_ESCAPE)
 	await press(KEY_ESCAPE)
 	check("keyboard exit releases recent marks",[false,false],[v.active(),p.has("recent_skills")])

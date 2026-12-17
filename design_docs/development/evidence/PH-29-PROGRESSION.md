@@ -6,6 +6,27 @@ sleep and settled SAVE boundaries, and a focused mod review with repairs.
 [Implementation contract and working mod example](../SKILL_ADVANCEMENT_CONTRACT.md).
 The [task](../tasks/IMP-039.md) remains separately gated.
 
+## Skill parchment spacing, December 17, 2026
+
+The user's three-row and two-column DFU captures informed the stock
+six-pixel pitch and ten-pixel top and bottom margins. Primary is now
+38 logical pixels tall and Miscellaneous is 92. The sheet retains its
+font, approved tint, column widths and other popup sizes. Only skill list
+geometry changed. The earlier CHAR, SAVE and mod behavior evidence still
+applies to those unchanged paths.
+
+Rendered Godot 4.7.2 on Windows, base `fcdf7b2`, controlled Explore PH
+practice and simulated input using the preview command below. Inspected
+both captures. Roots under `main_project/tests/.runs/` were
+`ph-rest-rendered-b061c3dba7934a6a86f673a4e38aa1c2` (progress-skills, 23 passed,
+`recent-miscellaneous.png`, full last row, no scrollbar, Tab, bottom click
+and reopen) and `ph-rest-rendered-7b575f4ac7fc4862afefe4a18dd712bb`
+(progress-stock, 76 passed, `recent-skills.png`, Primary before and after
+ordinary exit). Both include source identities. Check-only log in
+`skill-spacing-1110`. After child exit, activity, containment and reparse
+checks, removed 18 shader caches from these roots and verified 35 retained
+files by hash. Visual acceptance, broader checks and exports remain pending.
+
 ## Skill popups and recent rows, December 17, 2026
 
 UI-012-D05 supersedes the earlier grouped summary. Pinned DFU 1.1.1
