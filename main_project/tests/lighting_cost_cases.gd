@@ -73,7 +73,9 @@ static func _sweep(t: RefCounted, profile: Dictionary, input: Dictionary, path: 
 	var rig := FullScan.new() if linear else Rig.new()
 	rig.prepare(profile,input)
 	var first: Vector3 = path.front()
+	var first_start := Time.get_ticks_usec()
 	rig.update_anchor(first)
+	var first_us := Time.get_ticks_usec()-first_start
 	var original := rig._active.duplicate()
 	var started := Time.get_ticks_usec()
 	for index in 1000: rig.update_anchor(first)
@@ -102,24 +104,26 @@ static func _sweep(t: RefCounted, profile: Dictionary, input: Dictionary, path: 
 				var counts := _work(rig,eye)
 				visits.append(counts[0])
 				eligible.append(counts[1])
-				above += int(counts[1] > rig._pool.size())
+				above += int(rig._light_limit > 0 and counts[1] > rig._light_limit)
 				var old := rig._active.keys()
 				rig.update_anchor(eye)
 				var selected := rig._active.keys()
+				selected.sort()
 				active.append(selected.size())
 				trace.append(selected)
 				var incoming := 0
 				for id: String in selected: incoming += int(not old.has(id))
 				admitted += incoming
 				replaced += mini(incoming,old.size()+incoming-selected.size())
-				valid = valid and rig._last_sample == eye and selected.size() == mini(counts[1],rig._pool.size())
+				var expected: Array = t.References.expected_ids(rig,eye,rig._light_limit)
+				valid = valid and rig._last_sample == eye and selected.size() == expected.size() and rig._active.has_all(expected)
 			else:
 				var call_start := Time.get_ticks_usec()
 				rig.update_anchor(eye)
 				if pass_index > 1: updates.append(Time.get_ticks_usec()-call_start)
 		if pass_index > 1: timings.append(Time.get_ticks_usec()-pass_start)
 	t.check("all path points resampled to eligible budget",true,valid)
-	var report := {"sources":rig.inventory.sources,"cells":rig._cells.size(),"slots":rig._pool.size(),
+	var report := {"sources":rig.inventory.sources,"cells":rig._cells.size(),"slots":rig._pool.size(),"first_us":first_us,
 		"visits":Stats.stats(visits,"count","work"),"eligible":Stats.stats(eligible,"count","work"),
 		"above_budget":above,"active":Stats.stats(active,"count","work"),"admitted":admitted,"replaced":replaced,"stationary_1000_us":stationary,
 		"updates":Stats.stats(updates,"us","elapsed"),"sweep":Stats.stats(timings,"us","elapsed"),
@@ -157,9 +161,11 @@ static func run(t: RefCounted, ticket: Dictionary) -> void:
 	t.observations.horizontal = Stats.stats(horizontal,"count","work")
 	var blocks := {}
 	t.observations.costs = blocks
-	for label: String in ["stock","wide","distant"]:
+	for label: String in ["stock","wide","distant","capped","large_cap"]:
 		var sources: Dictionary = expanded if label == "distant" else input
 		var tuning: Dictionary = wide if label == "wide" else profile
+		if label == "capped": tuning = profile.merged({"light_limit":24},true)
+		if label == "large_cap": tuning = profile.merged({"light_limit":48,"shadow_limit":2},true)
 		var activation := _activation(tuning,sources)
 		t.check("fixture association "+label,true,activation.get("eligible_fixtures") == (500 if label == "distant" else 100))
 		if not t.result().ok: return
@@ -171,4 +177,7 @@ static func run(t: RefCounted, ticket: Dictionary) -> void:
 		if not t.result().ok: return
 	t.check("wide stresses eligibility",true,blocks.wide.grid.eligible.total > blocks.stock.grid.eligible.total)
 	t.check("3D excludes vertically distant sources",true,t.observations.horizontal.total > blocks.stock.grid.eligible.total)
-	t.check("remote placements preserve local work and slots",true,blocks.stock.grid.visits == blocks.distant.grid.visits and blocks.stock.grid.selection_digest == blocks.distant.grid.selection_digest and blocks.distant.grid.slots == 24)
+	t.check("all eligible lights active without a cap",true,blocks.stock.grid.active == blocks.stock.grid.eligible and blocks.stock.grid.slots == 60)
+	t.check("remote placements preserve local work and slots",true,blocks.stock.grid.visits == blocks.distant.grid.visits and blocks.stock.grid.selection_digest == blocks.distant.grid.selection_digest and blocks.distant.grid.slots == blocks.stock.grid.slots)
+	t.check("explicit cap limits nodes under identical pressure",true,blocks.capped.grid.eligible == blocks.stock.grid.eligible and blocks.capped.grid.slots == 24 and blocks.capped.grid.above_budget == 63)
+	t.check("larger cap can both overflow and fit",true,blocks.large_cap.grid.slots == 48 and blocks.large_cap.grid.above_budget > 0 and blocks.large_cap.grid.above_budget < path.size())

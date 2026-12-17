@@ -646,6 +646,8 @@ The [December 16 range follow-up](evidence/PH-DUNGEON-LIGHT-RANGE-2026-12-16.md)
 compares the throne gallery and stair views, turn behavior and mod recovery.
 The [24-light follow-up](evidence/PH-18-LIGHTING-GPU-2026-12-16.md) records
 the larger radii, GPU measurements and override checks.
+The [distance-only follow-up](evidence/PH-18-DISTANCE-LIGHTING-2026-12-16.md)
+removes the stock cap and facing priority, retaining optional mod caps.
 Player review and parent AV/IMP-035 gates remain open.
 
 ### Continuation, usability and acceptance

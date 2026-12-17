@@ -1,7 +1,6 @@
 extends RefCounted
 ## MOVE resolved facing; UI context owns eligibility. Degrees, seconds and UI pixels.
 signal origin_committed(eye: Vector3)
-signal direction_committed(forward: Vector3)
 const Configuration = preload("res://scripts/input/binding_configuration.gd")
 var input: RefCounted
 var viewport: Viewport
@@ -11,7 +10,6 @@ var cursor_mode := false
 var requested_mouse_mode := Input.MOUSE_MODE_VISIBLE
 var cursor := Vector2.ZERO
 var facing := Vector2.ZERO # yaw, pitch; positive pitch looks down.
-var _presented_facing := Vector2.ZERO
 var _response := Configuration.response_defaults()
 var _motion := Vector2.ZERO
 var _mouse_received := false
@@ -314,9 +312,6 @@ func advance(delta: float) -> void:
 func _present() -> void:
 	if not is_instance_valid(camera): return
 	camera.rotation = Vector3(deg_to_rad(-facing.y),deg_to_rad(-facing.x),0.0)
-	if facing != _presented_facing:
-		_presented_facing = facing
-		if camera.is_inside_tree(): direction_committed.emit(-camera.global_basis.z)
 
 ## Radius enclosing the perspective near plane, including its corners. MOVE's
 ## validated eye-clearance envelope must contain it before physical commitment.

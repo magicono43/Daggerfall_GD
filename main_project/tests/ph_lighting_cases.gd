@@ -29,7 +29,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "sampler":
 		await preload("res://tests/held_view_sampler.gd").smoke(self)
 		return result()
-	if stage == "walk": preload("res://tests/lighting_walk_cases.gd").install(self)
+	if stage == "walk":
+		preload("res://tests/lighting_walk_cases.gd").install(self)
+		if not result().ok: return result()
 	if stage == "writer":
 		var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LightingData.FILE)).entries[0].value
 		write(host.controller.mods.root.path_join("Overrides/ph-lighting.json"),JSON.stringify({
@@ -44,7 +46,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "invalid":
 		write(host.controller.mods.root.path_join("Overrides/ph-invalid-lighting.json"),JSON.stringify({
 			"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"patch",
-			"entries":[{"id":LightingData.STOCK,"value":{"light_limit":25}}]}))
+			"entries":[{"id":LightingData.STOCK,"value":{"light_limit":-1}}]}))
 		write(host.controller.mods.root.path_join("Overrides/ph-invalid-scenario.json"),JSON.stringify({
 			"domain":Scenario.DOMAIN,"path":"catalog","operation":"patch",
 			"entries":[{"id":Scenario.KEY,"value":{"lighting":{"profile":"absent"}}}]}))
@@ -194,16 +196,19 @@ func _inventory(lighting: Node3D, ticket: Dictionary) -> void:
 	check("west gallery hanging lamp uses its authored RDB source","placement-00002/record-00022",indexed.get("placement-00002/record-00023"))
 	check("candle without a nearby RDB source gets a local emitter","placement-00001/record-00273",indexed.get("placement-00001/record-00273"))
 	check("decorative cold hanging sphere contributes no emitter",false,indexed.has("placement-00001/record-00077"))
-	var slots := 5 if stage in ["reader","references"] else 8 if stage == "writer" else 24
-	if slots == 24:
+	var cap := 5 if stage in ["reader","references"] else 8 if stage == "writer" else 0
+	if cap == 0:
 		var actual := {}
 		for bucket: Array in lighting._cells.values():
 			for source: Dictionary in bucket: actual[source.id] = source.range
 		check("all classic radii at three times converted metres",true,projection.lights.all(func(row): return is_equal_approx(actual[row.id],3.0*row.radius_metres)))
 		check("unpaired candle keeps authored metres",true,is_equal_approx(actual["placement-00001/record-00273"],profile_fixture_range(projection.fixtures)))
-	check("renderer budget follows published profile",slots,lighting._pool.size())
+	check("renderer budget follows published profile",cap,lighting._light_limit)
+	var expected := References.expected_ids(lighting,lighting._last_sample,cap)
+	check("every eligible light up to the optional cap",true,lighting._active.size() == expected.size() and lighting._active.has_all(expected))
+	check("cap bounds allocation even after movement",true,cap == 0 or lighting._pool.size() <= cap)
 	if stage == "writer":
-		check("legacy v1 distance, fade and immediate distance-only selection",true,lighting._view_distance == 22 and lighting._pool[0].distance_fade_begin == 16.25 and lighting._view_bias == 0 and lighting._swap_seconds == 0 and not shell.view.direction_committed.is_connected(lighting.update_direction))
+		check("legacy v1 distance, fade and immediate distance-only selection",true,lighting._view_distance == 22 and lighting._pool[0].distance_fade_begin == 16.25 and not lighting.is_processing())
 	check("revealed view has a bounded active set",true,lighting._active.size() > 0 and lighting._active.size() <= lighting._pool.size())
 	observations.inventory = lighting.inventory
 	observations.opening_active = lighting._active.keys()
@@ -246,7 +251,7 @@ func _sample_layout(lighting: Node3D) -> void:
 	shell.view.place_origin(Vector3(400,0,400))
 	check("no runner or registered local light far from the layout",true,lighting._active.is_empty() and not lighting.is_processing())
 	shell.view.place_origin(original)
-	check("all sources can present and the whole layout stays bounded",true,activated.size() == StockInventory.sources and peak == 24)
+	check("all sources can present and nodes grow only to peak demand",true,activated.size() == StockInventory.sources and peak == 60 and lighting._pool.size() == peak)
 	observations.sampling = {"represented":activated.size(),"max_active":peak,"whole_layout_anchor_walk_us":elapsed}
 
 func _cast_light(lighting: Node3D) -> void:
@@ -281,7 +286,7 @@ func _verify_magic(lighting: Node3D) -> void:
 
 func _reader(lighting: Node3D, saved: Dictionary) -> void:
 	var profile: Dictionary = host.controller.providers.definitions.query(LightingData.DOMAIN,LightingData.PATH,References.CUSTOM)
-	check("fresh process selects added cosmetic profile",true,profile.ok and lighting._view_distance == 60 and lighting._pool[0].distance_fade_begin == 54.25 and lighting._view_bias == 3 and shell.view.direction_committed.is_connected(lighting.update_direction))
+	check("fresh process selects added cosmetic profile",true,profile.ok and lighting._view_distance == 60 and lighting._pool[0].distance_fade_begin == 54.25 and lighting._light_limit == 5 and not lighting.is_processing())
 	if not result().ok: return
 	check("native reader uses current loose lighting profile","@loose",profile.record.fields.ambient.provider)
 	var environment: Environment = lighting.get_child(0).environment

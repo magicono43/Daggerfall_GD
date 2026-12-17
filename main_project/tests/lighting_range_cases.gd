@@ -44,7 +44,7 @@ static func _compare(t: RefCounted, rig: Rig, prior: Rig, label: String) -> void
 	var composition: Node = t.host.controller.providers.view_composition
 	var pose: Transform3D = view.camera.global_transform
 	var report := {"eye":str(view.committed_eye),"degrees":str(view.facing),"old":prior._active.keys(),
-		"stock":rig._active.keys(),"eligible":rig._nearby.size()}
+		"stock":rig._active.keys(),"eligible":t.References.expected_ids(rig,view.committed_eye,0).size()}
 	t.observations[label] = report
 	if DisplayServer.get_name() == "headless": return
 	var images := {}
@@ -81,7 +81,7 @@ static func _turns(t: RefCounted, rig: Rig) -> void:
 	var view: RefCounted = t.shell.view
 	var start: Vector2 = view.facing
 	var original := rig._active.duplicate()
-	var forward: Vector3 = rig._forward
+	var sample := rig._last_sample
 	var valid := true
 	var changes := []
 	var intervals := []
@@ -95,11 +95,8 @@ static func _turns(t: RefCounted, rig: Rig) -> void:
 		var placed: bool = view.place_facing(rig.scope,{"version":1,"yaw":start.x+delta,"pitch":start.y})
 		callbacks.append(Time.get_ticks_usec()-begin)
 		valid = valid and placed and view.committed_eye == GALLERY and rig._active.has(NEAR)
-		if abs(delta) <= 1:
-			valid = valid and rig._active.has(TARGET)
-			if changes.size() < 3: valid = valid and rig._active == original and rig._forward == forward
-		if delta == 180: valid = valid and not rig._active.has(TARGET)
-		var ids := rig._active.keys() if rig._pending.is_empty() else rig._pending.keys()
+		valid = valid and rig._active == original and rig._active.has(TARGET) and rig._last_sample == sample and not rig.is_processing()
+		var ids := rig._active.keys()
 		changes.append({"angle":delta,"target":ids.has(TARGET),"replacements":ids.filter(func(id): return id not in old).size()})
 		old = ids
 		if rendered:
@@ -107,27 +104,9 @@ static func _turns(t: RefCounted, rig: Rig) -> void:
 			var stamp := Time.get_ticks_usec()
 			if previous: intervals.append(stamp-previous)
 			previous = stamp
-	t.check("still turns, small aim, offscreen proximity and reversal",true,valid)
+	t.check("small aim, fast turns and reversal never change a light binding",true,valid)
 	t.observations.turns = {"trace":changes,"callback_us":Stats.stats(callbacks,"us","elapsed")}
 	if rendered: t.observations.turns.draw_us = Stats.stats(intervals,"us","elapsed")
-	if not t.result().ok: return
-	# The far emitter used to drop in a single frame near this angle. Move
-	# through its eviction and return, holding each pose for the short blend.
-	var transitions := []
-	for angle in [20,36,48,36,20,0]:
-		view.place_facing(rig.scope,{"version":1,"yaw":start.x+angle,"pitch":start.y})
-		var energies := []
-		for frame in 24:
-			var light: OmniLight3D = rig._active.get(TARGET)
-			energies.append(light.light_energy if light else 0.0)
-			valid = valid and rig._active.size() <= rig._pool.size()
-			if not rig.is_processing(): break
-			await t.host.get_tree().process_frame
-		transitions.append({"angle":angle,"energies":energies})
-		valid = valid and rig._pending.is_empty() and not rig.is_processing()
-	t.observations.blends = transitions
-	var out: Array = transitions[2].energies
-	t.check("bounded gradual eviction, return and idle release",true,valid and out.front() > 0 and out.back() == 0 and out.any(func(e): return e > 0 and e < out.front()) and transitions.back().energies.back() == out.front())
 
 static func run(t: RefCounted, rig: Rig, ticket: Dictionary) -> void:
 	var view: RefCounted = t.shell.view
@@ -152,10 +131,9 @@ static func run(t: RefCounted, rig: Rig, ticket: Dictionary) -> void:
 	if t.result().ok:
 		var eight := Rig.new()
 		eight.prepare(profile.merged({"light_limit":8},true),inputs)
-		eight.update_direction(-view.camera.global_basis.z)
 		eight.update_anchor(view.committed_eye)
 		t.observations.stairs.eight = eight._active.keys()
-		t.check("view priority alone at eight still misses far-wall light",false,eight._active.has("placement-00001/record-00221"))
+		t.check("optional eight-light cap excludes the distant wall",false,eight._active.has("placement-00001/record-00221"))
 		eight.free()
 	prior.free()
 	rig.show()
@@ -173,38 +151,16 @@ static func _route(t: RefCounted, rig: Rig, prior: Rig) -> void:
 	t.check("checked clear gallery sightline",true,space.intersect_ray(ray).is_empty())
 	if not t.result().ok: return
 	var route := []
-	var retained_light: OmniLight3D
 	for z in [-16,-19,-20,-26,-32,-36,-40,-44,-40,-36]:
 		var anchor := Vector3(GALLERY.x,GALLERY.y,z)
 		_aim(t,rig,anchor,TORCH)
 		var distance := anchor.distance_to(position)
 		route.append({"eye":str(anchor),"facing":str(view.facing),"distance":distance,"legacy":prior._active.has(TARGET),"stock":rig._active.has(TARGET)})
 		t.check("far torch retained along gallery "+str(z),true,rig._active.has(TARGET))
-		if z == -19:
-			t.check("old light in fade before eviction",true,prior._active.has(TARGET) and distance > 16.25)
-			if t.result().ok and DisplayServer.get_name() != "headless":
-				retained_light = prior._active[TARGET].duplicate()
-		if z == -20:
-			t.check("old loss inside fade",true,not prior._active.has(TARGET) and distance < 21.25)
-			if retained_light != null:
-				# A nearby skeleton can fully cover the measured patch in this
-				# old eviction control. Mask actors for these two frames only.
-				var actors: Node3D = t.shell.enemy_visuals
-				var was_visible := actors.visible
-				actors.hide()
-				rig.hide()
-				prior.show()
-				await t.frames(4)
-				var lost: Image = await t._capture("evicted")
-				prior.add_child(retained_light)
-				await t.frames(4)
-				var retained: Image = await t._capture("retained")
-				retained_light.free()
-				actors.visible = was_visible
-				prior.hide()
-				rig.show()
-				t.observations.eviction = _difference(lost,retained)
-				t.check("loss visible before outer fade ended",true,t.observations.eviction.brighter > 40)
+		var ids: Array = t.References.expected_ids(rig,anchor,0)
+		t.check("exact eligible set and stable emitter "+str(z),true,rig._active.size() == ids.size() and rig._active.has_all(ids) and rig._active.get(TARGET) == target)
+		var capped: Array = t.References.expected_ids(prior,anchor,8)
+		t.check("legacy nearest eight "+str(z),true,prior._active.size() == capped.size() and prior._active.has_all(capped))
 	t.observations.route = route
 	if not t.result().ok: return
 	if DisplayServer.get_name() != "headless": t.observations.settings = Held._settings(t.host.controller.providers.view_composition)

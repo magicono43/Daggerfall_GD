@@ -10,7 +10,6 @@ var _rig: Node3D
 var _camera: Camera3D
 var _world: SubViewport
 var _sample := Vector3.INF
-var _direction := Vector3.INF
 var _previous := {}
 var _changes := []
 var _intervals := []
@@ -22,9 +21,22 @@ var _max_gap := {}
 var _start_frame := 0
 
 static func install(t: RefCounted) -> void:
-	t.write(t.host.controller.mods.root.path_join("Overrides/lighting.json"),JSON.stringify({
+	var mods: RefCounted = t.host.controller.mods
+	var id := "test.lighting-walk"
+	var folder: String = mods.root.path_join("Mods/"+id)
+	var package: Dictionary = t.manifest(id)
+	package.capabilities = ["data."+t.LightingData.VERSION]
+	package.content = ["lighting.json"]
+	t.write(folder.path_join("mod.json"),JSON.stringify(package))
+	t.write(folder.path_join("lighting.json"),JSON.stringify({
 		"domain":t.LightingData.DOMAIN,"path":t.LightingData.PATH,"operation":"patch",
-		"entries":[{"id":t.LightingData.STOCK,"value":{"shadow_limit":1}}]}))
+		"entries":[{"id":t.LightingData.STOCK,"value":{"light_limit":24,"shadow_limit":1}}]}))
+	t.write(mods.root.path_join("Overrides/lighting.json"),JSON.stringify({
+		"domain":t.LightingData.DOMAIN,"path":t.LightingData.PATH,"operation":"patch",
+		"entries":[{"id":t.LightingData.STOCK,"value":{"light_limit":0}}]}))
+	mods.rescan()
+	mods.edit(id,"toggle")
+	t.check("enabled capped lighting package",[id],mods.validate_dependencies().get("order",[]))
 
 func _state() -> Dictionary:
 	var ids := []
@@ -33,7 +45,7 @@ func _state() -> Dictionary:
 	for light: OmniLight3D in _rig._pool:
 		var id: String = light.get_meta("source") if light.visible else ""
 		ids.append(id)
-		energies.append(light.light_energy)
+		energies.append(light.light_energy if light.visible else 0.0)
 		if light.visible and light.shadow_enabled: shadow = id
 	return {"slots":ids,"energies":energies,"shadow":shadow,"pose":_camera.global_transform}
 
@@ -50,11 +62,10 @@ func _observe() -> void:
 		if gap > _max_gap.get("us",0): _max_gap = {"us":gap,"draw":frame,"eye":str(_rig._last_sample)}
 	_last = now
 	var current := _state()
-	if _sample == _rig._last_sample and _direction == _rig._forward and current.slots == _previous.slots and current.shadow == _previous.shadow:
+	if _sample == _rig._last_sample and current.slots == _previous.slots and current.shadow == _previous.shadow:
 		_previous = current
 		return
 	_sample = _rig._last_sample
-	_direction = _rig._forward
 	var incoming := []
 	var outgoing := []
 	var old: Array = _previous.get("slots",[])
@@ -71,7 +82,7 @@ func _observe() -> void:
 	_changes.append(row)
 	# The rolling previous pose advances between samples. Freeze the actual
 	# adjacent draws here so later turns cannot change either witness.
-	if replaced and not old.has("") and not current.slots.has("") and _replacement.is_empty():
+	if not old.is_empty() and (not incoming.is_empty() or not outgoing.is_empty()) and _replacement.is_empty():
 		_replacement = {"before":_previous,"after":current.duplicate(),"draw":frame}
 	if switched and not current.shadow.is_empty() and not _previous.shadow.is_empty():
 		_switch = {"before":_previous,"after":current.duplicate(),"draw":frame}
@@ -97,7 +108,7 @@ func run(t: RefCounted, rig: Node3D) -> void:
 	route.host = t.host
 	route.shell = t.shell
 	route.core = t.core
-	t.check("one shadow from published override",1,rig._shadow_limit)
+	t.check("loose zero clears the package cap and keeps its shadow",true,rig._light_limit == 0 and rig._active.size() > 24 and rig._shadow_limit == 1)
 	if not t.result().ok: return
 	await t.frames(12)
 	var points := _path(t.shell.placement.snapshot().position)
@@ -111,21 +122,21 @@ func run(t: RefCounted, rig: Node3D) -> void:
 	t.observations.end = str(end)
 	t.check("cave exit to stair approach under ordinary movement",true,reached and end.distance_to(points.back()) < 0.3)
 	for change: Dictionary in _changes:
-		if change.replaced or change.switch:
+		if not change["in"].is_empty() or not change.out.is_empty() or change.switch:
 			# First interval ends at relative draw 1.
 			change.next_intervals_us = _intervals.slice(change.draw,change.draw+3)
 	t.observations.motion = {"changes":_changes,"interval":Stats.stats(_intervals,"us","elapsed"),"peak":_max_gap,
 		"stop":route.observations.get("route_stopped",{})}
 	if not t.result().ok: return
 	t.check("bounded motion samples",true,not _overflow and not _changes.is_empty())
-	t.check("live full pool replacement",true,not _replacement.is_empty())
+	t.check("live admission or departure across the distance boundary",true,not _replacement.is_empty())
 	t.check("shadow ownership changed",true,not _switch.is_empty())
 	if _world != null and t.result().ok: await _witness(t)
 
 func _apply(state: Dictionary, emitters: Dictionary) -> void:
-	for index in state.slots.size():
+	for index in _rig._pool.size():
 		var light: OmniLight3D = _rig._pool[index]
-		var id: String = state.slots[index]
+		var id: String = state.slots[index] if index < state.slots.size() else ""
 		light.visible = not id.is_empty()
 		if light.visible:
 			var source: Dictionary = emitters[id]

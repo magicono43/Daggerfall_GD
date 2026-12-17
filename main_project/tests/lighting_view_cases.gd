@@ -64,7 +64,6 @@ static func run(t: RefCounted, rig: Node3D, ticket: Dictionary) -> void:
 				if not t.result().ok: break
 				var reference := Rig.new()
 				reference.prepare(tuned,sources)
-				reference.update_direction(-view.camera.global_basis.z)
 				reference.update_anchor(view.committed_eye)
 				for id: String in reference._active:
 					if reference._active[id].shadow_enabled: wanted.append(id)

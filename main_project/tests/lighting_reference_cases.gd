@@ -6,6 +6,19 @@ const A := "test.lighting-a"
 const B := "test.lighting-b"
 const CUSTOM := "gallery-lighting"
 
+# Independent full-layout oracle, including sources outside the local cells.
+static func expected_ids(rig: Node3D, eye: Vector3, cap: int) -> Array:
+	var distances := {}
+	for bucket: Array in rig._cells.values():
+		for source: Dictionary in bucket:
+			var d := eye.distance_squared_to(source.position)
+			if d < rig._view_distance**2: distances[source.id] = d
+	var ids := distances.keys()
+	if cap > 0:
+		ids.sort_custom(func(a,b): return a < b if distances[a] == distances[b] else distances[a] < distances[b])
+		ids.resize(mini(ids.size(),cap))
+	return ids
+
 static func previous(stock: Dictionary) -> Dictionary:
 	var profile := stock.merged({"light_limit":12,"classic":stock.classic.merged({"range_scale":2.35,"max_metres":11.5},true)},true)
 	profile.erase("cluster_depth_metres")
@@ -25,14 +38,15 @@ static func selectors(t: RefCounted) -> void:
 	var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Lighting.FILE)).entries[0].value
 	t.check("inline shipped profile","",adapter.validate_record(Lighting.STOCK,stock))
 	if not t.result().ok: return
+	t.check("stock has no cap or directional fields",true,not stock.has("light_limit") and not stock.has("view_bias") and not stock.has("swap_seconds"))
 	t.check("original v1 profile","",adapter.validate_record(Lighting.STOCK,legacy(stock)))
 	for patch: Dictionary in [{"view_distance":12,"light_limit":1,"shadow_limit":1,"view_bias":0,"swap_seconds":0,"turn_degrees":1,"snap_degrees":1},
-			{"light_limit":13,"cluster_depth_metres":0},{"view_distance":64,"light_limit":24,"shadow_limit":2,"view_bias":8,"swap_seconds":0.5,"turn_degrees":15,"snap_degrees":180,"cluster_depth_metres":4000}]:
+			{"light_limit":0,"shadow_limit":2},{"light_limit":13,"cluster_depth_metres":0},{"light_limit":48},{"light_limit":2147483647},{"view_distance":64,"light_limit":24,"shadow_limit":2,"view_bias":8,"swap_seconds":0.5,"turn_degrees":15,"snap_degrees":180,"cluster_depth_metres":4000}]:
 		t.check("inclusive bounds "+str(patch),"",adapter.validate_record(Lighting.STOCK,stock.merged(patch,true)))
 	var failures := {"view_distance":[11.99,64.01,"51.5",null,INF,NAN],"view_bias":[-1,8.1,true,NAN],
 		"cluster_depth_metres":[-1,4001,"512",null,true,INF,NAN],
 		"turn_degrees":[0,15.1,INF],"snap_degrees":[2.9,181,"30"],"swap_seconds":[-1,0.51,NAN],
-		"light_limit":[0,25,1.5,INF,"24"],"shadow_limit":[-1,3,0.5,NAN],"unknown":[1]}
+		"light_limit":[-1,2147483648,1.5,INF,NAN,"24",null,true],"shadow_limit":[-1,3,0.5,NAN],"unknown":[1]}
 	for field: String in failures:
 		for value: Variant in failures[field]:
 			var invalid := stock.duplicate()
@@ -43,6 +57,7 @@ static func selectors(t: RefCounted) -> void:
 		for value: Variant in [-1,INF,NAN,"3",null,21]:
 			var classic: Dictionary = stock.classic.merged({field:value},true)
 			t.check("invalid "+field+" "+str(value),false,adapter.validate_record(Lighting.STOCK,stock.merged({"classic":classic},true)).is_empty())
+	_distance(t,stock)
 	_depth(t,stock)
 	_materials(t)
 	for vector: Array in [[0,0,true],[511,127,true],[512,0,false],[999,1,false],[-1,1,false],[0,-1,false],[210,128,false],[210,1,false,"flat-210-2"]]:
@@ -51,6 +66,34 @@ static func selectors(t: RefCounted) -> void:
 		var reason := adapter.validate_record(Lighting.STOCK,patched)
 		t.check("selector %s %s" % [str(vector),fixtures.keys()[0]],"" if vector[2] else "Invalid dungeon flat selector: "+fixtures.keys()[0],reason)
 		t.check("replace fixtures alone "+str(vector),true,patched.fixtures == fixtures and patched.classic == stock.classic)
+
+static func _distance(t: RefCounted, stock: Dictionary) -> void:
+	var lights := []
+	for point: Array in [["z",4],["a",-4],["near",1],["edge",51.49],["outside",51.51],["remote",500]]:
+		lights.append({"id":point[0],"position":Vector3(point[1],0,0),"placement":"trial","radius_metres":1})
+	var capped := stock.merged({"light_limit":2,"shadow_limit":2,"view_bias":8,"swap_seconds":0.4},true)
+	var cleared: Dictionary = Lighting.new().patch_record(capped,{"light_limit":0}).value
+	for profile: Dictionary in [stock,capped,cleared,stock.merged({"light_limit":2147483647},true),capped.merged({"light_limit":48},true)]:
+		var rig := preload("res://scripts/av/dungeon_lighting.gd").new()
+		rig.prepare(profile,{"session":"test","lights":lights,"fixtures":[]})
+		rig.update_anchor(Vector3.ZERO)
+		var limited: bool = profile.get("light_limit",0) == 2
+		var ids := ["near","a"] if limited else ["near","a","z","edge"]
+		t.check("distance, ID tie, boundary and local allocation "+str(profile.get("light_limit")),true,rig._active.has_all(ids) and rig._active.size() == ids.size() and rig._pool.size() == ids.size())
+		if not t.result().ok:
+			rig.free()
+			return
+		var shadows := rig._active.values().filter(func(light): return light.shadow_enabled)
+		t.check("independent nearest shadows",true,shadows.size() == profile.shadow_limit and (shadows.is_empty() or (rig._active.near.shadow_enabled and rig._active.a.shadow_enabled)))
+		var retained: OmniLight3D = rig._active.near
+		rig.update_anchor(Vector3.RIGHT)
+		t.check("retained light stays bound and new nearest enters",true,rig._active.near == retained and rig._active.has("z") and (not limited or not rig._active.has("a")))
+		rig.update_anchor(Vector3.RIGHT*500)
+		t.check("jump clears prior cell",["remote"],rig._active.keys())
+		rig.update_anchor(Vector3.ZERO)
+		t.check("return is independent of approach",true,rig._active.has_all(ids) and rig._active.size() == ids.size() and not rig.is_processing())
+		rig.free()
+		lights.reverse()
 
 static func _materials(t: RefCounted) -> void:
 	# Isolate a live preset change and an external shader replacement without
@@ -185,10 +228,9 @@ static func published(t: RefCounted, c: RefCounted) -> void:
 	t.check("package radius and loose camera depth",[B,1.5,"@loose",700.25],[profile.fields.classic.provider,profile.value.classic.range_scale,profile.fields.cluster_depth_metres.provider,profile.value.cluster_depth_metres])
 
 static func renderer(t: RefCounted, rig: Node3D) -> void:
-	t.check("B and loose selection reach the installed renderer",true,rig._view_bias == 2 and rig._swap_seconds == 0.25 and is_equal_approx(rig._turn_cos,cos(deg_to_rad(6))) and is_equal_approx(rig._snap_cos,cos(deg_to_rad(45))))
 	var view: RefCounted = t.shell.view
 	var start: Vector2 = view.facing
-	var direction: Vector3 = rig._forward
-	for offset in [4,8]:
+	var active: Dictionary = rig._active.duplicate()
+	for offset in [4,8,90,180,0]:
 		view.place_facing(rig.scope,{"version":1,"yaw":start.x+offset,"pitch":start.y})
-		t.check("loose turn threshold "+str(offset),offset == 4,rig._forward == direction)
+		t.check("legacy turn fields cannot change the capped selection "+str(offset),true,rig._active == active and not rig.is_processing())
