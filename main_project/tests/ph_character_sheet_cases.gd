@@ -68,9 +68,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("real composition publishes",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
+	if stage == "popup" and not fixture.interactive: shell.focus_changed(true)
 	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
 	check("actual PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
+	if stage == "popup" and not fixture.interactive: shell.focus_changed(true)
 	var scope: String = core.snapshot().session
 	var hold: int = core.gates.acquire("sheet-review",scope,["simulation"])
 	var before := facts()
@@ -116,6 +118,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("real encumbrance available",false,view.model.values.encumbrance.contains("?"))
 	check("mouse mode starts without focus border",0,view.buttons.history.get_theme_stylebox("focus").border_width_left)
 	check("canvas covers fitted viewport",true,view._canvas.get_global_rect().get_center().distance_to(host.get_viewport_rect().get_center()) < 1 and view._canvas.scale.x > 1)
+	if stage == "popup":
+		if fixture.interactive:
+			core.gates.release(hold,"sheet-review")
+			view.activate("primary")
+			while is_instance_valid(host): await host.get_tree().process_frame
+		await popup_clicks(view)
+		check("popup inspection preserves owner state",before,facts())
+		view.close()
+		core.gates.release(hold,"sheet-review")
+		await return_title()
+		return result()
 	if stage == "hover":
 		await hover_checks(view)
 		core.gates.release(hold,"sheet-review")
@@ -222,6 +235,67 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	await return_title()
 	check("retirement releases Character Sheet",true,view.model.is_empty() and view.scope.is_empty())
 	return result()
+func popup_clicks(view: Control) -> void:
+	# Use viewport input at the actual scaled bounds, including the space
+	# between the parchment and the clipped list of interactive rows.
+	for id in ["primary","level","attribute/strength"]:
+		for edge in [Vector2.LEFT,Vector2.RIGHT,Vector2.UP,Vector2.DOWN]:
+			if id == "attribute/strength": view.stat("attributes","strength")
+			else: view.activate(id)
+			await frames(3)
+			if not is_instance_valid(view._popup): check("opened "+id,true,false); return
+			var panel: Rect2 = view._popup.get_global_rect()
+			var inner: Rect2 = view._scroll.get_global_rect()
+			var point: Vector2 = panel.get_center()+edge*(panel.size+inner.size)/4.0
+			if not panel.has_point(point) or inner.has_point(point): check("inside padding "+id,true,false); return
+			if edge == Vector2.LEFT:
+				observations[id] = {"panel":str(panel),"inner":str(inner),"scale":str(view._canvas.scale)}
+				if id == "primary": await shot("parchment-skills")
+			await pointer(point)
+			check(id+" parchment "+str(edge)+" dismisses only popup",true,view.active() and not is_instance_valid(view._popup))
+			if not view.active(): return
+			if is_instance_valid(view._popup): view.dismiss()
+	view.activate("level"); await frames(3)
+	if not view.progression.controls.has("requirements"): check("requirements button",true,false); return
+	await pointer(view.progression.controls.requirements.get_global_rect().get_center())
+	check("level button opens requirements","requirements",view._popup_kind)
+	if view._popup_kind != "requirements": return
+	await frames(3)
+	var bar: VScrollBar = view._scroll.get_v_scroll_bar()
+	check("requirements scrollbar visible",true,bar.is_visible_in_tree())
+	if not bar.is_visible_in_tree(): return
+	await pointer(view._scroll.get_global_rect().get_center(),MOUSE_BUTTON_WHEEL_DOWN)
+	check("wheel scrolls without dismissing",true,view._popup_kind == "requirements" and view._scroll.scroll_vertical > 0)
+	if view._popup_kind != "requirements": return
+	await pointer(bar.get_global_rect().get_center())
+	check("scrollbar stays interactive","requirements",view._popup_kind)
+	if view._popup_kind != "requirements": return
+	await pointer(view._scroll.get_global_rect().get_center())
+	check("plain requirements text dismisses","",view._popup_kind)
+	if is_instance_valid(view._popup): view.dismiss()
+	view.activate("level"); await frames(3)
+	await pointer(view.progression.controls.requirements.get_global_rect().get_center())
+	if view._popup_kind != "requirements": check("requirements reopen",true,false); return
+	await frames(3)
+	await pointer(view._popup.get_global_rect().position+Vector2(3,3))
+	check("requirements corner dismisses","",view._popup_kind)
+	view.activate("level"); await frames(3)
+	await pointer(view.buttons.name.get_global_rect().get_center())
+	check("outside click cannot open the editor behind the popup","",view._popup_kind)
+	view.activate("primary"); await frames(3)
+	var row: Button = view._popup_buttons[0]
+	var clicks := [0]
+	row.pressed.connect(func(): clicks[0] += 1)
+	await pointer(row.get_global_rect().get_center())
+	check("skill row still receives exactly one native click",[1,""],[clicks[0],view._popup_kind])
+	view.activate("major"); await frames(3); await press(KEY_ENTER)
+	check("reopened list retains keyboard focus and confirm","",view._popup_kind)
+	view.activate("name"); await frames(3)
+	await pointer(view._popup.get_global_rect().position+Vector2(3,3))
+	check("name editor retains explicit cancel","rename",view._popup_kind)
+	await press(KEY_ESCAPE)
+	check("cancel returns to sheet",true,view.active() and not is_instance_valid(view._popup))
+
 func hover_check(target: Button, id: String, expected := "") -> void:
 	check(id+" resolved hover",expected,target.get_tooltip())
 	if DisplayServer.get_name() == "headless": return

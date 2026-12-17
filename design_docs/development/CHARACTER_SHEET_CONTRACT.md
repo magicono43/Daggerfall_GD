@@ -82,8 +82,12 @@ Main button clicks use the shared interface click sound, as observed in DFU.
 Mouse input hides main navigation borders; keyboard/controller navigation enables
 them. Native focus remains available. Grouped skill controls support pointer and
 keyboard/controller Confirm; detail text and long lists scroll. Informational
-details close on a fresh ordinary key or click anywhere. Name entry retains normal
-editing/IME and explicit Enter/Back behavior rather than click-anywhere dismissal.
+details close on a fresh ordinary key or click anywhere. On skill lists, Level
+and Skill requirements, this includes text, empty space and the whole parchment
+margin. Only visible rows, buttons and the scrollbar within the scroll clip
+need native left-click handling. Dismissal consumes the click before it reaches
+the sheet beneath. Name entry keeps explicit editing and Enter/Back behavior.
+Active reward allocation still requires confirmation or authorized deferral.
 The input label and name editor share one inline row. Informational parchment
 fits its content up to the resolved width/height limits, then scrolls; no fixed
 100px-tall empty panel is required for a single sentence. Long labels retain a

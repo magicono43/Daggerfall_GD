@@ -426,6 +426,18 @@ func _remove_popup() -> void:
 	if is_instance_valid(_popup): _popup.hide(); _popup.queue_free()
 	_popup = null; _edit = null; _scroll = null; _popup_kind = ""
 	_popup_generation += 1; _popup_buttons.clear()
+
+func _popup_handles_click(event: InputEventMouseButton) -> bool:
+	# Allocation requires an explicit choice. On dismissible pages, only
+	# controls inside the scroll clip need the press for native GUI dispatch.
+	if _popup_kind == "allocation": return _popup.get_global_rect().has_point(event.position)
+	if event.button_index != MOUSE_BUTTON_LEFT or not _scroll.get_global_rect().has_point(event.position): return false
+	var bar := _scroll.get_v_scroll_bar()
+	if bar.is_visible_in_tree() and bar.get_global_rect().has_point(event.position): return true
+	for button in _popup_buttons:
+		if button.is_visible_in_tree() and button.get_global_rect().has_point(event.position): return true
+	return false
+
 func route(event: InputEvent) -> bool:
 	if not active() or shell.core.busy() or not shell.quit_phase.is_empty(): return false
 	if event is InputEventMouseMotion or event is InputEventMouseButton: _navigation = false
@@ -459,7 +471,7 @@ func route(event: InputEvent) -> bool:
 	if is_instance_valid(_popup):
 		if wheel and is_instance_valid(_scroll):
 			_scroll.scroll_vertical += (1 if value.code == MOUSE_BUTTON_WHEEL_DOWN else -1)*maxi(1,int(_scroll.size.y/4)); return true
-		if _popup_kind in ["skills","progress","allocation","requirements"] and event is InputEventMouseButton and _popup.get_global_rect().has_point(event.position): return false
+		if event is InputEventMouseButton and _popup_handles_click(event): return false
 		var typing: bool = value.kind == "key" and value.code not in [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_TAB,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END]
 		if typing or action in ["ui_confirm","ui_back"] or (value.kind == "mouse" and value.code in [1,2,3]): dismiss(); return true
 	return false

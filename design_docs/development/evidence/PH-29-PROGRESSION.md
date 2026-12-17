@@ -6,6 +6,37 @@ sleep and settled SAVE boundaries, and a focused mod review with repairs.
 [Implementation contract and working mod example](../SKILL_ADVANCEMENT_CONTRACT.md).
 The [task](../tasks/IMP-039.md) remains separately gated.
 
+## Character Sheet parchment clicks, December 17, 2026
+
+On `e82af77` the full panel rectangle reserved clicks for GUI controls.
+The 14-unit padding had no such controls. Clicks on all four margins of
+Primary and Level and on plain requirements text failed to dismiss, while
+the attribute popup worked. The new hit test passes native left clicks only
+to visible buttons and scrollbar within the scroll clip. The sheet consumes
+dismissal before the underlying controls receive it. Allocation and Rename
+keep their existing explicit actions. Work is limited to a fresh button
+press on an open popup, with no change to drawing, layout or idle processing.
+
+Run `& ./main_project/tools/verify_ph_character_sheet.ps1 -Mode rendered -Stage popup`
+or use `-Mode headless`. Adding `-Interactive` to the rendered command leaves
+the Primary list open for manual testing. Automated checks use ordinary PH
+entry, N and simulated viewport input under a separate simulation hold.
+Under `main_project/tests/.runs/` the exact roots were
+
+- `ph-character-headless-7b578df986c449a19fa3cd3f677e695d` reproduced the failure.
+- `ph-character-headless-190f9531421d40e5aec916aa79223f3e` passed 42 checks.
+- `ph-character-rendered-d1249aacecf340f587e3fa5e758e5e32` passed 43 checks
+  with Godot 4.7.2 D3D12. Inspected `parchment-skills.png`.
+
+Covered all margins, text, corner, outside click without activating Name,
+native skill row and requirements button, scrolling, keyboard focus after
+reopening, rename cancellation and unchanged owner facts. The existing
+allocation and SAVE evidence remains applicable because their routes and
+owners are unchanged. Broader checks and exports remain deferred awaiting
+explicit user instruction and authorization. After process exit and path
+and reparse checks, removed nine generated shader caches. Verified 40
+retained files by SHA-256, totaling 413,137 logical bytes.
+
 ## Short human retest
 
 Run the following from the repository root for a disposable near-threshold
