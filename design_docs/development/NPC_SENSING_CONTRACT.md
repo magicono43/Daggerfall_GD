@@ -239,12 +239,28 @@ eligible interval. Missed intervals produce no catch-up storm. Current counter
 and Invisibility barriers apply before reuse; Chameleon precedes Shadow. A family
 change reinterprets the same assigned percentile against the current published
 family percentage (stock 8%/4%, valid 0..100), never rerolls.
-Sight/eligible hearing take precedence when the gate passes. Fallback requires a
-clear positional clue within range and active capability scope; cover blocks it.
-Prior encounter can bypass a fallback roll at >=half speed, but supplies no
-position itself. Stealth results retain a game-minute identity (stock cadence 1).
-Below-half-speed player rolls occur only on even native game minutes; skipped
-minutes can reuse a retained outcome only with fresh clue eligibility.
+**Stealth, 2026-12-17.** NPC-010-D04 follows the pinned DFU fallback after
+the illusion gate, when neither sight nor eligible hearing supplies contact.
+An explicit alternate sense retains its own priority. Require active capability
+and the observer's current classic band membership (including hysteresis), or
+full-rate eligibility in compositions without that band. A far wake or forced
+update alone confers no Stealth eligibility. Compare distance inclusively in
+MOVE's vector precision. The optional boolean `stealth_requires_clear_path`
+in `npc.sensing/policies` defaults to false. Set true to require the clear
+visual ray independently of the sight cone. Stock can check through any solid
+cover, including a closed door, even when it also blocks ordinary hearing.
+
+A pair reuses current `detected` in its assigned window. Below half speed,
+odd player minutes reuse current detection without assigning a roll. At or
+above half speed, a prior encounter can bypass a new roll. Otherwise RULE
+resolves one remaining-hidden percentile. Failure supplies detection. Keep
+a recent sight or sound at its original time and precision until expiry,
+then use the current exact `stealth-clue` point. This is a pursuit sample
+only. It cannot seed visual prediction, authorize a hit or raise a sight alert.
+Loss clears current detection independently of encounter memory. The optional
+native pair flag is boolean, defaults to false and requires prior encounter
+when true. The native window, cursor and practice release rules still apply.
+See [the two-room and mod checks](evidence/PH-STEALTH-2026-12-17.md).
 
 Only genuine player Stealth rolls enqueue CHAR reports. Across observers there
 is one report per game minute. The first qualifying observer in stable update
@@ -405,7 +421,7 @@ range can use it, and requests an acoustic result within hearing range when
 sight fails. LOC validates
 the current ticket/physics space and bounded endpoints even for an omitted ray,
 which returns no positive clue. Inside Stealth range visual occlusion still runs
-outside the sight cone. Raw geometry/score queries preserve both results. Current
+outside the sight cone for acoustic classification and the optional cover rule. Raw geometry/score queries preserve both results. Current
 published mod ranges govern this choice; callbacks, target order, clocks, memory,
 rolls and retry delivery retain their ordering. See the
 [focused measurements and exact gameplay/RNG comparisons](evidence/PH-07-P1-NPC-UPDATE-COST-2026-12-06.md).

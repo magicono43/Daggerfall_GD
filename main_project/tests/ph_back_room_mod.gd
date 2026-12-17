@@ -25,9 +25,11 @@ func install_overrides(mods: RefCounted) -> void:
 	var motion: Dictionary = profiles.filter(func(p): return p.id == "door-capable")[0].value
 	var sense: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value
 	sense.noise_acquisition = true
+	sense.stealth_requires_clear_path = false
 	sense.hearing_grid = 0.4
 	sense.hearing_radius = 1.0
 	file(package_dir+"/sense.json","npc.sensing","policies",[mod_row("junction-hearing",sense)])
+	file(mods.root.path_join("Overrides/cover.json"),"npc.sensing","policies",[mod_row("junction-hearing",{"stealth_requires_clear_path":true})],"patch")
 	var layout_path: String = mods.root.path_join("Overrides/border-layout.json")
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(layout_path))
 	var additions := [mod_row("junction-body",catalog["dungeon-orc-body"].merged({"height":2.4},true))]
@@ -51,8 +53,9 @@ func install_overrides(mods: RefCounted) -> void:
 	file(package_dir+"/motion.json","npc.movement","profiles",[mod_row("junction-east",east),mod_row("junction-tall",tall)])
 	file(mods.root.path_join("Overrides/reach.json"),"npc.movement","profiles",[mod_row("junction-east",{"door_reach":1.5 if refusal else 0.1})],"patch")
 	if stage == "back-rooms-invalid":
-		package.content.append_array(["z-bad-link.json","z-bad-reach.json"])
+		package.content.append_array(["z-bad-link.json","z-bad-reach.json","z-bad-stealth.json"])
 		write(package_dir+"/mod.json",JSON.stringify(package))
+		file(package_dir+"/z-bad-stealth.json","npc.sensing","policies",[mod_row("stock",{"stealth_requires_clear_path":1})],"patch")
 		file(package_dir+"/z-bad-link.json","npc.archetypes","catalog",[mod_row("junction-tall",{"movement":"missing"})],"patch")
 		file(package_dir+"/z-bad-reach.json","npc.movement","profiles",[mod_row("junction-tall",{"door_reach":-1})],"patch")
 		file(mods.root.path_join("Overrides/name.json"),"npc.archetypes","catalog",[mod_row("junction-tall",{"public_name":"Tower Guard"})],"patch")
@@ -66,13 +69,16 @@ func invalid() -> void:
 	if failed.ok: return
 	check("missing link attributed before later name edit",true,observations.rejections.any(func(issue): return issue.get("provider",{}).get("file") == "z-bad-link.json" and issue.get("target") == "missing" and issue.omittable))
 	var invalid_reach := false
+	var invalid_flag := false
 	for issue: Dictionary in observations.rejections:
 		if issue.kind != "invalid" or not issue.omittable: continue
 		var source: Variant = JSON.parse_string(issue.source)
+		if source is Dictionary and source.file == "z-bad-stealth.json" and "Boolean Stealth" in issue.reason: invalid_flag = true
 		if source is Dictionary and source.file == "z-bad-reach.json" and "Bounded metres" in issue.reason: invalid_reach = true
+	check("invalid Stealth rule attributed to the managed patch",true,invalid_flag)
 	check("out-of-range reach attributed to the patch",true,invalid_reach)
 	var package: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(package_dir+"/mod.json"))
-	package.content.erase("z-bad-link.json"); package.content.erase("z-bad-reach.json")
+	package.content.erase("z-bad-link.json"); package.content.erase("z-bad-reach.json"); package.content.erase("z-bad-stealth.json")
 	write(package_dir+"/mod.json",JSON.stringify(package))
 	host.controller.mods.rescan()
 	host.controller.check_content()
@@ -86,12 +92,22 @@ func invalid() -> void:
 
 func course() -> void:
 	var defs: RefCounted = host.controller.providers.definitions
+	var senses: Dictionary = defs.query("npc.sensing","policies","junction-hearing").record
+	check("stable sensing identity, loose cover winner",[PACKAGE,"@loose",true],[senses.identity.package,senses.fields.stealth_requires_clear_path.provider,senses.value.stealth_requires_clear_path])
 	var policy: Dictionary = defs.query("npc.movement","profiles","junction-east").record
 	var refusal := stage == "back-rooms-refusal"
 	check("stable origin, loose reach", [PACKAGE,"@loose"],[policy.identity.package,policy.fields.door_reach.provider])
 	var p: Dictionary = core.movement.profile(actors[1]).value
 	check("winner at consumer",[not refusal,refusal,1.5 if refusal else 0.1,0],[p.open_doors,p.bash_doors,p.door_reach,int(p.detour_probes)])
 	await step("idle",20)
+	for actor: String in actors:
+		check("cover winner reaches "+actor,true,core.sensing._profiles[actor].stealth_requires_clear_path)
+	if stopped or samples.is_empty(): return
+	# Settling onto the floor is performed vertical motion. A profile with
+	# noise acquisition can hear it on the south side, before player input.
+	check("both start undetected",true,samples.front().pair.all(func(b): return not b.prior))
+	check("cover blocks Stealth during arrival",true,samples.all(func(r): return r.pair.all(func(b): return b.stealth.is_empty())))
+	check("arrival audible only on south side",true,samples.any(func(r): return r.pair[0].sense == "hearing") and samples.all(func(r): return not r.pair[1].prior))
 	await walk_to(Vector3(60.8,0,-22.4),"noise")
 	# Stay aligned until the long-room actor reaches the panel. An early
 	# withdrawal leaves a legitimate hearing area behind the frame.
@@ -104,7 +120,8 @@ func course() -> void:
 func verify_course() -> void:
 	var refusal := stage == "back-rooms-refusal"
 	for i in 2:
-		check("noise acquires through door "+actors[i],true,samples.any(func(r): return r.pair[i].sense == "hearing" and r.pair[i].prior))
+		var first := samples.find_custom(func(r): return r.pair[i].prior)
+		check("noise acquires through door "+actors[i],true,first >= 0 and samples[first].pair[i].sense == "hearing" and samples[first].pair[i].door[0] == 0 and samples[first].pair[i].stealth.is_empty())
 		check("validated body "+actors[i],true,samples.all(func(r): return r.pair[i].clear))
 	var expected := "door_ineligible" if refusal else "door_wait"
 	check("opening permission and reach are independent",true,samples.any(func(r): return r.pair[1].action == expected and r.pair[1].first == BLOCK+"00006"))

@@ -72,6 +72,7 @@ class Enemies extends RefCounted:
 		return {"ok":true,"archetype":"slow" if _actor == "slow" else "dungeon-rat","context":"dungeon-population","slot":"source","layout_ticket":{"id":"course"},"attack":"stock"}
 	func sensory_roster(_scope: String) -> Array: return ["enemy"]
 class Core extends RefCounted:
+	var rest := {"policy":{}}
 	var gates: RefCounted
 	var calendar: RefCounted
 	var running := true
@@ -528,6 +529,7 @@ func run() -> void:
 	core.enemies.placement.position.x = 9; tick()
 	core.enemies.placement.position = Vector3(9,8,0); tick()
 	check("vertical hysteresis retains",true,active())
+	check("retained member allows Stealth",true,owner.stealth_active("enemy"))
 	core.enemies.placement.position.y = 10; tick()
 	check("vertical exit releases membership",false,active())
 	check("released near flag is absent",false,owner.native_capture().near.has("enemy"))
@@ -540,6 +542,7 @@ func run() -> void:
 	reset(); core.enemies.placement.forward = Vector3.LEFT; core.enemies.placement.assembly.visual = true
 	tick(); check("far visible actor wakes",true,active())
 	check("far sight does not fabricate contact",{},sense._tracks)
+	check("far sight wake cannot grant a Stealth check",false,owner.stealth_active("enemy"))
 	core.placement.forward = Vector3.RIGHT
 	tick(62500000); check("player camera facing does not suppress enemy",true,active())
 	var rays: int = core.enemies.placement.assembly.rays

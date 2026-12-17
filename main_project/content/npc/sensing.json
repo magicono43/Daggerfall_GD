@@ -16,6 +16,7 @@
         "reassessment_ns": 62500000,
         "illusion_ns": 62500000,
         "stealth_range": 25.6,
+        "stealth_requires_clear_path": false,
         "classic_scale": 0.025,
         "slow_threshold": 0.5,
         "slow_even_minutes": true,

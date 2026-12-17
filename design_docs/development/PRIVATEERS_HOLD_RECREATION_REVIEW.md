@@ -1,3 +1,8 @@
+**PH playtest note 22, 2026-12-17.** [DFU Stealth follow-up](evidence/PH-STEALTH-2026-12-17.md)
+supersedes the covered approach result below. Both orcs can now detect
+the player before either door opens. The earlier sight-first encounter
+remains a control with the clear-path override.
+
 **PH playtest note 22, 2026-12-17.** [Back-room orcs and doors](evidence/PH-BACK-ROOM-ORC-DOORS-2026-12-17.md)
 identifies the east junction as the best seeded match, distinguishes
 unaware waits from an obstructed pursuit and verifies both thresholds.

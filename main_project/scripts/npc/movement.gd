@@ -469,49 +469,63 @@ func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: 
 	if response.ok: s.doors[key] = response.duplicate(true)
 	return response
 
-## DFU-informed up/down-first avoidance, with complete two-leg capsule proof.
+## Returns true when a route was selected or all options including level
+## flight have been checked. Otherwise the caller still tries level flight.
 ## A vertical waypoint followed by a level crossing gets below headers before
 ## approaching an elevated clue again. It grants no door operation or awareness.
-func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, position: Vector3, destination: Vector3) -> bool:
+func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, position: Vector3, destination: Vector3, direct: Vector3, dry_bounds: Variant) -> bool:
 	if not p.has("flight"): return false
 	var horizontal := Vector3(destination.x-position.x,0,destination.z-position.z)
 	if horizontal.length_squared() < 0.000001: horizontal = s.forward
 	var across := horizontal.normalized()*minf(float(p.detour_metres),horizontal.length())
 	if across.length() < 0.1: across = horizontal.normalized()*float(p.detour_metres)
 	var preferred := -1.0 if destination.y <= position.y else 1.0
+	var offsets: Array[Vector3] = []
+	var angles: Array[float] = [0.0]
 	for index in int(p.flight.vertical_probes):
 		for sign_y: float in [preferred,-preferred]:
-			var align := position+Vector3.UP*sign_y*float(index+1)*float(p.flight.vertical_step)
-			var crossing := across.limit_length(8.0-position.distance_to(align))
-			var placement: Node = _core.get_ref().enemies.placement
-			# Reject impossible heights once, before bounded lateral combinations.
-			if not placement.probe_air_route(self,_scope,actor,a.layout_ticket,[align],p.surface).ok: continue
-			for lateral in int(p.detour_probes)+1:
-				var angle := 0.0 if lateral == 0 else (1 if lateral%2 == 1 else -1)*float((lateral+1)/2)*PI/8.0
-				var across_at_height := crossing.rotated(Vector3.UP,angle)
-				var points: Array = [align,align+across_at_height]
-				var candidate: Dictionary = placement.probe_air_route(self,_scope,actor,a.layout_ticket,points,p.surface)
-				if not candidate.ok: continue
-				var medium := _media(actor,a.layout_ticket,position,candidate.position,"air",p,true,candidate.path,candidate.shape)
-				if not medium.ok: continue
-				s.route = align; s.has_route = true; s.air_route = [align+across_at_height]
-				s.route_until = _elapsed+mini(10000000000,maxi(Data.route_interval(p),int(ceil((position.distance_to(align)+crossing.length())/float(p.speed)*1e9))+int(p.retry_ns)))
+			offsets.append(Vector3.UP*sign_y*float(index+1)*float(p.flight.vertical_step))
+	for lateral in range(1,int(p.detour_probes)+1):
+		angles.append((1 if lateral%2 == 1 else -1)*float((lateral+1)/2)*PI/8.0)
+	if dry_bounds != null:
+		var placement: Node = _core.get_ref().enemies.placement
+		var level: Array[Vector3] = []
+		for index in int(p.detour_probes): level.append(_detour_motion(direct,index,p.detour_metres))
+		var plan: Dictionary = placement.first_air_route(self,_scope,actor,a.layout_ticket,position,across,offsets,angles,p.surface,dry_bounds,level)
+		if plan.ok and plan.available:
+			if not plan.has("route"): return true # Includes the final level search.
+			if plan.get("level",false):
+				s.route = plan.route; s.has_route = true; s.route_until = _elapsed+Data.route_interval(p)
 				return true
-	# A stair tunnel can admit a rising capsule while rejecting either leg of
-	# an L-shaped route. Try bounded diagonal crossings through the same full
-	# capsule/media proof; neither headroom nor stair support is assumed.
-	for index in int(p.flight.vertical_probes):
-		for sign_y: float in [preferred,-preferred]:
-			for lateral in int(p.detour_probes)+1:
-				var angle := 0.0 if lateral == 0 else (1 if lateral%2 == 1 else -1)*float((lateral+1)/2)*PI/8.0
-				var next := position+across.rotated(Vector3.UP,angle)+Vector3.UP*sign_y*float(index+1)*float(p.flight.vertical_step)
-				var candidate: Dictionary = _core.get_ref().enemies.placement.probe_air_route(self,_scope,actor,a.layout_ticket,[next],p.surface)
-				if not candidate.ok: continue
-				if not _media(actor,a.layout_ticket,position,candidate.position,"air",p,true,candidate.path,candidate.shape).ok: continue
-				s.route = next; s.has_route = true; s.erase("air_route")
-				s.route_until = _elapsed+mini(10000000000,maxi(Data.route_interval(p),int(ceil(position.distance_to(next)/float(p.speed)*1e9))+int(p.retry_ns)))
-				return true
+			return _flight_waypoint(s,p,plan.route,plan.length,plan.get("end"))
+	# Route-specific media, custom providers and clearance keep every callback.
+	for offset: Vector3 in offsets:
+		var align := position+offset
+		var crossing := across.limit_length(8.0-position.distance_to(align))
+		var placement: Node = _core.get_ref().enemies.placement
+		if not placement.probe_air_route(self,_scope,actor,a.layout_ticket,[align],p.surface).ok: continue
+		for angle: float in angles:
+			var next := align+crossing.rotated(Vector3.UP,angle)
+			var candidate: Dictionary = placement.probe_air_route(self,_scope,actor,a.layout_ticket,[align,next],p.surface)
+			if not candidate.ok: continue
+			if not _media(actor,a.layout_ticket,position,candidate.position,"air",p,true,candidate.path,candidate.shape).ok: continue
+			return _flight_waypoint(s,p,align,position.distance_to(align)+crossing.length(),next)
+	# A rising diagonal can fit a stair tunnel when neither square turn fits.
+	for offset: Vector3 in offsets:
+		for angle: float in angles:
+			var next := position+across.rotated(Vector3.UP,angle)+offset
+			var candidate: Dictionary = _core.get_ref().enemies.placement.probe_air_route(self,_scope,actor,a.layout_ticket,[next],p.surface)
+			if not candidate.ok: continue
+			if not _media(actor,a.layout_ticket,position,candidate.position,"air",p,true,candidate.path,candidate.shape).ok: continue
+			return _flight_waypoint(s,p,next,position.distance_to(next))
 	return false
+
+func _flight_waypoint(s: Dictionary, p: Dictionary, point: Vector3, length: float, end: Variant = null) -> bool:
+	s.route = point; s.has_route = true
+	if end != null: s.air_route = [end]
+	else: s.erase("air_route")
+	s.route_until = _elapsed+mini(10000000000,maxi(Data.route_interval(p),int(ceil(length/float(p.speed)*1e9))+int(p.retry_ns)))
+	return true
 
 ## Death can retire both the actor and its sensing packet during CHAR
 ## delivery. A retry finishes that exact handoff without asking AI to move.
@@ -708,6 +722,10 @@ func _advance_actor(actor: String) -> Dictionary:
 				if not attempt.ok: return attempt
 				if not attempt.committed: return _blocked(actor,s,intent,p,a,destination,attempt.checked)
 				tactic.kind = "detour"
+		var dry_flight: Variant = null
+		if (mode == "air" and stock_start and attempt.get("available",false) and not attempt.committed
+				and not _can_resize(a,p) and not p.open_doors and not p.bash_doors and not provider.has_method("movement_route")):
+			dry_flight = fragment.media.bounds
 		fragment.media = {} # Authorization is consumed before any fallback callback.
 		var forward: Vector3 = attempt.get("forward",tactic.forward)
 		var checked: Dictionary = attempt.checked if attempt.get("available",false) else _probe(actor,a.layout_ticket,motion,p,mode)
@@ -741,12 +759,12 @@ func _advance_actor(actor: String) -> Dictionary:
 					if not extension.points.is_empty():
 						var candidate := _probe(actor,a.layout_ticket,extension.points[0]-pose.position,p,mode,0.0,true)
 						if candidate.ok and candidate.position.distance_to(pose.position) > 0.3: s.route = candidate.position; s.has_route = true; s.route_until = _elapsed+Data.route_interval(p)
-				if not s.has_route and mode == "air": _flight_detour(actor,a,s,p,pose.position,destination)
-				if not s.has_route:
-					# Airborne height changes can meet a floor/ceiling before the
-					# horizontal approach is blocked. Lateral avoidance must really
-					# be level; rotating the pitched 3D vector preserves its blocked Y.
-					if mode == "air": direct = Vector3(direct.x,0,direct.z).normalized()
+				var searched := false
+				if not s.has_route and mode == "air":
+					# Level options must not retain a blocked pitch.
+					direct = Vector3(direct.x,0,direct.z).normalized()
+					searched = _flight_detour(actor,a,s,p,pose.position,destination,direct,dry_flight)
+				if not s.has_route and not searched:
 					for index in int(p.detour_probes):
 						var candidate := _probe(actor,a.layout_ticket,_detour_motion(direct,index,p.detour_metres),p,mode,0.0,true)
 						if candidate.ok and candidate.position.distance_to(pose.position) > 0.3: s.route = candidate.position; s.has_route = true; s.route_until = _elapsed+Data.route_interval(p); break

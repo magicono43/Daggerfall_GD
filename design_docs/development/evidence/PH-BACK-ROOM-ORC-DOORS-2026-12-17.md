@@ -1,3 +1,8 @@
+**PH playtest note 22, 2026-12-17.** [DFU Stealth follow-up](PH-STEALTH-2026-12-17.md)
+supersedes the covered approach result below. Both orcs can now detect
+the player before either door opens. The earlier sight-first encounter
+remains a control with the clear-path override.
+
 # PH playtest note 22 · Orcs at the east junction · 2026-12-17
 
 **One reproduced navigation defect.** The east orc could settle into melee

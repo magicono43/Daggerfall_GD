@@ -1,3 +1,13 @@
+**Obstructed flight, 2026-12-17.** Covered Stealth can bring a nearby flyer
+into pursuit. A failed first dry step can share one fresh MOVE admission,
+player pose, starting capsule check and native scratch across its ordered
+proposals. Each successful vertical endpoint proves the start of its
+crossings. Retain every swept leg, occupancy, cumulative 8 m limit, media
+bounds, directional ordering and retry clock. A waypoint never authorizes
+a step. Drop all query data on return. Custom route callbacks, door or
+clearance capabilities, wet or hazardous paths and unqualified providers
+keep the ordinary probes. See [matched flight and chase checks](evidence/PH-STEALTH-2026-12-17.md).
+
 **Ground pursuit at melee spacing, 2026-12-17.** An old visual observation
 can put a ground pursuer within its spacing distance across a wall. After
 ordinary tactical selection, face or strafe may instead advance towards

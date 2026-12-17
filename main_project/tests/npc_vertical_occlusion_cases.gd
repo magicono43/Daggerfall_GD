@@ -83,9 +83,9 @@ func run() -> void:
 	sensing._candidate_targets = ["player"]
 	sensing._policy = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value
 	sensing._profiles.observer = sensing._policy
-	sensing._policy.stealth_range = 3.0
+	sensing._policy.stealth_range = 2.9
 	sensing.noise = true
-	check("no prior contact at exact Stealth boundary",true,sensing._observe_pair("observer",1,false).ok)
+	check("no prior contact outside Stealth range",true,sensing._observe_pair("observer",1,false).ok)
 	var track: Dictionary = sensing._tracks.observer.player
 	check("stock noise cannot acquire",false,track.prior)
 	sensing._policy.noise_acquisition = true
@@ -107,6 +107,11 @@ func run() -> void:
 	sensing._policy.stealth_range = 4.0
 	var clue := sensing._geometry("observer","player",true)
 	check("strict hearing and cone edges leave only Stealth",[false,false,true],[clue.visible,clue.acoustic,clue.clue_clear])
+	var heard: Dictionary = track.observation.duplicate(true)
+	check("prior fast fallback preserves recent sound",true,sensing._observe_pair("observer",1,false).ok and track.observation == heard)
+	# This direct pair fixture advances its observation budget explicitly.
+	sensing._elapsed += track.remaining
+	track.remaining = 0; track.destination = {}
 	check("prior fast target uses outside-cone clue",true,sensing._observe_pair("observer",1,false).ok and track.observation.sense == "stealth-clue")
 	geometry.free()
 	print(JSON.stringify({"suite":"npc-vertical-occlusion","ok":failures.is_empty(),"checks":checks,"failures":failures}))

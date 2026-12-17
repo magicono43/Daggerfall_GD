@@ -38,8 +38,9 @@ static func validate(p: Dictionary, definitions: RefCounted) -> Dictionary:
 		var policy: Dictionary = p.profiles[observer]
 		for target in p.tracks[observer]:
 			var t: Variant = p.tracks[observer][target]
-			if not E.IDs.valid_id(target) or target == observer or not t is Dictionary or not E.keys(_without_prediction(t),["prior","observation","visual","previous_visual","visual_sequence","destination","remaining","illusion","stealth","reason"]): return fail()
+			if not E.IDs.valid_id(target) or target == observer or not t is Dictionary or not E.keys(_required_track(t),["prior","observation","visual","previous_visual","visual_sequence","destination","remaining","illusion","stealth","reason"]): return fail()
 			if typeof(t.prior) != TYPE_BOOL or typeof(t.visual_sequence) != TYPE_BOOL or not t.reason is String or not N.integer(t.remaining,0,policy.pursuit_ns): return fail()
+			if typeof(t.get("detected",false)) != TYPE_BOOL or (t.get("detected",false) and not t.prior): return fail()
 			for field in ["observation","visual","previous_visual","destination"]:
 				var o: Dictionary = d.tracks[observer][target][field] if t[field] is Dictionary else {}
 				if not t[field] is Dictionary: return fail()
@@ -88,5 +89,8 @@ static func validate(p: Dictionary, definitions: RefCounted) -> Dictionary:
 			if not E.IDs.valid_id(actor) or not a is Dictionary or not E.keys(a,["minute","decay"]) or not N.integer(a.minute,0,Limit) or not N.integer(a.decay,0,Limit): return fail()
 	return {"ok":true}
 
-static func _without_prediction(track: Dictionary) -> Dictionary:
-	var copy := track.duplicate(); copy.erase("prediction"); return copy
+static func _required_track(track: Dictionary) -> Dictionary:
+	var copy := track.duplicate()
+	copy.erase("prediction")
+	copy.erase("detected")
+	return copy

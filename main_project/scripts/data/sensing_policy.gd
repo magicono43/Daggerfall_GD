@@ -10,6 +10,9 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/npc","file":"sensing.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/sensing.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("stealth_requires_clear_path"):
+		if typeof(v.stealth_requires_clear_path) != TYPE_BOOL: return "Boolean Stealth obstruction rule required."
+		v = v.duplicate(); v.erase("stealth_requires_clear_path")
 	if v.has("prediction_interval_ns"):
 		if not E.N.integer(v.prediction_interval_ns,1000000,10000000000): return "Bounded prediction sampling nanoseconds required."
 		v = v.duplicate(); v.erase("prediction_interval_ns")

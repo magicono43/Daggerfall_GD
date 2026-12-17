@@ -186,7 +186,7 @@ func _invalidate_targets(observers: Variant = null) -> Dictionary:
 		if not eligibility.ok: return eligibility
 		if not eligibility.eligible:
 			_targets.erase(observer)
-			for track in _tracks.get(observer,{}).values(): track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
+			for track in _tracks.get(observer,{}).values(): track.detected = false; track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
 	return {"ok":true}
 
 func _can_pair(observer: String) -> bool:
@@ -271,7 +271,7 @@ func _observe_pair(observer: String, minute: int, reassess: bool, batch: Diction
 	if not eligible.eligible:
 		if _targets.has(observer):
 			_targets.erase(observer)
-			for track in _tracks.get(observer,{}).values(): track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
+			for track in _tracks.get(observer,{}).values(): track.detected = false; track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
 		return {"ok":true}
 	var context := _checked_context(sample.context)
 	if not context.ok: return context
@@ -280,7 +280,7 @@ func _observe_pair(observer: String, minute: int, reassess: bool, batch: Diction
 	geometry.hostile = eligible.hostile
 	if _targets.get(observer,"") != target:
 		var switched := _track(observer,target)
-		switched.visual_sequence = false; switched.previous_visual = {}; switched.erase("prediction")
+		switched.detected = false; switched.visual_sequence = false; switched.previous_visual = {}; switched.erase("prediction")
 	_targets[observer] = target
 	var result := _observe(observer,target,geometry,minute,context)
 	if reassess: _next_reassessment[observer] = _elapsed+int(_policy.reassessment_ns)
@@ -310,7 +310,7 @@ func pacify(owner: Object, scope: String, request: Dictionary) -> Dictionary:
 	if _retaliation.has(request.target): _retaliation[request.target].erase(request.caster)
 	if _targets.get(request.target,"") == request.caster: _targets.erase(request.target)
 	var track: Dictionary = _tracks.get(request.target,{}).get(request.caster,{})
-	if not track.is_empty(): track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
+	if not track.is_empty(): track.detected = false; track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
 	_next_reassessment.erase(request.target); _revision += 1
 	return {"ok":true,"actual":1,"kind":"pacified"}
 func break_peace(owner: Object, scope: String, victim: String, attacker: String) -> Dictionary:
@@ -347,10 +347,9 @@ func _geometry(observer: String, target: String, observation_only := false, read
 	var skip: Array[RID] = [o.rid,t.rid]
 	var loc: Node = _core.get_ref().enemies.placement.assembly
 	var sight: bool = distance < float(profile.sight_range) and angle < float(profile.full_cone_degrees)*0.5
-	# Raw score/geometry queries retain complete ray results. During observation,
-	# a visual ray matters only for sight or a range-eligible Stealth clue; hearing
-	# cannot use an out-of-range acoustic ray. Keep all provider calls and clocks.
-	var visual_needed: bool = not observation_only or sight or distance < float(profile.stealth_range)
+	# Keep the short visual ray even behind the observer. It can settle
+	# ordinary acoustics cheaply and supplies the optional clear-path rule.
+	var visual_needed: bool = not observation_only or sight or distance <= Vector3(profile.stealth_range,0,0).x
 	var visual: Dictionary
 	var acoustic: Dictionary
 	if loc.has_method("prepared_actor_queries") and loc.prepared_actor_queries() == true:
@@ -433,11 +432,15 @@ func _deliver_practice() -> Dictionary:
 func _stealth(track: Dictionary, target: String, geometry: Dictionary, context: Dictionary, minute: int) -> Dictionary:
 	if not _fallback_usable(track,target,geometry,context,minute): return {"ok":true,"detected":false,"kind":"no_stealth_clue"}
 	var core: RefCounted = _core.get_ref()
-	if target == core.player_actor and context.speed_fraction >= float(_policy.slow_threshold) and track.prior: return {"ok":true,"detected":true,"kind":"prior_fast_clue"}
-	if target == core.player_actor and _policy.slow_even_minutes and context.speed_fraction < float(_policy.slow_threshold) and minute%2 != 0: return {"ok":true,"detected":track.stealth.get("roll",{}).get("failure",false),"kind":"slow_odd_minute"}
+	# DFU checks an existing window before the speed shortcut. It reuses
+	# current detection, which can change after the roll (e.g. fresh sight).
 	@warning_ignore("integer_division")
 	var window: int = minute/int(_policy.stealth_minutes)
-	if track.stealth.get("window",-1) == window: return {"ok":true,"detected":track.stealth.roll.failure,"kind":"reused_stealth"}
+	if track.stealth.get("window",-1) == window: return {"ok":true,"detected":track.get("detected",false),"kind":"reused_stealth"}
+	if target == core.player_actor:
+		if context.speed_fraction < float(_policy.slow_threshold):
+			if _policy.slow_even_minutes and minute%2 != 0: return {"ok":true,"detected":track.get("detected",false),"kind":"slow_odd_minute"}
+		elif track.prior: return {"ok":true,"detected":true,"kind":"prior_fast_clue"}
 	var capability: Dictionary = core.actors.perception_capabilities(_scope,target)
 	if not capability.ok: return capability
 	_read_epoch += 1
@@ -452,8 +455,9 @@ func _stealth(track: Dictionary, target: String, geometry: Dictionary, context: 
 	return {"ok":true,"detected":roll.failure,"kind":"stealth_roll"}
 
 func _fallback_usable(track: Dictionary, target: String, geometry: Dictionary, context: Dictionary, minute: int) -> bool:
-	if not context.active or geometry.distance >= float(_policy.stealth_range) or not geometry.clue_clear: return false
-	if target == _core.get_ref().player_actor and _policy.slow_even_minutes and context.speed_fraction < float(_policy.slow_threshold) and minute%2 != 0: return track.stealth.has("roll")
+	if not context.active or geometry.distance > Vector3(_policy.stealth_range,0,0).x: return false
+	if _policy.get("stealth_requires_clear_path",false) and not geometry.clue_clear: return false
+	if target == _core.get_ref().player_actor and _policy.slow_even_minutes and context.speed_fraction < float(_policy.slow_threshold) and minute%2 != 0: return track.get("detected",false)
 	return true
 
 func _observation(sense: String, precision: String, position: Vector3, minute: int) -> Dictionary:
@@ -493,7 +497,11 @@ func _observe(observer: String, target: String, geometry: Dictionary, minute: in
 	if not formula_operation_current(_operation): return failure("ineligible_interval")
 	var hearing: bool = geometry.acoustic and not geometry.visible and (track.prior or (_policy.noise_acquisition and context.noise))
 	var alternate: bool = _policy.alternate != "none" and context.alternate == _policy.alternate
-	if not geometry.visible and not hearing and not alternate and not _fallback_usable(track,target,geometry,context,minute): track.reason = "no-geometric-opportunity"; return {"ok":true}
+	var fallback: bool = not geometry.visible and not hearing and not alternate
+	if fallback and (not relevance.stealth_active(observer) or not _fallback_usable(track,target,geometry,context,minute)):
+		track.detected = false
+		track.reason = "no-geometric-opportunity"
+		return {"ok":true}
 	var illusion := _illusion(track,context)
 	if not illusion.ok: return illusion
 	var accepted := {}
@@ -501,12 +509,18 @@ func _observe(observer: String, target: String, geometry: Dictionary, minute: in
 		if geometry.visible: accepted = _observation("sight","exact",geometry.position,minute)
 		elif hearing: accepted = _observation("hearing","area",geometry.position,minute)
 		elif alternate: accepted = _observation("alternate",_policy.alternate,geometry.position,minute)
-	# A failed stochastic family gate can use Stealth. Invisibility remains a barrier.
-	if accepted.is_empty() and (context.counter or not context.invisibility):
-		var stealth := _stealth(track,target,geometry,context,minute)
-		if not stealth.ok: return stealth
-		track.reason = stealth.kind
-		if stealth.detected: accepted = _observation("stealth-clue","area",geometry.position,minute)
+		elif fallback:
+			var stealth := _stealth(track,target,geometry,context,minute)
+			if not stealth.ok: return stealth
+			if stealth.detected:
+				# EnemySenses.lastHadLOSTimer protects the last real sight
+				# or sound. Do not move or re-date it on a Stealth success.
+				if track.remaining > 0 and track.observation.get("sense") in ["sight","hearing"]:
+					track.detected = true
+					track.reason = "retained-contact"
+					return {"ok":true}
+				accepted = _observation("stealth-clue","exact",geometry.position,minute)
+	track.detected = not accepted.is_empty()
 	if not accepted.is_empty():
 		accepted.observer = observer
 		accepted.target = target
@@ -616,7 +630,7 @@ func advance(packet: Dictionary) -> Dictionary:
 		if best.is_empty(): _targets.erase(observer); continue
 		if best != _targets.get(observer,""):
 			var switched := _track(observer,best)
-			switched.visual_sequence = false
+			switched.detected = false; switched.visual_sequence = false
 			switched.previous_visual = {}; switched.erase("prediction")
 		_targets[observer] = best
 		var observed := _observe(observer,best,geometry,minute)
@@ -949,7 +963,7 @@ func geometry_changed(_ticket: Dictionary) -> void:
 			_profiles.erase(observer)
 			_next_reassessment.erase(observer)
 		else:
-			for track in _tracks[observer].values(): track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
+			for track in _tracks[observer].values(): track.detected = false; track.destination = {}; track.remaining = 0; track.erase("prediction"); track.visual_sequence = false
 
 func actor_unavailable(owner: Object, scope: String, actor: String, reason: String) -> bool:
 	if scope != _scope or owner != _core.get_ref().enemies or _core.get_ref().enemies.sensory_actor(scope,actor).ok: return false
@@ -970,7 +984,7 @@ func actor_unavailable(owner: Object, scope: String, actor: String, reason: Stri
 	for observer in _targets.keys():
 		if _targets[observer] == actor: _targets.erase(observer)
 	for tracks in _tracks.values():
-		if tracks.has(actor): tracks[actor].destination = {}; tracks[actor].remaining = 0; tracks[actor].erase("prediction"); tracks[actor].visual_sequence = false
+		if tracks.has(actor): tracks[actor].detected = false; tracks[actor].destination = {}; tracks[actor].remaining = 0; tracks[actor].erase("prediction"); tracks[actor].visual_sequence = false
 	# Explicit construction cancellation confirms removal. Geometry residency
 	# retirement deliberately retains original dungeon contributions until expiry.
 	if reason != "retired":

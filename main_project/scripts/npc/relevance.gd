@@ -94,6 +94,13 @@ func _source_band(info: Dictionary, policy: Dictionary) -> Dictionary:
 		if int(source.index) >= 0 and int(source.index) < policy.bands.size(): index = int(source.index)
 	return {"ok":true,"band":policy.bands[index]}
 
+## Full updates for a flight, attack or distant sight do not put the
+## observer inside its classic activation band. Only the band owner can.
+func stealth_active(actor: String) -> bool:
+	if not _enabled: return true
+	var binding: Binding = _bindings.get(actor)
+	return binding != null and (binding.full or _near.has(actor))
+
 func rest_proximity(scope: String, actor: String, delta: Vector3) -> Dictionary:
 	if scope != _scope: return fail("stale_relevance_scope")
 	if not _enabled: return {"ok":true,"near":true}

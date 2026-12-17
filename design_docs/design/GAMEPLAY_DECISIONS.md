@@ -1504,6 +1504,7 @@ The user answered “Yes” to each of the three interview recommendations.
 - **NPC-010-D01 — 2026-11-11.** Keep DFU-style Stealth checks by game minute, with checks below half speed on even minutes. At half speed or faster, prior encounter permits a Stealth-roll bypass when an eligible observation exists. Solid cover prevents the shortcut from tracking through a wall. Timing and speed thresholds are moddable.
 - **NPC-010-D02 — 2026-11-11.** Keep DFU's nominal 62.5 ms illusion check interval by default, with moddable timing.
 - **NPC-010-D03 — 2026-11-11.** Award one Stealth practice use per game minute across observers when an actual player Stealth roll resolves, regardless of outcome. Reused results, illusion-only checks and movement bypasses award no use. Amount and cadence are moddable.
+- **NPC-010-D04 — 2026-12-17, user direction to match DFU Stealth.** Supersedes D01's cover restriction. Active observers can detect a nearby target through solid cover after a failed Stealth roll or eligible bypass. Reuse current detection before testing speed. A recent sight or sound retains priority. Otherwise Stealth grants a positional observation without granting vision or attack clearance. Ordinary hearing keeps NPC-009 eligibility and precision. Profiles can require a clear path.
 
 ## NPC-009 interview decisions
 

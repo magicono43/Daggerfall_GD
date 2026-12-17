@@ -735,11 +735,7 @@ func probe_air_route(owner: RefCounted, scope: String, actor: String, ticket: Di
 		path.append_array(checked.path.slice(1)); position = checked.position; shape = checked.shape
 	return {"ok":true,"position":position,"path":path,"shape":shape}
 
-## Only NPC's qualified dry, nonstationary ground proposals enter here.
-## One fresh admission after the failed direct step. Return a waypoint only,
-## never a commitment or proof for the next (usually much shorter) step.
-func first_ground_route(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3, motions: Array[Vector3], tuning: Dictionary, bounds: AABB) -> Dictionary:
-	if motions.size() > 16: return failure("invalid_segment")
+func _route_context(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3) -> Dictionary:
 	var prepared := _motion_context(owner,scope,actor,ticket)
 	if not prepared.ok: return failure("stale")
 	var state: Dictionary = _bodies[actor]
@@ -755,6 +751,68 @@ func first_ground_route(owner: RefCounted, scope: String, actor: String, ticket:
 	if state.node.global_position != start: return failure("pose_changed")
 	var loaded: Dictionary = prepared.environment
 	if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
+	prepared.available = true
+	return prepared
+
+## One read-only dry search. A successful endpoint has already passed the
+## same full-volume test that a fresh segment would perform at its start.
+## Keep both the player and the common vertical leg local to this call.
+func first_air_route(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3, across: Vector3, offsets: Array[Vector3], angles: Array[float], tuning: Dictionary, bounds: AABB, level: Array[Vector3] = []) -> Dictionary:
+	if offsets.size() > 16 or angles.size() > 17 or level.size() > 16 or not across.is_finite(): return failure("invalid_air_route")
+	for offset: Vector3 in offsets:
+		if not offset.is_finite(): return failure("invalid_air_route")
+	for angle: float in angles:
+		if not is_finite(angle): return failure("invalid_air_route")
+	var prepared := _route_context(owner,scope,actor,ticket,start)
+	if not prepared.ok or not prepared.available: return prepared
+	var state: Dictionary = _bodies[actor]
+	if state.body.locomotion != "flying": return failure("invalid_air_route")
+	var motor: Node = state.motor
+	if not motor.contact_volume_clear(prepared.space,motor._shape.shape,start,tuning): return {"ok":true,"available":true}
+	prepared.search = {
+		"parameters":PhysicsTestMotionParameters3D.new(),"hit":PhysicsTestMotionResult3D.new(),
+		"player":_player_capsule(scope,ticket,prepared)
+	}
+	for offset: Vector3 in offsets:
+		var align := start+offset
+		var length := start.distance_to(align)
+		var rise := _air_leg(scope,actor,start,align,length,tuning,prepared,bounds)
+		if not rise.ok: continue
+		var crossing := across.limit_length(8.0-length)
+		for angle: float in angles:
+			var next := align+crossing.rotated(Vector3.UP,angle)
+			var total := length+Vector3(rise.position).distance_to(next)
+			if _air_leg(scope,actor,rise.position,next,total,tuning,prepared,bounds).ok:
+				return {"ok":true,"available":true,"route":align,"end":next,"length":length+crossing.length()}
+	for offset: Vector3 in offsets:
+		for angle: float in angles:
+			var next := start+across.rotated(Vector3.UP,angle)+offset
+			var length := start.distance_to(next)
+			if _air_leg(scope,actor,start,next,length,tuning,prepared,bounds).ok:
+				return {"ok":true,"available":true,"route":next,"length":length}
+	# Final level proposals use the requested displacement directly (as in
+	# probe_motion), then the native endpoint as the waypoint.
+	for motion: Vector3 in level:
+		var checked := _admitted_probe(scope,actor,motion,tuning,"air",prepared)
+		if checked.ok and checked.position.distance_to(start) > 0.3 and _dry_bounds(checked,prepared.environment.bounds,bounds).ok:
+			return {"ok":true,"available":true,"route":checked.position,"level":true}
+	return {"ok":true,"available":true}
+
+func _air_leg(scope: String, actor: String, start: Vector3, end: Vector3, length: float, tuning: Dictionary, prepared: Dictionary, bounds: AABB) -> Dictionary:
+	if length > 8.0 or not end.is_finite(): return failure("invalid_air_route")
+	var checked := _probe_body_motion(scope,actor,end-start,tuning,"air",start,prepared)
+	if not checked.ok: return checked
+	return _dry_bounds(checked,prepared.environment.bounds,bounds)
+
+## Only NPC's qualified dry, nonstationary ground proposals enter here.
+## One fresh admission after the failed direct step. Return a waypoint only,
+## never a commitment or proof for the next (usually much shorter) step.
+func first_ground_route(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3, motions: Array[Vector3], tuning: Dictionary, bounds: AABB) -> Dictionary:
+	if motions.size() > 16: return failure("invalid_segment")
+	var prepared := _route_context(owner,scope,actor,ticket,start)
+	if not prepared.ok or not prepared.available: return prepared
+	var motor: Node = _bodies[actor].motor
+	var loaded: Dictionary = prepared.environment
 	if measure_motion: _motion_sample(actor).searches += 1
 	var support: Dictionary = motor._ground_start(prepared.space,start,tuning,false)
 	if not support.ok: return {"ok":true,"available":true}
@@ -784,7 +842,10 @@ func _probe_body_motion(scope: String, actor: String, displacement: Vector3, tun
 	var candidate := prepared.has("search")
 	var player: Dictionary = prepared.search.player if candidate else _player_capsule(scope,state.layout_ticket,prepared)
 	var started: int = Time.get_ticks_usec() if measure_motion else 0
-	var checked: Dictionary = state.motor._ground_candidate(prepared.search,displacement,tuning) if candidate else state.motor.segment(position,displacement,tuning,mode == "ground")
+	var checked: Dictionary
+	if candidate and mode == "ground": checked = state.motor._ground_candidate(prepared.search,displacement,tuning)
+	elif candidate: checked = state.motor._air_candidate(prepared.space,position,displacement,tuning,prepared.search)
+	else: checked = state.motor.segment(position,displacement,tuning,mode == "ground")
 	if measure_motion:
 		var sample := _motion_sample(actor)
 		sample.segments += 1; sample.motor_usec += Time.get_ticks_usec()-started

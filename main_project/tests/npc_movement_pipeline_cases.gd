@@ -361,4 +361,39 @@ func exercise_ground_proposals() -> void:
 	check("step opportunity precedes deflection rejection",step.position,route.get("route"))
 	check("stale start rejects","pose_changed",physical.first_ground_route(m,"course","one",ticket,start+Vector3.RIGHT,options,tuning,bounds).get("kind"))
 	check("stale ticket rejects","stale",physical.first_ground_route(m,"course","one",{},start,options,tuning,bounds).get("kind"))
+	exercise_air_proposals()
 	completed = true
+
+func exercise_air_proposals() -> void:
+	arrange_search(10.0)
+	var one: Dictionary = physical._bodies.one
+	one.body.locomotion = "flying"
+	one.node.position = Vector3(0,1,-6); one.node.force_update_transform(); physical._index_body("one")
+	var start: Vector3 = one.node.global_position
+	var tuning: Dictionary = m._profiles.stock.surface
+	var bounds := AABB(Vector3(-20,-2,-20),Vector3(40,8,40))
+	var offsets: Array[Vector3] = [Vector3.DOWN*0.8,Vector3.UP*0.5]
+	var angles: Array[float] = [0.0]
+	var across := Vector3.RIGHT*2
+	var route: Dictionary = physical.first_air_route(m,"course","one",ticket,start,across,offsets,angles,tuning,bounds)
+	check("floor and wall block both square and diagonal flight",true,route.get("available",false) and not route.has("route"))
+	var level: Array[Vector3] = [across,Vector3.BACK*2]
+	route = physical.first_air_route(m,"course","one",ticket,start,across,offsets,angles,tuning,bounds,level)
+	check("ordered level fallback after height checks",true,route.get("level",false) and route.route == start+level[1])
+	angles.append(PI/2)
+	route = physical.first_air_route(m,"course","one",ticket,start,across,offsets,angles,tuning,bounds)
+	check("ordered lateral after blocked forward flight",true,route.get("route") == start+offsets[1] and route.get("end") == start+offsets[1]+across.rotated(Vector3.UP,PI/2))
+	if not failures.is_empty(): return
+	check("ordinary flight probe agrees",true,physical.probe_air_route(m,"course","one",ticket,[route.route,route.end],tuning).ok)
+	var narrow := AABB(Vector3(-4,0,-7),Vector3(8,6,4))
+	check("capsule exits dry bounds",false,physical.first_air_route(m,"course","one",ticket,start,across,offsets,angles,tuning,narrow).has("route"))
+	check("flight refuses stale ticket","stale",physical.first_air_route(m,"course","one",{},start,across,offsets,angles,tuning,bounds).get("kind"))
+	# Block the vertical lift with a live body. The diagonal away from it
+	# remains clear, then the next search must see the vacated lift.
+	var other: Dictionary = physical._bodies.two
+	other.node.position = start+Vector3.UP*1.2; other.node.force_update_transform(); physical._index_body("two")
+	var diagonal: Dictionary = physical.first_air_route(m,"course","one",ticket,start,across,offsets,angles,tuning,bounds)
+	check("clear diagonal when lift occupied",true,diagonal.get("route") == route.end and not diagonal.has("end"))
+	other.node.position.x = 10; other.node.force_update_transform(); physical._index_body("two")
+	check("fresh vertical search",route,physical.first_air_route(m,"course","one",ticket,start,across,offsets,angles,tuning,bounds))
+	check("air route leaves motion untouched",[start,0,{}],[one.node.global_position,one.sequence,one.last])

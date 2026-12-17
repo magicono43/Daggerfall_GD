@@ -81,6 +81,10 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	package.content.append_array(["extra-senses.json","zz-sense-mappings.json"])
 	write(package_path,JSON.stringify(package))
 	var baseline_policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value
+	# This course isolates ordinary hearing and unobstructed Stealth.
+	# Guarantee both illusion gates pass for the exact two-roll delivery check.
+	baseline_policy.stealth_requires_clear_path = true
+	baseline_policy.chameleon_percent = 100
 	var presence: Dictionary = baseline_policy.duplicate(true)
 	presence.alternate = "presence"
 	presence.chameleon_percent = 100

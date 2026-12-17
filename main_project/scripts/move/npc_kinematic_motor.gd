@@ -21,13 +21,18 @@ func contact_volume_clear(space: PhysicsDirectSpaceState3D, shape: Shape3D, posi
 	var query := _query(shape,position,0.0)
 	return space.intersect_shape(query,1).is_empty() or tiny_contacts(space,query,minf(0.001,float(tuning.motion_margin)))
 
-func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tuning: Dictionary) -> Dictionary:
+func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tuning: Dictionary, air_search: Variant = null) -> Dictionary:
 	if _actor.is_inside_tree() and _shape.get_parent() == _actor:
-		var parameters := _motion_parameters if _motion_parameters != null else PhysicsTestMotionParameters3D.new()
+		var parameters: PhysicsTestMotionParameters3D = air_search.parameters if air_search != null else _motion_parameters
+		if parameters == null: parameters = PhysicsTestMotionParameters3D.new()
 		parameters.from = Transform3D(_actor.global_basis,from); parameters.motion = motion
 		parameters.margin = float(tuning.motion_margin)*2; parameters.max_collisions = 4
-		var hit := _motion_result if _motion_result != null else PhysicsTestMotionResult3D.new()
+		var hit: PhysicsTestMotionResult3D = air_search.hit if air_search != null else _motion_result
+		if hit == null: hit = PhysicsTestMotionResult3D.new()
 		var blocked := PhysicsServer3D.body_test_motion(_actor.get_rid(),parameters,hit)
+		# Air proposals reject the first collision, without computing slide
+		# cancellation, normals or collider identity for a rejected route.
+		if blocked and air_search != null: return {"blocked":true}
 		var travel := hit.get_travel()
 		# Match PhysicsBody3D::move_and_collide's small-recovery slide cancellation.
 		# test_move alone exposes raw server travel, while commitment cancels it.
@@ -246,13 +251,17 @@ func segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded
 func _segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded: bool) -> Dictionary:
 	if grounded: return ground_route(start,displacement,tuning)
 	if not contact_volume_clear(_actor.get_world_3d().direct_space_state,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
-	var hit := _sweep(_actor.get_world_3d().direct_space_state,start,displacement,tuning)
+	return _air_candidate(_actor.get_world_3d().direct_space_state,start,displacement,tuning)
+
+## The caller has just verified this start volume in the same physics space.
+func _air_candidate(space: PhysicsDirectSpaceState3D, start: Vector3, displacement: Vector3, tuning: Dictionary, search: Variant = null) -> Dictionary:
+	var hit := _sweep(space,start,displacement,tuning,search)
 	if hit.blocked: return {"ok":false,"kind":"blocked"}
 	var endpoint: Vector3 = start+Vector3(hit.travel)
 	# A native free-motion flag can still leave a rounded concave contact beyond
 	# the admitted precision after slide cancellation. Certify the same complete
 	# endpoint volume required on the next tick and by native reconstruction.
-	if not contact_volume_clear(_actor.get_world_3d().direct_space_state,_shape.shape,endpoint,tuning): return {"ok":false,"kind":"blocked_endpoint"}
+	if not contact_volume_clear(space,_shape.shape,endpoint,tuning): return {"ok":false,"kind":"blocked_endpoint"}
 	return {"ok":true,"position":endpoint,"path":[start,endpoint]}
 
 ## Forced travel keeps ordinary steps and slides. Only an unsupported route

@@ -33,12 +33,13 @@ class Roster extends RefCounted:
 		return {"ok":true,"activated":true,"actor":actor,"sensing":"stock","team":"enemy","reaction":"hostile","layout_ticket":{}}
 class Facts extends RefCounted:
 	var speed := 0.1
+	var invisible := false
 	var batch_calls := 0
 	var pair_calls := 0
 	var prepare_fails := false
 	var on_prepare := Callable()
 	func perception_context(_r: Dictionary) -> Dictionary:
-		return {"ok":true,"active":true,"speed_fraction":speed,"invisibility":false,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":false,"dungeon":"test-dungeon","provenance":"controlled geometry and capabilities"}
+		return {"ok":true,"active":true,"speed_fraction":speed,"invisibility":invisible,"chameleon":false,"shadow":false,"counter":false,"alternate":"none","noise":false,"dungeon":"test-dungeon","provenance":"controlled geometry and capabilities"}
 	func perception_relation(_r: Dictionary) -> Dictionary:
 		return {"ok":true,"allowed":true,"hostile":true,"ally":false,"suppressed_observer":false,"suppressed_target":false,"protection":false,"quest_allowed":true,"provenance":"controlled relationship"}
 	func perception_outcome(_r: Dictionary) -> Dictionary: return {"ok":false}
@@ -56,9 +57,13 @@ class Facts extends RefCounted:
 		return {"ok":not prepare_fails}
 class Senses extends "res://scripts/npc/sensing.gd":
 	var geometry_fails := false
+	var clear_path := true
+	var distance := 5.0
+	var audible := false
+	var point := Vector3.ZERO
 	func _geometry(_observer: String, _target: String, _observation_only := false, _read: Variant = null) -> Dictionary:
 		if geometry_fails: return {"ok":false,"kind":"geometry_unavailable"}
-		return {"ok":true,"distance":5.0,"visible":false,"acoustic":false,"clue_clear":true,"position":Vector3.ZERO,"ticket":{"request":{"layout":"test-layout","content_ticket":1,"core_ticket":{}}}}
+		return {"ok":true,"distance":distance,"visible":false,"acoustic":audible,"clue_clear":clear_path,"position":point,"ticket":{"request":{"layout":"test-layout","content_ticket":1,"core_ticket":{}}}}
 class Reconstruction extends RefCounted:
 	func participant_current(_owner: Object, _packet: Dictionary) -> bool: return true
 func check(label: String, expected: Variant, actual: Variant) -> void:
@@ -81,7 +86,7 @@ func setup(scope: String) -> void:
 	provider = Facts.new(); core.provider = provider
 	core._formula_bindings[core.actors.get_instance_id()] = {"owner":weakref(core.actors),"hooks":["char.damage"]}
 	for actor in ["player","watch-a","watch-b"]:
-		core.actors._actors[actor] = {"record":{"actor":actor,"session":scope,"content":1,"revision":1,"current":{"health":10,"fatigue":10,"magicka":10},"progression":{"practice":{"stealth":0}}},"derived":{"limits":{"health":10,"fatigue":10,"magicka":10},"units":{},"skills":{"stealth":{"live":50}}}}
+		core.actors._actors[actor] = {"record":{"actor":actor,"session":scope,"content":1,"revision":1,"current":{"health":10,"fatigue":10,"magicka":10},"progression":{"policy":{"mode":"vanilla-ranked-v1"},"practice":{"stealth":0}}},"derived":{"limits":{"health":10,"fatigue":10,"magicka":10},"units":{},"skills":{"stealth":{"live":50}}}}
 	check("bind perception provider",true,sensing.bind(scope,[{"npc_perception":true,"owner":"NPC","lifetime":"session","ready":true,"provider":provider}]).ok)
 	var ticket := {"seed":"controlled"}
 	check("prepare real seeded RNG",true,core.randomness.prepare(ticket,"new").ok)
@@ -100,7 +105,66 @@ func drop() -> void:
 	for event: Signal in [core.retiring,core.gates.changed]:
 		for connection: Dictionary in event.get_connections(): event.disconnect(connection.callable)
 	core.formulas = null; core.provider = null; core = null; sensing = null; provider = null
+func covered_checks() -> void:
+	setup("stealth-covered")
+	sensing.clear_path = false
+	sensing.distance = 25.6
+	sensing.point = Vector3(0,0,-25.6)
+	core.actors._actors.player.derived.skills.stealth.live = 0
+	check("slow odd minute under cover settles",true,step(1).ok)
+	check("slow odd minute skips unalerted target",[0,0],[draws(),practice()])
+	provider.speed = 0.5
+	check("inclusive range and half speed admit an unseen target",true,step(1).ok)
+	check("two covered observers roll, one award",[2,1],[draws(),practice()])
+	var t: Dictionary = sensing._tracks["watch-a"].player
+	check("failed Stealth supplies a location without sight",["stealth-clue",sensing.point,{},false],[t.observation.get("sense"),t.destination.get("position"),t.visual,t.visual_sequence])
+	check("same window stays assigned",true,step(1).ok and draws() == 2)
+	check("prior fast encounter outside roll window needs no roll",true,step(2).ok and draws() == 2)
+	sensing.audible = true; sensing.distance = 10.0; sensing.point = Vector3(1,0,-10)
+	check("hearing takes over through the door",true,step(2).ok and t.observation.get("sense") == "hearing")
+	var heard: Dictionary = t.observation.duplicate(true)
+	sensing.audible = false; sensing.point = Vector3(2,0,-10)
+	check("recent contact keeps its original point and time",true,step(2).ok and t.observation == heard)
+	for i in 198: step(2)
+	check("contact still protected on the penultimate tick",true,t.observation == heard)
+	check("expired sound yields to the current point",true,step(2).ok and t.observation.sense == "stealth-clue" and t.destination.position == sensing.point)
+	var clue: Dictionary = t.observation.duplicate(true)
+	sensing.distance = 25.61
+	check("outside range cannot bypass or draw",true,step(4).ok and t.observation == clue and draws() == 2)
+	drop()
+	setup("stealth-profile")
+	var policy: Dictionary = core.actors.definitions.sense
+	var adapter := preload("res://scripts/data/sensing_policy.gd").new()
+	policy.erase("stealth_requires_clear_path")
+	check("legacy profile remains valid","",adapter.validate_record("stock",policy))
+	policy.stealth_requires_clear_path = "yes"
+	check("invalid cover flag rejected",false,adapter.validate_record("stock",policy).is_empty())
+	policy.stealth_requires_clear_path = true
+	policy.stealth_range = 4.0; policy.stealth_minutes = 4
+	sensing.clear_path = false; sensing.distance = 3.0
+	check("authored clear-path requirement blocks discovery",true,step(0).ok and draws() == 0)
+	sensing.clear_path = true; sensing.distance = 4.1
+	check("authored shorter range",true,step(0).ok and draws() == 0)
+	sensing.distance = 4.0; provider.invisible = true
+	check("concealed target does not draw or train",true,step(0).ok and draws() == 0 and practice() == 0)
+	provider.invisible = false
+	check("custom window admits first roll",true,step(0).ok and draws() == 2)
+	provider.invisible = true
+	check("concealment loses detection",true,step(0).ok and not sensing._tracks["watch-a"].player.detected)
+	provider.invisible = false; provider.speed = 1.0
+	check("window reuses loss before prior fast bypass",true,step(2).ok and draws() == 2 and not sensing._tracks["watch-a"].player.detected)
+	provider.speed = 0.1
+	check("next custom window rerolls",true,step(4).ok and draws() == 4 and practice() == 2)
+	drop()
+	setup("stealth-hidden")
+	sensing.clear_path = false
+	sensing.distance = 25.6
+	core.actors._actors.player.derived.skills.stealth.live = 50
+	check("successful Stealth can keep both observers unaware",true,step(2).ok and draws() == 2 and not sensing._tracks["watch-a"].player.prior and not sensing._tracks["watch-b"].player.prior)
+	drop()
+
 func run() -> void:
+	covered_checks()
 	setup("stealth-a")
 	check("first genuine roll settles",true,step(0).ok)
 	check("two observers award only once",1,practice())
@@ -163,7 +227,10 @@ func run() -> void:
 		check("new sensing schema","sensing-native-live-v2",saved.schema)
 		check("saved payload has no completed practice table",false,saved.has("practice"))
 		check("native state contains only scalar minute",10011,int(saved.practice_cursor))
-		var bad := saved.duplicate(true); bad.practice = {}
+		var bad := saved.duplicate(true)
+		bad.tracks["watch-a"].player.detected = 1
+		check("invalid current detection rejects",false,sensing.native_validate(bad).ok)
+		bad = saved.duplicate(true); bad.practice = {}
 		check("old history field rejects",false,sensing.native_validate(bad).ok)
 		bad = saved.duplicate(true); bad.schema = "sensing-native-live-v1"
 		check("old sensing format rejects",false,sensing.native_validate(bad).ok)
