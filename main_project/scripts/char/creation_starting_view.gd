@@ -98,7 +98,7 @@ func derived(view: RefCounted, root: Control, evaluated: Dictionary) -> void:
 	var multiplier: Dictionary = resolved.career.get("spell_points",{})
 	if view.owner.projection().selections.get("class_method") == "custom": multiplier = view.inputs.custom_spell_points(resolved.career)
 	multiplier = {"numerator":multiplier.get("numerator",-1),"denominator":multiplier.get("denominator",0)}
-	var preview: Dictionary = view.owner.attribute_preview(view.shell.core,view.owner.token(),evaluated.final,multiplier)
+	var preview: Dictionary = view.owner.attribute_preview(view.shell.core,view.owner.token(),evaluated.final,multiplier,view.inputs.numeric.progression.reward)
 	if not preview.ok: return
 	for entry in [["damage",83,22],["capacity",103,32],["magicka",112,49],["resistance",121,71],["agility",97,93],["growth",101,110],["healing",122,120]]:
 		var amount: int = preview.values[entry[0]]
@@ -173,7 +173,7 @@ func render_legacy(view: RefCounted, expected: Dictionary, hook: String, selecte
 		var multiplier: Dictionary = resolved.career.get("spell_points",{})
 		if view.owner.projection().selections.get("class_method") == "custom": multiplier = view.inputs.custom_spell_points(resolved.career)
 		multiplier = {"numerator":multiplier.get("numerator",-1),"denominator":multiplier.get("denominator",0)}
-		var preview: Dictionary = view.owner.attribute_preview(view.shell.core,expected.token,evaluated.final,multiplier)
+		var preview: Dictionary = view.owner.attribute_preview(view.shell.core,expected.token,evaluated.final,multiplier,view.inputs.numeric.progression.reward)
 		if preview.ok:
 			for pair in [["damage","Damage modifier"],["capacity","Encumbrance (kg)"],["magicka","Spell points"],["resistance","Magic resist. (attr.)"],["agility","To-hit modifier"],["growth","HP modifier"],["healing","Healing rate mod."]]: view._text(previews,pair[1]+": "+str(preview.values[pair[0]]))
 			view._text(previews,"Class magery included. Excludes later racial, biography and runtime effects.")

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('preview','polish','followup','ui','behavior','threat','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
+    [ValidateSet('progress-stock','progress-cost','progress-live','progress-rules','progress-writer','progress-reader','progress-mod','progress-hook','progress-deferred','progress-invalid','preview','polish','followup','ui','behavior','threat','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -12,15 +12,15 @@ $run=Join-Path $project ('tests/.runs/ph-rest-'+$Mode+'-'+[Guid]::NewGuid().ToSt
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity['classic_sources']=[ordered]@{}
-foreach($source in @('REST00I0.IMG','REST01I0.IMG','REST02I0.IMG','ART_PAL.COL','FONT0003.FNT')){
+foreach($source in @('REST00I0.IMG','REST01I0.IMG','REST02I0.IMG','ART_PAL.COL','FONT0003.FNT','CLASS16.CFG')){
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/ph_rest_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/ph_rest_cases.gd","$project/tests/ph_progression_cases.gd","$project/tests/ph_character_sheet_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -eq 'encounter-writer' -and !$Interactive){@($Stage,'encounter-reader')}elseif($Stage -in @('writer','threat-writer') -and !$Interactive){@($Stage,'reader')}else{@($Stage)}
+$courses=if($Stage -in @('progress-writer','progress-live') -and !$Interactive){@($Stage,'progress-reader')}elseif($Stage -eq 'progress-mod' -and !$Interactive){@($Stage,'progress-deferred')}elseif($Stage -eq 'encounter-writer' -and !$Interactive){@($Stage,'encounter-reader')}elseif($Stage -in @('writer','threat-writer') -and !$Interactive){@($Stage,'reader')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-rest-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock Rest / focused rest'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')

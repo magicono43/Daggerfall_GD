@@ -9,6 +9,7 @@ var inputs: Dictionary
 var panel: VBoxContainer
 var picker: FileDialog
 var fixture: Dictionary = {}
+var _progression_fixture: RefCounted
 var _magic_fixture: RefCounted # Explicit isolated fixture only; stages before DATA.
 var registered_logger: StartupLaunchLogger
 var logging_status: Label
@@ -237,6 +238,9 @@ func register_providers() -> bool:
 	if fixture.get("mode") in ["formula","formula-fault"]:
 		load("res://tests/formula_fixture.gd").configure(self,fixture)
 	if fixture.get("mode") in ["creation-draft","creation-draft_reload","creation-review"]: load("res://tests/creation_setup.gd").configure(fixture)
+	if fixture.get("fixture") == "ph-rest-v1" and fixture.get("stage") in ["progress-mod","progress-hook","progress-deferred","progress-invalid"]:
+		_progression_fixture = load("res://tests/ph_progression_cases.gd").new()
+		_progression_fixture.configure(self)
 	if fixture.get("fixture") == "physical-spellbook-v1":
 		_magic_fixture = load("res://tests/physical_spellbook_cases.gd").new()
 		_magic_fixture.configure(self)
@@ -801,7 +805,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-dungeon-music-v1": script = "res://tests/ph_dungeon_music_cases.gd"
 		if fixture.get("fixture") == "ph-lighting-v1": script = "res://tests/ph_lighting_cases.gd"
 		if fixture.get("fixture") == "ph-automap-v1": script = "res://tests/ph_automap_cases.gd"
-		if fixture.get("fixture") == "ph-rest-v1": script = "res://tests/ph_rest_cases.gd"
+		if fixture.get("fixture") == "ph-rest-v1": script = "res://tests/ph_progression_cases.gd" if str(fixture.get("stage","")).begins_with("progress-") else "res://tests/ph_rest_cases.gd"
 		if fixture.get("fixture") == "ph-status-v1": script = "res://tests/ph_status_cases.gd"
 		if fixture.get("fixture") == "ph-character-v1": script = "res://tests/ph_character_sheet_cases.gd"
 		if fixture.get("fixture") == "magic-selection-v1": script = "res://tests/spell_icon_pack_cases.gd" if str(fixture.get("stage","")).begins_with("packs") else "res://tests/spellbook_appearance_cases.gd" if str(fixture.get("stage","")).begins_with("appearance") else "res://tests/spellbook_polish_cases.gd" if fixture.get("stage") in ["polish","polish-mod","polish-small"] else "res://tests/magic_selection_cases.gd"
@@ -841,7 +845,9 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-gold-v1" and fixture.get("stage") in ["incompatible","native-provider"]: script = "res://tests/ph_gold_native_failure_cases.gd"
 		if fixture.get("fixture") == "launch-audit-v1": script = "res://tests/launch_audit.gd"
 		if fixture.get("fixture") == "catalog-projections-v1": script = "res://tests/catalog_projection_cases.gd"
-		var suite: RefCounted = _magic_fixture if _magic_fixture != null else load(script).new()
+		var suite: RefCounted = _magic_fixture if _magic_fixture != null else _progression_fixture
+		if suite == null: suite = load(script).new()
+		_progression_fixture = null
 		var returned: Variant = await suite.run(self,fixture)
 		_magic_fixture = null
 		var result: Dictionary = returned if returned is Dictionary and returned.has("ok") else {"ok":false,"kind":"incomplete","count":0,"checks":[]}

@@ -68,6 +68,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	controller.mods.edit("actor.formula","toggle")
 	policy_data.attributes.strength.max = 200
 	policy_data.skills["added-skill"] = {"min":0,"max":200}
+	policy_data.progression.factors["added-skill"] = 3
 	write(controller.mods.root.path_join("Overrides/actor-policy.json"),JSON.stringify({"domain":Baseline.DOMAIN,"path":"policy","operation":"patch","entries":[{"id":"player","value":policy_data}]}))
 	# Full composition includes creation: a new permanent skill also needs an
 	# explicit creation limit. Keep this fixture's mod coherent across owners.
@@ -273,8 +274,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	saved.progression.s0 = 0
 	saved.progression.last_advancement.instant = 123
 	saved.progression.training = {"state":"trained","at":{"provider":"controlled-clock-v1","unit":"game-millisecond","instant":0}}
-	saved.progression.pending = [{"id":"pending-allocation","resolved_health":7,"applied":false}]
-	saved.progression.retained_outcomes = [{"id":"retained-roll","value":7}]
+	saved.progression.earned_target = 5
+	for level in range(2,6): saved.progression.pending.append({"kind":"level","level":level})
 	saved.obligations = [{"owner":"activity","id":"collapse-pending","payload":{"phase":"pending"}}]
 	saved.breath = {"state":"owner-pending","reserve":0,"policy":{"schema":"controlled-activity-v1","state":"holding","last":123}}
 	check("quiescent hydration accepted",true,actors.reconstruct(scope,original,saved,bindings).ok)
@@ -338,7 +339,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("remove last limiter",true,update().ok)
 	check("limiter removal no refill",[31,3],[current().derived.limits.health,current().record.current.health])
 	check("temporary Endurance batch",true,apply_endurance().ok)
-	check("temporary Endurance preserves earned health",[31,0,7],[current().record.base_health,current().derived.formulas.growth.value,current().record.progression.pending[0].resolved_health])
+	check("temporary Endurance preserves earned health",[31,0,2],[current().record.base_health,current().derived.formulas.growth.value,current().record.progression.pending[0].level])
 	# Independent expectations for real published RULE built-ins at numerical boundaries.
 	for vector in [{"value":0,"damage":-10,"capacity":0,"agility":-5,"resistance":0,"healing":-5,"magicka":0},{"value":49,"damage":-1,"capacity":73,"agility":-1,"resistance":4,"healing":-1,"magicka":98},{"value":50,"damage":0,"capacity":75,"agility":0,"resistance":5,"healing":0,"magicka":100},{"value":51,"damage":0,"capacity":76,"agility":0,"resistance":5,"healing":0,"magicka":102}]:
 		var input := captured("numeric-"+str(vector.value))

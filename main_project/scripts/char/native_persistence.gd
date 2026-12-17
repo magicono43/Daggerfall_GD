@@ -32,9 +32,15 @@ func _compatibility(records: Dictionary) -> Dictionary:
 			var read: Dictionary = a.definitions.query("actor.baseline",path,id)
 			if not read.ok: return read
 			policies[path+"/"+id] = Hash.digest(read.record.value)
+	var reflexes: Dictionary = a.definitions.query("char.identity","policy","stock")
+	if not reflexes.ok: return reflexes
+	policies["reflexes"] = Hash.digest(reflexes.record.value.reflexes)
 	var careers := {}
 	for entry: Dictionary in records.values():
 		var record: Dictionary = entry.record
+		if entry.kind == "player":
+			if not record.get("progression") is Dictionary or not a.Progress.valid_mode(record.progression.get("policy")): return fail("Missing captured advancement mode.")
+			policies["mode"] = record.progression.policy.mode
 		var key: String = entry.kind+"/"+record.career
 		if careers.has(key): continue
 		var read: Dictionary = a.definitions.query("npc.archetypes","catalog",record.career) if entry.kind == "enemy" else a.definitions.query("actor.inputs","catalog",record.career)
@@ -61,7 +67,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
-	if not a.rest.pending.is_empty() or core.rest.pending() or not a.activity.pending.is_empty() or not a.activity.episodes.is_empty() or not a.resource_consequences.capture_ready() or not a._perception_pending.is_empty(): return fail("Finish and acknowledge current activity before saving.","unsettled_character")
+	if a.rewards.active() or not a._lockpick_pending.is_empty() or not a.rest.pending.is_empty() or core.rest.pending() or not a.activity.pending.is_empty() or not a.activity.episodes.is_empty() or not a.resource_consequences.capture_ready() or not a._perception_pending.is_empty(): return fail("Finish and acknowledge current activity before saving.","unsettled_character")
 	if owner != core.provider or scope != core.snapshot().session or not core.snapshot().ready or core.gates.simulation() or a._vital_busy or _validating or not a._operation.is_empty() or not a._motion_custody.is_empty() or not a._actors.has(core.player_actor): return fail("Current settled gated CHAR owner boundary required.","unsettled_character")
 	var records := {}
 	for id: String in a._actors:
@@ -148,7 +154,7 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 		if not a._restore_headers(record) or not a._identity(record.identity) or not a._choices(record.choices) or not a._permanent(record.attributes,a._policy.value.attributes) or not a._permanent(record.skills,a._policy.value.skills): return fail("Invalid player identity, choices or permanent stats.")
 		career = a._career(record.career)
 		if not career.ok: return career
-		if not a._progression(record.progression,record.skills,career) or not record.progression.pending.is_empty(): return fail("Unsupported progression/pending state.")
+		if not a._progression(record.progression,record.skills,career) or record.identity.reflexes not in preload("res://scripts/char/reflex_parameters.gd").IDS: return fail("Invalid progression or pending reward.")
 		var bindings := _sources(record)
 		if not bindings.ok: return bindings
 		sources = bindings.bindings
@@ -159,6 +165,20 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 	var derived: Dictionary = a._derive(record,resolved.sources,career)
 	if not derived.ok: return derived
 	if enemy: derived.limits.magicka = npc.magicka
+	else:
+		var initial: Dictionary = a._formula("char.initial-health",career.hp)
+		if not initial.ok: return initial
+		var rules: Dictionary = a._policy.value.progression
+		var claimed: int = record.progression.actual_level-1
+		var maximum := preload("res://scripts/rule/progression.gd").health(career.hp,int(a._policy.value.attributes.endurance.max),rules.reward)
+		var low := preload("res://scripts/rule/actor_formulas.gd").floor_ratio(career.hp,int(rules.reward.hp_divisor))
+		var minimum := preload("res://scripts/rule/progression.gd").health(low,int(a._policy.value.attributes.endurance.min),rules.reward)
+		# Trusted growth hooks need not be monotone. Validate the configured
+		# minimum and actor limit without inventing past Endurance values.
+		if derived.formulas.growth.provider != "@builtin":
+			minimum = int(rules.reward.hp_min)
+			maximum = a.MAXIMUM
+		if record.base_health < initial.value+claimed*minimum or record.base_health > initial.value+claimed*maximum: return fail("Invalid claimed health growth.")
 	for pool in ["health","fatigue","magicka"]:
 		if not a._number(record.current.get(pool),0,derived.limits[pool]): return fail("Saved pools exceed validated owner maxima.")
 	if record.has("vitals") and not a.Vital.valid(record): return fail("Invalid retained vital operations.")
@@ -211,6 +231,31 @@ func _enemy(record: Dictionary) -> Dictionary:
 		for id in ["destruction","restoration","illusion","alteration","thaumaturgy","mysticism"]: skills[id] = int(v.setup.casting_skill)
 	if record.base_health != e.assignment.health.total or record.identity != {"name":record.career,"race":"enemy","gender":"none","portrait":"neutral-capsule"} or record.attributes != attributes or record.skills != skills or record.base_armor != v.base_armor or record.progression != {"actual_level":level,"pending":[]} or record.breath != {"reserve":null,"policy":"unavailable"} or record.choices != {"custom_career":{"traits":[]}} or (not record.required_sources.is_empty() and (not record.has("magic_modifiers") or not record.required_sources is Dictionary or record.required_sources.keys() != ["magic-timed"])) or e.body != v.body or e.spells != spells or e.casting_ready != false: return fail("NPC assignment, definition or retained base facts differ.")
 	return {"ok":true,"career":{"record":read.record,"hp":int(v.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}},"magicka":0 if spells.is_empty() else int(v.setup.magicka_per_level)*level+int(v.setup.magicka_offset)}
+
+## Join the already validated actor to this authored start and TIME generation.
+func progression_links(record: Dictionary, start: Dictionary, clock: Dictionary) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	if record.career != start.career or record.identity.reflexes != start.identity.reflexes: return false
+	var policy: Dictionary = a.definitions.query("actor.baseline","policy","player")
+	var calendar: Dictionary = a.definitions.query("time.calendar","policy","world")
+	var career: Dictionary = a.definitions.query("actor.inputs","catalog",start.career)
+	if not policy.ok or not calendar.ok or not career.ok: return false
+	var tiers := {}
+	var maximum := {}
+	for group in career.record.value.data.skills:
+		tiers[group] = []
+		for index in career.record.value.data.skills[group]:
+			var skill: String = a.Policy.SKILLS[int(index)]
+			tiers[group].append(skill)
+			maximum[skill] = maxi(int(start.skills[skill]),mini(int(policy.record.value.skills[skill].max),int(policy.record.value.progression.cap)))
+	var rules: Dictionary = policy.record.value.progression
+	var p: Dictionary = record.progression
+	if p.s0 != a.Progress.rank(start.skills,tiers,rules.counts).sum or p.earned_target > a.Progress.candidate(a.Progress.rank(maximum,tiers,rules.counts).sum,p.s0,rules): return false
+	var opening := preload("res://scripts/data/calendar_policy.gd").normalized(calendar.record.value)
+	var origin: int = preload("res://scripts/time/calendar.gd").encode(opening.opening).timestamp
+	if p.activity_baseline != {"provider":"time-session-elapsed-v1","unit":"game-millisecond","instant":0}: return false
+	if p.last_advancement.provider != "time-calendar-v1" or p.last_advancement.instant < origin or p.last_advancement.instant > int(clock.get("timestamp","0")): return false
+	return p.last_advancement.instant == origin or (p.policy.mode == "vanilla-ranked-v1" and p.last_advancement.instant-origin > int(rules.interval_minutes)*60000)
 
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 	var identities := []

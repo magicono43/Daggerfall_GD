@@ -39,8 +39,9 @@ See the [selection contract](MAGIC_DEFINITIONS_SELECTION_CONTRACT.md).
 
 This is the issued [PH-16 R1 assignment](handoffs/PH-16-R1-REST-SYSTEM-PROMPT.md),
 a scoped IMP-039 contribution. It does not dispatch/complete parent IMP-039,
-PH-16 as a whole, PH-29, full SAVE, or a milestone. Progression, timed effects,
-quest deadlines, lodging, legal camping and wider encounter contexts retain their
+PH-16 as a whole, full SAVE, or a milestone. [PH-29](SKILL_ADVANCEMENT_CONTRACT.md)
+adds the required CHAR end check. Wider timed effects, quest deadlines, lodging,
+legal camping and wider encounter contexts retain their
 real-owner integration obligations. See the [execution ledger](evidence/PH-16-R1-2026-12-08.md).
 
 ## Normal entry and authority
@@ -56,14 +57,14 @@ sole timestamp/fraction writer. CORE owns suspension, lifecycle and save admissi
 WORLD/LOC/MOVE supply the actual qualified dungeon, physical poses and geometry.
 NPC supplies hostility, target sight and proximity, COMBAT unfinished attacks, CHAR
 current living state/recovery/practice, and RULE the existing recovery formulas.
-UI/AV present projections and sound feedback. No rest teleport, fake effect
-provider, placeholder advancement, practice reset or level award is installed.
+UI/AV present projections and sound feedback. CHAR alone consumes practice
+and establishes eligibility. Rest never grants a claimed level.
 
 The current PH composition explicitly inventories every enabled service in
 `rest.participants.inventory`. It has real CHAR recovery, NPC sensing/movement,
 COMBAT, ITEM, WORLD/LOC, current MAGIC guards and ordinary TIME. The dry
 dungeon encounter rule runs on committed rest batches. Wider QUEST,
-ECON/LAW rest restrictions and CHAR-013 remain open.
+ECON/LAW rest restrictions remain open. CHAR-013 receives the living sleep endpoint.
 `rest.capabilities` identifies inactive end purposes rather than pretending they
 succeeded. A required MAGIC/QUEST/ECON/LAW service without a rest declaration
 fails activation. Declared calendar due work must bind the actual TIME scheduler;
@@ -287,11 +288,11 @@ request with `kind:completed`; reconciliation may instead establish exact
 idempotent while the original request is current. Popup dismissal is never an
 award boundary. No historical checkpoints wait for a system installed later.
 
-The future CHAR-013 integration must bridge the existing relative
-`time-session-elapsed-v1` advancement-clock input to the absolute restored
-calendar endpoint before claiming its cooldown works across rest/native load.
-This slice retains raw practice and sends the end request only to a delivered
-declared consumer; it does not manufacture or rebase a progression timestamp.
+[PH-29](SKILL_ADVANCEMENT_CONTRACT.md) binds the real required CHAR checkpoint.
+MOVE keeps the relative `time-session-elapsed-v1` origin. CHAR captures absolute
+opening milliseconds separately and advances that instant only on a qualifying
+default check, even without a gain. Live mode uses committed practice changes
+including hourly Medical and does no additional end check.
 
 ## Record purpose and release
 

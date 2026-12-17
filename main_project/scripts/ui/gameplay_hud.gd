@@ -36,7 +36,23 @@ func _ready() -> void:
 	shell.core.health_effects.applied.connect(_health_applied)
 	shell.core.health_effects.resolved.connect(_health_resolved)
 	shell.core.conditions.symptom.connect(_condition_symptom)
+	shell.core.actors.advancement.increased.connect(_skill_gains)
 	set_process(true)
+func _skill_gains(session: String, gains: Dictionary, mastery: Array, pending: int) -> void:
+	if session != scope: return
+	var parts := PackedStringArray()
+	var read: Dictionary = shell.core.actors.definitions.query("char.career","policy","stock")
+	var labels: Dictionary = read.record.value.skills if read.ok else {}
+	var shown: Array = mastery.duplicate()
+	for id: String in gains:
+		if id not in mastery: shown.append(id)
+	for id: String in shown.slice(0,4):
+		var label: String = labels.get(id,{}).get("label",id.capitalize())
+		parts.append("%s %d%s" % [label.left(48),gains[id]," mastered" if id in mastery else ""])
+	if shown.size() > 4: parts.append("+%d more" % (shown.size()-4))
+	if pending: parts.append("Levels ready %d" % pending)
+	notify(session,{"key":"character.skills","context":"advancement","text":", ".join(parts)})
+
 func _condition_symptom(event: Dictionary) -> void:
 	if event.get("actor") == shell.core.player_actor:
 		notify(event.session,{"key":"magic.ready","context":"condition-symptom","text":event.text,"group":"condition"})
@@ -113,7 +129,7 @@ func door_text(action: String, kind: String, fallback: String) -> String:
 func notify(session: String, descriptor: Dictionary) -> String:
 	if session != scope or scope.is_empty(): return "stale"
 	if not descriptor.get("key") is String: return "invalid"
-	var route: String = profile.notices.routes.get(descriptor.key,"announcement" if descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected"] else "off")
+	var route: String = profile.notices.routes.get(descriptor.key,"announcement" if descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected","character.skills"] else "off")
 	if route == "off": return "filtered"
 	descriptor = descriptor.duplicate(true); descriptor.channel = route
 	if descriptor.key == "combat.blocked" and descriptor.get("context") in ["ready","hand"]:
@@ -126,6 +142,8 @@ func notify(session: String, descriptor: Dictionary) -> String:
 		descriptor.context = descriptor.action+"-"+descriptor.context+"-"+str(descriptor.order)
 		descriptor.group = "door-cast"
 		descriptor.supersedes = "door-cast"
+	elif descriptor.key == "character.skills":
+		descriptor.group = "skills"; descriptor.supersedes = "skills"
 	elif descriptor.key == "magic.choice":
 		descriptor.group = "magic-choice"; descriptor.supersedes = "magic-choice"
 	elif route == "announcement":

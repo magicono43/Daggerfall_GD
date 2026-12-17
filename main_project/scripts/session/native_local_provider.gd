@@ -79,6 +79,9 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 			if id == "none": continue
 			var declared: Dictionary = lifecycle().actors.definitions.query("combat.physical","profiles",id)
 			if phase != "strike" or not declared.ok or declared.record.value.get("provider") != "magic.condition-contact-v1" or not lifecycle().conditions.physical_supported(id).ok: return unavailable("Required physical effect phase lacks its qualified native MAGIC contact owner.")
+	if saved_scenario.has("key"):
+		var origin: Dictionary = lifecycle().actors.definitions.query("session.scenarios","catalog",saved_scenario.key)
+		if not origin.ok or not lifecycle().actors.persistence.progression_links(character.records[character.player].record,origin.record.value.actor,p["base/time"]): return unavailable("The starting skills, progression clock or career is inconsistent.")
 	if character.records[character.player].record.current.health == 0: return unavailable("A dead player needs its qualified native death-entry owner.")
 	for possession: Dictionary in item.possessions:
 		if possession.state.quest or possession.state.enchanted or not possession.state.bindings.is_empty(): return unavailable("Required item quest, effect or binding owner is unsupported.")

@@ -1,3 +1,9 @@
+**PH-29, 2026-12-16.** [CHAR advancement](SKILL_ADVANCEMENT_CONTRACT.md)
+uses the existing committed practice batches. A live check considers just the
+counters changed together in that settlement. Movement, climb and recovery
+keep their existing clocks, costs and acknowledgement lifetimes. Default
+practice survives until a qualifying sleep endpoint consumes it.
+
 **Movement traits, 2026-12-12.** Activity settlement preserves the published
 race and career inputs. The [CHAR read port](../../main_project/scripts/char/README.md)
 can reuse their interpretation while CHAR reports the latest actor revision.

@@ -26,7 +26,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if v.get("schema") == "actor-recovery-policy-v1": return preload("res://scripts/data/recovery_policy.gd").validate(v) if id == "player" else "Only player recovery policy supported."
 	if v.get("schema") == "actor-activity-policy-v1":
 		return preload("res://scripts/data/activity_policy.gd").validate(v) if id == "player" else "Only player activity policy is supported."
-	if id != "player" or v.size() != 5 or v.get("schema") != VERSION or not v.get("attributes") is Dictionary or not v.get("skills") is Dictionary or not v.get("multipliers") is Dictionary or v.get("fatigue_scale") != 64: return "Complete versioned player numeric policy required."
+	if id != "player" or v.size() != 6 or v.get("schema") != VERSION or not v.get("attributes") is Dictionary or not v.get("skills") is Dictionary or not v.get("multipliers") is Dictionary or v.get("fatigue_scale") != 64: return "Complete versioned player numeric policy required."
 	if v.attributes.size() != ATTRIBUTES.size(): return "Exactly eight approved attributes required."
 	for attribute in ATTRIBUTES:
 		if not v.attributes.has(attribute): return "Missing attribute: "+attribute
@@ -43,7 +43,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 	for i in 8:
 		var ratio: Variant = v.multipliers.get(str(i))
 		if not ratio is Dictionary or ratio.size() != 2 or not F.integer(ratio.get("numerator"),0,1000000) or not F.integer(ratio.get("denominator"),1,1000000): return "Exact bounded rational career multipliers required."
-	return ""
+	return preload("res://scripts/data/progression_policy.gd").validate(v.get("progression"),v.skills)
 func validate_references(resources: Dictionary) -> Array:
 	for resource in ["policy", "activity", "recovery", "death", "vitals"]:
 		var record: Dictionary = resources.get(DOMAIN+":"+resource,{}).get("records",{}).get("player",{})

@@ -194,7 +194,7 @@
         "messages": {
           "rename": "Enter new name:",
           "unknown": "Information is unavailable.",
-          "level": "Level advancement and reward allocation are not available in this session.",
+          "level": "Skill requirements",
           "affiliations": "Affiliation information is not available in this session.",
           "spellbook": "Spellbook is not available in this session.",
           "log": "Quest log is not available in this session.",

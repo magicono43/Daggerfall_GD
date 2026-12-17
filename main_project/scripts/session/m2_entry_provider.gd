@@ -20,21 +20,23 @@ func _mark(stage: String) -> void:
 
 func scenario() -> Dictionary:
 	return lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",Scenario.ENTRY_KEY)
-func selection(route: Variant = "", outfit: Variant = "") -> Dictionary:
+func selection(route: Variant = "", outfit: Variant = "", advancement: Variant = "") -> Dictionary:
+	if advancement != "" and advancement not in preload("res://scripts/rule/progression.gd").MODES: return {}
 	if not route is String or not outfit is String: return {}
 	var read := scenario()
 	if not read.ok: return {}
 	if route.is_empty(): route = read.record.value.route
 	if route != read.record.value.route and not read.record.value.get("review_routes",[]).any(func(r: Dictionary): return r.id == route): return {}
 	if not outfit.is_empty() and Scenario.possessions(read.record.value,outfit).is_empty(): return {}
-	return {"schema":"m2-scenario-selection-v1","key":Scenario.ENTRY_KEY,"content":lifecycle().actors.definitions.content_ticket(),"definition":Hash.digest(read.record),"route":route,"outfit":outfit}
+	return {"schema":"m2-scenario-selection-v1","key":Scenario.ENTRY_KEY,"content":lifecycle().actors.definitions.content_ticket(),"definition":Hash.digest(read.record),"route":route,"outfit":outfit,"advancement":read.record.value.actor.policy.mode if advancement == "" else advancement}
 func fresh_active() -> bool: return not _m2_scope.is_empty() and _m2_scope == lifecycle().snapshot().session
 func _current(ticket: Dictionary, phase: String) -> bool:
 	return lifecycle().provider == self and lifecycle().ticket() == ticket and lifecycle().snapshot().phase == phase
 func prepare(ticket: Dictionary, intent: Dictionary) -> Dictionary:
 	if intent.get("selection",{}).get("schema") != "m2-scenario-selection-v1": return super.prepare(ticket,intent)
-	if intent.mode != "new" or intent.selection != selection(intent.selection.get("route",""),intent.selection.get("outfit","")): return unavailable("The selected scenario, outfit or review route is missing or changed. Return to title and select again.")
+	if intent.mode != "new" or intent.selection != selection(intent.selection.get("route",""),intent.selection.get("outfit",""),intent.selection.get("advancement","")): return unavailable("The selected scenario, outfit or review route is missing or changed. Return to title and select again.")
 	_entry = {"ticket":ticket.duplicate(true),"scenario":scenario().record.value.duplicate(true),"route":intent.selection.route,"outfit":intent.selection.outfit,"started":Time.get_ticks_usec()}
+	_entry.scenario.actor.policy.mode = intent.selection.advancement
 	timings = {"started_usec":_entry.started,"stages":{}}
 	call_deferred("_prepare_m2",ticket.duplicate(true))
 	return {"pending":true}
@@ -98,7 +100,7 @@ func initialize_baseline(ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	var now: Dictionary = core.calendar.fresh_actor_clock(ticket)
 	if not now.ok: return now
-	var actor: Dictionary = core.actors.fresh(ticket.scope,ticket,Scenario.captured_actor(_entry.scenario),now.clock,[])
+	var actor: Dictionary = core.actors.fresh(ticket.scope,ticket,Scenario.captured_actor(_entry.scenario),now.clock,[],core.calendar.query().timestamp)
 	_mark("player")
 	if not actor.ok: return actor
 	return {"ok":true,"services":[core.actors.service_binding(ticket.scope)]}

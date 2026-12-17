@@ -306,12 +306,9 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	candidate.current = record.current.duplicate()
 	candidate.current.fatigue = maxi(0,record.current.fatigue-requested)
 	candidate.breath = breath
-	candidate.progression = record.progression.duplicate(false)
-	candidate.progression.practice = record.progression.practice.duplicate()
 	var awards := {}
 	for skill: String in practice:
 		awards[skill] = Math.practice(record.progression.practice[skill],practice[skill],int(_policy.activity.practice_cap))
-		candidate.progression.practice[skill] = awards[skill].after
 	candidate["activity"] = next
 	candidate["vitals"] = record.get("vitals",a.Vital.empty()).duplicate(false)
 	if record.current.fatigue > 0 and candidate.current.fatigue == 0: candidate.vitals.transitions = candidate.vitals.transitions.duplicate(true)
@@ -326,6 +323,9 @@ func intake(owners: Dictionary, r: Dictionary) -> Dictionary:
 	if r.kind != "segment":
 		next.last_events = state.last_events.duplicate()
 		next.last_events[r.kind] = event_serial
+	if not awards.is_empty():
+		var credited: Dictionary = a.advancement.credit(candidate,awards)
+		if not credited.ok: return credited
 	pending[r.actor] = {"request":r.duplicate(true),"result":result.duplicate(true),"drowned":drowned}
 	a._actors[r.actor].record = candidate
 	var events: Array = a._transition_events(candidate,record.get("vitals",{}).get("next_transition",0))
@@ -608,9 +608,10 @@ func recover(record: Dictionary, context: Dictionary, revision: int) -> Dictiona
 		applied[pool] = mini(d.limits[pool]-record.current[pool],rates[pool])
 	var medical := Math.practice(record.progression.practice.medical,int(p.medical_amount),int(_policy.activity.practice_cap))
 	# One local commitment for all pools and Medical. Breath is untouched.
+	var credited: Dictionary = _owner.get_ref().advancement.credit(record,{"medical":medical})
+	if not credited.ok: return credited
 	for pool: String in applied: record.current[pool] += applied[pool]
-	record.progression.practice.medical = medical.after
-	return {"ok":true,"before":before,"applied":applied,"after":record.current.duplicate(),"medical":medical,"context":context.duplicate(true),"rates":rates,"maxima":d.limits.duplicate(),"medical_live":d.skills.medical.live,"endurance_live":d.attributes.endurance.live}
+	return {"ok":true,"before":before,"applied":applied,"after":record.current.duplicate(),"medical":medical,"context":context.duplicate(true),"rates":rates,"maxima":calculated.maxima,"medical_live":calculated.medical_live,"endurance_live":calculated.endurance_live}
 
 static func recovery_context_valid(context: Variant) -> bool:
 	if not context is Dictionary or context.size() != 8 or typeof(context.get("ok")) != TYPE_BOOL or not context.ok or not F.integer(context.get("revision"),1,LIMIT) or not context.get("rapid") is String or context.rapid not in ["none","general","light","darkness"] or not context.get("environment") is String or context.environment not in ["light","darkness"]: return false

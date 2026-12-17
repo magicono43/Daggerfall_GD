@@ -21,6 +21,7 @@ var quit_phase := ""
 var quit_consent_scope := ""
 var setup_pending := false
 var message := ""
+var _advancement := ""
 var _m2_outfit := "" # Title-only choice; captured by CORE, never used by native load.
 var _save_feedback_text := ""
 var _save_diagnostic := ""
@@ -271,7 +272,7 @@ func m2_walking() -> bool:
 
 func start_m2(route := "") -> Dictionary:
 	if not core.provider.has_method("selection"): return {"kind":"unavailable","reason":"M2 entry provider unavailable."}
-	var selected: Dictionary = core.provider.selection(route,_m2_outfit)
+	var selected: Dictionary = core.provider.selection(route,_m2_outfit,_advancement)
 	if selected.is_empty():
 		message = "Required M2 scenario content is unavailable. Repair content and restart."
 		schedule_render()
@@ -993,6 +994,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		if not quit_phase.is_empty(): host.call_deferred("advance_shutdown"))
 	core.retiring.connect(retire_attack_recovery)
 	windows = Windows.new(core)
+	core.actors.rewards.windows = weakref(windows)
 	action_input = Actions.new(core,windows)
 	host = shell
 	recovery = preload("res://scripts/session/gameplay_recovery.gd").new(self)
@@ -1692,6 +1694,15 @@ func render() -> void:
 		if core.provider.has_method("scenario"):
 			var scenario: Dictionary = core.provider.scenario()
 			if scenario.ok:
+				var mode := OptionButton.new()
+				mode.name = "FreshAdvancement"
+				mode.add_item("Skill gains on rest")
+				mode.add_item("Live skill gains")
+				mode.tooltip_text = "Choose before starting. Saved characters keep their own setting."
+				var modes := preload("res://scripts/rule/progression.gd").MODES
+				mode.select(modes.find(scenario.record.value.actor.policy.mode if _advancement.is_empty() else _advancement))
+				mode.item_selected.connect(func(index: int): _advancement = modes[index])
+				host.panel.add_child(mode)
 				if scenario.record.value.has("outfits"):
 					var outfits: Array = [{"id":"","label":"Weapon materials (default)"}]+scenario.record.value.outfits
 					host.label("Fresh-entry outfit",15)

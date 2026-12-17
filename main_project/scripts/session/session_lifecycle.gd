@@ -862,6 +862,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 			conditions.bind(_state.session)
 			object_spells.bind(_state.session)
 		var rest_services: Array = result.services.duplicate()
+		rest_services.append(actors.advancement.service_binding())
 		if magic.definitions != null: rest_services.append(casting.service_binding())
 		if magic.definitions != null: rest_services.append(health_effects.service_binding())
 		if magic.definitions != null: rest_services.append(timed_effects.service_binding())

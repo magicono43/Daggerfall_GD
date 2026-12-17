@@ -1,7 +1,7 @@
 extends RefCounted
 ## CHAR's temporary melee cost/practice work. Release after strike/exhaustion.
-## No generic COMBAT drain
-## permission, skill advancement, sensing-practice reuse or second actor store.
+## A strike's counters settle together in CHAR. Only the shared advancement
+## owner converts them to permanent gains.
 const F = preload("res://scripts/rule/actor_formulas.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const Math = preload("res://scripts/char/activity_math.gd")
@@ -69,7 +69,8 @@ func practice(owner: Object, r: Dictionary) -> Dictionary:
 		var award := Math.practice(record.progression.practice[skill],totals[skill],int(a.activity._policy.activity.practice_cap))
 		if not award.ok: return award
 		awards[skill] = award
-	for skill in awards: record.progression.practice[skill] = awards[skill].after
+	var credited: Dictionary = a.advancement.credit(record,awards)
+	if not credited.ok: return credited
 	record.revision += 1
 	var result := {"ok":true,"schema":"combat-practice-outcome-v1","attack":r.attack,"target":r.target,"awards":awards,"revision":record.revision}
 	attack.targets[r.target] = {"request":r.duplicate(true),"result":result.duplicate(true)}

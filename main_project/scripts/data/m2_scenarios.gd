@@ -101,10 +101,12 @@ func validate_record(id: String, v: Dictionary) -> String:
 	elif id != KEY or v.get("requirements") != {"effects":[],"possessions":[],"opponents":[],"save":true}: return "Walking/geometry capability has no opponents, effects or grants."
 	if not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Scenario provenance required."
 	var a: Variant = v.get("actor")
-	if not a is Dictionary or a.size() != 10 or a.get("schema") != "captured-actor-v1" or a.get("actor") != "player" or a.get("level") != 1 or a.get("initialization") != {"skills_finalized":true,"grants":"external-owner-pending"} or a.get("policy") != {"schema":"captured-progression-policy-v1","mode":"vanilla-ranked-v1"}: return "Explicit level-one authored actor required; full creation/grants remain pending."
+	if not a is Dictionary or a.size() != 10 or a.get("schema") != "captured-actor-v1" or a.get("actor") != "player" or a.get("level") != 1 or a.get("initialization") != {"skills_finalized":true,"grants":"external-owner-pending"} or not preload("res://scripts/rule/progression.gd").valid_mode(a.get("policy")): return "Explicit level-one authored actor required; full creation/grants remain pending."
+	if not Actor.P.valid_id(a.get("career")): return "Explicit playable career identity required."
 	if not a.get("identity") is Dictionary or a.identity.size() != 7: return "Complete actor identity required."
 	for field in ["name","race","gender","portrait","reflexes","biography","creation_receipt"]:
 		if not a.identity.get(field) is String or a.identity[field].is_empty(): return "Explicit authored actor identity required."
+	if a.identity.reflexes not in preload("res://scripts/char/reflex_parameters.gd").IDS: return "Unknown player reflex identity."
 	if not a.get("choices") is Dictionary or a.choices.size() != 4 or not a.choices.get("template") is String or not a.choices.get("answers") is Array or not a.choices.get("outcomes") is Array or a.choices.get("custom_career") != {}: return "Authored actor choices required."
 	if not a.get("attributes") is Dictionary or not a.get("skills") is Dictionary: return "Permanent actor assignments required."
 	var light: Variant = v.get("lighting")
@@ -126,6 +128,12 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 			if record.value.lighting.has("profile"): layouts.append(Lighting.PATH+"#"+record.value.lighting.profile)
 		else: layouts.append(record.value.layout)
 	return layouts
+
+func _career_issue(record: Dictionary, provider: Dictionary, message: String) -> Dictionary:
+	var token: String = provider.get("token","")
+	return {"source":str(provider.provider)+"/"+str(provider.get("file","")),"target":record.value.actor.career,
+		"reason":message,"referring":record.identity,"provider":provider,"token":token,
+		"omittable":not token.is_empty() and not str(provider.provider).begins_with("@shipped/")}
 
 func validate_references(resources: Dictionary) -> Array:
 	var issues := []
@@ -171,8 +179,20 @@ func validate_references(resources: Dictionary) -> Array:
 			var mechanism: Dictionary = resources.get("loc.mechanisms:layouts",{}).get("records",{}).get(parts[1] if parts.size() == 2 else "",{}).get("value",{})
 			if mechanism.get("kind") != "layout" or mechanism.get("layout") != v.layout: reason = "Required nonmagical LOC admission unavailable."
 		if parts.size() != 2 or layout.get("kind") != "layout" or layout.get("data",{}).get("location") != v.location: reason = "Required scenario layout/location absent or changed."
-		elif career.get("kind") != "class": reason = "Required playable career absent."
+		elif career.get("kind") != "class":
+			var catalog: Dictionary = resources.get("actor.inputs:catalog",{})
+			var provider: Dictionary = record.fields.actor
+			if str(provider.provider).begins_with("@shipped/"):
+				provider = catalog.get("records",{}).get(v.actor.career,{}).get("fields",{}).get("kind",catalog.get("replacement_source",provider))
+			issues.append(_career_issue(record,provider,"Required playable career absent."))
 		else:
+			if policy.has("progression"):
+				var error := preload("res://scripts/data/progression_policy.gd").career_error(policy,career.data)
+				if not error.is_empty():
+					var source: Dictionary = resources["actor.inputs:catalog"].records[v.actor.career].fields.data
+					var tuning: Dictionary = resources["actor.baseline:policy"].records.player.fields.progression
+					if error.begins_with("Unsupported") and not str(tuning.provider).begins_with("@shipped/"): source = tuning
+					issues.append(_career_issue(record,source,error))
 			for group in ["attributes","skills"]:
 				var bounds: Dictionary = policy.get(group,{})
 				if v.actor[group].size() != bounds.size(): reason = "Actor assignment identities differ from CHAR policy."

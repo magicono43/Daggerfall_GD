@@ -36,7 +36,7 @@ func bind(session: String, services: Array) -> Dictionary:
 	var bound: Dictionary = participants.bind(session,services)
 	if not bound.ok: return bound
 	scope = session; policy = read.record.value; _content = c.actors.definitions.content_ticket()
-	capabilities = {"recovery":"CHAR/RULE hourly","threat":"current NPC/COMBAT/CHAR","checkpoint":"inactive: CHAR-013 not delivered","reroll":"inactive: MAGIC/ITEM eligible effects not delivered","lodging":"inactive: dungeon sleep in place only","encounters":"dungeon-rest" if policy.get("encounters",{}).get("enabled",false) else "inactive","elapsed_owners":[]}
+	capabilities = {"recovery":"CHAR/RULE hourly","threat":"current NPC/COMBAT/CHAR","checkpoint":"inactive: no CHAR participant","reroll":"inactive: MAGIC/ITEM eligible effects not delivered","lodging":"inactive: dungeon sleep in place only","encounters":"dungeon-rest" if policy.get("encounters",{}).get("enabled",false) else "inactive","elapsed_owners":[]}
 	for action: Dictionary in participants.end_actions(true,true): capabilities[action.purpose] = action.id
 	for service: Dictionary in services:
 		if service.get("calendar_due_work",false): capabilities.elapsed_owners.append(service.role)

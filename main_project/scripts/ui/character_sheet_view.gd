@@ -18,6 +18,7 @@ class SheetButton:
 			if child is Label and clipped(child): return get_meta("accessible_label")
 		return ""
 
+var progression := preload("res://scripts/ui/character_progression.gd").new(self)
 var shell: RefCounted
 var layer := ""
 var scope := ""
@@ -67,15 +68,22 @@ func open() -> Dictionary:
 	if not read.ok: return read
 	var art: Dictionary = shell.host.controller.providers.character_art.resolve("character.frame")
 	if not art.ok: return {"ok":false,"reason":"Required character artwork is unavailable."}
+	var safety := {"ok":true}
+	if read.facts.pending > 0:
+		if shell.ground != null: shell.ground.retry_activity()
+		safety = shell.core.actors.rewards.safety(read.session)
 	var opened: Dictionary = shell.windows.open("character-sheet",read.session,{"hide_hud":true})
 	if opened.kind != "applied": return {"ok":false,"kind":opened.kind}
 	layer = opened.id; scope = read.session; model = read; _texture = art.texture
 	_down.clear(); _navigation = false; _foreground = false; show(); rebuild()
+	progression.opening(safety)
 	return {"ok":true}
 func close() -> void:
-	if not active(): return
-	shell.windows.close(layer,true); clear(); shell.action_input.native_handoff(); shell.schedule_render()
+	if not active() or shell.core.actors.rewards.owns(layer): return
+	if shell.windows.close(layer,true).kind != "applied": return
+	clear(); shell.action_input.native_handoff(); shell.schedule_render()
 func clear() -> void:
+	progression.controls = {}; progression.allocation = {}
 	layer = ""; scope = ""; model.clear(); buttons.clear(); _values.clear(); _attributes.clear(); _down.clear(); _texture = null; hide()
 	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
 	_canvas = null; _popup = null; _edit = null; _scroll = null; _popup_kind = ""
@@ -83,6 +91,8 @@ func clear() -> void:
 func retire(session: String) -> void:
 	if session == scope: clear()
 func back() -> void:
+	if shell.core.actors.rewards.owns(layer): return
+	if _popup_kind == "requirements": progression.progress(); return
 	if is_instance_valid(_popup): dismiss()
 	else: close()
 func click() -> void: shell.host.controller.providers.creation_art.play_dialog_click(shell.host)
@@ -195,7 +205,9 @@ func _process(delta: float) -> void:
 	if visible and not _foreground:
 		if is_instance_valid(_popup):
 			if _popup_kind == "rename": _edit.grab_focus()
-			elif not _popup_buttons.is_empty(): _popup_buttons[0].grab_focus()
+			elif not _popup_buttons.is_empty():
+				for b in _popup_buttons:
+					if not b.disabled: b.grab_focus(); break
 			else: _scroll.grab_focus()
 		else:
 			var read: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
@@ -219,13 +231,14 @@ func _process(delta: float) -> void:
 				var divisor: int = model.facts.fatigue_scale if pool == "fatigue" else 1
 				_values[pool].text = "%d/%d" % [vitals.current[pool]/divisor,vitals.maximum[pool]/divisor]
 func activate(id: String) -> void:
+	if shell.core.actors.rewards.owns(layer): return
 	match id:
 		"exit": close()
 		"name": rename_prompt()
 		"health":
 			var read: Dictionary = shell.core.status_info.query(shell.host.controller.providers.presentation.locale)
 			popup(read.health if read.ok else message_text("unknown"))
-		"level": popup(text("level")+" "+str(model.facts.level)+"\n"+message_text("pending")+": "+str(model.facts.pending)+"\n"+message_text("level"))
+		"level": progression.progress()
 		"gold": banking()
 		"inventory":
 			var opened: Dictionary = shell.open_inventory()
@@ -297,7 +310,7 @@ func skills(tier: String) -> void:
 	for id: String in selected:
 		var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
 		var amount := str(model.facts.skills[id].live)+"%"
-		var attribute: String = text("attribute."+model.details.skill_attributes[id])
+		var attribute: String = text("attribute."+model.details.skill_attributes[id]) if model.details.skill_attributes.has(id) else "-"
 		var caption: String = title+" "+amount+" "+attribute
 		var button := SheetButton.new(); button.custom_minimum_size = Vector2(cell_width,model.details.layout.line_height)
 		button.add_theme_font_size_override("font_size",7); button.set_meta("accessible_label",caption)
@@ -329,7 +342,8 @@ func skills(tier: String) -> void:
 	fit_popup(cell_width*table.columns+8*(table.columns-1))
 	if not selected.is_empty(): _popup_buttons[0].call_deferred("grab_focus")
 func popup(value: String, kind := "info") -> void:
-	if is_instance_valid(_popup): dismiss()
+	if shell.core.actors.rewards.owns(layer) and kind != "allocation": return
+	if is_instance_valid(_popup): _remove_popup()
 	_popup_kind = kind; _popup_generation += 1
 	_popup = Panel.new()
 	var style: StyleBox = shell.host.controller.providers.creation_art.parchment_style()
@@ -404,6 +418,11 @@ func name_error(reason: String) -> void:
 	var label := ink(list,reason,Rect2(0,0,256,24),true)
 	label.name = "NameError"; fit_popup(_scroll.size.x)
 func dismiss() -> void:
+	if shell.core.actors.rewards.owns(layer): return
+	_remove_popup()
+
+func _remove_popup() -> void:
+	progression.controls = {}
 	if is_instance_valid(_popup): _popup.hide(); _popup.queue_free()
 	_popup = null; _edit = null; _scroll = null; _popup_kind = ""
 	_popup_generation += 1; _popup_buttons.clear()
@@ -435,12 +454,12 @@ func route(event: InputEvent) -> bool:
 		click(); activate("log" if action == "journal" else action); return true
 	var confirm: bool = action == "ui_confirm" or (value.kind == "key" and value.code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE])
 	var focused: Control = get_viewport().gui_get_focus_owner()
-	if confirm and focused is Button and ((not is_instance_valid(_popup) and focused in buttons.values()) or (_popup_kind == "skills" and _scroll.is_ancestor_of(focused))):
+	if confirm and value.kind != "mouse" and focused is Button and not focused.disabled and ((not is_instance_valid(_popup) and focused in buttons.values()) or (_popup_kind in ["skills","progress","allocation","requirements"] and _scroll.is_ancestor_of(focused))):
 		focused.pressed.emit(); return true
 	if is_instance_valid(_popup):
 		if wheel and is_instance_valid(_scroll):
 			_scroll.scroll_vertical += (1 if value.code == MOUSE_BUTTON_WHEEL_DOWN else -1)*maxi(1,int(_scroll.size.y/4)); return true
-		if _popup_kind == "skills" and event is InputEventMouseButton and _popup.get_global_rect().has_point(event.position): return false
+		if _popup_kind in ["skills","progress","allocation","requirements"] and event is InputEventMouseButton and _popup.get_global_rect().has_point(event.position): return false
 		var typing: bool = value.kind == "key" and value.code not in [KEY_SHIFT,KEY_CTRL,KEY_ALT,KEY_META,KEY_CAPSLOCK,KEY_TAB,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END]
 		if typing or action in ["ui_confirm","ui_back"] or (value.kind == "mouse" and value.code in [1,2,3]): dismiss(); return true
 	return false

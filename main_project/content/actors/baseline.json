@@ -7,6 +7,31 @@
       "id": "player",
       "value": {
         "schema": "actor-baseline-v1",
+        "progression": {
+          "interval_minutes": 360,
+          "growth_milli": 1040,
+          "scale_milli": 400,
+          "factors": {
+            "medical": 12, "etiquette": 1, "streetwise": 1, "jumping": 5,
+            "orcish": 15, "harpy": 15, "giantish": 15, "dragonish": 15,
+            "nymph": 15, "daedric": 15, "spriggan": 15, "centaurian": 15, "impish": 15,
+            "lockpicking": 2, "mercantile": 1, "pickpocket": 2, "stealth": 2,
+            "swimming": 1, "climbing": 2, "backstabbing": 1, "dodging": 4,
+            "running": 50, "destruction": 1, "restoration": 2, "illusion": 1,
+            "alteration": 1, "thaumaturgy": 2, "mysticism": 1, "short-blade": 2,
+            "long-blade": 2, "hand-to-hand": 2, "axe": 2, "blunt-weapon": 2,
+            "archery": 1, "critical-strike": 8
+          },
+          "carryover": false, "consume_blocked": true, "max_gains": 1,
+          "cap": 100, "restrict": true, "mastery": 100, "restricted_at": 95,
+          "counts": {"primary": 3, "major": 2, "minor": 1},
+          "offset": 28, "step": 15,
+          "reward": {
+            "pool_min": 4, "pool_max": 6, "hp_divisor": 2, "endurance_divisor": 10,
+            "hp_offset": -5, "hp_min": 1, "artifact_points": 30,
+            "automatic": true, "defer": false
+          }
+        },
         "attributes": {
           "strength": {
             "min": 0,

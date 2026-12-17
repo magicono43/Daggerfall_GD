@@ -127,7 +127,7 @@ func validate(request: Dictionary) -> Dictionary:
 		var core: RefCounted = _preview_core.get_ref() if _preview_core != null else null
 		var multiplier: Dictionary = custom_spell_points(resolved.career) if request.draft.selections.get("class_method") == "custom" else resolved.career.spell_points
 		var ratio := {"numerator":multiplier.get("numerator",-1),"denominator":multiplier.get("denominator",0)}
-		var preview: Dictionary = owner.attribute_preview(core,owner.token(),evaluated.final,ratio) if owner != null and core != null else Draft.failure("preview","Required derived-stat preview owner is unavailable.")
+		var preview: Dictionary = owner.attribute_preview(core,owner.token(),evaluated.final,ratio,numeric.progression.reward) if owner != null and core != null else Draft.failure("preview","Required derived-stat preview owner is unavailable.")
 		if preview.ok: evaluated.derived = preview.values
 		else: errors.append(preview.reason)
 	if not evaluated.complete: errors.append("Allocate the complete "+section+" pool within the final limits.")

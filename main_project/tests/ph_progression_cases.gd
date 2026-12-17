@@ -1,0 +1,541 @@
+extends "res://tests/ph_rest_cases.gd"
+## Disposable Explore PH fixture. Each stage uses the production session.
+func run(h: Control, fixture: Dictionary) -> Dictionary:
+	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	if stage in ["progress-mod","progress-hook","progress-invalid"]: install_progression(stage == "progress-invalid")
+	if stage in ["progress-mod","progress-hook","progress-deferred","progress-invalid"]:
+		check("trusted sheet replacement registered",true,_registered)
+		if not _registered: return result()
+	var started := Time.get_ticks_usec()
+	host.controller.select_folder(fixture.classic_source)
+	observations.prepare_usec = Time.get_ticks_usec()-started
+	if stage == "progress-invalid":
+		invalid_profiles()
+		return result()
+	check("complete candidate published",true,host.controller.prepared_content.ok)
+	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
+	host.controller.continue_to_menu("save" if stage == "progress-mod" else "run")
+	check("published menu ready",true,host.controller.menu_entered)
+	if not host.controller.menu_entered: observations.failure = host.controller.result; return result()
+	host.render(); shell.synchronize_startup()
+	shell.focus_changed(true)
+	if stage in ["progress-reader","progress-deferred"]:
+		await read_generations()
+		if core.snapshot().ready and not core.actors.rewards.active(): await return_title()
+		return result()
+	if stage in ["progress-mod","progress-hook"]:
+		var opened: Dictionary = shell.open_creation()
+		check("actual creation preview available",true,opened.ok)
+		if not opened.ok: return result()
+		var v: RefCounted = shell.creation_view
+		var actor: Dictionary = core.provider.scenario().record.value.actor
+		var preview: Dictionary = v.owner.attribute_preview(core,v.owner.token(),Scenario.captured_actor({"actor":actor}).attributes,{"numerator":1,"denominator":1},v.inputs.numeric.progression.reward)
+		check("creation preview and actual HP modifier agree",_first_gain()-20,preview.get("values",{}).get("growth"))
+		v.exit(); shell.render()
+	if stage == "progress-live":
+		var mode: OptionButton = host.panel.find_child("FreshAdvancement",true,false)
+		check("fresh mode selector available",true,mode != null)
+		if mode == null: return result()
+		mode.select(1); mode.item_selected.emit(1)
+	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	check("PH ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: observations.state = core.snapshot(); return result()
+	shell.focus_changed(true)
+	var career: Dictionary = core.actors._career(player().career)
+	observations.career = [career.tiers,career.record.value.data.advancement_fixed_16_16,career.hp]
+	if stage in ["progress-cost","progress-live"]:
+		motion_sample()
+		if stage == "progress-live":
+			live_check()
+			if not core.rest.active() and player().skills.medical == 11:
+				await save_state("Live practice",[])
+	elif stage == "progress-rules": rule_checks()
+	elif stage in ["progress-mod","progress-hook"]: await mod_route()
+	elif stage in ["progress-writer","progress-stock"]: await stock_route(stage == "progress-writer")
+	if not core.actors.rewards.active() and not core.rest.active(): await return_title()
+	return result()
+
+func player() -> Dictionary: return core.actors._actors[core.player_actor].record
+
+func motion_sample() -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_SHIFT; event.physical_keycode = KEY_SHIFT; event.location = KEY_LOCATION_LEFT; event.pressed = true
+	host.get_viewport().push_input(event)
+	var times := []
+	var before: int = player().current.fatigue
+	var revision: int = player().revision
+	for batch in 5:
+		var start := Time.get_ticks_usec()
+		for i in 240:
+			if i%12 == 0:
+				key(KEY_S,i%24 != 0); key(KEY_W,i%24 == 0); shell.deliver_input()
+			if not shell.advance_calendar(1.0/60.0): check("calendar",true,false); return
+			var step: Dictionary = shell.ground.physics_step(1.0/60.0)
+			if not step.ok: check("step",true,step); return
+		check("settled",true,shell.ground.retry_activity().ok)
+		times.append(Time.get_ticks_usec()-start)
+	key(KEY_W,false); key(KEY_S,false); event.pressed = false; host.get_viewport().push_input(event)
+	observations.motion = {"usec_240":times,"fatigue":before-player().current.fatigue,"commits":player().revision-revision,"running":player().progression.practice.running,"skill":player().skills.running}
+	check("earned running practice",true,player().progression.practice.running > 0)
+
+const Rule = preload("res://scripts/rule/progression.gd")
+func live_check() -> void:
+	var p: Dictionary = player().progression
+	check("fixed live mode","live-ranked-v1",p.policy.mode)
+	check("unaffected practice after 1200 steps",80,p.practice.running)
+	var last: int = p.last_advancement.instant
+	p.practice.medical = 37
+	reopen(); start_owned("timed"); drive()
+	check("real recovery awards live Medical at 38",[11,0],[player().skills.medical,medical()])
+	shell.rest_view.close()
+	# Carry a separately qualified counter. Neither rest nor another skill's
+	# update is allowed to consume this untouched live counter.
+	p.practice.axe = 7
+	reopen(); start_owned("timed","7"); drive()
+	check("no second rest award in live mode",[10,7,last],[player().skills.axe,p.practice.axe,p.last_advancement.instant])
+	shell.rest_view.close()
+
+func rule_checks() -> void:
+	var entry: Dictionary = core.actors._actors[core.player_actor]
+	var rules: Dictionary = core.actors._policy.value.progression
+	var policy: Dictionary = core.actors._policy.value.duplicate(true)
+	var ctx: Dictionary = core.actors.advancement.context(player())
+	var p: Dictionary = player().progression
+	var scope: String = core.snapshot().session
+	var reference := {"value":{"layout":"mock#room","location":"room","actor":{"career":"missing-class"},"lighting":{}},
+		"identity":"fixture","fields":{"actor":{"provider":"career.fixture","file":"actor.json","token":"candidate-actor"}}}
+	var resources := {"session.scenarios:catalog":{"records":{Scenario.KEY:reference}},
+		"layout.inputs:mock":{"records":{"room":{"value":{"kind":"layout","data":{"location":"room"}}}}}}
+	var issues := Scenario.new().validate_references(resources)
+	check("missing career selects the referring field",true,issues.size() == 1 and issues[0].token == "candidate-actor" and issues[0].target == "missing-class" and issues[0].omittable)
+	check("start at 13/15",13,Rule.progress(p,rules).progress)
+	check("loss and recovery retain the same earned level",[3,3,4],[Rule.earned(3,36,60,rules),Rule.earned(3,77,60,rules),Rule.earned(3,92,60,rules)])
+	check("mathematical floor",-1,Rule.candidate(31,60,rules))
+	check("first eligibility and subsequent step",[1,2,2,3],[Rule.candidate(61,60,rules),Rule.candidate(62,60,rules),Rule.candidate(76,60,rules),Rule.candidate(77,60,rules)])
+	check("zero and fractional ceiling",2,Rule.requirement(0,1,65536,1,{"practice_q16":49152},rules).raw)
+	check("exact integral product",53,Rule.requirement(25,5,65536,1,{"practice_q16":81920},rules).threshold)
+	check("unsafe arithmetic fails",false,Rule.requirement(1000000,10000,4294967295,1024,ctx.reflex,rules).ok)
+	check("below, at and above use claimed level",{"axe":11,"long-blade":11},Rule.stage(player().skills,{"axe":7,"long-blade":8,"blunt-weapon":6},ctx.tiers.primary,1,ctx,policy).gains)
+	var at_cap: Dictionary = preload("res://scripts/char/activity_math.gd").practice(20000,1,20000)
+	check("already full cannot create practice",[0,20000],[at_cap.applied,at_cap.after])
+	var skills: Dictionary = player().skills.duplicate()
+	skills.axe = 99; skills["long-blade"] = 99
+	var qualified := {"axe":1000,"long-blade":1000}
+	for order in [["axe","long-blade"],["long-blade","axe"]]:
+		var tied := Rule.stage(skills,qualified,order,1,ctx,policy)
+		check("mastery unaffected by enumeration",[{"axe":100,"long-blade":100},2,{"axe":0,"long-blade":0}],[tied.gains,tied.mastery.size(),tied.consumed])
+	skills.axe = 100
+	check("mastered and capped clear",{"axe":0,"long-blade":0},Rule.stage(skills,qualified,qualified.keys(),1,ctx,policy).consumed)
+	policy.progression.consume_blocked = false
+	check("alternate blocked preservation",{},Rule.stage(skills,qualified,qualified.keys(),1,ctx,policy).consumed)
+	policy.progression.carryover = true; policy.progression.consume_blocked = true; policy.progression.max_gains = 4
+	skills["long-blade"] = 94
+	var limited := Rule.stage(skills,qualified,qualified.keys(),1,ctx,policy)
+	check("carryover stops at restriction and charges blocked once",[{"long-blade":95},{"axe":937,"long-blade":882}],[limited.gains,limited.consumed])
+	policy.progression.restrict = false
+	check("limit disabled still respects max gains",98,Rule.stage(skills,qualified,qualified.keys(),1,ctx,policy).gains["long-blade"])
+	var before: int = core.calendar.query().timestamp
+	p.last_advancement.instant = before
+	p.practice.axe = 7
+	var guard := Hook.new(); guard.core = core; guard.scope = scope
+	check("production checkpoint with controlled interruption",true,core.rest.participants.bind(scope,[core.actors.advancement.service_binding(),guard.service("progress-cutoff",["guard"])]).ok)
+	reopen(); start_owned("timed","6"); drive()
+	check("exactly 360 minutes does not qualify",[21600000,before,7],[core.calendar.query().timestamp-before,p.last_advancement.instant,p.practice.axe])
+	guard.cutoff = before+21600001
+	reopen(); start_owned("timed"); drive()
+	check("interruption one millisecond beyond qualifies",["interrupted",guard.cutoff,11,0],[core.rest.projection().terminal,p.last_advancement.instant,player().skills.axe,p.practice.axe])
+	guard.cutoff = -1
+	reopen(); start_owned("timed","7")
+	for i in 100:
+		if core.calendar.query().timestamp-p.last_advancement.instant > 21600000 or not core.rest.active(): break
+		core.rest.advance(0.05,true)
+	core.rest.stop(core.rest.projection().activity); drive()
+	check("positive Stop no gain moves timestamp",["stopped",core.calendar.query().timestamp,11],[core.rest.projection().terminal,p.last_advancement.instant,player().skills.axe])
+	var after: int = p.last_advancement.instant
+	reopen(); start_owned("loiter"); drive()
+	check("loiter never checks",after,p.last_advancement.instant)
+	shell.rest_view.close()
+	check("derived permanent stat refreshed",11,entry.derived.skills.axe.live)
+
+func draws() -> int: return core.randomness.snapshot().sources.progression.logical_count
+func facts_now() -> Dictionary:
+	var record := player()
+	var enemies := {}
+	for id in core.actors._actors:
+		if id != core.player_actor: enemies[id] = core.actors._actors[id].record.enemy.assignment.duplicate(true)
+	return {"progression":record.progression.duplicate(true),"skills":record.skills.duplicate(),"attributes":record.attributes.duplicate(),"base":record.base_health,"health":record.current.health,"enemies":enemies}
+
+func save_state(label: String, rows: Array) -> bool:
+	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+	var hold: int = core.gates.acquire("progress-check",core.snapshot().session,["simulation"])
+	shell.ground.retry_activity()
+	var capture: Dictionary = core.actors.persistence.capture_records(core.provider,core.snapshot().session)
+	var clock: Dictionary = core.calendar.capture_payload().payload
+	core.gates.release(hold,"progress-check")
+	check("owner capture serializes "+label,true,capture.ok)
+	if not capture.ok:
+		observations.failure = capture
+		return false
+	var original: Dictionary = capture.payload.records[core.player_actor].record
+	for field in ["pending","practice","policy","draft","current_sum","base_health"]:
+		var changed: Dictionary = capture.payload.duplicate(true)
+		var p: Dictionary = changed.records[core.player_actor].record.progression
+		match field:
+			"pending": p.pending.append({"kind":"level","level":4})
+			"practice": p.practice.medical = 20001
+			"policy": p.policy.mode = "vanilla-ranked-v1" if p.policy.mode == "live-ranked-v1" else "live-ranked-v1"
+			"base_health": changed.records[core.player_actor].record.base_health = 1
+			"draft":
+				if p.draft.is_empty(): p.draft = {"pool":-1}
+				else: p.draft.gain += 1
+			"current_sum": p.current_sum += 1
+		check("malformed "+field+" rejected before replacement",false,core.actors.persistence.save_validate(changed).ok)
+	var origin: Dictionary = core.provider.scenario().record.value.actor
+	check("clock and starting skills match",true,core.actors.persistence.progression_links(original,origin,clock))
+	original.progression.last_advancement.instant = int(clock.timestamp)+1
+	check("future check rejected",false,core.actors.persistence.progression_links(original,origin,clock))
+	var identity := await save_named(label)
+	check("native save "+label,true,not identity.is_empty())
+	if identity.is_empty(): return false
+	rows.append({"identity":identity,"state":facts_now()})
+	if shell.save_picker != null and shell.save_picker.active(): shell.save_picker.back()
+	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+	write(sandbox.path_join("development.json"),JSON.stringify({"branches":rows}))
+	return true
+
+func earn() -> bool:
+	await press(KEY_R)
+	if not shell.rest_view.active(): observations.failure = shell.message; check("real rest opens",true,false); return false
+	var p: Dictionary = player().progression
+	var projection: Dictionary = core.actors.level_projection(core.snapshot().session,core.player_actor)
+	if not projection.ok: check("starting costs",true,projection); return false
+	check("pinned explorer career and initial sum",[48896,60,7,38],[projection.view.career,p.s0,projection.view.requirements.axe.raw,projection.view.requirements.medical.raw])
+	# Only fixture inputs are preloaded. Axe is ready, Medical needs all seven
+	# real recovery hours, and the third Primary stays one use short.
+	p.practice.axe = 9; p.practice.medical = 31; p.practice["long-blade"] = 6
+	player().revision += 1
+	var started := start_owned("timed","7")
+	if not started.ok: return false
+	drive()
+	observations.rest = core.rest.projection()
+	check("positive sleep completes at seven hours",25200000,observations.rest.elapsed_ms)
+	check("Axe and Medical earn level two only at endpoint",[11,11,0,0,6,62,1,2,1],[player().skills.axe,player().skills.medical,p.practice.axe,medical(),p.practice["long-blade"],p.current_sum,p.actual_level,p.earned_target,p.pending.size()])
+	check("clock advanced before dismissal",core.calendar.query().timestamp,p.last_advancement.instant)
+	if core.rest.active() or p.pending.size() != 1: return false
+	shell.rest_view.close()
+	await frames(2)
+	check("sheet remains closed",false,shell.character_view.active())
+	check("HUD receives committed gains",true,shell.gameplay_hud.notices.announcement.get("group") == "skills" or shell.gameplay_hud.notices.current.get("group") == "skills")
+	return true
+
+func threat_refusal(scope: String, start: int) -> bool:
+	# Place a real resident within the published near radius without taking
+	# a simulation step. Neither the sheet pause nor retry may mask it.
+	var origin: Dictionary = shell.placement.sensory_pose(scope,core.world._ticket)
+	for id: String in core.enemies.sensory_roster(scope):
+		var resident: Dictionary = core.enemies.sensory_actor(scope,id)
+		if not resident.ok or not resident.activated or resident.reaction != "hostile": continue
+		var body: CharacterBody3D = core.enemies.placement._bodies[id].node
+		var original := body.global_transform
+		body.global_position = origin.position+Vector3.FORWARD*2
+		var opened: Dictionary = shell.open_character()
+		var v: Control = shell.character_view
+		var refused: bool = opened.ok and v._popup_kind == "progress" and v.progression.controls.has("claim")
+		check("real nearby hostile prevents automatic claim",true,refused)
+		if refused:
+			v.progression.controls.claim.pressed.emit()
+			check("sheet pause cannot conceal real enemy",[false,start],[core.actors.rewards.active(),draws()])
+			v.dismiss(); v.close()
+		body.global_transform = original
+		return refused and not core.actors.rewards.active()
+	check("real nearby hostile available",true,false)
+	return false
+
+func click_reward(button: Button) -> void:
+	await frames(3)
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = button.get_global_rect().get_center()
+	for pressed in [true,false]:
+		event.pressed = pressed
+		host.get_viewport().push_input(event,true)
+		await frames(2)
+
+func stock_route(save: bool) -> void:
+	if not await earn(): return
+	if host.fixture.get("interactive",false):
+		# Hand back normal play at the earned, unclaimed boundary.
+		while is_instance_valid(host): await host.get_tree().process_frame
+	var rows := []
+	var scope: String = core.snapshot().session
+	if save and not await save_state("Pending level",rows): return
+	var before := facts_now()
+	var start := draws()
+	if not threat_refusal(scope,start): return
+	var hold: int = core.gates.acquire("controlled-unsafe",scope,["simulation"])
+	var opened: Dictionary = shell.open_character()
+	var v: Control = shell.character_view
+	check("other hold leaves pending sheet usable",true,opened.ok and v._popup_kind == "progress" and v.progression.controls.has("claim"))
+	if not opened.ok or not v.progression.controls.has("claim"): return
+	v.progression.controls.claim.pressed.emit()
+	core.gates.release(hold,"controlled-unsafe")
+	v.refresh()
+	check("unsafe retry and passive refresh cannot prepare",[start,false],[draws(),core.actors.rewards.active()])
+	v.dismiss(); v.close()
+	shell.windows.no_ui_pause = true
+	await press(KEY_N)
+	check("safe deliberate N allocates under no-pause profile","allocation",v._popup_kind)
+	if v._popup_kind != "allocation":
+		observations.reason = v._scroll.get_child(0).get_child(0).text if is_instance_valid(v._scroll) else shell.message
+		return
+	var d: Dictionary = v.progression.allocation
+	observations.reward = d
+	check("stock reward prepared exactly once",true,d.pool >= 4 and d.pool <= 6 and d.roll >= 10 and d.roll <= 20 and d.gain == d.roll and draws() == start+2)
+	check("no early benefits",[before.attributes,1,before.base,before.health],[player().attributes,player().progression.actual_level,player().base_health,player().current.health])
+	check("save blocked during allocation",false,core.begin_save_capture(core.saves,scope).ok)
+	v.back(); v.close(); v.dismiss(); v.refresh()
+	check("stock allocation cannot escape",true,v.active() and not core.gates.simulation() and shell.windows.close(v.layer,true).kind == "busy" and shell.windows.return_to_game(scope).kind == "busy")
+	check("incomplete confirmation rejected",false,core.actors.rewards.request(d.ticket,"confirm").ok)
+	check("stock deferral rejected",false,core.actors.rewards.request(d.ticket,"defer").ok)
+	check("no spending below permanent start",false,core.actors.rewards.request(d.ticket,"refund","endurance").ok)
+	var old: Button = v.progression.controls["spend/endurance"]
+	await click_reward(old)
+	check("pointer spends through the stock control",d.pool-1,v.progression.allocation.remaining)
+	if v.progression.allocation.remaining == d.pool: return
+	# Capture a second control and repeat its callback before tree cleanup.
+	old = v.progression.controls["refund/endurance"]
+	old.pressed.emit(); old.pressed.emit()
+	check("stale control cannot refund twice",d.pool,v.progression.allocation.remaining)
+	old = v.progression.controls["spend/endurance"]
+	old.pressed.emit(); old.pressed.emit()
+	check("stale control cannot spend twice",d.pool-1,v.progression.allocation.remaining)
+	v.progression.controls["refund/endurance"].pressed.emit()
+	check("refund exactly restores budget",d.pool,v.progression.allocation.remaining)
+	for i in d.pool:
+		v.progression.controls["spend/endurance"].pressed.emit()
+		if i == 1:
+			await frames(3)
+			check("allocation owns focus",true,v._scroll.is_ancestor_of(host.get_viewport().gui_get_focus_owner()))
+			if DisplayServer.get_name() != "headless": await capture(host,"level-allocation")
+	var final: Dictionary = v.progression.allocation.ticket
+	var covered: int = core.gates.acquire("controlled-focus-loss",scope,["simulation","input"])
+	check("covered confirmation leaves complete draft intact",[false,1,before.base,start+2,final],[core.actors.rewards.request(final,"confirm").ok,player().progression.actual_level,player().base_health,draws(),v.progression.allocation.ticket])
+	core.gates.release(covered,"controlled-focus-loss")
+	var button: Button = v.progression.controls.confirm
+	button.grab_focus()
+	await press(KEY_ENTER)
+	check("atomic confirmation",[2,0,50+d.pool,before.base+d.gain,before.health,{},start+2],[player().progression.actual_level,player().progression.pending.size(),player().attributes.endurance,player().base_health,player().current.health,player().progression.draft,draws()])
+	if core.actors.rewards.active(): observations.failure = "confirmation still active"; return
+	check("no repeat from obsolete ticket",false,core.actors.rewards.request(final,"confirm").ok)
+	check("this visit keeps assigned opponents",before.enemies,facts_now().enemies)
+	check("recomputed fatigue maximum",6400+d.pool*64,core.actors.vital_projection(scope,core.player_actor).maximum.fatigue)
+	check("level UI refreshed",2,v.model.facts.level)
+	await frames(2)
+	if DisplayServer.get_name() != "headless": await capture(host,"level-confirmed")
+	v.progression.controls.requirements.pressed.emit()
+	check("requirements reachable","requirements",v._popup_kind)
+	await frames(3)
+	if DisplayServer.get_name() != "headless": await capture(host,"skill-requirements")
+	var explanation: String = v._scroll.get_child(0).get_child(0).text
+	check("resolved actual level and costs visible",true,explanation.contains("level 2") and explanation.contains("x12") and explanation.contains("one gain per check"))
+	check("no current raw counters on sheet",false,v.model.facts.has("practice"))
+	v.dismiss(); v.close()
+	shell.windows.no_ui_pause = false
+	if save: await save_state("Claimed level",rows)
+
+func read_generations() -> void:
+	var expected: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("development.json"))).value
+	var hold: int = core.gates.acquire("controlled-cold-observation","",["simulation","input"])
+	for branch: Dictionary in expected.branches:
+		await load_slot(branch.identity)
+		check("cold generation restored",true,core.snapshot().ready)
+		if not core.snapshot().ready: observations.load_failure = core.snapshot(); return
+		check("restore without replay",branch.state,facts_now())
+		check("restore does not draw",0,draws())
+		if branch.state.progression.policy.mode == "live-ranked-v1":
+			check("loaded character retains live selection",["live-ranked-v1",11,7],[player().progression.policy.mode,player().skills.medical,player().progression.practice.axe])
+		check("no gain or reward UI replay",true,not shell.character_view.active() and not core.actors.rewards.active())
+		core.gates.release(hold,"controlled-cold-observation")
+		if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+		check("ordinary opening after load",true,shell.open_character().ok)
+		var v: Control = shell.character_view
+		if branch.state.progression.pending.is_empty():
+			check("no second claim after restore",[0,false],[draws(),core.actors.rewards.active()])
+		elif stage == "progress-deferred":
+			await resume_deferred(v,branch.state.progression.draft)
+		else:
+			check("unprepared level prepares only on safe opening",2,draws())
+			if not core.actors.rewards.active(): return
+			for i in v.progression.allocation.pool: v.progression.controls["spend/luck"].pressed.emit()
+			v.progression.controls.confirm.pressed.emit()
+			check("loaded pending level can commit",2,player().progression.actual_level)
+		v.dismiss(); v.close()
+		hold = core.gates.acquire("controlled-cold-observation","",["simulation","input"])
+	core.gates.release(hold,"controlled-cold-observation")
+
+var _sheet_factory := preload("res://tests/ph_character_sheet_cases.gd").SheetFactory.new()
+
+func patch(domain: String, path: String, id: String, value: Dictionary) -> String:
+	return JSON.stringify({"domain":domain,"path":path,"operation":"patch","entries":[{"id":id,"value":value}]})
+
+func install_progression(invalid: bool) -> void:
+	var root: String = host.controller.mods.root
+	var folder := root.path_join("Mods/Development")
+	var package := manifest("development.fixture")
+	package.content = ["growth.json","class.json","actor.json","sheet.json","reflex.json"]
+	package.capabilities = ["data.actor-baseline-v1","data.actor-inputs-v1","data.m2-scenario-v1","data.character-sheet-profile-v1","data.creation-identity-v1"]
+	write(folder.path_join("mod.json"),JSON.stringify(package))
+	var source: String = host.fixture.classic_source.path_join("CLASS16.CFG")
+	var career: Dictionary = preload("res://scripts/data/actor_input_formats.gd").decode("career-cfg-v1",FileAccess.get_file_as_bytes(source),source).records.career
+	career.erase("kind"); career.advancement_fixed_16_16 = 65536
+	write(folder.path_join("class.json"),patch("actor.inputs","catalog","class-16",{"data":career}))
+	var actor: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value.actor
+	for id in actor.attributes: actor.attributes[id] = 100
+	actor.attributes.endurance = 99
+	write(folder.path_join("actor.json"),patch("session.scenarios","catalog",Scenario.ENTRY_KEY,{"actor":actor}))
+	var reflexes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/char/identity.json")).entries[0].value.reflexes
+	reflexes.average.practice_q16 = 49152
+	write(folder.path_join("reflex.json"),patch("char.identity","policy","stock",{"reflexes":reflexes}))
+	var order: Array = preload("res://scripts/data/actor_baseline.gd").ATTRIBUTES.duplicate()
+	order.reverse()
+	write(folder.path_join("sheet.json"),patch("ui.character","profiles","default",{"view":"development.fixture","attributes":order}))
+	var r: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/baseline.json")).entries[0].value.progression
+	r.factors.medical = 4; r.cap = 12; r.mastery = 11; r.restricted_at = 11
+	r.carryover = true; r.consume_blocked = false; r.max_gains = 3; r.interval_minutes = 0
+	r.counts = {"primary":0,"major":0,"minor":1}; r.offset = 1; r.step = 1
+	r.reward.pool_min = 5; r.reward.pool_max = 5; r.reward.hp_divisor = 1; r.reward.hp_offset = 1
+	r.reward.automatic = false; r.reward.defer = true
+	write(folder.path_join("growth.json"),patch("actor.baseline","policy","player",{"progression":r}))
+	r.factors.medical = 3
+	_mod_path = root.path_join("Overrides/development.json")
+	_valid_mod = r.duplicate(true)
+	if invalid: r.factors.erase("medical")
+	write(_mod_path,patch("actor.baseline","policy","player",{"progression":r}))
+	host.controller.mods.rescan()
+	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == "development.fixture" and e.enabled): host.controller.mods.edit("development.fixture","toggle")
+
+var _registered := false
+func configure(h: Control) -> void:
+	# A returning installation has already selected its classic source. The
+	# trusted view must be staged before the first DATA preparation there too.
+	_registered = h.controller.providers.character_views.stage("development.fixture","1.0.0",_sheet_factory.create).ok
+	if h.fixture.stage == "progress-hook":
+		_registered = _registered and h.controller.providers.formulas.stage("development.fixture","1.0.0",[{"hook":"char.growth","contract":"actor-rational-v1","callback":growth_override}]).ok
+
+func growth_override(input: Dictionary) -> int:
+	return floori(input.value/10.0)+2
+
+func _first_gain() -> int: return 31 if stage == "progress-hook" else 30
+
+func invalid_profiles() -> void:
+	observations.rejection = host.controller.prepared_content.get("reason","")
+	check("missing loose factor prevents publication",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
+	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/baseline.json")).entries[0].value
+	var adapter := preload("res://scripts/data/actor_baseline.gd").new()
+	for pair in [["growth_milli",INF],["max_gains",0],["cap",9],["counts",{"primary":4,"major":0,"minor":0}],["step",0],["offset",2],["carryover",false],["consume_blocked",1]]:
+		policy.progression = _valid_mod.duplicate(true)
+		policy.progression[pair[0]] = pair[1]
+		check("invalid policy rejects "+pair[0],false,adapter.validate_record("player",policy).is_empty())
+	var start: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value
+	start.actor.career = ["class-16"]
+	check("malformed career reference rejects",false,Scenario.new().validate_record(Scenario.ENTRY_KEY,start).is_empty())
+	var source := "CLASS16.CFG"
+	var career: Dictionary = preload("res://scripts/data/actor_input_formats.gd").decode("career-cfg-v1",FileAccess.get_file_as_bytes(host.fixture.classic_source.path_join(source)),source).records.career
+	const validation = preload("res://scripts/data/progression_policy.gd")
+	policy.progression = _valid_mod.duplicate(true)
+	career.advancement_fixed_16_16 = 0
+	check("zero career factor rejects",false,validation.career_error(policy,career).is_empty())
+	career.advancement_fixed_16_16 = 65536
+	career.skills.major[0] = career.skills.primary[0]
+	check("overlapping career tier rejects",false,validation.career_error(policy,career).is_empty())
+	policy.progression = _valid_mod.duplicate(true); policy.progression.reward.pool_min = 6
+	check("inverted pool rejects",false,adapter.validate_record("player",policy).is_empty())
+	# Loose bytes are locked for this process. Exercise explicit omission on
+	# this exact failed candidate, then verify the underlying package wins.
+	var failed: Dictionary = host.controller.prepared_content
+	var issues: Array = failed.get("issues",[])
+	check("single bad loose contribution",1,issues.size())
+	if issues.size() != 1: return
+	check("rejection attributed to missing factor",["@loose","One practice factor per skill required."],[issues[0].provider.provider,issues[0].reason])
+	var definitions: RefCounted = host.controller.providers.definitions
+	var omission: Dictionary = definitions.omit(issues[0].token,failed.ticket,host.controller.mods)
+	check("explicit omission accepted",true,omission.ok)
+	if not omission.ok: return
+	host.controller.check_content()
+	check("valid underlying package recovers",true,host.controller.prepared_content.ok)
+	if not host.controller.prepared_content.ok: return
+	host.controller.continue_to_menu("run")
+	var read: Dictionary = definitions.query("actor.baseline","policy","player")
+	check("no failed fields leak into publication",true,read.ok and read.record.value.progression.factors.medical == 4)
+
+func mod_route() -> void:
+	var scope: String = core.snapshot().session
+	var read: Dictionary = core.actors.definitions.query("actor.baseline","policy","player")
+	check("loose profile wins package","@loose",read.record.fields.progression.provider)
+	var p: Dictionary = player().progression
+	var view: Dictionary = core.actors.level_projection(scope,core.player_actor).view
+	check("package career and reflex plus loose skill factor reach sheet",[65536,49152,3,13,18,10,1],[view.career,view.reflex,view.requirements.medical.factor,view.requirements.medical.threshold,view.requirements.medical.raw,p.s0,view.step])
+	reopen()
+	p.practice.medical = 100; p.practice.axe = 12
+	start_owned("timed"); drive()
+	check("multipoint, simultaneous mastery and blocked preservation",[12,11,64,12,3,2],[player().skills.medical,player().skills.axe,medical(),p.current_sum,p.earned_target,p.pending.size()])
+	if p.pending.size() != 2: return
+	shell.rest_view.close()
+	var before := facts_now()
+	await press(KEY_N)
+	var v: Control = shell.character_view
+	check("trusted replacement manual opening",true,v.get_meta("review_factory",false) and v._popup_kind == "progress" and v.model.profile.attributes[0] == "luck" and draws() == 0)
+	if not v.progression.controls.has("claim"): return
+	check("displayed Endurance modifier matches selected rule",_first_gain()-20,v.model.facts.modifiers.growth)
+	v.progression.controls.requirements.pressed.emit()
+	var explanation: String = v._scroll.get_child(0).get_child(0).text
+	check("resolved carryover and loose values explained",true,explanation.contains("up to 3") and explanation.contains("keep practice") and explanation.contains("x3") and explanation.contains("Reflex 0.75"))
+	v.back()
+	v.progression.controls.claim.pressed.emit()
+	var d: Dictionary = v.progression.allocation
+	if d.is_empty(): check("manual claim prepared",true,false); return
+	check("modded roll, reward order and gain",[2,5,20,_first_gain(),2],[d.claim.level,d.pool,d.roll,d.gain,draws()])
+	v.progression.controls["spend/endurance"].pressed.emit()
+	check("capped allocation requires explicit discard",false,core.actors.rewards.request(v.progression.allocation.ticket,"confirm").ok)
+	v.progression.controls.defer.pressed.emit(); v.close()
+	check("no deferred benefit",[before.base,99,1,2,false],[player().base_health,player().attributes.endurance,p.actual_level,draws(),core.actors.rewards.active()])
+	var rows := []
+	if not await save_state("Deferred level",rows): return
+	check("deferred edits persist",100,p.draft.working.endurance)
+	await resume_deferred_after_open(p.draft.duplicate(true))
+
+func resume_deferred_after_open(draft: Dictionary) -> void:
+	var opened: Dictionary = shell.open_character()
+	check("deferred opening",true,opened.ok)
+	if opened.ok: await resume_deferred(shell.character_view,draft)
+
+func resume_deferred(v: Control, draft: Dictionary) -> void:
+	var before := draws()
+	var initial: int = player().base_health
+	if not v.progression.controls.has("claim"): check("claim present",true,false); return
+	v.progression.controls.claim.pressed.emit()
+	var d: Dictionary = v.progression.allocation
+	check("resumed without draws",[draft.working,draft.gain,before],[d.working,d.gain,draws()])
+	v.progression.controls.defer.pressed.emit(); v.close()
+	# Controlled intervening permanent change. CHAR must not overwrite this
+	# newer permanent value with the old deferred snapshot.
+	player().attributes.luck = 99; player().revision += 1
+	var opened: Dictionary = shell.open_character()
+	if not opened.ok: check("reopen conflict",true,opened); return
+	v.progression.controls.claim.pressed.emit()
+	check("changed start requires explicit reconciliation",true,v.progression.controls.has("reconcile"))
+	if not v.progression.controls.has("reconcile"): return
+	check("cannot confirm stale changes",false,core.actors.rewards.request(v.progression.allocation.ticket,"discard").ok)
+	v.progression.controls.reconcile.pressed.emit()
+	check("rebase preserves inputs",[99,5,d.gain,before],[v.progression.allocation.start.luck,v.progression.allocation.remaining,v.progression.allocation.gain,draws()])
+	for id in ["luck","endurance"]: v.progression.controls["spend/"+id].pressed.emit()
+	check("explicit unusable remainder",3,v.progression.allocation.remaining)
+	v.progression.controls.discard.pressed.emit()
+	check("first claim only",[2,initial+_first_gain(),1,before],[player().progression.actual_level,player().base_health,player().progression.pending.size(),draws()])
+	v.progression.controls.claim.pressed.emit()
+	var second: Dictionary = v.progression.allocation
+	check("second uses newly committed Endurance",[3,100,_first_gain()+1,before+2],[second.claim.level,second.endurance,second.gain,draws()])
+	v.progression.controls.discard.pressed.emit()
+	check("second consumes backlog",[3,initial+2*_first_gain()+1,[],{}],[player().progression.actual_level,player().base_health,player().progression.pending,player().progression.draft])
+	v.dismiss(); v.close()
+	await frames(1)

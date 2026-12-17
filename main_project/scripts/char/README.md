@@ -78,7 +78,7 @@ accepted physical authority. Stock character/restore entry remains unavailable.
 
 ## Requests and lifetime
 
-`fresh(scope, original_core_ticket, captured, initialized_clock, source_bindings)`
+`fresh(scope, original_core_ticket, captured, initialized_clock, source_bindings, calendar_ms = -1)`
 accepts a complete `captured-actor-v1` player result in CORE's gated baseline or
 initialization phase. The capture has exactly schema, actor, level, career,
 identity, choices, attributes, skills, policy and initialization. Actor identity
@@ -101,15 +101,13 @@ allocation. Creation/native SAVE must supply and validate branch-counter typed I
 nonreuse and duplicate claims before enabling durable references or native entry;
 the in-memory baseline handle is not a replacement persistent-ID architecture.
 
-The only supported progression policy is
-`{schema:"captured-progression-policy-v1",mode:"vanilla-ranked-v1"}`. Initial S0
-uses all three Primary, top two Major, top Minor permanent skills, after captured
-initial changes. Actual/earned levels are 1, raw practice is explicitly zero for
-every supported skill, training is `{state:"never"}`, pending/retained collections
-are explicitly empty. Clock input is `{provider,unit:"game-millisecond",instant}`;
-instant is integer 0..9e15. Both advancement and activity baseline retain this
-initialized clock. No production TIME provider is delivered; the fixture labels
-its controlled clock. No advancement, training or reward draws occur.
+[PH-29 progression](../../../design_docs/development/SKILL_ADVANCEMENT_CONTRACT.md)
+captures `vanilla-ranked-v1` or `live-ranked-v1` once at fresh entry. Initial S0
+ranks finalized permanent skills with the published counts. Actual and earned
+levels start at one. All practice starts at zero, training at never and the
+claim queue and draft empty. Authored sessions supply absolute opening
+milliseconds for advancement and a separate relative activity origin. Isolated
+construction fixtures can still use their controlled clock for both.
 
 Construction resolves career HP/multiplier and each required source once, calls
 the selected published RULE providers, then atomically publishes. Positive base
@@ -143,7 +141,7 @@ retired scope. Disposal clears retained owner state and breaks DATA references.
 
 DATA's `actor.baseline:policy#player` (`actor-baseline-v1`) supplies exactly eight
 attributes, all 35 named classic skills plus up to 256 total supported skills,
-permanent bounds, attribute caps and exact career multiplier ratios. Defaults are
+permanent bounds, attribute caps, progression tuning and exact career multiplier ratios. Defaults are
 0..100 permanent bounds and cap 100. Overrides support permanent bounds within
 0..1,000,000; base live caps within 0..1,000,000,000. Added stable skill identities
 remain stored/live/queryable; they do not automatically become career progression
@@ -203,12 +201,12 @@ It deliberately requires the current scope/content identity; future SAVE owns
 cross-application identity remapping and compatible migrations.
 
 Progression requires actual_level, earned_target, s0, current_sum, practice,
-last_advancement, activity_baseline, training, policy, pending, retained_outcomes,
-progression_skills. Current sum must match permanent ranked skills; S0 and earned
-target remain authoritative, including legitimate zero S0. Practice/timestamps/
-never-versus-trained state and opaque plain-value pending/outcome/obligation
-payloads survive. Unsupported policies or incomplete facts fail; no baseline
-estimate, pending erasure, health-gain replay or fresh roll is permitted.
+last_advancement, activity_baseline, training, policy, pending, draft and
+progression_skills. Current sum must match permanent ranked skills. S0 and the
+highest earned level survive reductions. Pending levels are consecutive from
+actual + 1 through earned. Only the first can have a deferred allocation.
+Native continuation also checks the starting scenario and TIME generation.
+Completed claims leave no receipt and hydration never rolls or grants a reward.
 
 Required source receipts retain source revision and SHA-256 of sorted exact
 contribution tuples. Reconstructed qualified sources must match these receipts;

@@ -1,7 +1,7 @@
 extends RefCounted
 ## Trusted package-attested UI registration; never loads a mod script path.
 const CONTRACT := "character-sheet-view-v1"
-const TARGETS := ["name","level","gold","health","affiliations","primary","major","minor","miscellaneous","inventory","spellbook","log","history","exit","attribute/strength","attribute/intelligence","attribute/willpower","attribute/agility","attribute/endurance","attribute/personality","attribute/speed","attribute/luck"]
+const TARGETS := ["name","level","gold","health","affiliations","primary","major","minor","miscellaneous","inventory","spellbook","log","history","exit","attribute/strength","attribute/intelligence","attribute/willpower","attribute/agility","attribute/endurance","attribute/personality","attribute/speed","attribute/luck","level/progress","level/requirements","level/claim","level/allocation","level/confirm","level/discard","level/defer","level/reconcile"]
 var _staged: Array = []
 var _factories := {}
 var _sealed := false

@@ -66,7 +66,7 @@ does not create a separate gold balance or infer unavailable bank accounts.
 | Clickable target | Behavior and authority |
 | --- | --- |
 | Name | Shared Unicode name field and CHAR-007 validator. Trimmed, nonblank,31-grapheme limit, no control/bidi formatting; invalid input is retained and explained. Native paste preserves raw validation rather than silently dropping line breaks; composition owns its keys. CHAR commits against expected session/actor/content/revision. Name changes no durable identity, portrait, history, skills, progression or item custody. Cancel changes nothing. |
-| Level | Actual level and current pending reward count. CHAR-013/014/015 advancement/eligibility/allocation are not delivered by this bounded screen; it says so, never computes a DFU percentage or grants rewards. The approved automatic safe-opening trigger, manual claim and mandatory allocation remain future owner integrations. |
+| Level | [PH-29 progression](SKILL_ADVANCEMENT_CONTRACT.md) shows actual and pending levels, ranked contributors, next unearned target and skill requirements. Deliberate safe openings prepare one reward unless manual claim is selected. Only CHAR confirms. |
 | Gold | Actual ITEM physical coin count in the overview. The popup has Region / Account / Loan / Loan Due Date headings; banking remains explicitly unavailable. Unknown accounts do not become a fabricated `None` row. |
 | Health | The same checked conditions/unknown projection as Status, including current pools when conditions are unknown. Full HP does not assert freedom from disease/poison. |
 | Affiliations | Explicitly unavailable until a qualified FACT/guild projection exists; unknown is not an assertion of no memberships. |
@@ -149,7 +149,11 @@ DATA fallback; inserted names/text never become additional macros or code.
 `character_views.stage(provider, version, factory)` uses the existing trusted
 package-attested replacement model. `character-sheet-view-v1` requires a fresh
 detached Control, exact bind/open/active/close/back/refresh/route/retire/capabilities
-signatures, and all22 semantic targets. It checks object argument classes, callback
+signatures, all 22 main targets and the eight PH-29 Level capabilities in
+`character_sheet_views.gd`. These cover progress, requirements, claim, allocation,
+confirmation, capped discard, optional deferral and conflict reconciliation.
+Existing view authors must support these interactions before declaring the new
+targets. Registration checks object argument classes, callback
 errors and freshness before/after capabilities. A runtime creation failure offers
 explicit built-in fallback for that opening or Cancel; no silent provider switch,
 arbitrary script path, new mod language or native dependency is introduced.
@@ -165,10 +169,7 @@ arbitrary script path, new mod language or native dependency is introduced.
 | Resolved art/compositor / AV | Same existing replacement source identity and current appearance cache as Inventory | Existing AV disposal/invalidation; no proprietary embedded assets or duplicated equipment authority |
 | Existing admitted player context / interaction coordinator | Read-only binding projection consumed by Character Sheet; ITEM authorizes actual reads | Existing `bind_player` replaces it and retirement clears context/weak requestor. No extra stored projection, receipt or SAVE payload |
 
-Existing CHAR native serialization already captures the current display name and
-uses it as save metadata. No SAVE schema/migration is introduced. Only existing
-settled boundaries are supported; this delivery does not add active progression
-allocation restore, bank/guild/quest/effect owners or a completed character-entry
-history pipeline. Future full UI-012 allocation must preserve its approved safety,
-owner commitment and mandatory suspension rules; ordinary sheet pause is not
-evidence of safety.
+CHAR captures the display name as save metadata. [PH-29](SKILL_ADVANCEMENT_CONTRACT.md)
+adds settled backlog and mod-deferred edits. An active allocation owns its own
+CORE hold and blocks capture, even with UI pause disabled. Bank, guild, quest
+and completed character-entry history remain separate obligations.

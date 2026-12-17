@@ -6,6 +6,9 @@ const Paths = preload("res://scripts/mod/package_library.gd")
 const SCHEMA := "actor-state-v1"
 const MAXIMUM := 1000000000
 var definitions: RefCounted
+var advancement := preload("res://scripts/char/skill_advancement.gd").new(self)
+var rewards := preload("res://scripts/char/level_rewards.gd").new(self)
+const Progress = preload("res://scripts/rule/progression.gd")
 var rest: RefCounted
 var resource_consequences: RefCounted
 var _core: WeakRef
@@ -78,7 +81,9 @@ func lockpick_practice(owner: Object, request: Dictionary, amount: int) -> Dicti
 	var record: Dictionary = _actors[request.actor].record
 	var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice.lockpicking,amount,int(activity._policy.activity.practice_cap))
 	if not award.ok: return _end(award)
-	record.progression.practice.lockpicking = award.after; record.revision += 1
+	var credited := advancement.credit(record,{"lockpicking":award})
+	if not credited.ok: return _end(credited)
+	record.revision += 1
 	_lockpick_pending = {"request":request.duplicate(true),"result":{"ok":true,"amount":amount}}
 	return _end(_lockpick_pending.result.duplicate(true))
 func release_lockpick_practice(owner: Object, request: Dictionary) -> void:
@@ -236,7 +241,8 @@ func _perception_practice(request: Dictionary) -> Dictionary:
 	if not prepared.ok: return prepared
 	var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice.stealth,request.amount,int(activity._policy.activity.practice_cap))
 	if not award.ok: return award
-	record.progression.practice.stealth = award.after
+	var credited := advancement.credit(record,{"stealth":award})
+	if not credited.ok: return credited
 	record.stealth_practice_cursor = request.minute+1 # Zero means no awarded minute.
 	record.revision += 1
 	var result := {"ok":true,"session":request.session,"actor":request.actor,"minute":request.minute,"award":award}
@@ -513,14 +519,7 @@ func _career(id: Variant) -> Dictionary:
 	return {"ok":true,"record":found.record,"hp":int(value.data.hit_points_per_level),"multiplier":{"numerator":int(ratio.numerator),"denominator":int(ratio.denominator)},"progression_skills":selected,"tiers":tiers}
 
 func _skill_sum(skills: Dictionary, career: Dictionary) -> int:
-	var total := 0
-	for tier in ["primary","major","minor"]:
-		var values: Array = []
-		for skill in career.tiers[tier]: values.append(skills[skill])
-		values.sort()
-		values.reverse()
-		for index in {"primary":3,"major":2,"minor":1}[tier]: total += values[index]
-	return total
+	return Progress.rank(skills,career.tiers,_policy.value.progression.counts).sum
 
 func _clock(clock: Variant) -> bool:
 	return clock is Dictionary and _plain(clock) and clock.size() == 3 and clock.get("unit") == "game-millisecond" and clock.get("provider") is String and not clock.provider.is_empty() and _number(clock.get("instant"),0,9000000000000000)
@@ -528,12 +527,13 @@ func _clock(clock: Variant) -> bool:
 func _progression(p: Variant, skills: Dictionary, career: Dictionary) -> bool:
 	if not p is Dictionary or p.size() != 12: return false
 	for field in ["actual_level","earned_target"]:
-		if not _number(p.get(field),1,1000000): return false
+		if not _number(p.get(field),1,Progress.MAX_LEVEL): return false
 	if p.earned_target < p.actual_level or not _number(p.get("s0"),0,12000000) or not _number(p.get("current_sum"),0,12000000): return false
-	if p.current_sum != _skill_sum(skills,career): return false
+	if p.current_sum != _skill_sum(skills,career) or p.earned_target < Progress.candidate(p.current_sum,p.s0,_policy.value.progression): return false
+	if not activity.prepare().ok: return false
 	if not p.get("practice") is Dictionary or p.practice.size() != skills.size(): return false
 	for skill in skills:
-		if not _number(p.practice.get(skill),0,MAXIMUM): return false
+		if not _number(p.practice.get(skill),0,int(activity._policy.activity.practice_cap)): return false
 	if not _clock(p.get("last_advancement")) or not _clock(p.get("activity_baseline")): return false
 	if not p.get("training") is Dictionary: return false
 	if p.training.get("state") == "never":
@@ -541,9 +541,11 @@ func _progression(p: Variant, skills: Dictionary, career: Dictionary) -> bool:
 	elif p.training.get("state") == "trained":
 		if p.training.size() != 2 or not _clock(p.training.get("at")): return false
 	else: return false
-	if p.get("policy") != {"schema":"captured-progression-policy-v1","mode":"vanilla-ranked-v1"}: return false
-	if not p.get("pending") is Array or not p.get("retained_outcomes") is Array or p.get("progression_skills") != career.progression_skills: return false
-	return true
+	if not Progress.valid_mode(p.get("policy")) or p.get("progression_skills") != career.progression_skills: return false
+	if not p.get("pending") is Array or p.pending.size() != p.earned_target-p.actual_level: return false
+	for i in p.pending.size():
+		if p.pending[i] != {"kind":"level","level":p.actual_level+i+1}: return false
+	return rewards.valid_saved(p,career.hp,_policy.value)
 
 func _resolve(bindings: Array, previous: Dictionary) -> Dictionary:
 	if bindings.size() > 64: return fail("At most 64 resolved source owners per actor.")
@@ -573,7 +575,10 @@ func _resolve(bindings: Array, previous: Dictionary) -> Dictionary:
 
 func _formula(hook: String, value: int, ratio: Dictionary = {"numerator":1,"denominator":1}) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
-	return core.formulas.invoke(hook,{"value":value,"numerator":int(ratio.numerator),"denominator":int(ratio.denominator)},core,self,_operation.session,_operation)
+	var selected: Dictionary = core.formulas.invoke(hook,{"value":value,"numerator":int(ratio.numerator),"denominator":int(ratio.denominator)},core,self,_operation.session,_operation)
+	if selected.ok and hook == "char.growth":
+		selected.value = Progress.growth_modifier(value,_policy.value.progression.reward,selected)
+	return selected
 
 func _source_receipts(sources: Dictionary) -> Dictionary:
 	var result := {}
@@ -650,21 +655,26 @@ func _derive(record: Dictionary, sources: Dictionary, career: Dictionary) -> Dic
 		if not _number(maximum): return fail("Derived vital maximum exceeds supported domain.")
 	return {"ok":true,"attributes":attributes,"skills":skills,"formulas":derived,"limits":limits,"sources":sources.duplicate(true),"career":{"identity":career.record.identity.duplicate(true),"winner":career.record.winner.duplicate(true),"hp_per_level":career.hp,"multiplier":career.multiplier.duplicate(true)},"policy":{"identity":_policy.identity.duplicate(true),"winner":_policy.winner.duplicate(true)},"units":{"health":"points","fatigue":"internal-64","magicka":"points","breath":"activity-reserve"}}
 
-func fresh(scope: String, ticket: Dictionary, captured: Dictionary, clock: Dictionary, sources: Array) -> Dictionary:
+func fresh(scope: String, ticket: Dictionary, captured: Dictionary, clock: Dictionary, sources: Array, calendar_ms := -1) -> Dictionary:
 	var begun := _begin(scope,ticket,captured.get("actor",""))
 	if not begun.ok: return begun
 	if ticket.is_empty() or not _plain(captured) or captured.size() != 10 or captured.get("schema") != "captured-actor-v1" or not _number(captured.get("level"),1,1) or not _identity(captured.get("identity")) or not _choices(captured.get("choices")) or not captured.get("initialization") is Dictionary or typeof(captured.initialization.get("skills_finalized")) != TYPE_BOOL or captured.initialization != {"skills_finalized":true,"grants":"external-owner-pending"} or not _clock(clock): return _end(fail("Complete level-1 captured result, finalized initial skills and initialized clock required."))
+	if not Progress.valid_mode(captured.get("policy")) or captured.identity.reflexes not in preload("res://scripts/char/reflex_parameters.gd").IDS: return _end(fail("Valid progression mode and reflexes required."))
 	if _actors.has(captured.actor):
 		var receipt: Dictionary = _fresh_receipts.get(captured.actor,{})
-		if receipt.get("captured") == captured and receipt.get("clock") == clock and _bindings[captured.actor] == sources: return _end(receipt.result.duplicate(true))
+		if receipt.get("captured") == captured and receipt.get("clock") == clock and receipt.get("calendar_ms") == calendar_ms and _bindings[captured.actor] == sources: return _end(receipt.result.duplicate(true))
 		return _end(fail("Actor already exists with different construction input."))
 	if not _permanent(captured.get("attributes"),_policy.value.attributes) or not _permanent(captured.get("skills"),_policy.value.skills): return _end(fail("Permanent assignment violates required identities/bounds."))
 	var career := _career(captured.get("career"))
 	if not career.ok: return _end(career)
+	var error := preload("res://scripts/data/progression_policy.gd").career_error(_policy.value,career.record.value.data)
+	if not error.is_empty(): return _end(fail(error))
+	var last := clock.duplicate(true)
+	if calendar_ms >= 0: last = {"provider":"time-calendar-v1","unit":"game-millisecond","instant":calendar_ms}
 	var sum := _skill_sum(captured.skills,career)
 	var practice := {}
 	for skill in captured.skills: practice[skill] = 0
-	var record := {"schema":SCHEMA,"actor":captured.actor,"session":scope,"content":_content,"career":captured.career,"identity":captured.identity.duplicate(true),"choices":captured.choices.duplicate(true),"attributes":captured.attributes.duplicate(true),"skills":captured.skills.duplicate(true),"base_health":0,"current":{},"breath":{"state":"uninitialized","reserve":null,"policy":"activity-owner-pending"},"progression":{"actual_level":1,"earned_target":1,"s0":sum,"current_sum":sum,"practice":practice,"last_advancement":clock.duplicate(true),"activity_baseline":clock.duplicate(true),"training":{"state":"never"},"policy":captured.policy.duplicate(true),"pending":[],"retained_outcomes":[],"progression_skills":career.progression_skills.duplicate()},"obligations":[],"required_sources":[],"revision":1}
+	var record := {"schema":SCHEMA,"actor":captured.actor,"session":scope,"content":_content,"career":captured.career,"identity":captured.identity.duplicate(true),"choices":captured.choices.duplicate(true),"attributes":captured.attributes.duplicate(true),"skills":captured.skills.duplicate(true),"base_health":0,"current":{},"breath":{"state":"uninitialized","reserve":null,"policy":"activity-owner-pending"},"progression":{"actual_level":1,"earned_target":1,"s0":sum,"current_sum":sum,"practice":practice,"last_advancement":last,"activity_baseline":clock.duplicate(true),"training":{"state":"never"},"policy":captured.policy.duplicate(true),"pending":[],"draft":{},"progression_skills":career.progression_skills.duplicate()},"obligations":[],"required_sources":[],"revision":1}
 	if not _progression(record.progression,record.skills,career): return _end(fail("Complete captured progression policy required."))
 	var initial := _formula("char.initial-health",career.hp)
 	if not initial.ok: return _end(initial)
@@ -677,7 +687,7 @@ func fresh(scope: String, ticket: Dictionary, captured: Dictionary, clock: Dicti
 	if not derived.ok: return _end(derived)
 	for pool in ["health","fatigue","magicka"]: record.current[pool] = derived.limits[pool]
 	var published := _publish(record,derived,sources)
-	if published.ok: _fresh_receipts[captured.actor] = {"captured":captured.duplicate(true),"clock":clock.duplicate(true),"result":published.duplicate(true)}
+	if published.ok: _fresh_receipts[captured.actor] = {"captured":captured.duplicate(true),"clock":clock.duplicate(true),"calendar_ms":calendar_ms,"result":published.duplicate(true)}
 	return published
 
 func _publish(record: Dictionary, derived: Dictionary, sources: Array) -> Dictionary:
@@ -941,7 +951,8 @@ func magic_practice(owner: Object, request: Dictionary) -> Dictionary:
 		var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice[school],request.awards[school],int(activity._policy.activity.practice_cap))
 		if not award.ok: return _end(award)
 		awards[school] = award
-	for school in awards: record.progression.practice[school] = awards[school].after
+	var credited := advancement.credit(record,awards)
+	if not credited.ok: return _end(credited)
 	record.revision += 1
 	return _end({"ok":true,"awards":awards})
 
@@ -991,6 +1002,10 @@ func sheet_projection(scope: String, actor: String) -> Dictionary:
 	view.merge({"identity":entry.record.identity.duplicate(),"career":entry.record.career,"career_name":custom.get("name",career.record.value.data.name),"attributes":attributes,"skills":skills,"groups":groups,"level":entry.record.progression.actual_level,"pending":entry.record.progression.pending.size(),"fatigue_scale":_policy.value.fatigue_scale})
 	return view
 
+func level_projection(scope: String, actor: String) -> Dictionary:
+	if not _current_actor(scope,actor) or actor != _core.get_ref().player_actor: return fail("Current player required.")
+	return advancement.inspect(_actors[actor].record)
+
 ## A display-name edit changes no character/save identity or established history.
 ## Expected revision/content makes callbacks from an obsolete sheet harmless.
 func rename(scope: String, actor: String, revision: int, content: int, value: String) -> Dictionary:
@@ -1033,6 +1048,8 @@ func retire_scope(scope: String) -> void:
 	_reflex_registry = null
 	_combat_reflexes = {}
 	rest.retire(scope)
+	advancement.retire(scope)
+	rewards.retire(scope)
 	if _lockpick_pending.get("request",{}).get("session") == scope: _lockpick_pending.clear()
 	if _perception_pending.get("request",{}).get("session") == scope: _perception_pending.clear()
 	for actor in _enemy_candidates.keys():

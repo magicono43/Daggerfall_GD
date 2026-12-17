@@ -426,6 +426,14 @@ func fits_stats(actor: String, records: Dictionary, damage: Variant = null) -> b
 			if value > c.actors.MAXIMUM or value < (0 if kind == "cap" else -c.actors.MAXIMUM): return false
 			attributes[attribute]["raw" if kind == "attribute" else "cap"] = value
 	return c.actors.timed_attribute_domains(attributes)
+## Increases cannot invalidate existing damage limits. Check all potential
+## fortify winners before CHAR publishes the new permanent attributes.
+func reward_attributes_valid(record: Dictionary) -> bool:
+	if not capture_ready() or record.session != _scope: return false
+	var timed := potential_stat_rows(_states.get(record.actor,{}))
+	var damage := preload("res://scripts/magic/attribute_damage.gd").rows(attribute_damage._states.get(record.actor,{}))
+	return _core.get_ref().actors.magic_modifiers.validate_source_envelopes(record,timed,damage)
+
 ## Safe envelope includes weaker strongest-only sources that can later resume.
 static func potential_stat_rows(records: Dictionary) -> Array:
 	var sum := {}; var strongest := {}

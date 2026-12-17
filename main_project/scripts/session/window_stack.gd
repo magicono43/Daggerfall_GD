@@ -86,7 +86,7 @@ func open(window_id: String, scope: String, data: Dictionary = {}, pause := true
 	return {"kind": "applied", "id": owner}
 
 func close(id: String, force := false) -> Dictionary:
-	if _handoff:
+	if _handoff or core.actors.rewards.owns(id):
 		return {"kind": "busy"}
 	if _layers.is_empty() or _layers.back().id != id:
 		return {"kind": "stale"}
@@ -104,7 +104,7 @@ func close(id: String, force := false) -> Dictionary:
 func retire_layer(id: String, scope: String) -> Dictionary:
 	# An externally retired cinematic may be below a newer independent window.
 	# Remove only its original layer/gate; never close the newer top context.
-	if _handoff: return {"kind":"busy"}
+	if _handoff or core.actors.rewards.owns(id): return {"kind":"busy"}
 	for index in _layers.size():
 		var layer: Dictionary = _layers[index]
 		if layer.id != id: continue
@@ -148,7 +148,7 @@ func update_data(id: String, values: Dictionary) -> bool:
 	return true
 
 func return_to_game(scope: String) -> Dictionary:
-	if _handoff or not _pending_response.is_empty():
+	if _handoff or not _pending_response.is_empty() or core.actors.rewards.active():
 		return {"kind": "busy"}
 	if scope.is_empty() or scope != core.snapshot().session:
 		return {"kind": "stale"}
@@ -163,7 +163,7 @@ func return_to_game(scope: String) -> Dictionary:
 	return {"kind": "applied"}
 
 func replace(id: String, window_id: String, prepare: Callable) -> Dictionary:
-	if _handoff or not _pending_response.is_empty():
+	if core.actors.rewards.owns(id) or _handoff or not _pending_response.is_empty():
 		return {"kind": "busy"}
 	if top().get("id") != id:
 		return {"kind": "stale"}

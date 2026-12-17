@@ -15,7 +15,7 @@ text-catalog-v1,text-token-v1,character,en,label.history,add,en,false,false,,fal
 text-catalog-v1,text-token-v1,character,en,label.exit,add,en,false,false,,false,Exit
 text-catalog-v1,text-token-v1,character,en,message.rename,add,en,false,false,,false,Enter new name:
 text-catalog-v1,text-token-v1,character,en,message.unknown,add,en,false,false,,false,Information is unavailable.
-text-catalog-v1,text-token-v1,character,en,message.level,add,en,false,false,,false,Level advancement and reward allocation are not available in this session.
+text-catalog-v1,text-token-v1,character,en,message.level,add,en,false,false,,false,Skill requirements
 text-catalog-v1,text-token-v1,character,en,message.affiliations,add,en,false,false,,false,Affiliation information is not available in this session.
 text-catalog-v1,text-token-v1,character,en,message.spellbook,add,en,false,false,,false,Spellbook is not available in this session.
 text-catalog-v1,text-token-v1,character,en,message.log,add,en,false,false,,false,Quest log is not available in this session.
