@@ -145,6 +145,9 @@ func native_commit(owner: Object, packet: Dictionary, r: Dictionary, body: Dicti
 		# Motion uses its skin; restore must not expand a settled body into a wall.
 		_native_permit["margin"] = 0.0
 		_native_permit["surface"] = selected.value.surface.duplicate(true)
+		# The incoming MOVE participant has validated this exact actor's
+		# unresolved segment and linked it to the saved motion cursor.
+		_native_permit["falling"] = packet.payload.get("npc_falls",{}).get("actors",{}).has(r.actor)
 	var result := commit(r,body,sole,forward,func(_r): return {"ok":core.reconstruction.participant_current(owner,packet)})
 	if result.ok: release_construction(r) # Native link consumed placement; current body survives.
 	_native_permit.clear()
@@ -235,8 +238,8 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 			for index in range(0,contacts.size()-1,2): depth = maxf(depth,contacts[index].distance_to(contacts[index+1]))
 			return failure("blocked","Capsule "+str(sole)+" height "+str(body.height)+" penetration "+str(depth)+" m overlaps "+str(overlaps.map(func(hit: Dictionary): return assembly._hit_record(hit.collider,hit.shape))))
 	var support_policy: Dictionary = _native_permit.get("surface",{}) if _native_permit.get("request") == r else r.get("surface",{})
-	if body.locomotion == "flying":
-		pass # Full volume, bounds and occupants still apply; support does not.
+	if body.locomotion == "flying" or (_native_permit.get("request") == r and _native_permit.get("falling",false)):
+		pass # Full volume, bounds and occupants still apply to airborne poses.
 	elif not support_policy.is_empty():
 		# Use the existing live MOVE kernel for continued poses, including Jolt's
 		# finite-triangle endpoint tolerance. The dormant capsule never joins the
@@ -792,6 +795,37 @@ func advance_actor(owner: RefCounted, r: Dictionary, tuning: Dictionary) -> Dict
 	if valid.has("result"): return valid.result
 	var checked := _admitted_probe(r.session,r.actor,r.motion,tuning,r.mode,valid.context)
 	return _commit_motion(_bodies[r.actor],r,checked,tuning)
+
+func resting_on_ground(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, tuning: Dictionary) -> bool:
+	if not _motion_context(owner,scope,actor,ticket).ok: return false
+	var state: Dictionary = _bodies[actor]
+	return state.motor.certify_ground_support(state.node.get_world_3d().direct_space_state,state.node.global_position,tuning,float(tuning.contact_gap)*2).ok
+
+## As with voluntary travel, the current actor registry supplements the native
+## sweeps. Occupancy can block a push without cancelling gravity on later ticks.
+func advance_forced(owner: RefCounted, r: Dictionary, tuning: Dictionary) -> Dictionary:
+	var valid := _advance_request(owner,r)
+	if not valid.ok: return valid
+	if valid.has("result"): return valid.result
+	var state: Dictionary = _bodies[r.actor]
+	if not r.motion.is_finite() or r.motion.length() > 8.0 or r.motion.y != 0 or not is_finite(r.drop) or r.drop < 0 or r.drop > 5.00001: return failure("invalid_forced_segment")
+	if r.mode not in ["ground","air"] or (r.mode == "air" and state.body.locomotion != "flying"): return failure("locomotion_mismatch")
+	var player := _player_capsule(r.session,r.layout_ticket,valid.context)
+	var shape: CapsuleShape3D = state.motor._shape.shape
+	var checked: Dictionary = state.motor.forced_segment(r.from,r.motion,tuning,r.airborne,r.drop)
+	if checked.ok:
+		if _route_occupied(r.session,r.actor,checked.path,shape,player,float(tuning.motion_margin)):
+			checked = failure("occupied")
+		else:
+			checked.shape = {"radius":float(shape.radius),"height":float(shape.height)}
+			var loaded: Dictionary = valid.context.get("environment",{})
+			if loaded.is_empty(): loaded = assembly.actor_environment(r.layout_ticket)
+			if not loaded.get("ok",false): return failure("loaded_geometry_unavailable")
+			checked = _dry_bounds(checked,loaded.bounds,loaded.bounds)
+	var result := _commit_motion(state,r,checked,tuning)
+	result.airborne = checked.get("airborne",r.airborne)
+	state.last.result.airborne = result.airborne
+	return result
 
 func _advance_request(owner: RefCounted, r: Dictionary) -> Dictionary:
 	var prepared := _motion_context(owner,r.get("session",""),r.get("actor",""),r.get("layout_ticket",{}))

@@ -1,3 +1,9 @@
+**PH playtest note 18, 2026-12-16.** [Enemy knockback and falls](evidence/PH-ENEMY-FALLS-2026-12-16.md)
+covers the throne ledge, lower platform, protected flight, landing damage,
+remains and mod overrides. [Matched drops and airborne saves](evidence/PH-ENEMY-FALLS-2026-12-16.md#matched-drops-and-airborne-saves)
+confirm 7 HP for both participants on this ledge and resume an NPC in flight.
+The exact reported ledge and human feel remain open.
+
 **PH-28 playtest note 4, 2026-12-16.** [Starting cave repair and retest](evidence/PH-STARTING-CAVE-CLIMBING-2026-12-16.md)
 cover the west wall turn, the climbing hitch and a sustained ceiling stop.
 Matching the exact playtest wall and human feel review remain open.

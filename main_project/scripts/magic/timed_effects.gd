@@ -697,6 +697,9 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 	disclosed.append_array(condition_view.get("groups",[]))
 	return {"schema":"disclosed-effects-v1","revision":revision,"groups":disclosed}
 func _reindex(actor: String) -> void:
+	var core: RefCounted = _core.get_ref()
+	if actor != core.player_actor and _states.has(actor) and statuses(actor).paralyzed:
+		core.movement.falls.checks[actor] = true
 	var next := {"advance":Calendar.MAX,"freeze":Calendar.MAX}
 	for r: Dictionary in _states.get(actor,{}).values():
 		var mode: String = r.model.timing_profile.simulated

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','corner','corner-ready','recovery','human','shots','moving-shots','archer-pursuit','strafe','voices','combo','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-player','fall-run','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','shots','moving-shots','archer-pursuit','strafe','voices','combo','stairs-diagnose','stairs','feedback-mod','orc-doors','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -68,7 +68,7 @@ if($BaselineRun){
 }
 $run=Join-Path $project ('tests/.runs/ph-population-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
-if($Focus -in @('reader','retrieve','relevance-reader','flight-mod-reader')){
+if($Focus -in @('reader','retrieve','relevance-reader','flight-mod-reader','fall-reader','fall-changed')){
     $source=[IO.Path]::GetFullPath($SourceRun)
     $parents=@([IO.Path]::GetFullPath("$project/tests/.checks"),[IO.Path]::GetFullPath("$project/tests/.runs"))
     if([IO.Path]::GetDirectoryName($source) -notin $parents -or [IO.Path]::GetFileName($source) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$' -or !(Test-Path -LiteralPath "$source/population-expected.json")){throw 'Exact inactive population writer root required.'}
@@ -101,11 +101,26 @@ if($Focus -in @('reader','retrieve','relevance-reader','flight-mod-reader')){
         }}finally{$zip.Dispose()}
     }
     Copy-Item -LiteralPath "$source/population-expected.json" -Destination "$run/population-expected.json"
+    if($Focus -eq 'fall-changed'){
+        # The recovered user already has a classic path. Change only the isolated
+        # copy before launching Godot, ahead of the startup content lock.
+        $airPath=Join-Path $run 'user/Overrides/fall-air.json'
+        $magicPath=Join-Path $run 'user/Overrides/fall-magic.json'
+        $air=Get-Content -LiteralPath $airPath -Raw | ConvertFrom-Json
+        $magic=Get-Content -LiteralPath $magicPath -Raw | ConvertFrom-Json
+        $slow=@($magic.entries | Where-Object { $_.id -eq 'slow-fall' })
+        if($air.entries[0].value.gravity -ne 18 -or $slow.Count -ne 1 -or $slow[0].value.value.traversal.speed -ne 1.375){throw 'Expected an unmodified fall-effects writer.'}
+        $air.entries[0].value.gravity=19.0
+        $slow[0].value.value.traversal.speed=1.5
+        [IO.File]::WriteAllText($airPath,($air | ConvertTo-Json -Depth 20 -Compress))
+        [IO.File]::WriteAllText($magicPath,($magic | ConvertTo-Json -Depth 20 -Compress))
+    }
 }
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $extra=@('tests/ph_population_cases.gd','tests/ph_population_retry_cases.gd','tests/ph_population_mod_cases.gd','tests/ph_population_failure_cases.gd','tests/ph_population_play_cases.gd','tests/ph_population_door_cases.gd','tests/ph_population_type_cases.gd','tests/ph_population_opening_cases.gd','tests/state_lifetime_audit_cases.gd','tests/fixtures/population_two_blocks.json','tests/m2_custody_cases.gd','tests/m2_encounter_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tools/verify_ph_population.ps1','tools/run_artifacts.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
 $extra += @('tests/ph_population_performance_cases.gd','tests/ph_combat_performance_cases.gd','tests/ph_feedback_boundary_cases.gd')
 if($CapturePerformance){$extra+=@('tests/performance_profiles.gd','tools/performance_report.ps1')}
+if($Focus.StartsWith('fall-')){$extra+=@('tests/ph_enemy_fall_cases.gd','tests/ph_border_slopes.gd','tests/npc_fall_controls.gd','tests/ph_enemy_fall_mod.gd','tests/ph_fall_effect_saves.gd')}
 $extra += @('tests/ph_rat_kiting_cases.gd')
 $extra += @('tests/ph_rat_frame_cases.gd','tests/ph_pursuit_crowd_cases.gd')
 if($Focus -in @('rate-walk-60','rate-walk-50')){$extra+='tests/ph_rate_walk_cases.gd'}
@@ -162,7 +177,7 @@ try {
     $stages=@(if($Focus -eq 'native'){'writer';'reader'}elseif($Focus -eq 'motion'){'motion-writer';'motion-reader'}elseif($Focus -eq 'stairs'){'stairs-writer';'stairs-reader'}else{$Focus})
     foreach($stage in $stages){
         $stageRoot=$run
-        $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -eq 'types'){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
+        $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage.StartsWith('fall-')){'0c hex followed by 31 zero bytes'}elseif($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -eq 'types'){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture.render_paced=[bool]$RenderPaced
         if($CapturePerformance){$fixture.capture_performance=$true}

@@ -8,6 +8,7 @@ const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const Air = preload("res://scripts/move/air_history.gd")
+const NPCFalls = preload("res://scripts/move/npc_falls.gd")
 const Policy = preload("res://scripts/data/placement_policy.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const History = preload("res://scripts/move/native_history.gd")
@@ -34,7 +35,9 @@ func save_revision(scope: String) -> String:
 		var body: Dictionary = a.core.enemies.placement._bodies[actor]
 		if is_instance_valid(body.node): poses[actor] = [body.node.global_position,body.node.velocity,body.node.global_basis]
 	var facing: Variant = _view.get_ref().facing if _view != null and _view.get_ref() != null else null
-	return str(hash([a._state,a.air.snapshot(),_ground.get_ref().climbing.state if _ground != null else {},poses,facing]))
+	var falls: RefCounted = a.core.movement.falls
+	var descent: Dictionary = falls.native_rows()
+	return str(hash([a._state,a.air.snapshot(),_ground.get_ref().climbing.state if _ground != null else {},poses,facing,descent]))
 
 ## A live LOC rebuild can preserve the existing physical pose only after the
 ## actual replacement collision passes this owner check. No spawn/arrival reset.
@@ -110,6 +113,8 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 			# earlier move result can precede a legitimate clearance resize.
 			npcs[actor]["motion"] = {"schema":"npc-body-motion-v2","sequence":body.sequence}
 	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.visit.id,"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"landing_request":ground._landing_request.duplicate(true)}}
+	if not core.movement.falls.active.is_empty():
+		payload.npc_falls = core.movement.falls.native_capture()
 	payload.ground.climb_policy = ground.climbing.policy.duplicate(true)
 	payload.ground.traversal_policy = core.actors.definitions.query("move.traversal","policy","player").record.value.duplicate(true)
 	payload.ground.climb_formula = core.formulas.persistence_compatibility([],["move.climbing-chance"])
@@ -139,13 +144,33 @@ func _portable_policy(value: Dictionary) -> Dictionary:
 	result.offsets = offsets
 	return Plain.normalize(result)
 
+## Optional extension of movement-native-v6. One shared policy for all
+## airborne actors. The rules participant separately binds the formula hooks.
+func _validate_npc_falls(value: Variant, poses: Dictionary) -> Dictionary:
+	if not E.keys(value,["schema","policy","actors"]) or value.schema != NPCFalls.SAVE_SCHEMA or not value.actors is Dictionary or value.actors.is_empty():
+		return fail("Complete current NPC fall state required.")
+	var read: Dictionary = _owner.get_ref().core.actors.definitions.query("move.air","policy","player")
+	if not read.ok or not N.equal_input(value.policy,read.record.value):
+		return fail("Saved NPC fall policy differs from locked content.")
+	var policy: Dictionary = read.record.value
+	var terminal: float = policy.maximum_downward_speed*policy.metres_per_reference_unit
+	for actor in value.actors:
+		var row: Variant = value.actors[actor]
+		var pose: Dictionary = poses.get(actor,{})
+		if not E.keys(row,["peak","down_speed"]) or not pose.has("motion") or not E.number(pose.body.get("height"),0.1,3.0):
+			return fail("NPC fall requires its living MOVE body and sequence.")
+		var feet: float = pose.position[1]-float(pose.body.height)*0.5
+		if not E.number(row.peak,feet-0.00001,Frame.MAX_LOCAL_METRES) or not E.number(row.down_speed,0,Vector2(terminal,0).x):
+			return fail("Invalid NPC fall peak or downward speed.")
+	return {"ok":true}
+
 func save_validate(payload: Dictionary) -> Dictionary:
 	if not Plain.plain(payload):
 		var fields := []
 		for field in payload:
 			if not Plain.plain(payload[field]): fields.append(str(field))
 		return fail("Non-portable native MOVE fields: "+str(fields))
-	if payload.size() != 8 or payload.get("schema") != VERSION or payload.get("frame") != Frame.FRAME or not payload.get("layout") is String or not payload.get("visit") is String or payload.visit.is_empty(): return fail("Complete native movement frame/layout/visit required.")
+	if payload.size() != 8+int(payload.has("npc_falls")) or payload.get("schema") != VERSION or payload.get("frame") != Frame.FRAME or not payload.get("layout") is String or not payload.get("visit") is String or payload.visit.is_empty(): return fail("Complete native movement frame/layout/visit required.")
 	if not History.valid(payload): return fail("Invalid retained MOVE gait direction.")
 	if not payload.get("player") is Dictionary or not payload.get("npcs") is Dictionary or not payload.get("ground") is Dictionary or not Policy.reason(payload.get("policy")).is_empty(): return fail("Complete saved player, policy and motion retention required.")
 	var p: Dictionary = payload.player
@@ -200,6 +225,9 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		if pose.has("motion"):
 			var m: Variant = pose.motion
 			if not m is Dictionary or not preload("res://scripts/save/native_records.gd").shape(m,"npc-body-motion-v2",[],["sequence"]) or m.sequence < 1: return fail("Invalid native NPC physical sequence.")
+	if payload.has("npc_falls"):
+		var falling := _validate_npc_falls(payload.npc_falls,payload.npcs)
+		if not falling.ok: return falling
 	var g: Dictionary = payload.ground
 	if g.size() != 6+int(g.has("clock"))+int(g.has("source_mechanism")) or not N.integer(g.get("sequence"),0,1000000000) or not N.integer(g.get("jump_sequence"),0,1000000000) or not g.get("landing_request") is Dictionary: return fail("Retained MOVE sequence and performed outcomes required.")
 	if g.has("source_mechanism") and not SourceSupport.validate(g.source_mechanism): return fail("Invalid stable native mechanism/support state.")
@@ -222,6 +250,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if int(activity.get("last_events",{}).get("jump",0)) > int(p.ground.get("jump_sequence",0)): return fail("Saved MOVE jump sequence would reuse an applied activity event.")
 	for pair in [["climb-check","check_sequence"],["rappel-complete","rappel_sequence"]]:
 		if int(activity.get("last_events",{}).get(pair[0],0)) != int(p.player.climb.get(pair[1],0)): return fail("Saved climbing practice cursor differs from settled CHAR.")
+	var falling: Dictionary = p.get("npc_falls",{}).get("actors",{})
+	var states: Dictionary = payloads.get("base/rules",{}).get("owners",{}).get("motion",{}).get("states",{})
 	for actor in npc.get("actors",{}):
 		if npc.get("defeated",{}).has(actor):
 			if p.npcs.has(actor): return fail("Defeated NPC cannot have a live physical body.")
@@ -230,7 +260,10 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var state: Dictionary = npc.records[npc.actors[actor]]
 		if not N.equal_input(state.body,p.npcs[actor].body): return fail("NPC body shape differs from its saved construction.")
 		var sequence: int = int(p.npcs[actor].get("motion",{}).get("sequence",0))
-		if int(payloads.get("base/rules",{}).get("owners",{}).get("motion",{}).get("states",{}).get(actor,{}).get("sequence",0)) != sequence: return fail("NPC AI/MOVE current sequence differs or is absent.")
+		var motion: Dictionary = states.get(actor,{})
+		if int(motion.get("sequence",0)) != sequence: return fail("NPC AI/MOVE current sequence differs or is absent.")
+		var airborne: bool = motion.get("result",{}).get("airborne",false) == true
+		if airborne != falling.has(actor): return fail("NPC forced descent and physical continuation disagree.")
 	for actor in p.npcs:
 		if not npc.get("actors",{}).has(actor): return fail("Saved NPC pose has no registered actor.")
 	return SourceSupport.validate_links(_owner.get_ref(),payloads)
@@ -254,6 +287,9 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		var checked := save_validate(packet.payload)
 		if not checked.ok: return checked
 		_payload = packet.payload.duplicate(true)
+		# The placement packet supplies the airborne rows directly. Do not
+		# retain a second copy in the runtime binding after reconstruction.
+		_payload.erase("npc_falls")
 		_published = packet.ticket.duplicate(true)
 		return {"ok":true,"request":packet,"identities":save_restore_dependencies(packet.payload).identities}
 	if packet.phase == "link" and _published == packet.ticket:
@@ -360,6 +396,7 @@ func _place(packet: Dictionary) -> void:
 	# Body is committed but gameplay and input remain behind CORE's load holds.
 	await a.get_tree().physics_frame
 	if not core.reconstruction.participant_current(self,packet): return
+	var airborne: Dictionary = packet.payload.get("npc_falls",{}).get("actors",{})
 	for actor in _payload.npcs:
 		var pose: Dictionary = _payload.npcs[actor]
 		var state: Dictionary = core.enemies._residents[core.enemies._actors[actor]]
@@ -374,6 +411,11 @@ func _place(packet: Dictionary) -> void:
 		if pose.has("motion"):
 			core.enemies.placement._bodies[actor].sequence = int(pose.motion.sequence)
 			core.enemies.placement._bodies[actor].last = {} # Completed move delivery is never reconstructed.
+		if airborne.has(actor):
+			var restored: Dictionary = core.movement.falls.restore_placed(self,packet,actor)
+			if not restored.ok:
+				core.reconstruction.complete(self,packet,fail("Cannot resume saved fall for "+actor).merged({"request":packet}))
+				return
 	for actor in core.corpses._deaths:
 		var corpse: Dictionary = core.enemies.placement.native_validate_corpse(self,packet,core.corpses._deaths[actor])
 		if not corpse.ok:

@@ -101,6 +101,42 @@ roster. The proof is transient and is not saved as completed gameplay work.
 
 ## Supported native boundary
 
+**Enemy falls, 2026-12-16.** An ongoing dry enemy fall allows SAVE between
+completed updates, including while residual knockback is active. Under
+`movement-native-v6`, MOVE adds `npc_falls` only when needed. This
+`npc-falls-v1` record holds a single copy of the published air policy and,
+per falling actor, peak foot height in metres and downward speed in m/s.
+Existing components retain the physical pose, current motion sequence,
+remaining impulse, effective MAGIC sources and selected RULE hooks.
+The player attack, contact and other transaction gates still apply.
+`unfinished_native_npc_fall` fences an outstanding landing delivery only.
+
+Validation requires the same published policy, a bounded peak at or above
+the feet, speed within the mapped cap, a living body and matching airborne
+motion and cursor. Exact native placement retains volume, occupancy, dry
+environment and bounds checks. Only a validated falling body can resume
+ground locomotion without initial support. After placement MOVE restores
+the segment, then reads current protection on the next eligible update.
+The placement owner keeps no second copy of the segment. Landing or
+regained control releases it. No offline movement, floor snap or early
+damage occurs. Settled saves without the optional record remain valid.
+
+The [modded fall checks](evidence/PH-ENEMY-FALLS-2026-12-16.md#modded-airborne-saves-and-running)
+exercise both compatibility checks through the picker. An active Slow Fall
+contribution requires its saved MAGIC model. Once it expires, an unresolved
+fall still requires its saved MOVE policy. The new session cannot enter with
+an incompatible provider. Restoring with the original configuration resumes
+the same simulation tick and preserves effect expiry times.
+
+A remaining impulse needs the same living actor, layout, normalized
+direction, published profile and positive mass. Ground force is horizontal.
+Strength is positive and bounded by maximum after resistance. Restore grants
+eligibility on the next real tick. Completed impulse receipts are inadmissible.
+After landing, ordinary capture still requires settled CHAR, combat,
+body and applicable P4 custody work. Restore current HP, pose, death and
+loot once without replaying a landing, generating more items or replaying AV.
+See [matched drops and airborne saves](evidence/PH-ENEMY-FALLS-2026-12-16.md#matched-drops-and-airborne-saves).
+
 A living opponent may save after real sensing, movement and committed combat,
 with current state after required delivery release. Combat/proximity alone do not
 block capture. Capture does not advance gameplay, cancel unfinished work or erase

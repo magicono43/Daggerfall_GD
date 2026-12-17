@@ -111,6 +111,44 @@ door mutation, WORLD population, native SAVE, parent IMP-020 or M2.
 
 ## Composition, clocks and physical authority
 
+### Forced displacement and landing, 2026-12-16
+
+[Playtest note 18](evidence/PH-ENEMY-FALLS-2026-12-16.md) extends the dry
+NPC motor under COMBAT-012 and MOVE-010. Ordinary AI still requires supported
+steps. On an unsafe drop, a horizontal force may leave support only after
+a clear capsule sweep and current occupancy check. Walking and forced travel
+share the normal stair, slope and wall solver. Once unsupported, MOVE sweeps
+the residual push and gravity, checks the actual path and settles at the first
+qualified support. Native contact with another actor confers no floor or damage.
+Landing distance ends at the lowest foot position on the actual landing
+path. The small upward separation after contact contributes no reduction
+in damage. The final separated pose remains authoritative for occupancy.
+NPC delivers the existing media obligations. Forced motion owns the movement
+interval and clears stale maneuvers. Knockback still blocks new starts while
+already-admitted attacks follow their own interruption rules.
+
+| Owner and current fact | Consumers and release |
+| --- | --- |
+| MAGIC effective paralysis, Free Action, Levitation and Slow Fall | MOVE checks current control on displacement and during descent. A changed paralysis source schedules a control check even outside sight. Consume the check on movement or retire it with the actor. |
+| MOVE active fall per unsupported actor | NPC relevance, MOVE and SAVE use downward speed and peak foot height until support, regained innate flight, removal or scope end. MAGIC provides effective protection. A falling actor stays scheduled independently of pursuit and force, including after load. |
+| MOVE pending landing | After contact delivery, RULE resolves distance and CHAR settles the assigned request. Hold only through acknowledgment and release, including synchronous defeat. AV receives a detached result once. |
+
+An innate flyer with control retains 3D displacement. Paralysis without
+effective flight control starts gravity even without a hit. Levitation
+cancels damaging history, Slow Fall limits descent and cancels distance,
+and expiry starts a fresh segment at the actual feet. Resuming innate flight
+discards the unresolved fall. A levitating ground enemy displaced over a
+void remains supported by the effect until release. No new voluntary aerial
+steering, water behavior or player movement is assigned here.
+
+The distance input is the vertical difference from the unprotected peak
+to foot contact, divided by the air policy's metres per reference unit.
+Horizontal travel can change which floor an actor reaches. It adds no
+distance to this calculation. See the [matched gait and modded save tests](evidence/PH-ENEMY-FALLS-2026-12-16.md#modded-airborne-saves-and-running).
+
+These rules refine the earlier free-flight description below. See the
+[encounter capture boundary](M2_ENCOUNTER_PERSISTENCE_CONTRACT.md).
+
 ### P2 dry innate flight, 2026-12-07
 
 The user-reported corridor stair follow-up adds a diagonal fallback when bounded

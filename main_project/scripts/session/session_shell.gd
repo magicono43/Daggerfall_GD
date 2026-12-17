@@ -760,10 +760,11 @@ func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 	var phase_started := Time.get_ticks_usec()
 	if core.movement._provider != null and core.gates.simulation():
 		# A confirmed defeat during COMBAT can retire this exact sensing packet.
-		# No NPC MOVE work has run yet. Reassess on the next real interval instead
-		# of moving on stale intent or treating that known retirement as a failure.
-		var motion: Dictionary = {"ok":true,"kind":"sensing-interval-retired"} if core.sensing.interval_retired(packet) else core.movement.advance(packet)
+		# Never move on stale intent. A landing that retired its own actor
+		# may still owe CHAR the release of that exact delivery.
+		var motion: Dictionary = core.movement.finish_retired_landing(packet) if core.sensing.interval_retired(packet) else core.movement.advance(packet)
 		if not motion.ok:
+			if not core.movement.falls.pending.is_empty(): return _retain_interval("npc-landing",packet,motion)
 			core.diagnostic.emit("NPC movement: "+str(motion.get("kind","unavailable")))
 			core.required_service_lost(original_scope,"npc-movement")
 			return false

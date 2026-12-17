@@ -165,13 +165,13 @@ func population_snapshot() -> Dictionary:
 	var value := custody_snapshot()
 	observations.native_capture_usec = Time.get_ticks_usec()-started
 	return value
-func equip_population_weapon(profile: String) -> void:
+func equip_population_weapon(profile: String, material := "steel") -> void:
 	key(KEY_B,true); await tick(); key(KEY_B,false); await tick(); shell.render()
 	var ui: RefCounted = shell.inventory_view
 	check("stock inventory opens for population kit",true,ui.active())
 	if not ui.active(): return
 	ui.buttons["mode-equip"].pressed.emit(); shell.render()
-	var entries: Array = core.items.collections._records(ui.context.inventory).filter(func(r: Dictionary): return r.profile == profile and r.material == "steel")
+	var entries: Array = core.items.collections._records(ui.context.inventory).filter(func(r: Dictionary): return r.profile == profile and r.material == material)
 	check("ordinary kit provides selected weapon",1,entries.size())
 	if entries.is_empty(): return
 	var record: Dictionary = entries[0]

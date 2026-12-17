@@ -255,6 +255,46 @@ func _segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounde
 	if not contact_volume_clear(_actor.get_world_3d().direct_space_state,_shape.shape,endpoint,tuning): return {"ok":false,"kind":"blocked_endpoint"}
 	return {"ok":true,"position":endpoint,"path":[start,endpoint]}
 
+## Forced travel keeps ordinary steps and slides. Only an unsupported route
+## may depart, and the entire horizontal path must still sweep clear. A lifted
+## step plan or an upward surface tangent can never become a launch.
+func forced_segment(start: Vector3, motion: Vector3, tuning: Dictionary, airborne: bool, drop: float) -> Dictionary:
+	if not airborne:
+		var ground := segment(start,motion,tuning,true)
+		if ground.ok or ground.get("kind") != "unsafe_drop": return ground
+		var departure := segment(start,motion,tuning,false)
+		if departure.ok: departure.airborne = true
+		return departure
+	var space := _actor.get_world_3d().direct_space_state
+	if not contact_volume_clear(space,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
+	var path := [start]
+	var point := start
+	if not motion.is_zero_approx():
+		var across := _sweep(space,point,motion,tuning)
+		var next: Vector3 = point+across.travel
+		if next.y <= point.y and contact_volume_clear(space,_shape.shape,next,tuning):
+			point = next; path.append(point)
+	# Resolve gravity independently of a horizontal block. A rounded cap can
+	# glance off a rim without finding walkable support beneath its centre.
+	var remaining := Vector3.DOWN*drop
+	var landed := false
+	for iteration in 3:
+		if remaining.length_squared() < 1e-14: break
+		var hit := _sweep(space,point,remaining,tuning)
+		var next: Vector3 = point+hit.travel
+		if not contact_volume_clear(space,_shape.shape,next,tuning): break
+		point = next; path.append(point)
+		if not hit.blocked or not hit.collider is StaticBody3D: break
+		if hit.normal.y > 0.001 and _floor(space,point,tuning,float(tuning.contact_gap)*2,false).ok:
+			var support := _follow(space,point,tuning,float(tuning.contact_gap)*2)
+			if support.ok and contact_volume_clear(space,_shape.shape,support.position,tuning):
+				path.append_array(support.path.slice(1))
+				point = support.position; landed = true; break
+		if hit.normal.length_squared() < 0.5: break
+		remaining = (remaining-Vector3(hit.travel)).slide(hit.normal)
+		if remaining.y >= 0: break
+	return {"ok":true,"position":point,"path":path,"airborne":not landed}
+
 func perform(plan: Dictionary, _tuning: Dictionary) -> Dictionary:
 	var actual: Array = [_actor.global_position]
 	# MOVE validates current scope/from/sequence, media bounds and current actor

@@ -827,7 +827,9 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready":false,"phase":"replacement"},movement_binding.kind)
 		_cleanup_scope(_state.session,"failure")
 		return true
-	if movement_binding.available: bound_services.append(movement.service_binding())
+	if movement_binding.available:
+		bound_services.append(movement.service_binding())
+		bound_services.append(movement.falls.service_binding())
 	var spell_binding: Dictionary = _bind_runtime_owner(enemy_spells,result.services)
 	if not spell_binding.ok:
 		_commit({"ready":false,"phase":"replacement"},spell_binding.kind)

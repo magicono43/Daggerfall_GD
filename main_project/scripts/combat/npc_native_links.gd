@@ -58,7 +58,15 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 		var policy: Dictionary = definitions.query("npc.movement","profiles",op.archetype.get("movement","stock"))
 		var expected: String = "air" if op.body.locomotion == "flying" else "ground"
 		if not policy.ok or policy.record.value.mode != expected or state.mode not in ["",expected] or not N.equal_input(motion.profiles.get(op.archetype.get("movement","stock")),policy.record.value): return fail("NPC flight/body/movement profile association differs.")
+		if motion.get("impulses",{}).has(actor) and not matching_force(motion.impulses[actor],op.body,policy.record.value):
+			return fail("Saved force differs from NPC body or selected movement profile.")
 	return {"ok":true}
+
+## Motion validates the impulse itself. Only the joint snapshot binds that
+## policy and vector to this actor's actual locomotion and movement profile.
+static func matching_force(impulse: Dictionary, body: Dictionary, profile: Dictionary) -> bool:
+	var direction: Variant = V.decode(impulse.direction,{})
+	return body.get("base_weight_classic",0) > 0 and N.equal_input(impulse.policy,profile.get("knockback",{})) and direction is Vector3 and (profile.mode == "air" or direction.y == 0)
 
 ## Settled SAVE links current scalar state, never completed minute receipts.
 static func practice_links(payloads: Dictionary) -> Dictionary:

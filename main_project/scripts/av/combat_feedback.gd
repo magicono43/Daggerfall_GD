@@ -44,6 +44,7 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	core.physical.operation_released.connect(release_operation)
 	core.player_combat.weapon_readied.connect(weapon_readied)
 	core.enemies.actor_defeated.connect(_silence_defeated)
+	core.movement.falls.landed.connect(_npc_landing)
 	var corpses: Object = core.get("corpses")
 	if corpses != null and corpses.has_signal("remains_ready"): corpses.remains_ready.connect(_remains_ready)
 	core.retiring.connect(retire)
@@ -175,6 +176,18 @@ func present(event: Dictionary) -> void:
 	if not player and c.actual_loss > 0 and (p.blood.record >= 0 or p.blood.has("images")):
 		decision.blood = true
 		_spawn_blood(id,p.blood,event.point)
+func _npc_landing(event: Dictionary) -> void:
+	if not event.hard or event.session != core.snapshot().session or not ensure_scope(event.session): return
+	var policy: Dictionary = providers.definitions.query("move.feedback","policy","player")
+	if not policy.ok: return
+	var sound: int = policy.record.value.damage_clip if event.loss > 0 else policy.record.value.hard_clip
+	if sound < 0: return
+	# Reuse landing clips at the actual world impact, never the listener bus.
+	var id: String = event.actor+":"+event.id
+	_sound(id,sound,int(_policy.priorities.impact),false,false,event.position,_policy.get("audio",{}).get("impact","world-impact"),"",true)
+	if diagnostics.has(id): diagnostics["npc-landing"] = diagnostics[id]; diagnostics.erase(id)
+	else: diagnostics.erase("npc-landing")
+
 func _remains_ready(fact: Dictionary) -> void:
 	if not fact.get("ready",false) or not core.corpses.current(fact.session,fact.actor) or not ensure_scope(fact.session): return
 	var source: Dictionary = core.items.definitions.query("npc.archetypes","catalog",fact.source.archetype.record)

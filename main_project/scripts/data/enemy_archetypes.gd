@@ -208,11 +208,25 @@ func validate_references(resources: Dictionary) -> Array:
 				if directions.is_empty() or directions.any(func(d): return d.images.size() < slots):
 					issues.append({"source":id,"target":v.attack,"reason":"Melee sequence requires matching attack images in every direction."})
 			if resources.get("npc.sensing:policies",{}).get("records",{}).get(sensing_id(v),{}).get("value",{}).get("schema") != "npc-sensing-v1": issues.append({"source":id,"target":sensing_id(v),"reason":"Required sensing policy absent."})
-			if resources.get("npc.movement:profiles",{}).get("records",{}).get(v.get("movement","stock"),{}).get("value",{}).get("schema") != "npc-movement-v1": issues.append({"source":id,"target":v.get("movement","stock"),"reason":"Required movement profile absent."})
-			var selected_body: Dictionary = records.get(v.body,{}).get("value",{})
-			var selected_motion: Dictionary = resources.get("npc.movement:profiles",{}).get("records",{}).get(v.get("movement","stock"),{}).get("value",{})
+			var profile: String = v.get("movement","stock")
+			var motion_row: Dictionary = resources.get("npc.movement:profiles",{}).get("records",{}).get(profile,{})
+			var selected_motion: Dictionary = motion_row.get("value",{})
+			var body_row: Dictionary = records.get(v.body,{})
+			var selected_body: Dictionary = body_row.get("value",{})
+			if selected_motion.get("schema") != "npc-movement-v1":
+				issues.append(_movement_issue(records[id],"movement",profile,"Required movement profile absent."))
+			var force: Dictionary = selected_motion.get("knockback",{})
+			if force.get("enabled",false) and force.resistance < 1 and selected_body.get("base_weight_classic") == 0:
+				issues.append(_movement_issue(body_row,"base_weight_classic",profile,"Positive body weight required for eligible knockback."))
 			if selected_body.get("locomotion") == "flying" or selected_motion.get("mode") == "air":
-				if selected_body.get("locomotion") != "flying" or selected_body.get("water") != "dry" or selected_motion.get("mode") != "air" or not selected_motion.has("flight"): issues.append({"source":id,"reason":"Flying body, dry medium and qualified air policy must agree."})
+				if selected_body.get("locomotion") != "flying" or selected_body.get("water") != "dry" or selected_motion.get("mode") != "air" or not selected_motion.has("flight"):
+					var reason := "Flying body, dry medium and qualified air policy must agree."
+					var issue := _movement_issue(records[id],"movement",profile,reason)
+					if not issue.omittable: issue = _movement_issue(records[id],"body",v.body,reason)
+					if not issue.omittable and selected_body.get("water") != "dry": issue = _movement_issue(body_row,"water",profile,reason)
+					if not issue.omittable: issue = _movement_issue(body_row,"locomotion",profile,reason)
+					if not issue.omittable: issue = _movement_issue(motion_row,"mode",v.body,reason)
+					issues.append(issue)
 			for field in ["body","loadout"]:
 				if records.get(v[field],{}).get("value",{}).get("kind") != field: issues.append({"source":id,"target":v[field],"reason":"Required typed "+field+" reference absent."})
 			var spell_refs: Array = v.spells.entries.duplicate()
@@ -233,9 +247,19 @@ func validate_references(resources: Dictionary) -> Array:
 				if entry.required and resources.get("item.construction:profiles",{}).get("records",{}).get(entry.profile,{}).get("value",{}).get("kind") != "template": issues.append({"source":id,"target":entry.profile,"reason":"Required ITEM template absent."})
 				if entry.required and entry.equipped and resources.get("item.equipment:profiles",{}).get("records",{}).get(v.equipment_layout+"-"+entry.profile,{}).get("value",{}).get("kind") != "item": issues.append({"source":id,"target":entry.profile,"reason":"Required equipment item map absent."})
 	for issue in issues:
+		if issue.has("provider"): continue
 		issue.referring = records[issue.source].identity.duplicate(true)
 		issue.provider = records[issue.source].winner.duplicate(true)
 	return issues
+
+## Attribute a broken link to the contributing field. A later cosmetic or
+## health patch on the same record must not become the recovery target.
+static func _movement_issue(row: Dictionary, field: String, target: String, reason: String) -> Dictionary:
+	var source: Dictionary = row.get("fields",{}).get(field,{})
+	var identity: Dictionary = row.get("identity",{})
+	var token: String = source.get("token","")
+	return {"source":identity.get("record",DOMAIN),"referring":identity,"target":target,"reason":reason,
+		"provider":source,"token":token,"omittable":not token.is_empty() and not str(source.get("provider","")).begins_with("@shipped/")}
 
 static func population_archetype_reason(resources: Dictionary, id: String) -> String:
 	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})

@@ -783,6 +783,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") in ["flight-play","flight-play-loot","flight-death"]: script = "res://tests/ph_population_flight_play_cases.gd"
 			if fixture.get("stage") == "flight-large": script = "res://tests/ph_population_flight_large_cases.gd"
 			if fixture.get("stage") == "flight-mixed": script = "res://tests/ph_population_flight_mixed_cases.gd"
+			if str(fixture.get("stage")).begins_with("fall-"): script = "res://tests/ph_enemy_fall_cases.gd"
 			if fixture.get("stage") == "flight-ground": script = "res://tests/ph_population_flight_ground_cases.gd"
 			if fixture.get("stage") == "stairs-diagnose": script = "res://tests/ph_stairs_feedback_cases.gd"
 			if fixture.get("stage") in ["stairs-writer","stairs-reader"]: script = "res://tests/ph_stairs_death_cases.gd"

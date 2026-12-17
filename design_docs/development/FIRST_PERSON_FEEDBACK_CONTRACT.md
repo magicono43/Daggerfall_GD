@@ -261,8 +261,13 @@ teleport or upward ground launch is introduced.
 
 Active force suppresses voluntary movement and new enemy attack admission.
 Already-started attacks retain their owner timing unless an independent interruption
-applies. Ground displacement, collision, pause, retries and this attack policy are
-qualified by the focused course. Full flight/swim environmental and NPC fall-owner
-integrations remain joint gates; pure 3D proposal checks do not qualify them.
-Native combat/impulse SAVE remains gated by `unsupported_combat_restore`; no
-snapshot or silent load-time force reset is fabricated.
+applies. The [dry NPC fall extension](NPC_MOVEMENT_CONTRACT.md#forced-displacement-and-landing-2026-12-16)
+allows movement beyond support and keeps voluntary ledge avoidance. The separate
+landing uses the published `move.air:policy#player` unit conversion, gravity,
+speed cap, safe distance, rate and hard threshold and the selected
+`move.landing-damage` hook. The stock scale is one metre per reference unit.
+After CHAR settlement, optional feedback uses the published landing clips
+and spatial combat impact route. A wall alone produces no landing injury.
+Swimming and wider environmental qualification remain open. The later
+[encounter contract](M2_ENCOUNTER_PERSISTENCE_CONTRACT.md) supersedes the
+original unsupported combat restore gate.

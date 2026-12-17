@@ -22,6 +22,7 @@ var retired_contacts := {} # Unacknowledged contact obligations only, never comp
 # This unsupported retired-contact recovery path blocks capture until real owner
 # completion/cancellation is qualified. Do not copy it as a diagnostic archive.
 var _bash_intents := {}
+var falls: RefCounted
 var _impulses := {}
 var _impulse_receipts := {}
 
@@ -31,14 +32,21 @@ func knocked_back(actor: String) -> bool:
 ## Every possible route, choice, delivery and impulse already has a consumer.
 ## Recheck live keys each time, including work admitted by earlier owners.
 func updates_covered_by(selected: Dictionary) -> bool:
-	return get_script().resource_path == "res://scripts/npc/movement.gd" and selected.has_all(_states.keys()) and selected.has_all(_impulses.keys())
+	return (get_script().resource_path == "res://scripts/npc/movement.gd"
+		and selected.has_all(_states.keys()) and selected.has_all(_impulses.keys())
+		and (falls.active.is_empty() or selected.has_all(falls.active.keys()))
+		and (falls.checks.is_empty() or selected.has_all(falls.checks.keys())))
+
 func required_updates() -> Array:
-	var actors: Array = _impulses.keys()
+	var actors := {}
+	for actor: String in _impulses: actors[actor] = true
+	for actor: String in falls.active: actors[actor] = true
+	for actor: String in falls.checks: actors[actor] = true
 	for actor: String in _states:
 		var s: Dictionary = _states[actor]
 		if not s.get("complete",false) or not s.pending.is_empty() or not s.pending_media.is_empty() or not s.choice.is_empty() or s.has_route:
-			if actor not in actors: actors.append(actor)
-	return actors
+			actors[actor] = true
+	return actors.keys()
 
 ## Required physical obligation, independent of any AV subscription. COMBAT
 ## attests the exact retained request; duplicates never refresh remaining force.
@@ -106,7 +114,9 @@ func attack_intent(actor: String) -> Dictionary:
 	# Awareness is a decision input, never proof of current physical contact.
 	return {"ok":true,"available":true,"intent":{"actor":actor,"source":chosen.source.duplicate(true),"target":intent.target,"purpose":"actor-melee","door_revision":0}}
 
-func _init(core: RefCounted) -> void: _core = weakref(core)
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	falls = preload("res://scripts/move/npc_falls.gd").new(core)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
 func service_binding() -> Dictionary:
 	return {"role":"npc-movement","owner":"NPC","provider":self,"lifetime":"session","ready":true,"required":true,"random_purposes":["npc-tactics"]}
@@ -503,6 +513,17 @@ func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, 
 				return true
 	return false
 
+## Death can retire both the actor and its sensing packet during CHAR
+## delivery. A retry finishes that exact handoff without asking AI to move.
+func finish_retired_landing(packet: Dictionary) -> Dictionary:
+	if falls.pending.is_empty(): return {"ok":true,"kind":"sensing-interval-retired"}
+	var core: RefCounted = _core.get_ref()
+	if _busy or packet != _packet or packet != core._calendar_current or not core.sensing.interval_retired(packet) or _states.has(falls.pending.actor): return failure("unsettled_retired_landing")
+	_busy = true
+	var result: Dictionary = falls.settle()
+	_busy = false
+	return result
+
 func advance(packet: Dictionary) -> Dictionary:
 	if _busy or not current(): return failure("ineligible_or_stale")
 	var core: RefCounted = _core.get_ref()
@@ -519,7 +540,13 @@ func advance(packet: Dictionary) -> Dictionary:
 	_busy = true
 	var results := {}
 	update_measurements.clear()
-	for actor in core.sensing.relevance.scheduled(_scope,packet):
+	var scheduled: Array = core.sensing.relevance.scheduled(_scope,packet)
+	if not falls.pending.is_empty():
+		# Finish contact and the prior landing before any other body can land.
+		scheduled = scheduled.duplicate()
+		scheduled.erase(falls.pending.actor)
+		scheduled.push_front(falls.pending.actor)
+	for actor in scheduled:
 		var started: int = Time.get_ticks_usec() if measure_updates else 0
 		var moved := _advance_actor(actor)
 		if measure_updates: update_measurements[actor] = {"usec":Time.get_ticks_usec()-started,"kind":moved.get("kind","")}
@@ -572,6 +599,11 @@ func _advance_actor(actor: String) -> Dictionary:
 	if not stock: clean_intent = s.pending_media.is_empty() and s.pending.is_empty()
 	var recovered := _recover_contact(actor,s,p)
 	if not recovered.ok: return recovered
+	if falls.pending.get("actor") == actor:
+		var landing: Dictionary = falls.settle()
+		if not landing.ok: return landing
+		if not _states.has(actor): return {"ok":true,"kind":"defeated"}
+		if s.done == _packet.elapsed_ns: return _finish(s,{"ok":true,"kind":"landed"})
 	if s.interval == _packet.interval and s.get("complete",false): return s.result.duplicate(true)
 	if s.interval != _packet.interval: s.interval = _packet.interval; s.done = 0; s.complete = false; s.doors.clear()
 	if s.ticket != a.layout_ticket or s.target != intent.target:
@@ -581,7 +613,8 @@ func _advance_actor(actor: String) -> Dictionary:
 	var fragment := _stock_fragment(actor,a,intent,p,pose,idle) if stock else _fragment_context(actor,a,intent,p,idle)
 	if not fragment.ok: return fragment
 	var c: Dictionary = fragment.context
-	if knocked_back(actor): return _advance_impulse(actor,s,a,c,p)
+	var check_flight: bool = falls.checks.erase(actor) and (p.mode if c.mode == "profile" else c.mode) == "air" and c.paralyzed
+	if knocked_back(actor) or falls.active.has(actor) or check_flight: return _advance_impulse(actor,s,a,c,p)
 	if c.paralyzed or c.knockback:
 		s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
 		return _finish(s,{"ok":true,"kind":"forced_state"})
@@ -755,36 +788,84 @@ func _finish(s: Dictionary, result: Dictionary) -> Dictionary:
 
 func _advance_impulse(actor: String, s: Dictionary, a: Dictionary, c: Dictionary, p: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	var impulse: Dictionary = _impulses[actor]
-	# Intake occurred after this interval's elapsed time. Never spend that time
-	# retroactively on a force accepted at its boundary.
-	if int(impulse.interval) >= int(_packet.interval): return _finish(s,{"ok":true,"kind":"new-impulse"})
-	if impulse.ticket != a.layout_ticket: _impulses.erase(actor); return _finish(s,{"ok":true,"kind":"impulse-layout-retired"})
+	var impulse: Dictionary = _impulses.get(actor,{})
 	var mode: String = p.mode if c.mode == "profile" else c.mode
-	var direction: Vector3 = impulse.direction
-	if mode == "ground": direction.y = 0
-	if direction.length_squared() <= float(impulse.policy.direction_epsilon)*float(impulse.policy.direction_epsilon): _impulses.erase(actor); return _finish(s,{"ok":true,"kind":"impulse-no-direction"})
-	direction = direction.normalized()
-	var last := {"ok":true,"kind":"impulse"}
-	while s.done < int(_packet.elapsed_ns) and impulse.strength > 0:
+	if not impulse.is_empty() and impulse.ticket != a.layout_ticket:
+		_impulses.erase(actor)
+		return _finish(s,{"ok":true,"kind":"impulse-layout-retired"})
+	# Newly admitted force cannot spend the interval preceding the hit. An
+	# existing fall still owns that time, even when a second strike arrives.
+	var push: bool = not impulse.is_empty() and int(impulse.interval) < int(_packet.interval)
+	var caps: Dictionary = falls.control(actor,mode == "air",c.paralyzed)
+	var lost_flight: bool = mode == "air" and not caps.controlled
+	var forced: bool = mode == "ground" or lost_flight
+	if lost_flight and not falls.active.has(actor):
+		# Reindexing another timed contribution while already resting is
+		# not a second landing. Only probe on loss of flight or a new push.
+		lost_flight = not core.enemies.placement.resting_on_ground(self,_scope,actor,a.layout_ticket,p.surface)
+	var direction := Vector3.ZERO
+	if push:
+		direction = impulse.direction
+		if forced: direction.y = 0
+		if direction == Vector3.ZERO:
+			_impulses.erase(actor)
+			push = false
+		else: direction = direction.normalized()
+	s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.erase("route_until"); s.erase("preparation")
+	s.until = 0; s.retry = 0
+	var last := {"ok":true,"kind":"new-impulse" if not impulse.is_empty() else "flight-control"}
+	while s.done < int(_packet.elapsed_ns) and (push or falls.active.has(actor) or lost_flight):
 		var ns := mini(50000000,int(_packet.elapsed_ns)-int(s.done))
-		var segment_metres := minf(8.0,minf(float(p.surface.probe_stride),float(a.body.radius)*0.25)*1024.0)
-		ns = mini(ns,maxi(1,int(floor(segment_metres/float(impulse.policy.speed_cap)*1e9))))
-		var step := preload("res://scripts/rule/knockback.gd").integrate(impulse.strength,float(ns)/1e9,impulse.policy)
+		var request_in_air: bool = falls.active.has(actor) or lost_flight
+		if push:
+			# Even a custom high speed cannot step over a gap between two
+			# supported endpoints. The ordinary 60 Hz stride is already shorter.
+			var segment_metres := minf(float(a.body.radius)*0.5,0.25) if forced else 7.999
+			var speed_bound := minf(impulse.strength,impulse.policy.speed_cap)
+			if speed_bound*ns > segment_metres*1e9:
+				ns = maxi(1,int(floor(segment_metres/speed_bound*1e9)))
+		var seconds := float(ns)/1e9
+		var step := preload("res://scripts/rule/knockback.gd").integrate(impulse.strength,seconds,impulse.policy) if push else {"distance":0.0}
 		var pose: Dictionary = core.enemies.placement.sensory_pose(_scope,actor,a.layout_ticket)
 		if not pose.ok: return pose
 		var request := {"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket,"sequence":s.sequence+1,"from":pose.position,"motion":direction*float(step.distance),"forward":pose.forward,"mode":mode}
-		last = core.enemies.placement.advance_actor(self,request,p.surface)
+		var speed := 0.0
+		if forced:
+			request.airborne = request_in_air
+			request.drop = 0.0
+			if request.airborne:
+				var descent: Dictionary = falls.descent(actor,pose.position.y-pose.shape.height*0.5,seconds,caps)
+				if not descent.ok: return descent
+				if caps.levitation and not push:
+					last.airborne = true
+					break
+				request.drop = descent.drop
+				speed = descent.speed
+			last = core.enemies.placement.advance_forced(self,request,p.surface)
+		else:
+			last = core.enemies.placement.advance_actor(self,request,p.surface)
 		if not last.ok: return last
-		s.sequence += 1; s.done += ns; impulse.strength = step.remaining
+		s.sequence += 1; s.done += ns
+		if push:
+			impulse.strength = step.remaining
+			if impulse.strength <= 0:
+				_impulses.erase(actor)
+				push = false
 		if not core.enemies.placement.release_motion(self,_scope,actor,s.sequence): return failure("motion_delivery_changed")
+		if forced:
+			var updated: Dictionary = falls.performed(request,last,speed)
+			if not updated.ok: return updated
+			lost_flight = false
 		if last.travel.length_squared() > 0:
 			s.pending_media = {"from":last.position-last.travel,"to":last.position,"path":last.path.duplicate(),"shape":last.shape.duplicate(),"mode":mode,"id":actor+":"+str(s.sequence),"clock":{"interval":_packet.duplicate(true),"offset_ns":s.done,"duration_ns":ns,"eligible_ns":_elapsed-int(_packet.elapsed_ns)+int(s.done)}}
 			var contact := _recover_contact(actor,s,p)
 			if not contact.ok: return contact
-	if impulse.strength <= 0: _impulses.erase(actor)
-	s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.erase("route_until"); s.erase("preparation")
+		if not falls.pending.is_empty():
+			var settled: Dictionary = falls.settle()
+			if not settled.ok: return settled
+			if not _states.has(actor): return {"ok":true,"kind":"defeated"}
 	return _finish(s,last)
+
 func projection(scope: String, actor: String) -> Dictionary:
 	if scope != _scope or not _states.has(actor): return failure("stale")
 	var s: Dictionary = _states[actor]
@@ -795,6 +876,7 @@ func retire_scope(scope: String) -> void:
 	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _bash_intents.clear(); _scope = ""; _provider = null; _elapsed = 0
 	retired_contacts.clear()
 	_impulses.clear(); _impulse_receipts.clear()
+	falls.clear()
 
 func actor_unavailable(owner: Object, scope: String, actor: String) -> void:
 	if owner != _core.get_ref().enemies or scope != _scope: return
@@ -802,12 +884,17 @@ func actor_unavailable(owner: Object, scope: String, actor: String) -> void:
 
 func _retire_actor_state(actor: String) -> void:
 	_impulses.erase(actor)
+	falls.active.erase(actor)
+	falls.checks.erase(actor)
 	if not _states.has(actor): return
 	if not _states[actor].pending.is_empty() or not _states[actor].pending_media.is_empty(): retired_contacts[actor] = {"contact":_states[actor].pending.duplicate(true),"classification":_states[actor].pending_media.duplicate(true)}
 	_states.erase(actor)
 	_result.clear()
 
 func native_capture() -> Dictionary:
+	# MOVE captures live descent with the body. Only a contact already
+	# awaiting settlement must stay fenced until its consequence is released.
+	if not falls.pending.is_empty(): return failure("unfinished_native_npc_fall")
 	if _busy or not retired_contacts.is_empty(): return failure("unsettled_native_npc_motion")
 	for state: Dictionary in _states.values():
 		if not state.get("complete",false) or not state.pending.is_empty() or not state.pending_media.is_empty(): return failure("unfinished_native_npc_motion")
@@ -836,7 +923,7 @@ static func native_observation_clock(payload: Dictionary, sensing_elapsed: int) 
 	return {"ok":true}
 
 func native_revision() -> int:
-	return hash([_scope,_busy,_states,_bash_intents,_impulses,_impulse_receipts,_elapsed,retired_contacts])
+	return hash([_scope,_busy,_states,_bash_intents,_impulses,_impulse_receipts,_elapsed,retired_contacts,falls.active.keys(),falls.pending])
 
 func native_validate(payload: Dictionary) -> Dictionary:
 	var records = preload("res://scripts/save/native_records.gd")
@@ -869,11 +956,15 @@ func native_validate(payload: Dictionary) -> Dictionary:
 					if typeof(observed[field]) != TYPE_BOOL: return failure("invalid_native_observed_preparation")
 		var ticket: Dictionary = payload.states[actor].ticket
 		if ticket.size() != 1 or not ticket.has(preload("res://scripts/save/native_vectors.gd").LAYOUT): return failure("invalid_native_npc_motion_layout")
-	for impulse in decoded.impulses.values():
-		if not impulse is Dictionary or impulse.size() != 5 or not E.number(impulse.get("strength"),0,1000000) or not impulse.get("direction") is Vector3 or not impulse.direction.is_finite() or not impulse.get("policy") is Dictionary or not E.N.integer(impulse.get("interval"),-1,9007199254740991): return failure("invalid_native_npc_impulse")
-	for key in payload.impulse_receipts:
-		var receipt: Variant = payload.impulse_receipts[key]
-		if not receipt is Dictionary or receipt.size() != 2 or not receipt.get("request") is Dictionary or not receipt.get("result") is Dictionary or receipt.request.get("operation") != key or receipt.result.get("ok") != true: return failure("invalid_native_npc_impulse_receipt")
+	if not payload.impulse_receipts.is_empty(): return failure("unfinished_native_npc_impulse_delivery")
+	for actor in decoded.impulses:
+		var impulse: Variant = decoded.impulses[actor]
+		if not decoded.states.has(actor) or not E.keys(impulse,["strength","direction","ticket","policy","interval"]): return failure("invalid_native_npc_impulse")
+		if payload.impulses[actor].ticket != payload.states[actor].ticket or impulse.interval != -1: return failure("invalid_native_npc_impulse")
+		if not impulse.direction is Vector3 or not impulse.direction.is_finite() or absf(impulse.direction.length()-1) > 0.000001: return failure("invalid_native_npc_impulse")
+		if not preload("res://scripts/rule/knockback.gd").reason(impulse.policy).is_empty() or not impulse.policy.enabled or impulse.policy.resistance >= 1: return failure("invalid_native_npc_force_policy")
+		var maximum: float = impulse.policy.maximum*(1.0-impulse.policy.resistance)
+		if not E.number(impulse.strength,0,maximum+1e-9) or impulse.strength <= 0: return failure("invalid_native_npc_force_strength")
 	return {"ok":true}
 
 func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layouts: Dictionary) -> Dictionary:
