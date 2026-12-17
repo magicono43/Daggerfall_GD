@@ -250,6 +250,8 @@ func progression_links(record: Dictionary, start: Dictionary, clock: Dictionary)
 			maximum[skill] = maxi(int(start.skills[skill]),mini(int(policy.record.value.skills[skill].max),int(policy.record.value.progression.cap)))
 	var rules: Dictionary = policy.record.value.progression
 	var p: Dictionary = record.progression
+	for id in p.get("recent_skills",{}):
+		if not start.skills.has(id) or record.skills[id] <= start.skills[id]: return false
 	if p.s0 != a.Progress.rank(start.skills,tiers,rules.counts).sum or p.earned_target > a.Progress.candidate(a.Progress.rank(maximum,tiers,rules.counts).sum,p.s0,rules): return false
 	var opening := preload("res://scripts/data/calendar_policy.gd").normalized(calendar.record.value)
 	var origin: int = preload("res://scripts/time/calendar.gd").encode(opening.opening).timestamp

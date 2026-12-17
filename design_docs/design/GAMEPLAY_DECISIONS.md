@@ -5520,6 +5520,7 @@ The interview reply also included “3. Yes”. The interview contained two ques
 | UI-012-D02 | 2026-11-16 | Confirmed | Use a clean overview of effective stats and skills with separate details for permanent values and disclosed modifiers. Include History and Rename and support modded layout and presentation. User replied “2. Yes”. |
 | UI-012-D03 | 2026-12-17 | Confirmed | User requested the DFU-style Level percentage and on-sheet allocation immediately after leaving Rest on a new level. Highlight changed attributes until Exit confirms. Preserve CHAR-015 safety and atomic rewards. Detailed requirements are optional. |
 | UI-012-D04 | 2026-12-17 | Confirmed | User clarified that a qualifying default Rest opens distribution even on interruption. Play the DFU LevelUp gong when allocation begins. Support overrides for admission and sound. See CHAR-015-D10. |
+| UI-012-D05 | 2026-12-17 | Confirmed | User requested DFU skill improvement popups and recent skill coloring. Show a HUD line per improved skill. Highlight the full row through level confirmation until the next ordinary sheet exit. |
 
 - **UI-012-A01 — 2026-11-16 — Approved.** The user replied “I approve” to the request to finalize Draft v1. The [UI-012 specification](systems/UI/UI-012.md) is finalized v1, including manual retry after unsafe entry, return to the sheet between rewards and a moddable claim trigger.
 

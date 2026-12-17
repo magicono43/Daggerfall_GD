@@ -72,8 +72,9 @@ the patch. A deferral-enabled profile always offers Later in the full editor.
   Stock qualifying counters clear even if blocked. Subthreshold counters stay.
   Carryover charges Q for each point and recomputes T at the new skill.
   A blocked skill either retains practice or pays once and stops. CHAR updates
-  signed skill projections by the permanent delta and publishes one grouped
-  HUD notice after commitment. No level or draw occurs in this check.
+  signed skill projections by the permanent delta and publishes the gains
+  together after commitment. The HUD gives each improved skill its own line.
+  No level or draw occurs in this check.
 - [CHAR-014](../design/systems/CHAR/CHAR-014.md) ranks finalized starting values
   once for S0 and current permanent values for S. Sum the top configured count
   in each tier, weight one each, breaking ties by stable ID. Defaults are 3
@@ -110,6 +111,8 @@ the patch. A deferral-enabled profile always offers Later in the full editor.
 | --- | --- | --- |
 | CHAR current skills, practice, mode, S0, current sum, earned, actual, clock, permanent attributes and base HP | Activity, RULE, sheet, combat, NPC entry and native SAVE use current values | Consume qualifying counters per profile. Replace current facts only on owner commit. Retire with actor |
 | CHAR ordered ordinary claims, each identified by kind and earned level | Allocation and SAVE need every earned, unclaimed level | Remove only the confirmed head. No completed reward history |
+| CHAR optional `recent_skills` set | The sheet highlights the current skills raised since its last ordinary exit. Native SAVE carries the outstanding marks. | Union actual permanent gains by skill ID. Remove on ordinary sheet exit or actor retirement. No timestamps, counts or rewards. |
+| HUD undelivered skill IDs and mastery flags | The Rest result draws vitals only and allocation hides the HUD | Combine repeated IDs until the first drawable HUD frame, then submit to UI-007 and release. Discard on retirement. Absent from SAVE. |
 | CHAR one draft with head identity, class HP, pool, roll, Endurance, gain, starting and working attributes | UI edits and owner validation. SAVE carries it only after supported deferral | Preserve through rejection and deferral. Delete at confirmation or actor retirement |
 | CHAR active sheet ticket, edit generation and CORE token | Reject stale controls, block other admission and save while allocating | Release on confirmation, enabled deferral or retirement. Never serialized |
 | Rest view opening earned target and TIME's settled outcome | Detect a new live gain or match a default checkpoint on dismissal | Clear on synchronous close delivery or retirement. Never serialized |
@@ -121,7 +124,9 @@ the patch. A deferral-enabled profile always offers Later in the full editor.
 
 Only settled native saves are supported. CHAR validates practice bounds, policy
 and content compatibility, ranked sum, claim sequence, deferred budget, roll
-and gain, claimed health bounds and sources. The native provider joins career,
+and gain, claimed health bounds and sources. A missing `recent_skills` means
+no highlights. When present each entry must name a supported skill with a
+true flag and a permanent value above its starting value. The native provider joins career,
 reflexes, S0, possible earned range and both clocks against the selected scenario
 and restored TIME before replacement. Under GAD-06 already assigned values
 survive load. Hydration consumes no rolls. Future unassigned decisions use
@@ -199,6 +204,13 @@ To keep automatic opening and require safety on interrupted sleep, keep
 ```powershell
 $r.reward | Add-Member -NotePropertyName rest_requires_safety -NotePropertyValue $true -Force
 ```
+
+The default `character.skills` notice route is `routine`. A HUD profile
+can select `off` or `announcement` in `notices.routes`. Each line uses a
+distinct stable skill context, in classic index order followed by additional
+IDs. The existing merge, capacity and expiry policies apply after submission.
+The `character` text collection accepts `skill.improved` and `skill.mastered`
+with one `skill:string:plain` reference to the resolved career label.
 
 The [character profile](CHARACTER_SHEET_CONTRACT.md) controls the cue
 independently. Set `level_up_sound` to false to turn it off. To use a

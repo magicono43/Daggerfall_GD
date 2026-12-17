@@ -65,7 +65,9 @@ func _check(record: Dictionary, counters: Dictionary, ids: Array) -> Dictionary:
 	p.practice = counters
 	for id in result.consumed: counters[id] = result.consumed[id]
 	if not result.gains.is_empty():
+		if not p.has("recent_skills"): p.recent_skills = {}
 		for id in result.gains:
+			p.recent_skills[id] = true
 			var stat: Dictionary = a._actors[record.actor].derived.skills[id]
 			var delta: int = next_skills[id]-record.skills[id]
 			stat.permanent += delta

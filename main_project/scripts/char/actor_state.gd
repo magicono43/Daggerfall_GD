@@ -525,7 +525,11 @@ func _clock(clock: Variant) -> bool:
 	return clock is Dictionary and _plain(clock) and clock.size() == 3 and clock.get("unit") == "game-millisecond" and clock.get("provider") is String and not clock.provider.is_empty() and _number(clock.get("instant"),0,9000000000000000)
 
 func _progression(p: Variant, skills: Dictionary, career: Dictionary) -> bool:
-	if not p is Dictionary or p.size() != 12: return false
+	if not p is Dictionary or p.size() != (13 if p.has("recent_skills") else 12): return false
+	if p.has("recent_skills"):
+		if not p.recent_skills is Dictionary or p.recent_skills.is_empty() or p.recent_skills.size() > skills.size(): return false
+		for id in p.recent_skills:
+			if not skills.has(id) or not p.recent_skills[id] is bool or not p.recent_skills[id]: return false
 	for field in ["actual_level","earned_target"]:
 		if not _number(p.get(field),1,Progress.MAX_LEVEL): return false
 	if p.earned_target < p.actual_level or not _number(p.get("s0"),0,12000000) or not _number(p.get("current_sum"),0,12000000): return false
@@ -999,8 +1003,20 @@ func sheet_projection(scope: String, actor: String) -> Dictionary:
 	for id in ["damage","capacity","resistance","agility","growth","healing"]:
 		modifiers[id] = entry.derived.formulas[id].value
 	view["modifiers"] = modifiers
+	view["recent_skills"] = entry.record.progression.get("recent_skills",{}).duplicate()
 	view.merge({"identity":entry.record.identity.duplicate(),"career":entry.record.career,"career_name":custom.get("name",career.record.value.data.name),"attributes":attributes,"skills":skills,"groups":groups,"level":entry.record.progression.actual_level,"pending":entry.record.progression.pending.size(),"fatigue_scale":_policy.value.fatigue_scale})
 	return view
+
+## An ordinary sheet exit acknowledges all outstanding skill highlights.
+## The forced level allocation exit is a separate action in DFU.
+func acknowledge_skill_gains(scope: String, actor: String, content: int) -> Dictionary:
+	if not _current_actor(scope,actor) or actor != _core.get_ref().player_actor or content != _content: return fail("Current player sheet required.","stale")
+	if _core.get_ref().busy(): return fail("Character is busy.","busy")
+	var begun := _begin(scope,{},actor)
+	if not begun.ok: return begun
+	var record: Dictionary = _actors[actor].record
+	if record.progression.erase("recent_skills"): record.revision += 1
+	return _end({"ok":true})
 
 ## The stock sheet and Rest need only current advancement, never the full
 ## per-skill cost calculation or any private practice counters.

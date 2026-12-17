@@ -298,7 +298,7 @@ func change(action: String, attribute := "") -> void:
 	clear()
 	v.dismiss()
 	if exit_sheet and result.get("pending",0) == 0:
-		v.close()
+		v._close_sheet(false) # Level confirmation leaves recent gains highlighted.
 		return
 	var read: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(v.shell)
 	if read.ok:

@@ -59,7 +59,7 @@ Within a modded multipoint carryover check, apply the check-start global mastery
 
 Validate staged permanent changes, consumed counters and timestamp together before publishing completion. Do not expose half-applied gains or clear counters when an invalid required rule prevented evaluation. A legitimate default cap-blocked consumption remains valid policy and is distinct from a failed operation.
 
-After committed changes, mark earned increases and publish skill-gain notifications plus Primary-mastery recognition for crossing the relevant threshold. Coalesce live-mode messages to avoid popup floods; no modal acknowledgement is required merely to commit progression. UI ownership and exact grouping/fanfare presentation remain deferred. Notifications cannot drive the authoritative gain or replay it on reopening/loading.
+After committed changes, mark earned increases and publish skill-gain notifications plus Primary-mastery recognition for crossing the relevant threshold. Coalesce live-mode messages to avoid popup floods. No modal acknowledgement is required merely to commit progression. [UI-012-D05](../UI/UI-012.md) defines the HUD lines and the lifetime of recent skill marks. Mastery fanfare remains deferred. Notifications cannot drive the authoritative gain or replay it on reopening/loading.
 
 Report committed skill changes to CHAR-014 for level eligibility, without defining level thresholds or rewards here. Source behavior of opening the character sheet does not by itself approve automatic modal interruption in every live-mode situation.
 

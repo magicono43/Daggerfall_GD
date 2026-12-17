@@ -2,6 +2,8 @@ extends Control
 ## Session UI coordinator: only current projections and unfinished notice work.
 const Notices = preload("res://scripts/ui/hud_notices.gd")
 const Profiles = preload("res://scripts/data/hud_profiles.gd")
+const SkillOrder = preload("res://scripts/data/actor_baseline.gd")
+const Text = preload("res://scripts/save/presentation.gd")
 var vital_animation := preload("res://scripts/ui/vital_animation.gd").new()
 var _vital_time := 0.0
 var shell: RefCounted
@@ -21,6 +23,7 @@ var hud_effective_shrink := 1
 var _last_packet := {}
 var submitted := 0 # Count only, never retained descriptors/results.
 var _mode_labels := {}
+var _pending_skills := {} # Undelivered skill id -> also reached mastery.
 
 func _ready() -> void:
 	name = "GameplayHUD"; z_index = 19
@@ -38,20 +41,32 @@ func _ready() -> void:
 	shell.core.conditions.symptom.connect(_condition_symptom)
 	shell.core.actors.advancement.increased.connect(_skill_gains)
 	set_process(true)
-func _skill_gains(session: String, gains: Dictionary, mastery: Array, pending: int) -> void:
-	if session != scope: return
-	var parts := PackedStringArray()
-	var read: Dictionary = shell.core.actors.definitions.query("char.career","policy","stock")
-	var labels: Dictionary = read.record.value.skills if read.ok else {}
-	var shown: Array = mastery.duplicate()
+func _skill_gains(session: String, gains: Dictionary, mastery: Array, _pending: int) -> void:
+	if session != scope or scope.is_empty() or profile.notices.routes.get("character.skills") == "off": return
+	# Rest draws vitals only and automatic allocation hides the HUD. Start
+	# scrolling on the first drawable frame, without pausing existing notices.
 	for id: String in gains:
-		if id not in mastery: shown.append(id)
-	for id: String in shown.slice(0,4):
+		_pending_skills[id] = id in mastery or _pending_skills.get(id,false)
+
+func _show_skill_gains() -> void:
+	var definitions: RefCounted = shell.core.actors.definitions
+	var locale: String = shell.host.controller.providers.presentation.locale
+	var read: Dictionary = definitions.query("char.career","policy","stock")
+	var labels: Dictionary = read.record.value.skills if read.ok else {}
+	# DFU presents in skill index order. Keep any additional ids as well.
+	var ordered := []
+	for id: String in SkillOrder.SKILLS:
+		if _pending_skills.has(id): ordered.append(id)
+	for id: String in _pending_skills:
+		if id not in SkillOrder.SKILLS: ordered.append(id)
+	for id: String in ordered:
 		var label: String = labels.get(id,{}).get("label",id.capitalize())
-		parts.append("%s %d%s" % [label.left(48),gains[id]," mastered" if id in mastery else ""])
-	if shown.size() > 4: parts.append("+%d more" % (shown.size()-4))
-	if pending: parts.append("Levels ready %d" % pending)
-	notify(session,{"key":"character.skills","context":"advancement","text":", ".join(parts)})
+		var line := Text.text(definitions,locale,"skill.improved","Your {skill:string:plain} skill has improved.",{"skill":label},"character")
+		notify(scope,{"key":"character.skills","context":"gain/"+id,"text":line})
+		if _pending_skills[id]:
+			var mastery := Text.text(definitions,locale,"skill.mastered","You have mastered {skill:string:plain}.",{"skill":label},"character")
+			notify(scope,{"key":"character.skills","context":"mastery/"+id,"text":mastery})
+	_pending_skills.clear()
 
 func _condition_symptom(event: Dictionary) -> void:
 	if event.get("actor") == shell.core.player_actor:
@@ -98,6 +113,7 @@ func retire(session: String) -> void:
 	notices.retire(session); scope = ""; _textures.clear(); profile.clear(); _last_packet.clear()
 	provenance = {}
 	_mode_labels.clear()
+	_pending_skills.clear()
 	vital_animation.clear(); _vital_time = 0
 	visible = false
 	if is_instance_valid(canvas): canvas.free()
@@ -129,7 +145,10 @@ func door_text(action: String, kind: String, fallback: String) -> String:
 func notify(session: String, descriptor: Dictionary) -> String:
 	if session != scope or scope.is_empty(): return "stale"
 	if not descriptor.get("key") is String: return "invalid"
-	var route: String = profile.notices.routes.get(descriptor.key,"announcement" if descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected","character.skills"] else "off")
+	var fallback := "off"
+	if descriptor.key == "character.skills": fallback = "routine"
+	elif descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected"]: fallback = "announcement"
+	var route: String = profile.notices.routes.get(descriptor.key,fallback)
 	if route == "off": return "filtered"
 	descriptor = descriptor.duplicate(true); descriptor.channel = route
 	if descriptor.key == "combat.blocked" and descriptor.get("context") in ["ready","hand"]:
@@ -143,7 +162,7 @@ func notify(session: String, descriptor: Dictionary) -> String:
 		descriptor.group = "door-cast"
 		descriptor.supersedes = "door-cast"
 	elif descriptor.key == "character.skills":
-		descriptor.group = "skills"; descriptor.supersedes = "skills"
+		descriptor.group = "skills"
 	elif descriptor.key == "magic.choice":
 		descriptor.group = "magic-choice"; descriptor.supersedes = "magic-choice"
 	elif route == "announcement":
@@ -207,9 +226,11 @@ func _process(_delta: float) -> void:
 	var art: RefCounted = shell.host.controller.providers.hud_art
 	var fallback: Font = get_theme_default_font()
 	var font: Font = art.popup_font(fallback) if art != null else fallback
+	var vitals_only: bool = shell.windows.top().get("window") == "rest"
+	if not vitals_only and not _pending_skills.is_empty(): _show_skill_gains()
 	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":vitals,"vital_config":config,"effects":ui.passive_effects if config.get("effects_visible",true) else [],"effect_total":ui._order.size(),"textures":_textures,"routine":notices.text_for(notices.current),"announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
 	packet.labeled_rect = ui.get_global_rect() if not minimal else Rect2()
-	packet.vitals_only = shell.windows.top().get("window") == "rest"
+	packet.vitals_only = vitals_only
 	if packet.vitals_only: packet.crosshair = false; packet.compass = false
 	packet.routine_rows = notices.rows(); packet.routine_scroll = notices.scroll_fraction()
 	packet.vital_layers = vital_animation.projection()

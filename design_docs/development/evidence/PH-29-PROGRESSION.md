@@ -6,6 +6,77 @@ sleep and settled SAVE boundaries, and a focused mod review with repairs.
 [Implementation contract and working mod example](../SKILL_ADVANCEMENT_CONTRACT.md).
 The [task](../tasks/IMP-039.md) remains separately gated.
 
+## Skill popups and recent rows, December 17, 2026
+
+UI-012-D05 supersedes the earlier grouped summary. Pinned DFU 1.1.1
+(MIT) evidence is under `Assets/Scripts`. `Game/Entities/PlayerEntity.cs`
+lines 1359–1389 mark and announce each actual improvement in index order.
+`Game/DaggerfallUI.cs` lines 820–823 feed the top HUD `PopupText`.
+`Assets/StreamingAssets/Text/Master Localization CSV Files/Internal_Strings.csv`
+row 109 supplies the English `skillImprove` wording. `Utility/TextProvider.cs`
+line 489 formats all three cells alike. `DaggerfallCharacterSheetWindow.cs`
+lines 287–320 and 432–455 apply the color from `DaggerfallUI.cs` line 66 and
+clear marks on ordinary exit. `Game/Serialization/SerializablePlayer.cs`
+lines 125 and 292 carry the flags through saves. This is a static trace.
+The Godot fixture uses the project's existing art and fonts.
+
+**Review and repairs.** The old HUD emitted one mid-screen summary, cut
+the list after four names and superseded the whole group. Merely looping
+would have merged unrelated skills or left only the final gain. The new
+routine rows use stable per-skill contexts, resolved labels and the existing
+localized template reader. Rest shows vitals only and the sheet hides the HUD.
+Starting expiry there could consume the feedback before play resumed.
+One pending flag per changed ID waits for drawable text. Already submitted
+notices keep their normal real-time expiry and queue limits. CHAR keeps only
+the unacknowledged set, keyed by stable ID instead of DFU's fixed bit mask.
+Mastery retains separate nonmodal feedback. DFU's additional mastery dialog
+and fanfare remain outside this change.
+
+The HUD reuses its window read and existing pooled labels. Idle and covered
+frames perform no skill name or template lookups. A drawable batch reads the
+career policy once and renders per changed ID. Stock and package checks
+observed three and five distinct rows respectively, then zero undelivered
+IDs. A normal exit removed the marks. The selected color applies while
+building existing dialogs. No extra refresh loop, catalog rebuild, practice
+scan, artwork or shipped DATA records were introduced. No timing claims.
+
+**Focused verification.** Godot 4.7.2 Windows, working tree based on
+`8e02b5f4575daa7d7368ca60eba25a8fef722105`. Disposable
+`main_project/tests/.runs/` roots below have individual source identities,
+logs and controlled Explore PH results. The fixture seeds eligible practice
+and uses actual Rest, CHAR, HUD, sheet and native save/load paths. Input is
+simulated. The later `progress-skills` selector only adds a separate test
+branch and launcher option. It leaves the preceding stages and production
+inputs unchanged.
+
+| Stage | Assertions and observations | Root |
+| --- | --- | --- |
+| Headless progress-stock | 68 passed, automatic allocation, Exit, skill dialog close, ordinary exit and reopen | `ph-rest-headless-ed0831d7925f4ec69306c4887310f0f2` |
+| Rendered progress-stock | 74 passed, inspected `skill-gains.png` and `recent-skills.png` after allocation | `ph-rest-rendered-26f9cce27dde409c9b280aa1ca77bb2b` |
+| Headless progress-sheet | 37 passed, two levels, package wording, Hatchets name, custom tint, invalid color rejection and loose precedence | `ph-rest-headless-824924c004234702b9f619fd1d95fc50` |
+| Headless progress-writer and separate progress-reader | 88 and 32 passed, malformed and impossible flags rejected, pending and acknowledged state restored without gain replay | `ph-rest-headless-a123e86168dc4c91b0dfb758c0bccf95` |
+| Headless progress-skills | First attempt inspected the old packet after physics ticks, before HUD processing. The fixture now waits for a full UI frame after clicking the Rest result. All 17 checks passed, including a second rest before opening the sheet and clearing the marks with Escape. | First `ph-rest-headless-f56b94a1f7b84408aed2fdf0b2706e7f`, corrected `ph-rest-headless-f6d05476fa8b476e9d466a8dded18ed8` |
+| Rendered progress-skills | 18 passed, inspected `skill-popups.png` with Destruction, Restoration and Alteration in that order, no level earned | `ph-rest-rendered-ba996dd01aec4fe1bd84ffb74f6e7783` |
+
+To preview from PowerShell, dismiss the Rest result, then press N and
+select Miscellaneous. Use `progress-stock` instead to allocate points,
+confirm with Exit, then check Primary.
+
+```powershell
+& "C:\Users\Kirk\.cache\codex-runtimes\codex-primary-runtime\dependencies\native\powershell\pwsh.exe" -NoProfile -ExecutionPolicy Bypass -File "C:\Godot\Projects\Daggerfall_GD\main_project\tools\verify_ph_rest.ps1" -Mode rendered -Stage progress-skills -Interactive
+```
+
+The headless logs include the known Windows certificate-store warning.
+The seven runs used the same production changes and engine. After child
+exit, the [cleanup procedure](../RUN_ARTIFACT_CLEANUP.md) covered only
+these roots and the `level-skills-1049` check-only directory. Verified
+containment, no reparse points and no active Godot processes. Removed
+18 shader caches (2,331,960 bytes) and verified hashes for all 117
+preserved files (2,978,656 bytes), including screenshots, native
+generations, overrides and reports. No historical cleanup or global
+size measurement. User visual acceptance, broader checks and exports
+remain open as listed under [remaining gates](#remaining-gates).
+
 ## Interrupted Rest and LevelUp sound, December 17, 2026
 
 The user clarified the default trigger after testing the stock sheet.

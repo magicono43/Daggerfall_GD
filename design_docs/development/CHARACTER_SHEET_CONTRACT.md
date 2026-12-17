@@ -147,6 +147,14 @@ entries win; shipped English fallback leaves profile overrides intact. Text is
 literal, without executable interpolation. Classic CSV catalogs have Godot's
 `keep` import metadata; the project text-token adapter reads their raw bytes.
 
+In `ui.character:profiles#default`, optional `recent_skill_color` takes a
+`#RRGGBB` string. Its default is DFU's `#b2cfff`. All three cells in a
+recently improved skill row use the same color across all four skill groups.
+Trusted replacements read the detached `recent_skills` set from
+`sheet_projection` and call CHAR's `acknowledge_skill_gains(scope,actor,content)`
+on a successful ordinary sheet exit. Leave marks intact on level confirmation,
+popup dismissal, cover and retirement. See [skill advancement](SKILL_ADVANCEMENT_CONTRACT.md).
+
 Main controls use the resolved caption as their accessible name. The stock
 sheet omits caption echoes, expands abbreviated attributes with their resolved
 detail titles and exposes clipped row text on hover. A mod can add a literal

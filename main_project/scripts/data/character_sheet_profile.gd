@@ -24,6 +24,10 @@ static func words(v: Variant) -> bool: return v is String and not v.strip_edges(
 func validate_record(id: String, v: Dictionary) -> String:
 	if id == "details": return preload("res://scripts/data/character_details.gd").validate(v)
 	var fields_expected := 10
+	if v.has("recent_skill_color"):
+		var color: Variant = v.recent_skill_color
+		if not color is String or color.length() != 7 or not color.begins_with("#") or not Color.html_is_valid(color): return "Recent skill color must be #RRGGBB."
+		fields_expected += 1
 	for key in ["detailed_progression","level_up_sound"]:
 		if not v.has(key): continue
 		if not v[key] is bool: return "Character Sheet "+key+" must be boolean."

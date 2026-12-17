@@ -79,8 +79,12 @@ func open() -> Dictionary:
 	progression.opening(safety)
 	return {"ok":true}
 func close() -> void:
+	_close_sheet(true)
+func _close_sheet(acknowledge_gains: bool) -> void:
 	if not active() or shell.core.actors.rewards.owns(layer): return
 	if shell.windows.close(layer,true).kind != "applied": return
+	if acknowledge_gains and not model.facts.recent_skills.is_empty():
+		shell.core.actors.acknowledge_skill_gains(scope,model.actor,model.content)
 	clear(); shell.action_input.native_handoff(); shell.schedule_render()
 func clear() -> void:
 	progression.clear()
@@ -206,7 +210,7 @@ func _process(delta: float) -> void:
 	if layer.is_empty(): return
 	var state: Dictionary = shell.core.snapshot()
 	if state.session != scope or not state.ready or model.content != shell.core.actors.definitions.content_ticket():
-		if active(): close()
+		if active(): _close_sheet(false)
 		else: retire(scope)
 		return
 	visible = active() and shell.quit_phase.is_empty() and not shell.core.busy()
@@ -325,6 +329,7 @@ func skills(tier: String) -> void:
 		cell_width = maxf(cell_width,measure.get_theme_font("font").get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x+48)
 		table.remove_child(measure); measure.queue_free()
 	cell_width = minf(cell_width,(model.details.layout.maximum_width-2*model.details.layout.padding-8)/table.columns)
+	var recent_color := Color.html(model.profile.get("recent_skill_color","#b2cfff"))
 	for id: String in selected:
 		var title: String = model.skill_labels.get(id,{}).get("label",id.capitalize())
 		var amount := str(model.facts.skills[id].live)+"%"
@@ -338,9 +343,12 @@ func skills(tier: String) -> void:
 			button.add_theme_stylebox_override(state,style)
 		table.add_child(button)
 		_popup_buttons.append(button)
-		ink(button,title,Rect2(0,0,cell_width-48,8))
-		ink(button,amount,Rect2(cell_width-46,0,24,8))
-		ink(button,attribute,Rect2(cell_width-21,0,21,8))
+		var name_label := ink(button,title,Rect2(0,0,cell_width-48,8))
+		var percent_label := ink(button,amount,Rect2(cell_width-46,0,24,8))
+		var stat_label := ink(button,attribute,Rect2(cell_width-21,0,21,8))
+		if facts.recent_skills.has(id):
+			for label: Label in [name_label,percent_label,stat_label]:
+				label.add_theme_color_override("font_color",recent_color)
 		var generation := _popup_generation
 		var modified: bool = model.facts.skills[id].live != model.facts.skills[id].permanent
 		button.pressed.connect(func():

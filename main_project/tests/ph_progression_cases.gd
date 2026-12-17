@@ -66,6 +66,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			if not core.rest.active() and player().skills.medical == 11:
 				await save_state("Live practice",[])
 	elif stage == "progress-rules": rule_checks()
+	elif stage == "progress-skills": await skill_only_route()
 	elif stage == "progress-sheet": await sheet_route()
 	elif stage in ["progress-interrupt","progress-stop","progress-safe","progress-live-interrupt"]: await interrupt_route()
 	elif stage in ["progress-mod","progress-hook"]: await mod_route()
@@ -195,12 +196,14 @@ func save_state(label: String, rows: Array) -> bool:
 		observations.failure = capture
 		return false
 	var original: Dictionary = capture.payload.records[core.player_actor].record
-	for field in ["pending","practice","policy","draft","current_sum","base_health"]:
+	for field in ["pending","practice","policy","draft","current_sum","base_health","recent_skills","recent_flag"]:
 		var changed: Dictionary = capture.payload.duplicate(true)
 		var p: Dictionary = changed.records[core.player_actor].record.progression
 		match field:
 			"pending": p.pending.append({"kind":"level","level":4})
 			"practice": p.practice.medical = 20001
+			"recent_skills": p.recent_skills = {"unknown":true}
+			"recent_flag": p.recent_skills = {"medical":1}
 			"policy": p.policy.mode = "vanilla-ranked-v1" if p.policy.mode == "live-ranked-v1" else "live-ranked-v1"
 			"base_health": changed.records[core.player_actor].record.base_health = 1
 			"draft":
@@ -210,6 +213,9 @@ func save_state(label: String, rows: Array) -> bool:
 		check("malformed "+field+" rejected before replacement",false,core.actors.persistence.save_validate(changed).ok)
 	var origin: Dictionary = core.provider.scenario().record.value.actor
 	check("clock and starting skills match",true,core.actors.persistence.progression_links(original,origin,clock))
+	var unchanged := original.duplicate(true)
+	unchanged.progression.recent_skills = {"long-blade":true}
+	check("unchanged skill cannot be marked recent",false,core.actors.persistence.progression_links(unchanged,origin,clock))
 	original.progression.last_advancement.instant = int(clock.timestamp)+1
 	check("future check rejected",false,core.actors.persistence.progression_links(original,origin,clock))
 	var identity := await save_named(label)
@@ -368,6 +374,12 @@ func earn(expected_level := 2) -> bool:
 	# Only fixture inputs are preloaded. Axe is ready, Medical needs all seven
 	# real recovery hours, and the third Primary stays one use short.
 	p.practice.axe = 9; p.practice.medical = 31; p.practice["long-blade"] = 6
+	# Miscellaneous gains exercise HUD ordering without affecting the level sum.
+	if stage in ["progress-stock","progress-sheet"]:
+		p.practice.destruction = projection.view.requirements.destruction.raw
+	if stage == "progress-sheet":
+		p.practice.restoration = projection.view.requirements.restoration.raw
+		p.practice.alteration = projection.view.requirements.alteration.raw
 	player().revision += 1
 	var started := start_owned("timed","7")
 	if not started.ok: return false
@@ -379,8 +391,77 @@ func earn(expected_level := 2) -> bool:
 	if core.rest.active() or p.pending.size() != expected_level-1: return false
 	await frames(2)
 	check("result owns input until dismissal",true,shell.rest_view.active() and not shell.character_view.active() and draws() == 0)
-	check("HUD receives committed gains",true,shell.gameplay_hud.notices.announcement.get("group") == "skills" or shell.gameplay_hud.notices.current.get("group") == "skills")
+	var hud: Control = shell.gameplay_hud
+	check("committed gains wait while Rest covers the HUD",true,hud._pending_skills.has("axe") and hud._pending_skills.has("medical") and hud.notices.announcement.get("group") != "skills" and hud.notices.current.get("group") != "skills")
+	check("one use short is not highlighted",false,p.recent_skills.has("long-blade"))
 	return true
+
+func skill_lines(expected: Array) -> void:
+	var hud: Control = shell.gameplay_hud
+	check("visible HUD receives one line per gain in classic order",expected,hud.canvas.model.routine_rows)
+	check("no gain announcement or outstanding delivery",[false,{}],[hud.notices.announcement.get("group") == "skills",hud._pending_skills])
+	for i in expected.size():
+		var label: Label = hud.canvas._popup_labels[i]
+		check("rendered skill row "+str(i),[true,expected[i],1],[label.visible,label.text,label.get_line_count()])
+
+func skill_rows(v: Control, title: String, color: Color) -> void:
+	await click_reward(v.buttons.primary)
+	if v._popup_kind != "skills" or v._popup_buttons.size() != 3:
+		check("three Primary skills open",true,false)
+		return
+	var first: Button = v._popup_buttons[0]
+	check("resolved skill name and live value",[title,"11%"],[first.get_child(0).text,first.get_child(1).text])
+	for i in 3:
+		var expected := color if i == 0 else Color("f3ef2c")
+		var row: Button = v._popup_buttons[i]
+		check("all three cells in Primary row "+str(i),[expected,expected,expected],row.get_children().map(func(label): return label.get_theme_color("font_color")))
+	if DisplayServer.get_name() != "headless" and stage == "progress-stock" and color != Color("f3ef2c"): await capture(host,"recent-skills")
+	await press(KEY_ESCAPE)
+	check("closing skills keeps the sheet open",true,v.active() and v._popup_kind.is_empty())
+
+func skill_only_route() -> void:
+	# The Warrior's spell schools are miscellaneous. No level or allocation
+	# should intervene between closing Rest and showing the notices.
+	var p: Dictionary = player().progression
+	var projection: Dictionary = core.actors.level_projection(core.snapshot().session,core.player_actor)
+	if not projection.ok: check("skill costs available",true,false); return
+	var recent := {}
+	for batch in [["alteration","restoration","destruction"],["illusion"]]:
+		await press(KEY_R)
+		if not shell.rest_view.active(): check("Rest opens",true,false); return
+		for id: String in batch:
+			p.practice[id] = projection.view.requirements[id].raw
+			recent[id] = true
+		player().revision += 1
+		if not start_owned("timed","7").ok: return
+		drive()
+		await frames(3)
+		check("unseen skills accumulate across rests",[recent.duplicate(),[],0],[p.get("recent_skills",{}),p.pending,draws()])
+		if core.rest.active() or not p.pending.is_empty(): check("rest settled without leveling",true,false); return
+		if host.fixture.get("interactive",false):
+			while is_instance_valid(host): await host.get_tree().process_frame
+		await click_reward(shell.rest_view.buttons.dismiss)
+		# click_reward waits for physics ticks. They can run back-to-back
+		# before the HUD's first _process after a synchronous Rest drive.
+		for i in 2: await host.get_tree().process_frame
+		if shell.rest_view.active() or shell.character_view.active() or not shell.gameplay_hud.visible:
+			check("dismissal returns to the visible HUD",true,false)
+			return
+		if batch.size() == 3:
+			skill_lines(["Your Destruction skill has improved.","Your Restoration skill has improved.","Your Alteration skill has improved."])
+			if DisplayServer.get_name() != "headless": await capture(host,"skill-popups")
+	await press(KEY_N)
+	var v: Control = shell.character_view
+	if not v.active(): check("ordinary sheet opens",true,false); return
+	await click_reward(v.buttons.miscellaneous)
+	var tinted := []
+	for row: Button in v._popup_buttons:
+		if row.get_child(0).get_theme_color("font_color") == Color("b2cfff"): tinted.append(row.get_child(0).text)
+	tinted.sort()
+	check("only the four improved schools are tinted",["Alteration","Destruction","Illusion","Restoration"],tinted)
+	await press(KEY_ESCAPE)
+	await press(KEY_ESCAPE)
+	check("keyboard exit releases recent marks",[false,false],[v.active(),p.has("recent_skills")])
 
 func threat_refusal(scope: String, start: int) -> bool:
 	# Place a real resident within the published near radius without taking
@@ -537,17 +618,29 @@ func stock_route(save: bool) -> void:
 	check("this visit keeps assigned opponents",before.enemies,facts_now().enemies)
 	check("recomputed fatigue maximum",6400+d.pool*64,core.actors.vital_projection(scope,core.player_actor).maximum.fatigue)
 	check("Exit returns to play",false,v.active())
+	if not save:
+		await frames(2)
+		skill_lines(["Your Medical skill has improved.","Your Destruction skill has improved.","Your Axe skill has improved."])
+		if DisplayServer.get_name() != "headless": await capture(host,"skill-gains")
 	await press(KEY_N)
 	if not v.active(): check("sheet reopens",true,false); return
 	check("level UI refreshed",2,v.model.facts.level)
 	await frames(2)
 	if DisplayServer.get_name() != "headless": await capture(host,"level-confirmed")
+	if not save:
+		await skill_rows(v,"Axe",Color("b2cfff"))
+		check("level Exit and popup dismissal preserve all gains",{"axe":true,"destruction":true,"medical":true},player().progression.get("recent_skills",{}))
 	v.activate("level")
 	check("new level progress resets to zero","Progress made to the next level: 0%",v._scroll.get_child(0).get_child(0).text)
 	check("detailed requirements absent by default",true,v.progression.controls.is_empty())
 	check("no current raw counters on sheet",false,v.model.facts.has("practice"))
 	v.dismiss(); v.close()
 	shell.windows.no_ui_pause = false
+	if not save:
+		check("ordinary close acknowledges all recent gains",false,player().progression.has("recent_skills"))
+		await press(KEY_N)
+		await skill_rows(v,"Axe",Color("f3ef2c"))
+		v.close()
 	if save: await save_state("Claimed level",rows)
 
 func read_generations() -> void:
@@ -562,10 +655,13 @@ func read_generations() -> void:
 		if branch.state.progression.policy.mode == "live-ranked-v1":
 			check("loaded character retains live selection",["live-ranked-v1",11,7],[player().progression.policy.mode,player().skills.medical,player().progression.practice.axe])
 		check("no gain or reward UI replay",true,not shell.character_view.active() and not core.actors.rewards.active())
+		var hud: Control = shell.gameplay_hud
+		check("no restored gain notices",true,hud._pending_skills.is_empty() and hud.notices.current.get("group") != "skills" and hud.notices.announcement.get("group") != "skills" and hud.notices.queued.all(func(n): return n.get("group") != "skills"))
 		core.gates.release(hold,"controlled-cold-observation")
 		if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
 		check("ordinary opening after load",true,shell.open_character().ok)
 		var v: Control = shell.character_view
+		check("restored highlights available on the sheet",branch.state.progression.get("recent_skills",{}),v.model.facts.recent_skills)
 		if branch.state.progression.pending.is_empty():
 			check("no second claim after restore",[0,false],[draws(),core.actors.rewards.active()])
 		elif stage == "progress-deferred":
@@ -590,13 +686,18 @@ func install_sheet_override() -> void:
 	var root: String = host.controller.mods.root
 	var folder := root.path_join("Mods/Sheet")
 	var package := manifest("sheet.fixture")
-	package.content = ["sheet.json","text.csv","growth.json"]
-	package.capabilities = ["data.character-sheet-profile-v1","text-catalog-v1","data.actor-baseline-v1"]
+	package.content = ["sheet.json","text.csv","growth.json","skills.json"]
+	package.capabilities = ["data.character-sheet-profile-v1","text-catalog-v1","data.actor-baseline-v1","data.creation-career-v1"]
 	write(folder.path_join("mod.json"),JSON.stringify(package))
 	var order: Array = preload("res://scripts/data/actor_baseline.gd").ATTRIBUTES.duplicate()
 	order.reverse()
-	write(folder.path_join("sheet.json"),patch("ui.character","profiles","default",{"attributes":order,"detailed_progression":true}))
-	write(folder.path_join("text.csv"),csv([row("level.progress","en","Next rank {percent:string:plain}%","add","en","percent:string:plain",false,false,false,"character")]))
+	write(folder.path_join("sheet.json"),patch("ui.character","profiles","default",{"attributes":order,"detailed_progression":true,"recent_skill_color":"#77ee99"}))
+	var skills: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/char/career.json")).entries[0].value.skills
+	skills.axe.label = "Hatchets"
+	write(folder.path_join("skills.json"),patch("char.career","policy","stock",{"skills":skills}))
+	write(folder.path_join("text.csv"),csv([
+		row("level.progress","en","Next rank {percent:string:plain}%","add","en","percent:string:plain",false,false,false,"character"),
+		row("skill.improved","en","Improved {skill:string:plain}!","add","en","skill:string:plain",false,false,false,"character")]))
 	var rules: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/baseline.json")).entries[0].value.progression
 	rules.offset = 1; rules.step = 1
 	write(folder.path_join("growth.json"),patch("actor.baseline","policy","player",{"progression":rules}))
@@ -609,6 +710,9 @@ func sheet_route() -> void:
 	await press(KEY_N)
 	if not v.active(): check("custom sheet opens",true,false); return
 	check("loose classic wins and preserves package row order",["@loose",false,"luck"],[v.model.profile_fields.detailed_progression.provider,v.model.profile.detailed_progression,v.model.profile.attributes[0]])
+	var invalid: Dictionary = v.model.profile.duplicate(true)
+	invalid.recent_skill_color = "#gg9900"
+	check("invalid recent skill color rejected","Recent skill color must be #RRGGBB.",preload("res://scripts/data/character_sheet_profile.gd").new().validate_record("default",invalid))
 	await click_reward(v.buttons.level)
 	if not is_instance_valid(v._scroll): check("translated Level opens",true,false); return
 	check("localized percentage uses selected step","Next rank 0%",v._scroll.get_child(0).get_child(0).text)
@@ -629,6 +733,11 @@ func sheet_route() -> void:
 	for i in v.progression.allocation.pool: v.progression.controls["spend/luck"].pressed.emit()
 	v.buttons.exit.pressed.emit()
 	check("last Exit closes without extra draw",[false,3,4],[v.active(),player().progression.actual_level,draws()])
+	await frames(3)
+	skill_lines(["Improved Medical!","Improved Destruction!","Improved Restoration!","Improved Alteration!","Improved Hatchets!"])
+	await press(KEY_N)
+	await skill_rows(v,"Hatchets",Color("77ee99"))
+	v.close()
 
 func install_progression(invalid: bool) -> void:
 	var root: String = host.controller.mods.root
