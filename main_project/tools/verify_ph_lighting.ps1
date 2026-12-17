@@ -1,11 +1,11 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('stock','restore','invalid','survey','selectors','references','sampler','held','walk','costs','range')][string]$Stage='stock',
+    [ValidateSet('stock','restore','invalid','survey','selectors','references','sampler','held','walk','costs','range','gpu')][string]$Stage='stock',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe'
 )
 $ErrorActionPreference='Stop'
-if($Stage -in @('held','walk') -and $Mode -ne 'rendered'){throw "INCOMPLETE $Stage requires -Mode rendered."}
+if($Stage -in @('held','walk','gpu') -and $Mode -ne 'rendered'){throw "INCOMPLETE $Stage requires -Mode rendered."}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.checks/ph-lighting-'+$Mode+'-'+$Stage+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
@@ -24,6 +24,8 @@ $files=@(
     'tests/ph_lighting_cases.gd','tests/lighting_reference_cases.gd','tests/ph_geometry_cases.gd','tests/m2_persistence_cases.gd',
     'tests/held_view_sampler.gd','tests/world_render_probe.gd','scripts/performance/collector.gd','scripts/av/view_composition.gd',
     'tests/lighting_view_cases.gd','tests/lighting_range_cases.gd','tests/ph_border_slopes.gd','content/scenarios/ph_geometry_resources.json',
+    'tests/lighting_gpu_cases.gd','tests/world_atlas_reference.gd','scripts/av/world_materials.gd','scripts/av/replacement_instances.gd',
+    'tests/world_shader_specialization_cases.gd','tests/fixtures/world_atlas_before_specialization.gd',
     'tests/lighting_walk_cases.gd','tests/ph_movement_cases.gd','tests/lighting_cost_cases.gd',
     'scripts/data/definition_registry.gd','scripts/data/layout_formats.gd','scripts/data/layout_inputs.gd','tools/verify_ph_lighting.ps1'
 )

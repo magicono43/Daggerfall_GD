@@ -114,7 +114,7 @@ static func _turns(t: RefCounted, rig: Rig) -> void:
 	# The far emitter used to drop in a single frame near this angle. Move
 	# through its eviction and return, holding each pose for the short blend.
 	var transitions := []
-	for angle in [20,28,36,28,20,0]:
+	for angle in [20,36,48,36,20,0]:
 		view.place_facing(rig.scope,{"version":1,"yaw":start.x+angle,"pitch":start.y})
 		var energies := []
 		for frame in 24:
@@ -165,7 +165,7 @@ static func run(t: RefCounted, rig: Rig, ticket: Dictionary) -> void:
 static func _route(t: RefCounted, rig: Rig, prior: Rig) -> void:
 	var view: RefCounted = t.shell.view
 	var target: OmniLight3D = rig._active[TARGET]
-	t.check("source, flat and unchanged radius",true,target.get_meta("fixture") == "placement-00001/record-00106" and is_equal_approx(target.omni_range,4.99375))
+	t.check("source, flat and DFU initial radius",true,target.get_meta("fixture") == "placement-00001/record-00106" and is_equal_approx(target.omni_range,6.375))
 	var position := target.global_position
 	var space: PhysicsDirectSpaceState3D = t.shell.placement._actor.get_world_3d().direct_space_state
 	var excluded: Array[RID] = [t.shell.placement._actor.get_rid()]
@@ -187,6 +187,11 @@ static func _route(t: RefCounted, rig: Rig, prior: Rig) -> void:
 		if z == -20:
 			t.check("old loss inside fade",true,not prior._active.has(TARGET) and distance < 21.25)
 			if retained_light != null:
+				# A nearby skeleton can fully cover the measured patch in this
+				# old eviction control. Mask actors for these two frames only.
+				var actors: Node3D = t.shell.enemy_visuals
+				var was_visible := actors.visible
+				actors.hide()
 				rig.hide()
 				prior.show()
 				await t.frames(4)
@@ -195,6 +200,7 @@ static func _route(t: RefCounted, rig: Rig, prior: Rig) -> void:
 				await t.frames(4)
 				var retained: Image = await t._capture("retained")
 				retained_light.free()
+				actors.visible = was_visible
 				prior.hide()
 				rig.show()
 				t.observations.eviction = _difference(lost,retained)

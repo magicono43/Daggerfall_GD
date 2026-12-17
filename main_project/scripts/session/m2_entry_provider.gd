@@ -225,6 +225,7 @@ func _prepare_lighting(policy: Dictionary, layout: Dictionary, scope: String) ->
 		_lighting = lighting
 		shell.host.add_child(lighting)
 		lighting.bind_view(shell.view)
+		lighting.bind_materials(shell.dungeon_assembly.presentation,shell.utility_presentation)
 		return {"ok":true}
 	# Existing M2 room fixtures and previously authored inspection overrides.
 	_lighting = Node3D.new(); _lighting.name = "M2Presentation"

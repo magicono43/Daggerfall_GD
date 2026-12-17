@@ -834,15 +834,22 @@ func dungeon_light_sources(ticket: Dictionary) -> Dictionary:
 	if not view.has("activation_session") or ticket.request.has("area"): return _result("stale")
 	var lights: Array[Dictionary] = []
 	var fixtures: Array[Dictionary] = []
+	# The actor envelope alone need not enclose every modded model or flat.
+	# Include the committed world-space geometry in this one-time projection.
+	var environment := _environment_facts(view)
+	var extent: AABB = environment.get("bounds",AABB())
 	for id: String in view.bindings:
 		var binding: Dictionary = view.bindings[id]
 		var record: Dictionary = binding.record
 		var anchor: Vector3 = binding.transform.origin
+		extent = extent.expand(anchor)
+		if binding.has("bounds"): extent = extent.merge(binding.bounds)
 		if record.type == "light":
 			lights.append({"id":id,"placement":binding.identity.placement,"position":anchor,"radius_metres":float(record.radius)*Frame.CLASSIC_METRES})
 		elif record.type == "flat" and record.has("texture"):
 			fixtures.append({"id":id,"placement":binding.identity.placement,"position":anchor,"archive":int(record.texture.archive),"record":int(record.texture.record)})
-	return {"ok":true,"session":view.activation_session,"lights":lights,"fixtures":fixtures}
+	return {"ok":true,"session":view.activation_session,"lights":lights,"fixtures":fixtures,
+		"extent":extent if environment.ok else AABB()}
 
 func treasure_source(ticket: Dictionary, id: String) -> Dictionary:
 	var view := _view(ticket)

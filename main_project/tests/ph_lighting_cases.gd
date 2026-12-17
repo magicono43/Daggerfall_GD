@@ -35,7 +35,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		write(host.controller.mods.root.path_join("Overrides/ph-lighting.json"),JSON.stringify({
 			"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"replace",
 			"entries":[{"id":LightingData.STOCK,"value":References.legacy(stock)}]}))
-	if stage == "range":
+	if stage in ["range","gpu"]:
 		preload("res://tests/lighting_range_cases.gd").install(self,host.controller.mods)
 		if not result().ok: return result()
 	if stage == "references":
@@ -44,7 +44,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "invalid":
 		write(host.controller.mods.root.path_join("Overrides/ph-invalid-lighting.json"),JSON.stringify({
 			"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"patch",
-			"entries":[{"id":LightingData.STOCK,"value":{"light_limit":13}}]}))
+			"entries":[{"id":LightingData.STOCK,"value":{"light_limit":25}}]}))
 		write(host.controller.mods.root.path_join("Overrides/ph-invalid-scenario.json"),JSON.stringify({
 			"domain":Scenario.DOMAIN,"path":"catalog","operation":"patch",
 			"entries":[{"id":Scenario.KEY,"value":{"lighting":{"profile":"absent"}}}]}))
@@ -85,11 +85,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if not result().ok: return result()
 	check("title creates no dungeon lighting",false,host.has_node("DungeonLighting"))
 	var saved := {}
+	var original_far: float = shell.view.camera.far
 	core.state_changed.connect(_observe_first_view)
 	if stage == "reader":
 		saved = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("lighting-slot.json")))
 		await load_slot(saved.identity)
-	elif stage == "range":
+	elif stage in ["range","gpu"]:
 		check("checked gallery marker accepted","pending",shell.start_m2("border-0").get("kind"))
 		await wait_entry()
 	elif stage == "survey":
@@ -113,8 +114,14 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("stock PH has no camera inspection light",false,is_instance_valid(core.provider._light))
 	check("light rig initialized for the revealed scope",_scope,lighting.scope)
 	_inventory(lighting,ticket)
+	var expected_far := original_far if stage == "writer" else 701.0 if stage == "references" else 640.0 if stage == "reader" else 512.0
+	observations.depth = {"original":original_far,"active":shell.view.camera.far,"extent":str(lighting._extent)}
+	check("camera follows layout and current lighting profile",expected_far,shell.view.camera.far)
+	check("fixed atlas until a spell light is present",shell.utility_presentation.lights.is_empty(),shell.dungeon_assembly.presentation._fixed_only)
 	if stage == "range":
 		if result().ok: await preload("res://tests/lighting_range_cases.gd").run(self,lighting,ticket)
+	elif stage == "gpu":
+		if result().ok: await preload("res://tests/lighting_gpu_cases.gd").run(self,lighting,ticket)
 	elif stage == "held":
 		if result().ok: await preload("res://tests/lighting_view_cases.gd").run(self,lighting,ticket)
 	elif stage == "walk":
@@ -156,6 +163,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				_write_reader_override()
 	await return_title()
 	check("retirement releases environment, pool and MOVE subscription",false,is_instance_valid(lighting))
+	check("retirement restores the camera and ordinary shaders",true,shell.view.camera.far == original_far and not shell.dungeon_assembly.presentation._fixed_only)
 	check("retired LOC ticket cannot supply light sources",false,shell.dungeon_assembly.dungeon_light_sources(ticket).ok)
 	check("title clears separately owned magical lights",{},shell.utility_presentation.lights)
 	return result()
@@ -163,7 +171,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 func _write_reader_override() -> void:
 	var ambient := {"background":[0.012,0.013,0.018],"color":[0.72,0.75,0.85],"energy":0.46}
 	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LightingData.FILE)).entries[0].value
-	var custom := profile.merged({"ambient":ambient,"view_distance":60,"light_limit":5,"shadow_limit":1,"view_bias":3},true)
+	var custom := profile.merged({"ambient":ambient,"view_distance":60,"light_limit":5,"shadow_limit":1,"view_bias":3,"cluster_depth_metres":640},true)
 	write(host.controller.mods.root.path_join("Overrides/ph-lighting.json"),JSON.stringify({
 		"domain":LightingData.DOMAIN,"path":LightingData.PATH,"operation":"add",
 		"entries":[{"id":References.CUSTOM,"value":custom}]}))
@@ -186,18 +194,25 @@ func _inventory(lighting: Node3D, ticket: Dictionary) -> void:
 	check("west gallery hanging lamp uses its authored RDB source","placement-00002/record-00022",indexed.get("placement-00002/record-00023"))
 	check("candle without a nearby RDB source gets a local emitter","placement-00001/record-00273",indexed.get("placement-00001/record-00273"))
 	check("decorative cold hanging sphere contributes no emitter",false,indexed.has("placement-00001/record-00077"))
-	var slots := 5 if stage in ["reader","references"] else 8 if stage == "writer" else 12
+	var slots := 5 if stage in ["reader","references"] else 8 if stage == "writer" else 24
+	if slots == 24:
+		var actual := {}
+		for bucket: Array in lighting._cells.values():
+			for source: Dictionary in bucket: actual[source.id] = source.range
+		check("all classic radii at three times converted metres",true,projection.lights.all(func(row): return is_equal_approx(actual[row.id],3.0*row.radius_metres)))
+		check("unpaired candle keeps authored metres",true,is_equal_approx(actual["placement-00001/record-00273"],profile_fixture_range(projection.fixtures)))
 	check("renderer budget follows published profile",slots,lighting._pool.size())
 	if stage == "writer":
 		check("legacy v1 distance, fade and immediate distance-only selection",true,lighting._view_distance == 22 and lighting._pool[0].distance_fade_begin == 16.25 and lighting._view_bias == 0 and lighting._swap_seconds == 0 and not shell.view.direction_committed.is_connected(lighting.update_direction))
 	check("revealed view has a bounded active set",true,lighting._active.size() > 0 and lighting._active.size() <= lighting._pool.size())
 	observations.inventory = lighting.inventory
 	observations.opening_active = lighting._active.keys()
-	if stage in ["reader","survey","range"]: return
+	if stage in ["reader","survey","range","gpu"]: return
 	var local: OmniLight3D = lighting._active.get(OpeningLight)
 	check("opening fire uses its nearby original light record",true,is_instance_valid(local))
 	if local == null: return
-	check("opening record pose and radius use LOC metres",true,local.global_position.distance_to(OpeningFire) < 0.001 and is_equal_approx(local.omni_range,2.75*2.35))
+	var radius := 2.75*2.35 if stage == "writer" else 4.0 if stage == "references" else 2.75*3.0
+	check("opening record pose, radius and mod clamp use LOC metres",true,local.global_position.distance_to(OpeningFire) < 0.001 and is_equal_approx(local.omni_range,radius))
 	check("opening flame tints the RDB light",OpeningFlat,local.get_meta("fixture"))
 	var current: Array = lighting._active.keys()
 	var eye: Vector3 = shell.view.committed_eye
@@ -207,6 +222,13 @@ func _inventory(lighting: Node3D, ticket: Dictionary) -> void:
 	shell.view.place_origin(eye,Vector3(1,0,0))
 	check("offset-only camera motion leaves the fixed light sample unchanged",previous_sample,lighting._last_sample)
 	shell.view.place_origin(eye)
+
+func profile_fixture_range(fixtures: Array) -> float:
+	for flat: Dictionary in fixtures:
+		if flat.id == "placement-00001/record-00273":
+			var profile: Dictionary = host.controller.providers.definitions.query(LightingData.DOMAIN,LightingData.PATH,LightingData.STOCK).record.value
+			return profile.fixtures[LightingData.flat_id(flat.archive,flat.record)].range_metres
+	return -1.0
 
 func _sample_layout(lighting: Node3D) -> void:
 	var original: Vector3 = shell.view.committed_eye
@@ -224,7 +246,7 @@ func _sample_layout(lighting: Node3D) -> void:
 	shell.view.place_origin(Vector3(400,0,400))
 	check("no runner or registered local light far from the layout",true,lighting._active.is_empty() and not lighting.is_processing())
 	shell.view.place_origin(original)
-	check("all sources can present and the whole layout stays bounded",true,activated.size() == StockInventory.sources and peak == 12)
+	check("all sources can present and the whole layout stays bounded",true,activated.size() == StockInventory.sources and peak == 24)
 	observations.sampling = {"represented":activated.size(),"max_active":peak,"whole_layout_anchor_walk_us":elapsed}
 
 func _cast_light(lighting: Node3D) -> void:
@@ -254,6 +276,7 @@ func _verify_magic(lighting: Node3D) -> void:
 	check("MAGIC adds its own live light while local lights remain active",true,_magic_active and not lighting._active.is_empty())
 	if _magic_active:
 		var node: Node3D = shell.utility_presentation.lights[actor]
+		check("magic restores the ordinary atlas for highlights and shadows",false,shell.dungeon_assembly.presentation._fixed_only)
 		check("MAGIC light and fixed-light palette use separate nodes",true,node.get_child(0) is OmniLight3D and node.get_parent() != lighting)
 
 func _reader(lighting: Node3D, saved: Dictionary) -> void:

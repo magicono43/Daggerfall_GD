@@ -1,6 +1,7 @@
 extends Node3D
 ## Derived source-owned lights and authorized detector proxies. No collision,
 ## targeting authorization, perception draws or saved scene/material handles.
+signal light_activity(scope: String, active: bool)
 var core: RefCounted
 var shell: RefCounted
 var lights := {}
@@ -43,6 +44,7 @@ func refresh() -> void:
 			_status.hide()
 			_next_query = now+int(projected.refresh_ms)*1000000
 		_stamp = core.timed_effects._revision
+	var had_lights := not lights.is_empty()
 	var alive := {}
 	for actor: String in core.timed_effects._states:
 		var projected: Dictionary = _light_projection(actor)
@@ -76,6 +78,7 @@ func refresh() -> void:
 		node.get_child(1).get_child(1).material_override.albedo_color = color
 	for actor: String in lights.keys():
 		if not alive.has(actor): lights[actor].free(); lights.erase(actor)
+	if had_lights != (not lights.is_empty()): light_activity.emit(scope,not lights.is_empty())
 	_render_subjects()
 func _light_projection(actor: String) -> Dictionary:
 	var t: RefCounted = core.timed_effects

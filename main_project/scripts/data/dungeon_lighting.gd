@@ -39,7 +39,7 @@ func validate_references(_resources: Dictionary) -> Array:
 
 func validate_record(_id: String, p: Dictionary) -> String:
 	var fields := ["schema","ambient","classic","fixtures","match_metres","view_distance","light_limit","shadow_limit","provenance"]
-	for optional in ["view_bias","turn_degrees","snap_degrees","swap_seconds"]:
+	for optional in ["view_bias","turn_degrees","snap_degrees","swap_seconds","cluster_depth_metres"]:
 		if p.has(optional): fields.append(optional)
 	if not E.keys(p,fields) or p.schema != VERSION:
 		return "Complete versioned dungeon lighting profile required."
@@ -54,10 +54,12 @@ func validate_record(_id: String, p: Dictionary) -> String:
 		return "Invalid dungeon source light tuning."
 	if not E.number(p.get("view_bias",0),0,8) or not E.number(p.get("swap_seconds",0),0,0.5):
 		return "Invalid dungeon light view priority or swap duration."
+	if not E.number(p.get("cluster_depth_metres",0),0,4000):
+		return "Invalid dungeon lighting depth in metres."
 	var turn: Variant = p.get("turn_degrees",DEFAULT_TURN)
 	if not E.number(turn,1,15) or not E.number(p.get("snap_degrees",DEFAULT_SNAP),turn,180):
 		return "Invalid dungeon light turn or snap angle."
-	if not E.number(p.match_metres,0,4) or not E.number(p.view_distance,12,64) or not E.N.integer(p.light_limit,1,12) or not E.N.integer(p.shadow_limit,0,2) or p.shadow_limit > p.light_limit:
+	if not E.number(p.match_metres,0,4) or not E.number(p.view_distance,12,64) or not E.N.integer(p.light_limit,1,24) or not E.N.integer(p.shadow_limit,0,2) or p.shadow_limit > p.light_limit:
 		return "Invalid fixture association or local light budget."
 	if not p.fixtures is Dictionary or p.fixtures.size() > 128:
 		return "Bounded fixture selector map required."

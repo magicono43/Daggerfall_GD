@@ -15,9 +15,9 @@
         "classic": {
           "color": [0.86, 0.87, 1],
           "energy": 0.95,
-          "range_scale": 2.35,
+          "range_scale": 3,
           "min_metres": 2,
-          "max_metres": 11.5,
+          "max_metres": 15,
           "attenuation": 1.4
         },
         "fixtures": {
@@ -152,15 +152,16 @@
         },
         "match_metres": 2.65,
         "view_distance": 51.5,
+        "cluster_depth_metres": 512,
         "view_bias": 5,
         "turn_degrees": 3,
         "snap_degrees": 30,
         "swap_seconds": 0.16,
-        "light_limit": 12,
+        "light_limit": 24,
         "shadow_limit": 0,
         "provenance": {
           "placement": "Pinned classic BLOCKS.BSA RDB radii and placements. DFU 1.1.1 RDBLayout.IsTorchFlat (MIT) identifies burning flats. Other emitters were identified by their classic TEXTURE.210 art and nearby RDB lights.",
-          "tuning": "PH-18 Godot AV tuning. DFU 1.1.1 DungeonLightHandler (MIT) inspired 51.5 m reach. Use 3D distance, bounded view priority and gradual swaps. Cosmetic only."
+          "tuning": "PH-18 Godot AV tuning. DFU 1.1.1 (MIT) RDBLayout.AddLight initial radius multiplier and DungeonLightHandler 51.5 m reach. Use 3D distance, bounded view priority and gradual swaps. Cosmetic only."
         }
       }
     }

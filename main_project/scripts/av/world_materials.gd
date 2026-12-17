@@ -15,6 +15,9 @@ var _definitions := {}
 var _images := {}
 var _content := -1
 var _atlas_shaders := {}
+var _diffuse_shaders := {}
+var _regular_shaders := {}
+var _fixed_only := false
 var _clock_scope := ""
 var _clock_frame := -1
 var _elapsed := 0.0
@@ -22,6 +25,33 @@ var _billboards: Array = []
 var _applying := false
 func dispose() -> void:
 	_bindings.clear(); _billboards.clear(); _images.clear(); _definitions.clear(); _atlas_shaders.clear()
+	_diffuse_shaders.clear(); _regular_shaders.clear(); _fixed_only = false
+
+# The fixed pool emits no specular light. Preserve the same uniforms, shadows,
+# cutouts, maps and sampling in both variants. Cache per shader, never per node.
+func _diffuse_shader(regular: Shader) -> Shader:
+	if _diffuse_shaders[regular] == null:
+		var shader := Shader.new()
+		shader.code = regular.code.replace("shader_type spatial;","shader_type spatial; render_mode specular_disabled;")
+		_diffuse_shaders[regular] = shader
+		_regular_shaders[shader] = regular
+	return _diffuse_shaders[regular]
+
+func set_fixed_lights_only(enabled: bool) -> void:
+	if _fixed_only == enabled: return
+	_fixed_only = enabled
+	# Entry and first/last spell light only. Live preset/context changes go
+	# through prepare() below and inherit the current lighting immediately.
+	for binding: Dictionary in _bindings:
+		var node: MeshInstance3D = binding.node.get_ref()
+		if not is_instance_valid(node) or not node.has_meta("world_palette"): continue
+		var material := node.get_surface_override_material(0) as ShaderMaterial
+		if material == null: continue
+		if enabled and _diffuse_shaders.has(material.shader):
+			material.shader = _diffuse_shader(material.shader)
+		elif not enabled and _regular_shaders.has(material.shader):
+			material.shader = _regular_shaders[material.shader]
+
 func resource_counts() -> Dictionary: return {"bindings":_bindings.size(),"images":_images.size()}
 func _queue_prune() -> void: _prune_bindings.call_deferred()
 func _prune_bindings() -> void:
@@ -215,7 +245,10 @@ func prepare(node: MeshInstance3D, originals: Array, context: Dictionary, preset
 				shader.code = shader.code.replace("void fragment()", "uniform sampler2DArray normal_layers : filter_linear_mipmap_anisotropic, repeat_enable; void fragment()")
 				shader.code = shader.code.replace("ROUGHNESS = 1.0;", "vec2 map_uv = UV/source_sizes[binding_index]; vec3 dp1 = dFdx(VERTEX); vec3 dp2 = dFdy(VERTEX); vec2 duv1 = dFdx(map_uv); vec2 duv2 = dFdy(map_uv); vec3 p2 = cross(dp2,NORMAL); vec3 p1 = cross(NORMAL,dp1); vec3 t = p2*duv1.x+p1*duv2.x; vec3 b = p2*duv1.y+p1*duv2.y; float inv = inversesqrt(max(max(dot(t,t),dot(b,b)),0.0000001)); vec3 mapped = texture(normal_layers,vec3(map_uv,float(binding_index))).rgb*2.0-1.0; NORMAL = normalize(mat3(t*inv,b*inv,NORMAL)*mapped); ROUGHNESS = 1.0;")
 			_atlas_shaders[key] = shader
-		built.material.shader = _atlas_shaders[key]
+			# Only specialize our own atlas programs. A replaced surface may
+			# still have world_palette metadata but use a third-party shader.
+			_diffuse_shaders[shader] = null
+		built.material.shader = _diffuse_shader(_atlas_shaders[key]) if _fixed_only else _atlas_shaders[key]
 		if use_emission: built.material.set_shader_parameter("surface_emission",emission)
 		if use_normals:
 			if extent.x*extent.y*normals.size()*4 > 64*1024*1024: return {"ok":false,"kind":"surface_normal_capacity"}

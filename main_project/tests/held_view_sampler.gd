@@ -39,12 +39,14 @@ static func smoke(t: RefCounted) -> void:
 	t.check("frame gap","incomplete frame sequence",_reason([1.0,1.1],[9,11],2))
 	t.check("incomplete block","incomplete samples",_reason([1.0],[9],2))
 	t.check("stale timings","unchanged timing across block",_reason([1.0,1.0],[9,10],2))
+	t.check("wrapped GPU timer","viewport timing exceeds entire block",_metric([1.0,1.84467e13],[9,10],40,2).get("unavailable"))
 	var skipped: Dictionary = await measure(null)
 	t.check("unavailable viewport never reports a timing",true,not skipped.ok and not skipped.has("gpu"))
 
-static func _metric(values: Array, stamps: Array) -> Dictionary:
-	var reason := _reason(values,stamps,SAMPLES)
+static func _metric(values: Array, stamps: Array, elapsed_ms: float, expected := SAMPLES) -> Dictionary:
+	var reason := _reason(values,stamps,expected)
 	if not reason.is_empty(): return {"unavailable":reason}
+	if values.max() > elapsed_ms: return {"unavailable":"viewport timing exceeds entire block"}
 	return Stats.stats(values,"ms","gauge")
 
 static func measure(view: SubViewport, enabled := true) -> Dictionary:
@@ -67,6 +69,7 @@ func _block(view: SubViewport, enabled: bool) -> Dictionary:
 	var failure := ""
 	# One sampler per block. Ignore late deferred replies after teardown.
 	_listening = enabled
+	var start := Time.get_ticks_usec()
 	if enabled: RenderingServer.viewport_set_measure_render_time(rid,true)
 	for serial in WARM+SAMPLES:
 		await RenderingServer.frame_post_draw
@@ -108,9 +111,10 @@ func _block(view: SubViewport, enabled: bool) -> Dictionary:
 	if not enabled: return result
 	result.completed_frames = stamps
 	result.device_delay_frames = _delay
-	result.gpu = _metric(gpu,stamps)
+	var elapsed_ms := (Time.get_ticks_usec()-start)/1000.0
+	result.gpu = _metric(gpu,stamps,elapsed_ms)
 	if _delay >= WARM: result.gpu = {"unavailable":"device delay exceeds warmup"}
-	result.cpu = _metric(cpu,draws)
+	result.cpu = _metric(cpu,draws,elapsed_ms)
 	result.warmup_shadow_calls = initial_shadows
 	result.shadow_calls = Stats.stats(shadows,"count","work")
 	result.visible_calls = Stats.stats(geometry,"count","work")

@@ -5,6 +5,9 @@ const Data = preload("res://scripts/data/dungeon_lighting.gd")
 const RESAMPLE_METRES := 0.75
 const FADE_METRES := 5.0
 const RETAIN_METRES := 1.0
+# Reserve space beyond the full layout diagonal for props, movement and
+# camera offsets. Even a 64 × 64 m corner-pivoted billboard fits inside it.
+const DEPTH_MARGIN := 128.0
 
 var scope := ""
 var _cells := {}
@@ -19,6 +22,12 @@ var _snap_cos := 0.0
 var _swap_seconds := 0.0
 var _pending := {}
 var _view_distance := 0.0
+var _extent := AABB()
+var _cluster_depth := 0.0
+var _camera: Camera3D
+var _original_far := 0.0
+var _applied_far := 0.0
+var _materials: RefCounted
 var _shadow_limit := 0
 var _attenuation := 1.0
 var inventory := {}
@@ -29,6 +38,8 @@ func _init() -> void:
 func prepare(profile: Dictionary, input: Dictionary) -> void:
 	scope = input.session
 	_view_distance = profile.view_distance
+	_cluster_depth = profile.get("cluster_depth_metres",0.0)
+	_extent = input.get("extent",AABB())
 	_view_bias = profile.get("view_bias",0.0)
 	_turn_cos = cos(deg_to_rad(profile.get("turn_degrees",Data.DEFAULT_TURN)))
 	_snap_cos = cos(deg_to_rad(profile.get("snap_degrees",Data.DEFAULT_SNAP)))
@@ -111,11 +122,31 @@ func _cell_at(position: Vector3) -> Vector3i:
 	return Vector3i((position/_view_distance).floor())
 
 func bind_view(view: RefCounted) -> void:
+	# Forward+ divides depth by the camera far plane. Fit its slices to
+	# the whole dungeon, independently of selection and illumination radii.
+	if _cluster_depth > 0.0 and _extent.has_volume():
+		_camera = view.camera
+		_original_far = _camera.far
+		_applied_far = _original_far
+		_cluster_depth = minf(_original_far,ceilf(maxf(_cluster_depth,_extent.size.length()+DEPTH_MARGIN)))
 	if _view_bias > 0:
 		_forward = -view.camera.global_basis.z
 		view.direction_committed.connect(update_direction)
 	update_anchor(view.committed_eye)
 	view.origin_committed.connect(update_anchor)
+
+func bind_materials(materials: RefCounted, utility: Node3D) -> void:
+	_materials = materials
+	utility.light_activity.connect(_on_light_activity)
+	_on_light_activity(scope,not utility.lights.is_empty())
+
+func _on_light_activity(session: String, active: bool) -> void:
+	if session == scope: _materials.set_fixed_lights_only(not active)
+
+func _exit_tree() -> void:
+	if _materials != null: _materials.set_fixed_lights_only(false)
+	if is_instance_valid(_camera) and _camera.far == _applied_far:
+		_camera.far = _original_far
 
 func update_direction(forward: Vector3) -> void:
 	var alignment := _forward.dot(forward)
@@ -127,6 +158,12 @@ func update_anchor(position: Vector3) -> void:
 	var moved := position.distance_squared_to(_last_sample)
 	if not position.is_finite() or moved < RESAMPLE_METRES**2: return
 	_last_sample = position
+	# A later camera override owns its chosen projection from then on.
+	if is_instance_valid(_camera) and _camera.far != _applied_far:
+		_camera = null
+	if is_instance_valid(_camera):
+		_applied_far = _cluster_depth if _extent.has_point(position) else _original_far
+		if _camera.far != _applied_far: _camera.far = _applied_far
 	var centre := _cell_at(position)
 	_nearby.clear()
 	var radius_squared := _view_distance**2

@@ -136,6 +136,11 @@ static func run(t: RefCounted, ticket: Dictionary) -> void:
 	t.check("valid wider profile","",Lighting.new().validate_record(Lighting.STOCK,wide))
 	t.check("stock occurrence inputs",true,input.ok and input.lights.size() == 71 and input.fixtures.size() == 186)
 	if not t.result().ok: return
+	var radii := {}
+	for light: Dictionary in input.lights:
+		var metres: float = light.radius_metres*3.0
+		radii[metres] = radii.get(metres,0)+1
+	t.observations.dfu_radii_metres = radii
 	var expanded := _expanded(input)
 	var probe := Rig.new()
 	var path := []
@@ -166,4 +171,4 @@ static func run(t: RefCounted, ticket: Dictionary) -> void:
 		if not t.result().ok: return
 	t.check("wide stresses eligibility",true,blocks.wide.grid.eligible.total > blocks.stock.grid.eligible.total)
 	t.check("3D excludes vertically distant sources",true,t.observations.horizontal.total > blocks.stock.grid.eligible.total)
-	t.check("remote placements preserve local work and slots",true,blocks.stock.grid.visits == blocks.distant.grid.visits and blocks.stock.grid.selection_digest == blocks.distant.grid.selection_digest and blocks.distant.grid.slots == 12)
+	t.check("remote placements preserve local work and slots",true,blocks.stock.grid.visits == blocks.distant.grid.visits and blocks.stock.grid.selection_digest == blocks.distant.grid.selection_digest and blocks.distant.grid.slots == 24)
