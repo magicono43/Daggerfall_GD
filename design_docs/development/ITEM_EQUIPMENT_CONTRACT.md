@@ -1,3 +1,10 @@
+**Current weapon reads, 2026-12-17.** An attack requesting only its captured
+weapon may look up that equipped possession directly. Validate scope,
+availability, pending work, original identity, current role and condition
+on every call. Return detached current facts. Coverage requests still
+inspect the full set for protection and conflicting equipment. See the
+[player attack checks](evidence/PH-PLAYER-HIT-2026-12-17.md).
+
 **2026-12-05 PH-15 C2:** PH-15 C2 adds validated ordinary weapon material text/disclosure and narrow ITEM art facts. See [weapon material presentation](WEAPON_MATERIAL_PRESENTATION_CONTRACT.md); no identification service or mechanical redefinition is introduced.
 
 **Current P4 extension, 2026-12-02:** See the [ordinary custody contract](M2_CUSTODY_PERSISTENCE_CONTRACT.md) and [execution/deferred ledger](evidence/M2-PLAYABLE-P4-2026-12-02.md). The issued assignment extends the actual encounter through ordinary possessions, corpse retrieval and settled native custody. Fulfilled assignment/transfer/interaction delivery is released; current source/death/items/custody remain. Current registrations are ITEM `item-state-v2`, NPC `npc-native-v2`, corpse `corpse-native-v2`, interaction `interaction-native-v2`; CHAR v4/MOVE v3/combat v2 and equipment component `item-native-v1` remain. No old-save migration, required-owner substitute, P4/M2 acceptance or comprehensive/export permission is implied. Older unsupported/history/version statements describe their recorded scopes.

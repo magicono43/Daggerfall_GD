@@ -127,7 +127,16 @@ func combat_sources(scope: String, actor: String, source: Dictionary, part := ""
 	if _pending.has(actor) or a.condition.pending(actor): return failure("equipment_recovery_required")
 	var state: Dictionary = _actors.get(actor,{"revision":0,"items":{}})
 	var weapon := {}; var shield := {}; var armor := {}
-	var keys: Array = state.items.keys(); keys.sort()
+	# An offensive weapon query names the original possession. Read the
+	# current slot and condition on every call, even within one attack.
+	# Protection queries still need every item covering the requested part.
+	var keys: Array
+	if part.is_empty() and source.get("kind") == "weapon" and source.get("id") is Dictionary:
+		var selected: String = a.collections._key(source.id)
+		if not state.items.has(selected): return failure("captured_weapon_absent")
+		keys = [selected]
+	else:
+		keys = state.items.keys(); keys.sort()
 	for key in keys:
 		var slot: Dictionary = state.items[key]
 		var read: Dictionary = a.inspect(scope,slot.id)

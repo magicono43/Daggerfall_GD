@@ -52,6 +52,17 @@ func inspect(t: RefCounted) -> void:
 	t.observations.first_death = metrics
 	var times := {}
 	var images := ImpactImages.new()
+	var prepared: Array = []
+	var sequences := {}
+	if t.stage == "fall-death-bat":
+		var feedback: Node = t.shell.combat_feedback
+		sequences = feedback._blood_frames.duplicate()
+		t.check("stock impact frames ready before the first swing",true,not sequences.is_empty())
+		var model: Dictionary = t.core.physical.model(t.opponent)
+		var profile: String = feedback._impact_profile(model.identity.record,model.value.model)
+		var blood: Dictionary = feedback._policy.profiles[profile].blood
+		prepared = feedback._blood_frames.get(feedback._blood_key(blood),[])
+		t.check("all five impact frames ready before the killing blow",5,prepared.size())
 	images.original = t.shell.combat_feedback.providers
 	t.shell.combat_feedback.providers = images
 	var observer := func(e: Dictionary):
@@ -88,7 +99,10 @@ func inspect(t: RefCounted) -> void:
 	t.check("first visual created once",true,not metrics.preexisting and visuals.instances.has(t.opponent) and metrics.decodes == 1 and visuals.resources.decodes == 1)
 	if not times.has("ready"): return
 	if t.stage == "fall-death-bat":
-		t.check("five impact frames decoded once",true,images.samples.map(func(s): return s[2]) == [0,1,2,3,4])
+		var current: Dictionary = t.shell.combat_feedback._blood_frames
+		t.check("swings keep prepared impact frames",true,sequences.size() == current.size() and sequences.keys().all(func(key): return is_same(sequences[key],current.get(key))))
+		t.check("no repeated impact decoding during defeat",[],images.samples)
+		t.check("lethal cue uses the prepared sequence",true,t.shell.combat_feedback._blood.any(func(cue): return is_same(cue.frames,prepared)))
 	var notices: RefCounted = t.shell.gameplay_hud.notices
 	var rows: Array = [notices.current,notices.announcement]+notices.queued
 	var alerts := rows.filter(func(n): return n.get("key") == "interaction.remains_ready")

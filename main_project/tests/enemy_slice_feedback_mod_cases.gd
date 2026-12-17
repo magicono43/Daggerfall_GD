@@ -78,6 +78,9 @@ func population_gameplay() -> void:
 	var feedback: Node3D = shell.combat_feedback
 	feedback.ensure_scope(scope)
 	var profile: Dictionary = feedback._policy.profiles["dungeon-skeleton"]
+	var frames: Array = feedback._blood_frames.get(feedback._blood_key(profile.blood),[])
+	check("prepared loose fragment export before contact",true,frames.size() == 1 and frames[0].get_width() == 6)
+	if frames.is_empty(): return
 	check("captured loose fall wins installed clip",fall,profile.body_fall[0])
 	check("captured loose parry list wins stock",[428],profile.parry.map(func(clip): return int(clip)))
 	var corpse: Dictionary = core.items.definitions.query("combat.corpses","profiles","dungeon-skeleton").record.value
@@ -108,6 +111,7 @@ func population_gameplay() -> void:
 	check("mod voice export reaches real playback",true,shell.local_audio.voices.has("creature:"+actor+":move"))
 	feedback._spawn_blood("mod-bone-fragments",profile.blood,pose.position)
 	check("mod fragment export reaches actual sprite",6,feedback._blood.back().node.texture.get_width())
+	check("first fragment uses prepared texture",true,is_same(frames[0],feedback._blood.back().node.texture))
 	feedback._sound("mod-body-fall",profile.body_fall[0],2,false,false,pose.position,"world-impact")
 	check("mod fall export reaches real effects playback",true,shell.local_audio.voices.has("mod-body-fall"))
 	# Controlled notification at the AV boundary only. No gameplay death

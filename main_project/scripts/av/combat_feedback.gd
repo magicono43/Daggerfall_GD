@@ -16,6 +16,8 @@ var _scope := ""
 var _policy := {}
 var _rng := RandomNumberGenerator.new()
 var _blood_frames := {}
+var measure_preparation := false
+var preparation_costs := {}
 var _blood := []
 var _voices := []
 var _packet := -1
@@ -87,6 +89,7 @@ func retire(scope: String) -> void:
 		if is_instance_valid(playback): playback.stop_source(voice.source)
 	_blood.clear(); _voices.clear(); _blood_frames.clear(); _policy.clear(); decisions.clear(); _operations.clear(); _swing_id = ""; diagnostics.clear(); _scope = ""; _packet = -1; explanation = ""
 	_draw_serial = 0
+	preparation_costs.clear()
 	_flash_remaining = 0
 	if is_instance_valid(_flash): _flash.hide()
 static func heavy(loss: int, maximum: int, numerator := 1, denominator := 4) -> bool: return maximum > 0 and loss > 0 and denominator*loss >= numerator*maximum
@@ -143,7 +146,7 @@ func present(event: Dictionary) -> void:
 	if not _operations.has(event.operation): _operations[event.operation] = []
 	_operations[event.operation].append(id)
 	var model_id: String = event.get("model_id","")
-	var profile_id: String = _policy.get("models",{}).get(model_id,_policy.get("models",{}).get(event.model,""))
+	var profile_id := _impact_profile(model_id,event.model)
 	if profile_id.is_empty(): diagnostics[id] = {"kind":"unmapped-anatomy","model":event.model,"model_id":model_id}; return
 	decision["profile"] = profile_id
 	var p: Dictionary = _policy.profiles[profile_id]
@@ -224,26 +227,77 @@ func _sound(id: String, sound: Variant, priority: int, player_voice := false, vo
 		result = playback.play(_scope,id,sound,profile_id,point,Callable(),false,1.0,false,priority)
 	if not result.ok: diagnostics[id] = result
 	elif voice_cue or not actor.is_empty(): _voices.append({"source":id,"voice":voice_cue,"player_voice":player_voice,"actor":actor})
-func _spawn_blood(id: String, p: Dictionary, point: Vector3) -> void:
-	if _blood.size() >= 16: diagnostics[id] = {"kind":"visual-budget-omitted"}; return
+## Speculative texture storage only. Larger mod effects still load on
+## demand. Cache art by source, independent of size, playback and policy.
+const PREPARE_PIXELS := 512*512
+static func _blood_key(p: Dictionary) -> String:
+	return JSON.stringify(p.images if p.has("images") else [p.archive,p.record])
+
+func _impact_profile(id: String, model: String) -> String:
+	return _policy.models.get(id,_policy.models.get(model,""))
+
+func prepare_resident_effects(scope: String, models: Array) -> void:
+	var started := Time.get_ticks_usec() if measure_preparation else 0
+	if models.is_empty() or not ensure_scope(scope): return
+	var remaining := PREPARE_PIXELS
+	var seen := {}
+	for id: String in models:
+		if remaining <= 0: break
+		var model: Dictionary = providers.definitions.query(preload("res://scripts/data/physical_combat.gd").DOMAIN,"profiles",id)
+		if not model.ok or model.record.value.get("kind") != "model": continue
+		var profile := _impact_profile(model.record.identity.record,model.record.value.model)
+		if profile.is_empty(): continue
+		var p: Dictionary = _policy.profiles[profile].blood
+		if p.record < 0 and not p.has("images"): continue
+		var key := _blood_key(p)
+		if seen.has(key) or _blood_frames.has(key): continue
+		seen[key] = true
+		# An unavailable cue still belongs to the actual hit. Never emit a
+		# recovery hold, consume a cue decision or retain partial frames here.
+		var loaded := _load_blood(p,remaining)
+		if loaded.ok:
+			_blood_frames[key] = loaded.frames
+			remaining -= loaded.pixels
+	if measure_preparation:
+		preparation_costs = {"usec":Time.get_ticks_usec()-started,"models":models.size(),"distinct":seen.size(),"prepared":_blood_frames.size(),"pixels":PREPARE_PIXELS-remaining}
+
+func _load_blood(p: Dictionary, budget := -1) -> Dictionary:
 	var frames: Array[Texture2D] = []
-	var key := JSON.stringify(p)
-	if _blood_frames.has(key): frames.assign(_blood_frames[key])
-	elif p.has("images"):
+	var pixels := 0
+	if p.has("images"):
 		for reference in p.images:
 			var frame: Dictionary = providers.media.export_resource(reference.provider,reference.key,"image") if providers.media != null else {"ok":false,"kind":"media-unavailable"}
-			if not frame.ok: resource_failure(id,p,frame); return
-			frames.append(ImageTexture.create_from_image(frame.resource.image))
+			if not frame.ok: return frame
+			var image: Image = frame.resource.image
+			pixels += image.get_width()*image.get_height()
+			if budget >= 0 and pixels > budget: return {"ok":false}
+			frames.append(ImageTexture.create_from_image(image))
+	elif budget >= 0:
+		if not is_instance_valid(providers.classic) or providers.classic.get_script() != preload("res://scripts/data/classic_access.gd"): return {"ok":false}
+		var preview: Dictionary = providers.classic.preview_mobile_animation(int(p.archive),int(p.record),budget)
+		if not preview.ok: return preview
+		for image: Image in preview.images:
+			pixels += image.get_width()*image.get_height()
+			frames.append(ImageTexture.create_from_image(image))
 	else:
+		# Keep on-demand conversion streaming for large or custom sources.
 		var loaded: Dictionary = providers.classic.mobile_image(int(p.archive),int(p.record),0)
-		if not loaded.ok: resource_failure(id,p,loaded); return
-		# The metadata read already decoded frame zero.
+		if not loaded.ok: return loaded
 		frames.append(ImageTexture.create_from_image(loaded.resource.image))
 		for index in range(1,int(loaded.metadata.frames)):
 			var frame: Dictionary = providers.classic.mobile_image(int(p.archive),int(p.record),index)
-			if not frame.ok: resource_failure(id,p,frame); return
+			if not frame.ok: return frame
 			frames.append(ImageTexture.create_from_image(frame.resource.image))
-	_blood_frames[key] = frames
+	return {"ok":true,"frames":frames,"pixels":pixels}
+
+func _spawn_blood(id: String, p: Dictionary, point: Vector3) -> void:
+	if _blood.size() >= 16: diagnostics[id] = {"kind":"visual-budget-omitted"}; return
+	var key := _blood_key(p)
+	if not _blood_frames.has(key):
+		var loaded := _load_blood(p)
+		if not loaded.ok: resource_failure(id,p,loaded); return
+		_blood_frames[key] = loaded.frames
+	var frames: Array[Texture2D] = _blood_frames[key]
 	var sprite := Sprite3D.new(); sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED; sprite.no_depth_test = false; sprite.shaded = false
 	sprite.layers = 1 << 19 # Transient world feedback excluded from SAVE world-only readback.
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST; sprite.texture = frames[0]; sprite.pixel_size = float(p.size)/frames[0].get_height()

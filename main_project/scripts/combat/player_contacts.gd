@@ -9,6 +9,11 @@ const MAX_RAY_HITS := 65536
 var world: RefCounted
 var scope := ""
 var _calling := false
+# One local-space template for the most recent round shape. No actor,
+# transform, sample direction, obstruction or contact survives a query.
+var _radius := -1.0
+var _axis := -1.0
+var _surface := PackedVector3Array()
 
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
 func bind(session: String, provider: RefCounted) -> Dictionary:
@@ -16,7 +21,9 @@ func bind(session: String, provider: RefCounted) -> Dictionary:
 		if provider == null or not provider.has_method(method): return failure("missing_contact_world_method")
 	scope = session; world = provider
 	return {"ok":true}
-func retire() -> void: scope = ""; world = null
+func retire() -> void:
+	scope = ""; world = null
+	_surface.clear(); _radius = -1.0; _axis = -1.0
 func _call(method: String, r: Dictionary) -> Dictionary:
 	if world == null or scope.is_empty() or _calling: return failure("contact_world_unavailable")
 	_calling = true
@@ -51,8 +58,29 @@ static func inside(point: Vector3, origin: Vector3, forward: Vector3, p: Diction
 	var along := delta.dot(forward)
 	return along > EPS and delta.length() <= float(p.reach)-EPS and (delta-forward*along).length() <= float(p.radius)-EPS
 
-static func witnesses(component: Dictionary, origin: Vector3, forward: Vector3, reach: float) -> Array[Vector3]:
-	var points: Array[Vector3] = []
+func _round_surface(radius: float, axis: float) -> PackedVector3Array:
+	if radius == _radius and axis == _axis: return _surface
+	var points := PackedVector3Array()
+	# Stable latitude/azimuth support inventory, including both cap poles.
+	for band in 9:
+		var latitude := -PI*0.5+PI*float(band)/8.0
+		var y: float = sin(latitude)*radius+(axis if latitude >= 0 else -axis)
+		for azimuth in 32:
+			var angle := TAU*float(azimuth)/32.0
+			points.append(Vector3(cos(angle)*cos(latitude)*radius,y,sin(angle)*cos(latitude)*radius))
+	if axis > 0:
+		# The cylinder has its own rings. Hemisphere rings alone leave the
+		# entire waist unsampled and cannot qualify ordinary gaps at eye level.
+		for band in 9:
+			var y := lerpf(-axis,axis,float(band)/8.0)
+			for azimuth in 32:
+				var angle := TAU*float(azimuth)/32.0
+				points.append(Vector3(cos(angle)*radius,y,sin(angle)*radius))
+	_radius = radius; _axis = axis; _surface = points
+	return points
+
+func witnesses(component: Dictionary, origin: Vector3, forward: Vector3, reach: float) -> PackedVector3Array:
+	var points := PackedVector3Array()
 	var t: Transform3D = component.transform
 	var local: Vector3 = t.affine_inverse()*origin
 	var shape: Shape3D = component.shape
@@ -67,21 +95,7 @@ static func witnesses(component: Dictionary, origin: Vector3, forward: Vector3, 
 		var pair := Geometry3D.get_closest_points_between_segments(local,t.affine_inverse()*(origin+forward*reach),Vector3.DOWN*axis,Vector3.UP*axis)
 		var toward: Vector3 = pair[0]-pair[1]
 		if toward.length() > 0: points.append(t*(pair[1]+toward.normalized()*radius))
-		# Stable latitude/azimuth support inventory, including both cap poles.
-		for band in 9:
-			var latitude := -PI*0.5+PI*float(band)/8.0
-			var y: float = sin(latitude)*radius+(axis if latitude >= 0 else -axis)
-			for azimuth in 32:
-				var angle := TAU*float(azimuth)/32.0
-				points.append(t*Vector3(cos(angle)*cos(latitude)*radius,y,sin(angle)*cos(latitude)*radius))
-		if axis > 0:
-			# The cylinder has its own rings. Hemisphere rings alone leave the
-			# entire waist unsampled and cannot qualify ordinary gaps at eye level.
-			for band in 9:
-				var y := lerpf(-axis,axis,float(band)/8.0)
-				for azimuth in 32:
-					var angle := TAU*float(azimuth)/32.0
-					points.append(t*Vector3(cos(angle)*radius,y,sin(angle)*radius))
+		points.append_array(t*_round_surface(radius,axis))
 	elif shape is BoxShape3D:
 		var half: Vector3 = shape.size*0.5
 		var nearest := local.clamp(-half,half)
@@ -152,11 +166,20 @@ func wall_stop(aim: Dictionary, p: Dictionary, sample: Dictionary) -> Dictionary
 	var value := _ray(aim,p,aim.origin+direction(aim,sample)*float(p.reach))
 	if not value.ok: return value
 	return {"ok":true,"stopped":value.blocked,"evidence":value}
+static func _before(a: Dictionary, b: Dictionary) -> bool:
+	if a.distance != b.distance: return a.distance < b.distance
+	if a.component != b.component: return a.component < b.component
+	if a.sample != b.sample: return a.sample < b.sample
+	if a.point.x != b.point.x: return a.point.x < b.point.x
+	if a.point.y != b.point.y: return a.point.y < b.point.y
+	return a.point.z < b.point.z
+
 func contact(id: String, aim: Dictionary, p: Dictionary, sample_limit := 2147483647) -> Dictionary:
 	var actor := _actor(id)
 	if not actor.ok: return actor
 	if not actor.exists or not actor.living or not actor.eligible or actor.category not in p.eligibility: return {"ok":true,"found":false,"reason":"ineligible"}
 	var candidates: Array = []
+	var nearest := {}
 	for c: Dictionary in actor.components:
 		# Narrow broad phase against native primitive bounds, no query result buffer.
 		var extent: float = c.shape.size.length()*0.5 if c.shape is BoxShape3D else (c.shape.height*0.5 if c.shape is CapsuleShape3D else c.shape.radius)
@@ -166,15 +189,19 @@ func contact(id: String, aim: Dictionary, p: Dictionary, sample_limit := 2147483
 			if sample.frame < 0 or sample.frame > sample_limit: continue
 			var forward := direction(aim,sample)
 			for point in witnesses(c,aim.origin,forward,float(p.reach)):
-				if inside(point,aim.origin,forward,p): candidates.append({"actor":id,"category":actor.category,"component":c.id,"point":point,"distance":aim.origin.distance_to(point),"sample":sample_index,"frame":sample.frame})
-	candidates.sort_custom(func(a: Dictionary,b: Dictionary):
-		if a.distance != b.distance: return a.distance < b.distance
-		if a.component != b.component: return a.component < b.component
-		if a.sample != b.sample: return a.sample < b.sample
-		if a.point.x != b.point.x: return a.point.x < b.point.x
-		if a.point.y != b.point.y: return a.point.y < b.point.y
-		return a.point.z < b.point.z)
-	for c: Dictionary in candidates:
+				if not inside(point,aim.origin,forward,p): continue
+				var candidate := {"actor":id,"category":actor.category,"component":c.id,"point":point,"distance":aim.origin.distance_to(point),"sample":sample_index,"frame":sample.frame}
+				candidates.append(candidate)
+				if nearest.is_empty() or _before(candidate,nearest): nearest = candidate
+	# Most contacts need one ray. Only sort the remaining witnesses when
+	# the first is blocked, without repeating its classification callback.
+	if candidates.is_empty(): return {"ok":true,"found":false,"reason":"blocked-or-out-of-volume"}
+	var first := _ray(aim,p,nearest.point)
+	if not first.ok: return first
+	if not first.blocked: return {"ok":true,"found":true,"contact":nearest}
+	candidates.sort_custom(_before)
+	for index in range(1,candidates.size()):
+		var c: Dictionary = candidates[index]
 		var ray := _ray(aim,p,c.point)
 		if not ray.ok: return ray
 		if not ray.blocked: return {"ok":true,"found":true,"contact":c}

@@ -1,3 +1,11 @@
+**Current contact selection, 2026-12-17.** The selector may retain one
+local round surface for the last exact radius and cylindrical half-length
+until replacement or retirement. Transform it for each query and rebuild
+the aim-dependent points. Test the least candidate under the full existing
+ordering first. On obstruction, sort and resume at the second candidate.
+Reacquire live geometry on recheck. Keep all samples, blockers, target
+ordering and caps. See the [combat comparison](evidence/PH-PLAYER-HIT-2026-12-17.md).
+
 **Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
 
 # Player reach and contact — IMP-019 Increment 2

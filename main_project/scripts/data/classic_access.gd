@@ -387,20 +387,38 @@ func weapon_image(file: String, record: int, frame: int, remap: Array) -> Dictio
 ## never used to reject NPC construction or change collision. Source is the locked
 ## active classic root, not a caller-provided filesystem path.
 func mobile_image(archive: int, record: int, frame: int) -> Dictionary:
+	return _mobile_image(archive,record,frame,_mobile_sources)
+
+## Speculative effects may read existing source bytes, but a new archive
+## must not compete with required mobile art for a persistent cache slot.
+func preview_mobile_animation(archive: int, record: int, pixels: int) -> Dictionary:
+	var sources := _mobile_sources.duplicate()
+	var first := _mobile_image(archive,record,0,sources)
+	if not first.ok: return first
+	var meta: Dictionary = first.metadata
+	if meta.width*meta.height*meta.frames > pixels: return {"ok":false}
+	var images: Array[Image] = [first.resource.image]
+	for index in range(1,int(meta.frames)):
+		var frame := _mobile_image(archive,record,index,sources)
+		if not frame.ok: return frame
+		images.append(frame.resource.image)
+	return {"ok":true,"images":images}
+
+func _mobile_image(archive: int, record: int, frame: int, sources: Dictionary) -> Dictionary:
 	if not ready() or archive < 0 or archive > 999 or record < 0 or record > 4095 or frame < 0 or frame > 255: return {"ok":false,"kind":"visual_source_unavailable"}
 	var file := "TEXTURE.%03d" % archive
 	var key := _active_source+"/"+file
-	if not _mobile_sources.has(key):
-		if _mobile_sources.size() >= 64: return {"ok":false,"kind":"visual_source_capacity","source":file}
+	if not sources.has(key):
+		if sources.size() >= 64: return {"ok":false,"kind":"visual_source_capacity","source":file}
 		var bytes := FileAccess.get_file_as_bytes(_active_source.path_join(file))
 		if bytes.is_empty(): return {"ok":false,"kind":"missing_visual","source":file}
-		_mobile_sources[key] = bytes
+		sources[key] = bytes
 	if _mobile_palette.is_empty():
 		var palette_bytes := FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL"))
 		_mobile_palette = preload("res://scripts/data/classic_image.gd").new().palette(palette_bytes)
 		_mobile_palette["sha256"] = ActorFormats.sha256(palette_bytes)
 	var decoder := preload("res://scripts/data/classic_image.gd").new()
-	var pixels := decoder.decode(_mobile_sources[key],file,record,frame)
+	var pixels := decoder.decode(sources[key],file,record,frame)
 	if not pixels.ok: return pixels.merged({"source":file,"record":record,"frame":frame},true)
 	var rgba := decoder.rgba(pixels,_mobile_palette,0)
 	if not rgba.ok: return rgba

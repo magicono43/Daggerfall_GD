@@ -105,6 +105,14 @@ static func frame_index(direction: Dictionary, state: String, phase: float, atta
 			return mini(strike-1,int(float(attack.elapsed_ns)/float(attack.windup_ns)*strike))
 		return mini(count-1,strike+int(clampf(float(attack.elapsed_ns-attack.windup_ns)/maxf(1,float(attack.recovery_ns)),0,1)*(count-strike)))
 	return mini(count-1,int(clampf(phase,0,0.999999)*count))
+## Deduplicated current presentation identities, before combat binding.
+func impact_models() -> Array:
+	var models := {}
+	for instance: Dictionary in instances.values():
+		var id: String = instance.binding.get("physical","")
+		if not id.is_empty(): models[id] = true
+	return models.keys()
+
 func synchronize(native_packet: Dictionary = {}, prepared: RefCounted = null) -> void:
 	if core == null or (not core.snapshot().ready and not core.fresh_entry_current(core.provider,native_packet) and not core.completion.participant_current(core.provider,native_packet,"presentation")): return
 	if prepared != null and not core.fresh_entry_current(core.provider,native_packet): return

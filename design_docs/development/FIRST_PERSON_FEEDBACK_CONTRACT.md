@@ -1,3 +1,12 @@
+**Resident impact art, 2026-12-17.** Before fresh or restored reveal, AV
+may prepare complete texture sequences for resolved enemy models within a
+262,144 pixel preparation budget. Share art by ordered source within the
+locked scope. Keep timing, size, accessibility, requiredness and cue choice
+with the actual event. Omitted or failed preparation falls back to normal
+first-use loading and recovery. Release the textures at retirement and
+rebuild from current content on restore. No SAVE field or cue replay.
+See the [measurements and mod checks](evidence/PH-PLAYER-HIT-2026-12-17.md).
+
 **Physical archery extension, 2026-12-10:** Actual first-person bow frames sample captured COMBAT time, including full-draw holding and cooldown hiding. Current arrow visuals and release/impact audio observe COMBAT; neither presentation refresh nor a cosmetic failure creates or repeats a shot. No-ammo input uses the DATA HUD announcement route. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md).
 
 **2026-12-16, first contact.** Classic impact animation setup uses the

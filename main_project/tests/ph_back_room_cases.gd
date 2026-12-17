@@ -86,6 +86,8 @@ func load_stealth() -> void:
 	check("cold Stealth load ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	scope = core.snapshot().session
+	var feedback: Node = shell.combat_feedback
+	check("restore prepares impact textures without replay",true,not feedback._blood_frames.is_empty() and feedback._blood.is_empty() and feedback.decisions.is_empty())
 	play_doors = shell.dungeon_assembly.mechanism_owner()
 	play_doors.set_physics_process(false)
 	var actual := stealth_state()

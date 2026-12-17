@@ -294,6 +294,7 @@ func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layou
 	if is_instance_valid(enemy_visuals):
 		enemy_visuals.synchronize(ticket,appearance); enemy_visuals.render()
 		if not enemy_visuals.failures.is_empty(): return {"ok":false,"reason":"Required fresh enemy art unavailable."}
+		if is_instance_valid(combat_feedback): combat_feedback.prepare_resident_effects(ticket.scope,enemy_visuals.impact_models())
 	_native_reveal_scope = ticket.scope
 	return {"ok":true}
 
@@ -552,6 +553,7 @@ func prepare_native_presentation(owner: Object, packet: Dictionary) -> Dictionar
 	if is_instance_valid(enemy_visuals):
 		enemy_visuals.synchronize(packet); enemy_visuals.render()
 		if not enemy_visuals.failures.is_empty(): return {"ok":false,"reason":"Required restored enemy art is unavailable."}
+		if is_instance_valid(combat_feedback): combat_feedback.prepare_resident_effects(packet.ticket.scope,enemy_visuals.impact_models())
 	if is_instance_valid(corpse_visuals): corpse_visuals.synchronize()
 	var art: Dictionary = first_person_visuals.prepare_native(owner,packet)
 	if not art.ok: return art

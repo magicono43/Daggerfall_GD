@@ -808,4 +808,4 @@ func visual_actor(scope: String, actor: String) -> Dictionary:
 	if s.request.session != scope or not s.available or not operation_current(scope,s.request.operation,actor): return failure("stale")
 	return _visual_binding(scope,actor,s)
 func _visual_binding(scope: String, actor: String, s: Dictionary) -> Dictionary:
-	return {"ok":true,"session":scope,"actor":actor,"profile":s.archetype.get("visual","none"),"content":s.content,"layout_ticket":s.request.layout_ticket.duplicate(true)}
+	return {"ok":true,"session":scope,"actor":actor,"profile":s.archetype.get("visual","none"),"physical":s.archetype.get("physical",""),"content":s.content,"layout_ticket":s.request.layout_ticket.duplicate(true)}

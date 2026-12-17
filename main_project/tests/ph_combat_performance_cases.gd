@@ -15,6 +15,7 @@ func result() -> Dictionary:
 
 func before_population_prepare(fixture: Dictionary) -> bool:
 	paced_render = fixture.get("render_paced",false)
+	shell.combat_feedback.measure_preparation = true
 	return super.before_population_prepare(fixture)
 func observe_rendered_frame() -> void:
 	if not measuring: last_rendered_usec = 0; return
@@ -101,6 +102,7 @@ func population_gameplay() -> void:
 	core.physical.component_settled.disconnect(contact)
 	for code: Key in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_SHIFT]: _gear.key(code,false)
 	check("combat profile completes normal ticks",256,samples.size())
+	observations.effect_preparation = shell.combat_feedback.preparation_costs.duplicate()
 	check("combat profile receives actual physical contacts",true,not contacts.is_empty())
 	check("combat profile includes enemy attack resolution",true,contacts.any(func(e: Dictionary): return e.actor != core.player_actor))
 	check("combat profile includes player attack resolution",true,contacts.any(func(e: Dictionary): return e.actor == core.player_actor))
