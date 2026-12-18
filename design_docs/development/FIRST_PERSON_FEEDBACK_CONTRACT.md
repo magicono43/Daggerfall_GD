@@ -1,3 +1,21 @@
+**Player Shield exception, 2026-12-18 · COMBAT-012-D13.** On an incoming
+`physical-melee` result for the player with a positive CHAR Shield debit,
+use the contact position and impact sound even if no health was lost.
+Start the existing flash and give a surviving player the usual optional
+voice roll with the incoming `requested` amount for severity. This is the
+exception to the actual-loss rules below. Both full and partial absorption
+qualify. Keep the measured loss, final survival, blood, ordinary injury
+rules and player preferences separate. No new timers or SAVE state.
+
+The optional `shield_melee` field on `av.combat-feedback:profiles/stock`
+controls only this presentation. `enabled:false` returns to health-only
+feedback. `voice:false` and `flash:false` individually ignore the absorbed
+portion. `impact` replaces the regular impact list, and `natural_impact`
+can specialize unarmed strikes. Enabled defaults to true, including in
+older replacements without the field. Clip preparation shares the existing
+budget. See the [patch examples](../../main_project/content/combat/PROVENANCE.md#player-shield-feedback)
+and [targeted evidence](evidence/PH-SHIELD-MELEE-FEEDBACK-2026-12-18.md).
+
 **Combat media, 2026-12-17.** The selected hand can prepare idle and attack
 frames while hidden. MAGIC readiness permits the same for casting hands.
 A low priority worker per layer decodes detached classic inputs. The main

@@ -13,8 +13,8 @@
           "monster": "monster"
         },
         "provenance": {
-          "source": "Pinned DFU 1.1.1 EnemyBlood/EnemySounds/SoundClips, MIT, Daggerfall Workshop",
-          "difference": "Actual settled physical loss, final survival and isolated presentation RNG; synthetic course anatomy is explicit, no species inference from art"
+          "source": "Pinned DFU 1.1.1 EnemyBlood/EnemySounds/SoundClips, EnemyAttack, PlayerHealth and PlayerFootsteps, MIT, Daggerfall Workshop",
+          "difference": "Settled physical loss except player Shield melee cues use incoming damage. Final survival, player preferences and isolated presentation RNG apply."
         },
         "profiles": {
           "humanoid": {
@@ -224,6 +224,12 @@
               50
             ]
           }
+        },
+        "shield_melee": {
+          "enabled": true,
+          "flash": true,
+          "voice": true,
+          "natural_impact": [110, 111]
         },
         "player_flash": {
           "reduced_alpha": 0.1,

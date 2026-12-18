@@ -95,6 +95,7 @@ func install_timed() -> void:
 			cheap.append({"id":"resist-"+element,"value":{"value":{"school":"alteration","components":{"duration":{"offset":0,"a":0,"b":1},"chance":{"offset":0,"a":0,"b":1}},"fixed":0},"provenance":{"fixture":"Affordable maximum-strength resistance; actual minimum cost/payment still applies"}}})
 		write(root.path_join("cheap-resistance.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":cheap}))
 	if stage in ["review","invalid"]: install_review_defenses(root,package,extra,models,costs)
+	if stage == "feedback-mod": preload("res://tests/shield_feedback_cases.gd").install(self,root,package)
 	write(root.path_join("models.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"add","entries":models}))
 	write(root.path_join("costs.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"add","entries":costs}))
 	write(root.path_join("spells.json"),JSON.stringify({"domain":Magic.DOMAIN,"path":"catalog","operation":"add","entries":extra}))
@@ -371,6 +372,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 		match stage:
 			"basic": await basic_checks()
+			"feedback","feedback-mod": await preload("res://tests/shield_feedback_cases.gd").new().run(self)
 			"resistance": await resistance_checks()
 			"npc": await defense_npc_checks()
 			"native": await defense_native_checks()

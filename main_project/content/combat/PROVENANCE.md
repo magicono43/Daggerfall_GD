@@ -1,5 +1,84 @@
 # Combat profile provenance
 
+## Player Shield feedback
+
+On an enemy melee hit, a **spent point** of magical Shield is enough to
+trigger the player's impact sound, flash and optional pain roll. This covers
+both a fully absorbed blow and the hit that breaks the spell. A miss costs
+no points. An equipped shield, an arrow, a fall and a spell use their own
+existing rules. Feedback never changes the roll, health loss or protection.
+
+To use the classic magic impact on every such blow, put the following
+document in `Overrides/shield-feedback.json` under the mod root. A package
+can list the same file in `content` with capability `data.combat-feedback-v1`.
+
+```json
+{
+  "domain": "av.combat-feedback",
+  "path": "profiles",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "stock",
+      "value": {
+        "shield_melee": { "impact": [86] }
+      }
+    }
+  ]
+}
+```
+
+The patch replaces the whole `shield_melee` object. Choose one of these values.
+
+| Desired result | Value for `shield_melee` |
+| --- | --- |
+| Shipped feedback, including the two unarmed clips | `{"natural_impact":[110,111]}` |
+| Former behavior, with a swing sound when no health was lost | `{"enabled":false}` |
+| Magic impact with no pain or flash on full absorption | `{"impact":[86],"voice":false,"flash":false}` |
+| Silent full absorption | `{"impact":[],"voice":false,"flash":false}` |
+| A package's own audio export | `{"impact":[{"provider":"my.wards","key":"ward-hit"}]}` |
+
+- `enabled`, `voice` and `flash` default to true. With `enabled` off, the
+  standard health-loss rules apply and the other fields are ignored.
+  Turning off just `voice` or `flash` leaves that response available for
+  actual health loss if the hit breaks through. The player's **Player Pain
+  Voices** and **Flashing Effects** settings always take precedence.
+- `impact` replaces the impact sound for both kinds of melee attack, including
+  partial absorption. Without it, the defender profile supplies the sound.
+  `natural_impact` overrides that choice for unarmed and creature strikes.
+  Each list accepts up to 32 classic clip numbers or exact audio export
+  references. One alternative is chosen per hit. An empty list mutes the
+  impact even on partial absorption. Silence never substitutes a miss sound.
+- For custom audio, declare the provider's `media.assets` export with type
+  `audio` and capability `data.media-v1`. For example, with a compatible PCM
+  WAV in the provider package use the following export document. Replace
+  `my.wards` in the patch with that package's stable ID.
+
+```json
+{
+  "domain": "media.assets",
+  "path": "exports",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "ward-hit",
+      "value": {
+        "schema": "media-declarations-v1",
+        "kind": "export",
+        "type": "audio",
+        "file": "ward.wav.bytes",
+        "profile": "pcm-wav-v1"
+      }
+    }
+  ]
+}
+```
+
+The behavior and classic clip numbers follow Daggerfall Workshop's MIT
+DFU 1.1.1 `EnemyAttack`, `PlayerHealth`, `PlayerFootsteps` and `SoundClips`.
+Classic audio comes from the player's external data. No audio is bundled
+by this change. See the [combat feedback contract](../../../design_docs/development/FIRST_PERSON_FEEDBACK_CONTRACT.md).
+
 ## PH-07/08 P2 bat contribution
 
 `physical.json` adds mobile 3's ordinary natural 2..12 melee model, without a

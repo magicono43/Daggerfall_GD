@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','resistance','npc','native','native-reader','review','invalid')][string]$Stage='basic',
+    [ValidateSet('basic','resistance','npc','native','native-reader','review','invalid','feedback','feedback-mod')][string]$Stage='basic',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240
@@ -14,7 +14,7 @@ foreach($source in @('SPOP.RCI','ART_PAL.COL','FONT0003.FNT','SPBK00I0.IMG','ICO
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }
-$cases=@('magic_defense','magic_timed','magic_health','magic_casting','magic_selection','ph_character_sheet','replacement_fixture','ph_status','ph_geometry','m2_persistence','m2_entry','text','mod')
+$cases=@('magic_defense','shield_feedback','magic_timed','magic_health','magic_casting','magic_selection','ph_character_sheet','replacement_fixture','ph_status','ph_geometry','m2_persistence','m2_entry','text','mod')
 $inputs=@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})
 foreach($case in $cases){$casePath=Join-Path $project ('tests/'+$case+$(if($case -eq 'replacement_fixture'){'.gd'}else{'_cases.gd'}));$inputs+=Get-Item -LiteralPath $casePath}
 $inputs+=@(Get-Item $PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")

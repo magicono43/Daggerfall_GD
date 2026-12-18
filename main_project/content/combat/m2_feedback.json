@@ -284,8 +284,8 @@
           }
         },
         "provenance": {
-          "source": "Pinned DFU 1.1.1 EnemyBlood/EnemySounds/SoundClips, MIT, Daggerfall Workshop",
-          "difference": "Actual settled physical loss, final survival and isolated presentation RNG; synthetic course anatomy is explicit, no species inference from art",
+          "source": "Pinned DFU 1.1.1 EnemyBlood/EnemySounds/SoundClips, EnemyAttack, PlayerHealth and PlayerFootsteps, MIT, Daggerfall Workshop",
+          "difference": "Settled physical loss except player Shield melee cues use incoming damage. Final survival, player preferences and isolated presentation RNG apply.",
           "vertical_slice": "DFU mobile 0/3/7/15/138 BloodIndex and defender ParrySounds; BodyFall=15 at ready corpse position including Archer, Imp and Orc Shaman. NPC missing player and natural attacks use source miss/swing. Native reconstruction is silent. Skeleton bone fragments remain visible with Blood Off."
         }
       }

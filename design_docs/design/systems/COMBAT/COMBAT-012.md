@@ -27,6 +27,15 @@ Local DFU 1.1.1 Release snapshot; exact commit unavailable per [repository overv
 
 ### Settled injury feedback
 
+**Player Shield exception, 2026-12-18.** Under COMBAT-012-D13 a committed
+melee hit that consumes magical Shield on the player triggers impact, flash
+and the surviving player's optional pain roll. Use the delivered amount
+before absorption for voice severity. Keep the same fractional threshold,
+player preferences and death restrictions. A mod may suppress the extra
+feedback or substitute a sound. No change to blood, actual health loss,
+movement, spell rules, equipped shields or misses. See the
+[feedback contract](../../../development/FIRST_PERSON_FEEDBACK_CONTRACT.md).
+
 Physical blood and pain responses use settled physical intake and require actual physical health loss by default. Do not emit injury from original RULE-014 damage merely because it was positive before strike modifiers/prevention. Keep original D0, modified delivered physical amount D, actual physical loss L and separate magical results distinct under COMBAT-010/011.
 
 Miss, zero damage, prevention and separate magical damage use their applicable feedback policies rather than false physical blood. Trigger predicates/feedback are moddable. Actual contact point can position feedback but does not turn RULE-013 probabilistic body-part selection into aimed headshots.

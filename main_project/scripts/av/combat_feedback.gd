@@ -1,6 +1,7 @@
 extends Node3D
 ## Optional settled-result observer; isolated AV RNG and retained cue choices.
 const Data = preload("res://scripts/data/combat_feedback.gd")
+const DEFAULT_SHIELD_MELEE := {}
 var playback: Node3D
 var _after_cue := 0
 var core: RefCounted
@@ -153,14 +154,27 @@ func present(event: Dictionary) -> void:
 	decision["profile"] = profile_id
 	var p: Dictionary = _policy.profiles[profile_id]
 	var c: Dictionary = event.component
+	# Read the committed debit, even when it exhausted the last point of
+	# Shield. A live effect lookup could miss it or misclassify a real miss.
+	var shield: Dictionary = _policy.get("shield_melee",DEFAULT_SHIELD_MELEE)
+	var protected_melee: bool = player and c.has("physical") and c.physical.has("shield") \
+		and c.physical.attribution.cause == "physical-melee" and shield.get("enabled",true)
+	var hit: bool = c.actual_loss > 0 or protected_melee
 	var swings: Array = _policy.get("swing_sources",{}).get(event.get("source",{}).get("profile","natural"),_policy.swing)
 	# DFU's ParrySounds belongs to the defender of an armed attack. Natural
 	# attacks and NPC misses against the player use their source swing/miss cue.
 	var parry: bool = not player and event.get("source",{}).get("kind","natural") != "natural" and not p.parry.is_empty()
-	var options: Array = p.impact if c.actual_loss > 0 else p.parry if parry else swings
+	var options: Array = p.impact if hit else p.parry if parry else swings
+	if protected_melee:
+		options = shield.get("impact",options)
+		if event.source.kind == "natural": options = shield.get("natural_impact",options)
 	if not options.is_empty(): decision.sound = options[_rng.randi_range(0,options.size()-1)]
-	if c.actual_loss > 0 and not c.death and p.humanoid:
-		decision.heavy = heavy(int(c.actual_loss),int(c.physical.get("maximum",0)),int(p.heavy_threshold.numerator),int(p.heavy_threshold.denominator))
+	var shield_voice: bool = protected_melee and shield.get("voice",true)
+	if (c.actual_loss > 0 or shield_voice) and not c.death and p.humanoid:
+		var threshold: Dictionary = p.heavy_threshold
+		# Use DFU's incoming amount with the project's exact fractional threshold.
+		var severity: int = c.physical.requested if shield_voice else c.actual_loss
+		decision.heavy = heavy(severity,int(c.physical.get("maximum",0)),int(threshold.numerator),int(threshold.denominator))
 		var voices: Array = p.heavy_voice if decision.heavy else p.light_voice
 		if player:
 			var appearance: Dictionary = core.actors.appearance_projection(_scope,event.target)
@@ -172,10 +186,10 @@ func present(event: Dictionary) -> void:
 		if not decisions.has(explanation_id):
 			decisions[explanation_id] = true; _operations[event.operation].append(explanation_id); explanation = "This weapon's material is ineffective against this target."
 			ineffective_material.emit(explanation)
-	var point: Vector3 = event.get("swing_origin",event.point) if c.actual_loss <= 0 and not parry else event.point
+	var point: Vector3 = event.get("swing_origin",event.point) if not hit and not parry else event.point
 	if decision.sound != null: _sound(id+":impact",decision.sound,int(_policy.priorities.impact),false,false,point,_policy.get("audio",{}).get("impact","world-impact"),event.get("actor","") if event.get("actor","") != core.player_actor else "")
 	if decision.voice != null and preferences.value(preferences.PLAYER_VOICES if player else preferences.VOICES): _sound(id+":voice",decision.voice,int(_policy.priorities.voice),player,true,event.point,(_policy.get("audio",{}).get("player_voice","interface") if player else _policy.get("audio",{}).get("voice","creature-voice")),"" if player else event.target)
-	if player and c.actual_loss > 0:
+	if player and (c.actual_loss > 0 or (protected_melee and shield.get("flash",true))):
 		_flash_remaining = float(_policy.player_flash.duration)
 		_flash_born = int(core._calendar_current.get("interval",-1))
 	if not player and c.actual_loss > 0 and (p.blood.record >= 0 or p.blood.has("images")):
@@ -248,6 +262,9 @@ func prepare_resident_effects(scope: String, models: Array, clips: Variant = nul
 		clips.append_array(_policy.swing)
 		for sounds in _policy.get("swing_sources",{}).values(): clips.append_array(sounds)
 		for sounds in _policy.get("environment",{}).values(): clips.append_array(sounds)
+		var shield: Dictionary = _policy.get("shield_melee",{})
+		if shield.get("enabled",true):
+			for key in ["impact","natural_impact"]: clips.append_array(shield.get(key,[]))
 		var appearance: Dictionary = core.actors.appearance_projection(scope,core.player_actor)
 		var voice: Dictionary = _policy.get("player_voices",{}).get(str(appearance.get("race",""))+":"+str(appearance.get("gender","")),{})
 		for sounds in voice.values(): clips.append_array(sounds)
