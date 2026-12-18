@@ -19,6 +19,7 @@ var _busy := false
 var _hold := 0
 var measure_updates := false # Opt-in DEV timing; latest interval only, never SAVE.
 var update_measurements := {}
+var _queries := {} # DEV only, reset for each measured actor.
 var last_result := {}
 var faults := {} # Isolated verification only; no content or SAVE interface.
 var persistence: RefCounted
@@ -242,27 +243,81 @@ func _candidates(actor: String, b: Dictionary, p: Dictionary) -> Dictionary:
 				if not shot.ok: return shot
 				if shot.eligible: categories.bow.append({"category":"bow","target":intent.target,"source":source.source,"policy":bow.value,"aim":shot.aim})
 	var ids: Array = b.spells.duplicate(); ids.sort()
-	for spell: String in ids:
-		var selected: Dictionary = c.magic.npc_selection(_scope,actor,spell)
-		if not selected.ok: return selected
-		var metadata := _purpose(spell)
-		if not metadata.ok: return metadata
-		var settings: Dictionary = selected.intent.settings
-		var category := "self" if settings.target == "self" else "ranged" if settings.target in ["projectile","area-range"] else "close"
-		var target: String = actor if category == "self" else intent.target
-		var useful: Dictionary = c.health_effects.ai_useful(_scope,actor,target,settings,metadata.value,selected.intent)
-		if not useful.ok: return useful
-		if not useful.useful: continue
-		var affordable: Dictionary = c.casting.npc_affordable(selected.intent,b.archetype)
-		if not affordable.ok: return affordable
-		if not affordable.allowed: continue
-		var shot := _aim(actor,target,category,settings,p)
-		if not shot.ok: return shot
-		if shot.eligible: categories[category].append({"selection":selected.intent,"target":target,"category":category,"aim":shot.aim})
+	var groups := {}
+	if not ids.is_empty() and _can_group(c):
+		var read: Dictionary = c.magic.npc_selections(_scope,actor,ids)
+		if not read.ok: return read
+		for selection: Dictionary in read.selections:
+			var category := _category(selection.settings.target)
+			if not groups.has(category): groups[category] = []
+			groups[category].append(selection)
+	else:
+		# A custom read can change the next selection, utility, cost or aim.
+		# Keep its original interleaved stable-ID order and per-spell dispatch.
+		for spell: String in ids:
+			var selected: Dictionary = c.magic.npc_selection(_scope,actor,spell)
+			if not selected.ok: return selected
+			var category := _category(selected.intent.settings.target)
+			var result := _consider(actor,intent.target,b.archetype,p,category,selected.intent,categories[category],null)
+			if not result.ok: return result
 	for category: String in p.order:
 		if category == "melee": return {"ok":true,"candidates":[]}
+		if groups.has(category):
+			# A strict physical range miss rules out all projectiles. This
+			# read can only reject. Unavailable poses and potential lanes
+			# still go through the ordinary checks, including fresh sight.
+			if category == "ranged":
+				var ctx: Dictionary = c.casting.world.target_context(actor,intent.target)
+				if ctx.ok and ctx.poses.has(actor) and ctx.poses.has(intent.target):
+					var distance: float = ctx.poses[actor].position.distance_to(ctx.poses[intent.target].position)
+					if distance <= float(p.ranged.minimum) or distance >= float(p.ranged.maximum): continue
+			# Complete the entire winning category for uniform choice. No
+			# tactical result is shared with another opportunity or release.
+			var lanes := {}
+			for selection: Dictionary in groups[category]:
+				var result := _consider(actor,intent.target,b.archetype,p,category,selection,categories[category],lanes)
+				if not result.ok: return result
 		if not categories[category].is_empty(): return {"ok":true,"candidates":categories[category]}
 	return {"ok":true,"candidates":[]}
+
+static func _category(mode: String) -> String:
+	return "self" if mode == "self" else "ranged" if mode in ["projectile","area-range"] else "close"
+
+## Only known pure owners may reorder reads. Check the live composition each
+## opportunity, including the restriction, perception and point-query providers.
+func _can_group(c: RefCounted) -> bool:
+	if get_script().resource_path != "res://scripts/npc/spellcasting.gd": return false
+	if not c.enemies.has_method("_prepared_residency_queries") or not c.enemies._prepared_residency_queries(c): return false
+	if not c.sensing.has_method("prepared_spell_queries") or not c.sensing.prepared_spell_queries(): return false
+	return c.casting.has_method("prepared_npc_queries") and c.casting.prepared_npc_queries()
+
+func _consider(actor: String, opponent: String, template: String, policy: Dictionary, category: String, selection: Dictionary, choices: Array, lanes: Variant) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var settings: Dictionary = selection.settings
+	# Ranged modes share one flight policy. Touch and caster-centred area
+	# require distinct contact checks. Bow never enters this path.
+	var lane: String = settings.target if category == "close" else category
+	if lanes != null and lanes.has(lane) and not lanes[lane].eligible: return {"ok":true}
+	var metadata := _purpose(selection.spell)
+	if not metadata.ok: return metadata
+	var target := actor if category == "self" else opponent
+	if not _queries.is_empty(): _queries.utility += 1
+	var useful: Dictionary = c.health_effects.ai_useful(_scope,actor,target,settings,metadata.value,selection)
+	if not useful.ok or not useful.useful: return useful
+	if not _queries.is_empty(): _queries.cost += 1
+	var affordable: Dictionary = c.casting.npc_affordable(selection,template)
+	if not affordable.ok or not affordable.allowed: return affordable
+	var shot: Dictionary
+	if lanes != null and lanes.has(lane):
+		shot = lanes[lane]
+	else:
+		if not _queries.is_empty(): _queries.aim += 1
+		shot = _aim(actor,target,category,settings,policy)
+		if not shot.ok: return shot
+		if lanes != null: lanes[lane] = shot
+	if shot.eligible: choices.append({"selection":selection,"target":target,"category":category,"aim":shot.aim})
+	return {"ok":true}
+
 func release_aim(owner: Object, cast: Dictionary) -> Dictionary:
 	var actor: String = cast.actor
 	if owner != _core.get_ref().casting or not _states.has(actor): return {"ok":true,"managed":false}
@@ -409,11 +464,14 @@ func _run() -> Dictionary:
 			_operation.index += 1; continue
 		if not _core.get_ref().enemies.sensory_actor(scope,actor,true).ok:
 			actor_unavailable(scope,actor); _operation.index += 1; continue
+		if measure_updates: _queries = {"utility":0,"cost":0,"aim":0}
 		var result := _progress_actor(actor)
+		var measured := _queries
+		if measure_updates: _queries = {}
 		if _scope != scope or _operation.is_empty(): _busy = false; return fail("retired_npc_spell_decision")
 		if not _core.get_ref().enemies.sensory_actor(scope,actor,true).ok:
 			actor_unavailable(scope,actor); _operation.index += 1; continue
-		if measure_updates: update_measurements[actor] = {"usec":Time.get_ticks_usec()-started,"policy":_bindings.get(actor,{}).get("policy",""),"intent":_states.get(actor,{}).get("intent",{}).get("kind","")}
+		if measure_updates: update_measurements[actor] = {"usec":Time.get_ticks_usec()-started,"policy":_bindings.get(actor,{}).get("policy",""),"intent":_states.get(actor,{}).get("intent",{}).get("kind",""),"queries":measured}
 		if not result.ok: _busy = false; return result
 		_operation.index += 1
 	_operation.clear(); _decision.clear(); _busy = false

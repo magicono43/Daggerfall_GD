@@ -116,12 +116,23 @@ func _decode(v: Dictionary, budget := -1) -> Dictionary:
 				if budget < 0: return {"ok":false}
 			textures.append(ImageTexture.create_from_image(frame.resource.image)); provenance.append(frame.provenance)
 	return {"ok":true,"textures":textures,"provenance":provenance}
-func sprite(v: Dictionary, frames: Dictionary, point: Vector3) -> Sprite3D:
+static func _billboard(texture: Texture2D, height: float) -> Sprite3D:
 	var node := Sprite3D.new()
 	node.billboard = BaseMaterial3D.BILLBOARD_ENABLED; node.shaded = false; node.no_depth_test = false
 	node.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	node.layers = 1 << 19 # Same transient layer as settled feedback, excluded from SAVE preview.
-	node.texture = frames.textures[0]; node.pixel_size = float(v.height_metres)/node.texture.get_height()
+	node.texture = texture; node.pixel_size = height/texture.get_height()
+	return node
+## Exercise the shared flight/impact pipeline in the private setup draw.
+## No resident, event, profile, texture decode or gameplay viewport is involved.
+static func prepare_surface(view: SubViewport) -> void:
+	var image := Image.create(1,1,false,Image.FORMAT_RGBA8)
+	image.fill(Color.WHITE)
+	var node := _billboard(ImageTexture.create_from_image(image),0.5)
+	node.position = Vector3(0,0,-1)
+	view.add_child(node)
+func sprite(v: Dictionary, frames: Dictionary, point: Vector3) -> Sprite3D:
+	var node := _billboard(frames.textures[0],float(v.height_metres))
 	add_child(node); node.global_position = point
 	return node
 func paint(node: Sprite3D, v: Dictionary, frames: Dictionary, age: int) -> void:

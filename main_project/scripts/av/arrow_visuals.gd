@@ -33,6 +33,7 @@ func _warm_surface() -> void:
 	shape.layers = 1 << 19
 	shape.position = Vector3(0,0,-2)
 	view.add_child(shape)
+	preload("res://scripts/av/spell_presentation.gd").prepare_surface(view)
 	RenderingServer.frame_post_draw.connect(view.queue_free,CONNECT_ONE_SHOT)
 func retire(_scope: String) -> void:
 	for node: Node3D in flights.values(): node.free()

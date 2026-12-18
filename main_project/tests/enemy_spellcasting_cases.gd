@@ -59,9 +59,9 @@ func install_casters() -> void:
 		package.content.append_array(["melee.json","actor.json"]); package.capabilities.append("data.enemy-attacks-v1")
 		write(root.path_join("melee.json"),JSON.stringify({"domain":"combat.enemy-attacks","path":"profiles","operation":"add","entries":[{"id":"enemy-spells-review","value":melee}]}))
 		var caster := {"attack":"enemy-spells-review"}
-		if stage == "boundaries":
-			# Isolate the heal-obsolescence and projectile-release boundaries from
-			# later additions to the stock Shaman's uniform self-buff candidates.
+		if stage in ["boundaries","retry","native","native-reader"]:
+			# These courses assert an actual heal followed by a projectile.
+			# Other self buffs are valid choices in the stock room, even at 1 HP.
 			caster.spells = {"mode":"explicit","entries":["enemy-lesser-heal","enemy-fire-dart"],"tiers":[]}
 		write(root.path_join("actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":caster}]}))
 		write(root.path_join("mod.json"),JSON.stringify(package))
@@ -256,6 +256,11 @@ func retry_checks(actor: String) -> void:
 	check("untrusted requester cannot grant NPC spells",false,core.magic.initialize_npc(RefCounted.new(),scope,actor,[]).ok)
 	check("untrusted requester cannot start NPC cast",false,core.casting.attempt(RefCounted.new(),starts.back().request).ok)
 func enemy_native(actor: String) -> void:
+	# The controlled calendar leaves host physics suspended. Initialize the
+	# same current visit the ordinary physics loop supplies before capture.
+	var map_ready: Dictionary = core.automap.ensure()
+	check("current automap visit prepared for native capture",true,map_ready.ok)
+	if not map_ready.ok: return
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	check("AI can prepare another actual ranged cast",true,next_ranged(actor))
 	if not core.casting._casts.has(actor): return

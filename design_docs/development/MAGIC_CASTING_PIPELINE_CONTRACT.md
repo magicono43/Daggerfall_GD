@@ -118,6 +118,16 @@ current physical-contact baseline. Touch/flight/area defaults remain the approve
 
 ## Publication and pure cost quotes
 
+**2026-12-18.** Stock NPC knowledge reads use the published spell summary for
+the same provider liveness and fingerprint checks. Captured settings still
+come from the current learned entry. For prospective NPC affordability the
+stock receiver checks executable composition and actor eligibility. The quote
+checks all cost models, skills and current payment inputs. No prospective
+consumer needs the two payload compatibility hashes. Actual admission and
+release, native validation, custom receiver behavior and existing selection
+checks around the restriction call remain in force. No cached price, eligibility
+or payload proof survives the read. See [PH measurements](evidence/PH-SHAMAN-PERFORMANCE-2026-12-18.md).
+
 `magic.casting:profiles` / `magic-casting-v1` supplies explicit effect school and
 complete component/fixed-cost models, quote parameters, target multipliers,
 automatic target policies and per-spell overrides, player/NPC timing profiles,

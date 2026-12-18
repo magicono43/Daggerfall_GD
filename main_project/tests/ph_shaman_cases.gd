@@ -1,0 +1,269 @@
+extends "res://tests/ph_population_cases.gd"
+## Real weighted residents, stock sensing, combat and physics. Only add an arrival.
+const START := Vector3(-1.825,12.875,-34.825)
+const FACING := Vector3.BACK
+const Timing = preload("res://tests/ph_concealment_performance.gd")
+const TICKS := 360
+var timing: RefCounted
+var details := false
+var events := []
+var cues := []
+var draws := []
+var previous_draw := 0
+var previous_tick := 0
+var movement_focus := "shaman"
+var actor_id := ""
+var scope := ""
+
+func run(h: Control, fixture: Dictionary) -> Dictionary:
+	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	var mods: RefCounted = host.controller.mods
+	preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"shaman":[START,FACING]})
+	if stage == "shaman-mod": preload("res://tests/ph_shaman_mod.gd").install(self,mods)
+	if stage == "shaman-quiet":
+		# Separate same-seed idle control. Still require actual Orcish resolution.
+		var sensing: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json"))
+		var language: Dictionary = sensing.entries[0].value.language
+		language.sheathed = 200
+		write(mods.root.path_join("Overrides/quiet.json"),JSON.stringify({"domain":"npc.sensing","path":"policies","operation":"patch","entries":[{"id":"stock","value":{"language":language}}]}))
+	mods.rescan()
+	if stage == "shaman-mod" and not mods.pending().entries.any(func(e): return e.id == "shaman.review" and e.enabled):
+		mods.edit("shaman.review","toggle")
+	var saved: Dictionary = mods.save_profile()
+	check("isolated marker profile saved",true,saved.ok)
+	if not saved.ok: return result()
+	core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
+		return preload("res://scripts/rule/seed_derivation.gd").validate_material(fixture.inputs.seed.hex_decode())
+	var started := Time.get_ticks_usec()
+	host.controller.select_folder(fixture.classic_source)
+	observations.prepare_usec = Time.get_ticks_usec()-started
+	check("ordinary composition publishes",true,host.controller.prepared_content.ok)
+	if not host.controller.prepared_content.ok:
+		observations.failure = host.controller.prepared_content
+		return result()
+	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
+	host.set_physics_process(false)
+	select_control("Survey: border-0"); await wait_entry(); await frames(3)
+	check("checked arrival",true,core.snapshot().ready)
+	if not core.snapshot().ready:
+		observations.failure = {"core":core._receipts.get(core.last_intent.id,{}),"message":shell.message}
+		return result()
+	scope = core.snapshot().session
+	observations.entry = core.provider.timings.duplicate(true)
+	if ready_pair():
+		await encounter(fixture)
+		if fixture.interactive: return result()
+	await return_title()
+	check("residents retired",0,core.enemies._residents.size())
+	return finish_population()
+
+func ready_pair() -> bool:
+	var receipt: Dictionary = shell.placement._receipts[shell.placement._state.handoff_id]
+	observations.arrival = [receipt.kind, receipt.anchor, receipt.position, shell.view.facing]
+	var exact: bool = receipt.kind == "exact" and receipt.anchor.distance_to(START) < 0.001 and Engine.physics_ticks_per_second == 60
+	check("exact arrival at 60 Hz",true,exact)
+	check("complete PH population",enabled_population_count(),core.enemies.placement._bodies.size())
+	var expected := {"placement-00002":["record-00027",Vector3(-1.825,13.73,-29.325)],"placement-00003":["record-00025",Vector3(11.2,32.93,8.225)]}
+	observations.pair = []
+	for s: Dictionary in core.world.population.state.sources.values():
+		if s.archetype != "dungeon-orc-shaman": continue
+		var pose: Dictionary = core.enemies.placement.sensory_pose(scope,s.actor,core.world._ticket)
+		var vital: Dictionary = core.actors.vital_projection(scope,s.actor)
+		observations.pair.append([s,pose,vital])
+		var marker: Array = expected.get(s.identity.placement,[])
+		var live: bool = s.status == "assigned" and s.profile == "ground-melee-baseline" and s.slot_index == 6 and pose.ok and vital.ok and vital.current.magicka > 0
+		var valid: bool = live and not marker.is_empty() and s.identity.record == marker[0] and pose.position.distance_to(marker[1]) < 0.05
+		check("live flag 6 resident at original marker "+s.actor,true,valid)
+		if not valid: return false
+		expected.erase(s.identity.placement)
+		if s.identity.placement == "placement-00002":
+			actor_id = s.actor
+			var space: PhysicsDirectSpaceState3D = shell.dungeon_assembly.placement_space(core.world._ticket)
+			var player: CharacterBody3D = shell.placement._actor
+			var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position,START+Vector3.DOWN*0.2,1,[player.get_rid()]))
+			var lane := space.intersect_ray(PhysicsRayQueryParameters3D.create(player.global_position,pose.eye,1,[player.get_rid(),pose.rid]))
+			var clear: bool = not floor_hit.is_empty() and floor_hit.normal.y > 0.99 and lane.is_empty() and absf(shell.view.facing.x) == 180.0
+			check("supported sole and clear view of original caster",true,clear)
+			if not clear: return false
+	check("two actual Shamans",2,observations.pair.size())
+	return exact and expected.is_empty() and enabled_population_count() == core.enemies.placement._bodies.size()
+
+func cast_event(event: Dictionary, kind: String) -> void:
+	var cast: Dictionary = core.casting._casts[event.actor]
+	var e := {"tick":timing.physics.size()+1,"kind":kind,"actor":event.actor,"spell":cast.selection.spell,"cast":event.cast,"spent":event.get("spent",0),"magicka":core.actors.vital_projection(scope,event.actor).current.magicka}
+	if kind == "release":
+		for r: Dictionary in core.timed_effects._states.get(event.actor,{}).values():
+			if r.caster == event.actor and r.spell == e.spell: e.buff = [r.effect,r.power,r.expires_ms]
+	events.append(e)
+
+func cue_event(event: Dictionary) -> void:
+	if event.caster == actor_id: cues.append([timing.physics.size()+1,event.kind,event.spell])
+
+func drawn() -> void:
+	var now := Time.get_ticks_usec()
+	if timing.collecting:
+		var tick: int = timing.physics.size()
+		draws.append({"usec":now-previous_draw,"tick":tick,"ticks":tick-previous_tick,"process_usec":timing.process_usec})
+		previous_tick = tick
+		if details: timing.draw()
+	previous_draw = now
+
+func end_tick(delta: float) -> void:
+	if not timing.collecting or timing.physics.size() >= TICKS: return
+	timing.end_physics(delta)
+	var p: Dictionary = timing.physics[-1]
+	var cast: Dictionary = core.casting._casts.get(actor_id,{})
+	var track: Dictionary = core.sensing._tracks.get(actor_id,{}).get(core.player_actor,{})
+	p.phase = cast.get("phase","")
+	p.buffs = core.timed_effects._states.get(actor_id,{}).size()
+	p.draw = Engine.get_process_frames()
+	p.live = core.sensing._targets.get(actor_id,"") == core.player_actor and track.get("remaining",0) > 0
+	if p.live and not observations.has("first_contact"):
+		observations.first_contact = [timing.physics.size(),core.sensing.movement_intent(scope,actor_id),core.sensing._relation(actor_id,core.player_actor),core.sensing.relevance.scheduled(scope,core._calendar_current)]
+	if details:
+		p.ai = core.enemy_spells.update_measurements.duplicate(true)
+		p.position = str(core.enemies.placement._bodies[actor_id].node.global_position)
+	if timing.physics.size() == TICKS:
+		host.set_physics_process(false)
+		observations.rng = core.randomness.snapshot().sources
+		observations.effects = core.timed_effects._states.get(actor_id,{}).duplicate(true)
+
+func encounter(fixture: Dictionary) -> void:
+	var composition: Node = host.controller.providers.view_composition
+	observations.environment = {"gpu":RenderingServer.get_video_adapter_name(),"api":RenderingServer.get_current_rendering_driver_name(),"renderer":RenderingServer.get_current_rendering_method(),"window":str(host.get_window().size),"viewport":str(composition.world.size),"max_fps":Engine.max_fps,"vsync":DisplayServer.window_get_vsync_mode(),"physics_hz":Engine.physics_ticks_per_second,"settings":host.controller.settings.effective.duplicate(true)}
+	if fixture.interactive:
+		host.set_physics_process(true)
+		while core.snapshot().ready: await host.get_tree().process_frame
+		return
+	details = fixture.ai_details
+	timing = Timing.new(); timing.h = self
+	if details:
+		timing.viewports = [host.get_viewport(),composition.world]
+		for v: Viewport in timing.viewports: RenderingServer.viewport_set_measure_render_time(v.get_viewport_rid(),true)
+		timing.prepare_frame_details(composition.world)
+	var first := Timing.Probe.new(); var last := Timing.Probe.new()
+	first.process_priority = -10000; first.process_physics_priority = -10000
+	last.process_priority = 10000; last.process_physics_priority = 10000
+	first.physics_callback = timing.begin_physics; last.physics_callback = end_tick
+	first.process_callback = timing.begin_process; last.process_callback = timing.end_process
+	host.add_child(first); host.add_child(last)
+	core.enemy_spells.measure_updates = details
+	var start := cast_event.bind("start"); var release := cast_event.bind("release")
+	core.casting.presentation_cue.connect(cue_event)
+	core.casting.started.connect(start); core.casting.released.connect(release)
+	RenderingServer.frame_post_draw.connect(drawn)
+	await frames(12)
+	timing.collecting = true
+	host.set_physics_process(true)
+	var timeout := Time.get_ticks_msec()+30000
+	while timing.physics.size() < TICKS and core.gates.simulation() and Time.get_ticks_msec() < timeout:
+		await host.get_tree().process_frame
+	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
+	host.set_physics_process(false)
+	timing.collecting = false
+	RenderingServer.frame_post_draw.disconnect(drawn)
+	core.casting.presentation_cue.disconnect(cue_event)
+	core.casting.started.disconnect(start); core.casting.released.disconnect(release)
+	core.enemy_spells.measure_updates = false
+	first.queue_free(); last.queue_free()
+	observations.events = events
+	observations.cues = cues
+	observations.submissions = shell.spell_presentation.submissions.duplicate()
+	observations.message = shell.message
+	write(sandbox.path_join("room.json"),JSON.stringify({"physics":timing.physics,"frames":draws,"render":timing.frames}))
+	check("fixed ticks in live game",TICKS,timing.physics.size())
+	if timing.physics.size() != TICKS:
+		timing.h = null
+		return
+	observations.language = core.sensing._language.get(actor_id,"")
+	check("live loop draws",true,DisplayServer.get_name() == "headless" or draws.size() > 1)
+	timing.h = null
+	if stage == "shaman-quiet":
+		check("Orcish peace throughout",true,core.sensing.protects(actor_id,core.player_actor) and not observations.has("first_contact") and events.is_empty())
+		return
+	var contact: Array = observations.get("first_contact",[])
+	check("scheduled hostile sight with failed Orcish",true,not contact.is_empty() and contact[1].track.observation.sense == "sight" and contact[2].hostile and actor_id in contact[3] and observations.language == "failed")
+	check("autonomous self buff",true,events.any(func(e): return e.actor == actor_id and e.has("buff")))
+	if stage == "shaman-mod":
+		preload("res://tests/ph_shaman_mod.gd").verify(self)
+		return
+	verify_stock()
+
+func verify_stock() -> void:
+	var releases := []
+	var starts := []
+	var expected_cues := []
+	for e: Dictionary in events:
+		if e.actor != actor_id: continue
+		if e.kind == "start": starts.append(e.tick)
+		else:
+			releases.append([e.tick,e.spell,e.spent,e.magicka])
+			for kind in ["release","impact"]: expected_cues.append([e.tick,kind,e.spell])
+	check("stock choices enter wind-up", [15,49,113,199,237,278], starts)
+	check("paid buffs and offensive control",[
+		[27,"enemy-spell-absorption",5,225],[61,"starter-invisibility-normal",5,220],
+		[125,"enemy-paralysis",7,213],[211,"enemy-shock-touch",5,208],
+		[249,"enemy-shock-touch",5,203],[290,"enemy-shock-touch",5,198]],releases)
+	check("release and impact cues at actual payment",expected_cues,cues)
+	var ticks: Array = timing.physics
+	check("overlap then offensive concealment break",[0,1,2,1,1],[ticks[25].buffs,ticks[26].buffs,ticks[60].buffs,ticks[124].buffs,ticks[-1].buffs])
+	var rng: Dictionary = observations.rng
+	check("stock opportunity and payload draws",[72,84,85,11],[rng.combat.logical_count,rng["npc-tactics"].logical_count,rng["npc-tactics"].raw_count,rng.magic.logical_count])
+	if details:
+		var totals := {"utility":0,"cost":0,"aim":0}
+		var opportunities := 0
+		for p: Dictionary in ticks:
+			var queries: Dictionary = p.ai.get(actor_id,{}).get("queries",{})
+			if queries.get("utility",0) == 0: continue
+			opportunities += 1
+			for key: String in totals: totals[key] += queries[key]
+		observations.work = totals
+		check("all opportunities including failed rolls",72,opportunities)
+		# Matched six-cast trace. Before grouping these were 1080, 750 and 750.
+		check("skip lower priorities and share identical lanes",true,totals.utility <= 234 and totals.cost <= 164 and totals.aim <= 82)
+		if DisplayServer.get_name() != "headless" and not timing.frames.is_empty():
+			var first: Dictionary = timing.frames.front().pipelines
+			var last: Dictionary = timing.frames.back().pipelines
+			for key in ["PIPELINE_COMPILATIONS_SURFACE","PIPELINE_COMPILATIONS_SPECIALIZATION"]:
+				if first.has(key): check("no new spell surface during live casts "+key,first[key],last[key])
+	if DisplayServer.get_name() == "headless": verify_provider()
+
+class IndividualWorld extends "res://scripts/combat/magic_contact_world.gd":
+	var reads := 0
+	func context() -> Dictionary:
+		reads += 1
+		return super.context()
+
+class IndividualCounter extends "res://scripts/magic/countermagic.gd":
+	var reads := 0
+	func policy() -> Dictionary:
+		reads += 1
+		return super.policy()
+
+func verify_provider() -> void:
+	# Same current scene, no tactical draw. A derived contact provider must
+	# see each spell in turn even when it supplies equivalent geometry.
+	var ai: RefCounted = core.enemy_spells
+	var bound: Dictionary = ai._binding(actor_id)
+	var policy: Dictionary = bound.policy.duplicate(true)
+	policy.order = ["self","close","ranged"]
+	var grouped: Dictionary = ai._candidates(actor_id,bound.binding,policy)
+	var world: RefCounted = core.casting.world
+	var individual := IndividualWorld.new(shell)
+	core.casting.world = individual
+	var custom: Dictionary = ai._candidates(actor_id,bound.binding,policy)
+	core.casting.world = world
+	check("custom contact retains per-spell reads",true,individual.reads > 3)
+	check("same self choices and order",true,grouped.ok and custom.ok and grouped.candidates.size() > 1 and grouped.candidates == custom.candidates)
+	if not grouped.ok or grouped.candidates.is_empty(): return
+	var counter: RefCounted = core.health_effects.counter
+	var replacement := IndividualCounter.new(core.health_effects)
+	core.health_effects.counter = replacement
+	var quoted: Dictionary = core.casting.npc_affordable(grouped.candidates[0].selection,bound.binding.archetype)
+	check("custom counter retains individual compatibility callback",true,not ai._can_group(core) and quoted.ok and quoted.allowed and replacement.reads == 1)
+	core.health_effects.counter = counter
+	var changed: Dictionary = grouped.candidates[0].selection.duplicate(true)
+	changed.entry_revision += 1
+	check("stale learned entry cannot qualify",false,core.casting.npc_affordable(changed,bound.binding.archetype).get("allowed",true))
+	check("missing learned source fails closed","missing_entry",core.magic.npc_selections(scope,actor_id,["missing-review-spell"]).get("kind",""))
+	check("individual and grouped queries consume no RNG",observations.rng,core.randomness.snapshot().sources)

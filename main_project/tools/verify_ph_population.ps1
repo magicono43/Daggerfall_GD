@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','shots','moving-shots','archer-pursuit','strafe','voices','combo','stairs-diagnose','stairs','feedback-mod','orc-doors','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','stairs-diagnose','stairs','feedback-mod','orc-doors','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -13,6 +13,7 @@ param(
     [switch]$CompareWorldRendering,
     [switch]$ProductionFramePacing,
     [switch]$AIDetails,
+    [switch]$Interactive,
     [ValidateSet('all','pursuers')][string]$CrowdAIControl='all',
     [switch]$SetupOnly,
     [switch]$SchedulingOnly,
@@ -32,6 +33,7 @@ param(
 # Focused ordinary PH population writer and independent cold reader. No copy/export.
 $ErrorActionPreference='Stop'
 if($CapturePerformance -and $Focus -ne 'performance-combat'){throw 'Capture requires the fixed performance-combat course.'}
+if($Interactive -and ($Mode -ne 'rendered' -or $Focus -ne 'shaman')){throw 'Interactive room review requires rendered shaman.'}
 if($IndependentCadence -and ($Focus -ne 'relevance-mod' -or !$SchedulingOnly)){throw 'Independent cadence requires the scheduling mod trace.'}
 if($AlignedChecks -and (!$SchedulingOnly -or $Focus -notin @('performance-active','relevance-mod','relevance-reader'))){throw 'Alignment is a fixed scheduling control only.'}
 if($ProjectionOnly -and ($Focus -ne 'performance-active' -or $SchedulingOnly -or $BaselineRun)){throw 'Projection isolation requires the active walk without a trace comparison.'}
@@ -120,6 +122,7 @@ $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=
 $extra=@('tests/ph_population_cases.gd','tests/ph_population_retry_cases.gd','tests/ph_population_mod_cases.gd','tests/ph_population_failure_cases.gd','tests/ph_population_play_cases.gd','tests/ph_population_door_cases.gd','tests/ph_population_type_cases.gd','tests/ph_population_opening_cases.gd','tests/state_lifetime_audit_cases.gd','tests/fixtures/population_two_blocks.json','tests/m2_custody_cases.gd','tests/m2_encounter_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tools/verify_ph_population.ps1','tools/run_artifacts.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
 $extra += @('tests/ph_population_performance_cases.gd','tests/ph_combat_performance_cases.gd','tests/ph_feedback_boundary_cases.gd')
 if($CapturePerformance){$extra+=@('tests/performance_profiles.gd','tools/performance_report.ps1')}
+if($Focus -in @('shaman','shaman-quiet','shaman-mod')){$extra+=@('tests/ph_shaman_cases.gd','tests/ph_shaman_mod.gd','tests/ph_border_slopes.gd','tests/ph_concealment_performance.gd')}
 if($Focus.StartsWith('fall-')){$extra+=@('tests/ph_enemy_fall_cases.gd','tests/ph_border_slopes.gd','tests/npc_fall_controls.gd','tests/ph_enemy_fall_mod.gd','tests/ph_fall_effect_saves.gd','tests/ph_death_notice.gd')}
 $extra += @('tests/ph_rat_kiting_cases.gd')
 $extra += @('tests/ph_rat_frame_cases.gd','tests/ph_pursuit_crowd_cases.gd')
@@ -180,6 +183,11 @@ try {
         $stageRoot=$run
         $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage.StartsWith('fall-')){'0c hex followed by 31 zero bytes'}elseif($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -eq 'types'){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
+        if($stage -in @('shaman','shaman-quiet','shaman-mod')){
+            $fixture.inputs.seed=('00'*31)+'83'
+            $fixture.inputs.input_sequence='Checked room arrival, stationary facing Shaman'
+            $fixture.interactive=[bool]$Interactive
+        }
         $fixture.render_paced=[bool]$RenderPaced
         if($CapturePerformance){$fixture.capture_performance=$true}
         $fixture.hide_enemy_sprites=[bool]$HideEnemySprites
@@ -221,9 +229,17 @@ try {
         if(!$process.Start()){throw 'Could not start PH population check.'}
         Write-Output "PH population $Mode $stage process $($process.Id): $run"
         $stdout=$process.StandardOutput.ReadToEndAsync();$stderr=$process.StandardError.ReadToEndAsync()
-        if(!$process.WaitForExit($TimeoutSeconds*1000)){$process.Kill($true);$process.WaitForExit();throw "PH population $stage timed out: $run"}
+        if($Interactive){$process.WaitForExit()}
+        elseif(!$process.WaitForExit($TimeoutSeconds*1000)){$process.Kill($true);$process.WaitForExit();throw "PH population $stage timed out: $run"}
         $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath "$run/$stage-stdout.log"
         $errors=$stderr.GetAwaiter().GetResult(); $errors | Set-Content -LiteralPath "$run/$stage-stderr.log"
+        if($Interactive -and !(Test-Path -LiteralPath "$stageRoot/result.json")){
+            if($process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "Interactive room failed: $run"}
+            Complete-DirectReviewArtifacts -Root $run -OwnedChild $process
+            $process.Dispose()
+            Write-Output "Interactive room closed: $run"
+            return
+        }
         if(!(Test-Path -LiteralPath "$stageRoot/result.json")){throw "Missing PH population result: $stageRoot"}
         Copy-Item -LiteralPath "$stageRoot/result.json" -Destination "$run/$stage-result.json"
         $result=Get-Content -LiteralPath "$run/$stage-result.json" -Raw | ConvertFrom-Json -AsHashtable

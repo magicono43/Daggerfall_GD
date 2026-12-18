@@ -78,6 +78,23 @@ func npc_selection(scope: String, actor: String, spell: String) -> Dictionary:
 	if not _current(scope,actor) or actor == _core.get_ref().player_actor: return fail("stale_npc_selection","Current NPC knowledge required.")
 	return capture(scope,actor,_entry_id(actor,spell))
 
+## Synchronous stock tactical read. The published summary checks the same live
+## providers and fingerprint as definition(). Settings come from this book,
+## never a second full definition copy. All intents are detached as in capture.
+func npc_selections(scope: String, actor: String, spells: Array) -> Dictionary:
+	if not _current(scope,actor) or actor == _core.get_ref().player_actor: return fail("stale_npc_selection","Current NPC knowledge required.")
+	var selections := []
+	for spell: String in spells:
+		var read := _capture(scope,actor,_entry_id(actor,spell),true)
+		if not read.ok: return read
+		selections.append(read.intent)
+	return {"ok":true,"selections":selections}
+
+func prepared_npc_queries() -> bool:
+	return (get_script().resource_path == "res://scripts/magic/spellbook.gd"
+		and definitions != null and definitions.get_script() == preload("res://scripts/data/definition_registry.gd")
+		and definitions.uses_point_adapter(Data.DOMAIN,Data))
+
 func _entry_id(actor: String, spell: String) -> String:
 	var s := _state(actor)
 	if _by_spell.get(actor,{}).get("revision",-1) != s.revision:
@@ -125,9 +142,11 @@ func revision(scope: String, actor: String) -> Dictionary:
 	return {"ok":true,"revision":_state(actor).revision,"content":definitions.content_ticket(),"access":access(scope,actor)}
 func capture(scope: String, actor: String, entry: String) -> Dictionary:
 	if not _current(scope,actor): return fail("stale_magic","A current actor/session is required.")
+	return _capture(scope,actor,entry,actor != _core.get_ref().player_actor and prepared_npc_queries())
+func _capture(scope: String, actor: String, entry: String, summary: bool) -> Dictionary:
 	var e: Dictionary = _state(actor).entries.get(entry,{})
 	if e.is_empty(): return fail("missing_entry","The selected learned entry no longer exists.")
-	var read := definition(e.spell)
+	var read: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"summary","id":e.spell}) if summary else definition(e.spell)
 	if not read.ok: return read
 	if read.fingerprint != e.fingerprint: return fail("incompatible_spell","Required learned definition/settings changed.")
 	return {"ok":true,"intent":{"schema":"magic-selection-v1","session":scope,"actor":actor,"entry":entry,"spell":e.spell,"variant":e.variant,"source":e.source.duplicate(true),"settings":e.settings.duplicate(true),"entry_revision":e.revision,"content":definitions.content_ticket(),"fingerprint":e.fingerprint}}

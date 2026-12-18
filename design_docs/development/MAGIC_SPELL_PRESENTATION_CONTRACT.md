@@ -1,5 +1,11 @@
 # Spell projectile and impact presentation
 
+**2026-12-18.** The existing private 32×32 projectile setup draw also submits
+the stock flight/impact billboard material using one generated white pixel.
+The separate world retires after that draw. Headless skips it. No gameplay
+cue, content selection, sound or SAVE record is created. Actual spells retain
+their selected texture, geometry and timing. See the [first-impact comparison](evidence/PH-SHAMAN-PERFORMANCE-2026-12-18.md).
+
 **2026-12-17.** The [PH spell feedback follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
 uses the existing HUD routes. A fresh manual Ready requests 0.4 seconds of
 hold before scrolling. Obsolete aim work ends on cancellation, replacement,

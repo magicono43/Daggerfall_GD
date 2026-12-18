@@ -77,17 +77,33 @@ func model(id: String) -> Dictionary:
 		if _models[id].action in ["charm","pacify"]: _models[id]["family"] = "social"
 		elif _models[id].has("pool"): _models[id]["family"] = "resource"
 	return {"ok":true,"value":_models[id].duplicate(true)}
+func prepared_npc_queries() -> bool:
+	var c: RefCounted = _core.get_ref()
+	return (counter.get_script() == preload("res://scripts/magic/countermagic.gd")
+		and c.timed_effects.get_script() == preload("res://scripts/magic/timed_effects.gd")
+		and c.timed_effects.utility.get_script() == preload("res://scripts/magic/utility_effects.gd")
+		and c.timed_effects.attribute_damage.get_script() == preload("res://scripts/magic/attribute_damage.gd")
+		and c.conditions.get_script() == preload("res://scripts/magic/conditions.gd")
+		and c.calendar.get_script() == preload("res://scripts/time/calendar_clock.gd"))
+
 func compatibility(spell: Dictionary) -> Dictionary:
+	return _compatibility(spell,true)
+## A prospective quote validates all cost models itself. No payload, flight
+## or restore consumer needs a compatibility fingerprint for this read.
+func quote_support(spell: Dictionary) -> Dictionary:
+	if counter.get_script() != preload("res://scripts/magic/countermagic.gd"): return compatibility(spell)
+	return _compatibility(spell,false)
+func _compatibility(spell: Dictionary, fingerprint: bool) -> Dictionary:
 	var loaded := _load()
 	if not loaded.ok: return loaded
 	var models := {}; var providers := []
 	for entry: Dictionary in spell.effects:
 		var read := model(entry.effect)
 		if not read.ok: return read
-		models[entry.effect] = read.value
+		if fingerprint: models[entry.effect] = read.value
 		providers.append("magic."+read.value.action if read.value.get("family") in ["object","counter"] else "")
 	var supported := D.composition(spell.target,providers)
-	if not supported.ok: return supported
+	if not supported.ok or not fingerprint: return supported
 	var costs: Dictionary = _core.get_ref().casting.effect_cost_signature(spell,"magic.open" in providers or "magic.lock" in providers)
 	if not costs.ok: return costs
 	var door: String = providers[0].trim_prefix("magic.") if spell.target != "self" and providers.size() == 1 and providers[0] in ["magic.open","magic.lock"] else ""

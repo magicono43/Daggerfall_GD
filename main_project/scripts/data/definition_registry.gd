@@ -797,6 +797,11 @@ func domain_index(domain: String) -> Dictionary:
 	if not _adapters.has(domain) or not _adapters[domain].adapter.has_method("read_only_index"): return failure("source_unavailable",domain,"Domain index provider unavailable.")
 	return _adapters[domain].adapter.read_only_index(int(_active.ticket)).duplicate(true)
 
+## Owner optimizations may rely on a known pure point reader only for its
+## exact published adapter. No registry or adapter state escapes this check.
+func uses_point_adapter(domain: String, script: Script) -> bool:
+	return not _active.is_empty() and _adapters.has(domain) and _adapters[domain].adapter.get_script() == script
+
 func point_query(domain: String, context: Dictionary) -> Dictionary:
 	# Bound published adapter index, never a whole-catalog detached copy.
 	if _active.is_empty(): return failure("before_readiness",domain,"Actual menu publication required.")

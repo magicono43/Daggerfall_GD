@@ -1,3 +1,8 @@
+**PH-12 playtest follow-up, 2026-12-18.** The [Orc Shaman room](evidence/PH-SHAMAN-PERFORMANCE-2026-12-18.md)
+reproduces the pair through weighted population. It separates repeated spell
+decisions from first-impact rendering and provides a direct human retest.
+The original visit seed and the player's assessment remain open.
+
 **PH playtest note 22, 2026-12-17.** [DFU Stealth follow-up](evidence/PH-STEALTH-2026-12-17.md)
 supersedes the covered approach result below. Both orcs can now detect
 the player before either door opens. The earlier sight-first encounter

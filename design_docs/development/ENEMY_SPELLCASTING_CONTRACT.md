@@ -97,6 +97,24 @@ is added.
 
 ## Selection and release
 
+**2026-12-18 PH follow-up.** For the pure stock composition, MAGIC checks
+current knowledge and live provider fingerprints in stable spell-ID order.
+NPC groups detached intents by delivery and visits categories in the authored
+order through the first viable category or melee. A narrow current range miss
+can reject a whole ranged group. A possible shot still requires the full
+checks below. Only identical geometry shares an aim result within one actor's
+opportunity. Projectile and area-at-range use the same flight policy. Touch
+and caster-centred area require separate contacts. Bow remains independent.
+All viable members of the winning category enter the same uniform draw.
+
+The temporary groups and lanes expire on return. No aim proof crosses a
+custom callback, a retry, a later opportunity or release. Custom providers
+keep individual dispatch. The existing outstanding decision still owns
+its selected input through acknowledgement. Current effect utility, costs,
+cadence, odds, interruption, release checks and native state retain their
+owners. DEV query counts cover only the latest measured interval and are
+never serialized. See the [room evidence](evidence/PH-SHAMAN-PERFORMANCE-2026-12-18.md).
+
 The normal shell runs TIME, sensing, spell decisions, enemy melee, player combat,
 MAGIC, NPC movement and presentation in that order. MAGIC and melee both refuse
 an actor already committed to the other action. Actual configured casting

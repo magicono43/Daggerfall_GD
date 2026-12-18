@@ -234,13 +234,13 @@ func _restricted(actor: String, status: Dictionary) -> bool:
 	if not status.paralyzed: return false
 	return flags.paralyzed if actor == _core.get_ref().player_actor else flags.get("npc_paralyzed",flags.paralyzed)
 
-func _admission(selection: Dictionary, template: String, readiness := false) -> Dictionary:
+func _admission(selection: Dictionary, template: String, readiness := false, prospect := false) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = selection.actor
 	var checked := _valid(selection)
 	if not checked.ok: return checked
 	if not receiver_available(): return fail("effect_admission_unavailable","Casting requires its qualified payload receiver.")
 	if not _controlled:
-		var supported: Dictionary = c.health_effects.compatibility(selection.settings)
+		var supported: Dictionary = c.health_effects.quote_support(selection.settings) if prospect else c.health_effects.compatibility(selection.settings)
 		if not supported.ok: return supported
 		var actor_support: Dictionary = c.health_effects.actor_eligibility(actor,selection.settings)
 		if not actor_support.ok: return actor_support
@@ -267,8 +267,26 @@ func selection_intent(raw: Dictionary) -> Dictionary:
 	return ready(_core.get_ref().magic,selection)
 func delivery_policy() -> Dictionary:
 	return _policy.flight.duplicate(true) if _load().ok else {}
+## The tactical owner may group reads only when no custom restriction, book,
+## effect or contact callback can change facts between two candidates.
+func prepared_npc_queries() -> bool:
+	var c: RefCounted = _core.get_ref()
+	return (get_script().resource_path == "res://scripts/magic/casting.gd" and not _controlled
+		and c.provider.get_script() != null
+		and c.provider.get_script().resource_path in ["res://scripts/session/m2_entry_provider.gd","res://scripts/session/native_local_provider.gd"]
+		and c.magic.get_script() == preload("res://scripts/magic/spellbook.gd")
+		and c.magic.definitions == c.actors.definitions and c.magic.prepared_npc_queries()
+		and world != null and world.get_script() == preload("res://scripts/combat/magic_contact_world.gd")
+		and world.prepared_tactical_queries()
+		and c.health_effects.get_script() == preload("res://scripts/magic/health_effects.gd")
+		and c.health_effects.prepared_npc_queries())
+
 func npc_affordable(selection: Dictionary, template: String) -> Dictionary:
-	var result := _admission(selection,template,true)
+	var c: RefCounted = _core.get_ref()
+	var prospect: bool = (get_script().resource_path == "res://scripts/magic/casting.gd"
+		and not _controlled and c.health_effects != null
+		and c.health_effects.get_script() == preload("res://scripts/magic/health_effects.gd"))
+	var result := _admission(selection,template,true,prospect)
 	if result.ok: return {"ok":true,"allowed":true}
 	if result.get("kind") in ["insufficient_magicka","dead","silenced","restricted","source_blocked","stale_selection"]: return {"ok":true,"allowed":false}
 	return result

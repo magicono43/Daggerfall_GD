@@ -141,6 +141,23 @@ two-package reference and recovery checks use
 These commands apply to the affected boundaries. Routine edits need no
 extra profiling.
 
+### Privateer's Hold caster room
+
+Use `& ./main_project/tools/verify_ph_population.ps1 -Mode rendered -Focus shaman`
+for six seconds of live stock combat. Add `-AIDetails` for per-actor costs,
+query counts, viewport timings and pipeline counters. Use `-Mode headless`
+with `-AIDetails` for the deterministic behavior and work checks. The quiet
+control uses `-Focus shaman-quiet` to guarantee Orcish peace. The alternate
+book, policy, cost and short lifetime use `-Focus shaman-mod`. Only
+`-Focus shaman` measures stock decisions. Append `-Interactive` to the
+rendered stock command for manual play in disposable storage.
+
+Compare completed `room.json` files offline with matching options. Each
+draw ends at the one-based physics tick in `tick` and includes `ticks`
+updates. Join to `observations.events` in the stage result. Detailed
+`render` samples start on the second draw. This course does not consume
+`-CapturePerformance` or `-BaselineRun`. See the [Shaman measurements](evidence/PH-SHAMAN-PERFORMANCE-2026-12-18.md).
+
 ### Check rendering and bounded pools
 
 Verify that the route actually shows the effect. Count visits, eligible

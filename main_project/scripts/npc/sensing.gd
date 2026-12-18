@@ -732,6 +732,16 @@ func presentation_target(scope: String, observer: String) -> String:
 	if scope != _scope or not _profiles.has(observer) or _provider == null or not is_instance_valid(_provider.get_ref()): return ""
 	return _targets.get(observer,"")
 
+## Only this synchronous sensing composition permits grouped spell reads.
+func prepared_spell_queries() -> bool:
+	var provider: Object = _provider.get_ref() if _provider != null else null
+	var c: RefCounted = _core.get_ref()
+	return (get_script().resource_path == "res://scripts/npc/sensing.gd"
+		and is_instance_valid(provider) and provider.get_script() == preload("res://scripts/session/m2_encounter_facts.gd")
+		and provider.prepared_sensing_queries(c) and c.sensing == self
+		and c.world.get_script() != null and c.world.get_script().resource_path == "res://scripts/world/local_session.gd"
+		and c.items.get_script() != null and c.items.get_script().resource_path == "res://scripts/item/construction_owner.gd")
+
 ## Tactical authorization from a fresh accepted visual sample, never pursuit alone.
 ## Release may query the retained identity; changing AI target does not retarget it.
 func spell_observation(scope: String, observer: String, target: String) -> Dictionary:
