@@ -168,7 +168,7 @@ func _perception_target(target: String, b: Dictionary, context: Dictionary) -> D
 	var hidden: Dictionary = core.timed_effects.utility.concealment(target)
 	if target != core.player_actor:
 		if not core.enemies.sensory_actor(_scope,target,true).ok: return fail("Unsupported perception target.")
-		return {"ok":true,"active":b.living,"speed_fraction":0.0,"invisibility":hidden.invisibility,"chameleon":hidden.chameleon,"shadow":false,"counter":false,"alternate":"none","noise":false,"dungeon":context.visit,"provenance":"Current resident NPC/CHAR and MAGIC source projection"}
+		return {"ok":true,"active":b.living,"speed_fraction":0.0,"invisibility":hidden.invisibility,"chameleon":hidden.chameleon,"shadow":hidden.shadow,"counter":false,"alternate":"none","noise":false,"dungeon":context.visit,"provenance":"Current resident NPC/CHAR and MAGIC source projection"}
 	var shell: RefCounted = _shell.get_ref()
 	var motion: Dictionary = shell.ground.last if shell.ground.last.get("session","") == _scope else {}
 	var gait: Dictionary = motion.get("gait",{})
@@ -178,7 +178,7 @@ func _perception_target(target: String, b: Dictionary, context: Dictionary) -> D
 	var fraction := 0.0
 	if not gait.is_empty() and float(gait.get("reference_metres_per_second",0)) > 0:
 		fraction = clampf(Vector2(velocity.x,velocity.z).length()/float(gait.reference_metres_per_second),0,16)
-	return {"ok":true,"active":b.living,"speed_fraction":fraction,"invisibility":hidden.invisibility,"chameleon":hidden.chameleon,"shadow":false,"counter":false,"alternate":"none","noise":velocity.length_squared() > 0.000001,"dungeon":context.visit,"provenance":"Actual MOVE velocity, CHAR and MAGIC current concealment sources"}
+	return {"ok":true,"active":b.living,"speed_fraction":fraction,"invisibility":hidden.invisibility,"chameleon":hidden.chameleon,"shadow":hidden.shadow,"counter":false,"alternate":"none","noise":velocity.length_squared() > 0.000001,"dungeon":context.visit,"provenance":"Actual MOVE velocity, CHAR and MAGIC current concealment sources"}
 
 ## Opt-in pure pair facts. The shared WORLD/ITEM/CHAR proof is evaluated once
 ## here, never cached across calls, movement, settings or mod provider changes.

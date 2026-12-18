@@ -1,0 +1,190 @@
+{
+  "domain": "magic.timed",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "climbing",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "climbing",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "spell_icon": true,
+          "dispellable": true,
+          "traversal": {
+            "mode": "enhanced"
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 alteration/Climbing and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "jumping",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "jumping",
+          "school": "alteration",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "spell_icon": true,
+          "dispellable": true,
+          "traversal": {
+            "mode": "enhanced"
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 alteration/Jumping and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "shadow-normal",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "shadow",
+          "school": "illusion",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "spell_icon": true,
+          "dispellable": true,
+          "concealment": {
+            "tier": "normal",
+            "break_physical": true,
+            "break_magic": true
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 illusion/Shadow (Normal) and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "shadow-true",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "shadow",
+          "school": "illusion",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "spell_icon": true,
+          "dispellable": true,
+          "concealment": {
+            "tier": "true",
+            "break_physical": false,
+            "break_magic": false
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 illusion/Shadow (True) and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "comprehend-languages",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "comprehend-languages",
+          "school": "mysticism",
+          "recipients": "living-self",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "spell_icon": true,
+          "dispellable": true
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 mysticism/Comprehend Languages and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "spell-resistance",
+      "value": {
+        "schema": "magic-timed-v1",
+        "kind": "effect",
+        "value": {
+          "action": "spell-resistance",
+          "school": "thaumaturgy",
+          "recipients": "living-any",
+          "save_modifier": 0,
+          "attribute": "none",
+          "cap_bonus": 0,
+          "timing": "rounds",
+          "stacking": "extend",
+          "maximum_units": 1000000,
+          "warning_units": 1,
+          "spell_icon": true,
+          "dispellable": true,
+          "counter": {
+            "self": true,
+            "schools": [
+              "destruction",
+              "restoration",
+              "alteration",
+              "thaumaturgy",
+              "illusion",
+              "mysticism"
+            ]
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 thaumaturgy/Spell Resistance and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    }
+  ]
+}

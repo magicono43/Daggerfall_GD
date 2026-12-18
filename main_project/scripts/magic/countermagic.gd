@@ -17,7 +17,13 @@ func model(id: String) -> Dictionary:
 	return {"ok":true,"value":r.record.value.value.merged({"family":"counter"},true).duplicate(true)}
 func policy() -> Dictionary:
 	var r: Dictionary = core().magic.definitions.query(Rules.DOMAIN,"profiles","default")
-	return {"ok":true,"value":r.record.value.value} if r.ok else r
+	if not r.ok: return r
+	# Preserve the relative order and permissions of pre-resistance v1 mods.
+	var p: Dictionary = r.record.value.value
+	if not p.order.has("resistance"):
+		p = p.duplicate(true)
+		p.order.append("resistance")
+	return {"ok":true,"value":p}
 func capture_ready() -> bool: return _choice.is_empty() and _removing.is_empty()
 func retire() -> void: _close(); _removing.clear()
 func _close() -> void:
@@ -26,31 +32,36 @@ func _close() -> void:
 	if held != 0: core().gates.release(held,"dispel-choice")
 func chance(actor: String, action: String, incoming: Dictionary, self_cast: bool) -> Dictionary:
 	var c := core(); var records: Dictionary = c.timed_effects._states.get(actor,{})
-	var level: Dictionary = c.actors.magic_context(c.snapshot().session,actor,[])
-	if not level.ok: return level
+	var level := {}
 	var best := 0; var source := ""
-	var ids: Array = c.timed_effects.effective_ids(records)
-	ids.sort_custom(func(a,b): return int(records[a].order)<int(records[b].order))
-	for id: String in ids:
+	# Counter eligibility precedes strongest selection. No full status sort or
+	# caster skill projection for an absent or captured-power defense.
+	for id: String in records:
 		var r: Dictionary = records[id]
 		if r.model.action != action or incoming.school not in r.model.counter.schools or (self_cast and not r.model.counter.self): continue
 		var amount := int(r.power)
-		if action == "spell-absorption": amount = Math.scaled(Math.chance(r.counter.chance,int(level.level)),int(r.percentage))
-		if source.is_empty() or amount > best: best = amount; source = id
+		if action == "spell-absorption":
+			if level.is_empty():
+				level = c.actors.magic_context(c.snapshot().session,actor,[])
+				if not level.ok: return level
+			amount = Math.scaled(Math.chance(r.counter.chance,int(level.level)),int(r.percentage))
+		if source.is_empty() or amount > best or (amount == best and r.order < records[source].order): best = amount; source = id
 	return {"ok":true,"percent":best,"source":source}
-func intercept(state: Dictionary, payload: Dictionary, entry: Dictionary, profile: Dictionary, stage: String) -> Dictionary:
+func intercept(state: Dictionary, payload: Dictionary, entry: Dictionary, profile: Dictionary, stage: String, policy_value: Dictionary) -> Dictionary:
 	var h: RefCounted = _owner.get_ref(); var c := core(); var w: Dictionary = state.current
-	var p := policy()
-	if not p.ok: return p
-	var permissions: Dictionary = p.value.permissions.get(entry.effect,{"absorption":true,"reflection":true})
-	if not permissions[stage]: return {"ok":true,"kind":"continue"}
-	if stage == "reflection" and (int(w.get("bounces",0)) >= int(p.value.reflection_limit) or w.target == w.get("sender",payload.caster)): return {"ok":true,"kind":"continue"}
+	var permissions: Dictionary = policy_value.permissions.get(entry.effect,{})
+	if not permissions.get(stage,true): return {"ok":true,"kind":"continue"}
+	if stage == "resistance" and payload.selection.settings.target == "self": return {"ok":true,"kind":"continue"}
+	if stage == "reflection" and (int(w.get("bounces",0)) >= int(policy_value.reflection_limit) or w.target == w.get("sender",payload.caster)): return {"ok":true,"kind":"continue"}
 	if not w.has("interceptions"): w.interceptions = {}
 	if w.interceptions.has(stage): return w.interceptions[stage].duplicate(true)
 	var q := chance(w.target,"spell-"+stage,profile,w.target == w.get("sender",payload.caster))
 	if not q.ok: return q
 	var amount := 0
-	if stage == "absorption":
+	# Pricing a component and checking refund capacity only matter if an
+	# incumbent or the current interior career ability can receive that refund.
+	var career: bool = stage == "absorption" and profile.school == "destruction" and (int(w.defender.career.spell_absorption)&6) != 0
+	if stage == "absorption" and (not q.source.is_empty() or career):
 		var single: Dictionary = payload.selection.settings.duplicate(true); single.effects = [entry]
 		var value: Dictionary = c.casting.quote(w.target,single)
 		if not value.ok: return value
@@ -67,7 +78,7 @@ func intercept(state: Dictionary, payload: Dictionary, entry: Dictionary, profil
 		q["roll"] = roll.value
 	# Current qualified local scenes are interiors. Career absorption is tried
 	# after the effect incumbent; it is deterministic and draws no extra chance.
-	if stage == "absorption" and not accepted and profile.school == "destruction": accepted = (int(w.defender.career.spell_absorption)&6) != 0
+	if career: accepted = true
 	var result := {"ok":true,"kind":stage if accepted else "continue","amount":amount,"source":q.source,"decision":q}
 	w.interceptions[stage] = result.duplicate(true)
 	return result

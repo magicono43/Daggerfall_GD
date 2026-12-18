@@ -16,6 +16,17 @@ delivery keep their existing owners. See the [controlled and ordinary comparison
 
 # NPC sensing and target intent — IMP-020 Increment 2
 
+**2026-12-17 PH extension.** On first accepted player detection by a hostile
+observer, resolve a mapped nonquest monster or class language before alert and
+targeting. The published language policy uses live CHAR skill, Personality, weapon
+state and MAGIC's captured bonus for one 0–199 draw. NPC owns per-resident
+exclusion, failure, peace or broken protection. Successful protection cancels
+pending hostile intent. CHAR delivers the configured practice once. Keep only
+undelivered work until cancellation and practice acknowledge. Block capture
+meanwhile. Restore current memory without a roll or award. Release it on permanent
+actor removal. A break never reopens the attempt. This composition has no
+companion or quest exception provider. See the [seven-effect evidence](evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 **Current runtime reads, 2026-12-11:** Qualified stock sensing and encounter
 relations borrow NPC's current immutable setup views instead of rebuilding the
 same sensory/body/layout dictionaries. Current CHAR, MOVE and MAGIC reads remain

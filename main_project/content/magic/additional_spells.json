@@ -1,0 +1,376 @@
+{
+  "domain": "magic.definitions",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "climbing",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Climbing",
+        "provider": "magic.timed-climbing",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "climbing.default"
+        ],
+        "classic": [
+          {
+            "type": 28,
+            "subtype": -1,
+            "variant": "climbing.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU 1.1.1 alteration/Climbing and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "starter-climbing",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Climbing",
+        "variant": "native-playtest",
+        "target": "self",
+        "element": "magic",
+        "icon": 1,
+        "effects": [
+          {
+            "effect": "climbing",
+            "variant": "climbing.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Project playtest recipe, no matching classic spell",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "jumping",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Jumping",
+        "provider": "magic.timed-jumping",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "jumping.default"
+        ],
+        "classic": [
+          {
+            "type": 27,
+            "subtype": -1,
+            "variant": "jumping.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU 1.1.1 alteration/Jumping and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "disintegrate",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Disintegrate",
+        "provider": "magic.disintegrate",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "fire",
+          "cold",
+          "poison",
+          "shock",
+          "magic"
+        ],
+        "variants": [
+          "disintegrate.default"
+        ],
+        "classic": [
+          {
+            "type": 5,
+            "subtype": -1,
+            "variant": "disintegrate.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU 1.1.1 destruction/Disintegrate and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "shadow-normal",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Shadow (Normal)",
+        "provider": "magic.timed-shadow",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "shadow-normal.default"
+        ],
+        "classic": [
+          {
+            "type": 24,
+            "subtype": 0,
+            "variant": "shadow-normal.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU 1.1.1 illusion/Shadow (Normal) and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "shadow-true",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Shadow (True)",
+        "provider": "magic.timed-shadow",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "shadow-true.default"
+        ],
+        "classic": [
+          {
+            "type": 24,
+            "subtype": 1,
+            "variant": "shadow-true.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU 1.1.1 illusion/Shadow (True) and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "starter-shadow-true",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "spell",
+        "name": "Shadow (True)",
+        "variant": "native-playtest",
+        "target": "self",
+        "element": "magic",
+        "icon": 15,
+        "effects": [
+          {
+            "effect": "shadow-true",
+            "variant": "shadow-true.default",
+            "settings": {
+              "duration": {
+                "base": 5,
+                "plus": 1,
+                "per_level": 1
+              }
+            }
+          }
+        ],
+        "provenance": {
+          "source": "Project playtest recipe, no matching classic spell",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "comprehend-languages",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Comprehend Languages",
+        "provider": "magic.timed-comprehend-languages",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "comprehend-languages.default"
+        ],
+        "classic": [
+          {
+            "type": 44,
+            "subtype": -1,
+            "variant": "comprehend-languages.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU 1.1.1 mysticism/Comprehend Languages and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "spell-resistance",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Spell Resistance",
+        "provider": "magic.timed-spell-resistance",
+        "provider_version": "1.0.0",
+        "components": [
+          "duration",
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "spell-resistance.default"
+        ],
+        "classic": [
+          {
+            "type": 22,
+            "subtype": -1,
+            "variant": "spell-resistance.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU 1.1.1 thaumaturgy/Spell Resistance and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    }
+  ]
+}

@@ -1,5 +1,12 @@
 # MAGIC utility and social families
 
+**2026-12-17 PH extension.** Normal and True Shadow share the existing illusion gate
+after Invisibility and Chameleon, with a stock 4% pass rate. Normal uses the
+existing positive D0 and accepted hostile magic breaks. True survives both.
+Comprehend Languages supplies a score bonus only to the first eligible encounter.
+The [sensing owner](NPC_SENSING_CONTRACT.md) keeps the result independently of MAGIC
+expiry. See the [seven-effect evidence](evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 **2026-12-16 amendment.** Only meaningful hostile applications can break matching peace and source-specific concealment. Refusal, zero admitted strength, absorption, healing and later periodic ticks do not count. Hostile source creation and genuine lifetime extension count even when there is no new initial pulse. A positive Shield capacity loss reported by CHAR is meaningful damage even if health is unchanged. Spell Absorption intercepts before damage. Physical positive D0 remains independent. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
 
 Scope: the MAGIC-025 Light, Invisibility/Chameleon Normal/True and detection
@@ -50,8 +57,7 @@ The actual M2 perception provider supplies those capabilities to NPC sensing.
 Existing NPC eligible-time illusion windows retain their one percentile; UI,
 detector refresh and render rate cannot create more draws. Invisibility blocks
 the gate; stock Chameleon passes at 8%, through the published sensing policy.
-Normal/True have equal baseline strength and independent break profiles. Shadow
-remains outside this assignment.
+Normal/True have equal baseline strength and independent break profiles. The December 17 extension adds Shadow to this same gate.
 
 Optional NPC body `illusion_counters` names supported families. A counter removes
 only its family from the current illusion context before priority selection. An
@@ -162,6 +168,6 @@ history migration, completed receipt set or permanent action journal is added.
 
 Focused evidence is recorded in
 [MAGIC-UTILITY-SOCIAL-2026-12-10.md](evidence/MAGIC-UTILITY-SOCIAL-2026-12-10.md).
-Full IMP-064, other object utilities, encounter-language magic and broader NPC/
-quest integration remain outside this assignment. Comprehensive checkpoints and
+Full IMP-064 and broader NPC and quest integration remain open. The December 17
+extension covers language encounters in the current local composition. Comprehensive checkpoints and
 exports remain deferred awaiting explicit user authorization.

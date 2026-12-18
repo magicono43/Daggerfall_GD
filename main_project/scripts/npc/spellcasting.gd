@@ -27,7 +27,9 @@ func cancellation_current(scope: String, actor: String, cast_id: String) -> bool
 	return scope == _scope and _cancellation == {"actor":actor,"cast":cast_id}
 func cancel_unreleased_to(owner: Object, actor: String, target: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	if owner != c.sensing or not c.timed_effects.utility.social_current(c.timed_effects.utility._social) or c.timed_effects.utility._social.get("target") != actor or c.timed_effects.utility._social.get("caster") != target: return fail("unauthorized_relationship_cancellation")
+	var magic: RefCounted = c.timed_effects.utility
+	var social: bool = magic.social_current(magic._social) and magic._social.get("target") == actor and magic._social.get("caster") == target
+	if owner != c.sensing or not (social or c.sensing.language_cancellation_current(actor,target)): return fail("unauthorized_relationship_cancellation")
 	var intent: Dictionary = _states.get(actor,{}).get("intent",{})
 	if intent.is_empty() or intent.get("target") != target: return {"ok":true,"cancelled":false}
 	var cast_id: String = intent.get("cast","")

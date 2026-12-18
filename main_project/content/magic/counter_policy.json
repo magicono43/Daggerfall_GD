@@ -12,7 +12,8 @@
           "reflection_limit": 1,
           "order": [
             "absorption",
-            "reflection"
+            "reflection",
+            "resistance"
           ],
           "permissions": {}
         },

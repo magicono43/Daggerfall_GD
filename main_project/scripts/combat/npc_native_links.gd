@@ -16,6 +16,8 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 	var layout: String = payloads.get("base/world",{}).get("layout","")
 	var layout_ref := {V.LAYOUT:layout}
 	var relevance: Dictionary = sensing.get("relevance",{})
+	for actor: String in sensing.get("language",{}):
+		if not npc.get("actors",{}).has(actor) or npc.get("defeated",{}).has(actor): return fail("First encounter requires its living NPC identity.")
 	for actor: String in sensing.get("peace",{}):
 		if not npc.get("actors",{}).has(actor) or npc.get("defeated",{}).has(actor): return fail("Lasting peace requires its living NPC recipient; original caster absence is permitted.")
 	if not relevance.is_empty():

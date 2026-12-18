@@ -80,6 +80,16 @@ text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-magic.description,add,
 text-catalog-v1,text-token-v1,spellbook,en,effects.light.description,add,en,false,false,,false,Creates a following magical candle for the duration shown above. The candle illuminates without blocking movement or spells.
 text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-normal.description,add,en,false,false,,false,Conceals the recipient from ordinary visual sensing. An accepted hostile magical effect or a qualifying physical hit ends this Normal concealment.
 text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-true.description,add,en,false,false,,false,Conceals the recipient from ordinary visual sensing. True Invisibility survives ordinary offensive actions but can expire or be dispelled.
+text-catalog-v1,text-token-v1,spellbook,en,encounter.pacified,add,en,false,false,enemy:string:plain|skill:string:plain,false,Pacified {enemy:string:plain} using {skill:string:plain} skill.
+text-catalog-v1,text-token-v1,spellbook,en,encounter.unseen,add,en,false,false,,false,You have pacified an enemy.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.shade,add,en,false,false,,false,You are a shade.
+text-catalog-v1,text-token-v1,spellbook,en,effects.climbing.description,add,en,false,false,,false,Doubles climbing speed within movement limits and improves the chance of keeping a grip.
+text-catalog-v1,text-token-v1,spellbook,en,effects.jumping.description,add,en,false,false,,false,Increases the height of jumps made while the spell is active.
+text-catalog-v1,text-token-v1,spellbook,en,effects.disintegrate.description,add,en,false,false,,false,Destroys the target if the spell succeeds and the target fails to resist it completely.
+text-catalog-v1,text-token-v1,spellbook,en,effects.shadow-normal.description,add,en,false,false,,false,Causes the target to meld into shadows. A successful attack or hostile spell ends the effect.
+text-catalog-v1,text-token-v1,spellbook,en,effects.shadow-true.description,add,en,false,false,,false,Causes the target to meld into shadows. Attacking or casting hostile spells does not end the effect.
+text-catalog-v1,text-token-v1,spellbook,en,effects.comprehend-languages.description,add,en,false,false,,false,Adds the Chance value to your language score when an enemy first detects you. A successful check pacifies the enemy.
+text-catalog-v1,text-token-v1,spellbook,en,effects.spell-resistance.description,add,en,false,false,,false,Gives the target a chance to resist each incoming spell effect. Caster-only spells are unaffected.
 text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-normal.description,add,en,false,false,,false,Makes visual acquisition less likely. An accepted hostile magical effect or a qualifying physical hit ends this Normal concealment.
 text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-true.description,add,en,false,false,,false,Makes visual acquisition less likely. True Chameleon survives ordinary offensive actions but can expire or be dispelled.
 text-catalog-v1,text-token-v1,spellbook,en,effects.detect-enemy.description,add,en,false,false,,false,Shows directions to nearby enemy-class and monster actors in the current location. Detection works through walls but grants no ability to attack through them.

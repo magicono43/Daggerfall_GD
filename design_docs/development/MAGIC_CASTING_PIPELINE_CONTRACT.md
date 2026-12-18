@@ -1,5 +1,11 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**2026-12-17 PH extension.** The seven PH additions use existing selection, costs,
+release, practice and recovery. Chance fields represent captured power for
+Comprehend Languages and Spell Resistance. Neither consumes an on-cast success draw.
+Disintegrate rolls its chance after the current recipient's defenses and before the
+ordinary save. See the [seven-effect evidence](evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 **2026-12-16 amendment.** Validate forward touch before debit and again at release. The first projectile collision controls. A nearer actor, ambiguity, obstruction, expiry, stale identity, motion, protection or wrong lock state earns no attempt. Refund only actual debit through CHAR up to current capacity. An eligible hit rolls once before testing captured level. Failure remains paid. Practice follows MAGIC-004-D08 as amended. Direct doors earn it on a valid attempt, prepared doors at first valid use and Identify on the first paid valid batch. Other components retain release awards, including repeated schools under per-effect rules. Current released door flights retain exact learned source, caster power, effective payment, practice policy fingerprint and flight terms until one delivery and acknowledgement. A restored selection needs fresh input. Direct impact and prepared use respect the MOVE activity boundary before CHAR practice or refund. A positive committed Shield debit qualifies as damage independently of any remaining health loss. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
 
 **Identify/object utility extension, 2026-12-10:** The

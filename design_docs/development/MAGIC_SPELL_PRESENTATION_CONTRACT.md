@@ -1,5 +1,12 @@
 # Spell projectile and impact presentation
 
+**2026-12-17 PH extension.** Seven effect descriptions resolve through the spellbook
+text collection. New self-source profiles can set `spell_icon` to true to use the
+resolved spell definition's icon in the existing compact HUD. Unknown sources keep
+the generic marker. Shade feedback follows accepted application. Pacification
+feedback follows delivered practice and respects the current sensing policy and
+sight disclosure. See the [seven-effect evidence](evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 **2026-12-17.** Before fresh or restored reveal, use resident spell IDs
 and the current ready selection to resolve the same exact or elemental
 profiles as live cues. On player selection, prepare missing eligible

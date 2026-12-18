@@ -78,7 +78,7 @@
         "height": 1.8,
         "radius": 0.32,
         "locomotion": "ground",
-        "language": "streetwise",
+        "language": "etiquette",
         "kind": "body",
         "water": "dry",
         "provenance": {

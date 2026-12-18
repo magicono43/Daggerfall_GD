@@ -85,7 +85,7 @@ func air_traits(context: Dictionary) -> Dictionary:
 	if not facts.get("ok",false): return facts
 	var magic := traversal_traits(context)
 	if not magic.ok: return magic
-	return {"ok":true,"revision":facts.revision,"enhanced":false,"slow_fall":magic.capabilities.slow_fall,"slow_fall_speed":magic.capabilities.slow_fall_speed if magic.capabilities.slow_fall else _inactive_fall_speed}
+	return {"ok":true,"revision":facts.revision,"enhanced":magic.capabilities.jumping,"slow_fall":magic.capabilities.slow_fall,"slow_fall_speed":magic.capabilities.slow_fall_speed if magic.capabilities.slow_fall else _inactive_fall_speed}
 func traversal_traits(context: Dictionary) -> Dictionary:
 	if not _current() or context.session != scope or context.actor != actor: return {"ok":false}
 	return {"ok":true,"capabilities":preload("res://scripts/magic/traversal.gd").capabilities(_core.get_ref().timed_effects,actor)}

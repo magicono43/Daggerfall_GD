@@ -14,14 +14,15 @@ func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"utility_reco
 func capture_ready() -> bool: return _removal.is_empty() and _social.is_empty()
 func retire() -> void: _removal.clear(); _social.clear(); faults.clear(); measure_reads = false; read_costs.clear()
 func concealment(actor: String) -> Dictionary:
-	var flags := {"invisibility":false,"chameleon":false}
-	var t: RefCounted = _timed.get_ref()
-	var records: Dictionary = t._states.get(actor,{})
-	if records.is_empty(): return flags
-	for id: String in t.effective_ids(records):
-		var action: String = records[id].model.action
-		if flags.has(action): flags[action] = true
-	return flags
+	var live: Dictionary = _timed.get_ref()._live
+	if live.has(actor): return live[actor].concealment.duplicate()
+	return {"invisibility":false,"chameleon":false,"shadow":false}
+
+func language_bonus(actor: String) -> int:
+	var best := 0
+	for record: Dictionary in _timed.get_ref()._states.get(actor,{}).values():
+		if record.model.action == "comprehend-languages": best = maxi(best,int(record.power))
+	return best
 func counter(actor: String, family: String) -> bool:
 	var started := Time.get_ticks_usec() if measure_reads else 0
 	var c: RefCounted = _core.get_ref()
@@ -33,7 +34,7 @@ func counter(actor: String, family: String) -> bool:
 func ai_useful(caster: String, target: String, entry: Dictionary, purpose: Dictionary, source: Dictionary = {}, component := 0) -> bool:
 	var t: RefCounted = _timed.get_ref()
 	var p: Dictionary = t.model(entry.effect).get("value",{})
-	if caster != target or purpose.purpose != "buff-self" or p.get("action") not in ["light","invisibility","chameleon","detection"]: return false
+	if caster != target or purpose.purpose != "buff-self" or p.get("action") not in ["light","invisibility","chameleon","shadow","detection"]: return false
 	var now: int = _core.get_ref().calendar.query().timestamp
 	var source_key: String = t._source(source,entry,100,component) if not source.is_empty() else ""
 	var matched := false
@@ -76,7 +77,7 @@ func break_concealment(actor: String, operation: String, trigger: String) -> Dic
 	if _removal.is_empty():
 		var ids := []
 		for r: Dictionary in t._states.get(actor,{}).values():
-			if r.model.action not in ["invisibility","chameleon"]: continue
+			if r.model.action not in ["invisibility","chameleon","shadow"]: continue
 			if r.model.concealment.get("break_"+trigger,false): ids.append(r.id)
 		if ids.is_empty(): return {"ok":true}
 		_removal = {"session":t._scope,"actor":actor,"operation":"conceal-"+operation.sha256_text(),"ids":ids}

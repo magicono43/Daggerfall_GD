@@ -51,6 +51,8 @@ func movement_review() -> void:
 	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
 	check("ordinary PH climbing entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
+	if movement_focus == "casting":
+		await jump_spell_course()
 	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
 	mechanisms.cue.connect(observe_mechanism)
 	var ordinary: Dictionary = mechanisms._states.values().filter(func(s: Dictionary): return s.ordinary and not s.open)[0]
@@ -210,11 +212,114 @@ func casting_on_wall() -> void:
 	for i in 24: await host.get_tree().physics_frame
 	check("cast paid exactly once",mana-int(quote.cost),core.actors.vital_projection(scope,actor).current.magicka)
 	check("effect applied while attached",true,shell.ground.climbing.active() and core.actors.attribute_projection(scope,actor,"strength").live > strength)
+	await climbing_spell_course()
 	var y: float = shell.placement.snapshot().position.y
 	key(KEY_W,true); await frames(12); key(KEY_W,false)
 	check("climb control returns",true,shell.placement.snapshot().position.y > y)
 	key(KEY_CTRL,true); await frames(2); key(KEY_CTRL,false); await frames(3)
 	check("release restores ordinary control",true,not shell.ground.climbing.active() and core.gates.gameplay_input() and not core.casting.casting(actor))
+
+func spell_step() -> void:
+	host._physics_process(1.0/60.0)
+
+func cast_from_book(spell: String) -> bool:
+	key(KEY_F,true); shell.deliver_input(); key(KEY_F,false); await frames(2)
+	var view: Control = shell.spellbook_view
+	check("book opens for "+spell,true,view.active())
+	if not view.active(): return false
+	for entry: Dictionary in view.model.entries:
+		if entry.spell == spell:
+			view.highlight(entry.id); view.activate("ready"); await frames(2)
+			for i in 20: spell_step()
+			var sources: Dictionary = core.timed_effects._states.get(core.player_actor,{})
+			var applied := sources.values().any(func(r: Dictionary): return r.spell == spell)
+			check("paid stock source active "+spell,true,applied)
+			return applied
+	check("stock grant "+spell,true,false)
+	return false
+
+func approach_expiry(action: String, seconds: float) -> void:
+	# Advance the ordinary TIME owner while stationary. Leave only the short
+	# last interval for fixed-step takeoff or wall travel.
+	shell.ground.retry_activity()
+	for i in 150:
+		var rows: Array = core.timed_effects._states.get(core.player_actor,{}).values().filter(func(r: Dictionary): return r.model.action == action)
+		if rows.is_empty(): break
+		var clock: Dictionary = core.calendar.query()
+		var left: float = (core.timed_effects._due(rows[0])-float(clock.timestamp))*1000.0/float(clock.rate_units)
+		if left <= seconds+0.001: break
+		if not shell.advance_calendar(minf(1.0,left-seconds)): break
+
+func jump_trial() -> Dictionary:
+	var air: RefCounted = shell.placement.air
+	var y: float = shell.placement.snapshot().position.y
+	key(KEY_SPACE,true); spell_step(); key(KEY_SPACE,false)
+	var result := {"velocity":air.velocity.y,"apex":0.0,"lost_midair":false,"ticks":0}
+	for i in 100:
+		spell_step()
+		result.apex = maxf(result.apex,shell.placement.snapshot().position.y-y)
+		result.ticks += 1
+		if not air.airborne: break
+		if not core.timed_effects.traversal_for(core.player_actor).jumping: result.lost_midair = true
+	check("ordinary landing",true,not air.airborne and shell.ground.reason.is_empty())
+	for i in 3: spell_step()
+	return result
+
+func jump_spell_course() -> void:
+	host.set_physics_process(false)
+	var first := jump_trial()
+	if await cast_from_book("classic-spell-036") and await cast_from_book("classic-spell-036"):
+		check("jump recast extends one source",1,core.timed_effects._states[core.player_actor].size())
+		check("jump alone cannot enhance climbing",false,core.timed_effects.traversal_for(core.player_actor).climbing)
+		approach_expiry("jumping",0.16)
+		var high := jump_trial()
+		var last := jump_trial()
+		observations.jump = [first,high,last]
+		check("one E=0.6 impulse at actual takeoff",true,absf(high.velocity-first.velocity-4.5*0.6)<0.001)
+		check("midair expiry preserves raised apex",true,high.lost_midair and high.apex>first.apex+0.2)
+		check("ordinary next jump",true,first.velocity>0 and absf(first.velocity-last.velocity)<0.001 and absf(first.apex-last.apex)<0.01)
+	if await cast_from_book("starter-slow-fall"):
+		check("Slow Fall blocks takeoff",0.0,jump_trial().velocity)
+		approach_expiry("slow-fall",0.0)
+		for i in 3: spell_step()
+	host.set_physics_process(true)
+
+func wall_sample() -> Dictionary:
+	var g: RefCounted = shell.ground
+	var facts: Dictionary = core.actors.native_climbing_traits(core.snapshot().session,core.player_actor)
+	var cap: Dictionary = core.actors.climbing_capabilities(core.snapshot().session,core.player_actor)
+	var p: Dictionary = g.climbing.policy
+	var values := {"profile":p,"base":int(p.continue_chance),"climbing":cap.climbing,"luck":cap.luck,"khajiit":facts.khajiit,"enhanced":facts.enhanced}
+	var rule := preload("res://scripts/rule/climbing_formula.gd").new()
+	var raw := rule.calculate(values)
+	values.base = 40 # Stock checks are already guaranteed. Expose the skill term independently.
+	var start: float = shell.placement.snapshot().position.y
+	var times := []
+	key(KEY_W,true)
+	for i in 10:
+		var t := Time.get_ticks_usec()
+		spell_step()
+		times.append(Time.get_ticks_usec()-t)
+	key(KEY_W,false)
+	var speed: float = (shell.placement.snapshot().position.y-start)*6.0
+	var walk: float = g.last.gait.reference_metres_per_second
+	spell_step()
+	return {"speed":speed,"walk":walk,"ticks_us":times,"stock":raw,"base40":rule.calculate(values),"enhanced":facts.enhanced,"grip":g.climbing.active()}
+
+func climbing_spell_course() -> void:
+	host.set_physics_process(false)
+	var before := wall_sample()
+	if await cast_from_book("starter-climbing"):
+		check("climbing cannot enhance jump",false,core.timed_effects.traversal_for(core.player_actor).jumping)
+		var during := wall_sample()
+		approach_expiry("climbing",0.0)
+		spell_step()
+		var after := wall_sample()
+		observations.wall_spell = [before,during,after]
+		check("wall grip and independent live capability",true,before.grip and during.grip and after.grip and not before.enhanced and during.enhanced and not after.enhanced)
+		check("same wall Walk/3 doubles and reverts",true,absf(before.speed-before.walk/3)<0.01 and absf(during.speed-minf(3.0,2*before.speed))<0.01 and absf(after.speed-before.speed)<0.01)
+		check("stock guaranteed checks and uncapped skill benefit",true,before.stock>=100 and during.stock>=100 and after.stock>=100 and during.base40>before.base40 and after.base40==before.base40)
+	host.set_physics_process(true)
 
 func approach_angle_course() -> void:
 	await frames(45)

@@ -1,5 +1,12 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**2026-12-17 PH extension.** Seven providers map classic type/subtype pairs using
+signed -1 for subtype 255. Five PH grants reference canonical spells. The two native
+playtest recipes are starter-climbing and starter-shadow-true. Existing grants
+retain their order. Use the [authoring guide](../../main_project/content/magic/README.md)
+for stable keys, replacement examples and balance differences. See the [seven-effect
+evidence](evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 **2026-12-16 amendment.** The stock Open and Lock spells are standalone Magic projectiles. An author can choose On Touch instead. A finished spell has one target. Explicit self variants keep prepared activation and charges. This supersedes older stock preparation wording. Executable bundles may contain at most one post-cast interaction across Recall, Identify, Create Item and Dispel Magic. Check resolved providers before publication and again at delivery. Identify quotes release and batch separately. Recall reports the committed local outcome after closing. Starter Silencing Dart uses the training-silence cost alias. Enemy Silence still uses silence. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
 
 ## Physical opening and recovery · 2026-12-13

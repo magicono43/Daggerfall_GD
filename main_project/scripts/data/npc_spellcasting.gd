@@ -60,7 +60,7 @@ func validate_references(resources: Dictionary) -> Array:
 			if purpose.get("kind") != "spell" or not read.ok:
 				issues.append({"source":id,"target":spell,"reason":"Required complete AI spell/purpose unavailable: "+str(read.get("reason","purpose missing"))}); continue
 			var value: Dictionary = read.spell
-			var actions: Array = ["heal","regeneration"] if purpose.purpose == "heal-self" else ["fortify","free-action","shield","elemental-resistance","spell-absorption","spell-reflection","cure-paralysis","light","invisibility","chameleon","detection","heal-attribute","cure-poison","cure-disease","heal","regeneration"] if purpose.purpose == "buff-self" else ["damage","damage-over-time","paralysis","silence","charm","pacify","transfer","drain-attribute","transfer-attribute","poison","disease"]
+			var actions: Array = ["heal","regeneration"] if purpose.purpose == "heal-self" else ["fortify","free-action","shield","elemental-resistance","spell-absorption","spell-reflection","spell-resistance","cure-paralysis","light","invisibility","chameleon","shadow","detection","heal-attribute","cure-poison","cure-disease","heal","regeneration"] if purpose.purpose == "buff-self" else ["damage","disintegrate","damage-over-time","paralysis","silence","charm","pacify","transfer","drain-attribute","transfer-attribute","poison","disease"]
 			var meaningful := false
 			for entry: Dictionary in value.effects:
 				var model: Dictionary = models.get(entry.effect,{}).get("value",{})

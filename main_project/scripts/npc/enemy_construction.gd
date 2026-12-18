@@ -704,8 +704,15 @@ func sensory_members(scope: String, requested: Array) -> Array:
 		return requested.filter(func(actor): return actor in roster)
 	return _sensory_members_current(scope,requested)
 
-## Authoritative DATA classification for utility magic. Labels/art/hostility do
-## not define species or social eligibility. Detached current facts only.
+## Once per first accepted player detection, before new attack or alert.
+func encounter_language(scope: String, actor: String) -> Dictionary:
+	if not _sensory_current(scope,actor): return failure("stale_language_subject")
+	var state: Dictionary = _residents[_actors[actor]]
+	# No quest exception provider is composed for claimed actors.
+	var eligible: bool = state.archetype.policy in ["monster","class"] and state.body.language != "none" and _core.get_ref().world.unclaimed_physical_context(scope).ok
+	return {"ok":true,"eligible":eligible,"skill":state.body.language}
+
+## Use authoritative DATA classification for species and social eligibility.
 func utility_actor(scope: String, actor: String) -> Dictionary:
 	var current := sensory_actor(scope,actor,true)
 	if not current.ok: return current

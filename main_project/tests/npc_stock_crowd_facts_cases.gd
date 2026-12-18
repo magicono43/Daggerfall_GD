@@ -23,7 +23,9 @@ class NPCs extends RefCounted:
 class Peace extends RefCounted:
 	func protects(_observer: String, _target: String) -> bool: return false
 class Utility extends RefCounted:
-	func concealment(_actor: String) -> Dictionary: return {"invisibility":false,"chameleon":false}
+	var shadow := false
+	func concealment(_actor: String) -> Dictionary: return {"invisibility":false,"chameleon":false,"shadow":shadow}
+	func counter(actor: String, family: String) -> bool: return actor=="enemy-b" and family=="shadow"
 class Core extends RefCounted:
 	var sensing := Peace.new()
 	var timed_effects := {"utility":Utility.new()}
@@ -57,6 +59,11 @@ func run() -> void:
 	check("one stock ITEM proof for the crowd",1,core.items.reads)
 	check("one stock CHAR target read for the crowd",1,core.actors.reads.player)
 	check("each stock observer remains independently checked",[1,1,1],[core.actors.reads[actors[0]],core.actors.reads[actors[1]],core.actors.reads[actors[2]]])
+	core.timed_effects.utility.shadow = true
+	batch = facts.perception_pairs({"session":"course","observers":actors})
+	check("Shadow reaches unprotected observers",true,batch.pairs["enemy-a"].context.shadow and batch.pairs["enemy-c"].context.shadow)
+	check("one observer counters only its copy",true,batch.pairs["enemy-b"].context.counter and not batch.pairs["enemy-b"].context.shadow)
+	core.timed_effects.utility.shadow = false
 	core.actors.unsupported = "enemy-b"
 	batch = facts.perception_pairs({"session":"course","observers":actors})
 	check("unsupported observer fails its own relation",false,batch.pairs["enemy-b"].relation.ok)

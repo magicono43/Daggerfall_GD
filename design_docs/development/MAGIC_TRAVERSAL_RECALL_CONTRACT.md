@@ -1,5 +1,12 @@
 # Magical traversal and Recall owner contract
 
+**2026-12-17 PH extension.** Independent timed Climbing and Jumping flags feed the
+existing MOVE request. Climbing reads the current enhancement for grip rolls and
+speed, including during an existing hold. Jumping contributes E = 0.6 only to a
+permitted launch. Expiry during flight cannot recalculate velocity. Slow Fall and
+the collision and landing owners retain authority. See the [seven-effect
+evidence](evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 **2026-12-16 amendment.** The visible gameplay notice follows the committed choice after the picker closes. Failed teleport preserves the anchor. Cancel stays quiet. A settled stock PH mechanism bridge without support or pending movement may use ordinary placement. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
 
 Issued assignment: [remaining spell handoff](handoffs/MAGIC-COUNTERMAGIC-UTILITY-MOVEMENT-PROMPT.md).

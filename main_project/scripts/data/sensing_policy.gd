@@ -10,6 +10,18 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/npc","file":"sensing.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/sensing.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("language"):
+		var p: Variant = v.language
+		if not E.keys(p,["enabled","feedback","break_on_hostile","sheathed","drawn","social_skill_divisor","social_personality_divisor","personality_divisor","success","failure","social_failure"]): return "Complete language encounter policy required."
+		for field in ["enabled","feedback","break_on_hostile"]:
+			if not p[field] is bool: return "Explicit language permission required."
+		for field in ["sheathed","drawn"]:
+			if not E.N.integer(p[field],-1000000,1000000): return "Bounded language score adjustment required."
+		for field in ["social_skill_divisor","social_personality_divisor","personality_divisor"]:
+			if not E.N.integer(p[field],1,1000000): return "Positive language divisor required."
+		for field in ["success","failure","social_failure"]:
+			if not E.N.integer(p[field],0,100): return "Bounded language practice required."
+		v = v.duplicate(); v.erase("language")
 	if v.has("stealth_requires_clear_path"):
 		if typeof(v.stealth_requires_clear_path) != TYPE_BOOL: return "Boolean Stealth obstruction rule required."
 		v = v.duplicate(); v.erase("stealth_requires_clear_path")

@@ -1,0 +1,178 @@
+{
+  "domain": "magic.casting",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "climbing",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "alteration",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 alteration/Climbing and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "jumping",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "alteration",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 alteration/Jumping and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "disintegrate",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "destruction",
+          "components": {
+            "chance": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 destruction/Disintegrate and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "shadow-normal",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "illusion",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 illusion/Shadow (Normal) and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "shadow-true",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "illusion",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 illusion/Shadow (True) and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "comprehend-languages",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "mysticism",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            },
+            "chance": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 mysticism/Comprehend Languages and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    },
+    {
+      "id": "spell-resistance",
+      "value": {
+        "schema": "magic-casting-v1",
+        "kind": "effect",
+        "value": {
+          "school": "thaumaturgy",
+          "components": {
+            "duration": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            },
+            "chance": {
+              "offset": 0,
+              "a": 1,
+              "b": 1
+            }
+          },
+          "fixed": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 thaumaturgy/Spell Resistance and SPELLS.STD mapping",
+          "license": "DFU MIT reference, project-authored profiles",
+          "difference": "Native training costs and approved owner rules"
+        }
+      }
+    }
+  ]
+}

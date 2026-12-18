@@ -18,6 +18,7 @@
     {"id":"heal-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"heal","school":"restoration","recipients":"living-any","save_modifier":0},"provenance":{"source":"MAGIC-018; immediate health restoration","license":"project-authored"}}},
     {"id":"damage-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"damage","school":"destruction","recipients":"living-any","save_modifier":0},"provenance":{"source":"MAGIC-017; immediate health damage","license":"project-authored"}}},
 {"id":"lesser-heal-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"heal","school":"restoration","recipients":"living-any","save_modifier":0},"provenance":{"source":"Authored starter variant, same checked health owner","license":"project-authored"}}},
+    {"id":"disintegrate","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"disintegrate","school":"destruction","recipients":"living-any","save_modifier":0},"provenance":{"source":"DFU 1.1.1 destruction/Disintegrate and SPELLS.STD mapping","license":"DFU MIT reference, project-authored profiles","difference":"Native training costs and approved owner rules"}}},
     {"id":"lesser-damage-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"damage","school":"destruction","recipients":"living-any","save_modifier":0},"provenance":{"source":"Authored starter variant, same checked health owner","license":"project-authored"}}}
   ]
 }

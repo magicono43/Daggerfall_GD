@@ -1,5 +1,70 @@
 # Modding the delivered spell systems
 
+## Seven additional spell effects in Privateer's Hold
+
+Use the existing definitions, profiles and scenario grants. The new records
+are in [additional_spells.json](additional_spells.json),
+[additional_models.json](additional_models.json),
+[additional_costs.json](additional_costs.json) and [health.json](health.json).
+PH appends seven grants in [ph_geometry.json](../scenarios/ph_geometry.json).
+Only Climbing and Shadow (True) use new `native-playtest` recipes. Change their
+duration through their spell settings. The other five examples use imported
+records. Keep IDs and variant keys stable when replacing labels or tuning values.
+
+| Effect / default variant prefix | Example spell ID | Settings | Consumer |
+| --- | --- | --- | --- |
+| climbing | starter-climbing | duration | MOVE grip and speed |
+| jumping | classic-spell-036 | duration | MOVE takeoff |
+| disintegrate | classic-spell-051 | chance | Immediate lethal admission |
+| shadow-normal | classic-spell-042 | duration | Breakable concealment |
+| shadow-true | starter-shadow-true | duration | Persistent through ordinary offense |
+| comprehend-languages | classic-spell-045 | duration, chance | First encounter score |
+| spell-resistance | classic-spell-037 | duration, chance | Per-entry interception |
+
+For example, use this `magic.definitions` component in a spell's effects
+array with target `self` and element `magic`. Add a spell with its own ID,
+icon and provenance, then include its grant in the scenario's ordered list.
+An array patch replaces the array, so preserve the desired existing entries.
+
+```json
+{"effect":"spell-resistance","variant":"spell-resistance.default","settings":{
+  "duration":{"base":6,"plus":0,"per_level":1},
+  "chance":{"base":40,"plus":2,"per_level":1}
+}}
+```
+
+Use a package with the domain's declared capability or a loose JSON envelope.
+For instance, this is a complete price patch. It replaces the nested value
+and keeps the school and both required components.
+
+```json
+{"domain":"magic.casting","path":"profiles","operation":"patch","entries":[
+  {"id":"spell-resistance","value":{"value":{"school":"thaumaturgy","fixed":0,
+    "components":{"chance":{"offset":12,"a":0,"b":0},
+                  "duration":{"offset":0,"a":1,"b":1}}}}}
+]}
+```
+
+Use `magic.counter` profile `default` for the order and per-effect exemptions.
+For instance, a permissions entry `"disintegrate":{"absorption":true,"reflection":true,"resistance":false}`
+bypasses only the third defense. The default order is
+`["absorption","reflection","resistance"]`. All stages must be unique.
+Old two-stage orders append resistance. The timed profile's `counter.schools`
+and `counter.self` filter sources before strongest selection. Caster-only
+delivery always bypasses Spell Resistance. Keep ordinary elemental saves separate.
+
+On `npc.sensing` policies, edit `shadow_percent` or the complete `language`
+object. Map a body to an actual language skill or `none`. The observer uses
+its own policy. For Comprehend Languages the chance fields give score points
+on a 200-outcome draw. Recasting extends the first captured bonus. For Shadow,
+edit the tier's `concealment` break flags and the observer's `illusion_counters`.
+The optional timed `spell_icon` boolean selects definition art for disclosed
+self sources. Use the spellbook text collection's `effects.<id>.description`,
+`feedback.shade` and `encounter.*` keys with the original placeholder schema.
+A changed active model or learned spell must satisfy existing content locks
+and native validation. Start a fresh session for incompatible changes.
+See the [focused review](../../../design_docs/development/evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 Custom spell icon packs now use `data.spell-icon-pack-v1` /
 `ui.spell-icons/packs`, with stable pack/local IDs, normal image exports and
 validated atlas grids. See [complete authoring examples](SPELL_ICON_PACKS.md).

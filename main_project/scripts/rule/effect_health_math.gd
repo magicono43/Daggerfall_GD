@@ -4,6 +4,9 @@ const N = preload("res://scripts/data/actor_input_formats.gd")
 const LIMIT := 1000000000
 static func magnitude_bound(settings: Dictionary, level: int) -> bool:
 	return level >= 1 and settings.per_level >= 1 and int(settings.base_max)+int(settings.plus_max)*(level/int(settings.per_level)) <= LIMIT
+static func language_score(settings: Dictionary, level: int) -> int:
+	# Score points live on a 200-outcome scale, without a percentile cap.
+	return int(settings.base)+int(settings.plus)*(level/int(settings.per_level))
 static func chance(settings: Dictionary, level: int) -> int:
 	return clampi(int(settings.base)+int(settings.plus)*(level/int(settings.per_level)),0,100)
 static func magnitude(settings: Dictionary, level: int, base: int, increase: int) -> int:

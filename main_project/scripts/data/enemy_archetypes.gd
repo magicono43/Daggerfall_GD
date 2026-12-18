@@ -75,7 +75,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				if not preload("res://scripts/magic/definitions.gd").strings(v.illusion_counters,["invisibility","chameleon","shadow"]): return "Declared supported illusion counters required."
 			if not keys(v,body_fields): return "Complete body/property mapping required."
 			if not number(v.radius,0.05,1.0) or not number(v.height,float(v.radius)*2,3.0) or v.locomotion not in ["ground","flying","swimming"] or v.water not in ["dry","required"]: return "Unsupported capsule/locomotion/water profile."
-			if v.group not in ["animals","humanoid","undead","daedra","none"] or not (v.language == "none" or v.language in Actor.SKILLS) or not N.integer(v.base_weight_classic,0,1000000): return "Explicit group/language/weight required."
+			if v.group not in ["animals","humanoid","undead","daedra","none"] or not (v.language == "none" or v.language in preload("res://scripts/rule/language_pacification.gd").LANGUAGES) or not N.integer(v.base_weight_classic,0,1000000): return "Explicit group/language/weight required."
 		"loadout":
 			var loadout_fields := ["schema","kind","quality","equipment_layout","entries","provenance"]
 			if v.has("loot"):

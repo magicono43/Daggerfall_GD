@@ -5,6 +5,7 @@ const VITALS := ["health","fatigue","magicka","breath"]
 var core: SessionLifecycle
 var windows: RefCounted
 var media: RefCounted
+var spellbook_art: RefCounted
 var scope := ""
 var actor := ""
 var _rows: VBoxContainer
@@ -446,6 +447,10 @@ func _prepare_compact(disclosed: Array, binding: int) -> bool:
 	return true
 
 func _resolve_icon(key: String) -> Dictionary:
+	if key.begins_with("spellbook:") and spellbook_art != null:
+		var choice: Variant = JSON.parse_string(key.trim_prefix("spellbook:"))
+		var resolved: Dictionary = spellbook_art.spell_icon(choice)
+		return {"labeled":resolved.get("texture"),"passive":resolved.get("texture")}
 	# Keep the existing per-view formats and generic fallback marker.
 	if key.begins_with("res://") and key.get_extension().to_lower() in ["png","webp","jpg","svg"] and ResourceLoader.exists(key,"Texture2D"):
 		var texture := load(key) as Texture2D

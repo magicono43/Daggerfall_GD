@@ -1168,6 +1168,7 @@ func synchronize_startup() -> void:
 		core.sensing.apply_settings({"npc/infighting":host.controller.settings.effective.get("npc/infighting",false),"npc/enhanced_combat_ai":host.controller.settings.effective.get("npc/enhanced_combat_ai",true)})
 		_npc_preferences_loaded = true
 	vitals_view.media = host.controller.providers.get("media")
+	vitals_view.spellbook_art = host.controller.providers.get("spellbook_art")
 	if host.controller.providers.get("layouts") != null and dungeon_assembly == null:
 		dungeon_assembly = preload("res://scripts/loc/location_assembly.gd").new()
 		dungeon_assembly.layouts = host.controller.providers.layouts

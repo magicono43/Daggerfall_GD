@@ -41,6 +41,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 		for id in p.states[actor]:
 			var r: Variant = p.states[actor][id]
 			var fields := ["id","order","caster","spell","component","effect","variant","source","origin","power","percentage","model","signature","expires_ms","expires_fraction"]
+			if r is Dictionary and r.has("bonus"): fields.append("bonus")
 			if r is Dictionary and r.has("counter"): fields.append("counter")
 			if r is Dictionary and r.has("periodic"): fields.append("periodic")
 			if r is Dictionary and r.has("shield"): fields.append("shield")
@@ -54,6 +55,8 @@ func save_validate(p: Dictionary) -> Dictionary:
 			if r.has("shield") and (not D.keys(r.shield,["starting","remaining"]) or not D.N.integer(r.shield.starting,1,1000000000) or int(r.shield.starting) != int(r.power) or not D.N.integer(r.shield.remaining,0,int(r.shield.starting)) or (int(r.shield.remaining) == 0 and r.model.shield.depletion == "expire")): return fail("Valid unspent Shield capacity required; restore never refills it.")
 			if r.model.action == "elemental-resistance" and not D.N.integer(r.power,1,100): return fail("Elemental cancellation contribution must be a positive percentage.")
 			if (r.model.action in preload("res://scripts/data/timed_effect_rules.gd").COUNTERS) != r.has("counter"): return fail("Interception source captured chance required.")
+			if (r.model.action == "comprehend-languages") != r.has("bonus"): return fail("Language bonus requires captured settings.")
+			if r.has("bonus") and (r.caster != actor or int(r.percentage) != 100 or not D.settings_reason({"chance":r.bonus},["chance"]).is_empty() or int(r.power) != Math.language_score(r.bonus,int(r.origin.level))): return fail("Captured language bonus disagrees with release power.")
 			if r.has("counter") and (not D.keys(r.counter,["chance","level"]) or not D.settings_reason({"chance":r.counter.chance},["chance"]).is_empty() or not D.N.integer(r.counter.level,1,1000000) or int(r.counter.level) != int(r.origin.level) or int(r.power) != Math.scaled(Math.chance(r.counter.chance,int(r.counter.level)),int(r.percentage))): return fail("Captured interception power/settings disagree.")
 			if periodic:
 				var context: Variant = r.periodic
@@ -63,7 +66,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 				var low := Math.magnitude(magnitude,int(context.level),int(magnitude.base_min),int(magnitude.plus_min))
 				var high := Math.magnitude(magnitude,int(context.level),int(magnitude.base_max),int(magnitude.plus_max))
 				if int(context.fixed_raw) < low or int(context.fixed_raw) > high or int(r.power) != Math.scaled(int(context.fixed_raw),int(r.percentage)): return fail("Captured periodic magnitude and accepted comparison strength disagree.")
-			elif r.model.action not in ["fortify","shield","elemental-resistance","spell-absorption","spell-reflection"] and int(r.power) != 1: return fail("Statuses retain their accepted binary strength.")
+			elif r.model.action not in ["fortify","shield","elemental-resistance","spell-absorption","spell-reflection","spell-resistance","comprehend-languages"] and int(r.power) != 1: return fail("Statuses retain their accepted binary strength.")
 			if r.model.timing_profile.clock == "gameplay":
 				var rate: Dictionary = a._core.get_ref().calendar.definitions.query("time.calendar","policy","world")
 				if not rate.ok or int(round(float(rate.record.value.rate)*1000000)) != int(p.rate_units): return fail("Gameplay timers require their original normal rate; explicit timing conversion is not yet qualified.")

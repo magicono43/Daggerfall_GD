@@ -1,5 +1,15 @@
 # Countermagic, Cure Paralysis and Dispel delivery
 
+**2026-12-17 PH extension.** Apply the published order to each admitted recipient
+and component, including a direct reflection return. Stock order is absorption,
+reflection, then resistance. A successful stage ends that recipient's attempt. Spell
+Resistance bypasses caster-only delivery and uses captured power with a single 1–100
+draw even at the endpoints. Other target modes can include the caster. A save
+exemption cannot suppress this stage. Earlier two-stage policies retain their order
+with resistance appended. Permissions may supply all three independent flags or the
+previous two with resistance enabled. Duplicate or unknown stages fail publication.
+See the [seven-effect evidence](evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 **Soul-source extension, 2026-12-10:** Explicitly dispellable current Soul Trap
 claims join their actual captured spell bundle. Selected removal retires only
 those MAGIC claims and preserves other caster sources; it does not empty a
@@ -10,8 +20,8 @@ removal is owner/coordinator evidence, not a new targeting UI. See the
 [focused review](evidence/MAGIC-OBJECTS-MOD-REVIEW-2026-12-10.md).
 
 Issued scope: the December 10, 2026 countermagic/utility/movement handoff;
-MAGIC-007, MAGIC-022 and the Dispel subset of MAGIC-027. This contract does not
-complete IMP-033/034/058/064 or enable the separate Spell Resistance family.
+MAGIC-007, MAGIC-022 and the Dispel subset of MAGIC-027. The December 17 extension adds Spell Resistance.
+IMP-033/034/058/064 remain open.
 
 ## Publication and execution
 
@@ -35,19 +45,18 @@ route. No immunity or Free Action is added by a cure.
 
 ## Interception
 
-The validated policy orders absorption and reflection independently; its finite
-reflection limit is 0–16 (baseline one). Per-effect permission overrides name
-absorption and reflection separately. Source models declare eligible schools
+The validated policy orders absorption, reflection and resistance independently.
+The reflection limit is 0–16 (baseline one). Per-effect permissions are separate. Source models declare eligible schools
 and whether the current sender may also be the recipient. A reflected return's
 sender is its previous reflector; original offensive attribution stays unchanged.
 This distinction permits finite back-and-forth returns without confusing them
 with a direct self cast.
 
 Each eligible active source contributes chance. The highest eligible chance wins
-with stable application-order ties, producing one effect-based attempt rather
-than multiplying independent rolls. Absorption evaluates that source's captured
-Chance settings at the current defender's level; reflection retains accepted
-power captured at application. Genuine chance attempts include boundary draws.
+with stable application-order ties, producing one effect-based attempt.
+Absorption evaluates that source's captured Chance settings at the current
+defender's level. Reflection and resistance retain accepted power captured at
+application. Genuine chance attempts include boundary draws.
 Compatible recasts retain incumbent power/settings and extend lifetime according
 to the model. Source clocks continue independently when weaker sources survive.
 

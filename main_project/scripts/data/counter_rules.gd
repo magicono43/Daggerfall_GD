@@ -15,9 +15,9 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if not D.keys(v,["schema","kind","value","provenance"]) or v.schema != VERSION or not v.provenance is Dictionary or v.provenance.is_empty(): return "Complete counter schema/provenance required."
 	var p: Variant = v.value
 	if id == "default" and v.kind == "policy":
-		if not D.keys(p,["reflection_limit","order","permissions"]) or not D.N.integer(p.reflection_limit,0,16) or not D.strings(p.order,["absorption","reflection"]) or p.order.size() != 2 or not p.permissions is Dictionary: return "Finite reflection limit and explicit stage order required."
+		if not D.keys(p,["reflection_limit","order","permissions"]) or not D.N.integer(p.reflection_limit,0,16) or not D.strings(p.order,["absorption","reflection","resistance"]) or "absorption" not in p.order or "reflection" not in p.order or not p.permissions is Dictionary: return "Finite reflection limit and explicit stage order required."
 		for effect in p.permissions:
-			if not D.IDs.valid_id(effect) or not D.keys(p.permissions[effect],["absorption","reflection"]) or not p.permissions[effect].values().all(func(x): return x is bool): return "Independent effect defense permissions required."
+			if not D.IDs.valid_id(effect) or not (D.keys(p.permissions[effect],["absorption","reflection"]) or D.keys(p.permissions[effect],["absorption","reflection","resistance"])) or not p.permissions[effect].values().all(func(x): return x is bool): return "Independent effect defense permissions required."
 	elif v.kind == "effect":
 		var fields := ["action","school","recipients","save_modifier"]
 		if p is Dictionary and p.get("action") == "recall": fields.append("recall")

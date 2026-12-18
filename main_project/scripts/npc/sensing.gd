@@ -1,5 +1,7 @@
 extends RefCounted
 ## NPC observation/intent authority. No navigation, hit, death, rest or SAVE authority.
+signal language_pacified(session: String, subject: String, skill: String)
+const Language = preload("res://scripts/rule/language_pacification.gd")
 const Policy = preload("res://scripts/data/sensing_policy.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const Stealth = preload("res://scripts/rule/stealth_formula.gd")
@@ -21,6 +23,8 @@ var _profiles := {}
 var _tracks := {}
 var _targets := {}
 var _retaliation := {}
+var _language := {} # First encounter and current protection for this NPC lifetime.
+var _language_pending := [] # Only this interval's undelivered cancellations / practice.
 var _peace := {} # Current NPC -> protected caster relationships, no timed expiry.
 var _outcomes := {}
 var _alert_minute := -1
@@ -295,7 +299,72 @@ func relationships_changed(owner: Object, scope: String, revision: int) -> Dicti
 	if not invalidated.ok: return invalidated
 	return {"ok":true,"revision":revision}
 
-func protects(observer: String, target: String) -> bool: return _peace.get(observer,{}).has(target)
+func protects(observer: String, target: String) -> bool:
+	if _peace.get(observer,{}).has(target): return true
+	return target == _core.get_ref().player_actor and _language.get(observer,"") in ["peace","protected"]
+
+func _first_detection(observer: String, target: String, sight: bool) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var policy: Dictionary = _policy.get("language",{})
+	if not policy.get("enabled",false):
+		_language[observer] = "excluded"
+		return {"ok":true}
+	var mapping: Dictionary = core.enemies.encounter_language(_scope,observer)
+	if not mapping.ok: return mapping
+	if not mapping.eligible:
+		_language[observer] = "excluded"
+		return {"ok":true}
+	var inputs: Dictionary = core.actors.language_inputs(_scope,mapping.skill)
+	if not inputs.ok: return inputs
+	var bonus: int = core.timed_effects.utility.language_bonus(target)
+	var score := Language.score(mapping.skill,inputs.skill,inputs.personality,not core.player_combat.drawn_intent(),bonus,policy)
+	var lease: Dictionary = core.randomness.source(_scope,self,"npc-perception")
+	if not lease.ok: return lease
+	var draw: Dictionary = lease.source.bounded(200)
+	if not draw.ok: return draw
+	var success: bool = draw.value < score
+	var amount := Language.practice(mapping.skill,success,policy)
+	_language[observer] = ("peace" if policy.break_on_hostile else "protected") if success else "failed"
+	if success:
+		if _retaliation.has(observer): _retaliation[observer].erase(target)
+		_targets.erase(observer)
+		var track: Dictionary = _tracks[observer][target]
+		track.detected = false; track.destination = {}; track.remaining = 0
+		track.erase("prediction"); track.visual_sequence = false
+		_revision += 1
+	if success or amount > 0:
+		_language_pending.append({"actor":observer,"target":target,"skill":mapping.skill,"amount":amount,"cancel":success,"feedback":success and policy.feedback,"sight":sight})
+	return {"ok":true,"pacified":success}
+
+func language_cancellation_current(actor: String, target: String) -> bool:
+	return _practice_delivering and not _language_pending.is_empty() and _language_pending[0].cancel and _language_pending[0].actor == actor and _language_pending[0].target == target and protects(actor,target)
+
+func _settle_encounters() -> Dictionary:
+	# Finish the one Stealth report first. Several observers can acquire on
+	# this interval. Do not overwrite a previous CHAR request on a retry.
+	if not _practice_pending.is_empty() and _practice_pending.request.source == "npc-stealth-roll-v1":
+		var stealth := _deliver_practice()
+		if not stealth.ok: return stealth
+	var core: RefCounted = _core.get_ref()
+	while not _language_pending.is_empty():
+		var work: Dictionary = _language_pending[0]
+		if work.cancel:
+			var attack: Dictionary = core.combat.cancel_protected_target(self,_scope,work.actor,work.target)
+			if not attack.ok: return failure("practice_ack_pending")
+			var cast: Dictionary = core.enemy_spells.cancel_unreleased_to(self,work.actor,work.target)
+			if not cast.ok: return failure("practice_ack_pending")
+			work.cancel = false
+		if work.amount > 0:
+			if _practice_pending.is_empty():
+				_practice_pending = {"request":{"session":_scope,"actor":work.target,"observer":work.actor,"skill":work.skill,"amount":work.amount,"source":"npc-language-v1"}}
+			var reported := _deliver_practice()
+			if not reported.ok: return reported
+		_language_pending.pop_front()
+		if work.feedback:
+			var subject: Dictionary = core.enemies.interaction_subject(_scope,work.actor,false) if work.sight else {}
+			language_pacified.emit(_scope,subject.get("name",""),work.skill)
+	return {"ok":true}
+
 func pacify(owner: Object, scope: String, request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner != core.timed_effects.utility or scope != _scope or not owner.social_current(request) or not _actor(request.target).ok or request.target == request.caster: return failure("unauthorized_pacification")
@@ -315,6 +384,9 @@ func pacify(owner: Object, scope: String, request: Dictionary) -> Dictionary:
 	return {"ok":true,"actual":1,"kind":"pacified"}
 func break_peace(owner: Object, scope: String, victim: String, attacker: String) -> Dictionary:
 	if owner != _core.get_ref().timed_effects.utility or scope != _scope: return failure("unauthorized_social_break")
+	if attacker == _core.get_ref().player_actor and _language.get(victim,"") == "peace":
+		_language[victim] = "broken"
+		_next_reassessment.erase(victim); _revision += 1
 	var record: Dictionary = _peace.get(victim,{}).get(attacker,{})
 	if record.is_empty() or not record.policy.break_on_hostile: return {"ok":true}
 	_peace[victim].erase(attacker)
@@ -409,10 +481,10 @@ func _illusion(track: Dictionary, context: Dictionary) -> Dictionary:
 func practice_current(request: Dictionary) -> bool:
 	return _current() and not _practice_pending.is_empty() and _practice_pending.get("request") == request
 func _recover_practice() -> Dictionary:
-	if _practice_pending.is_empty(): return {"ok":true}
+	if _practice_pending.is_empty() and _language_pending.is_empty(): return {"ok":true}
 	if _practice_delivering: return failure("practice_ack_pending")
 	_practice_delivering = true
-	var result := _deliver_practice()
+	var result := _settle_encounters()
 	_practice_delivering = false
 	return result
 func _deliver_practice() -> Dictionary:
@@ -528,6 +600,9 @@ func _observe(observer: String, target: String, geometry: Dictionary, minute: in
 		# Supplied context was sampled before this geometry, with no subsequent
 		# provider handoff on accepted sight. Legacy context callbacks reread pose.
 		_accept(track,accepted,geometry.get("observer_pose",{}) if not supplied_context.is_empty() and accepted.sense == "sight" else {})
+		if target == _core.get_ref().player_actor and not _language.has(observer) and geometry.get("hostile",false):
+			var encounter := _first_detection(observer,target,accepted.sense == "sight")
+			if not encounter.ok or encounter.get("pacified",false): return encounter
 		if accepted.sense == "sight" and target == _core.get_ref().player_actor:
 			if _shared_alerts():
 				_refresh_shared_alert(minute,int(_policy.alert_minutes))
@@ -543,7 +618,7 @@ func advance(packet: Dictionary) -> Dictionary:
 	if _busy or not _current() or not _core.get_ref().gates.simulation(): return failure("ineligible_or_stale")
 	if not _core.get_ref().calendar.ordinary_interval_settled(packet): return failure("clock_interval_unsettled")
 	if packet == _last_packet:
-		if not _practice_pending.is_empty():
+		if not _practice_pending.is_empty() or not _language_pending.is_empty():
 			var recovered := _recover_practice()
 			if not recovered.ok: return recovered
 			if _last_result.get("kind") == "practice_ack_pending": _last_result = recovered
@@ -993,6 +1068,7 @@ func actor_unavailable(owner: Object, scope: String, actor: String, reason: Stri
 				_alerts[dungeon].erase(actor)
 				if _alerts[dungeon].is_empty(): _alerts.erase(dungeon)
 		_retaliation.erase(actor)
+		_language.erase(actor)
 		_peace.erase(actor) # Target's actual actor lifetime ended; caster absence does not end another target's peace.
 		for observers in _retaliation.values(): observers.erase(actor)
 	return true
@@ -1008,11 +1084,12 @@ func retire_scope(scope: String) -> void:
 	_relationship_revision = 0
 	_practice_cursor = 0
 	_next_reassessment.clear()
-	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_peace,_outcomes,_alerts,_practice_pending,_operation,_last_packet,_last_result]: dictionary.clear()
+	_language_pending.clear()
+	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_peace,_language,_outcomes,_alerts,_practice_pending,_operation,_last_packet,_last_result]: dictionary.clear()
 	_retired_interval.clear()
 
 func native_capture() -> Dictionary:
-	if _busy or _practice_delivering or not _practice_pending.is_empty() or not _operation.is_empty(): return failure("unsettled_native_sensing")
+	if _busy or _practice_delivering or not _practice_pending.is_empty() or not _language_pending.is_empty() or not _operation.is_empty(): return failure("unsettled_native_sensing")
 	var payload := preload("res://scripts/save/native_vectors.gd").portable({"schema":"sensing-native-idle-v2","tracks":_tracks,"targets":_targets,"retaliation":_retaliation,"outcomes":_outcomes,"alerts":_alerts,"practice_cursor":_practice_cursor,"reassessment":_next_reassessment,"elapsed":_elapsed,"revision":_revision,"relationship_revision":_relationship_revision},_scope,_core.get_ref().actors.definitions.content_ticket())
 	if not _tracks.is_empty() or not _targets.is_empty() or not _retaliation.is_empty() or not _outcomes.is_empty() or not _alerts.is_empty() or _practice_cursor > 0 or not _next_reassessment.is_empty():
 		payload.schema = "sensing-native-live-v2"
@@ -1025,13 +1102,21 @@ func native_capture() -> Dictionary:
 	if not _peace.is_empty():
 		payload["previous_schema"] = payload.schema; payload.schema = "sensing-native-peace-v1"
 		payload["peace"] = _peace.duplicate(true)
+	if not _language.is_empty(): payload["language"] = _language.duplicate()
 	var checked := native_validate(payload)
 	return {"ok":true,"payload":payload} if checked.ok else checked
 
 func native_revision() -> int:
-	return hash([_scope,_busy,_practice_delivering,_operation,_tracks,_targets,_retaliation,_peace,_outcomes,_alerts,_practice_cursor,_practice_pending,_elapsed,_revision,_relationship_revision,_next_reassessment,relevance.native_capture()])
+	return hash([_scope,_busy,_practice_delivering,_operation,_tracks,_targets,_retaliation,_peace,_language,_outcomes,_alerts,_practice_cursor,_practice_pending,_elapsed,_revision,_relationship_revision,_next_reassessment,relevance.native_capture()])
 
 func native_validate(payload: Dictionary) -> Dictionary:
+	if payload.has("language"):
+		if not payload.language is Dictionary or payload.language.is_empty() or payload.language.size()>4096: return failure("invalid_native_language")
+		for actor: Variant in payload.language:
+			if not E.IDs.valid_id(actor) or payload.language[actor] not in ["excluded","failed","peace","protected","broken"]: return failure("invalid_native_language_memory")
+		var base := payload.duplicate()
+		base.erase("language")
+		return native_validate(base)
 	if payload.get("schema") == "sensing-native-peace-v1":
 		if payload.get("previous_schema") not in ["sensing-native-idle-v2","sensing-native-live-v2","sensing-native-idle-v3","sensing-native-live-v3"] or not payload.get("peace") is Dictionary or payload.peace.is_empty() or payload.peace.size() > 4096: return failure("invalid_native_peace")
 		for npc: Variant in payload.peace:
@@ -1068,6 +1153,7 @@ func native_hydrate(owner: Object, packet: Dictionary, payload: Dictionary, layo
 	_elapsed = int(payload.elapsed); _revision = int(payload.revision); _relationship_revision = int(payload.relationship_revision)
 	var state: Dictionary = preload("res://scripts/save/native_vectors.gd").runtime(payload,packet.ticket.scope,packet.content,layouts)
 	_tracks = state.tracks; _targets = state.targets; _retaliation = state.retaliation; _outcomes = state.outcomes
+	_language = state.get("language",{}).duplicate()
 	_peace = state.get("peace",{}).duplicate(true)
 	_alerts = state.alerts; _practice_cursor = int(state.practice_cursor); _next_reassessment = state.reassessment
 	_policies = state.get("policies",{}); _profiles = state.get("profiles",{})

@@ -22,6 +22,9 @@ var _change := {} # One coherent MAGIC/CHAR publication awaiting its consumer.
 var _application := {} # Assigned result until the actual delivery releases it.
 var _expiry := {} # Exact TIME dispatch/result until calendar_release_due.
 var _removal := {} # Explicit coordinator removal until its result is released.
+# Read-heavy MOVE and NPC queries use only the current published sources.
+# These derived flags have no serialized lifetime and no independent clock.
+var _live := {}
 var _deadlines := {} # Per-recipient minima, rebuilt only for changed recipients.
 var _next_advance := Calendar.MAX
 var _next_freeze := Calendar.MAX
@@ -126,16 +129,29 @@ static func has_capability(records: Dictionary, action: String) -> bool:
 	for id: String in effective_ids(records):
 		if records[id].model.action == action: return true
 	return false
+func traversal_for(actor: String) -> Dictionary:
+	if _live.has(actor): return _live[actor].traversal.duplicate(true)
+	return preload("res://scripts/magic/traversal.gd").from_records({})
+
 func statuses(actor: String) -> Dictionary:
+	if _live.has(actor): return _live[actor].status.duplicate()
+	return {"paralyzed":false,"silenced":false,"free_action":false}
+
+func _refresh_live(actor: String) -> void:
+	if not _states.has(actor):
+		_live.erase(actor)
+		return
+	var hidden := {"invisibility":false,"chameleon":false,"shadow":false}
 	var flags := {"paralyzed":false,"silenced":false,"free_action":false}
 	var records: Dictionary = _states.get(actor,{})
 	for id: String in effective_ids(records):
 		match records[id].model.action:
+			"invisibility","chameleon","shadow": hidden[records[id].model.action] = true
 			"paralysis": flags.paralyzed = true
 			"silence": flags.silenced = true
 			"free-action": flags.free_action = true
 	flags.paralyzed = flags.paralyzed and not flags.free_action
-	return flags
+	_live[actor] = {"status":flags,"concealment":hidden,"traversal":preload("res://scripts/magic/traversal.gd").from_records(records)}
 func elemental_chance(actor: String, element: String) -> int:
 	var total := 0; var records: Dictionary = _states.get(actor,{})
 	for id: String in effective_ids(records):
@@ -193,6 +209,7 @@ func _publish_change(actor: String, records: Dictionary, operation: String, dama
 	if not _change.published:
 		if records.is_empty(): _states.erase(actor)
 		else: _states[actor] = _change.records
+		_refresh_live(actor)
 		if _change.damage.is_empty(): attribute_damage._states.erase(actor)
 		else: attribute_damage._states[actor] = _change.damage
 		_change.published = true
@@ -235,7 +252,7 @@ func ai_useful(scope: String, caster: String, target: String, entry: Dictionary,
 	var useful := false
 	var matching_source := false
 	var resource_regen: bool = p.action == "regeneration" and preload("res://scripts/magic/resource_effects.gd").pool(p) != "health"
-	if ((p.action in ["fortify","free-action","shield","elemental-resistance","spell-absorption","spell-reflection"] and purpose.purpose == "buff-self") or (p.action == "regeneration" and purpose.purpose == ("buff-self" if resource_regen else "heal-self"))) and caster == target:
+	if ((p.action in ["fortify","free-action","shield","elemental-resistance","spell-absorption","spell-reflection","spell-resistance"] and purpose.purpose == "buff-self") or (p.action == "regeneration" and purpose.purpose == ("buff-self" if resource_regen else "heal-self"))) and caster == target:
 		useful = true
 		if resource_regen:
 			var vital: Dictionary = _core.get_ref().actors.vital_projection(scope,target)
@@ -329,7 +346,10 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 	var source := _source(payload,entry,percentage,component)
 	var matched := ""
 	for id: String in records:
-		if records[id].source == source: matched = id; break
+		# A compatible language recast extends the first captured bonus, even
+		# after a level change. Other sources retain their own provenance.
+		var same_language: bool = p.action == "comprehend-languages" and records[id].effect == entry.effect and records[id].variant == entry.variant and records[id].caster == payload.caster
+		if records[id].source == source or same_language: matched = id; break
 	var extended := false
 	var merge: bool = not matched.is_empty() and p.stacking in ["extend","refresh"]
 	if merge:
@@ -350,6 +370,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 		_serial += 1
 		var id := "timed-"+str(_serial)
 		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"component":component,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"origin":{"kind":"spell","bundle":payload.cast,"level":int(payload.power.level)},"model":p.duplicate(true),"signature":Hash.digest(p),"expires_ms":expires,"expires_fraction":expires_fraction}
+		if p.action == "comprehend-languages": records[id]["bonus"] = entry.settings.chance.duplicate(true)
 		if p.action in Rules.COUNTERS: records[id]["counter"] = {"chance":entry.settings.chance.duplicate(true),"level":int(payload.power.level)}
 		if p.action == "shield": records[id]["shield"] = {"starting":power,"remaining":power}
 		if p.action in Rules.PERIODIC:
@@ -668,7 +689,9 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 		var key: String = r.source
 		if not groups.has(key):
 			var spell: Dictionary = c.magic.definition(r.spell)
-			groups[key] = {"id":key,"label":hud_label(spell.spell.name) if r.caster == actor and spell.ok else "Magical effect","icon":"","compact":true,"components":[]}
+			var disclosed: bool = r.caster == actor and spell.ok
+			var icon := "spellbook:"+JSON.stringify(spell.spell.icon) if disclosed and r.model.get("spell_icon",false) else ""
+			groups[key] = {"id":key,"label":hud_label(spell.spell.name) if disclosed else "Magical effect","icon":icon,"compact":true,"components":[]}
 		var read: Dictionary = c.magic.definitions.query(D.DOMAIN,"catalog",r.effect)
 		var left: int = maxi(0,_due(r)-now)
 		var unit: Dictionary = _span(1,r.model.timing_profile)
@@ -705,6 +728,7 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 	disclosed.append_array(condition_view.get("groups",[]))
 	return {"schema":"disclosed-effects-v1","revision":revision,"groups":disclosed}
 func _reindex(actor: String) -> void:
+	if not _states.has(actor): _live.erase(actor)
 	var core: RefCounted = _core.get_ref()
 	if actor != core.player_actor and _states.has(actor) and statuses(actor).paralyzed:
 		core.movement.falls.checks[actor] = true
@@ -718,8 +742,10 @@ func _reindex(actor: String) -> void:
 	for row: Dictionary in _deadlines.values():
 		_next_advance = mini(_next_advance,int(row.advance)); _next_freeze = mini(_next_freeze,int(row.freeze))
 func rebuild_index() -> void:
-	_deadlines.clear(); _next_advance = Calendar.MAX; _next_freeze = Calendar.MAX
-	for actor: String in _states: _reindex(actor)
+	_live.clear(); _deadlines.clear(); _next_advance = Calendar.MAX; _next_freeze = Calendar.MAX
+	for actor: String in _states:
+		_refresh_live(actor)
+		_reindex(actor)
 func time_committed(event: Dictionary) -> void:
 	if not _core.get_ref().calendar.timed_notification_current(self,event) or event.get("session") != _scope or event.get("reason") == "eligible-simulation": return
 	_core.get_ref().conditions.time_committed(self,event)
@@ -741,6 +767,6 @@ func retire(scope: String) -> void:
 	_scope = ""; _states.clear(); _mod_revisions.clear(); _change.clear(); _application.clear(); _expiry.clear(); _serial = 0; _revision = 0
 	_removal.clear()
 	_publishing = false
-	_deadlines.clear(); _next_advance = Calendar.MAX; _next_freeze = Calendar.MAX
+	_live.clear(); _deadlines.clear(); _next_advance = Calendar.MAX; _next_freeze = Calendar.MAX
 	_retire_pending.clear(); _hud_revision = 0; _hud_stamp = []
 	_pulse_dispatch.clear()

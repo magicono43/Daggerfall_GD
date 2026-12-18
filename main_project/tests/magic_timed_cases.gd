@@ -21,7 +21,7 @@ func install_timed() -> void:
 	write(root.path_join("slot.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"add","entries":[{"id":"timed-review","value":slot}]}))
 	var tactics: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/spellcasting.json")).entries[0].value
 	for category in ["ranged","close","self"]: tactics[category].odds = {"numerator":1 if stage == "npc" else 0,"denominator":1}
-	if stage == "npc": tactics.order = ["self","close","ranged","melee"]; tactics.ranged.minimum = 0
+	if stage == "npc": tactics.order = ["self","close","ranged","melee","bow"]; tactics.ranged.minimum = 0
 	write(root.path_join("tactics.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":tactics}]}))
 	var melee: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/enemy_attacks.json")).entries[0].value
 	melee.reach = 0.01

@@ -41,7 +41,20 @@
         "current_on_tie": true,
         "prediction_pursuer_speed": 4,
         "chameleon_percent": 8,
-        "shadow_percent": 4
+        "shadow_percent": 4,
+        "language": {
+          "enabled": true,
+          "feedback": true,
+          "break_on_hostile": true,
+          "sheathed": 10,
+          "drawn": -25,
+          "social_skill_divisor": 10,
+          "social_personality_divisor": 5,
+          "personality_divisor": 10,
+          "success": 3,
+          "failure": 1,
+          "social_failure": 0
+        }
       }
     }
   ],

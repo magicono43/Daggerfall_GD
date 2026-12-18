@@ -37,8 +37,11 @@ func install_timed() -> void:
 		requirements = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Timed/scenario.json"))).entries[0].value.requirements
 		requirements.opponents = [{"slot":"utility-class","archetype":"course-class"}]
 	if stage == "npc":
-		package.content.append("actor.json"); package.capabilities.append("data.npc-archetypes-v1")
-		write(root.path_join("actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":{"spells":{"mode":"explicit","tiers":[],"entries":["starter-invisibility-normal","starter-chameleon-normal"]}}}]}))
+		package.content.append_array(["actor.json","purposes.json"])
+		package.capabilities.append_array(["data.npc-archetypes-v1","data.npc-spellcasting-v1"])
+		var shadow := {"id":"starter-shadow-true","value":{"schema":"npc-spellcasting-v1","kind":"spell","purpose":"buff-self","provenance":{"fixture":"Autonomous Shadow alongside other concealment"}}}
+		write(root.path_join("purposes.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"add","entries":[shadow]}))
+		write(root.path_join("actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":{"spells":{"mode":"explicit","tiers":[],"entries":["starter-invisibility-normal","starter-chameleon-normal","starter-shadow-true"]}}}]}))
 	if stage == "physical":
 		package.content.append_array(["actor.json","tactics.json","melee.json","casting-policy.json","physical.json","purposes.json","motion.json","physical-slot.json"])
 		package.capabilities.append_array(["data.npc-archetypes-v1","data.npc-spellcasting-v1","data.enemy-attacks-v1","data.physical-combat-v1","data.npc-movement-v1"])
@@ -135,6 +138,7 @@ func install_timed() -> void:
 	write(root.path_join("mod.json"),JSON.stringify(package)); host.controller.mods.rescan()
 	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == "utility.fixture" and e.enabled): host.controller.mods.edit("utility.fixture","toggle")
 func run(h: Control, input: Dictionary) -> Dictionary:
+	if str(input.stage).begins_with("seven-"): return await preload("res://tests/magic_seven_cases.gd").new().run(h,input)
 	configure(h); host.set_physics_process(false); install_timed()
 	host.controller.select_folder(input.classic_source)
 	check("complete utility candidate publication",stage != "invalid",host.controller.prepared_content.ok)
@@ -200,17 +204,18 @@ func utility_npc_checks() -> void:
 		var step := tick(50)
 		if not step.ok: observations.ai_failure = step; break
 		var hidden: Dictionary = core.timed_effects.utility.concealment(npc)
-		if hidden.invisibility and hidden.chameleon: break
+		if hidden.invisibility and hidden.chameleon and hidden.shadow: break
 	var hidden: Dictionary = core.timed_effects.utility.concealment(npc)
 	check("real autonomous NPC applies Invisibility",true,hidden.invisibility)
 	check("real autonomous NPC applies Chameleon",true,hidden.chameleon)
+	check("real autonomous NPC applies True Shadow",true,hidden.shadow)
 	check("NPC source uses actual paid cost",true,core.actors.vital_projection(scope,npc).current.magicka < mana_before)
 	check("NPC utility intervals settle",false,observations.has("ai_failure"))
 	var starts: int = ai_starts.size()
 	for i in 4: check("short current NPC interval",true,tick(50).ok)
 	check("AI does not immediately wastefully recast current utility",starts,ai_starts.size())
-	check("NPC uses one source for each family",2,core.timed_effects._states.get(npc,{}).size())
-	check("player receives no NPC-only concealment",{"invisibility":false,"chameleon":false},core.timed_effects.utility.concealment(core.player_actor))
+	check("NPC uses one source for each family",3,core.timed_effects._states.get(npc,{}).size())
+	check("player receives no NPC-only concealment",{"invisibility":false,"chameleon":false,"shadow":false},core.timed_effects.utility.concealment(core.player_actor))
 	observations.ai_starts = ai_starts.duplicate(true)
 func utility_class_checks() -> void:
 	var actor: String = core.player_actor; var scope: String = core.snapshot().session
@@ -337,7 +342,9 @@ func utility_physical_checks() -> void:
 	for i in 4: check("real NPC Shield windup/recovery",true,tick(500).ok)
 	check("production NPC Shield source active",true,core.timed_effects._states.get(npc,{}).values().any(func(r: Dictionary): return r.model.action == "shield" and r.shield.remaining == 1000))
 	check("actual mana setup leaves melee as useful action",true,set_pool(npc,"magicka",0).ok)
-	await cast_checked("starter-invisibility-normal"); await cast_checked("starter-invisibility-true"); await cast_checked("utility-pacify-area")
+	await cast_checked("starter-invisibility-normal"); await cast_checked("starter-invisibility-true")
+	await cast_checked("classic-spell-042"); await cast_checked("starter-shadow-true"); await cast_checked("utility-pacify-area")
+	check("both Shadow tiers before contact",true,effect_rows("shadow-normal").size()==1 and effect_rows("shadow-true").size()==1)
 	check("actual pacification protects player before physical hit",true,core.sensing.protects(npc,actor))
 	var hp_before: int = core.actors.vital_projection(scope,npc).current.health
 	check("real physical swing finishes",true,physical_swing(npc))
@@ -350,7 +357,8 @@ func utility_physical_checks() -> void:
 	check("positive D0 preserves True concealment",1,effect_rows("invisibility-true").size())
 	check("Shield-zero-loss hostile hit breaks matching peace",false,core.sensing.protects(npc,actor))
 	check("arbitrary replayed physical event cannot break sources",false,core.timed_effects.utility.physical_outcome(hits.back()).ok)
-	selected_remove(effect_rows("invisibility-true").map(func(r: Dictionary): return r.id),"physical-reveal-for-next-actor-choice")
+	check("positive D0 breaks only Normal Shadow",true,effect_rows("shadow-normal").is_empty() and effect_rows("shadow-true").size()==1)
+	selected_remove((effect_rows("invisibility-true")+effect_rows("shadow-true")).map(func(r: Dictionary): return r.id),"physical-reveal-for-next-actor-choice")
 	var melee := wait_melee_windup(npc)
 	check("real autonomous melee reaches unpaid windup",false,melee.is_empty())
 	if melee.is_empty(): observations.melee_state = core.combat._states.duplicate(true); observations.sensing = core.sensing._tracks.duplicate(true); observations.sensing_last = core.sensing._last_result.duplicate(true); observations.relevance = core.sensing.relevance.diagnostics.duplicate(true); observations.gates = core.gates._holds.duplicate(true); observations.core = core.snapshot(); observations.health = health(); observations.player = core.placement.snapshot(); observations.npc = core.enemies.placement.projection(scope,npc); return

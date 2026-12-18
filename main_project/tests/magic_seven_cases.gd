@@ -1,0 +1,547 @@
+extends "res://tests/magic_counter_cases.gd"
+## Seven PH effects. Ordinary frontend, engine clock, spell delivery and CHAR;
+## isolated setup uses the inherited provider for explicit resource preparation.
+const SPELLS := {
+	"starter-climbing":["climbing","alteration"],
+	"classic-spell-036":["jumping","alteration"],
+	"classic-spell-042":["shadow-normal","illusion"],
+	"starter-shadow-true":["shadow-true","illusion"],
+	"classic-spell-045":["comprehend-languages","mysticism"],
+	"classic-spell-037":["spell-resistance","thaumaturgy"],
+	"classic-spell-051":["disintegrate","destruction"]}
+var actor := ""
+var scope := ""
+
+func result() -> Dictionary:
+	var report := super.result()
+	report.fixture = "magic-utility-v1"
+	return report
+
+func run(h: Control, input: Dictionary) -> Dictionary:
+	configure(h)
+	host.set_physics_process(false)
+	if stage != "seven-book": install_seven()
+	host.controller.select_folder(input.classic_source)
+	check("validated current providers",stage != "seven-invalid",host.controller.prepared_content.ok)
+	if not host.controller.prepared_content.ok:
+		observations.publication_failure = host.controller.prepared_content
+		if stage=="seven-invalid":
+			check("duplicate interception stage rejects entire candidate",true,str(observations.publication_failure).contains("Finite reflection limit and explicit stage order required"))
+			check("failed candidate cannot start gameplay",false,core.snapshot().ready)
+		return result()
+	host.controller.continue_to_menu("save" if stage in ["seven-save","seven-reader","seven-defense","seven-corpse"] else "run")
+	host.render(); shell.synchronize_startup()
+	core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
+	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved)
+	core.casting.started.connect(started)
+	core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
+	if stage in ["seven-reader","seven-corpse"]:
+		await read_seven()
+	else:
+		select_control("Explore Privateer's Hold")
+		await wait_entry(); await frames(3)
+		check("ordinary PH entry",true,core.snapshot().ready)
+		if not core.snapshot().ready:
+			observations.failure = [core.snapshot(),shell.message]
+			return result()
+		actor = core.player_actor; scope = core.snapshot().session
+		hold = core.gates.acquire("casting-test",scope,["simulation"])
+		if stage == "seven-book": await book()
+		else: await exercise()
+	if hold != 0: core.gates.release(hold,"casting-test"); hold = 0
+	if core.snapshot().ready or core.snapshot().status == "dead": await return_title()
+	return result()
+
+func practice(skill: String) -> int:
+	return int(core.actors.projection(scope,actor).record.progression.practice[skill])
+
+func book() -> void:
+	observations.book = {}
+	shell.focus_changed(true)
+	for id: String in SPELLS:
+		var effect: String = SPELLS[id][0]
+		var school: String = SPELLS[id][1]
+		refill()
+		var intent := selection(actor,id)
+		check("learned stable spell "+id,true,not intent.is_empty())
+		if intent.is_empty(): return
+		var quote: Dictionary = core.casting.selection_quote(intent)
+		check("affordable "+id,true,quote.ok and quote.cost <= mana())
+		if not quote.ok or quote.cost > mana(): observations.failure = quote; return
+		var before := mana(); var uses := practice(school)
+		var cues: Dictionary = host.controller.providers.spellbook_art.submissions
+		var initial := cues.duplicate()
+		await press(KEY_F); shell.deliver_input(); await frames(2)
+		var view: Control = shell.spellbook_view
+		check("Cast Spell opens the book "+id,true,view.active())
+		if not view.active(): observations.failure = [shell.message,core.gates.snapshot()]; return
+		view.highlight(intent.entry); await frames(2)
+		check("one book opening cue "+id,initial.open+1,cues.open)
+		check("resolved mapping "+id,effect,view.intent.settings.effects[0].effect)
+		check("target "+id,"projectile" if effect == "disintegrate" else "self",view.intent.settings.target)
+		if effect in ["comprehend-languages","shadow-normal"]: await shot("book-"+effect)
+		await pointer(view._effect_buttons[0].get_global_rect().get_center()); await frames(2)
+		check("effect description "+id,true,view.modal())
+		if not view.modal(): return
+		var description: String = view._popup.get_meta("text")
+		observations.book[id] = {"description":description,"cost":quote.cost,"name":intent.settings.name}
+		check("complete localized text "+id,true,description.contains("Chance:") and description.contains("\n\n") and not description.contains("{"))
+		check("description inside viewport "+id,true,host.get_viewport_rect().grow(1).encloses(view._popup.get_global_rect()))
+		await shot("description-"+effect)
+		await pointer(view._popup.get_global_rect().get_center())
+		check("dismiss restores selection "+id,true,not view.modal() and view.intent.entry == intent.entry)
+		check("inspection does not turn a page "+id,[initial.close,initial.edit],[cues.close,cues.edit])
+		view.activate("ready"); await frames(2)
+		check("one closing page cue "+id,initial.close+1,cues.close)
+		if effect == "disintegrate":
+			check("ranged Ready waits for fresh activation",true,not core.casting.casting(actor) and mana() == before)
+			check("fresh target activation",true,attempt_cast(actor).ok)
+		check("unpaid windup "+id,true,core.casting.casting(actor) and mana() == before)
+		if not core.casting.casting(actor): observations.failure = [shell.message,core.casting.ready_context(scope,actor)]; return
+		check("before release "+id,true,tick(120).ok and mana() == before)
+		await frames(2)
+		if DisplayServer.get_name() != "headless": check("casting hands "+id,3,shell.first_person_visuals.casting_hands.sampled_frame)
+		var paid := tick(80)
+		check("paid release "+id,true,paid.ok)
+		if not paid.ok: observations.failure = paid; return
+		check("one payment "+id,before-int(quote.cost),mana())
+		check("one school practice "+id,uses+1,practice(school))
+		check("recovery "+id,true,tick(80).ok)
+		if effect != "disintegrate":
+			check("one live contribution "+id,1,effect_rows(effect).size())
+			if effect_rows(effect).size() != 1: observations.failure = resolutions; return
+			if effect == "spell-resistance":
+				await frames(3); await shot("active-six")
+				var groups: Array = core.timed_effects.disclosed_effects(scope,actor).groups
+				check("timed sources visible",6,groups.size())
+				check("active self icons",true,groups.all(func(group): return group.icon.begins_with("spellbook:") and shell.vitals_view._resolve_icon(group.icon).passive != null))
+	observations.resolutions = resolutions
+	check("inadequate funds setup",true,set_pool(actor,"magicka",0).ok)
+	check("unaffordable spell rejected",false,begin_spell("starter-climbing").ok)
+	check("rejection cannot debit",0,mana())
+
+func install_seven() -> void:
+	install_timed()
+	var root: String = host.controller.mods.root.path_join("Mods/Seven")
+	var package := manifest("seven.fixture")
+	package.dependencies = [{"id":"counter.fixture","version":"1.0.0"}]
+	package.capabilities = ["data.magic-definitions-v1","data.magic-casting-v1","data.magic-health-v1","data.magic-timed-v1","data.magic-counter-v1","data.npc-archetypes-v1","data.npc-sensing-v1","data.m2-scenario-v1","data.magic-objects-v1"]
+	package.content = []
+	var extras := []
+	for chance in [0,100]:
+		extras.append(authored("seven-ward-"+str(chance),"self","magic",[counter_component("spell-resistance",chance)]))
+		var death := {"effect":"disintegrate","variant":"disintegrate.default","settings":{"chance":{"base":chance,"plus":0,"per_level":1}}}
+		extras.append(authored("seven-death-"+str(chance),"projectile","magic",[death]))
+		if chance == 100: extras.append(authored("seven-immune","projectile","cold",[death]))
+	extras.append(authored("seven-voice","self","magic",[counter_component("comprehend-languages",200,2)]))
+	extras.append(authored("seven-mark","projectile","magic",[counter_component("soul-trap",100)]))
+	extras.append(authored("seven-mixed","area-range","fire",[component("counter-hit",0),component("counter-hit",0)]))
+	extras.append(authored("seven-overlap","self","magic",[duration_only("shadow-normal"),duration_only("shadow-true"),duration_only("chameleon-normal"),duration_only("invisibility-normal")]))
+	var grants: Array = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Counter/scenario.json"))).entries[0].value.magic.grants
+	for spell: Dictionary in extras: grants.append({"spell":spell.id,"source":"seven-test","protected":false})
+	add_content(package,root,"spells",Magic.DOMAIN,"catalog","add",extras)
+	add_content(package,root,"grants","session.scenarios","catalog","patch",[{"id":"privateers-hold-geometry","value":{"magic":{"grants":grants}}}])
+	var cheap := []
+	for pair in [["spell-resistance","thaumaturgy"],["comprehend-languages","mysticism"],["disintegrate","destruction"],["soul-trap","mysticism"]]:
+		var fields := {"chance":{"offset":0,"a":0,"b":1}}
+		if pair[0] != "disintegrate": fields["duration"] = {"offset":0,"a":1,"b":1}
+		cheap.append({"id":pair[0],"value":{"value":{"school":pair[1],"components":fields,"fixed":0}}})
+	add_content(package,root,"prices","magic.casting","profiles","patch",cheap)
+	var hp: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Counter/save-policy.json"))).entries[0].value.value
+	hp.npcs["dungeon-orc-shaman"] = hp.npc_default.duplicate(true)
+	hp.npcs["dungeon-orc-shaman"].immunity = 16
+	hp.save.maximum = 0
+	add_content(package,root,"binary","magic.health","profiles","patch",[{"id":"default","value":{"value":hp}}])
+	var subjects := [{"id":"dungeon-orc-shaman","value":{"health":{"mode":"monster","minimum":750,"maximum":750}}}]
+	if stage=="seven-mod": install_mod_overrides(root,package,subjects)
+	add_content(package,root,"actor","npc.archetypes","catalog","patch",subjects)
+	var policy := {"reflection_limit":1,"order":["absorption","reflection","resistance"],"permissions":{}}
+	if stage == "seven-invalid": policy.order = ["reflection","reflection","absorption"]
+	add_content(package,root,"policy","magic.counter","profiles","patch",[{"id":"default","value":{"value":policy}}])
+	if stage in ["seven-save","seven-reader","seven-language"]:
+		add_content(package,root,"vision","npc.sensing","policies","patch",[{"id":"stock","value":{"sight_range":1.5,"stealth_range":0.1,"hearing_range":0.1}}])
+	write(root.path_join("mod.json"),JSON.stringify(package))
+	host.controller.mods.rescan()
+	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == "seven.fixture" and e.enabled): host.controller.mods.edit("seven.fixture","toggle")
+
+func install_mod_overrides(root: String, package: Dictionary, subjects: Array) -> void:
+	package.capabilities.append_array(["data.npc-spellcasting-v1","text-catalog-v1"])
+	# Use an actual NPC release with an authored self-buff purpose.
+	subjects[0].value.spells = {"mode":"explicit","tiers":[],"entries":["counter-bolt","starter-shadow-true"]}
+	add_content(package,root,"purpose","npc.spellcasting","profiles","add",[{"id":"starter-shadow-true","value":{"schema":"npc-spellcasting-v1","kind":"spell","purpose":"buff-self","provenance":{"fixture":"Real NPC self Shadow"}}}])
+	add_content(package,root,"vision","npc.sensing","policies","patch",[{"id":"stock","value":{"shadow_percent":19}}])
+	add_content(package,root,"labels",Magic.DOMAIN,"catalog","patch",[{"id":"shadow-true","value":{"label":"Umbral veil"}}])
+	package.content.append("text.csv")
+	write(root.path_join("text.csv"),csv([row("effects.shadow-true.description","en","A persistent veil.","replace","en","",false,false,false,"spellbook")]))
+	var loose: String = host.controller.mods.root.path_join("Overrides")
+	DirAccess.make_dir_recursive_absolute(loose)
+	var price := {"school":"thaumaturgy","components":{"chance":{"offset":12,"a":0,"b":0},"duration":{"offset":0,"a":1,"b":1}},"fixed":0}
+	write(loose.path_join("ward.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":[{"id":"spell-resistance","value":{"value":price}}]}))
+	var policy := {"reflection_limit":1,"order":["resistance","reflection","absorption"],"permissions":{"counter-hit":{"absorption":true,"reflection":true,"resistance":false}}}
+	write(loose.path_join("order.json"),JSON.stringify({"domain":"magic.counter","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":policy}}]}))
+	write(loose.path_join("veil.csv"),csv([row("effects.shadow-true.description","en","A veil that survives an attack.","replace","en","",false,false,false,"spellbook")]))
+
+func mod_checks(npc: String) -> void:
+	var data: RefCounted = core.magic.definitions
+	check("package changes label","Umbral veil",data.query(Magic.DOMAIN,"catalog","shadow-true").record.value.label)
+	check("loose cost wins","@loose",data.query("magic.casting","profiles","spell-resistance").record.winner.provider)
+	check("configured defense order",["resistance","reflection","absorption"],core.health_effects.counter.policy().value.order)
+	check("configured perception",19,int(data.query("npc.sensing","policies","stock").record.value.shadow_percent))
+	var intent := selection(actor,"seven-ward-100")
+	var quote: Dictionary = core.casting.selection_quote(intent)
+	check("usable custom price",true,quote.ok and quote.has("effects") and quote.cost<=mana())
+	if not quote.ok or not quote.has("effects") or quote.cost>mana(): observations.failure=quote; return
+	check("custom recipe cost",12,quote.effects[0].components.chance)
+	check("canonical ward unaffected identity","spell-resistance",selection(actor,"classic-spell-037").settings.effects[0].effect)
+	refill()
+	var before := mana()
+	if not await cast_checked("seven-ward-100"): return
+	check("actual loose cost paid",before-int(quote.cost),mana())
+	var hp := health(); var rolls := draws()
+	check("explicit resistance exception",true,incoming(npc,"counter-bolt") and health()==hp-7 and draws()-rolls==3)
+	check("real NPC Shadow release",true,incoming(npc,"starter-shadow-true"))
+	check("NPC target projection",true,core.provider.encounter.perception_context({"session":scope,"observer":actor,"target":npc}).get("shadow",false))
+	shell.focus_changed(true)
+	await press(KEY_F); shell.deliver_input(); await frames(2)
+	var view: Control = shell.spellbook_view
+	view.highlight(selection(actor,"starter-shadow-true").entry); await frames(2)
+	await pointer(view._effect_buttons[0].get_global_rect().get_center()); await frames(2)
+	check("loose localized text reaches book",true,view.modal() and view._popup.get_meta("text").contains("A veil that survives an attack."))
+	if view.modal(): await pointer(view._popup.get_global_rect().get_center())
+	view.activate("exit"); await frames(2)
+	await until_expiry()
+	projected_cost("expired")
+	check("NPC and player sources expire",true,not core.timed_effects.utility.concealment(npc).shadow and effect_rows("spell-resistance").is_empty())
+	var start := draws(); hp = health()
+	check("expired resistance no longer rolls",true,incoming(npc,"counter-bolt") and health()==hp-7 and draws()-start==3)
+
+func duration_only(id: String) -> Dictionary:
+	return {"effect":id,"variant":id+".default","settings":{"duration":{"base":6,"plus":0,"per_level":1}}}
+
+func add_content(package: Dictionary, root: String, file: String, domain: String, path: String, operation: String, entries: Array) -> void:
+	package.content.append(file+".json")
+	write(root.path_join(file+".json"),JSON.stringify({"domain":domain,"path":path,"operation":operation,"entries":entries}))
+
+func point_at(npc: String) -> void:
+	var eye: Vector3 = shell.view.combat_aim(scope).origin
+	var d: Vector3 = (core.casting.world.context().poses[npc].position-eye).normalized()
+	check("actual MOVE view",true,shell.view.place_facing(scope,{"version":1,"yaw":rad_to_deg(atan2(d.x,-d.z)),"pitch":-rad_to_deg(asin(d.y))}))
+
+func incoming(npc: String, spell: String) -> bool:
+	var ctx: Dictionary = core.casting.world.context()
+	var origin: Vector3 = ctx.poses[npc].eye
+	var aim := {"origin":origin,"direction":(ctx.poses[actor].position-origin).normalized()}
+	var ready := npc_selection(npc,spell,aim)
+	if not ready.ok: observations.failure = ready; return false
+	return attempt_cast(npc).ok and tick(200).ok and tick(1000).ok
+
+func draws(purpose := "magic") -> int:
+	return int(core.randomness.snapshot().sources[purpose].logical_count)
+
+func shoot(npc: String, spell: String, interrupt := false) -> bool:
+	if stage != "seven-reader": refill()
+	point_at(npc)
+	if not begin_spell(spell).ok: return false
+	if interrupt: core.health_effects.faults.after_intake = true
+	for i in 50:
+		var step := tick(50)
+		if not step.ok:
+			if not interrupt: observations.failure = step; return false
+			var assigned := draws()
+			check("lost intake recovers",true,retry_stock_timing())
+			check("no new draw during retry",assigned,draws())
+			interrupt = false
+		if core.snapshot().status == "dead" or (not core.casting.casting(actor) and core.casting._flights.is_empty()): return not interrupt
+	return false
+
+# The opt-in probe times the actual policy and per-stage callbacks. It keeps
+# only this short course's finite inputs, with no observer in production play.
+class MeasuredCounter extends "res://scripts/magic/countermagic.gd":
+	var samples := []
+	var read_usec := 0
+
+	func policy() -> Dictionary:
+		var started_at := Time.get_ticks_usec()
+		var result := super.policy()
+		read_usec = Time.get_ticks_usec()-started_at
+		return result
+
+	func intercept(state: Dictionary, payload: Dictionary, entry: Dictionary, profile: Dictionary, stage: String, policy_value: Dictionary) -> Dictionary:
+		var started_at := Time.get_ticks_usec()
+		var result := super.intercept(state,payload,entry,profile,stage,policy_value)
+		var cost := Time.get_ticks_usec()-started_at
+		var w: Dictionary = state.current
+		if int(w.defense_index)==0:
+			samples.append({"effect":entry.effect,"actor":w.target,"sources":core().timed_effects._states.get(w.target,{}).size(),"policy_usec":read_usec})
+		samples.back()[stage] = cost
+		return result
+
+func projected_cost(label: String) -> void:
+	var owner: RefCounted = core.timed_effects
+	var records: Dictionary = owner._states.get(actor,{})
+	var traversal := preload("res://scripts/magic/traversal.gd")
+	var counter: RefCounted = core.health_effects.counter
+	var profile := {"school":"destruction"}
+	var begin := Time.get_ticks_usec()
+	var actual: Dictionary = owner.traversal_for(actor)
+	var first := Time.get_ticks_usec()-begin
+	check("fresh traversal "+label,traversal.from_records(records),actual)
+	var timing := []
+	for i in 4:
+		begin = Time.get_ticks_usec()
+		for j in 256: owner.traversal_for(actor)
+		var cached := Time.get_ticks_usec()-begin
+		begin = Time.get_ticks_usec()
+		for j in 256: traversal.from_records(records)
+		var full := Time.get_ticks_usec()-begin
+		begin = Time.get_ticks_usec()
+		for j in 256: counter.chance(actor,"spell-resistance",profile,false)
+		timing.append([cached,full,Time.get_ticks_usec()-begin])
+	observations[label] = {"count":records.size(),"first":first,"times":timing}
+
+func defense(npc: String) -> void:
+	var measured := MeasuredCounter.new(core.health_effects)
+	core.health_effects.counter = measured
+	observations.interception = measured.samples
+	projected_cost("absent")
+	for chance in [0,100]:
+		clear_sources()
+		var start := draws()
+		if not await cast_checked("seven-ward-"+str(chance)): return
+		check("no cast roll for ward",start,draws())
+		check("captured resistance",chance,effect_rows("spell-resistance")[0].power)
+		var before := health()
+		check("real incoming hostile bolt",true,incoming(npc,"counter-bolt"))
+		check("ward cancellation "+str(chance),before-(7 if chance==0 else 0),health())
+		check("resistance then only surviving save and magnitude draws",1 if chance else 4,draws()-start)
+	projected_cost("single")
+	var previous: int = effect_rows("spell-resistance")[0].expires_ms
+	await cast_checked("seven-ward-100")
+	check("recast extends single source",true,effect_rows("spell-resistance").size()==1 and effect_rows("spell-resistance")[0].expires_ms>previous)
+	var start := draws()
+	var hp := health()
+	var offset := resolutions.size()
+	check("real ranged area impact",true,shoot(npc,"seven-mixed"))
+	var results := resolutions.slice(offset)
+	check("area includes caster and resists both entries",2,results.filter(func(r): return r.target==actor and r.kind=="resisted").size())
+	check("both entries also reach other recipient",2,results.filter(func(r): return r.target==npc and r.kind=="applied").size())
+	check("two resistance draws and two surviving save/magnitude sequences",8,draws()-start)
+	await cast_checked("counter-self-absorb")
+	set_pool(actor,"magicka",0)
+	start = draws()
+	check("absorption precedes ward",true,incoming(npc,"counter-bolt") and mana()>0)
+	check("no ward draw after refund",1,draws()-start)
+	clear_sources()
+	if stage == "seven-return":
+		check("real NPC reflector",true,incoming(npc,"counter-npc-reflect"))
+		await cast_checked("seven-ward-100")
+		check("return can be resisted",true,shoot(npc,"seven-death-100") and health()==hp and resolutions.back().kind=="resisted")
+		clear_sources()
+		check("reflected disintegration",true,shoot(npc,"seven-death-100"))
+		check("caster dies once on return","dead",core.snapshot().status)
+		check("returned lethal attribution",true,outcomes.back().caster==actor and outcomes.back().reflector==npc and outcomes.back().return_count==1)
+		return
+	await cast_checked("seven-overlap")
+	await cast_checked("starter-climbing")
+	await cast_checked("seven-ward-100")
+	projected_cost("six")
+	start = draws()
+	check("real incoming under six sources",true,incoming(npc,"counter-bolt") and draws()==start+1 and health()==hp)
+	var ward: Dictionary = effect_rows("spell-resistance")[0]
+	await cast_checked("starter-dispel-magic")
+	check("Dispel removes ward independently",true,respond_choice(ward.origin.bundle).ok and effect_rows("spell-resistance").is_empty())
+	check("ward picker closes",true,tick(100).ok)
+	check("Dispel success feedback","Spell dispelled.",shell.message)
+	shell.message = "" # Separate this observed picker result from the later fault probe.
+	check("coexisting illusion projection",{"invisibility":true,"chameleon":true,"shadow":true},core.timed_effects.utility.concealment(actor))
+	var victim: Dictionary = core.actors.vital_projection(scope,npc)
+	check("healthy high HP victim",750,victim.current.health)
+	start = draws()
+	check("failed lethal chance",true,shoot(npc,"seven-death-0") and resolutions.back().kind=="chance-failed")
+	check("failed chance stops before save",1,draws()-start)
+	check("cold immunity cancels binary effect",true,shoot(npc,"seven-immune") and resolutions.back().kind=="resisted")
+	check("no ordinary draw for immunity",2,draws()-start)
+	check("no harm or offensive break",true,core.actors.vital_projection(scope,npc).current.health==750 and effect_rows("shadow-normal").size()==1)
+	check("mark through real soul trap",true,shoot(npc,"seven-mark") and core.object_spells.souls._marks.has(npc))
+	check("successful hostile break spares True",true,effect_rows("shadow-normal").is_empty() and effect_rows("shadow-true").size()==1)
+	check("lethal delivery and duplicate",true,shoot(npc,"seven-death-100",true))
+	check("one exact lethal result",true,outcomes.back().death and outcomes.back().actual==750 and outcomes.back().caster==actor)
+	check("defeat and ordinary corpse",true,core.enemies._defeated.has(npc) and core.corpses._deaths.has(npc))
+	check("one stored soul",1,core.items.utility._stored.size())
+	check("delivery, marks and lethal decisions released",true,core.health_effects._pending.is_empty() and core.object_spells.souls._marks.is_empty() and core.object_spells.souls._lethal.is_empty())
+
+	for i in 120:
+		core.corpses.retry_preparations(scope)
+		if core.corpses.projection(scope,npc).get("ready",false): break
+		await frames(1)
+	observations.corpse = core.corpses.projection(scope,npc)
+	check("corpse container and placement ready",true,observations.corpse.get("ready",false))
+	if observations.corpse.get("ready",false): await write_seven()
+
+func encounter_state() -> Dictionary:
+	var state := current_timed_facts()
+	state["language"] = core.sensing._language.duplicate()
+	state["defeated"] = core.enemies._defeated.keys()
+	state["corpses"] = core.corpses._deaths.keys()
+	state["souls"] = core.items.utility._stored.keys()
+	return state
+
+func write_seven() -> void:
+	if not core.automap.ensure().ok: check("current map ready",true,false); return
+	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+	var expected := encounter_state()
+	if stage == "seven-save": check_incompatible_power(expected)
+	var slot := await save_named("Seven effects")
+	check("current effects and encounter outcome commit",true,not slot.is_empty())
+	if slot.is_empty(): observations.failure = [shell.message,core.snapshot()]; return
+	expected.identity = slot
+	write(sandbox.path_join("seven-expected.json"),JSON.stringify(preload("res://scripts/save/bounded_json.gd").normalize(expected),"",true,true))
+	if shell.save_picker.active(): shell.save_picker.back()
+	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+
+func check_incompatible_power(expected: Dictionary) -> void:
+	var altered: Dictionary = expected.effects.duplicate(true)
+	var language_source: Dictionary = effect_rows("comprehend-languages")[0]
+	altered.states[actor][language_source.id].bonus.base += 1
+	check("capture rejects conflicting release power",false,core.timed_effects.persistence.save_validate(altered).ok)
+	check("rejected snapshot cannot mutate sources",expected.effects,core.timed_effects.persistence.capture_state())
+
+func read_seven() -> void:
+	var decoded: Dictionary = preload("res://scripts/save/bounded_json.gd").new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("seven-expected.json")))
+	check("writer evidence",true,decoded.ok)
+	if not decoded.ok: return
+	var expected: Dictionary = decoded.value
+	_native_origin = ""; _pause_native = true
+	await load_slot(expected.identity)
+	check("cold restoration reaches ready",true,core.snapshot().ready)
+	if not core.snapshot().ready: observations.failure = [core.snapshot(),shell.message]; return
+	actor = core.player_actor; scope = core.snapshot().session
+	expected.erase("identity")
+	check("exact source, power, practice, vitals and relationship restore",expected,encounter_state())
+	check("no synthetic detection or magic roll in the fresh process",[0,0],[draws("npc-perception"),draws()])
+	check("no synthetic cast or application",true,ai_starts.is_empty() and outcomes.is_empty())
+	if stage=="seven-corpse":
+		check("one defeat, corpse and captured soul remain",true,core.enemies._defeated.size()==1 and core.corpses._deaths.size()==1 and core.items.utility._stored.size()==1)
+		check("no lethal work replayed",true,core.health_effects._pending.is_empty() and core.object_spells.souls._lethal.is_empty())
+		return
+	var npc: String = core.enemies.sensory_roster(scope)[0]
+	var uses := practice("orcish")
+	check("hydrated traversal flags",true,core.timed_effects.traversal_for(actor).jumping and core.timed_effects.traversal_for(actor).climbing)
+	check("hydrated Shadow and language",true,core.timed_effects.utility.concealment(actor).shadow and core.timed_effects.utility.language_bonus(actor)==200)
+	await until_expiry()
+	check("all current timers expire",{},core.timed_effects._states)
+	check("no stale effect flags",true,not core.timed_effects.traversal_for(actor).jumping and not core.timed_effects.utility.concealment(actor).shadow and core.timed_effects.utility.language_bonus(actor)==0)
+	check("lasting relationship despite expiry",true,core.sensing.protects(npc,actor))
+	check("no repeated language draw",0,draws("npc-perception"))
+	check("no repeated practice",uses,practice("orcish"))
+	check("accepted hostile mark after restore",true,shoot(npc,"seven-mark") and core.object_spells.souls._marks.has(npc))
+	check("post-restore hostility ends peace without retry",true,not core.sensing.protects(npc,actor) and core.sensing._language.get(npc)=="broken" and practice("orcish")==uses and draws("npc-perception")==0)
+
+func language(npc: String) -> void:
+	var rule := preload("res://scripts/rule/language_pacification.gd")
+	var policy: Dictionary = core.actors.definitions.query("npc.sensing","policies","stock").record.value.language
+	check("social formula",21,rule.score("etiquette",19,54,true,0,policy))
+	check("drawn creature formula",2,rule.score("orcish",17,50,false,5,policy))
+	check("social failure gets no practice",0,rule.practice("streetwise",false,policy))
+	var enabled := stage == "seven-save"
+	var uses := practice("orcish")
+	var rolls := draws("npc-perception")
+	var magic_before := draws()
+	if not await cast_checked("classic-spell-045"): return
+	check("stock bonus is score, no extra roll",[22,magic_before],[core.timed_effects.utility.language_bonus(actor),draws()])
+	var end: int = effect_rows("comprehend-languages")[0].expires_ms
+	if not await cast_checked("seven-voice"): return
+	check("recast extends original power across recipes",true,effect_rows("comprehend-languages").size()==1 and effect_rows("comprehend-languages")[0].expires_ms>end and core.timed_effects.utility.language_bonus(actor)==22)
+	await until_expiry()
+	check("expiry before detection removes bonus",0,core.timed_effects.utility.language_bonus(actor))
+	if enabled:
+		for spell in ["starter-climbing","classic-spell-036","classic-spell-037","seven-voice"]:
+			if not await cast_checked(spell): return
+	check("no check before detection",true,not core.sensing._language.has(npc) and draws("npc-perception")==rolls)
+	if core.sensing._language.has(npc): return
+	point_at(npc)
+	var times := []
+	core.gates.release(hold,"casting-test"); hold = 0
+	key(KEY_W,true)
+	for i in 80:
+		host._physics_process(1.0/60.0)
+		times.append(shell.update_costs.get("sensing_usec",-1))
+		if core.sensing._language.has(npc) or not shell.ground.reason.is_empty(): break
+	key(KEY_W,false); host._physics_process(1.0/60.0)
+	shell.ground.retry_activity()
+	hold = core.gates.acquire("casting-test",scope,["simulation"])
+	observations.encounter = {"times":times,"state":core.sensing._language.duplicate(),"message":shell.message,"motion":shell.ground.reason,"alerts":core.sensing._alerts.duplicate(true),"facing":shell.placement.snapshot().forward,"drawn":core.player_combat.drawn_intent(),"position":shell.placement.snapshot().position}
+	check("accepted detection uses one draw",1,draws("npc-perception")-rolls)
+	check("one practice settlement",uses+(3 if enabled else 1),practice("orcish"))
+	check("bonus changes the same first encounter","peace" if enabled else "failed",core.sensing._language.get(npc,"missing"))
+	check("protection before first attack and alert",enabled,core.sensing.protects(npc,actor) and core.sensing._alerts.is_empty() and not core.sensing._targets.has(npc))
+	if not core.sensing._language.has(npc): return
+	if enabled:
+		var notices: RefCounted = shell.gameplay_hud.notices
+		observations.language_notice = [notices.current,notices.announcement,notices.queued].duplicate(true)
+		check("success feedback reaches HUD",true,str(observations.language_notice).contains("Pacified") and str(observations.language_notice).contains("Orcish"))
+		await frames(2); await shot("pacified")
+		for spell in ["classic-spell-042","starter-shadow-true"]:
+			if not await cast_checked(spell): return
+		await write_seven()
+	else:
+		if not await cast_checked("seven-voice"): return
+		check("late buff never retries",true,core.sensing._language[npc]=="failed" and not core.sensing.protects(npc,actor) and practice("orcish")==uses+1 and draws("npc-perception")==rolls+1)
+		await shadow_checks(npc)
+
+func sense(npc: String, label: String) -> Dictionary:
+	var base := draws("npc-perception")
+	var elapsed: int = core.sensing._elapsed
+	var window: int = core.sensing._policy.illusion_ns
+	var previous: int = core.sensing._tracks[npc][actor].illusion.get("window",-1)
+	var assigned := 0
+	var times := []
+	core.gates.release(hold,"casting-test"); hold = 0
+	for i in 12:
+		host._physics_process(1.0/60.0)
+		times.append(shell.update_costs.get("sensing_usec",-1))
+		var current: int = core.sensing._tracks[npc][actor].illusion.get("window",-1)
+		if current != previous: assigned += 1; previous = current
+		if core.sensing._elapsed/window > elapsed/window: break
+	shell.ground.retry_activity()
+	hold = core.gates.acquire("casting-test",scope,["simulation"])
+	var track: Dictionary = core.sensing._tracks[npc][actor].duplicate(true)
+	observations[label] = {"cost":times,"assigned":track.illusion,"reason":track.reason,"remaining":track.remaining}
+	check(label+" observer window",true,core.sensing._elapsed/window == elapsed/window+1)
+	check(label+" eligible draws",assigned,draws("npc-perception")-base)
+	check(label+" one assignment per eligible window",2 if label=="chameleon" else 1 if label=="shadow" else 0,assigned)
+	return track
+
+func shadow_checks(npc: String) -> void:
+	var uses := practice("orcish")
+	if not await cast_checked("seven-overlap"): return
+	var policy: Dictionary = core.sensing._policy
+	check("illusion odds and cadence",[8,4,62500000],[int(policy.chameleon_percent),int(policy.shadow_percent),int(policy.illusion_ns)])
+	var full := sense(npc,"invisible")
+	check("invisibility prevents detection but retains pursuit",true,not full.detected and full.remaining>0 and full.illusion.is_empty())
+	selected_remove([effect_rows("invisibility-normal")[0].id],"drop-invisibility")
+	var stronger := sense(npc,"chameleon")
+	check("one Chameleon check over both Shadows","chameleon",stronger.illusion.get("family",""))
+	selected_remove([effect_rows("chameleon-normal")[0].id],"drop-chameleon")
+	var shadow := sense(npc,"shadow")
+	check("one Shadow check over two sources","shadow",shadow.illusion.get("family",""))
+	check("blocked eligible acquisition with retained memory",true,not shadow.detected and shadow.remaining>0 and not shadow.observation.is_empty())
+	selected_remove([effect_rows("shadow-normal")[0].id],"drop-normal")
+	check("True remains independently effective",true,core.timed_effects.utility.concealment(actor).shadow)
+	var bundle: String = effect_rows("shadow-true")[0].origin.bundle
+	if not await cast_checked("starter-dispel-magic"): return
+	check("paid Dispel removes selected True",true,respond_choice(bundle).ok and not core.timed_effects.utility.concealment(actor).shadow)
+	check("picker recovery",true,tick(100).ok)
+	var seen := sense(npc,"revealed")
+	check("real sight reacquisition without new language check",true,seen.detected and seen.reason=="accepted-sight" and practice("orcish")==uses and core.sensing._language[npc]=="failed")
+
+func exercise() -> void:
+	var roster: Array = core.enemies.sensory_roster(scope)
+	check("one real shaman",1,roster.size())
+	if roster.size() != 1: return
+	var npc: String = roster[0]
+	observations.start = [str(core.casting.world.context().poses[actor].position),str(core.casting.world.context().poses[npc].position)]
+	if stage=="seven-mod": await mod_checks(npc)
+	if stage in ["seven-defense","seven-return"]: await defense(npc)
+	if stage in ["seven-save","seven-language"]: await language(npc)
+	observations.resolutions = resolutions; observations.events = outcomes

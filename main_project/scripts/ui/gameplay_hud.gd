@@ -37,6 +37,7 @@ func _ready() -> void:
 	shell.core.casting.ready_cleared.connect(_clear_aim)
 	shell.core.object_spells.door_result.connect(_door_result)
 	shell.core.health_effects.applied.connect(_health_applied)
+	shell.core.sensing.language_pacified.connect(_language_pacified)
 	shell.core.health_effects.resolved.connect(_health_resolved)
 	shell.core.conditions.symptom.connect(_condition_symptom)
 	shell.core.actors.advancement.increased.connect(_skill_gains)
@@ -71,7 +72,21 @@ func _show_skill_gains() -> void:
 func _condition_symptom(event: Dictionary) -> void:
 	if event.get("actor") == shell.core.player_actor:
 		notify(event.session,{"key":"magic.ready","context":"condition-symptom","text":event.text,"group":"condition"})
+func _language_pacified(session: String, subject: String, skill: String) -> void:
+	var definitions: RefCounted = shell.core.actors.definitions
+	var locale: String = shell.host.controller.providers.presentation.locale
+	var line := Text.text(definitions,locale,"encounter.unseen","You have pacified an enemy.",{},"spellbook")
+	if not subject.is_empty():
+		var read: Dictionary = definitions.query("char.career","policy","stock")
+		var label: String = read.record.value.skills.get(skill,{}).get("label",skill.capitalize()) if read.ok else skill.capitalize()
+		line = Text.text(definitions,locale,"encounter.pacified","Pacified {enemy:string:plain} using {skill:string:plain} skill.",{"enemy":subject,"skill":label},"spellbook")
+	notify(session,{"key":"magic.ready","context":"language","text":line,"group":"magic"})
+
 func _health_applied(event: Dictionary) -> void:
+	if event.target == shell.core.player_actor and event.action == "shadow" and event.accepted and event.actual > 0:
+		var locale: String = shell.host.controller.providers.presentation.locale
+		var line := Text.text(shell.core.actors.definitions,locale,"feedback.shade","You are a shade.",{},"spellbook")
+		notify(event.session,{"key":"magic.ready","context":"shade","text":line,"group":"magic"})
 	if event.target == shell.core.player_actor and event.action == "heal" and event.pool == "health":
 		notify(event.session,{"key":"magic.restored","context":"health-restoration","text":"Restored %d health." % int(event.actual),"group":"magic"})
 func _health_resolved(event: Dictionary) -> void:

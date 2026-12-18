@@ -4,9 +4,10 @@ const D = preload("res://scripts/magic/definitions.gd")
 const DOMAIN := "magic.timed"
 const VERSION := "magic-timed-v1"
 const PERIODIC := ["regeneration","damage-over-time"]
-const COUNTERS := ["spell-absorption","spell-reflection"]
-const TRAVERSAL := ["slow-fall","levitation","water-walking","water-breathing"]
-const UTILITY := ["light","invisibility","chameleon","detection"]
+const COUNTERS := ["spell-absorption","spell-reflection","spell-resistance"]
+const POWERS := ["elemental-resistance","comprehend-languages"]+COUNTERS
+const TRAVERSAL := preload("res://scripts/magic/traversal_profiles.gd").ACTIONS
+const UTILITY := preload("res://scripts/data/utility_rules.gd").ACTIONS
 const ACTIONS := ["fortify","paralysis","silence","free-action","shield","elemental-resistance"]+PERIODIC+COUNTERS+TRAVERSAL+UTILITY
 const POLICIES := ["extend","refresh","replace","independent","strongest"]
 const ATTRIBUTES := ["strength","intelligence","willpower","agility","endurance","personality","speed","luck"]
@@ -15,7 +16,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Timed profiles required."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["timed.json","defense_models.json","counter_models.json","utility_models.json","movement_models.json","resource_timed_models.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	for file in ["timed.json","defense_models.json","counter_models.json","utility_models.json","movement_models.json","resource_timed_models.json","additional_models.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
@@ -30,6 +31,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if p is Dictionary and p.get("action") in COUNTERS: fields.append("counter")
 		if p is Dictionary and p.get("action") in TRAVERSAL: fields.append("traversal")
 		if p is Dictionary and p.get("action") in UTILITY: fields.append_array(preload("res://scripts/data/utility_rules.gd").fields(p.action))
+		if p is Dictionary and p.has("spell_icon") and p.spell_icon is bool: fields.append("spell_icon")
 		if p is Dictionary and p.has("dispellable"): fields.append("dispellable")
 		if p is Dictionary and p.has("curable"): fields.append("curable")
 		if p is Dictionary and p.get("action") in PERIODIC: fields.append("pulse")
@@ -71,10 +73,11 @@ func validate_references(resources: Dictionary) -> Array:
 		var definition: Dictionary = effects.get(id,{}).get("value",{})
 		if rows.get(p.timing,{}).get("value",{}).get("kind") != "timing": issues.append({"source":id,"reason":"Required timed clock profile absent."})
 		elif rows[p.timing].value.value.clock == "gameplay" and float(resources.get("time.calendar:policy",{}).get("records",{}).get("world",{}).get("value",{}).get("rate",0)) < 1.0: issues.append({"source":id,"reason":"Gameplay-second timing requires calendar rate >=1 in this millisecond-clock slice; slower rates need the finer chronological bridge."})
-		var required := ["duration","chance"] if p.action == "elemental-resistance" or p.action in COUNTERS else ["duration","magnitude"] if p.action in ["fortify","shield"] or p.action in PERIODIC else ["duration"]
+		var required := ["duration","chance"] if p.action in POWERS else ["duration","magnitude"] if p.action in ["fortify","shield"] or p.action in PERIODIC else ["duration"]
 		var components: Array = definition.get("components",[]).duplicate()
-		if p.action != "elemental-resistance" and p.action not in COUNTERS: components.erase("chance")
+		if p.action not in POWERS: components.erase("chance")
 		components.sort(); required.sort()
+		if p.action == "comprehend-languages" and definition.get("targets") != ["self"]: issues.append({"source":id,"reason":"Comprehension only supports caster delivery."})
 		if definition.get("kind") != "effect" or definition.get("provider") != "magic.timed-"+p.action or definition.get("provider_version") != "1.0.0" or components != required or costs.get(id,{}).get("value",{}).get("value",{}).get("school") != p.school: issues.append({"source":id,"reason":"Matching executable timed definition and cost school required."})
 	for id: String in effects:
 		var v: Dictionary = effects[id].value

@@ -222,8 +222,16 @@ func movement_capabilities(scope: String, actor: String) -> Dictionary:
 	facts.level = int(level)
 	return facts
 
-## NPC reports a genuine roll. The scalar cursor prevents duplicate minute awards;
-## the exact result lives only until the bound NPC consumer releases delivery.
+## Read current skill and Personality once, when NPC accepts first detection.
+func language_inputs(scope: String, skill: String) -> Dictionary:
+	var actor: String = _core.get_ref().player_actor
+	if not _current_actor(scope,actor) or skill not in preload("res://scripts/rule/language_pacification.gd").LANGUAGES: return fail("Live language skill required.")
+	var entry: Dictionary = _actors[actor]
+	if not entry.derived.skills.has(skill) or entry.record.current.health <= 0: return fail("Living player language unavailable.")
+	return {"ok":true,"skill":entry.derived.skills[skill].live,"personality":entry.derived.attributes.personality.live}
+
+## NPC owns the encounter lifetime. Stealth also uses the minute cursor.
+## Both release the exact CHAR result after the bound consumer acknowledges it.
 func perception_practice(owner: RefCounted, request: Dictionary) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or owner != core.sensing or not owner.practice_current(request) or request.get("session") != core.snapshot().session or request.get("actor") != core.player_actor or not _actors.has(core.player_actor): return fail("Current NPC roll required.","stale")
@@ -232,20 +240,24 @@ func perception_practice(owner: RefCounted, request: Dictionary) -> Dictionary:
 	return _end(_perception_practice(request))
 
 func _perception_practice(request: Dictionary) -> Dictionary:
-	if request.size() != 5 or request.get("source") != "npc-stealth-roll-v1" or not _number(request.get("minute"),0,9000000000000000) or not _number(request.get("amount")): return fail("Typed Stealth practice required.")
+	var language: bool = request.get("source") == "npc-language-v1"
+	var skill: String = request.get("skill","stealth")
+	if language:
+		if request.size() != 6 or skill not in preload("res://scripts/rule/language_pacification.gd").LANGUAGES or not _number(request.get("amount"),1,100): return fail("Typed encounter practice required.")
+	elif request.size() != 5 or request.get("source") != "npc-stealth-roll-v1" or not _number(request.get("minute"),0,9000000000000000) or not _number(request.get("amount")): return fail("Typed Stealth practice required.")
 	if not _perception_pending.is_empty(): return _perception_pending.result.duplicate(true) if _perception_pending.request == request else fail("Previous practice still needs release.","busy")
 	var record: Dictionary = _actors[request.actor].record
-	if request.minute < record.get("stealth_practice_cursor",0): return fail("Stealth minute already awarded or obsolete.","stale")
+	if not language and request.minute < record.get("stealth_practice_cursor",0): return fail("Stealth minute already awarded or obsolete.","stale")
 	if record.current.health <= 0: return fail("Living actor required.","unavailable")
 	var prepared: Dictionary = activity.prepare()
 	if not prepared.ok: return prepared
-	var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice.stealth,request.amount,int(activity._policy.activity.practice_cap))
+	var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice[skill],request.amount,int(activity._policy.activity.practice_cap))
 	if not award.ok: return award
-	var credited := advancement.credit(record,{"stealth":award})
+	var credited := advancement.credit(record,{skill:award})
 	if not credited.ok: return credited
-	record.stealth_practice_cursor = request.minute+1 # Zero means no awarded minute.
+	if not language: record.stealth_practice_cursor = request.minute+1 # Zero means no awarded minute.
 	record.revision += 1
-	var result := {"ok":true,"session":request.session,"actor":request.actor,"minute":request.minute,"award":award}
+	var result := {"ok":true,"session":request.session,"actor":request.actor,"minute":request.get("minute",0),"award":award}
 	_perception_pending = {"request":request.duplicate(true),"result":result.duplicate(true)}
 	return result
 
@@ -892,7 +904,7 @@ func climbing_capabilities(scope: String, actor: String) -> Dictionary:
 func native_climbing_traits(scope: String, actor: String) -> Dictionary:
 	var facts := native_ground_traits(scope,actor)
 	if not facts.ok: return facts
-	return {"ok":true,"revision":facts.revision,"khajiit":_actors[actor].record.identity.race == "khajiit","enhanced":false,"water_exit":false,"provenance":"Qualified no-effects dry local profile; CHAR required-source absence checked"}
+	return {"ok":true,"revision":facts.revision,"khajiit":_actors[actor].record.identity.race == "khajiit","enhanced":_core.get_ref().timed_effects.traversal_for(actor).climbing,"water_exit":false,"provenance":"Live CHAR race and MAGIC climbing capability"}
 
 func _current_actor(scope: String, actor: String) -> bool:
 	var core: SessionLifecycle = _core.get_ref()

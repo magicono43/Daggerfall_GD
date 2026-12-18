@@ -4,6 +4,14 @@
 
 # Continuous timed buffs and debuffs
 
+**2026-12-17 PH extension.** Climbing, Jumping and Shadow publish current
+capabilities for MOVE and perception. Rebuild these and status flags on owner
+publication and native hydration. Clear them on final removal. Never serialize the
+derived index. Comprehend Languages extends the original captured score across
+recipes. Spell Resistance retains its application power and independent school and
+self permissions. Validate captured settings against level and power before native
+restore. See the [seven-effect evidence](evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 **2026-12-10 follow-on:** Current timed records use source-aware native v4, with
 explicit surviving spell bundle/power provenance and dispellability. Castable
 absorption/reflection, Cure and selected-bundle Dispel are described in

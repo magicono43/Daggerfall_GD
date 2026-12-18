@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('baseline','review','check','reader','mod','invalid','subjects','locks-feedback','locks-modes','locks-bash','locks-prepared','locks-open','locks-mod','locks-invalid','locks-physical','locks-edges','interaction','updates','settled','boundaries','dfu','framerate','framerate-reader','concealment-smoke','concealment-performance','concealment-stationary','imp-smoke','imp-route','imp-combat','imp-gpu')][string]$Stage='review',
+    [ValidateSet('baseline','review','check','reader','mod','invalid','subjects','locks-feedback','locks-modes','locks-bash','locks-prepared','locks-open','locks-mod','locks-invalid','locks-physical','locks-edges','interaction','updates','settled','boundaries','dfu','framerate','framerate-reader','concealment-smoke','concealment-performance','concealment-shadow','concealment-stationary','imp-smoke','imp-route','imp-combat','imp-gpu')][string]$Stage='review',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',

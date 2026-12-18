@@ -4,6 +4,7 @@ extends RefCounted
 var h: RefCounted
 var collecting := false
 var last_draw := 0
+var family := "invisibility"
 var frames := []
 var physics := []
 var viewports := []
@@ -62,8 +63,8 @@ func cast(spell: String) -> bool:
 	await wait_seconds(0.8)
 	var after: int = h.core.actors.vital_projection(h.core.snapshot().session,h.core.player_actor).current.magicka
 	h.check("paid stock cast "+spell,true,after < before)
-	h.check("current invisibility source "+spell,true,h.core.timed_effects.utility.concealment(h.core.player_actor).invisibility)
-	return after < before and h.core.timed_effects.utility.concealment(h.core.player_actor).invisibility
+	h.check("current "+family+" source "+spell,true,h.core.timed_effects.utility.concealment(h.core.player_actor)[family])
+	return after < before and h.core.timed_effects.utility.concealment(h.core.player_actor)[family]
 func remove() -> void:
 	var owner: RefCounted = h.core.timed_effects
 	var request := {"session":h.core.snapshot().session,"actor":h.core.player_actor,"operation":"concealment-perf-remove","ids":owner._states.get(h.core.player_actor,{}).keys()}
@@ -71,7 +72,7 @@ func remove() -> void:
 	var authority: RefCounted = h.core.provider
 	h.check("selected removal",true,owner.remove_contributions(authority,request).ok)
 	h.check("selected removal released",true,owner.release_removal(authority,request).ok)
-	h.check("inactive projection restored",false,owner.utility.concealment(h.core.player_actor).invisibility)
+	h.check("inactive projection restored",false,owner.utility.concealment(h.core.player_actor)[family])
 func sample(label: String, walking: bool, expected: bool, legs := 16) -> void:
 	await wait_seconds(0.5)
 	frames = []; physics = []; last_draw = 0
@@ -90,16 +91,17 @@ func sample(label: String, walking: bool, expected: bool, legs := 16) -> void:
 			travel += body.global_position.distance_to(previous); previous = body.global_position
 		if walking: h.key(key,false)
 	collecting = false
-	h.check(label+" expected active effect",expected,h.core.timed_effects.utility.concealment(h.core.player_actor).invisibility)
+	h.check(label+" expected active effect",expected,h.core.timed_effects.utility.concealment(h.core.player_actor)[family])
 	h.check(label+" ordinary simulation running",true,h.core.gates.simulation())
 	if walking: h.check(label+" actually walks",true,travel > 1.0)
 	var sources := []
 	for record: Dictionary in h.core.timed_effects._states.get(h.core.player_actor,{}).values(): sources.append({"id":record.id,"effect":record.effect,"expires_ms":record.expires_ms})
-	if expected: h.check(label+" exact tier remains current",["invisibility-"+("normal" if label.begins_with("normal") else "true")],sources.map(func(r): return r.effect))
+	if expected: h.check(label+" exact tier remains current",[family+"-"+("normal" if label.begins_with("normal") else "true")],sources.map(func(r): return r.effect))
 	h.observations.samples.append({"label":label,"walking":walking,"travel_m":travel,"start":str(origin),"end":str(body.global_position),"frames":frames,"physics":physics,"counter_reads":h.core.timed_effects.utility.read_costs.duplicate(),"sources":sources,"targets":h.core.sensing._targets.duplicate(),"elapsed_ns":h.core.sensing._elapsed})
 	h.write(h.sandbox.path_join("concealment-samples.json"),JSON.stringify(h.observations.samples))
 func run(course: RefCounted, fixture: Dictionary) -> void:
 	h = course
+	if fixture.stage == "concealment-shadow": family = "shadow"
 	var composition: Node = h.host.controller.providers.view_composition
 	var original_vsync := DisplayServer.window_get_vsync_mode()
 	if Engine.max_fps == 0: DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -127,9 +129,11 @@ func run(course: RefCounted, fixture: Dictionary) -> void:
 	await sample("inactive-still",false,false,32 if stationary else 16)
 	if not stationary: await sample("inactive-walk",true,false)
 	for tier: String in ["normal","true"]:
-		if not await cast("starter-invisibility-"+tier): break
-		await sample(tier+"-still",false,true,32 if stationary else 16)
-		if not stationary: await sample(tier+"-walk",true,true)
+		var spell: String = ("classic-spell-042" if tier == "normal" else "starter-shadow-true") if family == "shadow" else "starter-invisibility-"+tier
+		if not await cast(spell): break
+		var legs := 6 if family == "shadow" and tier == "normal" else 16
+		await sample(tier+"-still",false,true,32 if stationary else legs)
+		if not stationary: await sample(tier+"-walk",true,true,legs)
 		remove()
 		await sample("removed-"+tier+"-still",false,false,32 if stationary else 16)
 	RenderingServer.frame_post_draw.disconnect(draw)

@@ -170,6 +170,9 @@ func ai_useful(scope: String, caster: String, target: String, spell: Dictionary,
 				if not eligible.ok: return eligible
 				useful = useful or (eligible.eligible and not c.sensing.protects(target,caster))
 			continue
+		if p.action == "disintegrate":
+			if purpose.purpose == "harm": useful = true
+			continue
 		# The whole executable bundle must be safe, even when an earlier component
 		# is useful. Do not select a mixed spell that preparation would reject.
 		if not entry.settings.has("magnitude") or not Math.magnitude_bound(entry.settings.magnitude,int(power.level)): return {"ok":true,"useful":false}
@@ -292,9 +295,10 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if not policy.ok: return policy
 		if not work.has("defense_index"): work.defense_index = 0
 		while int(work.defense_index) < policy.value.order.size():
-			var intercepted: Dictionary = counter.intercept(state,payload,entry,profile,policy.value.order[work.defense_index])
+			var intercepted: Dictionary = counter.intercept(state,payload,entry,profile,policy.value.order[work.defense_index],policy.value)
 			if not intercepted.ok: return intercepted
 			work.defense_index += 1
+			if intercepted.kind == "resistance": return {"ok":true,"kind":"resisted"}
 			if intercepted.kind == "absorption":
 				work["action"] = "recover"; work["pool"] = "magicka"; work["amount"] = intercepted.amount; work["raw"] = intercepted.amount; work["percentage"] = 100; work["absorbed"] = true; work["resolution"] = "absorbed"; work.phase = "intake"
 				break
@@ -311,9 +315,9 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 				return _entry(state,payload,entry)
 		if work.phase == "defenses": work.phase = "chance"
 	if work.phase == "chance":
-		# Elemental Resistance's Chance component is captured cancellation power,
-		# not an on-cast startup roll (MAGIC-022; DFU ChanceSuccess override).
-		if entry.settings.has("chance") and profile.action not in ["elemental-resistance","spell-absorption","spell-reflection","dispel-magic","identify","soul-trap","banish"]:
+		# Timed POWERS consume Chance as captured strength at admission.
+		# Only ordinary on-cast checks take a roll here.
+		if entry.settings.has("chance") and profile.action not in c.timed_effects.Rules.POWERS and profile.action not in ["dispel-magic","identify","soul-trap","banish"]:
 			var rolled := _roll(1,100)
 			if not rolled.ok: return rolled
 			work["chance"] = {"roll":rolled.value,"percent":Math.chance(entry.settings.chance,int(payload.power.level))}
@@ -338,15 +342,22 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		work["percentage"] = percentage
 		if percentage == 0: return {"ok":true,"kind":"resisted"}
 		work.phase = "base"
+		if profile.action == "disintegrate":
+			# Binary RULE-017 admission. CHAR drains exactly current health after
+			# settlement, through normal lethal resolution, without a damage pulse.
+			work["pool"] = "health"; work["action"] = "drain"; work.phase = "intake"
 		if profile.get("family") in ["counter","social","condition","object"]: work.phase = "social-intake"
 		if profile.get("family") == "timed":
-			if profile.action in ["elemental-resistance","spell-absorption","spell-reflection"]:
+			if profile.action == "comprehend-languages":
+				work["raw"] = Math.language_score(entry.settings.chance,int(payload.power.level))
+				work["amount"] = work.raw; work.phase = "timed-intake"
+			elif profile.action in c.timed_effects.Rules.POWERS:
 				work["raw"] = Math.chance(entry.settings.chance,int(payload.power.level)); work["amount"] = Math.scaled(int(work.raw),percentage); work.phase = "timed-intake"
 			var probe: Dictionary = payload.duplicate(); probe["target"] = work.target
 			var incumbent: Dictionary = c.timed_effects.incumbent(probe,entry,percentage,int(state.entry))
-			if profile.action not in ["shield","elemental-resistance","spell-absorption","spell-reflection"] and not incumbent.is_empty() and profile.stacking in ["extend","refresh"]:
+			if profile.action != "shield" and profile.action not in c.timed_effects.Rules.POWERS and not incumbent.is_empty() and profile.stacking in ["extend","refresh"]:
 				work["raw"] = int(incumbent.power); work["amount"] = int(incumbent.power); work.phase = "timed-intake"
-			elif profile.action not in ["elemental-resistance","spell-absorption","spell-reflection"] and not entry.settings.has("magnitude"):
+			elif profile.action not in c.timed_effects.Rules.POWERS and not entry.settings.has("magnitude"):
 				work["raw"] = 1; work["amount"] = 1; work.phase = "timed-intake"
 	if work.phase == "base":
 		var rolled := _roll(int(entry.settings.magnitude.base_min),int(entry.settings.magnitude.base_max))
@@ -430,6 +441,8 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			var vital: Dictionary = c.actors.vital_projection(payload.session,work.target)
 			if not vital.ok: return vital
 			if vital.zero_health: return {"ok":true,"kind":"recipient-died"}
+			if profile.action == "disintegrate" and not work.get("absorbed",false):
+				work["raw"] = vital.current.health; work["amount"] = vital.current.health
 			work["request"] = {"schema":"vital-intake-v1","session":payload.session,"actor":work.target,"caller":"magic-health","operation":work.operation,"content":vital.content,"revision":vital.revision,"action":work.action,"pool":work.pool,"unit":work.get("unit","points"),"amount":work.amount,"attribution":{"source":payload.caster,"cause":"spell-"+spell.element,"component":entry.effect}}
 		var admission: Dictionary = resource_admit(work.request)
 		if not admission.ok: return admission
@@ -526,6 +539,8 @@ func validate_component(entry: Dictionary, level: int) -> Dictionary:
 	var read := model(entry.effect)
 	if not read.ok: return read
 	if entry.settings.has("magnitude") and (not Math.magnitude_bound(entry.settings.magnitude,level) or (read.value.get("family") != "attribute" and not Pools.magnitude_bound(entry,level,read.value))): return fail("Unsafe effect magnitude; no payment authorized.")
+	if read.value.action == "disintegrate": return {"ok":true}
+	if read.value.action == "comprehend-languages" and Math.language_score(entry.settings.chance,level) > Math.LIMIT: return fail("Encounter bonus exceeds supported power.")
 	if read.value.get("family") == "timed":
 		return _core.get_ref().timed_effects.duration(entry,level)
 	if read.value.get("family") == "condition": return _core.get_ref().conditions.validate_component(entry,level)

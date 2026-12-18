@@ -1,5 +1,12 @@
 # Immediate healing and damage — casting integration
 
+**2026-12-17 PH extension.** Disintegrate resolves immediately at admitted impact,
+including on a reflected return. Full cancellation stops it. Any positive retained
+percentage proceeds. After settlement read the target's current health and send that
+exact amount as a CHAR drain. No damage magnitude, Shield wear, inventory deletion
+or second death path is involved. Ordinary lethal consumers keep their existing
+retry and release responsibilities. See the [seven-effect evidence](evidence/PH-SEVEN-SPELL-EFFECTS-2026-12-17.md).
+
 The [December 10 resource extension](MAGIC_RESOURCE_EFFECTS_CONTRACT.md) adds
 explicit fatigue/magicka damage/healing and ordered paired resource transfer.
 Its pool/unit and current-episode settlement rules extend the earlier health-only
