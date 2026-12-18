@@ -1,5 +1,6 @@
 extends Control
 ## Session UI coordinator: only current projections and unfinished notice work.
+const Book = preload("res://scripts/ui/spellbook_text.gd")
 const Notices = preload("res://scripts/ui/hud_notices.gd")
 const Profiles = preload("res://scripts/data/hud_profiles.gd")
 const SkillOrder = preload("res://scripts/data/actor_baseline.gd")
@@ -36,6 +37,7 @@ func _ready() -> void:
 	shell.core.casting.routine_notice.connect(notify)
 	shell.core.casting.ready_cleared.connect(_clear_aim)
 	shell.core.object_spells.door_result.connect(_door_result)
+	shell.core.object_spells.souls.settled.connect(_soul_settled)
 	shell.core.health_effects.applied.connect(_health_applied)
 	shell.core.sensing.language_pacified.connect(_language_pacified)
 	shell.core.health_effects.resolved.connect(_health_resolved)
@@ -69,9 +71,20 @@ func _show_skill_gains() -> void:
 			notify(scope,{"key":"character.skills","context":"mastery/"+id,"text":mastery})
 	_pending_skills.clear()
 
+func _feedback(session: String, key: String, hold := 1.0, fallback := "") -> void:
+	if scope.is_empty() or session != scope: return
+	var locale: String = shell.host.controller.providers.presentation.locale
+	var line := Book.text(shell.core.magic.definitions,locale,"feedback."+key,fallback)
+	notify(session,{"key":"magic.ready","context":key,"text":line,"group":"magic","hold_scale":hold})
+
+func _soul_settled(session: String, outcome: String) -> void:
+	_feedback(session,outcome,1.5 if outcome in ["trap-success","trap-fail"] else 1.0)
+
 func _condition_symptom(event: Dictionary) -> void:
 	if event.get("actor") == shell.core.player_actor:
-		notify(event.session,{"key":"magic.ready","context":"condition-symptom","text":event.text,"group":"condition"})
+		var hold := 2.5 if event.family == "disease" else 1.0
+		if event.text == "You feel unwell.": _feedback(event.session,"condition-symptom",hold,event.text)
+		else: notify(event.session,{"key":"magic.ready","context":"condition-symptom","text":event.text,"group":"condition","hold_scale":hold})
 func _language_pacified(session: String, subject: String, skill: String) -> void:
 	var definitions: RefCounted = shell.core.actors.definitions
 	var locale: String = shell.host.controller.providers.presentation.locale
@@ -80,19 +93,39 @@ func _language_pacified(session: String, subject: String, skill: String) -> void
 		var read: Dictionary = definitions.query("char.career","policy","stock")
 		var label: String = read.record.value.skills.get(skill,{}).get("label",skill.capitalize()) if read.ok else skill.capitalize()
 		line = Text.text(definitions,locale,"encounter.pacified","Pacified {enemy:string:plain} using {skill:string:plain} skill.",{"enemy":subject,"skill":label},"spellbook")
-	notify(session,{"key":"magic.ready","context":"language","text":line,"group":"magic"})
+	notify(session,{"key":"magic.ready","context":"language","text":line,"group":"magic","hold_scale":5.0})
 
 func _health_applied(event: Dictionary) -> void:
-	if event.target == shell.core.player_actor and event.action == "shadow" and event.accepted and event.actual > 0:
-		var locale: String = shell.host.controller.providers.presentation.locale
-		var line := Text.text(shell.core.actors.definitions,locale,"feedback.shade","You are a shade.",{},"spellbook")
-		notify(event.session,{"key":"magic.ready","context":"shade","text":line,"group":"magic"})
-	if event.target == shell.core.player_actor and event.action == "heal" and event.pool == "health":
+	if event.target != shell.core.player_actor: return
+	# Periodic heals and damage report a vital delta without source admission.
+	if event.get("accepted",false) and event.actual > 0:
+		match event.action:
+			"shadow": _feedback(event.session,"shade",1.5)
+			"invisibility","chameleon","slow-fall","silence","paralysis": _feedback(event.session,event.action,1.5)
+			"drain-attribute": _feedback(event.session,"drain")
+	if event.action == "heal" and event.pool == "health":
 		notify(event.session,{"key":"magic.restored","context":"health-restoration","text":"Restored %d health." % int(event.actual),"group":"magic"})
 func _health_resolved(event: Dictionary) -> void:
-	if event.caster == shell.core.player_actor and event.kind in ["resisted","chance-failed","ineligible"]:
-		var message: String = "The effect was resisted." if event.kind == "resisted" else "The effect failed." if event.kind == "chance-failed" else "No effect."
-		notify(event.session,{"key":"magic.ready","context":"effect-outcome","text":message,"group":"magic"})
+	var player: String = shell.core.player_actor
+	if event.get("recipient") == player and event.get("health_start",false):
+		_feedback(event.session,"regeneration",1.5)
+	if not event.get("observed",false) and event.get("recipient") != player: return
+	if event.action == "soul-trap" and event.caster == player:
+		if event.kind == "applied": _feedback(event.session,"trap-active",1.5)
+		if event.kind == "ineligible": _feedback(event.session,"trap-ineligible",1.5)
+	match event.kind:
+		"absorbed": _feedback(event.session,"absorbed")
+		"resisted":
+			match event.get("defense",""):
+				"save": _feedback(event.session,"save")
+				"immune": _feedback(event.session,"no-effect")
+				_: _feedback(event.session,"resisted")
+		"chance-failed": _feedback(event.session,"failed")
+		"ineligible":
+			if event.action != "soul-trap": _feedback(event.session,"no-effect")
+		"immune","protected","reflection-dissipated","no-effect","no-condition","zero-duration":
+			_feedback(event.session,"no-effect")
+	if event.get("reflected",false): _feedback(event.session,"reflected")
 
 func bind(session: String) -> bool:
 	if scope == session: return true
@@ -166,6 +199,11 @@ func notify(session: String, descriptor: Dictionary) -> String:
 	var route: String = profile.notices.routes.get(descriptor.key,fallback)
 	if route == "off": return "filtered"
 	descriptor = descriptor.duplicate(true); descriptor.channel = route
+	if descriptor.has("casting_result"):
+		var locale: String = shell.host.controller.providers.presentation.locale
+		descriptor.text = Book.casting_line(shell.core.magic.definitions,locale,descriptor.casting_result,descriptor.text)
+		if descriptor.casting_result == "readied":
+			descriptor["aim"] = true; descriptor["hold_scale"] = 0.4
 	if descriptor.key == "combat.blocked" and descriptor.get("context") in ["ready","hand"]:
 		descriptor.text = shell.recovery.label("weapon" if descriptor.context == "ready" else "hand",descriptor.text)
 	if descriptor.has("prepared_action"):
@@ -179,7 +217,7 @@ func notify(session: String, descriptor: Dictionary) -> String:
 	elif descriptor.key == "character.skills":
 		descriptor.group = "skills"
 	elif descriptor.key == "magic.choice":
-		descriptor.group = "magic-choice"; descriptor.supersedes = "magic-choice"
+		descriptor.group = "magic-choice"
 	elif route == "announcement":
 		descriptor.group = "current-interaction"; descriptor.supersedes = "current-interaction"
 	if descriptor.has("mode") and not profile.is_empty():

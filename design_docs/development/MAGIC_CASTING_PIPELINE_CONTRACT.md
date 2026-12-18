@@ -1,5 +1,11 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**2026-12-17.** The [PH manual casting follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
+uses the ordinary ready and clear notifications for manual selection and Recast.
+The stock book localizes known refusal kinds in place. It preserves diagnostics,
+prior valid readiness and the release-time payment check. No new phase, input
+edge or recovery history is saved.
+
 **2026-12-17 PH extension.** The seven PH additions use existing selection, costs,
 release, practice and recovery. Chance fields represent captured power for
 Comprehend Languages and Spell Resistance. Neither consumes an on-cast success draw.

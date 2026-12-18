@@ -55,7 +55,112 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 func practice(skill: String) -> int:
 	return int(core.actors.projection(scope,actor).record.progression.practice[skill])
 
+func measure_book(view: Control) -> void:
+	# Bounded fixture-only samples. The full stock book remains live and ordered.
+	var rebuild := []; var descriptions := []
+	var entries: Array = view.model.entries
+	var selections := []
+	for row: Dictionary in entries:
+		var read: Dictionary = core.magic.capture(scope,actor,row.id)
+		if not read.ok: check("capture for book sample",true,false); return
+		selections.append(read.intent.settings)
+	var builds: int = host.controller.providers.magic_data.builds
+	for sample in 7:
+		var start := Time.get_ticks_usec()
+		view.rebuild_rows()
+		rebuild.append(Time.get_ticks_usec()-start)
+		start = Time.get_ticks_usec()
+		for spell: Dictionary in selections:
+			for entry: Dictionary in spell.effects:
+				preload("res://scripts/ui/spellbook_text.gd").describe(core.magic.definitions,"en",entry,spell.target)
+		descriptions.append(Time.get_ticks_usec()-start)
+	check("book samples preserve published index",builds,host.controller.providers.magic_data.builds)
+	observations.book_samples = {"entries":entries.size(),"rebuild_us":rebuild,"description_batch_us":descriptions}
+
+func warning_checks() -> void:
+	var timed: RefCounted = core.timed_effects
+	var records := {}
+	for id: String in ["detect-enemy","detect-treasure","regenerate-health","regenerate-fatigue","resist-fire","shadow-normal","shadow-true","paralysis"]:
+		var read: Dictionary = timed.model(id)
+		check("fixture uses active model "+id,true,read.ok)
+		if not read.ok: return
+		records[id] = {"model":read.value,"power":30,"order":records.size(),"id":id,"expires_ms":1000,"expires_fraction":0}
+	for id: String in ["detect-treasure","regenerate-fatigue","shadow-normal"]: records[id].expires_ms = 2000
+	var later: Dictionary = records["resist-fire"].duplicate(true)
+	later.id = "other"; later.power = 20; later.expires_ms = 2000; records.other = later
+	var warnings: Dictionary = timed.warning_losses(records,records.keys(),true)
+	check("later treasure cannot replace enemy detection","expires",warnings.get("detect-enemy"))
+	check("later fatigue cannot replace health regeneration","expires",warnings.get("regenerate-health"))
+	check("later weak ward leaves a partial loss","weakens",warnings.get("resist-fire"))
+	check("later Normal cannot cover True","weakens",warnings.get("shadow-true"))
+	check("suppressed paralysis is quiet",false,warnings.has("paralysis"))
+	later.power = 100; records["detect-treasure"].model = records["detect-enemy"].model
+	warnings = timed.warning_losses(records,records.keys(),false)
+	check("capped remaining strength and equivalent detection cover the loss",false,warnings.has("resist-fire") or warnings.has("detect-enemy"))
+	warnings = timed.warning_losses(records,["resist-fire","detect-enemy"],false)
+	check("suppressed replacements cannot hide real loss",true,warnings.has_all(["resist-fire","detect-enemy"]))
+	var queue := preload("res://scripts/ui/hud_notices.gd").new()
+	queue.bind(scope,shell.gameplay_hud.profile.notices)
+	for line: String in ["Spell effect failed.","No effect.","No effect."]:
+		queue.submit(scope,{"key":"magic.ready","context":"same","text":line},float(queue.rows().size())/10.0)
+	check("only equal displayed substitutions merge",["Spell effect failed.","No effect. x2"],queue.rows())
+	queue.retire(scope)
+
+func presentation_checks() -> void:
+	var copy = preload("res://scripts/ui/spellbook_text.gd")
+	var data: RefCounted = core.magic.definitions
+	var fixed := {"base_min":1,"base_max":1,"plus_min":0,"plus_max":0,"per_level":2}
+	check("fixed singular and no zero increase","1 point",copy.magnitude(data,"en",fixed))
+	fixed.plus_min = 2; fixed.plus_max = 10
+	check("divisor survives compact wording","1 point, plus 2 to 10\nfor every 2 levels of the caster",copy.magnitude(data,"en",fixed))
+	var descriptions := {}
+	for id: String in ["starter-heal-fatigue","starter-heal-strength","starter-resist-fire","starter-soul-trap"]:
+		var source: Dictionary = core.magic.definition(id)
+		check("published source "+id,true,source.ok)
+		if not source.ok: return
+		descriptions[id] = copy.describe(data,"en",source.spell.effects[0],source.spell.target).description
+	observations.spot_checks = descriptions
+	check("fixed fatigue recovery is explained",true,descriptions["starter-heal-fatigue"].contains("Restores 4 points"))
+	check("repair is not a permanent increase",true,descriptions["starter-heal-strength"].contains("Restores lost Strength"))
+	check("cancellation percent on both terms",true,descriptions["starter-resist-fire"].contains("25% + 5% per level"))
+	check("Soul Trap explains lethal timing",true,descriptions["starter-soul-trap"].contains("When it would die"))
+	var unknown: Dictionary = copy.heading(data,"en",{"effect":"not-a-defined-effect"})
+	check("missing content keeps raw ID out of view","Effect unavailable",unknown.label)
+
+func active_checks() -> void:
+	var hud: Control = shell.gameplay_hud
+	var vital: Dictionary = core.actors.vital_projection(scope,actor)
+	check("regeneration begins at full health",true,set_pool(actor,"health",int(vital.maximum.health)).ok)
+	if not await cast_checked("starter-regeneration"):
+		observations.regeneration_release = [core.casting.last_result,core.casting._work.get("phase"),core.timed_effects._application.get("result"),core.health_effects._pending.values().map(func(p): return p.get("current",{}).get("phase"))]
+		return
+	check("start popup despite zero healing",true,"You are regenerating." in hud.notices.rows())
+	var before: int = hud.submitted
+	if not await cast_checked("starter-regeneration"): return
+	check("periodic extension has no new start",before,hud.submitted)
+	if not await cast_checked("starter-detect-enemy"): return
+	var first: Dictionary = effect_rows("detect-enemy")[0]
+	var unit: int = first.model.timing_profile.unit_ms
+	# Cross one real shared boundary before adding a different category.
+	var until := int(first.expires_ms)-unit
+	var later := false
+	for i in 120:
+		var now: int = core.calendar.query().timestamp
+		if now >= until: break
+		if not later and now >= until-unit:
+			later = true
+			if not await cast_checked("starter-detect-treasure"): return
+		var step := tick(500)
+		if not step.ok: observations.warning_step = step; check("warning clock",true,false); return
+	var view: Dictionary = core.timed_effects.disclosed_effects(scope,actor)
+	var enemy: Array = view.groups.filter(func(g): return g.id == first.source)
+	check("active Treasure leaves Enemy expiry warning",true,later and enemy.size() == 1 and enemy[0].components[0].warning and enemy[0].components[0].lifetime == "expires in 1 round")
+	if DisplayServer.get_name() != "headless":
+		await frames(2); await shot("staggered-warning")
+
 func book() -> void:
+	presentation_checks()
+	warning_checks()
 	observations.book = {}
 	shell.focus_changed(true)
 	for id: String in SPELLS:
@@ -75,6 +180,9 @@ func book() -> void:
 		var view: Control = shell.spellbook_view
 		check("Cast Spell opens the book "+id,true,view.active())
 		if not view.active(): observations.failure = [shell.message,core.gates.snapshot()]; return
+		if not observations.has("book_samples"):
+			check("opening inspects first learned row without casting",view.model.entries[0].id,view.intent.get("entry"))
+			measure_book(view)
 		view.highlight(intent.entry); await frames(2)
 		check("one book opening cue "+id,initial.open+1,cues.open)
 		check("resolved mapping "+id,effect,view.intent.settings.effects[0].effect)
@@ -85,16 +193,25 @@ func book() -> void:
 		if not view.modal(): return
 		var description: String = view._popup.get_meta("text")
 		observations.book[id] = {"description":description,"cost":quote.cost,"name":intent.settings.name}
-		check("complete localized text "+id,true,description.contains("Chance:") and description.contains("\n\n") and not description.contains("{"))
+		check("complete localized text "+id,true,description.contains("Chance:") and description.contains("\n\"") and description.ends_with("\"") and not description.contains("\n\n") and not description.contains("{"))
 		check("description inside viewport "+id,true,host.get_viewport_rect().grow(1).encloses(view._popup.get_global_rect()))
+		var scroll: ScrollContainer = view._popup.get_meta("scroll")
+		check("stock text fits without scrolling "+id,true,scroll.get_v_scroll_bar().max_value <= scroll.get_v_scroll_bar().page)
 		await shot("description-"+effect)
+		while Time.get_ticks_usec() <= view._dismiss_after: await frames(1)
 		await pointer(view._popup.get_global_rect().get_center())
 		check("dismiss restores selection "+id,true,not view.modal() and view.intent.entry == intent.entry)
+		if view.modal():
+			observations.click_failure = [str(host.get_viewport().gui_get_hovered_control()),str(view._popup.get_global_rect()),Time.get_ticks_usec()-view._dismiss_after]
+			view.back()
+			return
 		check("inspection does not turn a page "+id,[initial.close,initial.edit],[cues.close,cues.edit])
 		view.activate("ready"); await frames(2)
 		check("one closing page cue "+id,initial.close+1,cues.close)
 		if effect == "disintegrate":
 			check("ranged Ready waits for fresh activation",true,not core.casting.casting(actor) and mana() == before)
+			check("manual selection shows fire prompt",true,"Press button to fire spell." in shell.gameplay_hud.notices.rows())
+			await shot("ready-to-fire")
 			check("fresh target activation",true,attempt_cast(actor).ok)
 		check("unpaid windup "+id,true,core.casting.casting(actor) and mana() == before)
 		if not core.casting.casting(actor): observations.failure = [shell.message,core.casting.ready_context(scope,actor)]; return
@@ -104,6 +221,7 @@ func book() -> void:
 		var paid := tick(80)
 		check("paid release "+id,true,paid.ok)
 		if not paid.ok: observations.failure = paid; return
+		check("no stale aim after release "+id,false,"Press button to fire spell." in shell.gameplay_hud.notices.rows())
 		check("one payment "+id,before-int(quote.cost),mana())
 		check("one school practice "+id,uses+1,practice(school))
 		check("recovery "+id,true,tick(80).ok)
@@ -113,12 +231,31 @@ func book() -> void:
 			if effect == "spell-resistance":
 				await frames(3); await shot("active-six")
 				var groups: Array = core.timed_effects.disclosed_effects(scope,actor).groups
+				var started_us := Time.get_ticks_usec()
+				for sample in 100: core.timed_effects.disclosed_effects(scope,actor)
+				observations.book_samples["six_groups_100_us"] = Time.get_ticks_usec()-started_us
 				check("timed sources visible",6,groups.size())
 				check("active self icons",true,groups.all(func(group): return group.icon.begins_with("spellbook:") and shell.vitals_view._resolve_icon(group.icon).passive != null))
+				var original: Variant = intent.settings.icon
+				var choice := 17 if original != 17 else 18
+				var stamp: int = core.timed_effects.disclosed_effects_revision(scope,actor)
+				check("real icon edit after cast",true,core.magic.set_icon(intent,original,choice).ok)
+				var disclosed: Dictionary = core.timed_effects.disclosed_effects(scope,actor)
+				check("icon edit invalidates HUD and follows the correct spell",true,disclosed.revision != stamp and disclosed.groups.any(func(group): return group.label == intent.settings.name and group.icon == "spellbook:"+str(choice)))
+				check("reset uses the definition again",true,core.magic.set_icon(intent,choice,null).ok)
 	observations.resolutions = resolutions
 	check("inadequate funds setup",true,set_pool(actor,"magicka",0).ok)
+	var book_view: Control = shell.spellbook_view
+	check("real poor caster opens book",true,shell.open_spellbook().ok)
+	if book_view.active():
+		book_view.highlight(selection(actor,"starter-climbing").entry)
+		book_view.activate("ready")
+		check("insufficient points line remains in book","You don't have the spell points.",book_view._notice.text)
+		await frames(2); await shot("book-refused")
+		book_view.close()
 	check("unaffordable spell rejected",false,begin_spell("starter-climbing").ok)
 	check("rejection cannot debit",0,mana())
+	await active_checks()
 
 func install_seven() -> void:
 	install_timed()
@@ -206,8 +343,11 @@ func mod_checks(npc: String) -> void:
 	var view: Control = shell.spellbook_view
 	view.highlight(selection(actor,"starter-shadow-true").entry); await frames(2)
 	await pointer(view._effect_buttons[0].get_global_rect().get_center()); await frames(2)
+	check("package label supersedes stock caption","Umbral veil",view._effect_buttons[0].get_child(0).text)
 	check("loose localized text reaches book",true,view.modal() and view._popup.get_meta("text").contains("A veil that survives an attack."))
-	if view.modal(): await pointer(view._popup.get_global_rect().get_center())
+	if view.modal():
+		while Time.get_ticks_usec() <= view._dismiss_after: await frames(1)
+		await pointer(view._popup.get_global_rect().get_center())
 	view.activate("exit"); await frames(2)
 	await until_expiry()
 	projected_cost("expired")
@@ -323,6 +463,7 @@ func defense(npc: String) -> void:
 	var offset := resolutions.size()
 	check("real ranged area impact",true,shoot(npc,"seven-mixed"))
 	var results := resolutions.slice(offset)
+	check("area ward gives the resistance line",true,shell.gameplay_hud.notices.rows().any(func(line): return line.begins_with("Spell was resisted.")))
 	check("area includes caster and resists both entries",2,results.filter(func(r): return r.target==actor and r.kind=="resisted").size())
 	check("both entries also reach other recipient",2,results.filter(func(r): return r.target==npc and r.kind=="applied").size())
 	check("two resistance draws and two surviving save/magnitude sequences",8,draws()-start)
@@ -351,8 +492,9 @@ func defense(npc: String) -> void:
 	await cast_checked("starter-dispel-magic")
 	check("Dispel removes ward independently",true,respond_choice(ward.origin.bundle).ok and effect_rows("spell-resistance").is_empty())
 	check("ward picker closes",true,tick(100).ok)
-	check("Dispel success feedback","Spell dispelled.",shell.message)
-	shell.message = "" # Separate this observed picker result from the later fault probe.
+	check("Dispel success on the visible HUD","Dispel magic was a success...",shell.gameplay_hud.notices.announcement.get("text"))
+	check("no stale Dispel echo in shell","",shell.message)
+	if DisplayServer.get_name() != "headless": await frames(2); await shot("dispel-result")
 	check("coexisting illusion projection",{"invisibility":true,"chameleon":true,"shadow":true},core.timed_effects.utility.concealment(actor))
 	var victim: Dictionary = core.actors.vital_projection(scope,npc)
 	check("healthy high HP victim",750,victim.current.health)

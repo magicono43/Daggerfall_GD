@@ -1,5 +1,12 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**2026-12-17.** The [PH spellbook follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
+selects the first learned row for inspection through MAGIC capture on opening.
+Only an explicit use readies the spell. Target and element are informational.
+The effect title, compact caption and learned name can differ. See the
+[authoring guide](../../main_project/content/magic/README.md) for localization,
+typed settings, focus and icon precedence. No learned identity changes.
+
 **2026-12-17 PH extension.** Seven providers map classic type/subtype pairs using
 signed -1 for subtype 255. Five PH grants reference canonical spells. The two native
 playtest recipes are starter-climbing and starter-shadow-true. Existing grants

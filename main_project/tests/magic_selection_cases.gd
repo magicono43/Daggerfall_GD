@@ -290,7 +290,7 @@ func cold_knowledge_reader() -> void:
 	check("cold learned high-water exact",expected.serial,core.magic._serial)
 	check("cold load has no replayed handoff or bindings",true,core.magic._handoff.is_empty() and core.magic._consumer == null and core.magic._quote == null)
 	check("cold book opens",true,shell.open_spellbook().ok)
-	check("UI highlight is not native state","",shell.spellbook_view.selected)
+	check("cold book selects first current row without restoring UI focus",shell.spellbook_view.model.entries[0].id,shell.spellbook_view.selected)
 	await shot("spellbook-cold-restored"); shell.spellbook_view.close(); await return_title()
 func populated(view: Control, before: Dictionary) -> void:
 	check("installed whole-view provider consumed",true,view.get_meta("controlled_factory",false))

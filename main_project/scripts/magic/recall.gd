@@ -46,7 +46,7 @@ func choose(token: Dictionary, action: String) -> Dictionary:
 		else:
 			var world: Dictionary = c.world.projection(_scope)
 			if not world.ok: result = world
-			elif world.state.layout != _anchor.layout: result = fail("Recall to another location is currently unavailable. Your anchor remains set.")
+			elif world.state.layout != _anchor.layout: result = fail("Recall to another location is currently unavailable. Your anchor remains set.").merged({"feedback":"location"})
 			else:
 				_pending.phase = "arriving"
 				result = c.placement.recall_arrival(self,_anchor)

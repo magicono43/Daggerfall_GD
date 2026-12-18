@@ -11,6 +11,7 @@ var _serial := 0
 var _revision := 0
 var _due_cache := {"revision":-1,"timestamp":Calendar.MAX}
 var _lethal := {}
+signal settled(session: String, outcome: String)
 func _init(owner: RefCounted) -> void: _owner = weakref(owner)
 func core() -> RefCounted: return _owner.get_ref().core()
 func fail(reason: String) -> Dictionary: return _owner.get_ref().fail(reason)
@@ -138,11 +139,18 @@ func resolve_lethal(request: Dictionary) -> Dictionary:
 			var rolled: Dictionary = a.roll(int(r.chance))
 			if not rolled.ok: return rolled
 			w.decisions[r.id] = rolled.success
-		if not w.decisions[r.id]: _skip_claim(w); continue
+		if not w.decisions[r.id]:
+			if r.caster == c.player_actor: w["feedback"] = "trap-fail"
+			_skip_claim(w); continue
 		var captured: Dictionary = c.items.utility.capture_soul(a,request,r,w.capture)
 		if not captured.ok: return captured
 		if captured.get("unavailable",false): _skip_claim(w); continue
 		var prevent: bool = not captured.captured and read.value.options.no_container == "prevent"
+		# Only the winning claim speaks. A mod can allow ordinary death on
+		# an empty inventory, so survival must come from the actual decision.
+		w.erase("feedback")
+		if r.caster == c.player_actor:
+			w["feedback"] = "trap-success" if captured.captured else "trap-survival" if prevent else "trap-empty"
 		w.result = {"ok":true,"prevented":prevent,"captured":captured.captured,"reason":"soul-trap-no-container" if prevent else "soul-captured" if captured.captured else "ordinary-death"}
 		return w.result.duplicate(true)
 	w.result = {"ok":true,"prevented":false,"captured":false,"reason":"ordinary-death"}
@@ -155,4 +163,8 @@ func release_lethal(owner: Object, request: Dictionary) -> Dictionary:
 	if owner != c.actors.lethal or not owner.current(request,true): return fail("Exact current CHAR lethal-result consumer required.")
 	var event: Dictionary = c.actors._actors[request.actor].record.get("lethal",{}).get("events",{}).get(request.caller,{}).get(request.operation,{})
 	if event.get("request") != request or event.get("phase") not in ["dead","prevented"]: return fail("Finish the assigned lethal result before releasing soul decisions.")
-	_lethal.erase(Hash.digest(request)); return {"ok":true}
+	var key: String = Hash.digest(request)
+	var outcome: String = _lethal.get(key,{}).get("feedback","")
+	_lethal.erase(key)
+	if not outcome.is_empty(): settled.emit(request.session,outcome)
+	return {"ok":true}

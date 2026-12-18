@@ -210,8 +210,10 @@ func interception_checks() -> void:
 	check("budgeted paid spell starts",true,begin_spell("counter-budget").ok)
 	core.health_effects.faults.after_intake = true
 	check("committed absorption can lose acknowledgement",false,tick(200).ok)
+	check("unfinished absorption has no popup",false,"Spell was absorbed." in shell.gameplay_hud.notices.rows())
 	var after_refund: int = mana(); var retained: Dictionary = core.randomness.snapshot()
 	check("same incoming entry retry settles",true,retry_stock_timing())
+	check("one committed absorption popup",["Spell was absorbed."],shell.gameplay_hud.notices.rows().filter(func(row): return row.begins_with("Spell was absorbed.")))
 	check("retry cannot refund twice",after_refund,mana())
 	check("retry continues remaining magnitude exactly once",int(retained.sources.magic.logical_count)+2,int(core.randomness.snapshot().sources.magic.logical_count))
 	check("original caster shares actual debit refund cap",before,mana())
@@ -238,6 +240,7 @@ func interception_checks() -> void:
 	check("real enemy bolt starts",true,attempt_cast(npc).ok)
 	check("real projectile releases once",true,tick(200).ok)
 	check("intercepted entry returns directly",true,tick(1000).ok)
+	check("real return is announced after routing",true,"Spell was reflected." in shell.gameplay_hud.notices.rows())
 	check("reflection protects recipient",before,health())
 	check("reflection uses actual original caster recipient",npc_before-7,int(core.actors.vital_projection(scope,npc).current.health))
 	check("direct return creates no second projectile",{},core.casting._flights)
@@ -329,6 +332,7 @@ func removal_checks() -> void:
 	var draws: int = core.randomness.snapshot().sources.magic.logical_count
 	var failed := respond_choice(picker.choices[0].id)
 	check("external selected Dispel has one failed chance","chance-failed",failed.get("kind"))
+	check("failed Dispel appears on HUD","Dispel magic failed...",shell.gameplay_hud.notices.announcement.get("text"))
 	check("external chance consumes exactly one draw",draws+1,int(core.randomness.snapshot().sources.magic.logical_count))
 	check("failed Dispel preserves external contribution",1,effect_rows("counter-external-fortify").size())
 	check("failed choice resumes recovery",true,tick(100).ok)
@@ -336,6 +340,8 @@ func removal_checks() -> void:
 	picker = core.health_effects.counter.choice_projection(scope,actor)
 	draws = core.randomness.snapshot().sources.magic.logical_count
 	check("external selected Dispel succeeds",true,respond_choice(picker.choices[0].id).ok)
+	var hud = shell.gameplay_hud.notices
+	check("second paid result reaches HUD without replacing a busy message",true,"Dispel magic was a success..." in hud.rows() or hud.announcement.get("text") == "Dispel magic was a success...")
 	check("guaranteed external chance still draws once",draws+1,int(core.randomness.snapshot().sources.magic.logical_count))
 	check("successful Dispel removes external source",[],effect_rows("counter-external-fortify"))
 	check("successful external choice resumes recovery",true,tick(100).ok)

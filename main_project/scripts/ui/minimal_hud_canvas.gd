@@ -20,6 +20,7 @@ func _ready() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.clip_text = true
+		label.add_theme_constant_override("line_spacing",0)
 		label.add_theme_color_override("font_shadow_color",Color(0,0,0,0.9))
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		label.name = "Announcement" if id == 17 else "PopupRow"+str(id)
@@ -41,12 +42,14 @@ func present(value: Dictionary) -> void:
 	for i in _popup_labels.size():
 		var label := _popup_labels[i]
 		if i >= rows.size(): label.hide(); continue
-		style_label(label,rows[i],Rect2(Vector2(rect.position.x-model.frame.position.x,y),Vector2(rect.size.x,1)),"routine")
-		label.max_lines_visible = 4
-		var font: Font = label.get_theme_font("font")
-		var height := font.get_height(label.get_theme_font_size("font_size"))*maxi(1,mini(4,label.get_line_count()))
+		# Do not squeeze the label to a single pixel on every scroll frame.
+		# Measure the same line height and spacing that the Label draws.
+		style_label(label,rows[i],Rect2(Vector2(rect.position.x-model.frame.position.x,y),Vector2(rect.size.x,label.size.y)),"routine")
+		var count := clampi(label.get_line_count(),1,4)
+		var height := label.get_line_height()*count
 		if i == 0: y -= (height+spacing)*float(model.get("routine_scroll",0))
-		label.position.y = y; label.size.y = height
+		label.position.y = y
+		if label.size.y != height: label.size.y = height
 		y += height+spacing
 	if model.get("vitals_only",false):
 		_announcement.hide()
@@ -68,7 +71,7 @@ func style_label(label: Label, text: String, rect: Rect2, id: String) -> void:
 		label.add_theme_constant_override("shadow_offset_x",shadow)
 		label.add_theme_constant_override("shadow_offset_y",shadow)
 		_label_styles[label.get_instance_id()] = style
-	var lines := maxi(1,floori(rect.size.y/font.get_height(font_size)))
+	var lines := 4 if id == "routine" else maxi(1,floori(rect.size.y/font.get_height(font_size)))
 	if label.max_lines_visible != lines: label.max_lines_visible = lines
 func color_for(key: String) -> Color:
 	var c: Array = model.profile.targets[key].color

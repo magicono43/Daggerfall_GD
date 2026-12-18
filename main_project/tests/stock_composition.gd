@@ -63,7 +63,7 @@ const EXPECTED := {
 	"save.policy":{"policies":1},
 	"session.scenarios":{"catalog":3},
 	"text.catalogs":{"character":143,"creation":20,"currency":9,"recovery":59,"rest":24,
-		"save-publication":14,"save-slots":123,"spellbook":122,"status":32,"weapon-materials":15},
+		"save-publication":14,"save-slots":123,"spellbook":354,"status":32,"weapon-materials":15},
 	"text.fonts":{"installed":2},
 	"time.calendar":{"policy":1},
 	"time.rest":{"policies":1},

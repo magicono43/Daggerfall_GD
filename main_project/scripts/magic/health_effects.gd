@@ -236,9 +236,17 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 			var entry: Dictionary = spell.effects[state.entry]
 			if state.current.is_empty():
 				state.current = {"phase":"applicability","operation":"effect-"+Hash.digest([payload.cast,state.target,state.entry]),"target":target}
+			if not state.has("feedback"):
+				# Area membership and concealed recipients are not public hit lists.
+				var observed: bool = target == c.player_actor
+				if not observed and payload.caster == c.player_actor and spell.target in ["touch","projectile"]:
+					observed = not c.timed_effects.utility.concealment(target).values().has(true)
+				state["feedback"] = {"observed":observed}
 			var result := _entry(state,payload,entry)
 			if not result.ok: return result
 			var resolution := {"session":payload.session,"cast":payload.cast,"caster":payload.caster,"target":state.current.get("target",target),"effect":entry.effect,"kind":result.get("kind","applied")}
+			resolution.merge(state.feedback)
+			state.erase("feedback")
 			if result.has("reason"): resolution["reason"] = result.reason
 			state.current.clear(); state.entry += 1
 			resolved.emit(resolution)
@@ -260,6 +268,8 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 	if not read.ok: return read
 	var profile: Dictionary = read.value
 	if work.phase == "applicability":
+		state.feedback["recipient"] = work.target
+		state.feedback["action"] = profile.action
 		var actor: Dictionary = c.actors.vital_projection(payload.session,work.target)
 		if not actor.ok:
 			var contact: Dictionary = c.casting.world.recipient_current(payload.caster,state.delivery,work.target)
@@ -303,6 +313,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 				work["action"] = "recover"; work["pool"] = "magicka"; work["amount"] = intercepted.amount; work["raw"] = intercepted.amount; work["percentage"] = 100; work["absorbed"] = true; work["resolution"] = "absorbed"; work.phase = "intake"
 				break
 			if intercepted.kind == "reflection":
+				state.feedback["reflected"] = true
 				var destination: String = work.get("sender",payload.caster)
 				if not c.actors._actors.has(destination):
 					if destination in c.enemies.sensory_roster(payload.session) or (destination == c.player_actor and c.snapshot().status == "alive"): return fail("A valid reflected recipient lacks its required CHAR effect/resource provider.")
@@ -340,7 +351,9 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 				work["save_roll"] = rolled.value
 				percentage = Math.retained(int(saved.score),int(rolled.value),int(_policy.save.margin))
 		work["percentage"] = percentage
-		if percentage == 0: return {"ok":true,"kind":"resisted"}
+		if percentage == 0:
+			state.feedback["defense"] = "save" if work.has("save_roll") else "immune"
+			return {"ok":true,"kind":"resisted"}
 		work.phase = "base"
 		if profile.action == "disintegrate":
 			# Binary RULE-017 admission. CHAR drains exactly current health after
@@ -420,6 +433,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			var consumed: Dictionary = c.timed_effects.release_application(self,work.operation)
 			if not consumed.ok: return consumed
 			if profile.action != "damage-over-time":
+				state.feedback["health_start"] = work.pool == "health" and admitted.get("started",false)
 				work.clear(); work.phase = "done"; work.resolution = admitted.kind
 				return {"ok":true,"kind":admitted.kind}
 			# An accepted hostile source application (including duration extension)

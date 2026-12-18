@@ -356,6 +356,7 @@ func item_objects() -> void:
 	var made: Dictionary = shell.respond_object_choice(shell.windows.top(),["create-steel-dagger"])
 	check("temporary weapon inserts through the stock picker",true,made.ok)
 	if not made.ok: observations.creation_failure = made; return
+	check("committed creation reaches HUD with time",true,shell.gameplay_hud.notices.announcement.get("text","").begins_with("You have created ") and shell.gameplay_hud.notices.announcement.text.contains("will vanish in"))
 	check("post-choice cast recovery finishes",true,tick(100).ok)
 	var item: Dictionary = core.items.inspect(core.snapshot().session,made.item).record
 	check("stock inventory opens for the created weapon",true,shell.inventory_view.open().ok)
@@ -435,9 +436,12 @@ func projectile_object(spell: String, target: String, tolerate_failure := false)
 	observations[spell] = {"flights":str(core.casting._flights),"casts":str(core.casting._casts)}
 	return false
 func soul_objects() -> void:
+	var endings := []
+	core.object_spells.souls.settled.connect(func(_session, outcome): endings.append(outcome))
 	var target := object_target()
 	if target.is_empty(): return
 	check("real projectile marks a living eligible monster",true,await projectile_object("starter-soul-trap",target))
+	check("mark is visible before any lethal roll",true,"Trap active." in shell.gameplay_hud.notices.rows())
 	var records: Dictionary = core.object_spells.souls._marks.get(target,{})
 	check("one current claim survives after payload release",1,records.size())
 	if records.is_empty(): observations.mark_failure = {"outcomes":outcomes,"resolutions":resolutions}; return
@@ -448,6 +452,7 @@ func soul_objects() -> void:
 	check("claim/source queries never draw capture RNG",draws,core.randomness.snapshot())
 	check("compatible recast uses actual projectile delivery",true,await projectile_object("starter-soul-trap",target))
 	check("same-source recast extends without a duplicate claim",1,records.size())
+	check("extension does not announce a second start",["Trap active."],shell.gameplay_hud.notices.rows().filter(func(row): return row.begins_with("Trap active.")))
 	check("same-source lifetime actually extends",true,int(records[old.id].expiry) > int(old.expiry))
 	if stage == "soul-empty":
 		var gem: Dictionary = core.items._possessions.values().filter(func(r): return r.kind == "soul-container")[0]
@@ -460,14 +465,27 @@ func soul_objects() -> void:
 		inv.close()
 		check("lethal damage reaches real no-container policy",true,await projectile_object("health-test-kill-bolt",target))
 		check("successful trap without a carried container prevents death",1,core.actors.vital_projection(core.snapshot().session,target).current.health)
+		check("visible reason for survival",true,"You have no empty soul traps!\nThe creature survives." in shell.gameplay_hud.notices.rows())
+		if DisplayServer.get_name() != "headless":
+			await shot("soul-trap-survival") # Wait for the HUD to draw, not just physics frames.
+			var canvas: Control = shell.gameplay_hud.canvas
+			var shown: Array = canvas._popup_labels.filter(func(label): return label.visible and label.text.begins_with("You have no empty soul traps!"))
+			check("survival draws on the current HUD",1,shown.size())
+			if shown.size() == 1:
+				var line: Label = shown[0]
+				observations.survival = [line.get_line_count(),line.get_visible_line_count(),str(line.size)]
+				check("all wrapped survival lines fit",line.get_line_count(),line.get_visible_line_count())
+				check("survival lies within the routine clip",true,Rect2(Vector2.ZERO,canvas._popup_clip.size).encloses(line.get_rect()))
 		check("prevented lethal attempt captures no soul",{},core.items.utility._stored)
 		check("prevented attempt retains the useful current claim",true,core.object_spells.souls._marks.has(target))
 		check("fulfilled prevented attempt releases its decisions",{},core.object_spells.souls._lethal)
 		check("another genuine lethal attempt is independently evaluated",true,await projectile_object("health-test-kill-bolt",target))
+		check("one outcome per actual prevention",["trap-survival","trap-survival"],endings)
 		check("second prevented attempt still leaves one health",1,core.actors.vital_projection(core.snapshot().session,target).current.health)
 	else:
 		core.object_spells.faults.soul_after_insert = true
 		check("controlled lost acknowledgement reaches actual lethal capture",true,await projectile_object("health-test-kill-bolt",target,true))
+		check("unfinished capture has no final popup",[],endings)
 		check("one soul is committed before acknowledgement",1,core.items.utility._stored.size())
 		var assigned_draws: Dictionary = core.randomness.snapshot().sources.magic
 		var recovered: Dictionary = core.casting.retry_timing()
@@ -478,6 +496,8 @@ func soul_objects() -> void:
 			if core.object_spells.souls._lethal.is_empty() and core.casting._flights.is_empty(): break
 			var step := tick(50)
 			if not step.ok: observations.lethal_recovery = step; break
+		check("recovery announces capture once",["trap-success"],endings)
+		check("visible capture",true,"Trapped soul." in shell.gameplay_hud.notices.rows())
 		check("exact lethal recovery never rerolls capture",assigned_draws,core.randomness.snapshot().sources.magic)
 		check("exact lethal recovery never inserts a second soul",1,core.items.utility._stored.size())
 		check("captured victim dies through actual CHAR",true,core.actors.terminal_projection(core.snapshot().session,target).dead)
@@ -1137,6 +1157,7 @@ func billing_checks() -> void:
 	shell.sync_magic_choices(); top = shell.windows.top()
 	for invalid in [[],["stale"],[key,key]]:
 		check("invalid selection",false,shell.respond_object_choice(top,invalid).ok)
+	check("Identify exposes actual batch limit",64,top.data.get("batch_limit"))
 	check("no invalid payment or practice",[20,initial],[mana(),training("thaumaturgy")])
 	for fault in ["identify_after_payment","identify_after_item","identify_after_practice"]:
 		core.object_spells.faults[fault] = true
@@ -1146,7 +1167,7 @@ func billing_checks() -> void:
 	check("recovery finishes",true,shell.respond_object_choice(top,[key]).ok)
 	for batch in [1,2]:
 		top = shell.windows.top()
-		check("failed rolls still train once",[25-5*(batch+1),initial+1,"0 of 1 items identified."],[mana(),training("thaumaturgy"),top.data.get("notice")])
+		check("failed rolls still train once",[25-5*(batch+1),initial+1,"0 out of 1 identified."],[mana(),training("thaumaturgy"),top.data.get("notice")])
 		if batch == 1: check("repeat failed batch",true,shell.respond_object_choice(top,[key]).ok)
 	if DisplayServer.get_name() != "headless": shell.render(); await frames(3); await shot("batch-result")
 	check("cancel releases picker",true,shell.respond_object_choice(top,[],true).ok and core.object_spells._choice.is_empty())

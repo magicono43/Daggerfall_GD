@@ -297,7 +297,7 @@ func popup_clicks(view: Control) -> void:
 	await press(KEY_ESCAPE)
 	check("cancel returns to sheet",true,view.active() and not is_instance_valid(view._popup))
 
-func hover_check(target: Button, id: String, expected := "") -> void:
+func hover_check(target: Control, id: String, expected := "") -> void:
 	check(id+" resolved hover",expected,target.get_tooltip())
 	if DisplayServer.get_name() == "headless": return
 	var viewport := host.get_viewport()

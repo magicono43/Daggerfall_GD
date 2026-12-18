@@ -398,7 +398,11 @@ func respond_magic_choice(top: Dictionary, selected: String) -> Dictionary:
 			var outcome: String = r.get("feedback",r.get("kind",""))
 			message = "" if selected.is_empty() else _magic_text("recall."+outcome,r.get("reason","Recall unavailable."))
 			_choice_notice(top.scope,outcome,message)
-		else: message = "" if selected.is_empty() else "Dispel failed." if r.get("kind") == "chance-failed" else "Spell dispelled."
+		else:
+			message = ""
+			if r.kind in ["chance-failed","dispelled"]:
+				var line := _magic_text("dispel.failed","Dispel magic failed...") if r.kind == "chance-failed" else _magic_text("dispel.success","Dispel magic was a success...")
+				_choice_notice(top.scope,r.kind,line)
 	else: windows.update_data(top.id,{"notice":r.get("reason","The selection is unavailable.")})
 	schedule_render()
 	return r
@@ -410,9 +414,20 @@ func respond_object_choice(top: Dictionary, selected: Array, cancel := false) ->
 		message = "" if cancel else result.get("reason",result.get("kind","Complete"))
 		sync_magic_choices()
 		if result.get("kind") == "identified":
-			message = _magic_text("identify.result","{identified:string:plain} of {attempted:string:plain} items identified.",{"identified":str(result.identified),"attempted":str(result.attempted)})
+			message = _magic_text("identify.result","{identified:string:plain} out of {attempted:string:plain} identified.",{"identified":str(result.identified),"attempted":str(result.attempted)})
 			if windows.top().get("data",{}).get("kind") == "identify": windows.update_data(windows.top().id,{"notice":message})
 			else: _choice_notice(top.scope,"identified",message)
+		elif result.ok and result.get("kind") == "created":
+			message = ""
+			for row: Dictionary in top.data.choices:
+				if selected != [row.id]: continue
+				var remaining := maxi(0,int(result.expiry)-int(core.calendar.query().timestamp))
+				var minutes := (remaining+59999)/60000
+				var duration := _magic_text("create.soon","less than a minute")
+				if remaining >= 60000:
+					duration = _magic_text("create.minute","1 minute") if minutes == 1 else _magic_text("create.minutes","{count:string:plain} minutes",{"count":str(minutes)})
+				_choice_notice(top.scope,"created",_magic_text("create.result","You have created {item:string:plain}. It will vanish in {time:string:plain}.",{"item":row.label,"time":duration}))
+				break
 		elif top.data.kind == "door" and not cancel:
 			if result.has("prepared_action"): message = gameplay_hud.door_text(result.prepared_action,result.kind,message)
 			_choice_notice(top.scope,"door",message)
@@ -426,36 +441,38 @@ func render_magic_choice(top: Dictionary) -> void:
 	if top.data.kind in ["identify","create-item","door"]:
 		render_object_choice(top); return
 	if top.data.kind == "recall":
-		host.label("Recall",24)
-		host.label("Set an anchor here, or return to your current anchor. The cast's magicka has been spent.")
-		if top.data.anchor.is_empty(): host.label("No anchor is set.")
+		host.label(_magic_text("recall.title","Recall"),24)
+		host.label(_magic_text("recall.prompt","Do you want to Teleport or Set an Anchor? Canceling will not restore your spell points."))
+		if top.data.anchor.is_empty(): host.label(_magic_text("recall.empty","No anchor is set."))
 		if top.data.has("notice"): host.label(top.data.notice)
-		host.button("Set Anchor",func(): respond_magic_choice(top,"anchor"))
-		host.button("Teleport",func(): respond_magic_choice(top,"teleport"))
-		host.button("Cancel",func(): respond_magic_choice(top,""))
+		host.button(_magic_text("recall.set","Set Anchor"),func(): respond_magic_choice(top,"anchor"))
+		host.button(_magic_text("recall.teleport","Teleport"),func(): respond_magic_choice(top,"teleport"))
+		host.button(_magic_text("labels.cancel","Cancel"),func(): respond_magic_choice(top,""))
 		return
-	host.label("Dispel Magic",24)
-	host.label("Choose one active spell to dispel. The cast's magicka has been spent.")
-	if top.data.choices.is_empty(): host.label("No eligible active spells.")
+	host.label(_magic_text("dispel.title","Dispel Magic"),24)
+	host.label(_magic_text("dispel.prompt","Choose a spell to dispel. Your own spells need no roll. Canceling will not restore your spell points."))
+	if top.data.choices.is_empty(): host.label(_magic_text("dispel.empty","No eligible active spells."))
 	if top.data.has("notice"): host.label(top.data.notice)
 	var scroll := ScrollContainer.new(); scroll.custom_minimum_size = Vector2(320,200); scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var choices := VBoxContainer.new(); choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL; scroll.add_child(choices); host.panel.add_child(scroll)
 	for row: Dictionary in top.data.choices:
-		var button := Button.new(); button.text = row.label; button.tooltip_text = "%d eligible contributions" % row.components.size(); choices.add_child(button)
+		var button := Button.new(); button.text = row.label; choices.add_child(button)
 		button.pressed.connect(func(): respond_magic_choice(top,row.id))
-	host.button("Cancel",func(): respond_magic_choice(top,""))
+	host.button(_magic_text("labels.cancel","Cancel"),func(): respond_magic_choice(top,""))
 func render_object_choice(top: Dictionary) -> void:
 	var kind: String = top.data.kind
-	host.label("Identify" if kind == "identify" else "Create Item" if kind == "create-item" else "Prepared door magic",24)
+	host.label(_magic_text("identify.title","Identify") if kind == "identify" else _magic_text("create.title","Create Item") if kind == "create-item" else "Prepared door magic",24)
 	if kind == "identify":
 		var cost := int(top.data.get("cost",0))
 		var available := int(top.data.get("available",0))
+		if top.data.has("batch_limit"):
+			host.label(_magic_text("identify.limit","Choose up to {limit:string:plain} items. Chance applies to each item.",{"limit":str(top.data.batch_limit)}))
 		host.label(_magic_text("identify.funds","{cost:string:plain} per batch. You have {available:string:plain} magicka.",{"cost":str(cost),"available":str(available)}))
 		if cost > available and not top.data.get("pending",false): host.label(_magic_text("identify.short","Insufficient magicka for this batch."))
-	else: host.label("Choose one temporary item. The cast's magicka has been spent." if kind == "create-item" else "Choose one prepared spell for this door. Cancel preserves both preparations.")
+	else: host.label(_magic_text("create.prompt","Choose one temporary item. Canceling will not restore your spell points.") if kind == "create-item" else "Choose one prepared spell for this door. Cancel preserves both preparations.")
 	if top.data.has("notice"): host.label(top.data.notice)
 	if top.data.get("pending",false) and kind != "door":
-		host.button("Retry pending operation",func(): respond_object_choice(top,top.data.selection))
+		host.button(_magic_text("labels.retry","Try again"),func(): respond_object_choice(top,top.data.selection))
 	else:
 		var scroll := ScrollContainer.new(); scroll.custom_minimum_size = Vector2(320,200); scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		var rows := VBoxContainer.new(); rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL; scroll.add_child(rows); host.panel.add_child(scroll)
@@ -472,9 +489,9 @@ func render_object_choice(top: Dictionary) -> void:
 			else:
 				var button := Button.new(); button.text = row.label; button.set_meta("choice_id",row.id); rows.add_child(button)
 				button.pressed.connect(func(): respond_object_choice(top,[row.id]))
-		if top.data.choices.is_empty(): host.label("No eligible carried items." if kind == "identify" else "No choices available.")
-		if kind == "identify": host.button("Identify selected",func(): respond_object_choice(top,selected.keys()))
-	host.button("Cancel",func(): respond_object_choice(top,[],true))
+		if top.data.choices.is_empty(): host.label(_magic_text("identify.empty","No eligible carried items.") if kind == "identify" else _magic_text("create.empty","No choices available.") if kind == "create-item" else "No choices available.")
+		if kind == "identify": host.button(_magic_text("identify.submit","Identify selected"),func(): respond_object_choice(top,selected.keys()))
+	host.button("Cancel" if kind == "door" else _magic_text("labels.cancel","Cancel"),func(): respond_object_choice(top,[],true))
 var combat_feedback: Node3D
 var _player_recovery_packet := {}
 var _player_recovery_hold := 0

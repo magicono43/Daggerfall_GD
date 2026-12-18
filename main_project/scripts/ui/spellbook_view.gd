@@ -38,6 +38,7 @@ var _icon_edit := {} # Exact current entry/appearance, only while its picker is 
 var _down := {}
 var _generation := 0
 var _navigation := false
+var _dismiss_after := 0
 var _confirm := {}
 var _popup: Panel
 var _popup_blocker: Button
@@ -76,6 +77,7 @@ func open() -> Dictionary:
 	for physical: Dictionary in shell.action_input.physical_down(): _down["%s:%d" % [physical.kind,physical.code]] = true
 	_sort_cursor = profile.sorts.find("manual")
 	show(); rebuild()
+	if not _rows.is_empty(): highlight(_rows[0].id)
 	return {"ok":true}
 func presented() -> void:
 	shell.host.controller.providers.spellbook_art.play(shell.host,"open")
@@ -129,12 +131,14 @@ func rebuild() -> void:
 	else:
 		var panel := ColorRect.new(); panel.color = Color("453c31"); panel.size = Vector2(259,164); _canvas.add_child(panel)
 	_list = ItemList.new(); _list.position = r("list").position; _list.size = r("list").size; _list.fixed_column_width = int(_list.size.x)-15; _list.allow_reselect = true
+	# Keep the native track and arrows, clipping the partial seventeenth row.
+	if _list.size.y == 130: _list.size.y = 128
 	_list.add_theme_font_size_override("font_size",7); _list.add_theme_font_override("font",font_for(str(model.entries)))
 	_list.add_theme_color_override("guide_color",Color.TRANSPARENT)
 	_palette = preload("res://scripts/data/spellbook_profile.gd").row_colors(profile)
 	for pair in [["font_color","normal"],["font_selected_color","selected"],["font_hovered_color","hover"],["font_hovered_selected_color","selected_hover"]]: _list.add_theme_color_override(pair[0],Color(_palette[pair[1]]))
 	_list.add_theme_constant_override("v_separation",1)
-	var list_style := StyleBoxEmpty.new(); list_style.set_content_margin(SIDE_BOTTOM,2); _list.add_theme_stylebox_override("panel",list_style)
+	var list_style := StyleBoxEmpty.new(); list_style.set_content_margin(SIDE_BOTTOM,0 if _list.size.y == 128 else 2); _list.add_theme_stylebox_override("panel",list_style)
 	for state in ["selected","selected_focus","hovered","hovered_selected","hovered_selected_focus","cursor","cursor_unfocused"]: _list.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	var focus_style := StyleBoxFlat.new(); focus_style.bg_color = Color.TRANSPARENT; focus_style.border_color = Color("c4b751"); _list.add_theme_stylebox_override("focus",focus_style)
 	_canvas.add_child(_list)
@@ -155,12 +159,20 @@ func rebuild() -> void:
 	build_list_scroll(generation)
 	_name = ink(_canvas,"",r("name"))
 	_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_name.mouse_filter = Control.MOUSE_FILTER_STOP
+	_name.add_theme_color_override("font_shadow_color",Color("2c3c3c"))
 	var mana_rect := r("magicka") if profile.fields.has("magicka") else Rect2(214,2,42,10)
 	_magicka = ink(_canvas,"",mana_rect); _magicka.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_magicka.add_theme_color_override("font_shadow_color",Color("2c3c3c"))
 	for kind in ["icon","target","element"]:
-		var image := TextureRect.new(); image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; image.position = r(kind).position; image.size = r(kind).size; image.mouse_filter = Control.MOUSE_FILTER_IGNORE; _canvas.add_child(image); _icons[kind] = image
+		var image := TextureRect.new(); image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; image.position = r(kind).position; image.size = r(kind).size
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE if kind == "icon" else Control.MOUSE_FILTER_STOP
+		_canvas.add_child(image); _icons[kind] = image
+		if kind != "icon":
+			image.focus_entered.connect(show_hint.bind(image))
+			image.focus_exited.connect(show_hint.bind(null))
 	_icon_button = Button.new(); _icon_button.position = r("icon").position; _icon_button.size = r("icon").size
-	_icon_button.tooltip_text = copy("labels.choose_icon","Choose spell icon"); _icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
+	_icon_button.tooltip_text = copy("labels.choose_icon","Select icon"); _icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
 	for state in ["normal","hover","pressed","disabled","focus"]:
 		var style := StyleBoxFlat.new(); style.bg_color = Color.TRANSPARENT; style.border_color = Color("c4b751"); style.set_border_width_all(0); _icon_button.add_theme_stylebox_override(state,style)
 	_canvas.add_child(_icon_button)
@@ -304,15 +316,23 @@ func fit_detail_label(label: Label, minimum_height: float) -> void:
 	var needed: float = count*label.get_line_height()+maxi(0,count-1)*label.get_theme_constant("line_spacing")
 	var height := maxf(minimum_height,needed)
 	if not is_equal_approx(label.custom_minimum_size.y,height): label.custom_minimum_size.y = height
+func show_hint(image: Control) -> void:
+	if not active() or not is_instance_valid(_notice): return
+	var hint := image.tooltip_text if is_instance_valid(image) else ""
+	set_ink(_notice,hint if not hint.is_empty() else notice_text())
+	_notice.visible = not hint.is_empty() or not notice.is_empty() or not model.access.get("allowed",false) or model.entries.any(func(e: Dictionary): return e.controlled)
+
 func details() -> void:
 	for child in _details.get_children(): _details.remove_child(child); child.queue_free()
-	_name.text = ""; _effect_buttons.clear()
+	_name.text = ""; _name.tooltip_text = ""; _effect_buttons.clear()
 	var vital: Dictionary = shell.core.actors.vital_projection(scope,model.actor)
 	set_ink(_magicka,"%d/%d" % [vital.current.magicka,vital.maximum.magicka] if vital.ok else "")
 	_magicka.visible = profile.fields.has("magicka") # Legacy layouts retain their original full-width name field.
-	for image in _icons.values(): image.texture = null
+	for image in _icons.values():
+		image.texture = null; image.tooltip_text = ""
+		image.focus_mode = Control.FOCUS_NONE if intent.is_empty() or image == _icons.icon else Control.FOCUS_ALL
 	_icon_button.text = ""
-	_icon_button.tooltip_text = copy("labels.choose_icon","Choose spell icon"); _icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
+	_icon_button.tooltip_text = copy("labels.choose_icon","Select icon"); _icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
 	_icon_button.disabled = intent.is_empty()
 	var lines := VBoxContainer.new(); lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lines.add_theme_constant_override("separation",10); _details.add_child(lines)
 	if intent.is_empty():
@@ -326,13 +346,13 @@ func details() -> void:
 		_icons.icon.texture = icon_art.get("texture")
 		_icon_button.text = "" if icon_art.ok else "?"
 		_icon_button.add_theme_font_override("font",font_for("?")); _icon_button.add_theme_font_size_override("font_size",7)
-		_icon_button.tooltip_text = copy("labels.choose_icon","Choose spell icon") if icon_art.ok else copy("labels.missing_icon","Spell icon unavailable; choose another icon.")
-		if chosen is Dictionary: _icon_button.tooltip_text += "\n"+chosen.pack+" / "+chosen.icon
+		_icon_button.tooltip_text = copy("labels.choose_icon","Select icon") if icon_art.ok else copy("labels.missing_icon","Spell icon unavailable; choose another icon.")
 		_icon_button.set_meta("accessible_label",_icon_button.tooltip_text)
 		_icons.target.texture = art.icon("target",Data.TARGETS.find(spell.target)); _icons.element.texture = art.icon("element",Data.ELEMENTS.find(spell.element))
-		_icons.target.tooltip_text = spell.target; _icons.element.tooltip_text = spell.element
+		_icons.target.tooltip_text = copy("targets."+spell.target,spell.target.capitalize())
+		_icons.element.tooltip_text = copy("elements."+spell.element,spell.element.capitalize())
 		for e: Dictionary in spell.effects:
-			var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,e,spell.target)
+			var disclosed := Copy.heading(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,e)
 			var button := Button.new(); button.custom_minimum_size = Vector2(0,28); button.clip_contents = true; button.tooltip_text = disclosed.label
 			for state in ["normal","hover","pressed","disabled"]: button.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 			var focus := StyleBoxFlat.new(); focus.bg_color = Color.TRANSPARENT; focus.border_color = Color("c4b751"); focus.set_border_width_all(0); button.add_theme_stylebox_override("focus",focus)
@@ -344,14 +364,15 @@ func details() -> void:
 				caption += "\n"+price
 				button.tooltip_text += " - "+price
 			var label := ink(button,caption,Rect2(0,0,r("details").size.x,28),true)
-			label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); label.offset_top = 5
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+			label.add_theme_color_override("font_shadow_color",Color("2c3c3c"))
 			label.max_lines_visible = 2; label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS; label.add_theme_constant_override("line_spacing",5)
 			button.set_meta("accessible_label",button.tooltip_text); _effect_buttons.append(button)
 			var generation := _generation; var exact := intent.duplicate(true); var index: int = _effect_buttons.size()-1
 			button.pressed.connect(func():
 				if active() and generation == _generation and intent == exact and not modal(): inspect_effect(index))
-	set_ink(_notice,notice_text())
-	_notice.visible = not notice.is_empty() or not model.access.get("allowed",false) or model.entries.any(func(e: Dictionary): return e.controlled)
+	show_hint(null)
 func notice_text() -> String:
 	var reason: String = notice
 	if reason.is_empty(): reason = model.access.get("reason","") if not model.access.get("allowed",false) else phrase("messages","ready")
@@ -380,10 +401,12 @@ func activate(id: String) -> void:
 			shell.inventory_view.close()
 		if shell.character_view.active(): shell.character_view.close()
 		shell.action_input.native_handoff()
-		if not result.get("door","").is_empty(): shell.core.casting.feedback(result.actor,result,result.handoff.session)
+		if not result.automatic: shell.core.casting.feedback(result.actor,result,result.handoff.session)
 		else: shell.core.casting.automatic_handoff.call_deferred(result.handoff.duplicate(true))
 		return
 	notice = result.get("reason","")
+	if id == "ready" and not result.ok:
+		notice = Copy.casting_line(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,result.get("kind",""),notice)
 	if result.ok and id in ["up","down"]: sort_mode = "manual"; _sort_cursor = profile.sorts.find("manual"); shell.host.controller.providers.spellbook_art.play(shell.host,"edit")
 	reload()
 func reload() -> void:
@@ -407,6 +430,7 @@ func confirm_forget() -> void:
 	for button: Button in _popup.find_children("*","Button",false,false): _popup_buttons[str(button.name)] = button
 	_popup_buttons.no.grab_focus()
 func prepare_popup() -> void:
+	_dismiss_after = 0
 	_popup_epoch += 1
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	_return_focus = weakref(focused) if focused != null else null
@@ -417,7 +441,7 @@ func prepare_popup() -> void:
 	_canvas.add_child(_popup_blocker)
 	var generation := _generation; var epoch := _popup_epoch
 	_popup_blocker.pressed.connect(func():
-		if active() and generation == _generation and epoch == _popup_epoch and modal() and _confirm.is_empty(): dismiss())
+		if active() and generation == _generation and epoch == _popup_epoch and modal() and _confirm.is_empty() and Time.get_ticks_usec() >= _dismiss_after: dismiss())
 func choose_icon() -> void:
 	if not active() or modal() or intent.is_empty(): return
 	_icon_edit = {"intent":intent.duplicate(true),"expected":preload("res://scripts/data/spell_icons.gd").canonical(_rows[_row_indexes[selected]].icon)}
@@ -457,9 +481,13 @@ func inspect_effect(index: int) -> void:
 	var disclosed := Copy.describe(shell.core.magic.definitions,shell.host.controller.providers.presentation.locale,intent.settings.effects[index],intent.settings.target)
 	prepare_popup()
 	_popup = preload("res://scripts/ui/spellbook_popup.gd").build(self,disclosed.description,[])
+	_dismiss_after = Time.get_ticks_usec()+83333
 	var exact: Panel = _popup; var generation := _generation
-	_popup.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT and active() and generation == _generation and _popup == exact: dismiss())
+	var close_on_click := func(event: InputEvent):
+		if event is InputEventMouseButton and not event.pressed and event.button_index == MOUSE_BUTTON_LEFT and active() and generation == _generation and _popup == exact and Time.get_ticks_usec() >= _dismiss_after: dismiss()
+	_popup.gui_input.connect(close_on_click)
+	var scroll: ScrollContainer = _popup.get_meta("scroll")
+	scroll.gui_input.connect(close_on_click)
 	_popup_blocker.grab_focus()
 func dismiss() -> void:
 	_popup_epoch += 1
@@ -520,6 +548,11 @@ func route(event: InputEvent) -> bool:
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if modal():
 		if not _icon_edit.is_empty(): return route_icon_picker(event,v,action,focused)
+		if (v.kind == "key" and v.code in [KEY_PAGEUP,KEY_PAGEDOWN,KEY_UP,KEY_DOWN]) or (v.kind == "button" and v.code in [JOY_BUTTON_DPAD_UP,JOY_BUTTON_DPAD_DOWN]):
+			var scroll: ScrollContainer = _popup.get_meta("scroll")
+			var step := maxi(7,int(scroll.size.y)-7) if v.code in [KEY_PAGEUP,KEY_PAGEDOWN] else 14
+			scroll.scroll_vertical += -step if v.code in [KEY_PAGEUP,KEY_UP,JOY_BUTTON_DPAD_UP] else step
+			return true
 		if action == "ui_confirm" or (v.kind == "key" and v.code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]):
 			if _confirm.is_empty(): dismiss()
 			elif focused is Button and focused in _popup_buttons.values(): focused.pressed.emit()
@@ -541,6 +574,7 @@ func route(event: InputEvent) -> bool:
 			if next != null and _canvas.is_ancestor_of(next): next.grab_focus()
 		return true
 	if action == "ui_confirm" or (v.kind == "key" and v.code in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE]):
+		if focused in _icons.values(): return true
 		if focused is Button and _canvas.is_ancestor_of(focused): focused.pressed.emit()
 		elif _confirm.is_empty(): activate("ready")
 		return true

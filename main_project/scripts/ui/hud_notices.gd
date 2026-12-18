@@ -64,16 +64,18 @@ func submit(session: String, descriptor: Dictionary, now: float) -> String:
 		var candidates: Array = [current] if not current.is_empty() else []
 		candidates.append_array(queued)
 		for old: Dictionary in candidates:
-			if old.key == n.key and old.context == n.context and now-old.last <= float(policy.merge_seconds):
+			if old.key == n.key and old.context == n.context and old.text == n.text and now-old.last <= float(policy.merge_seconds):
 				old.count += 1; old.last = now
 				return "merged"
+	# DFU callers vary the initial hold. Retain the HUD profile's time scale.
+	var hold := float(policy.duration)*clampf(float(n.get("hold_scale",1.0)),0.0,5.0)
 	if current.is_empty():
-		current = n; timer = float(policy.duration); _next_delay = float(policy.scroll_seconds)
+		current = n; timer = hold; _next_delay = float(policy.scroll_seconds)
 		return "displayed"
 	if queued.size() >= int(policy.capacity): queued.pop_front()
 	queued.append(n)
-	if timer >= 0: timer = maxf(timer,float(policy.duration))
-	else: _next_delay = maxf(_next_delay,float(policy.duration))
+	if timer >= 0: timer = maxf(timer,hold)
+	else: _next_delay = maxf(_next_delay,hold)
 	return "queued"
 
 func scroll_fraction() -> float: return clampf(-timer/float(policy.get("scroll_seconds",1)),0,1)

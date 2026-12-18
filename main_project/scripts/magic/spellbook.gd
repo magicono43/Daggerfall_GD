@@ -21,7 +21,7 @@ func _init(core: RefCounted) -> void:
 func fail(kind: String, reason: String) -> Dictionary: return Data.fail(kind,reason)
 func retire(scope: String) -> void:
 	if scope != _scope: return
-	_scope = ""; _actors.clear(); _npc_entries.clear(); _serial = "0"; _sequence = 0; _handoff.clear(); _consumer = null; _quote = null
+	_scope = ""; _actors.clear(); _by_spell.clear(); _serial = "0"; _sequence = 0; _handoff.clear(); _consumer = null; _quote = null
 	persistence.retire()
 func _current(scope: String, actor: String) -> bool:
 	var c: RefCounted = _core.get_ref()
@@ -69,19 +69,29 @@ func release_npc(owner: Object, scope: String, actor: String) -> Dictionary:
 	var removed: bool = owner == c.enemies and not c.enemies.sensory_actor(scope,actor).ok
 	var authorized: bool = removed or owner == c.provider or (owner == c.enemy_spells and owner.authorized(actor,"retire"))
 	if not authorized or scope != _scope or scope != c.snapshot().session or actor == c.player_actor or not _handoff.is_empty(): return fail("unauthorized_grant","Current NPC coordinator scope required.")
-	c.casting.retire_caster(scope,actor); _actors.erase(actor); _npc_entries.erase(actor)
+	c.casting.retire_caster(scope,actor); _actors.erase(actor); _by_spell.erase(actor)
 	if removed: c.casting.npc_removed(owner,scope,actor)
 	return {"ok":true}
 ## Current actor-book lookup, rebuilt only when that knowledge revision changes.
-var _npc_entries := {}
+var _by_spell := {}
 func npc_selection(scope: String, actor: String, spell: String) -> Dictionary:
 	if not _current(scope,actor) or actor == _core.get_ref().player_actor: return fail("stale_npc_selection","Current NPC knowledge required.")
+	return capture(scope,actor,_entry_id(actor,spell))
+
+func _entry_id(actor: String, spell: String) -> String:
 	var s := _state(actor)
-	if _npc_entries.get(actor,{}).get("revision",-1) != s.revision:
+	if _by_spell.get(actor,{}).get("revision",-1) != s.revision:
 		var entries := {}
 		for id: String in s.order: entries[s.entries[id].spell] = id
-		_npc_entries[actor] = {"revision":s.revision,"entries":entries}
-	return capture(scope,actor,_npc_entries[actor].entries.get(spell,""))
+		_by_spell[actor] = {"revision":s.revision,"entries":entries}
+	return _by_spell[actor].entries.get(spell,"")
+
+func book_revision(actor: String) -> int:
+	return _actors[actor].revision if _actors.has(actor) else 1
+
+func personal_icon(actor: String, spell: String) -> Variant:
+	var e: Dictionary = _state(actor).entries.get(_entry_id(actor,spell),{})
+	return Icons.canonical(e.icon) if e.has("icon") else null
 func _initialize(scope: String, actor: String, grants: Array) -> Dictionary:
 	var entries := {}; var order := []; var serial := _serial
 	var known := {}

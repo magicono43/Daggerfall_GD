@@ -44,7 +44,7 @@ func feedback(actor: String, result: Dictionary, origin := "") -> void:
 	if not result.get("door","").is_empty():
 		routine_notice.emit(session,{"key":"magic.door","context":"ready" if result.ok else result.reason,"action":result.door,"order":_serial+1})
 		return
-	routine_notice.emit(session,{"key":"magic.ready" if result.ok else "magic.blocked","context":result.get("kind","casting"),"text":result.reason,"group":"magic"})
+	routine_notice.emit(session,{"key":"magic.ready" if result.ok else "magic.blocked","context":result.get("kind","casting"),"casting_result":result.get("kind","casting"),"text":result.reason,"group":"magic"})
 func cue_current(event: Dictionary) -> bool: return not event.is_empty() and event == _av_current and event.session == _core.get_ref().snapshot().session
 func _cue(kind: String, descriptor: Dictionary) -> void:
 	if descriptor.get("session") != _core.get_ref().snapshot().session: return
@@ -600,6 +600,7 @@ func _continue_release() -> Dictionary:
 	var event := {"session":_scope,"actor":actor,"cast":cast.id,"cost":_work.quote.cost,"spent":_work.debit,"controlled":_controlled}
 	var visual: Dictionary = _work.av.duplicate(true)
 	_casts[actor].phase = "recovery"; _ready.erase(actor)
+	if actor == c.player_actor and not _work.quote.has("door"): ready_cleared.emit(_scope)
 	_work.clear(); released.emit(event); changed.emit(actor)
 	_cue("release",visual)
 	if not visual.flight: _cue("impact",visual)

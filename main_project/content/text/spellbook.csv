@@ -1,5 +1,5 @@
 schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
-text-catalog-v1,text-token-v1,spellbook,en,labels.choose_icon,add,en,false,false,,false,Choose spell icon
+text-catalog-v1,text-token-v1,spellbook,en,labels.choose_icon,add,en,false,false,,false,Select icon
 text-catalog-v1,text-token-v1,spellbook,en,labels.icon_number,add,en,false,false,index:string:plain,false,Spell icon {index:string:plain}
 text-catalog-v1,text-token-v1,spellbook,en,labels.default_icon,add,en,false,false,,false,Default icon
 text-catalog-v1,text-token-v1,spellbook,en,labels.cancel,add,en,false,false,,false,Cancel
@@ -32,7 +32,7 @@ Health"
 text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-damage-health.caption,add,en,false,false,,false,"Damage
 Health"
 text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-health.caption,add,en,false,false,,false,Regenerate
-text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health-over-time.caption,add,en,false,false,,false,"Damage Over Time
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health-over-time.caption,add,en,false,false,,false,"Continuous Damage
 Health"
 text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-strength.caption,add,en,false,false,,false,"Fortify Attribute
 Strength"
@@ -50,71 +50,231 @@ text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-speed.caption,add,en,
 Speed"
 text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-luck.caption,add,en,false,false,,false,"Fortify Attribute
 Luck"
-text-catalog-v1,text-token-v1,spellbook,en,effects.heal-health.description,add,en,false,false,magnitude_prose:string:plain,false,Heals target's Health. Target will regain {magnitude_prose:string:plain} up to its current maximum.
-text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-heal-health.description,add,en,false,false,magnitude_prose:string:plain,false,Heals target's Health. Target will regain {magnitude_prose:string:plain} up to its current maximum.
-text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health.description,add,en,false,false,magnitude_prose:string:plain,false,Damages target's Health by {magnitude_prose:string:plain}. Defenses may prevent or reduce the effect.
-text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-damage-health.description,add,en,false,false,magnitude_prose:string:plain,false,Damages target's Health by {magnitude_prose:string:plain}. Defenses may prevent or reduce the effect.
-text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-health.description,add,en,false,false,magnitude_prose:string:plain,false,Regenerates target's Health. Each pulse restores {magnitude_prose:string:plain} up to its current maximum. Pulses continue for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health-over-time.description,add,en,false,false,magnitude_prose:string:plain,false,Damages target's Health over time. Each pulse deals {magnitude_prose:string:plain}. Pulses continue for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-strength.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Strength by {magnitude_prose:string:plain} for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-intelligence.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Intelligence by {magnitude_prose:string:plain} for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-willpower.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Willpower by {magnitude_prose:string:plain} for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-agility.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Agility by {magnitude_prose:string:plain} for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-endurance.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Endurance by {magnitude_prose:string:plain} for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-personality.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Personality by {magnitude_prose:string:plain} for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-speed.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Speed by {magnitude_prose:string:plain} for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-luck.description,add,en,false,false,magnitude_prose:string:plain,false,Increases target's Luck by {magnitude_prose:string:plain} for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.free-action.description,add,en,false,false,,false,Prevents new ordinary paralysis and suppresses existing paralysis for the duration shown above. Existing paralysis continues to age.
-text-catalog-v1,text-token-v1,spellbook,en,effects.paralysis.description,add,en,false,false,,false,Paralyzes target for the duration shown above. Free Action prevents or suppresses ordinary paralysis.
-text-catalog-v1,text-token-v1,spellbook,en,effects.silence.description,add,en,false,false,,false,Prevents target from readying or releasing ordinary spells for the duration shown above.
-text-catalog-v1,text-token-v1,spellbook,en,effects.shield.description,add,en,false,false,magnitude_prose:string:plain,false,Creates a Shield pool of {magnitude_prose:string:plain}. It absorbs ordinary physical and magical Health damage until depleted or expired. Recasting adds to the remaining pool up to its original capacity and extends its duration.
-text-catalog-v1,text-token-v1,spellbook,en,effects.resist-fire.description,add,en,false,false,chance:string:plain,false,Grants a chance to cancel each incoming Fire effect before its normal saving throw. Cancellation strength: {chance:string:plain} percent. Compatible sources add up to 100 percent.
-text-catalog-v1,text-token-v1,spellbook,en,effects.resist-cold.description,add,en,false,false,chance:string:plain,false,Grants a chance to cancel each incoming Frost effect before its normal saving throw. Cancellation strength: {chance:string:plain} percent. Compatible sources add up to 100 percent.
-text-catalog-v1,text-token-v1,spellbook,en,effects.resist-poison.description,add,en,false,false,chance:string:plain,false,Grants a chance to cancel each incoming Poison spell effect before its normal saving throw. Cancellation strength: {chance:string:plain} percent. Compatible sources add up to 100 percent.
-text-catalog-v1,text-token-v1,spellbook,en,effects.resist-shock.description,add,en,false,false,chance:string:plain,false,Grants a chance to cancel each incoming Shock effect before its normal saving throw. Cancellation strength: {chance:string:plain} percent. Compatible sources add up to 100 percent.
-text-catalog-v1,text-token-v1,spellbook,en,effects.resist-magic.description,add,en,false,false,chance:string:plain,false,Grants a chance to cancel each incoming Magic effect before its normal saving throw. Cancellation strength: {chance:string:plain} percent. Compatible sources add up to 100 percent.
-text-catalog-v1,text-token-v1,spellbook,en,effects.spell-absorption.description,add,en,false,false,,false,Attempts to absorb eligible incoming spell effects into Magicka. Each effect requires enough free capacity for its full normal value. Absorbing your own returned magic cannot refund more than its actual casting payment.
-text-catalog-v1,text-token-v1,spellbook,en,effects.spell-reflection.description,add,en,false,false,,false,Attempts to return an intercepted spell effect to its sender. Each effect resolves independently and can return only within the finite reflection limit.
-text-catalog-v1,text-token-v1,spellbook,en,effects.cure-paralysis.description,add,en,false,false,,false,Removes eligible existing paralysis including paralysis suppressed by Free Action. This cure grants no ongoing immunity.
-text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-magic.description,add,en,false,false,,false,After casting choose one eligible active spell bundle to dispel. Your own ordinary spells are removed automatically. External spells use the declared dispel chance. Canceling keeps the casting cost.
-text-catalog-v1,text-token-v1,spellbook,en,effects.light.description,add,en,false,false,,false,Creates a following magical candle for the duration shown above. The candle illuminates without blocking movement or spells.
-text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-normal.description,add,en,false,false,,false,Conceals the recipient from ordinary visual sensing. An accepted hostile magical effect or a qualifying physical hit ends this Normal concealment.
-text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-true.description,add,en,false,false,,false,Conceals the recipient from ordinary visual sensing. True Invisibility survives ordinary offensive actions but can expire or be dispelled.
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-health.description,add,en,false,false,magnitude_prose:string:plain,false,"""Heals the target's Health.
+Restores {magnitude_prose:string:plain}, up to the
+target's maximum Health."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-heal-health.description,add,en,false,false,magnitude_prose:string:plain,false,"""Heals the target's Health.
+Restores {magnitude_prose:string:plain}, up to the
+target's maximum Health."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health.description,add,en,false,false,magnitude_prose:string:plain,false,"""Damages the target's Health once
+by {magnitude_prose:string:plain}.
+Defenses may reduce or prevent
+the damage."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-damage-health.description,add,en,false,false,magnitude_prose:string:plain,false,"""Damages the target's Health once
+by {magnitude_prose:string:plain}.
+Defenses may reduce or prevent
+the damage."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-health.description,add,en,false,false,magnitude_prose:string:plain,false,"""Restores {magnitude_prose:string:plain}
+of Health at once and each round,
+up to the target's maximum.
+Extending the spell gives no
+extra healing at that moment."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health-over-time.description,add,en,false,false,magnitude_prose:string:plain,false,"""The target loses {magnitude_prose:string:plain}
+of Health at once and each round.
+Extending the spell deals no
+extra damage at that moment."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-strength.description,add,en,false,false,magnitude_prose:string:plain,false,"""Raises the target's Strength by
+{magnitude_prose:string:plain}
+for the duration shown, up to the
+target's limit."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-intelligence.description,add,en,false,false,magnitude_prose:string:plain,false,"""Raises the target's Intelligence by
+{magnitude_prose:string:plain}
+for the duration shown, up to the
+target's limit."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-willpower.description,add,en,false,false,magnitude_prose:string:plain,false,"""Raises the target's Willpower by
+{magnitude_prose:string:plain}
+for the duration shown, up to the
+target's limit."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-agility.description,add,en,false,false,magnitude_prose:string:plain,false,"""Raises the target's Agility by
+{magnitude_prose:string:plain}
+for the duration shown, up to the
+target's limit."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-endurance.description,add,en,false,false,magnitude_prose:string:plain,false,"""Raises the target's Endurance by
+{magnitude_prose:string:plain}
+for the duration shown, up to the
+target's limit."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-personality.description,add,en,false,false,magnitude_prose:string:plain,false,"""Raises the target's Personality by
+{magnitude_prose:string:plain}
+for the duration shown, up to the
+target's limit."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-speed.description,add,en,false,false,magnitude_prose:string:plain,false,"""Raises the target's Speed by
+{magnitude_prose:string:plain}
+for the duration shown, up to the
+target's limit."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.fortify-luck.description,add,en,false,false,magnitude_prose:string:plain,false,"""Raises the target's Luck by
+{magnitude_prose:string:plain}
+for the duration shown, up to the
+target's limit."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.free-action.description,add,en,false,false,,false,"""Prevents paralysis and lets you move
+while earlier paralysis wears off.
+You may be paralyzed again if this
+spell ends first."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.paralysis.description,add,en,false,false,,false,"""Prevents the target from moving.
+Free Action can prevent or suppress
+paralysis. You can still cast spells
+while paralyzed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.silence.description,add,en,false,false,,false,"""Prevents the target from readying
+or releasing spells. Spells already
+in flight continue on their way."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.shield.description,add,en,false,false,magnitude_prose:string:plain,false,"""Absorbs damage from blows, spells
+and falls, up to {magnitude_prose:string:plain}.
+Recasting extends the spell and refills
+the shield up to its original strength."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-fire.description,add,en,false,false,chance:string:plain,false,"""May cancel each incoming Fire
+effect before your saving throw.
+Chance of cancellation per effect
+{chance:string:plain}.
+Wards add up to at most 100 percent."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-cold.description,add,en,false,false,chance:string:plain,false,"""May cancel each incoming Frost
+effect before your saving throw.
+Chance of cancellation per effect
+{chance:string:plain}.
+Wards add up to at most 100 percent."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-poison.description,add,en,false,false,chance:string:plain,false,"""May prevent poison, disease or a
+Poison effect before your saving throw.
+Chance of cancellation per effect
+{chance:string:plain}.
+Wards add up to at most 100 percent."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-shock.description,add,en,false,false,chance:string:plain,false,"""May cancel each incoming Shock
+effect before your saving throw.
+Chance of cancellation per effect
+{chance:string:plain}.
+Wards add up to at most 100 percent."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-magic.description,add,en,false,false,chance:string:plain,false,"""May cancel each incoming Magic
+effect before your saving throw.
+Chance of cancellation per effect
+{chance:string:plain}.
+Wards add up to at most 100 percent."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.spell-absorption.description,add,en,false,false,,false,"""May turn an incoming effect into
+Magicka if you can hold its full value.
+Only the strongest eligible ward applies.
+Your own returning spells can restore
+at most what you spent."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.spell-reflection.description,add,en,false,false,,false,"""May return each incoming spell effect
+to its sender. Only the strongest
+eligible reflection spell applies."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.cure-paralysis.description,add,en,false,false,,false,"""Removes paralysis, even while
+Free Action suppresses it. It gives
+no lasting protection."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-magic.description,add,en,false,false,,false,"""Choose one active spell to dispel.
+Your own spells need no roll. Chance
+applies to spells cast by others.
+Canceling still costs spell points."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.light.description,add,en,false,false,,false,"""A magic candle follows the target,
+lighting the way."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-normal.description,add,en,false,false,,false,"""Hides the target from ordinary sight.
+The spell ends when the target lands
+a hit or a hostile spell takes effect
+against a foe."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-true.description,add,en,false,false,,false,"""Hides the target from ordinary sight.
+Attacking or casting a hostile spell
+does not break this spell."""
 text-catalog-v1,text-token-v1,spellbook,en,encounter.pacified,add,en,false,false,enemy:string:plain|skill:string:plain,false,Pacified {enemy:string:plain} using {skill:string:plain} skill.
 text-catalog-v1,text-token-v1,spellbook,en,encounter.unseen,add,en,false,false,,false,You have pacified an enemy.
 text-catalog-v1,text-token-v1,spellbook,en,feedback.shade,add,en,false,false,,false,You are a shade.
-text-catalog-v1,text-token-v1,spellbook,en,effects.climbing.description,add,en,false,false,,false,Doubles climbing speed within movement limits and improves the chance of keeping a grip.
-text-catalog-v1,text-token-v1,spellbook,en,effects.jumping.description,add,en,false,false,,false,Increases the height of jumps made while the spell is active.
-text-catalog-v1,text-token-v1,spellbook,en,effects.disintegrate.description,add,en,false,false,,false,Destroys the target if the spell succeeds and the target fails to resist it completely.
-text-catalog-v1,text-token-v1,spellbook,en,effects.shadow-normal.description,add,en,false,false,,false,Causes the target to meld into shadows. A successful attack or hostile spell ends the effect.
-text-catalog-v1,text-token-v1,spellbook,en,effects.shadow-true.description,add,en,false,false,,false,Causes the target to meld into shadows. Attacking or casting hostile spells does not end the effect.
-text-catalog-v1,text-token-v1,spellbook,en,effects.comprehend-languages.description,add,en,false,false,,false,Adds the Chance value to your language score when an enemy first detects you. A successful check pacifies the enemy.
-text-catalog-v1,text-token-v1,spellbook,en,effects.spell-resistance.description,add,en,false,false,,false,Gives the target a chance to resist each incoming spell effect. Caster-only spells are unaffected.
-text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-normal.description,add,en,false,false,,false,Makes visual acquisition less likely. An accepted hostile magical effect or a qualifying physical hit ends this Normal concealment.
-text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-true.description,add,en,false,false,,false,Makes visual acquisition less likely. True Chameleon survives ordinary offensive actions but can expire or be dispelled.
-text-catalog-v1,text-token-v1,spellbook,en,effects.detect-enemy.description,add,en,false,false,,false,Shows directions to nearby enemy-class and monster actors in the current location. Detection works through walls but grants no ability to attack through them.
-text-catalog-v1,text-token-v1,spellbook,en,effects.detect-magic.description,add,en,false,false,,false,Shows directions to nearby actors with active magical effects in the current location.
-text-catalog-v1,text-token-v1,spellbook,en,effects.detect-treasure.description,add,en,false,false,,false,Shows directions to nearby nonempty loot containers including corpse loot. Detection does not unlock them or disclose their contents.
-text-catalog-v1,text-token-v1,spellbook,en,effects.charm.description,add,en,false,false,,false,Attempts to stop an eligible humanoid from attacking the caster. The resulting relationship has no timed expiry. Later accepted hostile action by the caster can end this protection.
-text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-animal.description,add,en,false,false,,false,Attempts to pacify an animal toward the caster. Later accepted hostile action by the caster can end this protection.
-text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-undead.description,add,en,false,false,,false,Attempts to pacify an undead actor toward the caster. Later accepted hostile action by the caster can end this protection.
-text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-humanoid.description,add,en,false,false,,false,Attempts to pacify a humanoid toward the caster. Later accepted hostile action by the caster can end this protection.
-text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-daedra.description,add,en,false,false,,false,Attempts to pacify a daedra toward the caster. Later accepted hostile action by the caster can end this protection.
-text-catalog-v1,text-token-v1,spellbook,en,effects.slow-fall.description,add,en,false,false,,false,Slows descent and cancels damaging fall distance while active. Ending the last source in midair begins a new unprotected fall segment.
-text-catalog-v1,text-token-v1,spellbook,en,effects.levitation.description,add,en,false,false,,false,Grants collision-aware flight and neutral hovering for the duration shown above. Use Jump to ascend and Crouch to descend. Actual submersion still affects breathing.
-text-catalog-v1,text-token-v1,spellbook,en,effects.water-walking.description,add,en,false,false,,false,Replaces ordinary swimming speed with standing Walk speed. This spell creates no solid water surface and grants no breathing protection.
-text-catalog-v1,text-token-v1,spellbook,en,effects.water-breathing.description,add,en,false,false,,false,Protects ordinary breath while submerged. When the last source ends underwater the ordinary reserve is restored once.
-text-catalog-v1,text-token-v1,spellbook,en,effects.recall.description,add,en,false,false,,false,After casting choose Set Anchor or Teleport. Successful arrival consumes the default anchor. Canceling or a failed arrival keeps the casting cost. Destinations must remain available and unobstructed.
+text-catalog-v1,text-token-v1,spellbook,en,effects.climbing.description,add,en,false,false,,false,"""Doubles climbing speed up to your
+limit and helps you keep your grip."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.jumping.description,add,en,false,false,,false,"""The target jumps higher while the
+spell lasts. Slow Fall prevents jumping."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.disintegrate.description,add,en,false,false,,false,"""May slay the target outright.
+Only complete resistance stops a
+successful effect. The spell can
+be reflected."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.shadow-normal.description,add,en,false,false,,false,"""The target melts into shadow and
+is hard to see.
+The spell ends when the target lands
+a hit or a hostile spell takes effect
+against a foe."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.shadow-true.description,add,en,false,false,,false,"""The target melts into shadow and
+is hard to see.
+Attacking or casting a hostile spell
+does not break this spell."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.comprehend-languages.description,add,en,false,false,,false,"""Adds the Chance shown to your
+language score out of 200. When an
+enemy first notices you, a successful
+check pacifies it."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.spell-resistance.description,add,en,false,false,,false,"""Each incoming spell effect has the
+chance shown of being resisted.
+The strongest eligible ward applies.
+Caster-only spells are unaffected."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-normal.description,add,en,false,false,,false,"""Makes the target difficult to see.
+The spell ends when the target lands
+a hit or a hostile spell takes effect
+against a foe."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-true.description,add,en,false,false,,false,"""Makes the target difficult to see.
+Attacking or casting a hostile spell
+does not break this spell."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.detect-enemy.description,add,en,false,false,,false,"""Red diamonds point toward nearby
+enemies and monsters, even through
+walls. They may be peaceful."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.detect-magic.description,add,en,false,false,,false,"""Blue diamonds point toward nearby
+creatures under a spell, even
+through walls."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.detect-treasure.description,add,en,false,false,,false,"""Gold diamonds point toward nearby
+treasure, including loot on bodies.
+You can sense it through walls."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.charm.description,add,en,false,false,,false,"""May pacify an adventurer or guard.
+An archer or thief will remain peaceful
+toward you until you attack successfully."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-animal.description,add,en,false,false,,false,"""May pacify an animal.
+The creature remains peaceful toward
+you until you attack it successfully."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-undead.description,add,en,false,false,,false,"""May pacify an undead creature.
+The creature remains peaceful toward
+you until you attack it successfully."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-humanoid.description,add,en,false,false,,false,"""May pacify a humanoid monster,
+such as an orc.
+The creature remains peaceful toward
+you until you attack it successfully."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-daedra.description,add,en,false,false,,false,"""May pacify a Daedra.
+The creature remains peaceful toward
+you until you attack it successfully."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.slow-fall.description,add,en,false,false,,false,"""Slows your fall and protects you from
+falling damage. If it ends in midair,
+the remaining fall can hurt you."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.levitation.description,add,en,false,false,,false,"""Lets you fly or hover. Use Jump
+to rise and Crouch to descend.
+You still need air underwater."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.water-walking.description,add,en,false,false,,false,"""Lets you swim at walking speed.
+You can still drown."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.water-breathing.description,add,en,false,false,,false,"""Lets you breathe underwater. When
+the last spell ends underwater, you
+have a full breath."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.recall.description,add,en,false,false,,false,"""Choose Set Anchor or Teleport.
+You can return only within this location.
+A successful return uses up the anchor.
+Canceling or a failed return still
+costs spell points."""
 text-catalog-v1,text-token-v1,spellbook,en,effects.open.description,add,en,false,false,,false,Aim at a locked door. A successful spell opens locks up to your level. Stronger locks still cost magicka. An invalid target costs nothing.
 text-catalog-v1,text-token-v1,spellbook,en,effects.lock.description,add,en,false,false,,false,Aim at an unlocked door. Success sets its lock to your level and requests closing. An invalid target costs nothing.
 text-catalog-v1,text-token-v1,spellbook,en,effects.open.prepared,add,en,false,false,,false,Prepares Open on a successful cast. Use Grab or Talk on a door. Locks above your power resist. Abort Spell cancels preparation.
 text-catalog-v1,text-token-v1,spellbook,en,effects.lock.prepared,add,en,false,false,,false,Prepares Lock on a successful cast. Use Grab or Talk on an unlocked door to secure it and request closing. Abort Spell cancels preparation.
-text-catalog-v1,text-token-v1,spellbook,en,effects.identify.description,add,en,false,false,,false,Select unidentified carried items. Each valid batch costs magicka even if every attempt fails. Opening the picker costs no Identify magicka.
-text-catalog-v1,text-token-v1,spellbook,en,effects.create-item.description,add,en,false,false,,false,Pay on casting and choose one temporary item to carry. It disappears when its duration ends. Canceling keeps the casting cost.
-text-catalog-v1,text-token-v1,spellbook,en,effects.soul-trap.description,add,en,false,false,,false,Hit an eligible creature. While marked it can be captured on a lethal hit. Carry an empty soul gem. Without one the creature may survive.
-text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-undead.description,add,en,false,false,,false,Attempts to banish eligible nearby undead. Protected creatures remain. Banishment leaves no corpse or loot and captures no soul.
-text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-daedra.description,add,en,false,false,,false,Attempts to banish eligible nearby Daedra. Protected creatures remain. Banishment leaves no corpse or loot and captures no soul.
-text-catalog-v1,text-token-v1,spellbook,en,effects.training-silence.description,add,en,false,false,,false,Prevents the target from readying or releasing ordinary spells for the duration shown above.
+text-catalog-v1,text-token-v1,spellbook,en,effects.identify.description,add,en,false,false,,false,"""Select unidentified items you carry.
+Each batch costs spell points, even
+if every attempt fails. Chance applies
+to each item. Opening the list is free."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.create-item.description,add,en,false,false,,false,"""Choose one temporary item to carry.
+It vanishes when the spell ends.
+You pay when you cast the spell,
+even if you cancel the choice."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.soul-trap.description,add,en,false,false,,false,"""Marks a monster for the duration shown.
+When it would die, Chance determines
+whether you trap its soul. A successful
+trap without an empty soul gem
+leaves the creature alive."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-undead.description,add,en,false,false,,false,"""Each nearby undead creature has a
+separate chance of being banished,
+even through walls. Protected creatures
+remain. Banishment leaves no corpse
+or loot and captures no soul."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-daedra.description,add,en,false,false,,false,"""Each nearby Daedra has a
+separate chance of being banished,
+even through walls. Protected creatures
+remain. Banishment leaves no corpse
+or loot and captures no soul."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.training-silence.description,add,en,false,false,,false,"""Prevents the target from readying
+or releasing spells. Spells already
+in flight continue on their way."""
 text-catalog-v1,text-token-v1,spellbook,en,door.open.ready,add,en,false,false,,false,Cast at a locked door.
 text-catalog-v1,text-token-v1,spellbook,en,door.lock.ready,add,en,false,false,,false,Cast at an unlocked door.
 text-catalog-v1,text-token-v1,spellbook,en,door.open.opened,add,en,false,false,,false,Unlock Successful.
@@ -134,4 +294,442 @@ text-catalog-v1,text-token-v1,spellbook,en,recall.blocked,add,en,false,false,,fa
 text-catalog-v1,text-token-v1,spellbook,en,identify.quote,add,en,false,false,now:string:plain|batch:string:plain,false,{now:string:plain} now / {batch:string:plain} per batch
 text-catalog-v1,text-token-v1,spellbook,en,identify.funds,add,en,false,false,cost:string:plain|available:string:plain,false,{cost:string:plain} per batch. You have {available:string:plain} magicka.
 text-catalog-v1,text-token-v1,spellbook,en,identify.short,add,en,false,false,,false,Insufficient magicka for this batch.
-text-catalog-v1,text-token-v1,spellbook,en,identify.result,add,en,false,false,identified:string:plain|attempted:string:plain,false,{identified:string:plain} of {attempted:string:plain} items identified.
+text-catalog-v1,text-token-v1,spellbook,en,identify.result,add,en,false,false,identified:string:plain|attempted:string:plain,false,{identified:string:plain} out of {attempted:string:plain} identified.
+text-catalog-v1,text-token-v1,spellbook,en,labels.unavailable,add,en,false,false,,false,Effect unavailable
+text-catalog-v1,text-token-v1,spellbook,en,targets.self,add,en,false,false,,false,Caster only
+text-catalog-v1,text-token-v1,spellbook,en,targets.touch,add,en,false,false,,false,By touch
+text-catalog-v1,text-token-v1,spellbook,en,targets.projectile,add,en,false,false,,false,Single target at range
+text-catalog-v1,text-token-v1,spellbook,en,targets.area-self,add,en,false,false,,false,Area around caster
+text-catalog-v1,text-token-v1,spellbook,en,targets.area-range,add,en,false,false,,false,Area at range
+text-catalog-v1,text-token-v1,spellbook,en,elements.fire,add,en,false,false,,false,Fire based
+text-catalog-v1,text-token-v1,spellbook,en,elements.cold,add,en,false,false,,false,Cold based
+text-catalog-v1,text-token-v1,spellbook,en,elements.poison,add,en,false,false,,false,Poison based
+text-catalog-v1,text-token-v1,spellbook,en,elements.magic,add,en,false,false,,false,Magic based
+text-catalog-v1,text-token-v1,spellbook,en,elements.shock,add,en,false,false,,false,Shock based
+text-catalog-v1,text-token-v1,spellbook,en,casting.readied,add,en,false,false,,false,Press button to fire spell.
+text-catalog-v1,text-token-v1,spellbook,en,casting.silenced,add,en,false,false,,false,You are silenced.
+text-catalog-v1,text-token-v1,spellbook,en,casting.casting_busy,add,en,false,false,,false,You are already casting.
+text-catalog-v1,text-token-v1,spellbook,en,casting.no_last_spell,add,en,false,false,,false,No spell to recast.
+text-catalog-v1,text-token-v1,spellbook,en,casting.interrupted,add,en,false,false,,false,Your spell was interrupted.
+text-catalog-v1,text-token-v1,spellbook,en,casting.insufficient_magicka,add,en,false,false,,false,You don't have the spell points.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.trap-active,add,en,false,false,,false,Trap active.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.trap-ineligible,add,en,false,false,,false,That creature cannot be trapped.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.trap-success,add,en,false,false,,false,Trapped soul.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.trap-fail,add,en,false,false,,false,Trap failed.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.trap-survival,add,en,false,false,,false,"You have no empty soul traps!
+The creature survives."
+text-catalog-v1,text-token-v1,spellbook,en,feedback.trap-empty,add,en,false,false,,false,You have no empty soul traps!
+text-catalog-v1,text-token-v1,spellbook,en,feedback.reflected,add,en,false,false,,false,Spell was reflected.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.resisted,add,en,false,false,,false,Spell was resisted.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.absorbed,add,en,false,false,,false,Spell was absorbed.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.failed,add,en,false,false,,false,Spell effect failed.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.save,add,en,false,false,,false,Save versus spell made.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.no-effect,add,en,false,false,,false,No effect.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.invisibility,add,en,false,false,,false,You are invisible.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.chameleon,add,en,false,false,,false,You are blending.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.regeneration,add,en,false,false,,false,You are regenerating.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.paralysis,add,en,false,false,,false,You are paralyzed.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.silence,add,en,false,false,,false,You are silenced.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.slow-fall,add,en,false,false,,false,Slow fall active.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.drain,add,en,false,false,,false,You feel drained.
+text-catalog-v1,text-token-v1,spellbook,en,feedback.condition-symptom,add,en,false,false,,false,You feel somewhat bad.
+text-catalog-v1,text-token-v1,spellbook,en,recall.location,add,en,false,false,,false,You can only return within this location. Your anchor remains set.
+text-catalog-v1,text-token-v1,spellbook,en,recall.title,add,en,false,false,,false,Recall
+text-catalog-v1,text-token-v1,spellbook,en,recall.prompt,add,en,false,false,,false,Do you want to Teleport or Set an Anchor? Canceling will not restore your spell points.
+text-catalog-v1,text-token-v1,spellbook,en,recall.empty,add,en,false,false,,false,No anchor is set.
+text-catalog-v1,text-token-v1,spellbook,en,recall.set,add,en,false,false,,false,Set Anchor
+text-catalog-v1,text-token-v1,spellbook,en,recall.teleport,add,en,false,false,,false,Teleport
+text-catalog-v1,text-token-v1,spellbook,en,dispel.title,add,en,false,false,,false,Dispel Magic
+text-catalog-v1,text-token-v1,spellbook,en,dispel.prompt,add,en,false,false,,false,Choose a spell to dispel. Your own spells need no roll. Canceling will not restore your spell points.
+text-catalog-v1,text-token-v1,spellbook,en,dispel.empty,add,en,false,false,,false,No eligible active spells.
+text-catalog-v1,text-token-v1,spellbook,en,dispel.success,add,en,false,false,,false,Dispel magic was a success...
+text-catalog-v1,text-token-v1,spellbook,en,dispel.failed,add,en,false,false,,false,Dispel magic failed...
+text-catalog-v1,text-token-v1,spellbook,en,identify.title,add,en,false,false,,false,Identify
+text-catalog-v1,text-token-v1,spellbook,en,identify.limit,add,en,false,false,limit:string:plain,false,Choose up to {limit:string:plain} items. Chance applies to each item.
+text-catalog-v1,text-token-v1,spellbook,en,identify.empty,add,en,false,false,,false,No eligible carried items.
+text-catalog-v1,text-token-v1,spellbook,en,identify.submit,add,en,false,false,,false,Identify selected
+text-catalog-v1,text-token-v1,spellbook,en,create.title,add,en,false,false,,false,Create Item
+text-catalog-v1,text-token-v1,spellbook,en,create.prompt,add,en,false,false,,false,Choose one temporary item. Canceling will not restore your spell points.
+text-catalog-v1,text-token-v1,spellbook,en,create.empty,add,en,false,false,,false,No choices available.
+text-catalog-v1,text-token-v1,spellbook,en,create.result,add,en,false,false,item:string:plain|time:string:plain,false,You have created {item:string:plain}. It will vanish in {time:string:plain}.
+text-catalog-v1,text-token-v1,spellbook,en,create.minute,add,en,false,false,,false,1 minute
+text-catalog-v1,text-token-v1,spellbook,en,create.minutes,add,en,false,false,count:string:plain,false,{count:string:plain} minutes
+text-catalog-v1,text-token-v1,spellbook,en,create.soon,add,en,false,false,,false,less than a minute
+text-catalog-v1,text-token-v1,spellbook,en,labels.retry,add,en,false,false,,false,Try again
+text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-normal.caption,add,en,false,false,,false,"Chameleon
+Normal"
+text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-normal.title,add,en,false,false,,false,Chameleon (Normal)
+text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-true.caption,add,en,false,false,,false,"Chameleon
+True"
+text-catalog-v1,text-token-v1,spellbook,en,effects.chameleon-true.title,add,en,false,false,,false,Chameleon (True)
+text-catalog-v1,text-token-v1,spellbook,en,effects.cure-disease.caption,add,en,false,false,,false,"Cure
+Disease"
+text-catalog-v1,text-token-v1,spellbook,en,effects.cure-disease.title,add,en,false,false,,false,Cure -- Disease
+text-catalog-v1,text-token-v1,spellbook,en,effects.cure-paralysis.caption,add,en,false,false,,false,"Cure
+Paralysis"
+text-catalog-v1,text-token-v1,spellbook,en,effects.cure-paralysis.title,add,en,false,false,,false,Cure -- Paralysis
+text-catalog-v1,text-token-v1,spellbook,en,effects.cure-poison.caption,add,en,false,false,,false,"Cure
+Poison"
+text-catalog-v1,text-token-v1,spellbook,en,effects.cure-poison.title,add,en,false,false,,false,Cure -- Poison
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-fatigue.caption,add,en,false,false,,false,"Damage
+Fatigue"
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-fatigue.title,add,en,false,false,,false,Damage -- Fatigue
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-fatigue-over-time.caption,add,en,false,false,,false,"Continuous Damage
+Fatigue"
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-fatigue-over-time.title,add,en,false,false,,false,Continuous Damage -- Fatigue
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health.title,add,en,false,false,,false,Damage -- Health
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-health-over-time.title,add,en,false,false,,false,Continuous Damage -- Health
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-magicka.caption,add,en,false,false,,false,"Damage
+Spell Points"
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-magicka.title,add,en,false,false,,false,Damage -- Spell Points
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-magicka-over-time.caption,add,en,false,false,,false,"Continuous Damage
+Spell Points"
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-magicka-over-time.title,add,en,false,false,,false,Continuous Damage -- Spell Points
+text-catalog-v1,text-token-v1,spellbook,en,effects.detect-enemy.caption,add,en,false,false,,false,"Detect
+Enemy"
+text-catalog-v1,text-token-v1,spellbook,en,effects.detect-magic.caption,add,en,false,false,,false,"Detect
+Magic"
+text-catalog-v1,text-token-v1,spellbook,en,effects.detect-treasure.caption,add,en,false,false,,false,"Detect
+Treasure"
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-daedra.caption,add,en,false,false,,false,"Dispel
+Daedra"
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-daedra.title,add,en,false,false,,false,Dispel -- Daedra
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-magic.caption,add,en,false,false,,false,"Dispel
+Magic"
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-magic.title,add,en,false,false,,false,Dispel -- Magic
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-undead.caption,add,en,false,false,,false,"Dispel
+Undead"
+text-catalog-v1,text-token-v1,spellbook,en,effects.dispel-undead.title,add,en,false,false,,false,Dispel -- Undead
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-agility.caption,add,en,false,false,,false,"Drain
+Agility"
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-agility.title,add,en,false,false,,false,Drain -- Agility
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-endurance.caption,add,en,false,false,,false,"Drain
+Endurance"
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-endurance.title,add,en,false,false,,false,Drain -- Endurance
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-intelligence.caption,add,en,false,false,,false,"Drain
+Intelligence"
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-intelligence.title,add,en,false,false,,false,Drain -- Intelligence
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-luck.caption,add,en,false,false,,false,"Drain
+Luck"
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-luck.title,add,en,false,false,,false,Drain -- Luck
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-personality.caption,add,en,false,false,,false,"Drain
+Personality"
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-personality.title,add,en,false,false,,false,Drain -- Personality
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-speed.caption,add,en,false,false,,false,"Drain
+Speed"
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-speed.title,add,en,false,false,,false,Drain -- Speed
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-strength.caption,add,en,false,false,,false,"Drain
+Strength"
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-strength.title,add,en,false,false,,false,Drain -- Strength
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-willpower.caption,add,en,false,false,,false,"Drain
+Willpower"
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-willpower.title,add,en,false,false,,false,Drain -- Willpower
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-agility.caption,add,en,false,false,,false,"Heal
+Agility"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-agility.title,add,en,false,false,,false,Heal Agility
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-endurance.caption,add,en,false,false,,false,"Heal
+Endurance"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-endurance.title,add,en,false,false,,false,Heal Endurance
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-fatigue.caption,add,en,false,false,,false,"Heal
+Fatigue"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-intelligence.caption,add,en,false,false,,false,"Heal
+Intelligence"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-intelligence.title,add,en,false,false,,false,Heal Intelligence
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-luck.caption,add,en,false,false,,false,"Heal
+Luck"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-luck.title,add,en,false,false,,false,Heal Luck
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-magicka.caption,add,en,false,false,,false,"Heal
+Magicka"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-personality.caption,add,en,false,false,,false,"Heal
+Personality"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-personality.title,add,en,false,false,,false,Heal Personality
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-speed.caption,add,en,false,false,,false,"Heal
+Speed"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-speed.title,add,en,false,false,,false,Heal Speed
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-strength.caption,add,en,false,false,,false,"Heal
+Strength"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-strength.title,add,en,false,false,,false,Heal Strength
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-willpower.caption,add,en,false,false,,false,"Heal
+Willpower"
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-willpower.title,add,en,false,false,,false,Heal Willpower
+text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-normal.caption,add,en,false,false,,false,"Invisibility
+Normal"
+text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-normal.title,add,en,false,false,,false,Invisibility (Normal)
+text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-true.caption,add,en,false,false,,false,"Invisibility
+True"
+text-catalog-v1,text-token-v1,spellbook,en,effects.invisibility-true.title,add,en,false,false,,false,Invisibility (True)
+text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-damage-health.title,add,en,false,false,,false,Damage -- Health
+text-catalog-v1,text-token-v1,spellbook,en,effects.lesser-heal-health.title,add,en,false,false,,false,Heal Health
+text-catalog-v1,text-token-v1,spellbook,en,effects.levitation.caption,add,en,false,false,,false,Levitate
+text-catalog-v1,text-token-v1,spellbook,en,effects.levitation.title,add,en,false,false,,false,Levitate
+text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-animal.caption,add,en,false,false,,false,"Pacify
+Animal"
+text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-daedra.caption,add,en,false,false,,false,"Pacify
+Daedra"
+text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-humanoid.caption,add,en,false,false,,false,"Pacify
+Humanoid"
+text-catalog-v1,text-token-v1,spellbook,en,effects.pacify-undead.caption,add,en,false,false,,false,"Pacify
+Undead"
+text-catalog-v1,text-token-v1,spellbook,en,effects.paralysis.caption,add,en,false,false,,false,Paralyze
+text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-fatigue.caption,add,en,false,false,,false,"Regenerate
+Fatigue"
+text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-health.title,add,en,false,false,,false,Regeneration
+text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-magicka.caption,add,en,false,false,,false,"Regenerate
+Magicka"
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-cold.caption,add,en,false,false,,false,"Elemental Resistance
+Frost"
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-cold.title,add,en,false,false,,false,Elemental Resistance -- Frost
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-fire.caption,add,en,false,false,,false,"Elemental Resistance
+Fire"
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-fire.title,add,en,false,false,,false,Elemental Resistance -- Fire
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-magic.caption,add,en,false,false,,false,"Elemental Resistance
+Magicka"
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-magic.title,add,en,false,false,,false,Elemental Resistance -- Magic
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-poison.caption,add,en,false,false,,false,"Elemental Resistance
+Poison"
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-poison.title,add,en,false,false,,false,Elemental Resistance -- Poison
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-shock.caption,add,en,false,false,,false,"Elemental Resistance
+Shock"
+text-catalog-v1,text-token-v1,spellbook,en,effects.resist-shock.title,add,en,false,false,,false,Elemental Resistance -- Shock
+text-catalog-v1,text-token-v1,spellbook,en,effects.shadow-normal.caption,add,en,false,false,,false,"Shadow
+Normal"
+text-catalog-v1,text-token-v1,spellbook,en,effects.shadow-true.caption,add,en,false,false,,false,"Shadow
+True"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-agility.caption,add,en,false,false,,false,"Transfer
+Agility"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-endurance.caption,add,en,false,false,,false,"Transfer
+Endurance"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-fatigue.caption,add,en,false,false,,false,"Transfer
+Fatigue"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-health.caption,add,en,false,false,,false,"Transfer
+Health"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-intelligence.caption,add,en,false,false,,false,"Transfer
+Intelligence"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-luck.caption,add,en,false,false,,false,"Transfer
+Luck"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-magicka.caption,add,en,false,false,,false,"Transfer
+Magicka"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-personality.caption,add,en,false,false,,false,"Transfer
+Personality"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-speed.caption,add,en,false,false,,false,"Transfer
+Speed"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-strength.caption,add,en,false,false,,false,"Transfer
+Strength"
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-willpower.caption,add,en,false,false,,false,"Transfer
+Willpower"
+text-catalog-v1,text-token-v1,spellbook,en,effects.cure-poison.description,add,en,false,false,,false,"""One attempt may cure all the target's
+ordinary poisons. It gives no lasting
+protection."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.cure-disease.description,add,en,false,false,,false,"""One attempt may cure all the target's
+ordinary diseases. It gives no lasting
+protection."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-health.description,add,en,false,false,,false,"""Drains the target's Health and restores
+up to that amount of your lost Health.
+The target can lose more than you gain."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-fatigue.description,add,en,false,false,,false,"""Drains the target's Fatigue and restores
+up to that amount of your lost Fatigue.
+The target can lose more than you gain."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-fatigue.description,add,en,false,false,magnitude_prose:string:plain,false,"""Reduces the target's Fatigue once
+by {magnitude_prose:string:plain}.
+Defenses may reduce or prevent the loss."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-fatigue.description,add,en,false,false,magnitude_prose:string:plain,false,"""Restores {magnitude_prose:string:plain}
+of Fatigue, up to the target's maximum."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-fatigue.description,add,en,false,false,magnitude_prose:string:plain,false,"""The target regains {magnitude_prose:string:plain}
+of Fatigue at once and each round.
+Extending the spell adds no
+immediate gain."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-fatigue-over-time.description,add,en,false,false,magnitude_prose:string:plain,false,"""The target loses {magnitude_prose:string:plain}
+of Fatigue at once and each round.
+Extending the spell adds no
+immediate loss."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-magicka.description,add,en,false,false,,false,"""Drains the target's Magicka and restores
+up to that amount of your lost Magicka.
+The target can lose more than you gain."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-magicka.description,add,en,false,false,magnitude_prose:string:plain,false,"""Reduces the target's Magicka once
+by {magnitude_prose:string:plain}.
+Defenses may reduce or prevent the loss."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-magicka.description,add,en,false,false,magnitude_prose:string:plain,false,"""Restores {magnitude_prose:string:plain}
+of Magicka, up to the target's maximum."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.regenerate-magicka.description,add,en,false,false,magnitude_prose:string:plain,false,"""The target regains {magnitude_prose:string:plain}
+of Magicka at once and each round.
+Extending the spell adds no
+immediate gain."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.damage-magicka-over-time.description,add,en,false,false,magnitude_prose:string:plain,false,"""The target loses {magnitude_prose:string:plain}
+of Magicka at once and each round.
+Extending the spell adds no
+immediate loss."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-strength.description,add,en,false,false,,false,"""Drains the target's Strength.
+This loss lasts until repaired. Ordinary
+drain leaves at least one point of
+the target's natural Strength."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-strength.description,add,en,false,false,,false,"""Restores lost Strength, up to its
+normal value. The oldest healable
+losses are repaired first."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-strength.description,add,en,false,false,,false,"""Drains the target's Strength and
+restores up to that amount of your
+lost Strength. You cannot gain more
+than the target loses."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-intelligence.description,add,en,false,false,,false,"""Drains the target's Intelligence.
+This loss lasts until repaired. Ordinary
+drain leaves at least one point of
+the target's natural Intelligence."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-intelligence.description,add,en,false,false,,false,"""Restores lost Intelligence, up to its
+normal value. The oldest healable
+losses are repaired first."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-intelligence.description,add,en,false,false,,false,"""Drains the target's Intelligence and
+restores up to that amount of your
+lost Intelligence. You cannot gain more
+than the target loses."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-willpower.description,add,en,false,false,,false,"""Drains the target's Willpower.
+This loss lasts until repaired. Ordinary
+drain leaves at least one point of
+the target's natural Willpower."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-willpower.description,add,en,false,false,,false,"""Restores lost Willpower, up to its
+normal value. The oldest healable
+losses are repaired first."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-willpower.description,add,en,false,false,,false,"""Drains the target's Willpower and
+restores up to that amount of your
+lost Willpower. You cannot gain more
+than the target loses."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-agility.description,add,en,false,false,,false,"""Drains the target's Agility.
+This loss lasts until repaired. Ordinary
+drain leaves at least one point of
+the target's natural Agility."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-agility.description,add,en,false,false,,false,"""Restores lost Agility, up to its
+normal value. The oldest healable
+losses are repaired first."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-agility.description,add,en,false,false,,false,"""Drains the target's Agility and
+restores up to that amount of your
+lost Agility. You cannot gain more
+than the target loses."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-endurance.description,add,en,false,false,,false,"""Drains the target's Endurance.
+This loss lasts until repaired. Ordinary
+drain leaves at least one point of
+the target's natural Endurance."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-endurance.description,add,en,false,false,,false,"""Restores lost Endurance, up to its
+normal value. The oldest healable
+losses are repaired first."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-endurance.description,add,en,false,false,,false,"""Drains the target's Endurance and
+restores up to that amount of your
+lost Endurance. You cannot gain more
+than the target loses."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-personality.description,add,en,false,false,,false,"""Drains the target's Personality.
+This loss lasts until repaired. Ordinary
+drain leaves at least one point of
+the target's natural Personality."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-personality.description,add,en,false,false,,false,"""Restores lost Personality, up to its
+normal value. The oldest healable
+losses are repaired first."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-personality.description,add,en,false,false,,false,"""Drains the target's Personality and
+restores up to that amount of your
+lost Personality. You cannot gain more
+than the target loses."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-speed.description,add,en,false,false,,false,"""Drains the target's Speed.
+This loss lasts until repaired. Ordinary
+drain leaves at least one point of
+the target's natural Speed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-speed.description,add,en,false,false,,false,"""Restores lost Speed, up to its
+normal value. The oldest healable
+losses are repaired first."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-speed.description,add,en,false,false,,false,"""Drains the target's Speed and
+restores up to that amount of your
+lost Speed. You cannot gain more
+than the target loses."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.drain-luck.description,add,en,false,false,,false,"""Drains the target's Luck.
+This loss lasts until repaired. Ordinary
+drain leaves at least one point of
+the target's natural Luck."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.heal-luck.description,add,en,false,false,,false,"""Restores lost Luck, up to its
+normal value. The oldest healable
+losses are repaired first."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.transfer-luck.description,add,en,false,false,,false,"""Drains the target's Luck and
+restores up to that amount of your
+lost Luck. You cannot gain more
+than the target loses."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-nux-vomica.description,add,en,false,false,,false,"""Exposes the target to Nux Vomica.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-arsenic.description,add,en,false,false,,false,"""Exposes the target to Arsenic.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-moonseed.description,add,en,false,false,,false,"""Exposes the target to Moonseed.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-drothweed.description,add,en,false,false,,false,"""Exposes the target to Drothweed.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-somnalius.description,add,en,false,false,,false,"""Exposes the target to Somnalius.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-pyrrhic-acid.description,add,en,false,false,,false,"""Exposes the target to Pyrrhic Acid.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-magebane.description,add,en,false,false,,false,"""Exposes the target to Magebane.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-thyrwort.description,add,en,false,false,,false,"""Exposes the target to Thyrwort.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-indulcet.description,add,en,false,false,,false,"""Exposes the target to Indulcet.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-sursum.description,add,en,false,false,,false,"""Exposes the target to Sursum.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-quaesto-vil.description,add,en,false,false,,false,"""Exposes the target to Quaesto Vil.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-poison-aegrotat.description,add,en,false,false,,false,"""Exposes the target to Aegrotat.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-witches-pox.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Witches' Pox.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-plague.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Plague.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-yellow-fever.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Yellow Fever.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-stomach-rot.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Stomach Rot.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-consumption.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Consumption.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-brain-fever.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Brain Fever.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-swamp-rot.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Swamp Rot.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-caliron-s-curse.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Caliron's Curse.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-cholera.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Cholera.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-leprosy.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Leprosy.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-wound-rot.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Wound Rot.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-red-death.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Red Death.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-blood-rot.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Blood Rot.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-typhoid-fever.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Typhoid Fever.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-dementia.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Dementia.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-chrondiasis.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Chrondiasis.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.inflict-disease-wizard-fever.description,add,en,false,false,,false,"""Can infect a player of level 2 or
+higher with Wizard Fever.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.exposure-disease-rat-hit.description,add,en,false,false,,false,"""A wound from a rat can spread
+disease to a susceptible player.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.exposure-disease-bat-hit.description,add,en,false,false,,false,"""A wound from a giant bat can spread
+disease to a susceptible player.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.exposure-disease-zombie-hit.description,add,en,false,false,,false,"""A wound from a zombie can spread
+disease to a susceptible player.
+Symptoms may be delayed."""
+text-catalog-v1,text-token-v1,spellbook,en,effects.exposure-disease-mummy-hit.description,add,en,false,false,,false,"""A wound from a mummy can spread
+disease to a susceptible player.
+Symptoms may be delayed."""

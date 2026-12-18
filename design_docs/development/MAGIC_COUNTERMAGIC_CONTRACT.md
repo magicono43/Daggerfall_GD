@@ -1,5 +1,12 @@
 # Countermagic, Cure Paralysis and Dispel delivery
 
+**2026-12-17.** The [PH outcome follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
+distinguishes interception, complete saves, immunity and failed chance checks.
+MAGIC releases the current slot's display facts after routing any return and
+before synchronous notification. A partial save alone gives no rejection cue.
+The paid Dispel picker reports success or failure to the HUD once on dismissal.
+Cancel creates neither result.
+
 **2026-12-17 PH extension.** Apply the published order to each admitted recipient
 and component, including a direct reflection return. Stock order is absorption,
 reflection, then resistance. A successful stage ends that recipient's attempt. Spell

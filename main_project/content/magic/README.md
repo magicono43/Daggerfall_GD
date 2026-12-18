@@ -335,7 +335,7 @@ health receiver. It supplies no autonomous spell selection/cadence or automatic
 baseline spell grants. Current ordinary NPC innate defenses are explicitly neutral
 unless overridden; no complete DFU monster immunity table is claimed.
 
-Stock spellbook fields/controls use259×200 logical bounds. Supported sorts are
+Stock spellbook fields and controls use 259×200 logical bounds. Supported sorts are
 `manual`, `name`, `cost`, with manual required. Stock effect captions occupy three
 panels; additional components scroll at the authored Details width. Clicking a
 panel opens scrollable parchment with the full effect label and captured settings.
@@ -347,8 +347,12 @@ visible Ready button; old `controls.ready` / `labels.ready` metadata is accepted
 for compatibility and its rectangle is ignored by stock presentation. The
 semantic `ready` action remains available to whole-window providers.
 The `spellbook` text collection can override its declared captions/messages.
-`effects.<stable-effect-id>.caption` supplies compact one/two-line text; missing
-keys use the literal resolved effect label. `effects.<id>.description` supplies
+`effects.<stable-effect-id>.caption` supplies compact one/two-line text.
+`effects.<id>.title` is the panel tooltip and inspection heading. Both default
+to the resolved effect label. Replacing an effect record lets the replacement
+label take precedence over shipped English headings. Add or replace the
+matching text keys for a distinct translated or short form. The learned name
+is separate. `effects.<id>.description` supplies
 prose. It may reference `duration`, `chance`, `magnitude` (the disclosed scaling
 strings), or `magnitude_prose` when supported, all as `:string:plain` signatures.
 For example `{magnitude_prose:string:plain}` inserts the actual magnitude scaling.
@@ -356,7 +360,36 @@ Declare exactly the references used in the CSV `placeholders` column; normal
 catalog validation, locale fallback and mod/loose precedence apply. Unknown or
 incompatible references do not execute or invent values. Inserted labels remain
 literal and never undergo recursive expansion. Generic scaling labels/templates
-are the `details.*` keys; Yes/No use `labels.yes` / `labels.no`.
+use the `details.*` keys. Yes and No use `labels.yes` and `labels.no`.
+The compact English singular and fixed-value rules apply to shipped defaults.
+Replacing a formatter keeps its numeric string arguments. Use physical newlines
+inside quoted CSV values for authored breaks. Escape literal quotation marks
+by doubling them. Page Up, Page Down, arrows and vertical D-pad scroll a long
+parchment. The first row opens for inspection without readying a spell.
+
+For a shipped English entry use `replace`, including newly supplied text for
+attribute, resource and condition effects. Use `add` for absent locales and
+keys. Keep the base locale, flags and exact typed signature. For example, to
+change the price wording in a package or loose override, use
+
+```csv
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,spellbook,en,identify.quote,replace,en,false,false,now:string:plain|batch:string:plain,false,Batch {batch:string:plain} / now {now:string:plain}
+```
+
+Use `targets.*`, `elements.*` and `casting.*` for inspection and readiness.
+Use `feedback.*` for player outcomes, `encounter.*` for pacification, and
+`dispel.*`, `identify.*`, `create.*` and `recall.*` for choice text. HUD
+routing remains in `ui.hud`. The routine duration scales caller-specific holds.
+The current personal spell icon takes priority on disclosed self sources.
+Without a personal choice, `spell_icon` selects definition art or the normal
+marker. The generic marker remains available when an art provider is missing.
+
+Spell prose describes the shipped rules. Pair changes to detector colors,
+eligibility, drain limits, damage coverage or survival policy with matching
+text replacements. No book description grants an effect or discloses an
+undiagnosed condition. See the [focused review](../../../design_docs/development/evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md).
+
 Existing `spellbook.*` media targets provide frame/icon/symbol art and open/edit/
 close sounds through the normal media resolver. Atlas layout stays69 icon cells /
 five target-element rows; higher resolution replacements preserve that geometry.

@@ -1,5 +1,14 @@
 # Spell projectile and impact presentation
 
+**2026-12-17.** The [PH spell feedback follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
+uses the existing HUD routes. A fresh manual Ready requests 0.4 seconds of
+hold before scrolling. Obsolete aim work ends on cancellation, replacement,
+release or retirement. Automatic selection and native restore start no prompt.
+Ordinary HUD rows merge only with equal key, context and rendered text inside
+the configured interval. Independent paid results share the bounded queue.
+The HUD owns presentation time, including scaling by the configured routine
+duration. No text or notice is a SAVE fact.
+
 **2026-12-17 PH extension.** Seven effect descriptions resolve through the spellbook
 text collection. New self-source profiles can set `spell_icon` to true to use the
 resolved spell definition's icon in the existing compact HUD. Unknown sources keep

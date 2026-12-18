@@ -5,6 +5,7 @@ const Rules = preload("res://scripts/data/timed_effect_rules.gd")
 var utility: RefCounted
 var attribute_damage: RefCounted
 var shields: RefCounted
+const HealthMath = preload("res://scripts/rule/effect_health_math.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Clock = preload("res://scripts/time/calendar_clock.gd")
 const Calendar = preload("res://scripts/time/calendar.gd")
@@ -382,7 +383,9 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 	if not merge and p.action in Rules.PERIODIC:
 		var id: String = _application.result.contribution
 		# A suppressed accepted contribution ages without an initial payload.
-		if id in effective_ids(records): _application.pulse = _pulse_request(target,records[id],operation+"-initial",{"raw":raw,"amount":power})
+		if id in effective_ids(records):
+			_application.result["started"] = true
+			_application.pulse = _pulse_request(target,records[id],operation+"-initial",{"raw":raw,"amount":power})
 	var published := _publish(target,records,operation)
 	if not published.ok: return published
 	_application.result.interrupted = published.get("interrupted",false)
@@ -668,12 +671,75 @@ func drain_retirements() -> Dictionary:
 func disclosed_effects_revision(scope: String, actor: String) -> int:
 	if scope != _scope or actor != _core.get_ref().player_actor: return -1
 	var clock: Dictionary = _core.get_ref().calendar.query()
-	var stamp := [_revision,_core.get_ref().conditions.disclosed_effects_revision(scope,actor),_core.get_ref().object_spells.prepared_projection(),int(clock.timestamp)/1000]
+	var stamp := [_revision,_core.get_ref().magic.book_revision(actor),_core.get_ref().conditions.disclosed_effects_revision(scope,actor),_core.get_ref().object_spells.prepared_projection(),int(clock.timestamp)/1000]
 	if stamp != _hud_stamp:
 		_hud_stamp = stamp; _hud_revision = (_hud_revision+1)%1000000000
 	return _hud_revision
 static func hud_label(value: String) -> String:
 	return value if value.length() <= HUD_LABEL_LIMIT else value.left(HUD_LABEL_LIMIT-3)+"..."
+# Walk expiry cohorts from latest to earliest. A simultaneous expiry cannot
+# cover its peers. Only active contributions can replace an expiring benefit.
+func warning_losses(records: Dictionary, effective: Array, free_action: bool) -> Dictionary:
+	var cohorts := {}
+	for id: String in effective:
+		var r: Dictionary = records[id]
+		if r.model.action == "paralysis" and free_action: continue
+		var due := _due(r)
+		if not cohorts.has(due): cohorts[due] = []
+		cohorts[due].append(r)
+	var times := cohorts.keys(); times.sort(); times.reverse()
+	var later := {}; var losses := {}
+	var level := {}
+	for due: int in times:
+		var cohort := {}
+		for r: Dictionary in cohorts[due]:
+			var p: Dictionary = r.model
+			var action: String = p.action
+			# Independent pulses, stat contributions, light sources and shield
+			# pools are additive. Another source cannot supply their lost amount.
+			if action in Rules.PERIODIC or action in ["fortify","shield","light"]:
+				losses[r.id] = "expires"; continue
+			var keys := [action]
+			var strength := 1.0
+			if action == "elemental-resistance":
+				keys = [action+"/"+p.element]; strength = float(r.power)
+			elif action in Rules.COUNTERS:
+				keys.clear()
+				for school: String in p.counter.schools:
+					keys.append(action+"/"+school)
+					if p.counter.self and action != "spell-resistance": keys.append(action+"/self/"+school)
+				strength = float(r.power)
+				if action == "spell-absorption":
+					var c: RefCounted = _core.get_ref()
+					if level.is_empty(): level = c.actors.magic_context(_scope,c.player_actor,[])
+					if not level.ok: losses[r.id] = "expires"; continue
+					strength = HealthMath.scaled(HealthMath.chance(r.counter.chance,int(level.level)),int(r.percentage))
+			elif action == "detection":
+				var d: Dictionary = p.detector
+				keys = [action+"/"+JSON.stringify([d.category,d.filter,d.tags,d.line_of_sight,d.presentations])]
+				strength = float(d.range)
+			elif p.has("concealment"):
+				# A True source can outlast both kinds of attack. Normal cannot
+				# cover a source that survives either kind.
+				if not p.concealment.break_physical: keys.append(action+"/physical")
+				if not p.concealment.break_magic: keys.append(action+"/magic")
+				if keys.size() == 3: keys.append(action+"/both")
+			elif action in ["levitation","slow-fall","comprehend-languages"]:
+				strength = comparison_strength(r)
+			elif action == "water-breathing":
+				keys = [action+"/"+p.traversal.reserve]
+			var other := false
+			for key: String in keys:
+				other = other or later.has(key)
+				if action == "elemental-resistance":
+					if strength > 0 and later.get(key,0) < 100: losses[r.id] = "expires"
+					cohort[key] = float(cohort.get(key,later.get(key,0)))+strength
+				else:
+					if later.get(key,-INF) < strength: losses[r.id] = "expires"
+					cohort[key] = maxf(strength,cohort.get(key,later.get(key,-INF)))
+			if other and losses.has(r.id): losses[r.id] = "weakens"
+		later.merge(cohort,true)
+	return losses
 func disclosed_effects(scope: String, actor: String) -> Dictionary:
 	var revision := disclosed_effects_revision(scope,actor)
 	if revision < 0: return {}
@@ -683,6 +749,8 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 	var effective := effective_ids(records)
 	var flags := statuses(actor)
 	var groups := {}
+	var losses := {}
+	var checked_loss := false
 	var ids: Array = records.keys(); ids.sort_custom(func(a,b): return int(records[a].order) < int(records[b].order))
 	for id: String in ids:
 		var r: Dictionary = records[id]
@@ -690,7 +758,9 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 		if not groups.has(key):
 			var spell: Dictionary = c.magic.definition(r.spell)
 			var disclosed: bool = r.caster == actor and spell.ok
-			var icon := "spellbook:"+JSON.stringify(spell.spell.icon) if disclosed and r.model.get("spell_icon",false) else ""
+			var choice: Variant = c.magic.personal_icon(actor,r.spell) if disclosed else null
+			if choice == null and disclosed and r.model.get("spell_icon",false): choice = spell.spell.icon
+			var icon := "spellbook:"+JSON.stringify(choice) if choice != null else ""
 			groups[key] = {"id":key,"label":hud_label(spell.spell.name) if disclosed else "Magical effect","icon":icon,"compact":true,"components":[]}
 		var read: Dictionary = c.magic.definitions.query(D.DOMAIN,"catalog",r.effect)
 		var left: int = maxi(0,_due(r)-now)
@@ -707,9 +777,12 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 			lifetime = str(seconds)+(" gameplay second" if seconds == 1 else " gameplay seconds") if r.model.timing_profile.clock == "gameplay" else str(seconds)+(" second" if seconds == 1 else " seconds")
 		var suppressed: bool = id not in effective or (r.model.action == "paralysis" and flags.free_action)
 		var warning: bool = remaining <= int(r.model.warning_units) and not suppressed
-		if warning and r.model.action != "fortify":
-			for other: Dictionary in records.values():
-				if other.model.action == r.model.action and (r.model.action != "elemental-resistance" or other.model.element == r.model.element) and _due(other) > _due(r): warning = false
+		if warning:
+			if not checked_loss:
+				losses = warning_losses(records,effective,flags.free_action)
+				checked_loss = true
+			warning = losses.has(id)
+			if warning: lifetime = losses[id]+" in "+lifetime
 		if r.model.action == "shield": lifetime = "%d/%d absorption; %s" % [r.shield.remaining,r.shield.starting,lifetime]
 		if r.model.action == "elemental-resistance": lifetime = "%d%% cancellation; %s" % [r.power,lifetime]
 		groups[key].components.append({"id":id,"label":hud_label(read.record.value.label) if read.ok else r.effect,"lifetime":lifetime,"effective":not suppressed,"suppressed":suppressed,"warning":warning})

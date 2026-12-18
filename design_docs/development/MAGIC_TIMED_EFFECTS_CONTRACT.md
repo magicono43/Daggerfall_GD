@@ -4,6 +4,14 @@
 
 # Continuous timed buffs and debuffs
 
+**2026-12-17.** The [PH warning follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
+compares effective coverage by expiry cohort at projection time. Suppressed
+and simultaneous expirations cannot mask loss. Independent pools and pulses
+remain individually useful. Compatible elemental wards add to the cap.
+Eligibility, strength, detector filters and concealment break rules matter.
+Player book revisions refresh personal icon overrides. Neither the temporary
+coverage calculation nor the current icon projection enters SAVE.
+
 **2026-12-17 PH extension.** Climbing, Jumping and Shadow publish current
 capabilities for MOVE and perception. Rebuild these and status flags on owner
 publication and native hydration. Clear them on final removal. Never serialize the
