@@ -136,6 +136,54 @@ func _profile(actor: String) -> Dictionary:
 func projection(scope: String, actor: String) -> Dictionary:
 	if scope != _scope or not _states.has(actor): return failure("attack_absent")
 	return {"ok":true,"state":_states[actor].duplicate(true)}
+
+func _cadence_state(actor: String, p: Dictionary, elapsed_ns: int) -> Dictionary:
+	if not _states.has(actor):
+		var relevance: RefCounted = _core.get_ref().sensing.relevance
+		_states[actor] = {"remaining_ns":0,"phase_ns":relevance.initial_phase(actor,int(p.opportunity_ns),elapsed_ns),"attack":{},"packet":-1,"progressed":-1,"draws":{}}
+		relevance.phase_assigned(actor)
+	return _states[actor]
+
+## NPC visits opportunities before COMBAT advances this packet. Read the
+## interval at its beginning and compare against each exact opportunity offset.
+func melee_remaining_ns(actor: String) -> int:
+	return int(_states[actor].remaining_ns) if _states.has(actor) else 0
+
+static func _remaining_after_start(p: Dictionary, context: Dictionary, roll: int, elapsed_since_start: int) -> int:
+	var interval := Policy.interval_ns(p,int(p.interval_min)+roll,int(context.level),int(context.adjustment))
+	return maxi(0,interval-elapsed_since_start)
+
+## Final synchronous admission step before MAGIC publishes a new cast.
+## No provider call or fallible work follows the draw. Only the current
+## interval survives. COMBAT's later pass must not subtract this time again.
+func start_spell_cooldown(owner: Object, actor: String, packet: Dictionary, offset_ns: int) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.enemy_spells or not owner.authorized(actor,"attempt") or _busy or not current():
+		return failure("unauthorized_spell_cooldown")
+	# A retained NPC retry can cross a hold's eligibility change. Require
+	# the exact settled packet, as in advance(), without admitting new time.
+	if packet != core._calendar_current or packet.session != _scope or not core.calendar.ordinary_interval_settled(packet):
+		return failure("stale_spell_cooldown")
+	if packet.interval <= int(_packet.get("interval",-1)) or offset_ns < 1 or offset_ns > packet.elapsed_ns:
+		return failure("stale_spell_cooldown")
+	var profile_read := profile(actor)
+	if not profile_read.ok: return profile_read
+	var context: Dictionary = core.actors.enemy_cadence_context(_scope)
+	if not context.ok: return context
+	var p: Dictionary = profile_read.value
+	var s := _cadence_state(actor,p,packet.elapsed_ns)
+	if s.progressed == packet.interval or s.remaining_ns > offset_ns or not s.attack.is_empty() or s.has("admission") or not s.draws.is_empty():
+		return failure("physical_action_busy")
+	if faults.get("before_spell_interval",false): return failure("controlled_spell_interval_failure")
+	var interval := _draw(s,"interval",int(p.interval_max)-int(p.interval_min)+1)
+	if not interval.ok: return interval
+	s.remaining_ns = _remaining_after_start(p,context,interval.value,int(packet.elapsed_ns)-offset_ns)
+	s.draws.clear()
+	s.phase_ns = (int(s.phase_ns)+int(packet.elapsed_ns)) % int(p.opportunity_ns)
+	s.eligible_offsets = []
+	s.progressed = packet.interval
+	return {"ok":true}
+
 ## No histories, RNG, callbacks or provider reads. Pause preserves this timeline.
 func presentation_attack_id(scope: String, actor: String) -> String:
 	if scope != _scope or not _states.has(actor): return ""
@@ -447,10 +495,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	var p_result := _profile(actor) if get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" else profile(actor)
 	if not p_result.ok: return p_result
 	var p: Dictionary = p_result.value
-	if not _states.has(actor):
-		_states[actor] = {"remaining_ns":0,"phase_ns":core.sensing.relevance.initial_phase(actor,int(p.opportunity_ns),int(_packet.elapsed_ns)),"attack":{},"packet":-1,"progressed":-1,"draws":{}}
-		core.sensing.relevance.phase_assigned(actor)
-	var s: Dictionary = _states[actor]
+	var s := _cadence_state(actor,p,_packet.elapsed_ns)
 	if s.packet == _packet.interval: return {"ok":true,"kind":"retained"}
 	var character: RefCounted = core.actors.runtime_read(_scope,actor) if core.actors.has_method("runtime_read") else null
 	var facts: Dictionary = character.attack_capabilities() if character != null else core.actors.attack_capabilities(_scope,actor)
@@ -551,7 +596,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	_serial += 1
 	var timing := Policy.timing(p,int(pacing.permanent_speed),speed,sequence)
 	var after_start: int = int(_packet.elapsed_ns)-admitted_offset
-	s.remaining_ns = maxi(0,Policy.interval_ns(p,int(p.interval_min)+int(interval.value),int(context.level),int(context.adjustment))-after_start)
+	s.remaining_ns = _remaining_after_start(p,context,interval.value,after_start)
 	s.attack = {"id":"enemy-melee-"+str(_serial),"intent":intent.duplicate(true),"ticket":info.layout_ticket.duplicate(true),"profile":p.duplicate(true),"windup_ns":timing.windup_ns,"recovery_ns":timing.recovery_ns,"elapsed_ns":after_start,"phase":"windup","marker":false,"pending":{},"outcome":{},"cancelled":false,"draws":s.draws.duplicate(true),"cadence":context.duplicate(true),"speed":speed,"start_offset_ns":admitted_offset}
 	if not sequence.is_empty():
 		s.attack.merge({"sequence":sequence,"frame_ns":timing.frame_ns,"cursor":0})

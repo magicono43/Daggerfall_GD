@@ -148,7 +148,9 @@ for six seconds of live stock combat. Add `-AIDetails` for per-actor costs,
 query counts, viewport timings and pipeline counters. Use `-Mode headless`
 with `-AIDetails` for the deterministic behavior and work checks. The quiet
 control uses `-Focus shaman-quiet` to guarantee Orcish peace. The alternate
-book, policy, cost and short lifetime use `-Focus shaman-mod`. Only
+book, policy, cost and short lifetime use `-Focus shaman-mod`. Use
+`-Focus shaman-independent` to reproduce the earlier six-cast course with
+independent 1/16 close and self chances through a loose override. Only
 `-Focus shaman` measures stock decisions. Append `-Interactive` to the
 rendered stock command for manual play in disposable storage.
 

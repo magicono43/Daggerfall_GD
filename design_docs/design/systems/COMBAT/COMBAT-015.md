@@ -9,7 +9,7 @@ Make enemies initiate attacks at predictable, moddable cadence with readable win
 
 ## Confirmed requirements
 
-COMBAT-015-D01–D12 in [the gameplay decision log](../../GAMEPLAY_DECISIONS.md) record four interviews. The complete specification is approved under COMBAT-015-A01. The concrete interval/opportunity policy below is melee-specific; it does not automatically define enemy bow/spell cooldown. COMBAT-016/017 and MAGIC retain detailed contact/ranged/casting admission.
+COMBAT-015-D01–D12 in [the gameplay decision log](../../GAMEPLAY_DECISIONS.md) record four interviews. The complete specification is approved under COMBAT-015-A01. NPC-016-D04 extends only the interval to participating spell categories. COMBAT-016/017 and MAGIC retain detailed contact/ranged/casting admission.
 
 ## Existing Daggerfall Unity behavior — reference only
 
@@ -34,6 +34,8 @@ Capture intended target stable identity at attack start. Revalidate at commitmen
 Capture source identity and start-time animation profile/timing using then-current Speed. Later Speed effects alter future attacks, not active wind-up/markers. Initial pacing may retain permanent-Speed/max(8,live-Speed) relationship, but resulting timing must remain valid positive and match authored animation. Modded profiles supported; exact divisor rounding/clamp/minimum and extreme Speed bounds require native contracts rather than copying unsafe integer division. This captures timing, not all melee damage stats; COMBAT-010 retains live per-component resolution, COMBAT-009/014 their released payload snapshots.
 
 ### Melee interval and opportunities
+
+[NPC-016](../NPC/NPC-016.md) shares this single per-actor interval with close-range and self spells by default. Apply the formula below once at admission of any participating action. Spell opportunities and chances stay with NPC tactics. Ranged spells and bows neither wait for nor reset the interval.
 
 At actual admitted melee start draw one inclusive U in [1500,3000] and capture interval T=max(0,U−50×(player level−10)+Areflex)/980 eligible seconds. CHAR-010 supplies current character's fixed approved reflex adjustment (−900/−450/0/+450/+900 from Very High to Very Low). Parameters/policies are moddable. Player level/reflex used for this start do not recalculate that already-running interval later.
 

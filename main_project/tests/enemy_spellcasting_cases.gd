@@ -9,6 +9,7 @@ class AllyObservation extends "res://scripts/npc/sensing.gd":
 func cast_started(event: Dictionary) -> void:
 	var observed := event.duplicate(true)
 	observed.spell = core.casting._casts.get(event.actor,{}).get("selection",{}).get("spell","")
+	if stage == "basic": observed.offset_ns = core.casting._admission_offsets[event.cast].offset_ns
 	starts.append(observed)
 func pre_entry_cases() -> bool: return true
 func result() -> Dictionary:
@@ -56,6 +57,11 @@ func install_casters() -> void:
 		write(root.path_join("tactics.json"),JSON.stringify({"domain":Tactics.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":tactics}]}))
 		var melee: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/enemy_attacks.json")).entries[0].value
 		melee.reach = 0.01
+		if stage == "retry":
+			# Fixed mod interval expires before the next post-recovery
+			# opportunity. All faults must therefore exercise self admission.
+			melee.interval_min = 300; melee.interval_max = 300
+			melee.level_factor = 0; melee.interval_divisor = 1000
 		package.content.append_array(["melee.json","actor.json"]); package.capabilities.append("data.enemy-attacks-v1")
 		write(root.path_join("melee.json"),JSON.stringify({"domain":"combat.enemy-attacks","path":"profiles","operation":"add","entries":[{"id":"enemy-spells-review","value":melee}]}))
 		var caster := {"attack":"enemy-spells-review"}
@@ -113,7 +119,9 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		core.gates.release(hold,"casting-test"); hold = 0; await return_title(); return result()
 	if stage != "basic":
 		for caster: Dictionary in casters: check("controlled wound uses CHAR "+caster.actor,true,set_pool(caster.actor,"health",1).ok)
-	if stage == "retry" and not casters.is_empty(): await retry_checks(casters[0].actor)
+	if stage == "retry" and not casters.is_empty():
+		await retry_checks(casters[0].actor)
+		if core.enemy_spells._hold != 0 or starts.is_empty(): return result()
 	for i in 120:
 		var r := tick(50)
 		if not r.ok: observations.tick_failure = r; break
@@ -224,32 +232,45 @@ func next_ranged(actor: String) -> bool:
 	return false
 func retry_checks(actor: String) -> void:
 	var scope: String = core.snapshot().session
-	for fault: String in ["after_choice","after_ready","after_start"]:
+	for fault: String in ["after_choice","after_ready","before_spell_interval","after_start"]:
 		for i in 20:
 			if not core.casting.casting(actor): break
 			check("previous cast settles before next fault "+fault,true,tick(50).ok)
 		check("retry fixture wound "+fault,true,set_pool(actor,"health",1).ok)
-		core.enemy_spells.faults[fault] = true
+		var owner: RefCounted = core.combat if fault == "before_spell_interval" else core.enemy_spells
+		owner.faults[fault] = true
 		var failed := false
+		var prior := 0
 		for i in 4:
+			prior = core.combat.melee_remaining_ns(actor)
 			if not tick(50).ok: failed = true; break
 		check("technical failure retains exact decision "+fault,true,failed)
-		if not failed: continue
+		if not failed: return
 		var packet: Dictionary = core._calendar_current.duplicate(true)
+		var offset: int = core.enemy_spells._decision.offset_ns
+		var expected_remaining: int = 300000000-(int(packet.elapsed_ns)-offset)
+		check("opportunity after the prior interval expires "+fault,true,prior <= offset)
+		check("only an accepted start commits the timer "+fault,expected_remaining if fault == "after_start" else prior,core.combat.melee_remaining_ns(actor))
 		var random: Dictionary = core.randomness.snapshot()
 		var before: Dictionary = core.actors.vital_projection(scope,actor).current
 		var count: int = starts.size()
 		check("pending decision excludes fresh clock input "+fault,false,shell.advance_calendar(1.0))
 		check("pending decision preserves settled packet "+fault,packet,core._calendar_current)
-		core.enemy_spells.faults.clear()
+		owner.faults.clear()
 		core.gates.release(hold,"casting-test"); hold = 0
 		shell.retry_enemy_spell_decisions()
 		hold = core.gates.acquire("casting-test",scope,["simulation"])
 		check("technical retry clears required hold "+fault,0,core.enemy_spells._hold)
+		if core.enemy_spells._hold != 0:
+			observations.retry_failure = core.enemy_spells.last_result
+			return
 		check("technical retry finishes exact packet "+fault,{},shell._enemy_spell_recovery_packet)
 		check("technical retry never reselects "+fault,random.sources["npc-tactics"].logical_count,core.randomness.snapshot().sources["npc-tactics"].logical_count)
-		check("technical retry consumes only outstanding chance "+fault,int(random.sources.combat.logical_count)+(1 if fault == "after_choice" else 0),int(core.randomness.snapshot().sources.combat.logical_count))
+		var draws_due: int = {"after_choice":2,"after_ready":1,"before_spell_interval":1,"after_start":0}[fault]
+		check("retry rolls only outstanding gate and interval "+fault,int(random.sources.combat.logical_count)+draws_due,int(core.randomness.snapshot().sources.combat.logical_count))
+		check("shared interval advances once from admission "+fault,expected_remaining,core.combat.melee_remaining_ns(actor))
 		check("technical retry admits one cast "+fault,count+(0 if fault == "after_start" else 1),starts.size())
+		if starts.is_empty(): return
 		check("technical retry does not pay before release "+fault,before,core.actors.vital_projection(scope,actor).current)
 		check("technical processing releases decision "+fault,{},core.enemy_spells._decision)
 		check("technical processing releases roster "+fault,{},core.enemy_spells._operation)
@@ -266,6 +287,8 @@ func enemy_native(actor: String) -> void:
 	if not core.casting._casts.has(actor): return
 	# A current unpaid wind-up is cancelled on load; no saved decision tree.
 	var unpaid: String = core.casting._casts[actor].id
+	var cooldown: int = core.combat.melee_remaining_ns(actor)
+	check("unpaid projectile coexists with prior spell cooldown",true,cooldown > 0)
 	var before: Dictionary = core.actors.vital_projection(core.snapshot().session,actor).current
 	var slot := await save_named("Enemy unpaid wind-up")
 	check("native captures current AI cadence",true,not slot.is_empty())
@@ -279,6 +302,7 @@ func enemy_native(actor: String) -> void:
 	check("unpaid AI wind-up cancels",false,core.casting.casting(actor))
 	check("unpaid AI preparation cancels",false,core.casting.readied(actor))
 	check("unpaid cancellation changes no pools",before,core.actors.vital_projection(core.snapshot().session,actor).current)
+	check("unpaid cancellation preserves the exact shared timer",cooldown,core.combat.melee_remaining_ns(actor))
 	check("AI may make a fresh post-load decision",true,next_ranged(actor))
 	if not core.casting._casts.has(actor): return
 	var cast: Dictionary = core.casting._casts[actor]
@@ -290,6 +314,8 @@ func enemy_native(actor: String) -> void:
 	var id: String = core.casting._flights.keys()[0]
 	var expected := {"actor":actor,"id":id,"vitals":core.actors.vital_projection(core.snapshot().session,actor).current,"player":health(),"remaining_ns":core.casting._flights[id].remaining_ns,"elapsed_ns":core.casting._casts[actor].elapsed_ns,"phase_ns":core.enemy_spells._states[actor].phase_ns}
 	expected.character = core.actors.persistence.capture_records(core.provider,core.snapshot().session).payload
+	expected.cooldown_ns = core.combat.melee_remaining_ns(actor)
+	check("ranged admission and payment never restart the melee interval",true,expected.cooldown_ns > 0 and expected.cooldown_ns < cooldown)
 	slot = await save_named("Enemy paid flight")
 	check("paid enemy flight saves",true,not slot.is_empty())
 	if slot.is_empty(): return
@@ -307,6 +333,7 @@ func check_native(expected: Dictionary) -> void:
 	check("restore pays or heals nothing",expected.vitals,core.actors.vital_projection(scope,actor).current)
 	check("restore does not hit player",expected.player,health())
 	check("current fractional cadence restores",int(expected.phase_ns),int(core.enemy_spells._states[actor].phase_ns))
+	check("remaining shared timer restores without reroll",int(expected.cooldown_ns),core.combat.melee_remaining_ns(actor))
 	check("paid flight remaining time restores",int(expected.remaining_ns),int(core.casting._flights.get(expected.id,{}).get("remaining_ns",-1)))
 	check("paid caster recovery restores",int(expected.elapsed_ns),int(core.casting._casts.get(actor,{}).get("elapsed_ns",-1)))
 	var count: int = starts.size()
@@ -331,10 +358,15 @@ func empty_resource_fallback(actor: String) -> void:
 	var candidates: Dictionary = core.enemy_spells._candidates(actor,core.enemies.spell_assignment(scope,actor),policy)
 	check("full-cost resource-empty spell set is not viable",[],candidates.get("candidates",["failure"]))
 	check("utility/affordability queries consume no RNG",random,core.randomness.snapshot())
+	check("paid close spell leaves shared time after recovery",true,core.combat.melee_remaining_ns(actor) > 0)
 	var melee := false
 	for i in 160:
+		var before: int = core.combat.melee_remaining_ns(actor)
 		if not tick(50).ok: break
-		if core.combat.presentation(scope,actor).get("active",false): melee = true; break
+		if core.combat.presentation(scope,actor).get("active",false):
+			check("actual melee waits for prior spell interval",true,before <= 50000000)
+			melee = true
+			break
 	check("resource-empty caster falls back to real melee",true,melee)
 	if melee:
 		check("manual exclusivity setup restores actual mana",true,set_pool(actor,"magicka",int(core.actors.vital_projection(scope,actor).maximum.magicka)).ok)
@@ -342,15 +374,33 @@ func empty_resource_fallback(actor: String) -> void:
 		check("manual requester can prepare assigned source",true,npc_selection(actor,"enemy-shock-touch",{"origin":poses[actor].eye,"direction":(poses[core.player_actor].position-poses[actor].eye).normalized()}).ok)
 		var attempt := attempt_cast(actor)
 		check("existing melee blocks the shared NPC caster API","physical_action_busy",attempt.get("kind"))
+		var count: int = starts.size()
+		var idle_wait := false
+		for i in 100:
+			var before: int = core.combat.melee_remaining_ns(actor)
+			if before > 50000000 and not core.combat.presentation(scope,actor).active: idle_wait = true
+			# Force several early blocked opportunities and an eligible
+			# one in the same ordinary calendar packet.
+			var step := 250 if before <= 175000000 else 50
+			if not tick(step).ok: break
+			if starts.size() != count:
+				var offset: int = starts.back().offset_ns
+				check("close spell waits for melee timer beyond animation",true,idle_wait and before > 125000000 and offset >= before)
+				check("first eligible opportunity within the long packet",true,offset-before < int(policy.opportunity_ns) and offset <= step*1000000)
+				break
+		check("one fresh spell after actual melee",count+1,starts.size())
 func spell_boundary_checks(actor: String) -> void:
 	var scope: String = core.snapshot().session
 	var before: int = core.actors.vital_projection(scope,actor).current.magicka
+	var cooldown: int = core.combat.melee_remaining_ns(actor)
 	check("self-heal usefulness can change during wind-up",true,set_pool(actor,"health",int(core.actors.vital_projection(scope,actor).maximum.health)).ok)
 	check("obsolete heal cancels at real release",true,tick(250).ok)
 	check("obsolete heal pays nothing",before,int(core.actors.vital_projection(scope,actor).current.magicka))
 	check("obsolete heal produces no outcome",[],outcomes)
 	check("obsolete heal emits no release cue",[],cues)
+	check("obsolete heal still consumes the original interval",cooldown-250000000,core.combat.melee_remaining_ns(actor))
 	check("offensive fresh opportunity remains available",true,next_ranged(actor))
+	check("projectile can start inside the shared timer",true,core.combat.melee_remaining_ns(actor) > 0)
 	if not core.casting.casting(actor): return
 	var sensing: RefCounted = core.sensing
 	var track: Dictionary = sensing._tracks[actor][core.player_actor]

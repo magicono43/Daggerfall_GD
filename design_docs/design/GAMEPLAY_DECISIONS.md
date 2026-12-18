@@ -1460,6 +1460,7 @@ The user answered “Yes” to each of the three interview recommendations.
 - **NPC-016-D01 — 2026-11-11.** Prefer a viable bow, then a viable ranged spell, then eligible close-range action or repositioning. An unsuccessful start roll does not try another attack in the same opportunity. Preferences are moddable.
 - **NPC-016-D02 — 2026-11-11.** Check affordability and useful applicability for stock ranged, touch and close-area spells. Skip spells with no remaining useful effect. Include purposeful self-healing and self-buffing in stock AI, interpreting the user's “Yes” as answering the direct question about stock self-casts.
 - **NPC-016-D03 — 2026-11-11.** Withhold shots when a visible ally blocks the predicted path. Enhanced Combat AI can use bounded lead from valid observations. Released shots can hit allies under approved delivery rules. Aim and risk policies are moddable.
+- **NPC-016-D04 — 2026-12-18.** User approved sharing the actor's randomized COMBAT-015 melee interval with close-range and self spells in both AI modes. Each waits for expiry and starts the same interval at admission. Keep ranged casting unchanged. Expose spell participation to mods. Stock tuning uses the first otherwise viable opportunity without an extra chance of failure.
 
 ## NPC-015 interview decisions
 

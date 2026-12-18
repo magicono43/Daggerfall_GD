@@ -205,6 +205,16 @@ Cancellation after request emission retains that outstanding obligation and comp
 
 During wind-up/settlement/recovery, actual COMBAT profile permission overrides the fixture/context attack movement field. `hold` stops voluntary motion; `reduced` combines the captured attack multiplier with the existing NPC movement profile multiplier. Both use the real Increment-3/MOVE path, keeping captured target/timing and later contact checks. Outside active work, permission is free. Enhanced default On, saved Off, independent bash capability and ordinary focus behavior are preserved.
 
+## Shared interval with NPC spells · 2026-12-18
+
+Under NPC-016-D04, participating close and self starts consume the actor's
+existing melee interval. COMBAT alone owns its draw, phase, elapsed time
+and native remainder. A successful spell start advances the phase for this
+packet, subtracts time after the exact NPC offset and leaves no same-packet
+melee opportunity. Ordinary COMBAT processing respects the progress marker.
+Spell starts do not create melee attack identities, test the melee Speed
+gate or change the bow or ranged spell rules. See [tactics and configuration](ENEMY_SPELLCASTING_CONTRACT.md).
+
 ## Explicit doors
 
 Movement's checked blocked-route path retains explicit door identity/revision and useful-pursuit purpose. When COMBAT is present it offers an intent rather than calling a private bash cadence. Admission additionally requires the current movement profile's independent bash capability, pursuit and an unseen intended actor. Actor contact failure never consults remembered doors.

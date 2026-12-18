@@ -36,21 +36,34 @@ Gameplay is never inferred from these visual IDs.
 See [the owner/mod/native contract](../../../design_docs/development/ENEMY_SPELLCASTING_CONTRACT.md)
 and [the focused evidence and separate mod review](../../../design_docs/development/evidence/ENEMY-SPELLCASTING-2026-12-09.md).
 Use `patch` for named record edits; `replace` replaces the complete resource.
-Only immediate harm/self-heal purpose families are admitted here; future timed
-benefits require real MAGIC utility/effect providers.
+Assigned spells require a supported purpose and real MAGIC utility and effect
+providers.
 
-A package capability `data.npc-spellcasting-v1` can supply this contribution:
+With `data.npc-spellcasting-v1`, this example gives self spells priority and
+independent odds while leaving close spells on the melee timer.
 
 ```json
 {"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[
-  {"id":"stock-caster","value":{"order":["self","ranged","close","melee"],
-    "movement":{"mode":"slow","multiplier":0.4}}}
+  {"id":"stock-caster","value":{"order":["self","bow","ranged","close","melee"],
+    "melee_cooldown":["close"],"self":{"odds":{"numerator":1,"denominator":16}}}}
 ]}
 ```
 
 Keep all nested fields when replacing a nested policy object. `order` is a unique
-subset of the four supported categories; a `melee` entry ends spell preference.
+subset of the five categories above. Keep `bow` for the Archer and Thief when
+patching this shared policy. A `melee` entry ends spell preference.
 Omitting `melee` disables physical fallback for that caster.
+
+Stock `melee_cooldown` is `["close","self"]`. Each listed category waits for
+and restarts the same actor's melee timer. `close` covers touch and
+caster-centered areas. `self` covers caster-only spells. Use either once,
+both once or `[]` for independent chances. Omitting this field on a complete
+v1 record also keeps independent chances. Patching only other fields
+preserves the current list. Stock close and self odds are now 1/1. To recover
+the earlier behavior, set both to 1/16 and clear the list. Duration follows
+the actor's `combat.enemy-attacks` profile and player level and Reflex setting.
+Ranged spells and bows always use their separate chances.
+
 `opportunity_ns` is eligible simulation nanoseconds (1ms–1s). Odds are exact
 integer numerator/denominator, including numerator0. Ranged metre bounds and
 horizontal yaw are strict. Lead uses accepted observations only, capped by the
@@ -60,7 +73,7 @@ withhold visible blockers or permit that tactical risk; it never removes actual
 physical collision from released spells.
 
 New spell IDs need matching `kind:"spell"` purpose rows and complete real MAGIC
-definitions/models. Purpose is `harm`, or `heal-self` with `below_percent`1–100
+definitions/models. Purpose is `harm`, `buff-self` or `heal-self` with `below_percent`1–100
 and `missing_health`≥1. Every assigned class tier is checked, including tiers the
 current actor is not using. Changed names/order do not change stable spell IDs.
 Whole-resource replacement must retain other referenced policies/purposes.

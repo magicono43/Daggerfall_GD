@@ -20,6 +20,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	var mods: RefCounted = host.controller.mods
 	preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"shaman":[START,FACING]})
 	if stage == "shaman-mod": preload("res://tests/ph_shaman_mod.gd").install(self,mods)
+	if stage == "shaman-independent":
+		# Preserve the original six-cast performance regression as a loose
+		# policy override. No stock spell IDs or actors are changed.
+		var odds := {"numerator":1,"denominator":16}
+		var changes := {"melee_cooldown":[],"close":{"yaw":22.5,"odds":odds},"self":{"odds":odds}}
+		write(mods.root.path_join("Overrides/independent.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":changes}]}))
 	if stage == "shaman-quiet":
 		# Separate same-seed idle control. Still require actual Orcish resolution.
 		var sensing: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json"))
@@ -35,7 +41,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
 		return preload("res://scripts/rule/seed_derivation.gd").validate_material(fixture.inputs.seed.hex_decode())
 	var started := Time.get_ticks_usec()
-	host.controller.select_folder(fixture.classic_source)
+	if stage == "shaman-mod":
+		if not preload("res://tests/ph_shaman_mod.gd").check_rejection(self,mods,fixture.classic_source): return result()
+	else:
+		host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-started
 	check("ordinary composition publishes",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
@@ -91,6 +100,9 @@ func ready_pair() -> bool:
 func cast_event(event: Dictionary, kind: String) -> void:
 	var cast: Dictionary = core.casting._casts[event.actor]
 	var e := {"tick":timing.physics.size()+1,"kind":kind,"actor":event.actor,"spell":cast.selection.spell,"cast":event.cast,"spent":event.get("spent",0),"magicka":core.actors.vital_projection(scope,event.actor).current.magicka}
+	if kind == "start":
+		e.offset_ns = core.casting._admission_offsets[event.cast].offset_ns
+		e.remaining_ns = core.combat.melee_remaining_ns(event.actor)
 	if kind == "release":
 		for r: Dictionary in core.timed_effects._states.get(event.actor,{}).values():
 			if r.caster == event.actor and r.spell == e.spell: e.buff = [r.effect,r.power,r.expires_ms]
@@ -115,6 +127,8 @@ func end_tick(delta: float) -> void:
 	var cast: Dictionary = core.casting._casts.get(actor_id,{})
 	var track: Dictionary = core.sensing._tracks.get(actor_id,{}).get(core.player_actor,{})
 	p.phase = cast.get("phase","")
+	p.cooldown_ns = core.combat.melee_remaining_ns(actor_id)
+	p.elapsed_ns = core._calendar_current.elapsed_ns
 	p.buffs = core.timed_effects._states.get(actor_id,{}).size()
 	p.draw = Engine.get_process_frames()
 	p.live = core.sensing._targets.get(actor_id,"") == core.player_actor and track.get("remaining",0) > 0
@@ -187,9 +201,9 @@ func encounter(fixture: Dictionary) -> void:
 	if stage == "shaman-mod":
 		preload("res://tests/ph_shaman_mod.gd").verify(self)
 		return
-	verify_stock()
+	verify_sequence()
 
-func verify_stock() -> void:
+func verify_sequence() -> void:
 	var releases := []
 	var starts := []
 	var expected_cues := []
@@ -199,34 +213,61 @@ func verify_stock() -> void:
 		else:
 			releases.append([e.tick,e.spell,e.spent,e.magicka])
 			for kind in ["release","impact"]: expected_cues.append([e.tick,kind,e.spell])
-	check("stock choices enter wind-up", [15,49,113,199,237,278], starts)
-	check("paid buffs and offensive control",[
-		[27,"enemy-spell-absorption",5,225],[61,"starter-invisibility-normal",5,220],
-		[125,"enemy-paralysis",7,213],[211,"enemy-shock-touch",5,208],
-		[249,"enemy-shock-touch",5,203],[290,"enemy-shock-touch",5,198]],releases)
 	check("release and impact cues at actual payment",expected_cues,cues)
 	var ticks: Array = timing.physics
-	check("overlap then offensive concealment break",[0,1,2,1,1],[ticks[25].buffs,ticks[26].buffs,ticks[60].buffs,ticks[124].buffs,ticks[-1].buffs])
 	var rng: Dictionary = observations.rng
-	check("stock opportunity and payload draws",[72,84,85,11],[rng.combat.logical_count,rng["npc-tactics"].logical_count,rng["npc-tactics"].raw_count,rng.magic.logical_count])
-	if details:
-		var totals := {"utility":0,"cost":0,"aim":0}
-		var opportunities := 0
-		for p: Dictionary in ticks:
-			var queries: Dictionary = p.ai.get(actor_id,{}).get("queries",{})
-			if queries.get("utility",0) == 0: continue
-			opportunities += 1
-			for key: String in totals: totals[key] += queries[key]
-		observations.work = totals
-		check("all opportunities including failed rolls",72,opportunities)
-		# Matched six-cast trace. Before grouping these were 1080, 750 and 750.
-		check("skip lower priorities and share identical lanes",true,totals.utility <= 234 and totals.cost <= 164 and totals.aim <= 82)
-		if DisplayServer.get_name() != "headless" and not timing.frames.is_empty():
-			var first: Dictionary = timing.frames.front().pipelines
-			var last: Dictionary = timing.frames.back().pipelines
-			for key in ["PIPELINE_COMPILATIONS_SURFACE","PIPELINE_COMPILATIONS_SPECIALIZATION"]:
-				if first.has(key): check("no new spell surface during live casts "+key,first[key],last[key])
+	if stage == "shaman-independent":
+		check("independent spell choices enter wind-up",[15,49,113,199,237,278],starts)
+		check("paid buffs and offensive control",[
+			[27,"enemy-spell-absorption",5,225],[61,"starter-invisibility-normal",5,220],
+			[125,"enemy-paralysis",7,213],[211,"enemy-shock-touch",5,208],
+			[249,"enemy-shock-touch",5,203],[290,"enemy-shock-touch",5,198]],releases)
+		check("overlap then offensive concealment break",[0,1,2,1,1],[ticks[25].buffs,ticks[26].buffs,ticks[60].buffs,ticks[124].buffs,ticks[-1].buffs])
+		check("independent intervals remain clear",true,ticks.all(func(p): return p.cooldown_ns == 0))
+		check("original opportunity and payload draws",[72,84,85,11],[rng.combat.logical_count,rng["npc-tactics"].logical_count,rng["npc-tactics"].raw_count,rng.magic.logical_count])
+	else:
+		check("first eligible self then close opportunities",[4,203,327],starts)
+		check("stock payments after shared waits",[[16,"starter-invisibility-normal",5,225],[215,"enemy-shock-touch",5,220],[339,"enemy-paralysis",7,213]],releases)
+		check("concealment holds until offensive release",[0,1,1,0],[ticks[14].buffs,ticks[15].buffs,ticks[213].buffs,ticks[214].buffs])
+		check("one gate and one interval per admitted stock spell",[6,15,15,5],[rng.combat.logical_count,rng["npc-tactics"].logical_count,rng["npc-tactics"].raw_count,rng.magic.logical_count])
+		verify_cooldown(ticks,starts)
+	if details: verify_cost(ticks)
 	if DisplayServer.get_name() == "headless": verify_provider()
+
+func verify_cooldown(ticks: Array, starts: Array) -> void:
+	var previous := 0
+	var clock_ok := true
+	for i in ticks.size():
+		var tick: Dictionary = ticks[i]
+		if i+1 in starts:
+			var start: Dictionary = events.filter(func(e): return e.actor == actor_id and e.tick == i+1 and e.kind == "start")[0]
+			var duration: int = start.remaining_ns+tick.elapsed_ns-start.offset_ns
+			clock_ok = clock_ok and previous <= start.offset_ns and start.remaining_ns == tick.cooldown_ns
+			clock_ok = clock_ok and duration >= roundi(1950.0e9/980) and duration <= roundi(3450.0e9/980)
+		else:
+			clock_ok = clock_ok and tick.cooldown_ns == maxi(0,previous-int(tick.elapsed_ns))
+		previous = tick.cooldown_ns
+	check("level 1 Average shared interval starts once and counts from exact offset",true,clock_ok)
+
+func verify_cost(ticks: Array) -> void:
+	var totals := {"utility":0,"cost":0,"aim":0}
+	var opportunities := 0
+	for p: Dictionary in ticks:
+		var queries: Dictionary = p.ai.get(actor_id,{}).get("queries",{})
+		if queries.get("utility",0) == 0: continue
+		opportunities += 1
+		for key: String in totals: totals[key] += queries[key]
+	observations.work = totals
+	if stage == "shaman-independent":
+		check("all opportunities including failed rolls",72,opportunities)
+		check("skip lower priorities and share identical lanes",true,totals.utility <= 234 and totals.cost <= 164 and totals.aim <= 82)
+	else:
+		check("skip blocked close and self utility",[3,15,12,4],[opportunities,totals.utility,totals.cost,totals.aim])
+	if DisplayServer.get_name() != "headless" and not timing.frames.is_empty():
+		var first: Dictionary = timing.frames.front().pipelines
+		var last: Dictionary = timing.frames.back().pipelines
+		for key in ["PIPELINE_COMPILATIONS_SURFACE","PIPELINE_COMPILATIONS_SPECIALIZATION"]:
+			if first.has(key): check("no new spell surface during live casts "+key,first[key],last[key])
 
 class IndividualWorld extends "res://scripts/combat/magic_contact_world.gd":
 	var reads := 0
@@ -252,8 +293,15 @@ func verify_provider() -> void:
 	var individual := IndividualWorld.new(shell)
 	core.casting.world = individual
 	var custom: Dictionary = ai._candidates(actor_id,bound.binding,policy)
+	var prior_reads: int = individual.reads
+	# Isolate the two participating categories from independent shots.
+	policy.order = ["self","close"]
+	policy.melee_cooldown = ["self","close"]
+	var blocked_custom: Dictionary = ai._candidates(actor_id,bound.binding,policy,true)
 	core.casting.world = world
-	check("custom contact retains per-spell reads",true,individual.reads > 3)
+	var blocked_grouped: Dictionary = ai._candidates(actor_id,bound.binding,policy,true)
+	check("custom contact retains per-spell reads",true,prior_reads > 3)
+	check("both selection paths exclude cooling categories",true,blocked_grouped.ok and blocked_custom.ok and blocked_grouped.candidates.is_empty() and blocked_custom.candidates.is_empty())
 	check("same self choices and order",true,grouped.ok and custom.ok and grouped.candidates.size() > 1 and grouped.candidates == custom.candidates)
 	if not grouped.ok or grouped.candidates.is_empty(): return
 	var counter: RefCounted = core.health_effects.counter

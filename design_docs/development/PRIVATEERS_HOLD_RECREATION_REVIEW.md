@@ -1,3 +1,8 @@
+**PH-12 casting cadence, 2026-12-18.** The [shared melee interval](evidence/PH-SHAMAN-COOLDOWN-2026-12-18.md)
+changes the stock room sequence to Invisibility, Shock Touch and Paralysis.
+The former sequence remains a selectable mod control. Player assessment and
+the original encounter seed remain open.
+
 **PH-12 playtest follow-up, 2026-12-18.** The [Orc Shaman room](evidence/PH-SHAMAN-PERFORMANCE-2026-12-18.md)
 reproduces the pair through weighted population. It separates repeated spell
 decisions from first-impact rendering and provides a direct human retest.

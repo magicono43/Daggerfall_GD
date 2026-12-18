@@ -349,6 +349,7 @@ func attempt(owner: Object, request: Dictionary) -> Dictionary:
 	if (request.origin == "coordinator" and not coordinator) or (request.origin != "coordinator" and (owner != c.magic or actor != c.player_actor)): return fail("unauthorized_cast","Current caster requester required.")
 	if not _ready.has(actor) or request.ready != _ready[actor].handoff: return fail("stale_cast_request","This request's source selection was replaced or retired.")
 	if int(request.sequence) <= int(_ready[actor].requests[request.origin]): return fail("stale_cast_request","This deliberate cast request was already consumed.")
+	var previous_sequence: int = _ready[actor].requests[request.origin]
 	_ready[actor].requests[request.origin] = int(request.sequence)
 	if _busy or not _step.is_empty() or _casts.has(actor) or not _work.is_empty() or not c.gates.gameplay_input(): return fail("casting_busy","Casting is busy or gameplay input is suspended.")
 	if not _ready.has(actor): return fail("no_ready_spell","No spell is readied.")
@@ -364,11 +365,20 @@ func attempt(owner: Object, request: Dictionary) -> Dictionary:
 		var touch := _contact(r,admitted.quote)
 		if not touch.ok: return touch
 	if _serial >= 9007199254740990: return fail("sequence_exhausted","Cast identity exhausted.")
+	var offset := {}
+	if owner == c.enemy_spells:
+		# Commit the shared interval only after ordinary admission can no
+		# longer reject the spell, and before any observer sees the start.
+		var accepted: Dictionary = c.enemy_spells.admit_cast(self,request)
+		if not accepted.ok:
+			if accepted.get("kind") != "physical_action_busy" and _ready.get(actor,{}).get("handoff") == request.ready:
+				r.requests[request.origin] = previous_sequence
+			return accepted
+		offset = accepted.offset
 	_serial += 1
 	var timing: Dictionary = _policy.timing.player if actor == c.player_actor else _policy.timing.npc
 	_casts[actor] = {"id":"cast-"+str(_serial),"actor":actor,"phase":"windup","elapsed_ns":0,"windup_ns":int(timing.windup_ms)*1000000,"recovery_ns":int(timing.recovery_ms)*1000000,"health":admitted.conditions.health,"selection":r.selection.duplicate(true)}
 	var cast_id: String = _casts[actor].id
-	var offset: Dictionary = c.enemy_spells.admission_offset(self,actor) if owner == c.enemy_spells else {}
 	if not offset.is_empty(): _admission_offsets[cast_id] = offset
 	started.emit({"session":_scope,"actor":actor,"cast":cast_id,"request":request.duplicate(true)})
 	changed.emit(actor)

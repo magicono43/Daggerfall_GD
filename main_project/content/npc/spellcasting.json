@@ -16,6 +16,7 @@
           "melee"
         ],
         "opportunity_ns": 62500000,
+        "melee_cooldown": ["close","self"],
         "bow": {"minimum":6,"maximum":51.2,"yaw":22.5,"odds":{"numerator":1,"denominator":32}},
         "ranged": {
           "minimum": 6,
@@ -30,13 +31,13 @@
           "yaw": 22.5,
           "odds": {
             "numerator": 1,
-            "denominator": 16
+            "denominator": 1
           }
         },
         "self": {
           "odds": {
             "numerator": 1,
-            "denominator": 16
+            "denominator": 1
           }
         },
         "lead": {
@@ -54,7 +55,7 @@
           "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
           "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
           "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
-          "tuning": "Exact stock ranged 1/40 per 62.5ms; close/self 1/16 is explicit native tuning. No separate fixed ranged cooldown."
+          "tuning": "DFU EnemyMotor.DoTouchSpell and EnemyAttack.ResetMeleeTimer. Close and purposeful self spells share the actor melee interval and use the first viable opportunity. Ranged retains 1/40 per 62.5 ms independently."
         }
       }
     },

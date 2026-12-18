@@ -21,7 +21,15 @@ static func odds(v: Variant) -> bool:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "NPC spellcasting schema/provenance required."
 	if v.get("kind") == "tactics":
-		if not E.keys(v,["schema","kind","order","opportunity_ns","ranged","close","self","lead","ally_risk","movement","provenance"]+(["bow"] if v.has("bow") else [])) or not E.ids(v.order) or v.order.is_empty() or not v.order.all(func(c): return c in CATEGORIES) or not E.N.integer(v.opportunity_ns,1000000,1000000000): return "Explicit bounded tactical order/opportunity required."
+		var fields := ["schema","kind","order","opportunity_ns","ranged","close","self","lead","ally_risk","movement","provenance"]
+		if v.has("bow"): fields.append("bow")
+		# A full v1 replacement without this field retains independent odds.
+		# Patching only odds or priority preserves the published membership.
+		if v.has("melee_cooldown"):
+			fields.append("melee_cooldown")
+			if not E.ids(v.melee_cooldown) or not v.melee_cooldown.all(func(category): return category in ["close","self"]):
+				return "Melee cooldown requires a unique list of close and/or self categories."
+		if not E.keys(v,fields) or not E.ids(v.order) or v.order.is_empty() or not v.order.all(func(c): return c in CATEGORIES) or not E.N.integer(v.opportunity_ns,1000000,1000000000): return "Explicit bounded tactical order/opportunity required."
 		if "bow" in v.order and (not E.keys(v.get("bow"),["minimum","maximum","yaw","odds"]) or not E.number(v.bow.minimum,0,128) or not E.number(v.bow.maximum,v.bow.minimum+0.001,256) or not E.number(v.bow.yaw,0.01,180) or not odds(v.bow.odds)): return "Bounded bow geometry and exact opportunity odds required."
 		if not E.keys(v.ranged,["minimum","maximum","yaw","odds"]) or not E.number(v.ranged.minimum,0,128) or not E.number(v.ranged.maximum,v.ranged.minimum+0.001,256) or not E.number(v.ranged.yaw,0.01,180) or not odds(v.ranged.odds): return "Bounded ranged distance/facing/exact odds required."
 		if not E.keys(v.close,["yaw","odds"]) or not E.number(v.close.yaw,0.01,180) or not odds(v.close.odds) or not E.keys(v["self"],["odds"]) or not odds(v["self"].odds): return "Explicit close/self opportunity odds required."

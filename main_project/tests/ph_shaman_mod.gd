@@ -28,7 +28,7 @@ static func install(t: RefCounted, mods: RefCounted) -> void:
 	# Both ranged and self can start. Two payments exhaust affordability.
 	var loose: String = mods.root.path_join("Overrides")
 	t.write(loose.path_join("priority.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[
-		{"id":"review-caster","value":{"order":["self","ranged","melee"]}}]}))
+		{"id":"review-caster","value":{"order":["self","ranged","melee"],"melee_cooldown":["close"]}}]}))
 	var cost: Dictionary = record("magic/casting","default").value
 	cost.minimum = 110
 	t.write(loose.path_join("cost.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":cost}}]}))
@@ -41,12 +41,40 @@ static func install(t: RefCounted, mods: RefCounted) -> void:
 	t.write(loose.path_join("short.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"add","entries":[{"id":"short-review","value":short}]}))
 	t.write(loose.path_join("effect.json"),JSON.stringify({"domain":"magic.timed","path":"profiles","operation":"patch","entries":[{"id":"fortify-strength","value":{"value":model}}]}))
 
+static func check_rejection(t: RefCounted, mods: RefCounted, source: String) -> bool:
+	# Only package rescans can adopt corrected files before publication.
+	# Loose overrides are read once at launch and remain locked.
+	var path: String = mods.root.path_join("Mods/ShamanReview/tactics.json")
+	var good := FileAccess.get_file_as_string(path)
+	var invalid: Dictionary = JSON.parse_string(good)
+	var bad_policy: Dictionary = invalid.entries[0].value.duplicate(true)
+	bad_policy.melee_cooldown = ["ranged"]
+	invalid.entries.append({"id":"review-invalid","value":bad_policy})
+	t.write(path,JSON.stringify(invalid))
+	mods.rescan()
+	t.host.controller.select_folder(source)
+	var result: Dictionary = t.host.controller.prepared_content
+	var issues: Array = result.get("issues",[])
+	var rejected: bool = not result.ok and issues.any(func(issue): return issue.get("record") == "review-invalid" and "Melee cooldown" in issue.reason and issue.provider.provider == "shaman.review") and t.host.controller.providers.magic_data._index.is_empty()
+	t.check("ranged membership rejects the complete candidate",true,rejected)
+	t.write(path,good)
+	if not rejected:
+		t.observations.rejection = result.get("issues",[])
+		return false
+	mods.rescan()
+	t.host.controller.check_content()
+	return true
+
 static func verify(t: RefCounted) -> void:
 	var releases := []
 	for event: Dictionary in t.events:
 		if event.actor == t.actor_id and event.kind == "release": releases.append(event)
 	t.check("two releases then insufficient mana",2,releases.size())
 	if releases.size() != 2: return
+	var ticks: Array = t.timing.physics
+	t.check("loose self exemption then physical fallback after exhausting mana",true,
+		ticks.slice(0,releases.back().tick).all(func(p): return p.cooldown_ns == 0)
+		and ticks.slice(releases.back().tick).any(func(p): return p.cooldown_ns > 0))
 	for e: Dictionary in releases:
 		t.check("loose priority and cost, package spell and power",["review-strength",110,11],[e.spell,e.spent,e.get("buff",["",0])[1]])
 	if not releases.all(func(e): return e.has("buff")): return

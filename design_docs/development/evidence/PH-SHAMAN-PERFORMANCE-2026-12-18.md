@@ -1,5 +1,10 @@
 # PH Orc Shaman casting performance · 2026-12-18
 
+**Later gameplay change.** For current stock timings and human retest steps
+see [the shared interval follow-up](PH-SHAMAN-COOLDOWN-2026-12-18.md).
+This report preserves the preceding six-cast baseline. Use
+`-Focus shaman-independent` to reproduce that policy on the current build.
+
 [Assignment](../handoffs/PH-ORC-SHAMAN-CASTING-PERFORMANCE-PROMPT.md) · [IMP-041](../tasks/IMP-041.md) · [NPC-016](../../design/systems/NPC/NPC-016.md) · [selection](../ENEMY_SPELLCASTING_CONTRACT.md) · [costs](../MAGIC_CASTING_PIPELINE_CONTRACT.md) · [presentation](../MAGIC_SPELL_PRESENTATION_CONTRACT.md)
 
 ## Reproduce in the room

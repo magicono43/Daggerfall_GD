@@ -75,15 +75,15 @@ another learned source cannot suppress a useful candidate. Independent stacks
 remain candidates below the live cap. Immediate damage cannot make a zero-benefit
 `buff-self` spell useful. No defense knowledge or RNG is added to this query.
 
-Tactics declare unique category order (`ranged`, `close`, `self`, `melee`), exact
+Tactics declare unique category order (`bow`, `ranged`, `close`, `self`, `melee`), exact
 opportunity period/odds, strict range/yaw, bounded accepted-observation lead,
 visible-ally risk and casting movement. Stock ranged uses 1/40 per 62.5ms,
-strictly 6 < distance < 51.2 metres and yaw <22.5 degrees. Close/self use authored
-1/16 tuning at that cadence. There is no extra fixed ranged cooldown. At most
+strictly 6 < distance < 51.2 metres and yaw <22.5 degrees. Stock close/self use
+1/1 at that cadence once the melee interval permits a start. At most
 one cast is admitted per actor per settled frame; failed selected start chances
 do not fall through to melee within that same frame. Busy actors and sleeping
-relevance bands accumulate no attack debt. Physical ranged preference awaits its
-real bow/ammunition provider; no synthetic bow route is advertised.
+relevance bands accumulate no attack debt. Bows and ranged spells ignore
+the melee interval and leave it running.
 Omitting `melee` from the policy also blocks later physical fallback. Casting
 `stop`/`slow` map to MOVE's actual hold/reduced modes; the spell multiplier is
 applied once without adding the physical attack multiplier.
@@ -94,6 +94,43 @@ validation and session content locking. `patch` changes named records; resource
 list positions, bind the consumer. Current-policy caches live only within the
 locked session. No runtime mod loader, untrusted script privilege or dependency
 is added.
+
+## Shared melee interval · NPC-016-D04
+
+The optional v1 tactics array `melee_cooldown` accepts distinct `close`
+(touch and caster-centered area) and `self` (caster-only) categories.
+Stock includes both. An empty list or a full older record without the field
+uses independent spell odds. Patching unrelated fields retains the resolved
+membership. To share only for close attacks and tune self odds separately,
+use the existing `data.npc-spellcasting-v1` package or loose override route.
+
+```json
+{
+  "domain": "npc.spellcasting", "path": "profiles", "operation": "patch",
+  "entries": [{"id": "stock-caster", "value": {
+    "melee_cooldown": ["close"],
+    "self": {"odds": {"numerator": 1, "denominator": 16}}
+  }}]
+}
+```
+
+The actor's `combat.enemy-attacks` profile controls duration through
+`interval_min`, `interval_max`, `level_factor`, `level_anchor` and
+`interval_divisor`. CHAR supplies current player level and Reflex adjustment.
+NPC compares the COMBAT remainder with the actual offset of each tactical
+opportunity. Skip blocked categories before utility, aim, selection or gate
+draws. Other eligible categories retain their priority. Reconsider blocked
+categories if the interval expires within the packet. The chosen spell
+still consumes its configured chance draw even at 1/1. There is no melee
+Speed gate on a spell.
+
+MAGIC requests the interval at final admission, before wind-up observers.
+COMBAT draws once, accounts for the post-start fraction and marks that packet
+advanced. Rejection consumes no interval. Interrupted wind-up retains the
+remainder. An outstanding acknowledgement reuses the same start. Existing
+`base/rules` enemy state retains only current cadence for this purpose.
+No second timer, completed cast record or SAVE schema is added.
+See the [room checks and mod review](evidence/PH-SHAMAN-COOLDOWN-2026-12-18.md).
 
 ## Selection and release
 

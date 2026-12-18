@@ -130,9 +130,16 @@ func blocks_melee(actor: String, packet: Dictionary) -> bool:
 func movement_permission(actor: String) -> Dictionary:
 	if _states.has(actor) and (_core.get_ref().casting.casting(actor) or _states[actor].intent.get("kind") == "bow"): return _policies[_states[actor].policy].movement.duplicate()
 	return {"mode":"free","multiplier":1.0}
-func admission_offset(owner: Object, actor: String) -> Dictionary:
-	if owner != _core.get_ref().casting or not authorized(actor,"attempt") or _decision.is_empty(): return {}
-	return {"interval":_packet.interval,"offset_ns":_decision.offset_ns}
+func admit_cast(owner: Object, request: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var actor: String = request.actor
+	if owner != c.casting or not authorized(actor,"attempt") or _decision.get("request") != request or not _states.has(actor):
+		return fail("stale_cast_request")
+	var p: Dictionary = _policies[_states[actor].policy]
+	if _decision.chosen.category in p.get("melee_cooldown",[]):
+		var started: Dictionary = c.combat.start_spell_cooldown(self,actor,_packet,_decision.offset_ns)
+		if not started.ok: return started
+	return {"ok":true,"offset":{"interval":_packet.interval,"offset_ns":_decision.offset_ns}}
 func _started(event: Dictionary) -> void:
 	if event.session != _scope or not authorized(event.actor,"attempt") or _decision.get("request") != event.request or not _states.has(event.actor): return
 	_states[event.actor].intent.cast = event.cast
@@ -224,7 +231,7 @@ func _aim(actor: String, target: String, category: String, spell: Dictionary, po
 		if current_lane.actor != target: return {"ok":true,"eligible":false}
 		if hit.hit and hit.actor != target: return {"ok":true,"eligible":false}
 	return {"ok":true,"eligible":true,"aim":aim}
-func _candidates(actor: String, b: Dictionary, p: Dictionary) -> Dictionary:
+func _candidates(actor: String, b: Dictionary, p: Dictionary, cooling := false) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var intent: Dictionary = c.sensing.movement_intent(_scope,actor)
 	if not intent.ok: return intent
@@ -258,10 +265,12 @@ func _candidates(actor: String, b: Dictionary, p: Dictionary) -> Dictionary:
 			var selected: Dictionary = c.magic.npc_selection(_scope,actor,spell)
 			if not selected.ok: return selected
 			var category := _category(selected.intent.settings.target)
+			if cooling and category in p.melee_cooldown: continue
 			var result := _consider(actor,intent.target,b.archetype,p,category,selected.intent,categories[category],null)
 			if not result.ok: return result
 	for category: String in p.order:
 		if category == "melee": return {"ok":true,"candidates":[]}
+		if cooling and category in p.melee_cooldown: continue
 		if groups.has(category):
 			# A strict physical range miss rules out all projectiles. This
 			# read can only reject. Unavailable poses and potential lanes
@@ -358,9 +367,17 @@ func _progress_actor(actor: String) -> Dictionary:
 	if restrictions.paralyzed or restrictions.disabled or restrictions.knockback or restrictions.block_start or restrictions.interrupt: return {"ok":true}
 	while s.offset_index < s.offsets.size():
 		if _decision.is_empty():
-			var candidates := _candidates(actor,bound.binding,p)
+			var remaining: int = c.combat.melee_remaining_ns(actor) if p.has("melee_cooldown") and not p.melee_cooldown.is_empty() else 0
+			var cooling: bool = remaining > s.offsets[s.offset_index]
+			var candidates := _candidates(actor,bound.binding,p,cooling)
 			if not candidates.ok: return candidates
-			if candidates.candidates.is_empty(): break
+			if candidates.candidates.is_empty():
+				# The timer can expire between two opportunities in a long
+				# packet. Earlier offsets were still available to ranged AI.
+				if not cooling: break
+				while s.offset_index < s.offsets.size() and s.offsets[s.offset_index] < remaining:
+					s.offset_index += 1
+				continue
 			_decision = {"actor":actor,"offset_ns":s.offsets[s.offset_index],"stage":"choice","candidates":candidates.candidates}
 		if _decision.stage == "choice":
 			var choice := _draw("npc-tactics",_decision.candidates.size())

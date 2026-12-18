@@ -154,6 +154,14 @@ silently inferred. Free NPC payment does not bypass silence or content checks.
 
 ## Preparation, input and release
 
+**Enemy admission, 2026-12-18.** For the active NPC coordinator request,
+after the final admission and contact checks but before publishing wind-up,
+MAGIC obtains the exact opportunity offset. NPC asks COMBAT to commit its
+shared interval for participating categories at that point. A technical
+failure there allows the same request to retry. Once started, the interval
+survives interruption or a failed release. Payment stays at release.
+See [enemy tactics](ENEMY_SPELLCASTING_CONTRACT.md).
+
 MAGIC owns current readiness per caster. A validated replacement is installed
 coherently; failed replacement preserves the prior selection. Readying and
 canceling spend nothing. Player self selection defaults to one automatic attempt;
