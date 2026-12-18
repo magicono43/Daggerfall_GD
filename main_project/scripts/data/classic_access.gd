@@ -343,24 +343,25 @@ var _casting_sources := {}
 
 ## Five pinned casting CIFs; external source stays read-only, transparent zero.
 func casting_image(file: String, record: int) -> Dictionary:
-	if not ready() or file not in ["FIRE00C6.CIF","FRST00C6.CIF","POIS00C6.CIF","SHOK00C6.CIF","MJIC00C6.CIF"] or record < 0 or record > 5: return {"ok":false,"kind":"casting_source_unavailable"}
+	if record < 0 or record > 5: return {"ok":false,"kind":"casting_source_unavailable"}
+	var source := casting_source(file)
+	return decode_hand_frame(source,record,0) if source.ok else source
+
+func casting_source(file: String) -> Dictionary:
+	if not ready() or file not in ["FIRE00C6.CIF","FRST00C6.CIF","POIS00C6.CIF","SHOK00C6.CIF","MJIC00C6.CIF"]: return {"ok":false,"kind":"casting_source_unavailable"}
 	if not _casting_sources.has(file):
 		var bytes := FileAccess.get_file_as_bytes(_active_source.path_join(file))
 		if bytes.is_empty() or bytes.size() > 16777216: return {"ok":false,"kind":"missing_casting_source"}
 		_casting_sources[file] = {"bytes":bytes,"sha256":ActorFormats.sha256(bytes)}
-	var codec := preload("res://scripts/data/classic_image.gd").new()
-	var pixels := codec.decode(_casting_sources[file].bytes,file,record,0)
-	if not pixels.ok: return pixels
-	if _mobile_palette.is_empty():
-		var bytes := FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL"))
-		_mobile_palette = codec.palette(bytes); _mobile_palette["sha256"] = ActorFormats.sha256(bytes)
-	var rgba := codec.rgba(pixels,_mobile_palette,0)
-	if not rgba.ok: return rgba
-	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"file":file,"record":record,"frame":0,"sha256":_casting_sources[file].sha256,"palette":"ART_PAL.COL","palette_sha256":_mobile_palette.sha256,"alpha_index":0}}
+	return _hand_input(file,_casting_sources[file],[])
 
 ## Checked classic weapon media; filenames are bounded and source is the active
 ## root. Remapping is supplied by validated DATA, never inferred from item names.
 func weapon_image(file: String, record: int, frame: int, remap: Array) -> Dictionary:
+	var source := weapon_source(file,remap)
+	return decode_hand_frame(source,record,frame) if source.ok else source
+
+func weapon_source(file: String, remap: Array, preview := false) -> Dictionary:
 	if not ready() or file.length() > 64 or file.contains("\\") or file.contains(":") or file.get_file() != file or not file.begins_with("WEAPO") or not file.ends_with(".CIF") or remap.size() != 16: return {"ok":false,"kind":"weapon_source_unavailable"}
 	for index in remap:
 		if not preload("res://scripts/data/enemy_archetypes.gd").N.integer(index,0,255): return {"ok":false,"kind":"invalid_weapon_remap"}
@@ -369,20 +370,35 @@ func weapon_image(file: String, record: int, frame: int, remap: Array) -> Dictio
 		if _weapon_sources.size() >= 32: return {"ok":false,"kind":"weapon_source_capacity"}
 		var bytes := FileAccess.get_file_as_bytes(key)
 		if bytes.is_empty() or bytes.size() > 16777216: return {"ok":false,"kind":"missing_weapon_source","source":file}
-		_weapon_sources[key] = {"bytes":bytes,"sha256":ActorFormats.sha256(bytes)}
-	var codec := preload("res://scripts/data/classic_image.gd").new()
-	var pixels := codec.decode(_weapon_sources[key].bytes,file,record,frame)
-	if not pixels.ok: return pixels
-	for index in pixels.indices.size():
-		var original: int = pixels.indices[index]
-		if original >= 112 and original <= 127: pixels.indices[index] = int(remap[original-112])
+		var source := {"bytes":bytes,"sha256":ActorFormats.sha256(bytes)}
+		if preview: return _hand_input(file,source,remap)
+		_weapon_sources[key] = source
+	return _hand_input(file,_weapon_sources[key],remap)
+
+## Read the locked source on the main thread. Only detached, immutable
+## inputs go to the decoder. Speculation cannot take a weapon archive slot.
+func _hand_input(file: String, source: Dictionary, remap: Array) -> Dictionary:
 	if _mobile_palette.is_empty():
-		var palette_bytes := FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL"))
-		_mobile_palette = codec.palette(palette_bytes)
-		_mobile_palette["sha256"] = ActorFormats.sha256(palette_bytes)
-	var rgba := codec.rgba(pixels,_mobile_palette,0)
+		var bytes := FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL"))
+		_mobile_palette = preload("res://scripts/data/classic_image.gd").new().palette(bytes)
+		_mobile_palette["sha256"] = ActorFormats.sha256(bytes)
+	return {"ok":true,"file":file,"bytes":source.bytes,"sha256":source.sha256,"palette":_mobile_palette.duplicate(true),"remap":remap.duplicate()}
+
+static func decode_hand_frame(source: Dictionary, record: int, frame: int) -> Dictionary:
+	var file: String = source.file
+	var remap: Array = source.remap
+	var codec := preload("res://scripts/data/classic_image.gd").new()
+	var pixels := codec.decode(source.bytes,file,record,frame)
+	if not pixels.ok: return pixels
+	if not remap.is_empty():
+		for index in pixels.indices.size():
+			var original: int = pixels.indices[index]
+			if original >= 112 and original <= 127: pixels.indices[index] = int(remap[original-112])
+	var rgba := codec.rgba(pixels,source.palette,0)
 	if not rgba.ok: return rgba
-	return {"ok":true,"resource":{"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba)},"metadata":{"width":pixels.width,"height":pixels.height,"frames":pixels.frame_count,"records":pixels.record_count},"provenance":{"source":file,"sha256":_weapon_sources[key].sha256,"record":record,"frame":frame,"palette":"ART_PAL.COL","palette_sha256":_mobile_palette.get("sha256",""),"alpha_index":0,"converter":"classic-weapon-cif-v1","remap":remap.duplicate()}}
+	if remap.is_empty():
+		return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"file":file,"record":record,"frame":0,"sha256":source.sha256,"palette":"ART_PAL.COL","palette_sha256":source.palette.sha256,"alpha_index":0}}
+	return {"ok":true,"resource":{"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba)},"metadata":{"width":pixels.width,"height":pixels.height,"frames":pixels.frame_count,"records":pixels.record_count},"provenance":{"source":file,"sha256":source.sha256,"record":record,"frame":frame,"palette":"ART_PAL.COL","palette_sha256":source.palette.get("sha256",""),"alpha_index":0,"converter":"classic-weapon-cif-v1","remap":remap.duplicate()}}
 ## Read-only optional consumer path. Required visual failures are returned to AV,
 ## never used to reject NPC construction or change collision. Source is the locked
 ## active classic root, not a caller-provided filesystem path.
@@ -391,18 +407,20 @@ func mobile_image(archive: int, record: int, frame: int) -> Dictionary:
 
 ## Speculative effects may read existing source bytes, but a new archive
 ## must not compete with required mobile art for a persistent cache slot.
-func preview_mobile_animation(archive: int, record: int, pixels: int) -> Dictionary:
+func preview_mobile_animation(archive: int, record: int, pixels: int, max_frames := 256) -> Dictionary:
 	var sources := _mobile_sources.duplicate()
 	var first := _mobile_image(archive,record,0,sources)
 	if not first.ok: return first
 	var meta: Dictionary = first.metadata
-	if meta.width*meta.height*meta.frames > pixels: return {"ok":false}
+	if meta.frames < 1 or meta.frames > max_frames or meta.width*meta.height*meta.frames > pixels: return {"ok":false}
 	var images: Array[Image] = [first.resource.image]
+	var provenance := [first.provenance]
 	for index in range(1,int(meta.frames)):
 		var frame := _mobile_image(archive,record,index,sources)
 		if not frame.ok: return frame
 		images.append(frame.resource.image)
-	return {"ok":true,"images":images}
+		provenance.append(frame.provenance)
+	return {"ok":true,"images":images,"provenance":provenance}
 
 func _mobile_image(archive: int, record: int, frame: int, sources: Dictionary) -> Dictionary:
 	if not ready() or archive < 0 or archive > 999 or record < 0 or record > 4095 or frame < 0 or frame > 255: return {"ok":false,"kind":"visual_source_unavailable"}

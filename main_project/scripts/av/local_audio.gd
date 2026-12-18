@@ -31,6 +31,30 @@ func profile(id: String) -> Dictionary:
 		if not read.ok: return {}
 		_profiles[id] = read.record.value
 	return _profiles[id]
+## Best effort only. One bounded set of successful decodes shares the
+## ordinary session cache. No voice, diagnostics, priority or cue choice.
+const MAX_PREPARED_CLIPS := 64
+const MAX_PREPARED_SECONDS := 48.0
+var _prepared_count := 0
+var _prepared_seconds := 0.0
+func prepare_combat_sounds(session: String, clips: Array) -> void:
+	if session.is_empty() or session != core.snapshot().session or not ensure_scope(session): return
+	var seen := {}
+	for sound in clips:
+		if _prepared_count >= MAX_PREPARED_CLIPS or seen.size() >= MAX_PREPARED_CLIPS: break
+		if sound == null or (sound is int or sound is float) and sound < 0: continue
+		var key := JSON.stringify(sound)
+		if _clips.has(key) or seen.has(key): continue
+		seen[key] = true
+		var result := prepare_sound(sound)
+		if not result.ok: continue
+		var duration: float = result.stream.get_length()
+		if duration <= 0 or _prepared_seconds+duration > MAX_PREPARED_SECONDS:
+			_clips.erase(key)
+			continue
+		_prepared_seconds += duration
+		_prepared_count += 1
+
 func prepare_sound(sound: Variant) -> Dictionary:
 	var key := JSON.stringify(sound)
 	if _clips.has(key): return {"ok":true}
@@ -194,3 +218,4 @@ func retire(session: String) -> void:
 	if scope != session: return
 	for id: String in voices.keys(): stop_source(id)
 	diagnostics.clear(); _clips.clear(); _loops.clear(); _profiles.clear(); scope = ""
+	_prepared_count = 0; _prepared_seconds = 0.0

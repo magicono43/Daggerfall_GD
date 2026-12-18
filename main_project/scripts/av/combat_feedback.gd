@@ -65,9 +65,11 @@ func ensure_scope(scope: String) -> bool:
 	return true
 func _arrow_cue(event: Dictionary) -> void:
 	if not core.archery.cue_current(event) or not ensure_scope(event.session): return
-	var clips: Array = _policy.get("swing_sources",{}).get(event.source.get("profile",""),[]) if event.kind == "release" else _policy.environment.weapon if event.target.is_empty() else []
+	var clips: Array = _policy.get("swing_sources",{}).get(event.source.get("profile",""),[]) if event.kind == "release" else _policy.get("environment",{}).get("weapon",[]) if event.target.is_empty() else []
 	if clips.is_empty(): return
-	_sound("arrow:"+event.id+":"+event.kind,clips[0],int(_policy.priorities.swing),false,false,Vector3(event.point[0],event.point[1],event.point[2]),_policy.audio.swing if event.actor == core.player_actor and event.kind == "release" else _policy.audio.impact,"",event.actor != core.player_actor)
+	var audio: Dictionary = _policy.get("audio",{})
+	var profile: String = audio.get("swing","player-swing") if event.actor == core.player_actor and event.kind == "release" else audio.get("impact","world-impact")
+	_sound("arrow:"+event.id+":"+event.kind,clips[0],int(_policy.priorities.swing),false,false,Vector3(event.point[0],event.point[1],event.point[2]),profile,"",event.actor != core.player_actor)
 
 func _melee_missed(session: String, actor: String, attack: String, profile: String) -> void:
 	if session != core.snapshot().session or not ensure_scope(session): return
@@ -236,18 +238,31 @@ static func _blood_key(p: Dictionary) -> String:
 func _impact_profile(id: String, model: String) -> String:
 	return _policy.models.get(id,_policy.models.get(model,""))
 
-func prepare_resident_effects(scope: String, models: Array) -> void:
+func prepare_resident_effects(scope: String, models: Array, clips: Variant = null) -> void:
 	var started := Time.get_ticks_usec() if measure_preparation else 0
 	if models.is_empty() or not ensure_scope(scope): return
 	var remaining := PREPARE_PIXELS
 	var seen := {}
+	var profiles := {}
+	if clips != null:
+		clips.append_array(_policy.swing)
+		for sounds in _policy.get("swing_sources",{}).values(): clips.append_array(sounds)
+		for sounds in _policy.get("environment",{}).values(): clips.append_array(sounds)
+		var appearance: Dictionary = core.actors.appearance_projection(scope,core.player_actor)
+		var voice: Dictionary = _policy.get("player_voices",{}).get(str(appearance.get("race",""))+":"+str(appearance.get("gender","")),{})
+		for sounds in voice.values(): clips.append_array(sounds)
 	for id: String in models:
-		if remaining <= 0: break
 		var model: Dictionary = providers.definitions.query(preload("res://scripts/data/physical_combat.gd").DOMAIN,"profiles",id)
 		if not model.ok or model.record.value.get("kind") != "model": continue
 		var profile := _impact_profile(model.record.identity.record,model.record.value.model)
-		if profile.is_empty(): continue
-		var p: Dictionary = _policy.profiles[profile].blood
+		if profile.is_empty() or profiles.has(profile): continue
+		profiles[profile] = true
+		var selected: Dictionary = _policy.profiles[profile]
+		if clips != null:
+			for field in ["impact","parry","light_voice","heavy_voice","body_fall"]:
+				clips.append_array(selected.get(field,[]))
+		if remaining <= 0: continue
+		var p: Dictionary = selected.blood
 		if p.record < 0 and not p.has("images"): continue
 		var key := _blood_key(p)
 		if seen.has(key) or _blood_frames.has(key): continue

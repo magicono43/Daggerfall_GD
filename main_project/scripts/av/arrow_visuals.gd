@@ -13,6 +13,27 @@ func bind(owner: RefCounted) -> void:
 	_box = BoxMesh.new()
 	_box.material = material
 	_box.get_rid()
+	if DisplayServer.get_name() != "headless" and is_inside_tree():
+		_warm_surface()
+
+## One private draw at view setup. Use the flight material override and
+## transient layer, with no gameplay flight, shared world or visible output.
+func _warm_surface() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(32,32)
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	add_child(view)
+	var camera := Camera3D.new()
+	camera.cull_mask = 1 << 19
+	view.add_child(camera)
+	var shape := MeshInstance3D.new()
+	shape.mesh = _box
+	shape.material_override = _box.material.duplicate()
+	shape.layers = 1 << 19
+	shape.position = Vector3(0,0,-2)
+	view.add_child(shape)
+	RenderingServer.frame_post_draw.connect(view.queue_free,CONNECT_ONE_SHOT)
 func retire(_scope: String) -> void:
 	for node: Node3D in flights.values(): node.free()
 	flights.clear()

@@ -12,6 +12,10 @@ var _policy := {}
 var _profiles := {}
 var _resources := {} # Immutable selected sequences (including classified failures).
 var _audio_prepared := {}
+# A shared pixel budget for speculative textures only. Normal cues retain
+# the authored size, frame count and their own recovery/diagnostic path.
+const PREPARE_PIXELS := 1024*1024
+var prepared_pixels := 0
 var flights := {} # Current visible owner flight only; removed on contact/expiry.
 var impacts := {} # Currently playing one-shot only; removed at its eligible end.
 var pending_audio := [] # Genuinely unpresented cues, until submit/expiry/teardown.
@@ -21,9 +25,13 @@ var submissions := {"release":0,"impact":0} # Fixture diagnostics, never SAVE/au
 func bind(owner: RefCounted, source: RefCounted, audio: Node3D) -> void:
 	core = owner; providers = source; playback = audio
 	core.casting.presentation_cue.connect(present)
+	core.casting.changed.connect(_selection_changed)
 	core.retiring.connect(retire)
 func ensure_scope(scope: String) -> bool:
 	if scope.is_empty() or scope != core.snapshot().session or not core.snapshot().ready: return false
+	return _bind_policy(scope)
+
+func _bind_policy(scope: String) -> bool:
 	if _scope == scope and not _policy.is_empty(): return true
 	retire(_scope)
 	var read: Dictionary = providers.definitions.query(Data.DOMAIN,"profiles","default")
@@ -37,26 +45,77 @@ func profile(spell: String, element: String) -> Dictionary:
 		if not read.ok or read.record.value.kind != "profile": diagnostics[id] = read; return {}
 		_profiles[id] = read.record.value
 	return {"id":id,"value":_profiles[id]}
+func prepare_resident_spells(scope: String, spells: Array, clips: Array) -> void:
+	if scope.is_empty() or scope != core.snapshot().session or not _bind_policy(scope): return
+	var seen := {}
+	for spell: String in spells:
+		var read: Dictionary = providers.definitions.query(preload("res://scripts/magic/definitions.gd").DOMAIN,"catalog",spell)
+		if not read.ok or read.record.value.kind != "spell": continue
+		var definition: Dictionary = read.record.value
+		_prepare_spell(spell,definition.element,definition.target,seen,clips)
+	var art: Dictionary = core.casting.ready_art(core.player_actor)
+	if art.get("session") == scope: _prepare_spell(art.spell,art.element,art.target,seen,clips)
+
+func _selection_changed(actor: String) -> void:
+	if actor != core.player_actor or not core.casting.readied(actor) or core.casting.casting(actor): return
+	var art: Dictionary = core.casting.ready_art(actor)
+	if art.is_empty() or not ensure_scope(art.session): return
+	var clips := []
+	_prepare_spell(art.spell,art.element,art.target,{},clips)
+	playback.prepare_combat_sounds(_scope,clips)
+
+func _prepare_spell(spell: String, element: String, target: String, seen: Dictionary, clips: Array) -> void:
+	var selected := profile(spell,element)
+	if selected.is_empty(): return
+	var p: Dictionary = selected.value
+	clips.append(p.cast_audio.clip)
+	if target in ["projectile","area-range"]: _prepare_sequence(p.flight,seen)
+	if target in p.impact_modes:
+		clips.append(p.impact_audio.clip)
+		_prepare_sequence(p.impact,seen)
+
+func _prepare_sequence(v: Variant, seen: Dictionary) -> void:
+	if v == null or prepared_pixels >= PREPARE_PIXELS: return
+	var key := JSON.stringify(v.source)
+	if seen.has(key) or _resources.has(key): return
+	seen[key] = true
+	var result := _decode(v,PREPARE_PIXELS-prepared_pixels)
+	if not result.ok: return
+	for frame: Texture2D in result.textures: prepared_pixels += frame.get_width()*frame.get_height()
+	_resources[key] = result
+
 func sequence(v: Dictionary) -> Dictionary:
 	var key := JSON.stringify(v.source)
-	if _resources.has(key): return _resources[key]
+	if not _resources.has(key): _resources[key] = _decode(v)
+	return _resources[key]
+
+func _decode(v: Dictionary, budget := -1) -> Dictionary:
 	var textures: Array[Texture2D] = []; var provenance := []
-	if v.source.kind == "classic":
+	if v.source.kind == "classic" and budget >= 0:
+		if not is_instance_valid(providers.classic) or providers.classic.get_script() != preload("res://scripts/data/classic_access.gd"): return {"ok":false}
+		var preview: Dictionary = providers.classic.preview_mobile_animation(int(v.source.archive),int(v.source.record),budget,128)
+		if not preview.ok: return preview
+		for image: Image in preview.images: textures.append(ImageTexture.create_from_image(image))
+		provenance = preview.provenance
+	elif v.source.kind == "classic":
 		var first: Dictionary = providers.classic.mobile_image(int(v.source.archive),int(v.source.record),0)
-		if not first.ok: _resources[key] = first; return first
+		if not first.ok: return first
 		if int(first.metadata.frames) < 1 or int(first.metadata.frames) > 128:
-			_resources[key] = {"ok":false,"kind":"unsupported-spell-sequence"}; return _resources[key]
+			return {"ok":false,"kind":"unsupported-spell-sequence"}
 		for index in int(first.metadata.frames):
 			var frame: Dictionary = first if index == 0 else providers.classic.mobile_image(int(v.source.archive),int(v.source.record),index)
-			if not frame.ok: _resources[key] = frame; return frame
+			if not frame.ok: return frame
 			textures.append(ImageTexture.create_from_image(frame.resource.image)); provenance.append(frame.provenance)
 	else:
+		if providers.media == null: return {"ok":false,"kind":"missing_spell_media"}
 		for ref: Dictionary in v.source.frames:
 			var frame: Dictionary = providers.media.export_resource(ref.provider,ref.key,"image")
-			if not frame.ok: _resources[key] = frame; return frame
+			if not frame.ok: return frame
+			if budget >= 0:
+				budget -= frame.resource.image.get_width()*frame.resource.image.get_height()
+				if budget < 0: return {"ok":false}
 			textures.append(ImageTexture.create_from_image(frame.resource.image)); provenance.append(frame.provenance)
-	_resources[key] = {"ok":true,"textures":textures,"provenance":provenance}
-	return _resources[key]
+	return {"ok":true,"textures":textures,"provenance":provenance}
 func sprite(v: Dictionary, frames: Dictionary, point: Vector3) -> Sprite3D:
 	var node := Sprite3D.new()
 	node.billboard = BaseMaterial3D.BILLBOARD_ENABLED; node.shaded = false; node.no_depth_test = false
@@ -157,4 +216,5 @@ func retire(scope: String) -> void:
 	flights.clear(); impacts.clear(); pending_audio.clear(); voices.clear(); diagnostics.clear()
 	_policy.clear(); _profiles.clear(); _resources.clear(); _audio_prepared.clear()
 	_scope = ""; _packet = -1; _after_sequence = 0
+	prepared_pixels = 0
 	submissions = {"release":0,"impact":0}

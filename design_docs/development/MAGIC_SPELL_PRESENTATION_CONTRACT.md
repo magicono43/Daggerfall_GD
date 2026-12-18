@@ -1,5 +1,13 @@
 # Spell projectile and impact presentation
 
+**2026-12-17.** Before fresh or restored reveal, use resident spell IDs
+and the current ready selection to resolve the same exact or elemental
+profiles as live cues. On player selection, prepare missing eligible
+sequences and clips. Keep only complete ordered sequences, up to 1,048,576
+speculative pixels per scope. Normal delivery handles misses, diagnostics
+and optional omissions. Preparing textures never advances a flight, plays
+a cue or adds SAVE state. See [combat media](evidence/PH-COMBAT-MEDIA-2026-12-17.md).
+
 **2026-12-16 amendment.** Direct ranged door spells follow the selected Magic flight, hand, sound and impact profiles. Readiness, contact and expiry use separate localized feedback. A later readiness prompt takes precedence over a late result. Restoring a flight reconstructs its remaining travel without replaying launch. See the [PH magic follow-up](evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
 
 User-authorized extension, 2026-12-09: connect projectile/impact visuals and sounds

@@ -181,7 +181,11 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("classic source mapping has its own identity","review-heal",av.profile("review-classic","magic").id)
 		check("captured loose policy wins",1700,int(av._policy.queue_ms))
 		check("captured loose geometry wins",0.55,av.profile("starter-fire-dart","fire").value.flight.height_metres)
-		var loaded: Dictionary = av.sequence(av.profile("starter-fire-dart","fire").value.flight)
+		var clips := []
+		av.prepare_resident_spells(core.snapshot().session,["starter-fire-dart"],clips)
+		var visual: Dictionary = av.profile("starter-fire-dart","fire").value.flight
+		check("exact loose sequence prepared before delivery",true,av._resources.has(JSON.stringify(visual.source)))
+		var loaded: Dictionary = av.sequence(visual)
 		check("loose frame provenance reaches actual resource","@loose",loaded.provenance[1].provider)
 		captured_cases(av,loaded)
 		var resolved: Dictionary = preload("res://scripts/av/audio_clip.gd").resolve({"target":"asset.spell.review.hit"},host.controller.providers.classic,host.controller.providers.media)

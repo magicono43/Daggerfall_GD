@@ -1,3 +1,19 @@
+**Combat media, 2026-12-17.** The selected hand can prepare idle and attack
+frames while hidden. MAGIC readiness permits the same for casting hands.
+A low priority worker per layer decodes detached classic inputs. The main
+thread resolves replacement assets and publishes up to two decoded frames
+per layer per update. Each layer limits speculative classic images and
+replacement images separately to 2,097,152 pixels each. Samples that arrive
+earlier use the ordinary loader immediately. Hand, direction, material,
+dye, mirroring, logical geometry and the owner clock still control display.
+Retire workers and cached textures with the view.
+
+Before reveal, the current local audio cache can prepare up to 64 clips
+totalling 48 seconds from resolved combat mappings, resident voices and
+selected spell profiles. Actual cues retain all selection, preference,
+priority and playback decisions. Unavailable or skipped clips follow the
+ordinary live path. See the [evidence](evidence/PH-COMBAT-MEDIA-2026-12-17.md).
+
 **Resident impact art, 2026-12-17.** Before fresh or restored reveal, AV
 may prepare complete texture sequences for resolved enemy models within a
 262,144 pixel preparation budget. Share art by ordered source within the

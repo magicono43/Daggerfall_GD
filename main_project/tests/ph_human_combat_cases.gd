@@ -142,6 +142,11 @@ func population_gameplay() -> void:
 	var exclude: Array[RID] = [b.node.get_rid()]
 	check("stock archer capsule clear",true,space.intersect_shape(owner._query(b.motor._shape.shape,b.node.global_position,exclude),1).is_empty())
 	if not checks.back().actual: return
+	if stage == "shots":
+		var bow_clip: Variant = shell.combat_feedback._policy.swing_sources["dfu-item-130"][0]
+		check("published bow sound ready before first release",true,shell.local_audio._clips.has(JSON.stringify(bow_clip)))
+		check("resident spell art ready before combat",true,not shell.spell_presentation._resources.is_empty())
+		check("preparation creates no projectile",{},core.archery.visible_flights())
 	core.archery.presentation_cue.connect(_arrow)
 	core.physical.component_settled.connect(_contact)
 	if stage == "strafe":

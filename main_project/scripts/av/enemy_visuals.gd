@@ -113,6 +113,21 @@ func impact_models() -> Array:
 		if not id.is_empty(): models[id] = true
 	return models.keys()
 
+## Ask for the assigned spell IDs once, before reveal. Do not bind an
+## enemy spellbook, sample an AI choice or start any voice.
+func resident_cues(scope: String) -> Dictionary:
+	var spells := {}
+	var voices := {}
+	for actor: String in instances:
+		var instance: Dictionary = instances[actor]
+		var audio: Dictionary = instance.profile.value.get("audio",{})
+		for key in ["move","bark","attack"]:
+			if audio.has(key): voices[JSON.stringify(audio[key])] = audio[key]
+		var assignment: Dictionary = core.enemies.spell_assignment(scope,actor)
+		if assignment.ok:
+			for spell: String in assignment.spells: spells[spell] = true
+	return {"spells":spells.keys(),"clips":voices.values()}
+
 func synchronize(native_packet: Dictionary = {}, prepared: RefCounted = null) -> void:
 	if core == null or (not core.snapshot().ready and not core.fresh_entry_current(core.provider,native_packet) and not core.completion.participant_current(core.provider,native_packet,"presentation")): return
 	if prepared != null and not core.fresh_entry_current(core.provider,native_packet): return

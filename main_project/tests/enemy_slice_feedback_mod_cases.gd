@@ -82,6 +82,7 @@ func population_gameplay() -> void:
 	check("prepared loose fragment export before contact",true,frames.size() == 1 and frames[0].get_width() == 6)
 	if frames.is_empty(): return
 	check("captured loose fall wins installed clip",fall,profile.body_fall[0])
+	check("loose fall sound prepared before contact",true,shell.local_audio._clips.has(JSON.stringify(profile.body_fall[0])))
 	check("captured loose parry list wins stock",[428],profile.parry.map(func(clip): return int(clip)))
 	var corpse: Dictionary = core.items.definitions.query("combat.corpses","profiles","dungeon-skeleton").record.value
 	check("captured loose origin wins installed sole","actor-centre",corpse.origin)

@@ -294,7 +294,7 @@ func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layou
 	if is_instance_valid(enemy_visuals):
 		enemy_visuals.synchronize(ticket,appearance); enemy_visuals.render()
 		if not enemy_visuals.failures.is_empty(): return {"ok":false,"reason":"Required fresh enemy art unavailable."}
-		if is_instance_valid(combat_feedback): combat_feedback.prepare_resident_effects(ticket.scope,enemy_visuals.impact_models())
+		_prepare_combat_media(ticket.scope)
 	_native_reveal_scope = ticket.scope
 	return {"ok":true}
 
@@ -553,12 +553,28 @@ func prepare_native_presentation(owner: Object, packet: Dictionary) -> Dictionar
 	if is_instance_valid(enemy_visuals):
 		enemy_visuals.synchronize(packet); enemy_visuals.render()
 		if not enemy_visuals.failures.is_empty(): return {"ok":false,"reason":"Required restored enemy art is unavailable."}
-		if is_instance_valid(combat_feedback): combat_feedback.prepare_resident_effects(packet.ticket.scope,enemy_visuals.impact_models())
+		_prepare_combat_media(packet.ticket.scope)
 	if is_instance_valid(corpse_visuals): corpse_visuals.synchronize()
 	var art: Dictionary = first_person_visuals.prepare_native(owner,packet)
 	if not art.ok: return art
 	_native_reveal_scope = packet.ticket.scope
 	return {"ok":core.completion.attest(self,packet)}
+func _prepare_combat_media(scope: String) -> void:
+	if not is_instance_valid(combat_feedback): return
+	var measure: bool = combat_feedback.measure_preparation
+	var start := Time.get_ticks_usec() if measure else 0
+	var cues: Dictionary = enemy_visuals.resident_cues(scope)
+	if is_instance_valid(spell_presentation):
+		spell_presentation.prepare_resident_spells(scope,cues.spells,cues.clips)
+	var spells_done := Time.get_ticks_usec() if measure else 0
+	combat_feedback.prepare_resident_effects(scope,enemy_visuals.impact_models(),cues.clips)
+	var effects_done := Time.get_ticks_usec() if measure else 0
+	if is_instance_valid(local_audio): local_audio.prepare_combat_sounds(scope,cues.clips)
+	if measure:
+		var stop := Time.get_ticks_usec()
+		combat_feedback.preparation_costs.merge({"total_usec":stop-start,"spell_usec":spells_done-start,"sound_usec":stop-effects_done,
+			"spells":cues.spells.size(),"sequences":spell_presentation._resources.size(),"spell_pixels":spell_presentation.prepared_pixels,"clips":local_audio._prepared_count})
+
 var death_view: ColorRect
 var _death_movie_ticket: Dictionary = {}
 var _stock_provider_composed := false

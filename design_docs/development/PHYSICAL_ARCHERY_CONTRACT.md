@@ -1,5 +1,10 @@
 # Physical bows and enemy archers — IMP-041
 
+**2026-12-17.** A rendered view draws the shared shaft surface once in a
+private 32 × 32 viewport at setup. Release it after drawing. The view uses
+the published dimensions and tint only for real flights. Headless runs
+skip the draw. See the [first-shot measurements](evidence/PH-COMBAT-MEDIA-2026-12-17.md).
+
 **Live recovery, 2026-12-16.** A failed flight or impact holds simulation,
 input and SAVE. [Retry](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)
 continues the owner's retained flight index and impact phase. Success passes

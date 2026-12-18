@@ -22,8 +22,15 @@ var _required_hold := 0
 var _failed_profiles := {}
 var faults := {} # Failure-only qualification seam, never an application setting.
 var casting_hands: Control
+const Frames = preload("res://scripts/av/hand_frame_preparation.gd")
+var _frames := Frames.new()
+var _prepare_dirty := true
+var _prepared_art := ""
+var _replacements := []
+var _replacement_pixels := 0
 signal recovery(result: Dictionary)
 func retry() -> void:
+	_reset_frames()
 	_textures.clear(); _models.clear(); _failed_profiles.clear(); _model_key = ""; diagnostic.clear()
 	# Keep the gate until the current presentation actually resolves. A failed
 	# retry must not expose an eligible physics tick between two render frames.
@@ -48,11 +55,13 @@ func bind(owner: RefCounted, source: RefCounted) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	core.retiring.connect(retire)
+	core.player_combat.input_reset.connect(_source_changed)
 	casting_hands = preload("res://scripts/av/casting_hands.gd").new()
 	add_child(casting_hands); casting_hands.bind(core,providers)
 func retire(scope: String) -> void:
 	if scope != _scope: return
 	_release_required()
+	_reset_frames()
 	_scope = ""; _ticket = -1; _profile.clear(); _textures.clear(); _texture = null; _last_key = ""; diagnostic.clear(); queue_redraw()
 	_models.clear(); _model_key = ""; _sway_distance = 0; _sway = Vector2.ZERO
 	_failed_profiles.clear()
@@ -76,21 +85,104 @@ func prepare_native(owner: Object, packet: Dictionary) -> Dictionary:
 	var state: Dictionary = core.player_combat.native_presentation(owner,packet)
 	if not state.ok: return state
 	_sample(state,0.0)
+	casting_hands.prepare(core.casting.ready_art(core.player_actor))
 	return {"ok":not state.visible or diagnostic.get("ok",false) or diagnostic.get("required") == false,"reason":"Required restored first-person presentation is unavailable."}
 
+func _source_changed() -> void:
+	# ITEM can still be completing an equip transaction. Read the current
+	# hand through the normal detached presentation on the next frame.
+	_prepare_dirty = true
+
+func _reset_frames() -> void:
+	_frames.clear()
+	_prepared_art = ""; _prepare_dirty = true
+	_replacements.clear(); _replacement_pixels = 0
+
+func _exit_tree() -> void:
+	_frames.clear()
+
+func _remap(source: Dictionary) -> Array:
+	var material: String = source.get("material","none")
+	var appearance: Dictionary = source.get("appearance",{})
+	if not appearance.is_empty() and appearance.dye != appearance.default_dye:
+		var adapter: Dictionary = appearance.dye_adapter
+		return preload("res://scripts/data/classic_dye.gd").weapon_remap(int(adapter.get("code",-1))) if adapter.get("provider") == "classic-dye-v1" else []
+	return _profile.materials.get(material,[])
+
+func _prepare_frames(state: Dictionary, p: Dictionary) -> void:
+	_prepare_dirty = false
+	var material: String = state.source.get("material","none")
+	var art := JSON.stringify([state.hand,state.source.profile,state.source.get("enchanted",false),material,state.source.get("appearance",{})])
+	if art == _prepared_art: return
+	_prepared_art = art
+	_replacements.clear()
+	_frames.request({},[])
+	if p.get("kind") == "model": return
+	if p.get("kind") == "sprite":
+		var seen := {}
+		for sequence: Array in p.sequences.values():
+			for ref: Dictionary in sequence:
+				var key := JSON.stringify(ref)
+				if not seen.has(key) and not _textures.has(key):
+					seen[key] = true
+					_replacements.append(ref)
+					if _replacements.size() >= 64: return
+		return
+	if not is_instance_valid(providers.classic) or providers.classic.get_script() != Frames.Classic: return
+	if not _profile.materials.has(material): return
+	var colors := _remap(state.source)
+	if colors.is_empty(): return
+	var requests := []
+	var seen := {}
+	var bow: bool = state.source.get("role") == "bow"
+	# First frames for every supported direction precede later frames.
+	for index in (7 if bow else 5):
+		for direction: String in p.directions:
+			if direction == "idle" and index != 0: continue
+			var record := int(p.directions[direction])
+			var key := JSON.stringify([p.file,record,index,material,colors])
+			if seen.has(key) or _textures.has(key): continue
+			seen[key] = true
+			requests.append({"record":record,"index":index,"key":key})
+	if not requests.is_empty(): _frames.request(providers.classic.weapon_source(p.file,colors,true),requests)
+
+func _publish_frames() -> void:
+	if _frames.busy():
+		for frame: Dictionary in _frames.take():
+			if not _textures.has(frame.key):
+				_textures[frame.key] = {"texture":ImageTexture.create_from_image(frame.image),"provenance":frame.provenance}
+	if _replacements.is_empty() or providers.media == null: return
+	var ref: Dictionary = _replacements.pop_front()
+	var key := JSON.stringify(ref)
+	if _textures.has(key): return
+	var loaded: Dictionary = providers.media.export_resource(ref.provider,ref.key,"image")
+	if not loaded.ok: return
+	var image: Image = loaded.resource.image
+	var pixels := image.get_width()*image.get_height()
+	if pixels+_replacement_pixels > Frames.MAX_PIXELS: _replacements.clear(); return
+	_replacement_pixels += pixels
+	_textures[key] = {"texture":ImageTexture.create_from_image(image),"provenance":loaded.provenance}
+
 func _sample(state: Dictionary, seconds: float) -> void:
-	if not state.ok or not state.visible: queue_redraw(); return
+	if not state.ok or not state.has("source"): queue_redraw(); return
 	var ticket: int = providers.definitions.content_ticket()
 	if _scope != state.session or ticket != _ticket:
+		_reset_frames()
 		_textures.clear(); _last_key = ""; _scope = state.session; _ticket = ticket
 		var read: Dictionary = providers.definitions.query(Data.DOMAIN,"profiles","stock")
 		if not read.ok: diagnostic = read; queue_redraw(); return
 		_profile = read.record.value
+	if not state.visible and not _prepare_dirty:
+		_publish_frames()
+		queue_redraw(); return
 	var source: String = state.source.profile
 	if state.source.get("enchanted",false) and _profile.get("sources",{}).has(source+"-enchanted"): source += "-enchanted"
 	if not _profile.get("sources",{}).has(source): diagnostic = {"ok":false,"kind":"unmapped_first_person_source","source":source}; queue_redraw(); return
 	var mapping: Variant = _profile.sources[source]
 	var p: Dictionary = _profile.profiles[mapping[state.hand] if mapping is Dictionary else mapping]
+	if _prepare_dirty: _prepare_frames(state,p)
+	_publish_frames()
+	if not state.visible: queue_redraw(); return
 	var active: bool = not state.attack.is_empty() and not state.attack.cancelled and state.attack.phase != "finished"
 	var direction: String = state.attack.direction if active else "idle"
 	if _failed_profiles.has(JSON.stringify(p)):
@@ -118,17 +210,12 @@ func _sample(state: Dictionary, seconds: float) -> void:
 		else: _unavailable(p)
 		queue_redraw(); return
 	var record := int(p.directions[direction])
-	# Idle is a single image, including the bow's first animation frame. Bow
-	# gameplay remains unavailable; no release callback originates in this view.
+	# Idle includes the bow's first frame. COMBAT owns the release clock.
 	var frame := mini(6,int(state.attack.elapsed_ns/state.attack.frame_ns)) if active and state.attack.get("bow",false) else sample(state.attack,5,2) if active else 0
 	var material: String = state.source.get("material","none")
 	if not _profile.materials.has(material): diagnostic = {"ok":false,"kind":"unmapped_first_person_material","material":material}; _unavailable(p); queue_redraw(); return
-	var remap: Array = _profile.materials[material]
-	var appearance: Dictionary = state.source.get("appearance",{})
-	if not appearance.is_empty() and appearance.dye != appearance.default_dye:
-		var adapter: Dictionary = appearance.dye_adapter
-		remap = preload("res://scripts/data/classic_dye.gd").weapon_remap(int(adapter.get("code",-1))) if adapter.get("provider") == "classic-dye-v1" else []
-		if remap.is_empty(): diagnostic = {"ok":false,"kind":"unsupported_first_person_dye"}; _unavailable(p); queue_redraw(); return
+	var remap := _remap(state.source)
+	if remap.is_empty(): diagnostic = {"ok":false,"kind":"unsupported_first_person_dye"}; _unavailable(p); queue_redraw(); return
 	var key := JSON.stringify([p.file,record,frame,material,remap])
 	if not _textures.has(key):
 		var loaded: Dictionary = providers.classic.weapon_image(p.file,record,frame,remap)

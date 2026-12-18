@@ -647,6 +647,13 @@ func sprite_timing(scope: String, actor: String) -> Dictionary:
 	if scope != _scope or not _casts.has(actor): return {}
 	return _presentation_timing(_casts[actor])
 
+## Current art selection only. No release, aim, handoff or mutable spell.
+func ready_art(actor: String) -> Dictionary:
+	if not _ready.has(actor): return {}
+	var selection: Dictionary = _ready[actor].selection
+	var element: String = selection.settings.element
+	return {"session":_scope,"spell":selection.spell,"element":element,"target":selection.settings.target,"hands":_policy.hands[element].duplicate(true)}
+
 func presentation(actor: String) -> Dictionary:
 	var cast: Dictionary = _casts.get(actor,{})
 	return {"visible":not cast.is_empty(),"session":_scope,"cast":_presentation_timing(cast),"policy":_policy.get("hands",{}).get(cast.get("selection",{}).get("settings",{}).get("element",""),{}).duplicate(true)}
