@@ -4,6 +4,7 @@ extends RefCounted
 const D = preload("res://scripts/magic/definitions.gd")
 const Contact = preload("res://scripts/combat/melee_contact.gd")
 var _shell: WeakRef
+var context_probe := {} # DEV aggregates only for an explicitly observed interval.
 var sweep_probe: Dictionary = {} # Optional aggregate counts, no frame history.
 func _init(shell: RefCounted) -> void: _shell = weakref(shell)
 func fail(reason: String) -> Dictionary: return D.fail("magic_geometry_unavailable",reason)
@@ -20,6 +21,7 @@ func prepared_tactical_queries() -> bool:
 func target_context(actor: String, target: String) -> Dictionary:
 	return _read_context([actor] if actor == target else [actor,target])
 func _read_context(requested: Variant) -> Dictionary:
+	var began := Time.get_ticks_usec() if not context_probe.is_empty() else 0
 	var shell: RefCounted = _shell.get_ref(); var core: RefCounted = shell.core; var scope: String = core.snapshot().session
 	var player: Dictionary = shell.placement.ground_context(scope)
 	if not player.ok: return fail("Required current MOVE/LOC context unavailable.")
@@ -45,6 +47,11 @@ func _read_context(requested: Variant) -> Dictionary:
 		else: pose = placement.sensory_pose(scope,actor,player.ticket)
 		if not pose.ok: return fail("Required actor contact pose unavailable.")
 		poses[actor] = pose; excluded.append(pose.rid)
+	if began:
+		context_probe.usec += Time.get_ticks_usec()-began
+		context_probe.poses += poses.size()
+		if requested == null: context_probe.full += 1
+		else: context_probe.narrow += 1
 	return {"ok":true,"space":space,"poses":poses,"exclude":excluded,"scope":scope,"ticket":player.ticket}
 ## Shared release geometry only. Payload/payment remains with MAGIC or COMBAT.
 func resolved_aim(ctx: Dictionary, actor: String, npc_aim: Dictionary) -> Dictionary:
@@ -57,8 +64,32 @@ func resolved_aim(ctx: Dictionary, actor: String, npc_aim: Dictionary) -> Dictio
 		if not preload("res://scripts/magic/casting.gd").valid_aim(npc_aim) or npc_aim.origin.distance_to(pose.get("eye",pose.position)) > 0.0001: return D.fail("invalid_release_aim","NPC release aim must originate at its own current MOVE eye; request again with current aim.")
 		aim = {"origin":npc_aim.origin,"direction":npc_aim.direction}
 	return aim.merged({"ok":true})
+## Only exact stock providers may replace a full roster read. In particular,
+## a derived world may implement custom context, membership or collisions.
+func stock_release_geometry() -> bool:
+	if get_script().resource_path != "res://scripts/combat/magic_contact_world.gd": return false
+	var shell: RefCounted = _shell.get_ref()
+	# Existing tactical batching opt-ins do not cover impact membership.
+	var player: Script = shell.placement.get_script()
+	var bodies: Script = shell.core.enemies.placement.get_script()
+	var assembly: Node = shell.dungeon_assembly
+	if not is_instance_valid(assembly): return false
+	var loc: Script = assembly.get_script()
+	return (player != null and player.resource_path == "res://scripts/move/placement_authority.gd"
+		and bodies != null and bodies.resource_path == "res://scripts/move/actor_placement.gd"
+		and loc != null and loc.resource_path in ["res://scripts/loc/dungeon_assembly.gd","res://scripts/loc/location_assembly.gd"]
+		and shell.placement == shell.core.placement and shell.placement.assembly == assembly
+		and shell.core.enemies.placement.assembly == assembly)
+
+func _direct_npc(caster: String) -> bool:
+	if get_script().resource_path != "res://scripts/combat/magic_contact_world.gd": return false
+	var casting: RefCounted = _shell.get_ref().core.casting
+	return (casting != null and casting.get_script() == preload("res://scripts/magic/casting.gd")
+		and casting.world == self and casting.direct_npc_queries(caster))
+
 func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
-	return _prepare(context(),actor,spell,npc_aim,policy)
+	var ctx := target_context(actor,actor) if spell.target == "self" and _direct_npc(actor) else context()
+	return _prepare(ctx,actor,spell,npc_aim,policy)
 
 ## Capture after sight, only during a pure NPC scan. The caller may reuse
 ## the complete poses until this decision ends, never an earlier hit.
@@ -84,6 +115,7 @@ func _prepare(ctx: Dictionary, actor: String, spell: Dictionary, npc_aim: Dictio
 		var contact := area(ctx,pose.position,float(policy.area_radius),actor,true,mode)
 		contact["source_origin"] = vector(aim.origin); return contact
 	if mode == "touch":
+		if not context_probe.is_empty(): context_probe.touch += 1
 		var end: Vector3 = aim.origin+aim.direction*float(policy.touch_reach)
 		var door: String = policy.get("door","")
 		var hit := sweep(ctx,actor,aim.origin,end,float(policy.touch_radius),true,not door.is_empty())
@@ -97,6 +129,7 @@ func _prepare(ctx: Dictionary, actor: String, spell: Dictionary, npc_aim: Dictio
 				var witness: Dictionary = ctx.space.intersect_ray(ray)
 				if witness.is_empty() or _shell.get_ref().core.interactions.spell_contact(self,ctx,[witness],witness.position).get("id") != target.id: target = {}
 			return {"ok":true,"kind":"contact","door":target,"targets":[],"origin":vector(hit.point),"mode":mode,"source_origin":vector(aim.origin)}
+		if not context_probe.is_empty(): context_probe.hit = hit.actor
 		if hit.actor.is_empty(): return D.fail("no_touch_target","No potentially eligible unobstructed actor is in touch range.")
 		return {"ok":true,"kind":"contact","targets":[hit.actor],"origin":vector(hit.point),"mode":mode,"source_origin":vector(aim.origin)}
 	return {"ok":true,"kind":"flight","mode":mode,"position":vector(aim.origin),"direction":vector(aim.direction),"radius":float(policy.radius),"speed":float(policy.speed),"area_radius":float(policy.area_radius)}
@@ -187,7 +220,11 @@ func area(ctx: Dictionary, origin: Vector3, radius: float, caster: String, exclu
 ## Frozen area membership is requalified before that recipient's first entry.
 ## Later arrivals are never appended to an already released impact.
 func recipient_current(caster: String, delivery: Dictionary, actor: String) -> Dictionary:
-	var ctx := context()
+	# A direct recipient is frozen by the checked release. Re-read that
+	# recipient's current membership and pose after payment, never a cached
+	# pose or another sweep that could select a new target.
+	var direct: bool = delivery.mode in ["self","touch"] and _direct_npc(caster)
+	var ctx := target_context(actor,actor) if direct else context()
 	if not ctx.ok: return ctx
 	if not ctx.poses.has(actor): return {"ok":true,"eligible":false}
 	if delivery.mode not in ["area-self","area-range"]: return {"ok":true,"eligible":true}

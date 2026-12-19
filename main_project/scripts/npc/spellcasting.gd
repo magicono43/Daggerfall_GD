@@ -163,7 +163,7 @@ static func _crosses_lane(pose: Dictionary, origin: Vector3, end: Vector3, curre
 func _aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary) -> Dictionary:
 	return _check_aim(actor,target,category,spell,policy,false)
 
-func _check_aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary, grouped: bool, prepared: Dictionary = {}) -> Dictionary:
+func _check_aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary, grouped: bool, prepared: Dictionary = {}, defer_touch := false) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var world: RefCounted = c.casting.world
 	var narrow: bool = world.has_method("prepared_tactical_queries") and world.prepared_tactical_queries() == true
@@ -211,6 +211,10 @@ func _check_aim(actor: String, target: String, category: String, spell: Dictiona
 	if direction.length_squared() < 0.9: return {"ok":true,"eligible":false}
 	var aim := {"origin":own.eye,"direction":direction}
 	if category == "close":
+		# MAGIC's immediately following touch sweep must hit this exact actor.
+		# Nothing from the earlier selection or wind-up counts as contact.
+		if defer_touch and spell.target == "touch":
+			return {"ok":true,"eligible":true,"aim":aim,"required_target":target}
 		var contact: Dictionary
 		if grouped and spell.target == "touch":
 			contact = world.tactical_touch(actor,spell,aim,flight,prepared)
@@ -424,6 +428,11 @@ func _lane_impossible(c: RefCounted, actor: String, target: String, p: Dictionar
 
 ## Only known pure owners may reorder reads. Check the live composition each
 ## opportunity, including the restriction, perception and point-query providers.
+func prepared_release_queries() -> bool:
+	var c: RefCounted = _core.get_ref()
+	var sensing: Script = c.sensing.get_script() if c.sensing != null else null
+	return sensing != null and sensing.resource_path == "res://scripts/npc/sensing.gd" and _can_group(c)
+
 func _can_group(c: RefCounted) -> bool:
 	if get_script().resource_path != "res://scripts/npc/spellcasting.gd": return false
 	if c.player_combat.get_script() != preload("res://scripts/combat/player_attacks.gd") or c.combat.get_script() != preload("res://scripts/combat/enemy_attacks.gd"): return false
@@ -468,6 +477,14 @@ func _consider(actor: String, opponent: String, binding: Dictionary, policy: Dic
 	return {"ok":true}
 
 func release_aim(owner: Object, cast: Dictionary) -> Dictionary:
+	return _release_aim(owner,cast,false)
+
+## Only MAGIC's stock direct release can finish checking contact itself.
+## Other callers of release_aim still receive a fully checked answer.
+func release_touch_intent(owner: Object, cast: Dictionary) -> Dictionary:
+	return _release_aim(owner,cast,true)
+
+func _release_aim(owner: Object, cast: Dictionary, defer_touch: bool) -> Dictionary:
 	var actor: String = cast.actor
 	if owner != _core.get_ref().casting or not _states.has(actor): return {"ok":true,"managed":false}
 	var intent: Dictionary = _states[actor].intent
@@ -482,7 +499,11 @@ func release_aim(owner: Object, cast: Dictionary) -> Dictionary:
 	var useful: Dictionary = _core.get_ref().health_effects.ai_useful(_scope,actor,intent.target,cast.selection.settings,_purposes[intent.spell],cast.selection)
 	if not useful.ok: return useful
 	if not useful.useful: return {"ok":true,"managed":true,"eligible":false}
-	var shot := _aim(actor,intent.target,intent.category,cast.selection.settings,p)
+	var shot: Dictionary
+	if defer_touch:
+		shot = _check_aim(actor,intent.target,intent.category,cast.selection.settings,p,false,{},true)
+	else:
+		shot = _aim(actor,intent.target,intent.category,cast.selection.settings,p)
 	return shot.merged({"managed":true})
 ## Prepare viable choices only. This step must never assign a random draw.
 func _prepare_choice(actor: String, bound: Dictionary, cooling: bool, offset: int) -> Dictionary:

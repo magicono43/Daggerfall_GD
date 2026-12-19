@@ -223,6 +223,19 @@ to the former conservative shell barrier; derived casting owners and controlled
 compositions retain it. Actual payment/intake rejection and
 exact retry remain mandatory. See the [PH performance evidence](evidence/PH-IMP-AUTOMAP-PERFORMANCE-2026-12-11.md).
 
+For direct NPC self and touch casts with qualified stock providers, both
+admission checks validate current effect support and quote current costs.
+Build the rules fingerprint for the payload and check it independently at
+receiver preparation. Self contact needs only the current caster. Touch
+uses the [required target](ENEMY_SPELLCASTING_CONTRACT.md#selection-and-release)
+and a full current sweep. After payment, check the frozen recipient against
+current membership, pose and ready collision space. No pose, sweep or
+prospective quote survives as a grant for a later check. Recheck provider
+eligibility at impact, including on retry. A tactical pose batching opt-in
+alone cannot qualify custom geometry for this path. Area membership,
+projectiles, player casts, controlled receivers and SAVE boundaries are
+unchanged. See the [two releases](evidence/PH-SHAMAN-RELEASE-2026-12-19.md).
+
 Ordinary refusals use the current input session for HUD feedback, including
 recast before the first preparation. An outstanding technical release holds
 input, simulation and SAVE. **Retry** in the [live recovery window](evidence/PH-GAMEPLAY-ERROR-RECOVERY-2026-12-16.md)

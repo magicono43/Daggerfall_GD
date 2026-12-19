@@ -5,6 +5,7 @@ const FACING := Vector3.BACK
 const Timing = preload("res://tests/ph_concealment_performance.gd")
 var tick_limit := 360
 var close_pair: Array[String] = []
+var saved_world: RefCounted
 var timing: RefCounted
 var details := false
 var events := []
@@ -74,7 +75,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	scope = core.snapshot().session
 	observations.entry = core.provider.timings.duplicate(true)
 	if ready_pair():
-		if stage in ["shaman-pair","shaman-pair-cost"]: place_pair()
+		if stage.begins_with("shaman-pair"): place_pair()
 		await encounter(fixture)
 		if fixture.interactive: return result()
 	await return_title()
@@ -117,18 +118,21 @@ func ready_pair() -> bool:
 ## Only move the bodies. Sensing, cooldowns, RNG, collision and casts run normally.
 func place_pair() -> void:
 	tick_limit = 32
-	var owner: Node = core.enemies.placement
 	for row: Array in observations.pair:
 		var actor: String = row[0].actor
 		close_pair.append(actor)
-		var b: Dictionary = owner._bodies[actor]
-		var center := START+Vector3(0.8 if actor == actor_id else -0.8,float(b.body.height)*0.5+0.01,2.01)
-		b.node.global_position = center
-		b.position = center
-		b.node.look_at(Vector3(START.x,center.y,START.z))
-		owner._index_body(actor)
-		owner._invalidate_pose(actor)
-		core.sensing.relevance.wake(actor)
+		_position_shaman(actor,0.8 if actor == actor_id else -0.8,2.01)
+
+func _position_shaman(actor: String, x: float, z: float) -> void:
+	var owner: Node = core.enemies.placement
+	var b: Dictionary = owner._bodies[actor]
+	var center := START+Vector3(x,float(b.body.height)*0.5+0.01,z)
+	b.node.global_position = center
+	b.position = center
+	b.node.look_at(Vector3(START.x,center.y,START.z))
+	owner._index_body(actor)
+	owner._invalidate_pose(actor)
+	core.sensing.relevance.wake(actor)
 
 func cast_event(event: Dictionary, kind: String) -> void:
 	var cast: Dictionary = core.casting._casts[event.actor]
@@ -174,6 +178,29 @@ func end_tick(delta: float) -> void:
 		p.position = str(core.enemies.placement._bodies[actor_id].node.global_position)
 		p.melee = core.combat.presentation(scope,actor_id)
 		if not close_pair.is_empty():
+			if timing.physics.size() == 14 and stage == "shaman-pair-blocked":
+				# Clear of the sight ray, inside the wider touch sweep.
+				_position_shaman(actor_id,0.02,1.17)
+			# Bracket only the shared release tick, with no repeated casts.
+			if timing.physics.size() == 15:
+				if stage == "shaman-pair-custom":
+					saved_world = core.casting.world
+					core.casting.world = IndividualWorld.new(shell)
+				core.casting.world.context_probe = {"full":0,"narrow":0,"poses":0,"usec":0,"touch":0}
+				for actor: String in close_pair: core.casting.release_probe[actor] = 0
+			if timing.physics.size() in [15,16]:
+				p.player_health = core.actors.vital_projection(scope,core.player_actor).current.health
+			if timing.physics.size() == 16:
+				p.release_usec = core.casting.release_probe.duplicate()
+				p.geometry = core.casting.world.context_probe.duplicate()
+				if saved_world != null: p.prepare_calls = core.casting.world.contacts
+				if stage == "shaman-pair-blocked":
+					p.result = core.casting.last_result.get("kind","")
+					for actor: String in close_pair:
+						if actor != actor_id: p.touch_mana = core.actors.vital_projection(scope,actor).current.magicka
+				core.casting.release_probe.clear()
+				core.casting.world.context_probe.clear()
+				restore_world()
 			p.residents = {}
 			for actor: String in close_pair:
 				p.residents[actor] = {"position":str(core.enemies.placement._bodies[actor].node.global_position),
@@ -183,6 +210,11 @@ func end_tick(delta: float) -> void:
 		host.set_physics_process(false)
 		observations.rng = core.randomness.snapshot().sources
 		observations.effects = core.timed_effects._states.get(actor_id,{}).duplicate(true)
+
+func restore_world() -> void:
+	if saved_world == null: return
+	core.casting.world = saved_world
+	saved_world = null
 
 func encounter(fixture: Dictionary) -> void:
 	var composition: Node = host.controller.providers.view_composition
@@ -228,6 +260,10 @@ func encounter(fixture: Dictionary) -> void:
 	core.casting.started.disconnect(start); core.casting.released.disconnect(release)
 	core.enemy_spells.measure_updates = false
 	core.enemy_spells.compare_actors.clear()
+	if not close_pair.is_empty():
+		core.casting.release_probe.clear()
+		core.casting.world.context_probe.clear()
+		restore_world()
 	first.queue_free(); last.queue_free()
 	observations.events = events
 	observations.cues = cues
@@ -349,11 +385,27 @@ func verify_pair(ticks: Array) -> void:
 		var spell := "enemy-shield" if actor == actor_id else "enemy-shock-touch"
 		expected.append([4,actor,"start",spell,0,230])
 	for actor: String in close_pair:
+		if stage == "shaman-pair-blocked" and actor != actor_id: continue
 		expected.append([16,actor,"release","enemy-shield" if actor == actor_id else "enemy-shock-touch",5,225])
 	var actual := []
 	for e: Dictionary in events: actual.append([e.tick,e.actor,e.kind,e.spell,e.spent,e.magicka])
 	check("same-tick autonomous starts and payments",expected,actual)
 	check("live shield",true,ticks[15].buffs > 0)
+	var reads: Dictionary = ticks[15].geometry
+	if stage == "shaman-pair-blocked":
+		check("new actor obstructs actual sweep",[actor_id,1,1],[reads.get("hit"),reads.touch,reads.full])
+		check("no retarget, payment or player damage",["npc_release_cancelled",230,45,45],[ticks[15].result,ticks[15].touch_mana,ticks[14].player_health,ticks[15].player_health])
+		check("only Shield emits cues",[[16,"release","enemy-shield"],[16,"impact","enemy-shield"]],cues)
+		check("blocked start still costs the shared interval",true,close_pair.all(func(actor): return ticks[15].residents[actor].cooldown > 0))
+		return
+	if stage == "shaman-pair-custom":
+		check("derived provider receives both checks and fresh recipient reads",[3,7,0,2],[ticks[15].prepare_calls,reads.full,reads.narrow,reads.touch])
+		verify_release_providers()
+	else:
+		check("one full release roster and one touch sweep",[1,1],[reads.full,reads.touch])
+		check("only release aim and direct recipients use point reads",[6,enabled_population_count()+1+8],[reads.narrow,reads.poses])
+	check("same paid Shock Touch target and damage",[core.player_actor,45,41],[reads.get("hit"),ticks[14].player_health,ticks[15].player_health])
+	check("both release costs observed on tick 16",true,close_pair.all(func(actor): return ticks[15].release_usec.get(actor,0) > 0))
 	check("both impacts",[[16,"release","enemy-shield"],[16,"impact","enemy-shield"],[16,"release","enemy-shock-touch"],[16,"impact","enemy-shock-touch"]],cues)
 	check("no extra random choices",[8,4,5],[observations.rng["npc-tactics"].logical_count,observations.rng.combat.logical_count,observations.rng.magic.logical_count])
 
@@ -434,6 +486,23 @@ func verify_cost(ticks: Array) -> void:
 		var last: Dictionary = timing.frames.back().pipelines
 		for key in ["PIPELINE_COMPILATIONS_SURFACE","PIPELINE_COMPILATIONS_SPECIALIZATION"]:
 			if first.has(key): check("no new spell surface during live casts "+key,first[key],last[key])
+
+class PoseBatch extends Node:
+	func prepared_actor_queries() -> bool: return true
+
+func verify_release_providers() -> void:
+	# A replacement may support MOVE's pose batching without agreeing to
+	# share a release context. Probe after timing and restore each binding.
+	var replacement := PoseBatch.new()
+	for placement: Node in [core.placement,core.enemies.placement]:
+		var assembly: Node = placement.assembly
+		placement.assembly = replacement
+		var tactical: bool = core.casting.world.prepared_tactical_queries()
+		var direct: bool = core.casting.direct_npc_queries(actor_id)
+		placement.assembly = assembly
+		check("pose-only assembly opts out of release shortcut "+str(placement.name),[true,false],[tactical,direct])
+	replacement.free()
+	check("restored stock geometry qualifies immediately",true,core.casting.direct_npc_queries(actor_id))
 
 class IndividualWorld extends "res://scripts/combat/magic_contact_world.gd":
 	var reads := 0

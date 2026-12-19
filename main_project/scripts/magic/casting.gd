@@ -32,6 +32,7 @@ var _hold := 0
 var last_result := {}
 var _av_sequence := 0 # Scoped notification cursor; no completed-cast receipts.
 var _av_current := {} # Only during synchronous presentation notification.
+var release_probe := {} # DEV only, elapsed microseconds for named casters in one interval.
 var _admission_offsets := {} # Newly admitted AI time, until this interval consumes it.
 signal changed(actor: String)
 signal started(event: Dictionary)
@@ -314,6 +315,16 @@ func prepared_npc_queries() -> bool:
 		and c.health_effects.get_script() == preload("res://scripts/magic/health_effects.gd")
 		and c.health_effects.prepared_npc_queries())
 
+## Direct releases can elide duplicate reads only with the same known
+## callback-free composition as stock tactical scans. Recheck on impact.
+func direct_npc_queries(actor: String) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if actor == c.player_actor or c.casting != self or get_script().resource_path != "res://scripts/magic/casting.gd": return false
+	if _controlled or _receiver == null or _receiver.get_ref() != c.health_effects: return false
+	var npc: Script = c.enemy_spells.get_script() if c.enemy_spells != null else null
+	return (npc != null and npc.resource_path == "res://scripts/npc/spellcasting.gd"
+		and c.enemy_spells.prepared_release_queries() and world.stock_release_geometry())
+
 func npc_affordable(selection: Dictionary, template: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var prospect: bool = (get_script().resource_path == "res://scripts/magic/casting.gd"
@@ -515,7 +526,9 @@ func _run_step() -> Dictionary:
 			cast.elapsed_ns += elapsed; _admission_offsets.erase(cast.id); _step.actor_phase = "release"
 		if _step.actor_phase == "release":
 			if (cast.phase == "windup" and cast.elapsed_ns >= cast.windup_ns) or not _work.is_empty():
+				var began := Time.get_ticks_usec() if release_probe.has(actor) else 0
 				var result := retry_release() if not _work.is_empty() else _release(cast)
+				if began and release_probe.has(actor): release_probe[actor] = Time.get_ticks_usec()-began
 				if _step.is_empty() or _scope != packet.session or _step.get("packet") != packet: return fail("retired_interval","The casting interval retired during release.")
 				last_result = result
 				if not result.ok and _casts.has(actor): return result
@@ -548,6 +561,11 @@ func _contact(r: Dictionary, price: Dictionary) -> Dictionary:
 		if admission != "eligible": return D.fail("door_refused",admission,{"door":price.door})
 	return delivery
 
+func _cancel_npc_release(actor: String) -> Dictionary:
+	_casts.erase(actor)
+	changed.emit(actor)
+	return fail("npc_release_cancelled","The retained NPC spell target or shot is no longer eligible.")
+
 func _release(cast: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = cast.actor
 	if not c.provider.has_method("magic_actor_boundary"): return fail("actor_boundary_unavailable","Required caster activity settlement owner unavailable.")
@@ -555,19 +573,34 @@ func _release(cast: Dictionary) -> Dictionary:
 	if cast.selection.session != _scope or _scope != c.snapshot().session or _casts.get(actor,{}).get("id") != cast.id: return fail("retired_interval","The unpaid caster retired during activity settlement.")
 	if not boundary.get("ok",false): return boundary
 	var r: Dictionary = _ready.get(actor,{})
-	var read := _admission(cast.selection,r.get("template",""))
+	var mode: String = cast.selection.settings.target
+	var direct := mode in ["self","touch"] and direct_npc_queries(actor)
+	# Both admission barriers still validate source, models, power, payment
+	# and restrictions. Only payload construction and receiver preparation
+	# need matching compatibility fingerprints for direct stock encounters.
+	var read := _admission(cast.selection,r.get("template",""),false,direct)
 	if not read.ok: _casts.erase(actor); return read
 	var practice := practice_awards(read.quote,int(read.debit),actor)
 	if not practice.ok: _casts.erase(actor); return practice
+	var delivery := {}
 	if actor != c.player_actor:
-		var tactical: Dictionary = c.enemy_spells.release_aim(self,cast)
+		var single_touch: bool = direct and mode == "touch" and not read.quote.has("door")
+		var tactical: Dictionary
+		if single_touch: tactical = c.enemy_spells.release_touch_intent(self,cast)
+		else: tactical = c.enemy_spells.release_aim(self,cast)
 		if not tactical.ok: return tactical
 		if tactical.get("managed",false):
-			if not tactical.get("eligible",false):
-				_casts.erase(actor); changed.emit(actor)
-				return fail("npc_release_cancelled","The retained NPC spell target or shot is no longer eligible.")
+			if not tactical.get("eligible",false): return _cancel_npc_release(actor)
+			if single_touch:
+				# Keep the old ready aim until fresh contact passes. A wall,
+				# absent victim or different first actor cancels without payment.
+				var target: String = tactical.get("required_target","")
+				if target.is_empty(): return _cancel_npc_release(actor)
+				delivery = _contact({"selection":cast.selection,"aim":tactical.aim},read.quote)
+				if not delivery.ok and delivery.get("kind") != "no_touch_target": return delivery
+				if not delivery.ok or delivery.get("targets") != [target]: return _cancel_npc_release(actor)
 			r.aim = tactical.aim
-	var delivery := _contact(r,read.quote)
+	if delivery.is_empty(): delivery = _contact(r,read.quote)
 	if not delivery.ok:
 		if delivery.get("kind") in ["no_touch_target","invalid_release_aim","door_refused"]: _casts.erase(actor)
 		return delivery
@@ -585,7 +618,7 @@ func _release(cast: Dictionary) -> Dictionary:
 	if not D.keys(prepared,["ok","ticket"]) or not prepared.get("ok",false) or prepared.get("ticket") != {"session":payload.session,"cast":cast.id,"receiver":_receiver_id}:
 		_receive("delivery_cancel",[{"session":payload.session,"cast":cast.id,"receiver":_receiver_id}]); _casts.erase(actor)
 		return fail("delivery_preparation_failed","No cost or delivery committed: payload preparation failed.")
-	var fresh := _admission(cast.selection,r.get("template",""))
+	var fresh := _admission(cast.selection,r.get("template",""),false,direct and direct_npc_queries(actor))
 	if not fresh.ok or fresh.quote.context != read.quote.context or fresh.conditions != read.conditions:
 		_receive("delivery_cancel",[prepared.ticket]); _casts.erase(actor)
 		return fail("release_context_changed","Preparation changed required caster context; no payment committed.")
@@ -851,4 +884,5 @@ func retire(scope: String) -> void:
 	for ticket: Dictionary in tickets.values(): _receive("delivery_cancel",[ticket])
 	_scope = ""; _ready.clear(); _casts.clear(); _last.clear(); _flights.clear(); _work.clear(); _step.clear(); _immediate = ""; _serial = 0; _automatic_sequence = 0; _packet = -1; _busy = false
 	_av_sequence = 0; _av_current = {}; _admission_offsets.clear()
+	release_probe.clear()
 	_npc_effect_providers.clear()

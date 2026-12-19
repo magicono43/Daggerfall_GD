@@ -1,3 +1,9 @@
+**PH-12 simultaneous releases, 2026-12-19.** The
+[release comparison and mod review](evidence/PH-SHAMAN-RELEASE-2026-12-19.md)
+uses the same two residents, with additional fixture-only variants for
+an obstructed touch and replacement providers. Timing is local to
+the measured encounter. Frame pacing and player assessment remain open.
+
 **PH-12 simultaneous close choices, 2026-12-19.** The
 [two-Shaman performance check](evidence/PH-SHAMAN-PAIR-2026-12-19.md)
 moves the verified residents into the first room only in the new

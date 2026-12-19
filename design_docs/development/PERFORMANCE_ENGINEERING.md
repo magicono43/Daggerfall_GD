@@ -192,6 +192,16 @@ use the same launcher with these selectors and keep the runs separate.
   whole-tick `usec`. Use tick 16 for release. Do not sum nested timers.
   The 32-tick course checks hostile target acquisition, the melee
   probability, Shield and Shock Touch starts, payments, impacts and random counts.
+  For [simultaneous releases](evidence/PH-SHAMAN-RELEASE-2026-12-19.md),
+  sum the two `physics[15].release_usec` values per run. Report the median
+  of those sums across fresh processes. The `geometry` counts and time
+  cover that tick's full and narrow context reads, poses and touch sweeps.
+  Context time excludes the sweep itself. Compare `phases.magic_usec`
+  and whole-tick `usec` separately.
+* Use `-Mode headless -AIDetails` with `-Focus shaman-pair-blocked` to put
+  the other caster inside the touch sweep during wind-up, or
+  `-Focus shaman-pair-custom` to substitute a contact provider for the
+  release tick. These are cancellation and dispatch checks only.
 
 Compare completed `room.json` files offline with matching options. Each
 draw ends at the one-based physics tick in `tick` and includes `ticks`

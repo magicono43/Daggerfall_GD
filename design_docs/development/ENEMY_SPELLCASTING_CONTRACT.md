@@ -252,6 +252,15 @@ individual/full-context dispatch unless they explicitly opt into the complete
 pure-query contract. Selection, odds, cadence, usefulness and real release
 validation remain unchanged. See the [PH query/performance evidence](evidence/PH-IMP-AUTOMAP-PERFORMANCE-2026-12-11.md).
 
+On a qualified direct NPC touch release, NPC supplies current aim and the
+required target to MAGIC after the usual restriction, usefulness, sight
+and facing checks. MAGIC performs one fresh physical sweep over the whole
+current roster. Only that exact first actor permits payment. A miss, wall or
+intervening actor cancels the spell without refunding the melee interval
+already started. A technical failure still requires recovery. The ordinary
+`release_aim` interface retains its full contact check for other callers.
+See the [release comparison](evidence/PH-SHAMAN-RELEASE-2026-12-19.md).
+
 The coordinator retires unavailable assignment bindings through NPC's
 `sensory_members(scope, requested)` point membership projection. Stock membership
 uses the same current residency/requester/content gates as `sensory_roster` and
