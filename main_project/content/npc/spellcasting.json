@@ -297,6 +297,32 @@
         },
         "preference": "approach"
       }
+    },
+    {
+      "id": "classic-spell-015",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-019",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
     }
   ]
 }

@@ -15,7 +15,7 @@ func validate_resource_path(path: String) -> String:
 func bundled_contributions() -> Array:
 	var result := []
 	var files := ["archetypes.json"]
-	if include_m2: files.append_array(["m2_encounter.json","dungeon_enemies.json","outfits.json","casters.json","caster_population.json","archers.json","archer_capabilities.json"])
+	if include_m2: files.append_array(["m2_encounter.json","dungeon_enemies.json","outfits.json","casters.json","caster_population.json","archers.json","archer_capabilities.json","stronghold.json"])
 	for file in files: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
@@ -39,6 +39,17 @@ static func spells_at(v: Dictionary, level: int) -> Array:
 	if v.spells.mode == "explicit": return v.spells.entries.duplicate()
 	return v.spells.tiers[mini(v.spells.tiers.size()-1,level/int(v.setup.spell_tier_divisor))].duplicate()
 
+# A mapped profile binds each positive marker flag to one archetype. Flag zero
+# is resolved by WORLD to 1..6. Keep the entire reachable set for preflight.
+static func population_choices(profile: Dictionary, flag: int) -> Array:
+	var choices := []
+	for candidate: Dictionary in profile.candidates:
+		if candidate.has("flag"):
+			if flag == 0 and candidate.flag > 6: continue
+			if flag != 0 and candidate.flag != flag: continue
+		if candidate.archetype not in choices: choices.append(candidate.archetype)
+	return choices
+
 static func sensing_id(v: Dictionary) -> String:
 	# Existing archetypes-v1 additions predate sensing. Their declared compatibility
 	# mapping uses the replaceable stock DATA profile; it supplies no owner tuning.
@@ -51,7 +62,12 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if not keys(v,["schema","kind","dungeon_type","correlation","candidates","provenance"]) or not N.integer(v.dungeon_type,0,255) or v.correlation not in ["source","classic-flags"] or not v.candidates is Array or v.candidates.is_empty() or v.candidates.size() > 32: return "Explicit bounded population profile required."
 			var seen := {}
 			var total := 0
+			var mapped := keys(v.candidates[0],["archetype","flag"])
 			for c: Variant in v.candidates:
+				if mapped:
+					if v.correlation != "classic-flags" or not keys(c,["archetype","flag"]) or not IDs.valid_id(c.archetype) or not N.integer(c.flag,1,255) or seen.has(int(c.flag)): return "Distinct positive marker flags and one archetype per flag required."
+					seen[int(c.flag)] = true
+					continue
 				if not keys(c,["archetype","weight"]) or not IDs.valid_id(c.archetype) or seen.has(c.archetype) or not N.integer(c.weight,1,1000000): return "Unique positively weighted candidate closure required."
 				seen[c.archetype] = true; total += int(c.weight)
 			if total > 2147483647: return "Population weight sum exceeds the random domain."

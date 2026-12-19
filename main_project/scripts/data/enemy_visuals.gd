@@ -8,7 +8,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Visual definitions use catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["visuals.json","classic_visuals.json","flying_visuals.json","enemy_audio.json","caster_images.json","casting_visuals.json","archer_visuals.json"]:
+	for file in ["visuals.json","classic_visuals.json","flying_visuals.json","enemy_audio.json","caster_images.json","casting_visuals.json","archer_visuals.json","stronghold_visuals.json"]:
 		result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	result.append({"root":"res://content/combat","file":"corpse_images.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/combat/corpse_images.json")})
 	return result

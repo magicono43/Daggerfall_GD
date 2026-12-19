@@ -1,5 +1,39 @@
 # Reusable dungeon population — PH-07/08
 
+## Opening assignments, 2026-12-19
+
+The [level 1 PH comparison](evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)
+supersedes earlier counts and weighted defaults below. 25 fixed actors
+and 17 dry random markers form the current 42 residents. PH still points
+to `ground-melee-baseline`. Its final shipped contribution in
+`caster_population.json` now binds the six used DFU dry slots directly.
+The precomputed opening does not handle later visits or evaluate a new
+location seed for custom layouts. A different layout can author its own
+profile. Ambient rest encounters retain their separate table.
+
+In `npc.archetypes:catalog`, a `population` record accepts one of two
+forms for its entire `candidates` array, with 1–32 entries.
+
+* Existing `{archetype, weight}` candidates retain positive weights,
+  unique types and `source` or `classic-flags` correlation. The first
+  occurrence of a correlated index draws the encounter for that index.
+* `{archetype, flag}` candidates require `classic-flags` and distinct
+  integer flags from 1 through 255. Types may repeat. Order has no
+  meaning for lookup. Every enabled source needs its positive binding.
+  For a source with zero flags all six indices 1 through 6 must resolve.
+  Only zero draws a fallback index from `npc-population`. Positive mapped
+  flags need no RNG lease. Missing, mixed and duplicate bindings reject.
+  All candidates require complete compatible references even when unused.
+
+DATA validates the profile and enabled layout coverage. LOC prepares
+reachable types per source. WORLD binds the resolved index before NPC
+construction and retains the current assignment for visit and restore.
+Transient choice work ends on delivery. Restore checks the saved index,
+allowed type, profile and actor without rolling. There is no durable
+table, secondary actor registry, new save schema or content migration.
+Changing resolved content can invalidate old saves. See the
+[mod example](../../main_project/content/npc/README.md).
+
 ## P2 innate flight extension, 2026-12-07
 
 **Native profile portability repair:** WORLD's current random-profile guard uses

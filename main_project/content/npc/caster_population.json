@@ -12,31 +12,34 @@
         "correlation": "classic-flags",
         "candidates": [
           {
-            "archetype": "dungeon-rat",
-            "weight": 4
+            "flag": 1,
+            "archetype": "dungeon-rogue"
           },
           {
-            "archetype": "dungeon-thief",
-            "weight": 3
+            "flag": 2,
+            "archetype": "dungeon-rat"
           },
           {
-            "archetype": "dungeon-orc",
-            "weight": 2
+            "flag": 3,
+            "archetype": "dungeon-rogue"
           },
           {
-            "archetype": "dungeon-imp",
-            "weight": 1
+            "flag": 4,
+            "archetype": "dungeon-archer"
           },
           {
-            "archetype": "dungeon-orc-shaman",
-            "weight": 1
+            "flag": 5,
+            "archetype": "dungeon-rat"
+          },
+          {
+            "flag": 6,
+            "archetype": "dungeon-grizzly-bear"
           }
         ],
         "provenance": {
-          "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
-          "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
-          "difference": "DFU 1.1.1 EnemyEntity lists via classic spell indices. NPC-016 tactics and ordinary loot subset.",
-          "population": "Existing stable profile now includes rare supported casters with weight 1 each; native authored encounter mix."
+          "source": "DFU 1.1.1 RDBLayout.AddRandomEnemies and RandomEncounters HumanStronghold. MAPDITEM.017 dungeon LocationId 50050, level 1, default selection, dry slots 1 through 6.",
+          "license": "DFU MIT, external Bethesda MAPS.BSA and BLOCKS.BSA",
+          "scope": "Opening assignments only. Repeat by flag across blocks. Replace candidates to supply other flag bindings or a weighted pool."
         }
       }
     }

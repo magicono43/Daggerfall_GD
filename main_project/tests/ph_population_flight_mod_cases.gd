@@ -118,7 +118,7 @@ func population_checks() -> void:
 		check("loose speed and flight policy reach actual NPC "+source.id,[3.6,0.5,4],[policy.value.speed,policy.value.flight.vertical_step,int(policy.value.flight.vertical_probes)])
 	check("repeated records belong to distinct placed blocks",true,bat_sources.size() == 2 and bat_sources[0].identity.record == bat_sources[1].identity.record and bat_sources[0].identity.placement != bat_sources[1].identity.placement)
 	var stock_profile: Dictionary = core.items.definitions.query("npc.archetypes","catalog","ground-melee-baseline")
-	check("stock random candidates and weights remain intact",true,Equal.equal_input(stock("npc/caster_population.json","ground-melee-baseline").candidates,stock_profile.record.value.candidates))
+	check("stock random flag bindings remain intact",true,Equal.equal_input(stock("npc/caster_population.json","ground-melee-baseline").candidates,stock_profile.record.value.candidates))
 	var body_read: Dictionary = core.items.definitions.query("npc.archetypes","catalog","dungeon-bat-body")
 	check("captured loose body precedence is explicit","@loose",body_read.record.fields.height.provider)
 	var movement_read: Dictionary = core.items.definitions.query("npc.movement","profiles","flying-melee")

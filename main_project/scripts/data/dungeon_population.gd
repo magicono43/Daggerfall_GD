@@ -32,7 +32,9 @@ static func reason(v: Variant) -> String:
 	return ""
 static func closure(s: Dictionary, records: Dictionary) -> Array:
 	if s.selection.kind == "fixed": return [s.selection.id]
-	if s.selection.kind == "profile": return records.get(s.selection.id,{}).get("value",{}).get("candidates",[]).map(func(c: Dictionary): return c.archetype)
+	if s.selection.kind == "profile":
+		var profile: Dictionary = records.get(s.selection.id,{}).get("value",{})
+		if profile.get("kind") == "population": return E.population_choices(profile,int(s.guard.parameters.flags))
 	return []
 static func references(v: Dictionary, resources: Dictionary) -> Array:
 	var issues := []
@@ -42,6 +44,11 @@ static func references(v: Dictionary, resources: Dictionary) -> Array:
 		if s.selection.kind == "profile":
 			var p: Dictionary = records.get(s.selection.id,{}).get("value",{})
 			if p.get("kind") != "population" or p.get("dungeon_type") != v.dungeon_type: issues.append({"source":s.record,"reason":"Required typed population profile/context missing."})
+			elif p.candidates[0].has("flag"):
+				var flag := int(s.guard.parameters.flags)
+				for index: int in (range(1,7) if flag == 0 else [flag]):
+					if E.population_choices(p,index).is_empty():
+						issues.append({"source":s.record,"reason":"Missing population binding for marker flag "+str(index)+"."})
 		for id: String in closure(s,records):
 			var boundary := E.population_archetype_reason(resources,id)
 			if not boundary.is_empty(): issues.append({"source":s.record,"reason":boundary})

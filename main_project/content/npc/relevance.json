@@ -9,8 +9,8 @@
         "schema": "npc-relevance-v1",
         "units": "metres",
         "mode": "distance-or-sight",
-        "archetypes": ["dungeon-rat", "dungeon-skeleton", "dungeon-orc", "dungeon-thief", "dungeon-bat", "dungeon-imp", "dungeon-orc-shaman"],
-        "full_updates": ["dungeon-archer"],
+        "archetypes": ["dungeon-rat", "dungeon-skeleton", "dungeon-orc", "dungeon-thief", "dungeon-bat", "dungeon-imp", "dungeon-orc-shaman", "dungeon-rogue", "dungeon-grizzly-bear", "dungeon-nightblade", "dungeon-archer"],
+        "full_updates": [],
         "source_index": true,
         "fallback_band": 0,
         "distance_limit": 27.35,
@@ -26,7 +26,7 @@
         ],
         "provenance": {
           "source": "Pinned DFU EnemySenses.Start/FixedUpdate indexed horizontal radii and vertical bounds, MIT; MeshReader scale 0.025",
-          "policy": "Project scheduling: retained bodies/identity, explicit 62.5ms eligible far-visibility probe cadence; useful pursuit and owner obligations override distance. The Archer retains continuous AI updates while its marker band is tracked for rest.",
+          "policy": "Project scheduling: retained bodies/identity, explicit 62.5ms eligible far-visibility probe cadence; useful pursuit and owner obligations override distance. All opening residents use marker bands, including the six Archers.",
           "fallback": "Band zero is explicit for authored sources without a known index or indices outside this replaceable table; no source parameters are rewritten"
         }
       }

@@ -1,0 +1,41 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "ground-melee-baseline",
+      "value": {
+        "candidates": [
+          {
+            "flag": 6,
+            "archetype": "dungeon-grizzly-bear"
+          },
+          {
+            "flag": 5,
+            "archetype": "dungeon-rat"
+          },
+          {
+            "flag": 4,
+            "archetype": "dungeon-archer"
+          },
+          {
+            "flag": 3,
+            "archetype": "dungeon-nightblade"
+          },
+          {
+            "flag": 2,
+            "archetype": "dungeon-rat"
+          },
+          {
+            "flag": 1,
+            "archetype": "dungeon-rogue"
+          }
+        ],
+        "provenance": {
+          "source": "Optional Nightblade in place of the flag 3 Rogue. Other level 1 bindings retained."
+        }
+      }
+    }
+  ]
+}

@@ -14,6 +14,9 @@
           "dungeon-orc": "dungeon-orc",
           "dungeon-skeleton": "dungeon-skeleton",
           "dungeon-thief": "dungeon-thief",
+          "dungeon-rogue": "humanoid",
+          "dungeon-nightblade": "humanoid",
+          "dungeon-grizzly-bear": "monster",
           "dungeon-archer": "humanoid",
           "dungeon-imp": "monster",
           "dungeon-orc-shaman": "dungeon-orc"

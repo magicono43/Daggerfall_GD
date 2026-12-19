@@ -1,0 +1,12 @@
+{
+  "manifest_version": 1,
+  "id": "stronghold.nightblade",
+  "name": "Privateer's Hold Nightblade",
+  "version": "1.0.0",
+  "capabilities": [
+    "data.npc-archetypes-v1"
+  ],
+  "content": [
+    "population.json"
+  ]
+}

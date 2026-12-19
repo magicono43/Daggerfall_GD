@@ -44,6 +44,10 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 func publication_rejections(classic: String) -> void:
 	var npc_file: String = review_root.path_join("npc.json"); var original := FileAccess.get_file_as_string(npc_file)
 	var cases := {"missing-candidate":[{"archetype":"missing-type","weight":1}],"wrong-kind":[{"archetype":"dungeon-orc-body","weight":1}],"zero-weight":[{"archetype":"dungeon-orc","weight":0}]}
+	var mapped: Array = stock("npc/caster_population.json","ground-melee-baseline").candidates
+	cases["missing-flag"] = mapped.slice(0,5)
+	cases["duplicate-flag"] = mapped+[{"flag":1,"archetype":"dungeon-nightblade"}]
+	cases["mixed-selection"] = mapped+[{"archetype":"dungeon-nightblade","weight":1}]
 	for label: String in cases:
 		patch(npc_file,"npc.archetypes",[{"id":"ground-melee-baseline","value":{"candidates":cases[label]}}])
 		host.controller.mods.rescan()

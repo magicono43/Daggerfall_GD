@@ -583,7 +583,7 @@ func native_writer() -> void:
 	if stage == "threat-writer": check("rest writer has active band data",true,not facts.near.is_empty())
 	for source: Dictionary in core.world.population.state.sources.values():
 		if source.get("archetype") == "dungeon-archer":
-			check("continuous Archer has saved band binding","dungeon-ground",facts.actors.get(source.actor))
+			check("Archer has saved band binding","dungeon-ground",facts.actors.get(source.actor))
 	if shell.save_picker != null and shell.save_picker.active(): shell.save_picker.back()
 	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
 	# Reopen before any ordinary physics frame, then complete a real recovery hour.
@@ -644,6 +644,10 @@ func install_rest_mod(invalid: bool) -> void:
 	if invalid: candidate.entries[0].value.segment_ms = 0
 	write(_mod_path,JSON.stringify(candidate))
 	if not invalid:
+		# Preserve the continuous-update override and its independent rest band.
+		var ids: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/relevance.json")).entries[0].value.archetypes
+		ids.erase("dungeon-archer")
+		write(root.path_join("Overrides/continuous.json"),JSON.stringify({"domain":"npc.relevance","path":"profiles","operation":"patch","entries":[{"id":"dungeon-ground","value":{"archetypes":ids,"full_updates":["dungeon-archer"]}}]}))
 		var modes: Dictionary = profile.modes.duplicate(true); modes.timed.limit = 2; modes.loiter.limit = 2
 		write(root.path_join("Overrides/rest.json"),JSON.stringify({"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"modes":modes,"safety":{"near_metres":8.5}}}]}))
 	host.controller.mods.rescan(); host.controller.mods.edit("rest.fixture","toggle")

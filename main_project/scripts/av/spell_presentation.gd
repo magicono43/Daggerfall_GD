@@ -49,10 +49,11 @@ func prepare_resident_spells(scope: String, spells: Array, clips: Array) -> void
 	if scope.is_empty() or scope != core.snapshot().session or not _bind_policy(scope): return
 	var seen := {}
 	for spell: String in spells:
-		var read: Dictionary = providers.definitions.query(preload("res://scripts/magic/definitions.gd").DOMAIN,"catalog",spell)
-		if not read.ok or read.record.value.kind != "spell": continue
-		var definition: Dictionary = read.record.value
-		_prepare_spell(spell,definition.element,definition.target,seen,clips)
+		# MAGIC resolves both native definitions and converted SPELLS.STD
+		# entries. This read does not grant knowledge or begin a cast.
+		var read: Dictionary = core.magic.definition(spell)
+		if not read.ok: continue
+		_prepare_spell(spell,read.spell.element,read.spell.target,seen,clips)
 	var art: Dictionary = core.casting.ready_art(core.player_actor)
 	if art.get("session") == scope: _prepare_spell(art.spell,art.element,art.target,seen,clips)
 

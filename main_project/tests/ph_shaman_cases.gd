@@ -21,6 +21,9 @@ var scope := ""
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	var mods: RefCounted = host.controller.mods
+	# Reproduce the weighted encounter that placed the two casters for this course.
+	var candidates := [{"archetype":"dungeon-rat","weight":4},{"archetype":"dungeon-thief","weight":3},{"archetype":"dungeon-orc","weight":2},{"archetype":"dungeon-imp","weight":1},{"archetype":"dungeon-orc-shaman","weight":1}]
+	write(mods.root.path_join("Overrides/shaman-encounter.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"ground-melee-baseline","value":{"candidates":candidates}}]}))
 	preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"shaman":[START,FACING]})
 	if stage not in STOCK_PAIR and stage not in ["shaman-mod","shaman-expanded","shaman-pair-imp"] and not fixture.interactive:
 		preload("res://tests/ph_shaman_mod.gd").control(self,mods)

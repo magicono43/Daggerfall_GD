@@ -1,0 +1,574 @@
+{
+  "domain": "av.enemy-visuals",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "classic-4-male",
+      "value": {
+        "audio": {
+          "profile": "creature-voice",
+          "move": 127,
+          "bark": 128,
+          "attack": 129,
+          "move_ns": 3000000000,
+          "attack_chance": {
+            "numerator": 1,
+            "denominator": 2
+          },
+          "attract": {
+            "delay_seconds": [
+              3,
+              9
+            ],
+            "radius_metres": 16,
+            "move_chance": {
+              "numerator": 1,
+              "denominator": 5
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "classic-136-male",
+      "value": {
+        "states": {
+          "attack": {
+            "directions": [
+              {
+                "images": ["mobile-480-5-0","mobile-480-5-1","mobile-480-5-2","mobile-480-5-3","mobile-480-5-4","mobile-480-5-5","mobile-480-5-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-480-6-0","mobile-480-6-1","mobile-480-6-2","mobile-480-6-3","mobile-480-6-4","mobile-480-6-5","mobile-480-6-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-480-7-0","mobile-480-7-1","mobile-480-7-2","mobile-480-7-3","mobile-480-7-4","mobile-480-7-5","mobile-480-7-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-480-8-0","mobile-480-8-1","mobile-480-8-2","mobile-480-8-3","mobile-480-8-4","mobile-480-8-5","mobile-480-8-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-480-9-0","mobile-480-9-1","mobile-480-9-2","mobile-480-9-3","mobile-480-9-4","mobile-480-9-5","mobile-480-9-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-480-8-0","mobile-480-8-1","mobile-480-8-2","mobile-480-8-3","mobile-480-8-4","mobile-480-8-5","mobile-480-8-0"],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-480-7-0","mobile-480-7-1","mobile-480-7-2","mobile-480-7-3","mobile-480-7-4","mobile-480-7-5","mobile-480-7-0"],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-480-6-0","mobile-480-6-1","mobile-480-6-2","mobile-480-6-3","mobile-480-6-4","mobile-480-6-5","mobile-480-6-0"],
+                "mirror": true,
+                "strike": 2
+              }
+            ]
+          },
+          "hurt": {
+            "directions": [
+              {
+                "images": ["mobile-480-10-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-11-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-12-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-13-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-14-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-13-0"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-12-0"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-11-0"],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "idle": {
+            "directions": [
+              {
+                "images": ["mobile-480-15-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-16-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-17-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-18-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-19-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-18-0"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-17-0"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-16-0"],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "move": {
+            "directions": [
+              {
+                "images": ["mobile-480-0-0","mobile-480-0-1","mobile-480-0-2","mobile-480-0-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-1-0","mobile-480-1-1","mobile-480-1-2","mobile-480-1-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-2-0","mobile-480-2-1","mobile-480-2-2","mobile-480-2-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-3-0","mobile-480-3-1","mobile-480-3-2","mobile-480-3-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-4-0","mobile-480-4-1","mobile-480-4-2","mobile-480-4-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-3-0","mobile-480-3-1","mobile-480-3-2","mobile-480-3-3"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-2-0","mobile-480-2-1","mobile-480-2-2","mobile-480-2-3"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-480-1-0","mobile-480-1-1","mobile-480-1-2","mobile-480-1-3"],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 6
+          },
+          "bow": {
+            "directions": [
+              {
+                "images": ["mobile-480-20-3","mobile-480-20-2","mobile-480-20-0","mobile-480-20-0","mobile-480-20-0","mobile-480-20-1","mobile-480-20-1","mobile-480-20-2","mobile-480-20-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-480-21-3","mobile-480-21-2","mobile-480-21-0","mobile-480-21-0","mobile-480-21-0","mobile-480-21-1","mobile-480-21-1","mobile-480-21-2","mobile-480-21-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-480-22-3","mobile-480-22-2","mobile-480-22-0","mobile-480-22-0","mobile-480-22-0","mobile-480-22-1","mobile-480-22-1","mobile-480-22-2","mobile-480-22-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-480-23-3","mobile-480-23-2","mobile-480-23-0","mobile-480-23-0","mobile-480-23-0","mobile-480-23-1","mobile-480-23-1","mobile-480-23-2","mobile-480-23-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-480-24-3","mobile-480-24-2","mobile-480-24-0","mobile-480-24-0","mobile-480-24-0","mobile-480-24-1","mobile-480-24-1","mobile-480-24-2","mobile-480-24-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-480-23-3","mobile-480-23-2","mobile-480-23-0","mobile-480-23-0","mobile-480-23-0","mobile-480-23-1","mobile-480-23-1","mobile-480-23-2","mobile-480-23-3"],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-480-22-3","mobile-480-22-2","mobile-480-22-0","mobile-480-22-0","mobile-480-22-0","mobile-480-22-1","mobile-480-22-1","mobile-480-22-2","mobile-480-22-3"],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-480-21-3","mobile-480-21-2","mobile-480-21-0","mobile-480-21-0","mobile-480-21-0","mobile-480-21-1","mobile-480-21-1","mobile-480-21-2","mobile-480-21-3"],
+                "mirror": true,
+                "strike": 5
+              }
+            ]
+          }
+        },
+        "audio": {
+          "profile": "creature-voice",
+          "move": -1,
+          "bark": -1,
+          "attack": 390,
+          "move_ns": 3000000000,
+          "attack_chance": {
+            "numerator": 1,
+            "denominator": 5
+          }
+        },
+        "provenance": {
+          "classic_id": 136,
+          "corrections": [],
+          "mapping": "DFU EnemyBasics primary melee and ranged frame order, DaggerfallMobileUnit directions. Bow 20-24. Release timing owned by COMBAT and MAGIC.",
+          "sha256": "f22572fd376a33f418ed1865846a9e7666adaa9c35cda6e926e764cc25838173",
+          "source": "TEXTURE.480"
+        }
+      }
+    },
+    {
+      "id": "classic-133-male",
+      "value": {
+        "states": {
+          "attack": {
+            "directions": [
+              {
+                "images": ["mobile-490-5-0","mobile-490-5-1","mobile-490-5-2","mobile-490-5-3","mobile-490-5-4","mobile-490-5-5","mobile-490-5-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-490-6-0","mobile-490-6-1","mobile-490-6-2","mobile-490-6-3","mobile-490-6-4","mobile-490-6-5","mobile-490-6-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-490-7-0","mobile-490-7-1","mobile-490-7-2","mobile-490-7-3","mobile-490-7-4","mobile-490-7-5","mobile-490-7-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-490-8-0","mobile-490-8-1","mobile-490-8-2","mobile-490-8-3","mobile-490-8-4","mobile-490-8-5","mobile-490-8-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-490-9-0","mobile-490-9-1","mobile-490-9-2","mobile-490-9-3","mobile-490-9-4","mobile-490-9-5","mobile-490-9-0"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-490-8-0","mobile-490-8-1","mobile-490-8-2","mobile-490-8-3","mobile-490-8-4","mobile-490-8-5","mobile-490-8-0"],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-490-7-0","mobile-490-7-1","mobile-490-7-2","mobile-490-7-3","mobile-490-7-4","mobile-490-7-5","mobile-490-7-0"],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-490-6-0","mobile-490-6-1","mobile-490-6-2","mobile-490-6-3","mobile-490-6-4","mobile-490-6-5","mobile-490-6-0"],
+                "mirror": true,
+                "strike": 2
+              }
+            ]
+          },
+          "hurt": {
+            "directions": [
+              {
+                "images": ["mobile-490-10-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-11-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-12-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-13-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-14-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-13-0"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-12-0"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-11-0"],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "idle": {
+            "directions": [
+              {
+                "images": ["mobile-490-15-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-16-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-17-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-18-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-19-0"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-18-0"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-17-0"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-16-0"],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 4
+          },
+          "move": {
+            "directions": [
+              {
+                "images": ["mobile-490-0-0","mobile-490-0-1","mobile-490-0-2","mobile-490-0-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-1-0","mobile-490-1-1","mobile-490-1-2","mobile-490-1-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-2-0","mobile-490-2-1","mobile-490-2-2","mobile-490-2-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-3-0","mobile-490-3-1","mobile-490-3-2","mobile-490-3-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-4-0","mobile-490-4-1","mobile-490-4-2","mobile-490-4-3"],
+                "mirror": false,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-3-0","mobile-490-3-1","mobile-490-3-2","mobile-490-3-3"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-2-0","mobile-490-2-1","mobile-490-2-2","mobile-490-2-3"],
+                "mirror": true,
+                "strike": 0
+              },
+              {
+                "images": ["mobile-490-1-0","mobile-490-1-1","mobile-490-1-2","mobile-490-1-3"],
+                "mirror": true,
+                "strike": 0
+              }
+            ],
+            "fps": 6
+          },
+          "bow": {
+            "directions": [
+              {
+                "images": ["mobile-490-25-3","mobile-490-25-2","mobile-490-25-0","mobile-490-25-0","mobile-490-25-0","mobile-490-25-1","mobile-490-25-1","mobile-490-25-2","mobile-490-25-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-490-26-3","mobile-490-26-2","mobile-490-26-0","mobile-490-26-0","mobile-490-26-0","mobile-490-26-1","mobile-490-26-1","mobile-490-26-2","mobile-490-26-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-490-27-3","mobile-490-27-2","mobile-490-27-0","mobile-490-27-0","mobile-490-27-0","mobile-490-27-1","mobile-490-27-1","mobile-490-27-2","mobile-490-27-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-490-28-3","mobile-490-28-2","mobile-490-28-0","mobile-490-28-0","mobile-490-28-0","mobile-490-28-1","mobile-490-28-1","mobile-490-28-2","mobile-490-28-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-490-29-3","mobile-490-29-2","mobile-490-29-0","mobile-490-29-0","mobile-490-29-0","mobile-490-29-1","mobile-490-29-1","mobile-490-29-2","mobile-490-29-3"],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-490-28-3","mobile-490-28-2","mobile-490-28-0","mobile-490-28-0","mobile-490-28-0","mobile-490-28-1","mobile-490-28-1","mobile-490-28-2","mobile-490-28-3"],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-490-27-3","mobile-490-27-2","mobile-490-27-0","mobile-490-27-0","mobile-490-27-0","mobile-490-27-1","mobile-490-27-1","mobile-490-27-2","mobile-490-27-3"],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": ["mobile-490-26-3","mobile-490-26-2","mobile-490-26-0","mobile-490-26-0","mobile-490-26-0","mobile-490-26-1","mobile-490-26-1","mobile-490-26-2","mobile-490-26-3"],
+                "mirror": true,
+                "strike": 5
+              }
+            ]
+          },
+          "cast": {
+            "directions": [
+              {
+                "images": ["mobile-490-20-0","mobile-490-20-1","mobile-490-20-2","mobile-490-20-3","mobile-490-20-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-490-21-0","mobile-490-21-1","mobile-490-21-2","mobile-490-21-3","mobile-490-21-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-490-22-0","mobile-490-22-1","mobile-490-22-2","mobile-490-22-3","mobile-490-22-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-490-23-0","mobile-490-23-1","mobile-490-23-2","mobile-490-23-3","mobile-490-23-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-490-24-0","mobile-490-24-1","mobile-490-24-2","mobile-490-24-3","mobile-490-24-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-490-23-0","mobile-490-23-1","mobile-490-23-2","mobile-490-23-3","mobile-490-23-3"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-490-22-0","mobile-490-22-1","mobile-490-22-2","mobile-490-22-3","mobile-490-22-3"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-490-21-0","mobile-490-21-1","mobile-490-21-2","mobile-490-21-3","mobile-490-21-3"],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          }
+        },
+        "audio": {
+          "profile": "creature-voice",
+          "move": -1,
+          "bark": -1,
+          "attack": 390,
+          "move_ns": 3000000000,
+          "attack_chance": {
+            "numerator": 1,
+            "denominator": 5
+          }
+        },
+        "provenance": {
+          "classic_id": 133,
+          "corrections": [],
+          "mapping": "DFU EnemyBasics primary melee and ranged frame order, DaggerfallMobileUnit directions. Bow 25-29, cast 20-24. Release timing owned by COMBAT and MAGIC.",
+          "sha256": "680caed0e59d03b05567fa20ff5df8015f2a0c3f5ea009cfb5e8c71fb3737696",
+          "source": "TEXTURE.490"
+        }
+      }
+    }
+  ]
+}

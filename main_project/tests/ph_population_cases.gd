@@ -1,5 +1,6 @@
 extends "res://tests/m2_custody_cases.gd"
 ## Focused reusable population entry and independent native continuation course.
+const Stronghold = preload("res://tests/ph_stronghold_cases.gd")
 func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-population-v1"; return r
 func run(h: Control, fixture: Dictionary) -> Dictionary:
@@ -8,6 +9,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var completed: Variant = await load("res://tests/ph_validation_cases.gd").new().run(self,fixture)
 		check("reached requested validation boundary",true,completed)
 		return finish_population()
+	if stage.begins_with("nightblade") and not Stronghold.install(self): return finish_population()
 	if not before_population_prepare(fixture): return finish_population()
 	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
 	var started := Time.get_ticks_usec()
@@ -51,12 +53,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if b.record.get("type") == "flat" and b.record.get("texture",{}).get("archive") == 199 and b.record.texture.record in [15,16]:
 			inventory.append({"identity":b.identity,"record":b.record,"transform":preload("res://scripts/save/native_vectors.gd").encode(b.transform),"definition":b.definition})
 	var careers := {}
-	for id: String in ["enemy-000","enemy-003","enemy-007","enemy-015","class-10"]:
+	for id: String in ["enemy-000","enemy-003","enemy-004","enemy-007","enemy-015","class-05","class-08","class-10"]:
 		careers[id] = core.actors.definitions.query("actor.inputs","catalog",id)
 	write(sandbox.path_join("effective-sources.json"),JSON.stringify({"sources":inventory,"careers":careers},"  "))
 	observations.entry = core.provider.timings.duplicate(true)
 	check_inventory(inventory)
 	population_checks()
+	if stage in ["inventory","writer","stronghold","nightblade","nightblade-spell"]: Stronghold.verify(self,inventory,careers)
 	check("Enhanced Combat AI defaults On",true,core.sensing.enhanced)
 	if stage == "writer":
 		check("actual settings owner saves explicit AI Off",true,host.apply_npc_setting("npc/enhanced_combat_ai",false).ok)
@@ -103,7 +106,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var warm: Dictionary = observations.update_compute.duplicate()
 		await tick(24,0.05)
 		observations.warm_updates = {"count":24,"total_usec":observations.update_compute.total_usec-warm.total_usec}
-		await population_gameplay()
+		if stage == "stronghold" or stage.begins_with("nightblade"): await Stronghold.combat_in_lane(self)
+		else: await population_gameplay()
 	await return_title()
 	check("retirement releases current NPCs",0,core.enemies._residents.size())
 	check("retirement releases construction work",0,core.enemies._operations.size())
@@ -283,7 +287,9 @@ func population_previews() -> void:
 	for source: Dictionary in core.world.population.state.sources.values():
 		if source.status != "assigned": continue
 		var key: String = source.archetype if source.identity.placement == "placement-00001" else "border-"+source.identity.placement
-		if selected.has(key): continue
+		var named: bool = source.archetype in ["dungeon-rogue","dungeon-grizzly-bear","dungeon-nightblade"]
+		if selected.has(key) and (not named or selected.has(source.archetype)): continue
+		if selected.has(key): key = source.archetype
 		var pose: Dictionary = core.enemies.placement.sensory_pose(core.snapshot().session,source.actor,core.world._ticket)
 		var visible := false
 		for offset: Vector3 in [Vector3(2,0.4,0),Vector3(-2,0.4,0),Vector3(0,0.4,2),Vector3(0,0.4,-2),Vector3(1,0.4,1)]:
@@ -296,6 +302,12 @@ func population_previews() -> void:
 		var pixels := viewport.get_texture().get_image()
 		check("rendered actual body and art "+key,false,pixels.is_empty())
 		pixels.save_png(sandbox.path_join("population-"+key+".png"))
+		if named and not selected.has(source.archetype):
+			selected[source.archetype] = true
+			pixels.save_png(sandbox.path_join("population-"+source.archetype+".png"))
+	if stage in ["inventory","writer","stronghold","nightblade","nightblade-spell"]:
+		for name: String in ["dungeon-rogue","dungeon-grizzly-bear"]+(["dungeon-nightblade"] if stage.begins_with("nightblade") else []):
+			check("source art in actual room "+name,true,selected.has(name))
 	for kind in ["dungeon-rat","dungeon-bat","dungeon-orc","dungeon-skeleton","dungeon-thief","border-placement-00002","border-placement-00003","border-placement-00004","border-placement-00005"]: check("source preview available "+kind,true,selected.has(kind))
 	shell.view.camera.make_current(); camera.free()
 	if previous.is_empty(): viewport.remove_meta(binding.KEY)
@@ -338,8 +350,8 @@ func population_checks() -> void:
 			check("native armor ceiling includes initially equipped sources "+r.id,true,protection.ok and protection.policy.get("enemy_ceiling") == limit and protection.values.values().max() <= limit)
 			check("no outfit roll work on resident "+r.id,false,resident.has("outfit"))
 			var book: Dictionary = core.enemies.spell_assignment(scope,r.actor)
-			if r.archetype not in ["dungeon-orc-shaman","dungeon-imp"]: check("real noncaster "+r.id,[],book.spells)
-		if r.archetype in ["dungeon-orc","dungeon-thief","dungeon-archer","dungeon-orc-shaman"] and not core.enemies._defeated.has(r.actor):
+			if r.archetype not in ["dungeon-orc-shaman","dungeon-imp","dungeon-nightblade"]: check("real noncaster "+r.id,[],book.spells)
+		if r.archetype in ["dungeon-orc","dungeon-thief","dungeon-archer","dungeon-rogue","dungeon-nightblade","dungeon-orc-shaman"] and not core.enemies._defeated.has(r.actor):
 			var sources: Dictionary = core.items.equipment.attack_sources(core.snapshot().session,r.actor)
 			check("armed type has actual equipped source "+r.id,true,sources.ok and sources.sources.any(func(x): return x.kind == "weapon"))
 		if not core.enemies._defeated.has(r.actor): check("actual recognized art "+r.id,true,shell.enemy_visuals.instances.has(r.actor))
@@ -368,6 +380,7 @@ func population_reader() -> void:
 		check("cold population restore ready",true,core.snapshot().ready)
 		if not core.snapshot().ready:
 			observations.restore_failure = {"core":core._receipts,"transitions":observations.transitions}; return
+		if stage == "reader": Stronghold.verify_media(self,"fire")
 		var actual := population_snapshot()
 		write(sandbox.path_join("population-restored.json"),Bundle.json_bytes(actual).get_string_from_utf8())
 		observations.native_failures = {}

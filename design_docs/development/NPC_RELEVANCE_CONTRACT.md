@@ -51,16 +51,18 @@ must contain entry. Indices outside the resolved table and authored actors witho
 a source index use the explicit fallback. LOC reads the original source parameter;
 no import/source bytes or population identities change.
 
-The shipped `dungeon-ground` binds rat, skeleton, orc, thief, bat, Imp and
-Orc Shaman through `archetypes`. It also binds the Archer through the optional
-`full_updates` list. This list takes up to 64 unique resolved archetype IDs.
+The shipped `dungeon-ground` binds Rat, Skeletal Warrior, Orc, Thief, Bat,
+Imp, Orc Shaman, Archer, Grizzly Bear, Rogue and Nightblade through
+`archetypes`. Following the [level 1 change](evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)
+all six Archers use normal distance and sight scheduling. The optional
+`full_updates` list defaults to empty and accepts up to 64 unique resolved archetype IDs.
 Each ID may occur in just one list across all profiles. Set the list to
 `[]` when moving its members into ordinary scheduling or another policy.
 
 For `distance-or-sight`, actors in `full_updates` participate on every eligible
 interval while their entry/retention band is sampled on the ordinary band
-clock. They need no far visibility probes. This keeps the Archer's existing
-continuous behavior and supplies its classic eligibility for
+clock. They need no far visibility probes. Mods can retain continuous
+updates and still use classic eligibility for
 [rest](REST_ACTIVITY_CONTRACT.md#current-threat-policy). Unbound and
 `always` actors qualify for the proximity check without a band filter.
 NPC rechecks the current displacement against the retained band or entry

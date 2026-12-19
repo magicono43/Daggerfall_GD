@@ -287,8 +287,10 @@ unused tiers. See the [construction contract](NPC_CONSTRUCTION_CONTRACT.md)
 for the player-quality equipment and ordinary loot boundary. Imp retains
 the Steel minimum. Body dimensions remain project collision data.
 The three original fixed PH Imp markers now bind this supported native baseline;
-the physical archer remains explicitly excluded. Both caster types participate
-in the resolved relevance bands. Random markers explicitly offset flying centres
+the opening now includes six physical Archers. The optional Nightblade
+uses the level 1 class list (Ice Bolt 015 and Ice Storm 019) and the stock
+bow-first tactics. The [level 1 comparison](evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)
+covers selection and the mod boundary. These types use ordinary relevance bands. Random markers explicitly offset flying centres
 by +0.4m to clear the authored Imp capsule, while fixed Imps retain original
 marker centres. Raw source guards/parameters and required clearance remain.
 
@@ -296,8 +298,13 @@ Optional AV `states.cast` uses the same directions/strike structure as attack,
 driven by MAGIC wind-up/recovery. Absent cast art falls back to attack art.
 Orc Shaman uses DFU Spell/RangedAttack1 records20–24 and sequence 0,0,1,2,3,3,3;
 Imp uses the primary-attack fallback. AV grants no release/damage authority.
-The already delivered elemental projectile, impact and local-audio policies
-present actual releases/contacts; native reconstruction emits no synthetic cue.
+Nightblade uses records 20–24 for casting and 25–29 for bow shots.
+On entry and restore, AV asks MAGIC for each distinct assigned spell
+definition so native and converted classic deliveries use the same
+bounded preparation. Reuse is scoped to the current session, and the
+existing pixel cap and normal on-demand fallback still apply. These
+reads grant no knowledge, spend no magicka and play no cues. Elemental
+projectiles, impacts and audio follow actual combat events.
 
 ## State purpose and release
 

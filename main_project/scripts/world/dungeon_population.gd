@@ -76,15 +76,25 @@ func _select(source: Dictionary) -> Dictionary:
 	var p: Dictionary = core().actors.definitions.query("npc.archetypes","catalog",s.selection.id)
 	if not p.ok or p.record.value.kind != "population": return fail("Required population profile absent.")
 	_work.profile = s.selection.id; _work.profile_guard = Hash.digest(Definitions.persistence_record(p.record))
-	var lease: Dictionary = core().population_random_source(self,_entry.scope)
-	if not lease.ok: return lease
+	var mapped: bool = p.record.value.candidates[0].has("flag")
+	var flag := int(s.guard.parameters.flags) if p.record.value.correlation == "classic-flags" else -1
+	var lease := {}
+	if not mapped or flag == 0:
+		lease = core().population_random_source(self,_entry.scope)
+		if not lease.ok: return lease
 	if not _work.get("_index_ready",false):
-		var index := int(s.guard.parameters.flags) if p.record.value.correlation == "classic-flags" else -1
+		var index := flag
 		if index == 0:
 			var roll: Dictionary = lease.source.bounded(6)
 			if not roll.ok: return roll
 			index = int(roll.value)+1
 		_work.slot_index = index; _work._index_ready = true
+	if mapped:
+		var choices := preload("res://scripts/data/enemy_archetypes.gd").population_choices(p.record.value,_work.slot_index)
+		if choices.size() != 1: return fail("Missing or ambiguous population flag binding.")
+		_work.archetype = choices[0]
+		_work._selected = true
+		return {"ok":true}
 	var matching: Array = state.sources.values().filter(func(r: Dictionary): return r.profile == _work.profile and _work.slot_index >= 0 and r.slot_index == _work.slot_index and not r.archetype.is_empty())
 	if not matching.is_empty(): _work.archetype = matching[0].archetype
 	else:
@@ -127,6 +137,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 			if not p.ok or r.profile != s.selection.id or r.profile_guard != Hash.digest(Definitions.persistence_record(p.record)): return fail("Required saved random profile changed.")
 			var index := int(s.guard.parameters.flags) if p.record.value.correlation == "classic-flags" else -1
 			if (index == 0 and r.slot_index not in [1,2,3,4,5,6]) or (index != 0 and r.slot_index != index): return fail("Original random slot context differs.")
+			if index == 0 and r.archetype not in preload("res://scripts/data/enemy_archetypes.gd").population_choices(p.record.value,r.slot_index): return fail("Saved population differs from resolved marker flag.")
 			var key: String = r.profile+":"+str(r.slot_index)
 			if r.slot_index >= 0 and correlations.get(key,r.archetype) != r.archetype: return fail("Correlated random sources differ.")
 			correlations[key] = r.archetype

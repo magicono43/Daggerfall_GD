@@ -13,7 +13,7 @@ static func declarations(input: Dictionary, registry: RefCounted) -> Dictionary:
 		if s.enabled and s.selection.kind == "profile":
 			var read: Dictionary = registry.query("npc.archetypes","catalog",s.selection.id)
 			if not read.ok or read.record.value.kind != "population": return {"ok":false,"kind":"population_profile_unavailable"}
-			archetypes = read.record.value.candidates.map(func(c: Dictionary): return c.archetype)
+			archetypes = preload("res://scripts/data/enemy_archetypes.gd").population_choices(read.record.value,int(s.guard.parameters.flags))
 		var placed: Array = input.data.placements.filter(func(p: Dictionary): return p.id == s.placement and p.block == s.guard.block)
 		if placed.size() != 1: return {"ok":false,"kind":"population_placement_changed"}
 		var t: Transform3D = Frame.placement(placed[0])*Frame.pose(s.guard.transform)

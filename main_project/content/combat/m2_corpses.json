@@ -164,6 +164,84 @@
         "interaction": "ordinary",
         "origin": "actor-centre"
       }
+    },
+    {
+      "id": "dungeon-grizzly-bear",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-grizzly-bear",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.2,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 4, EnemyEntity and ENEMY004.CFG",
+          "career_sha256": "6ae44eb3799cb01c94e40fd798162dbf44fa61f290caf4ac82199705a4f73cb9",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry animal capsule, three natural damage components."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-rogue",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.2,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 136, EnemyEntity and CLASS08.CFG",
+          "career_sha256": "65f042c357110586e8a33df7e53a30de8ac4291e3726991c7680a2226a58e826",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-nightblade",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.2,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 133, EnemyEntity and CLASS05.CFG",
+          "career_sha256": "05def9f51313766880dbf92b4fe75559357df78fb65edeb5932cafb1bf4ec188",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. Optional selection, opening spell tier only."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
     }
   ],
   "domain": "combat.corpses"

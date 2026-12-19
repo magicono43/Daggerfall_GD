@@ -1,9 +1,55 @@
 # Bounded NPC course baseline
 
+## Privateer's Hold level 1 opening, 2026-12-19
+
+The active `ground-melee-baseline` in [caster_population.json](caster_population.json)
+assigns flags 1–6 to Rogue, Rat, Rogue, Archer, Rat and Grizzly Bear.
+The 25 fixed and 17 dry random sources give 14 Rats, 6 Giant Bats, 6 Archers,
+4 Rogues, 3 Thieves, 3 Imps, 3 Skeletal Warriors, 2 Grizzly Bears and 1 Orc.
+See [all 42 markers and source evidence](../../../design_docs/development/evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md).
+Rest encounters remain separate.
+
+[stronghold.json](stronghold.json) supplies the two new opening types and
+`dungeon-nightblade` for optional use. No shipped selector requests it.
+The [Nightblade example](../../tests/fixtures/StrongholdNightblade/mod.json)
+is a complete data-only package. To try it, copy the **StrongholdNightblade**
+folder with both JSON files into the active profile's Mods directory, enable
+`stronghold.nightblade` before starting a new game and enter PH. It changes
+only flag 3, the Rogue at B0000006.RDB record 054. Both bears remain.
+Removing the mod restores the default for a new session. Preserve the same
+content and enabled packages when continuing a save.
+
+Use `data.npc-archetypes-v1` to patch the complete `candidates` array.
+The [example patch](../../tests/fixtures/StrongholdNightblade/population.json)
+lists flags in reverse order to show that explicit flag numbers own the
+mapping. Use distinct integer flags 1–255, with complete coverage of all
+enabled markers. A raw zero marker needs all six fallback flags. To use
+a weighted pool again, replace that array with entries like these.
+
+```json
+{"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[
+  {"id":"ground-melee-baseline","value":{"candidates":[
+    {"archetype":"dungeon-rogue","weight":3},
+    {"archetype":"dungeon-nightblade","weight":1}
+  ]}}
+]}
+```
+
+Under `classic-flags` the first weighted draw at an index is shared by
+its other sources. Use `correlation: "source"` with weights for individual
+draws. Mixed arrays and missing mapped flags fail publication.
+
+The Nightblade knows the opening class tier of Ice Bolt and Ice Storm.
+As in DFU, an eligible bow takes precedence. A mod can put `ranged`
+ahead of `bow` in tactics to favor magic. Patching `stock-caster`
+affects all of its users. Add a named tactics record and point only
+the Nightblade at it for individual changes. The supplied tier remains
+the last available tier at higher levels.
+
 ## Public enemy types, 2026-12-16
 
 `public_name` is an optional single-line archetype label (1–96 characters).
-The nine stock PH and encounter records use the English DFU 1.1.1 mobile
+The named stock PH and encounter records use the English DFU 1.1.1 mobile
 names resolved by `TextManager.GetLocalizedEnemyName` from
 `Internal_Strings.csv` under the [DFU MIT license](DFU_LICENSE.txt).
 These are public types. Class and watch corpses are anonymous. Mods can
@@ -19,8 +65,8 @@ lists the eight DFU recipes, source indices and cost schedules.
 023, 029 in source order. These suffixes belong to the stable
 `classic-spell-NNN` IDs. They are not the classic index field.
 Neither caster knows a heal. The old demonstration spells are still
-available for custom grants. `caster_population.json` adds one weight
-for each caster to the PH random profile.
+available for custom grants. The Orc Shaman remains available to
+mods and separate rest encounters.
 
 A package with `data.npc-archetypes-v1` can give just the Shaman the
 reusable heal and Shock Touch with the following patch.
@@ -69,7 +115,7 @@ independent odds while leaving close spells on the melee timer.
 
 Keep all nested fields when replacing a nested policy object except for
 the field-wise `selection` patch described below. `order` is a unique
-subset of the five categories above. Keep `bow` for the Archer and Thief when
+subset of the five categories above. Keep `bow` for Archer, Thief, Rogue and Nightblade when
 patching this shared policy. A `melee` entry ends spell preference.
 Omitting `melee` disables physical fallback for that caster.
 
@@ -143,7 +189,7 @@ archetype/body/empty loadout. Full body is 1.6 m /radius .4 m; `movement.json`
 uses dry air movement with a bounded .4 m x6 vertical search and false opening/
 bashing. `flying_visuals.json` adds existing AV voice clips124/125/126 to the
 already declared classic bat art. `relevance.json` includes this archetype in the
-existing population bands. No stock ground random weight changes.
+existing population bands.
 
 DFU 1.1.1 mappings are MIT under [DFU_LICENSE.txt](DFU_LICENSE.txt). Career
 ENEMY003.CFG and classic pixels/sounds remain external Bethesda data. Native

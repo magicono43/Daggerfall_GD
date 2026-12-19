@@ -1,0 +1,399 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dungeon-grizzly-bear",
+      "value": {
+        "public_name": "Grizzly Bear",
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "bears",
+        "policy": "monster",
+        "loadout": "dungeon-grizzly-bear-loadout",
+        "health": {
+          "mode": "monster",
+          "minimum": 13,
+          "maximum": 34
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 4, EnemyEntity and ENEMY004.CFG",
+          "career_sha256": "6ae44eb3799cb01c94e40fd798162dbf44fa61f290caf4ac82199705a4f73cb9",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry animal capsule, three natural damage components."
+        },
+        "body": "dungeon-grizzly-bear-body",
+        "kind": "archetype",
+        "base_armor": 6,
+        "level": {
+          "mode": "authored",
+          "minimum": 4,
+          "maximum": 4
+        },
+        "attributes": {
+          "strength": 90,
+          "intelligence": 10,
+          "willpower": 30,
+          "agility": 70,
+          "endurance": 95,
+          "personality": 50,
+          "speed": 70,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "ground-vermin",
+        "visual": "classic-4-male",
+        "physical": "dungeon-grizzly-bear",
+        "corpse": "dungeon-grizzly-bear",
+        "corpse_form": {
+          "gender": "unspecified",
+          "variant": "default"
+        }
+      }
+    },
+    {
+      "id": "dungeon-grizzly-bear-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "animals",
+        "height": 1.425,
+        "radius": 0.45,
+        "locomotion": "ground",
+        "language": "none",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 4, EnemyEntity and ENEMY004.CFG",
+          "career_sha256": "6ae44eb3799cb01c94e40fd798162dbf44fa61f290caf4ac82199705a4f73cb9",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry animal capsule, three natural damage components."
+        },
+        "base_weight_classic": 1000
+      }
+    },
+    {
+      "id": "dungeon-grizzly-bear-loadout",
+      "value": {
+        "quality": "fixed",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 4, EnemyEntity and ENEMY004.CFG",
+          "career_sha256": "6ae44eb3799cb01c94e40fd798162dbf44fa61f290caf4ac82199705a4f73cb9",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry animal capsule, three natural damage components."
+        },
+        "entries": [],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "none"
+      }
+    },
+    {
+      "id": "dungeon-rogue",
+      "value": {
+        "public_name": "Rogue",
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "criminals",
+        "policy": "class",
+        "loadout": "dungeon-rogue-loadout",
+        "health": {
+          "mode": "class",
+          "hp_per_level": 12
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 136, EnemyEntity and CLASS08.CFG",
+          "career_sha256": "65f042c357110586e8a33df7e53a30de8ac4291e3726991c7680a2226a58e826",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset."
+        },
+        "body": "dungeon-rogue-body",
+        "kind": "archetype",
+        "base_armor": 12,
+        "level": {
+          "mode": "player",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "attributes": {
+          "strength": 58,
+          "intelligence": 40,
+          "willpower": 48,
+          "agility": 62,
+          "endurance": 50,
+          "personality": 48,
+          "speed": 50,
+          "luck": 44
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-136-male",
+        "attack": "human-blade",
+        "physical": "dungeon-rogue",
+        "corpse": "dungeon-rogue",
+        "corpse_form": {
+          "gender": "male",
+          "variant": "default"
+        },
+        "archery": "stock",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-rogue-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.8,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "streetwise",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 136, EnemyEntity and CLASS08.CFG",
+          "career_sha256": "65f042c357110586e8a33df7e53a30de8ac4291e3726991c7680a2226a58e826",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset."
+        },
+        "base_weight_classic": 350
+      }
+    },
+    {
+      "id": "dungeon-rogue-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 136, EnemyEntity and CLASS08.CFG",
+          "career_sha256": "65f042c357110586e8a33df7e53a30de8ac4291e3726991c7680a2226a58e826",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset."
+        },
+        "entries": [
+          {
+            "mode": "outfit",
+            "variants": [
+              "dungeon-variant-0",
+              "dungeon-variant-1"
+            ]
+          },
+          {
+            "id": "bow",
+            "mode": "fixed",
+            "profile": "dfu-item-129",
+            "parameters": {
+              "category": "weapon",
+              "material": "iron",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": false,
+            "required": true
+          },
+          {
+            "id": "arrows",
+            "mode": "fixed",
+            "profile": "dfu-item-131",
+            "parameters": {
+              "category": "neutral",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 8
+            },
+            "equipped": false,
+            "required": true
+          }
+        ],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {
+          "profile": "dungeon-thief-loot",
+          "body": "male-human",
+          "level": 1
+        }
+      }
+    },
+    {
+      "id": "dungeon-nightblade",
+      "value": {
+        "public_name": "Nightblade",
+        "spells": {
+          "mode": "class-tiers",
+          "entries": [],
+          "tiers": [
+            [
+              "classic-spell-015",
+              "classic-spell-019"
+            ]
+          ]
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "criminals",
+        "policy": "class",
+        "loadout": "dungeon-nightblade-loadout",
+        "health": {
+          "mode": "class",
+          "hp_per_level": 8
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 133, EnemyEntity and CLASS05.CFG",
+          "career_sha256": "05def9f51313766880dbf92b4fe75559357df78fb65edeb5932cafb1bf4ec188",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. Optional selection, opening spell tier only."
+        },
+        "body": "dungeon-nightblade-body",
+        "kind": "archetype",
+        "base_armor": 12,
+        "level": {
+          "mode": "player",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "attributes": {
+          "strength": 45,
+          "intelligence": 55,
+          "willpower": 60,
+          "agility": 65,
+          "endurance": 40,
+          "personality": 40,
+          "speed": 50,
+          "luck": 45
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-133-male",
+        "attack": "human-blade",
+        "physical": "dungeon-nightblade",
+        "corpse": "dungeon-nightblade",
+        "corpse_form": {
+          "gender": "male",
+          "variant": "default"
+        },
+        "archery": "stock",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-nightblade-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.8,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "streetwise",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 133, EnemyEntity and CLASS05.CFG",
+          "career_sha256": "05def9f51313766880dbf92b4fe75559357df78fb65edeb5932cafb1bf4ec188",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. Optional selection, opening spell tier only."
+        },
+        "base_weight_classic": 350
+      }
+    },
+    {
+      "id": "dungeon-nightblade-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 133, EnemyEntity and CLASS05.CFG",
+          "career_sha256": "05def9f51313766880dbf92b4fe75559357df78fb65edeb5932cafb1bf4ec188",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. Optional selection, opening spell tier only."
+        },
+        "entries": [
+          {
+            "mode": "outfit",
+            "variants": [
+              "dungeon-variant-0",
+              "dungeon-variant-1"
+            ]
+          },
+          {
+            "id": "bow",
+            "mode": "fixed",
+            "profile": "dfu-item-129",
+            "parameters": {
+              "category": "weapon",
+              "material": "iron",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": false,
+            "required": true
+          },
+          {
+            "id": "arrows",
+            "mode": "fixed",
+            "profile": "dfu-item-131",
+            "parameters": {
+              "category": "neutral",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 8
+            },
+            "equipped": false,
+            "required": true
+          }
+        ],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {
+          "profile": "dungeon-orc-shaman-loot",
+          "body": "male-human",
+          "level": 1
+        }
+      }
+    }
+  ]
+}
