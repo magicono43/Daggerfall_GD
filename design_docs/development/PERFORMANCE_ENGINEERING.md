@@ -195,9 +195,22 @@ use the same launcher with these selectors and keep the runs separate.
   For [simultaneous releases](evidence/PH-SHAMAN-RELEASE-2026-12-19.md),
   sum the two `physics[15].release_usec` values per run. Report the median
   of those sums across fresh processes. The `geometry` counts and time
-  cover that tick's full and narrow context reads, poses and touch sweeps.
+  cover that tick's full, bounded and narrow context reads, poses and touch sweeps.
+  For [bounded touch](evidence/PH-SHAMAN-RELEASE-CONTACT-2026-12-19.md), `bounded`
+  counts the filtered views and `excluded` gives the number of bodies
+  excluded from the last such world sweep. `poses` counts detailed poses
+  across all views. A lower count must preserve the full exclusions,
+  exact hit, payment, effects and RNG. Custom worlds retain full dispatch.
   Context time excludes the sweep itself. Compare `phases.magic_usec`
   and whole-tick `usec` separately.
+  For the [release validation comparison](evidence/PH-SHAMAN-RELEASE-CHECKS-2026-12-19.md),
+  `physics[15].admission` covers the four checks around delivery preparation
+  and `stat_check` covers the one timed source validation. Both have
+  `calls` and `usec`. Sum these two disjoint times within each sample.
+  Both already contribute to `release_usec`. Check `admission.prepared`
+  and `stat_check.unchanged` for dispatch. With `-AIDetails`, the ordinary
+  `shaman` and `shaman-mod` report those aggregates across the encounter
+  in `result.json` under `observations`.
 * Use `-Mode headless -AIDetails` with `-Focus shaman-pair-blocked` to put
   the other caster inside the touch sweep during wind-up, or
   `-Focus shaman-pair-custom` to substitute a contact provider for the

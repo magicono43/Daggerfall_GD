@@ -527,6 +527,10 @@ func timed_retry_checks() -> void:
 	check("expiry outcome released after TIME acceptance",true,core.timed_effects.capture_ready())
 	check("TIME recovery leaves no unresolved due operation",false,core.calendar.pending())
 func timed_native_checks() -> void:
+	# The fixture suspends the host physics loop that normally prepares the visit.
+	var map_ready: Dictionary = core.automap.ensure()
+	check("current automap visit prepared for native capture",true,map_ready.ok)
+	if not map_ready.ok: return
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	for spell in ["starter-fortify-strength","timed-native-suppressed","timed-self-silence"]:
 		refill(); check("native timed cast starts "+spell,true,begin_spell(spell).ok)

@@ -32,6 +32,7 @@ var _hold := 0
 var last_result := {}
 var _av_sequence := 0 # Scoped notification cursor; no completed-cast receipts.
 var _av_current := {} # Only during synchronous presentation notification.
+var admission_probe := {} # DEV totals for the two release checks only.
 var release_probe := {} # DEV only, elapsed microseconds for named casters in one interval.
 var _admission_offsets := {} # Newly admitted AI time, until this interval consumes it.
 signal changed(actor: String)
@@ -176,7 +177,7 @@ func effect_cost_signature(spell: Dictionary, pending_practice := false) -> Dict
 		models[entry.effect] = read.value
 	var terms := {"models":models,"minimum":_policy.minimum,"origin":_policy.skill_origin,"divisor":_policy.skill_divisor,"targets":_policy.targets}
 	if pending_practice: terms["practice"] = _policy.practice
-	return {"ok":true,"fingerprint":preload("res://scripts/data/variant_resolution.gd").digest(terms)}
+	return {"ok":true,"fingerprint":preload("res://scripts/data/variant_resolution.gd").digest_plain(terms)}
 func _valid(selection: Dictionary) -> Dictionary: return _core.get_ref().magic.validate(selection)
 func selection_quote(selection: Dictionary) -> Dictionary:
 	var checked := _valid(selection)
@@ -185,7 +186,7 @@ func selection_quote(selection: Dictionary) -> Dictionary:
 func quote(actor: String, spell: Dictionary) -> Dictionary:
 	return _quote(actor,spell,null)
 
-func _quote(actor: String, spell: Dictionary, facts: Variant) -> Dictionary:
+func _quote(actor: String, spell: Dictionary, facts: Variant, direct_release := false) -> Dictionary:
 	var checked := _load()
 	if not checked.ok: return checked
 	var schools := []
@@ -202,7 +203,9 @@ func _quote(actor: String, spell: Dictionary, facts: Variant) -> Dictionary:
 		context = _core.get_ref().actors.magic_context(_core.get_ref().snapshot().session,actor,schools)
 		if facts != null: facts[schools] = context
 	if not context.ok: return context
-	var result := quote_power(spell,context.skills) if facts == null else _quote_power(spell,context.skills,true)
+	# The release may reuse published provider IDs, never a tactical skill
+	# or magicka snapshot. Both release checks get their own CHAR context.
+	var result := _quote_power(spell,context.skills,true) if facts != null or direct_release else quote_power(spell,context.skills)
 	return result.merged({"context":context}) if result.ok else result
 ## Identify has disjoint cost buckets. Each nonempty bucket uses ordinary
 ## RULE-018 rounding/minimum; other entries retain their ordinary quote.
@@ -210,7 +213,7 @@ func _quote(actor: String, spell: Dictionary, facts: Variant) -> Dictionary:
 func quote_power(spell: Dictionary, skills: Dictionary) -> Dictionary:
 	return _quote_power(spell,skills,false)
 
-func _quote_power(spell: Dictionary, skills: Dictionary, grouped: bool) -> Dictionary:
+func _quote_power(spell: Dictionary, skills: Dictionary, prepared_ids: bool) -> Dictionary:
 	var loaded := _load()
 	if not loaded.ok: return loaded
 	var models := {}; var deferred := []; var immediate := []; var delayed := {}
@@ -220,13 +223,13 @@ func _quote_power(spell: Dictionary, skills: Dictionary, grouped: bool) -> Dicti
 		if not read.ok: return read
 		models[entry.effect] = read.value
 		var provider: String
-		if grouped and _npc_effect_providers.has(entry.effect):
+		if prepared_ids and _npc_effect_providers.has(entry.effect):
 			provider = _npc_effect_providers[entry.effect]
 		else:
 			var definition: Dictionary = _core.get_ref().magic.definitions.query(D.DOMAIN,"catalog",entry.effect)
 			if not definition.ok: return definition
 			provider = definition.record.value.get("provider","")
-			if grouped: _npc_effect_providers[entry.effect] = provider
+			if prepared_ids: _npc_effect_providers[entry.effect] = provider
 		if provider in ["magic.open","magic.lock","magic.identify"]: delayed[slot] = provider.trim_prefix("magic.")
 		if provider == "magic.identify": deferred.append(entry)
 		else: immediate.append(entry)
@@ -265,11 +268,12 @@ func _restricted(actor: String, status: Dictionary) -> bool:
 func _admission(selection: Dictionary, template: String, readiness := false, prospect := false) -> Dictionary:
 	return _check_admission(selection,template,readiness,prospect,null)
 
-func _check_admission(selection: Dictionary, template: String, readiness: bool, prospect: bool, facts: Variant) -> Dictionary:
+func _check_admission(selection: Dictionary, template: String, readiness: bool, prospect: bool, facts: Variant, direct_release := false) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = selection.actor
 	# Only the pure NPC batch has facts. All other reads, including custom
 	# restrictions, ready, attempt and release, keep both capture barriers.
-	var checked: Dictionary = _valid(selection) if facts == null else c.magic.validate_npc_prospect(selection)
+	var prepared := facts != null or direct_release
+	var checked: Dictionary = c.magic.validate_npc_prospect(selection) if prepared else _valid(selection)
 	if not checked.ok: return checked
 	if not receiver_available(): return fail("effect_admission_unavailable","Casting requires its qualified payload receiver.")
 	if not _controlled:
@@ -280,11 +284,14 @@ func _check_admission(selection: Dictionary, template: String, readiness: bool, 
 	if actor == c.player_actor:
 		var access: Dictionary = c.magic.access(selection.session,actor)
 		if not access.get("allowed",false): return fail("source_blocked",access.get("reason","Spell source unavailable."))
-	var q := quote(actor,selection.settings) if facts == null else _quote(actor,selection.settings,facts)
+	var q := _quote(actor,selection.settings,facts,direct_release) if prepared else quote(actor,selection.settings)
 	if not q.ok: return q
 	var r: Dictionary = facts.conditions if facts != null and facts.has("conditions") else conditions(actor)
 	if facts != null: facts.conditions = r
-	if selection.session != c.snapshot().session or (facts == null and not _valid(selection).ok): return fail("stale_selection","Caster/source retired during restriction validation.")
+	if selection.session != c.snapshot().session: return fail("stale_selection","Caster/source retired during restriction validation.")
+	if facts == null:
+		var current: Dictionary = c.magic.validate_npc_prospect(selection) if direct_release else _valid(selection)
+		if not current.ok: return fail("stale_selection","Caster/source retired during restriction validation.")
 	if not r.ok: return r
 	if actor != c.player_actor and template != q.context.template: return fail("invalid_npc_template","NPC affordability selector must match its actual CHAR template.")
 	if not r.living: return fail("dead","A living caster is required.")
@@ -566,6 +573,15 @@ func _cancel_npc_release(actor: String) -> Dictionary:
 	changed.emit(actor)
 	return fail("npc_release_cancelled","The retained NPC spell target or shot is no longer eligible.")
 
+func _release_admission(selection: Dictionary, template: String, direct: bool) -> Dictionary:
+	var began := Time.get_ticks_usec() if not admission_probe.is_empty() else 0
+	var result := _check_admission(selection,template,false,true,null,true) if direct else _admission(selection,template)
+	if began and not admission_probe.is_empty():
+		admission_probe.calls += 1
+		if direct: admission_probe.prepared += 1
+		admission_probe.usec += Time.get_ticks_usec()-began
+	return result
+
 func _release(cast: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = cast.actor
 	if not c.provider.has_method("magic_actor_boundary"): return fail("actor_boundary_unavailable","Required caster activity settlement owner unavailable.")
@@ -578,7 +594,7 @@ func _release(cast: Dictionary) -> Dictionary:
 	# Both admission barriers still validate source, models, power, payment
 	# and restrictions. Only payload construction and receiver preparation
 	# need matching compatibility fingerprints for direct stock encounters.
-	var read := _admission(cast.selection,r.get("template",""),false,direct)
+	var read := _release_admission(cast.selection,r.get("template",""),direct)
 	if not read.ok: _casts.erase(actor); return read
 	var practice := practice_awards(read.quote,int(read.debit),actor)
 	if not practice.ok: _casts.erase(actor); return practice
@@ -618,7 +634,7 @@ func _release(cast: Dictionary) -> Dictionary:
 	if not D.keys(prepared,["ok","ticket"]) or not prepared.get("ok",false) or prepared.get("ticket") != {"session":payload.session,"cast":cast.id,"receiver":_receiver_id}:
 		_receive("delivery_cancel",[{"session":payload.session,"cast":cast.id,"receiver":_receiver_id}]); _casts.erase(actor)
 		return fail("delivery_preparation_failed","No cost or delivery committed: payload preparation failed.")
-	var fresh := _admission(cast.selection,r.get("template",""),false,direct and direct_npc_queries(actor))
+	var fresh := _release_admission(cast.selection,r.get("template",""),direct and direct_npc_queries(actor))
 	if not fresh.ok or fresh.quote.context != read.quote.context or fresh.conditions != read.conditions:
 		_receive("delivery_cancel",[prepared.ticket]); _casts.erase(actor)
 		return fail("release_context_changed","Preparation changed required caster context; no payment committed.")
@@ -885,4 +901,5 @@ func retire(scope: String) -> void:
 	_scope = ""; _ready.clear(); _casts.clear(); _last.clear(); _flights.clear(); _work.clear(); _step.clear(); _immediate = ""; _serial = 0; _automatic_sequence = 0; _packet = -1; _busy = false
 	_av_sequence = 0; _av_current = {}; _admission_offsets.clear()
 	release_probe.clear()
+	admission_probe.clear()
 	_npc_effect_providers.clear()

@@ -329,7 +329,7 @@ func install_attribute_npc(root: String, package: Dictionary, spells: Array) -> 
 	write(root.path_join("purposes.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"add","entries":purposes}))
 	var tactics: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/spellcasting.json")).entries[0].value
 	for category in ["ranged","close","self"]: tactics[category].odds = {"numerator":1 if category == "self" else 0,"denominator":1}
-	tactics.order = ["self","close","ranged","melee"]
+	tactics.order = ["self","close","ranged","melee","bow"]
 	write(root.path_join("npc-tactics.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":tactics}]}))
 	var model: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/attribute_models.json")).entries.filter(func(r: Dictionary): return r.id == "drain-strength")[0].value
 	model.value.save_modifier = -10000

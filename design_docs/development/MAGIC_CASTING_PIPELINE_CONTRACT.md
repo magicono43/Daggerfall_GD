@@ -225,6 +225,31 @@ exact retry remain mandatory. See the [PH performance evidence](evidence/PH-IMP-
 
 For direct NPC self and touch casts with qualified stock providers, both
 admission checks validate current effect support and quote current costs.
+At each check MAGIC compares the intent with the learned record in place
+before and after restrictions, including the current publication, source,
+settings, revision, fingerprint and provider liveness. Reuse only published
+effect provider IDs for pricing. Read CHAR skills and payment inputs afresh.
+No decision-time facts pass into release. Custom providers retain ordinary
+capture and quote dispatch. Health and timed models require both the issuing
+registry and its ticket to match. See the [release checks](evidence/PH-SHAMAN-RELEASE-CHECKS-2026-12-19.md).
+
+For the [serialization and touch optimization](evidence/PH-SHAMAN-RELEASE-CONTACT-2026-12-19.md),
+serialize plain, string-keyed spell data in sorted order once per digest.
+Preserve array order, number format and the existing SHA-256 identities.
+Cost terms, effect rules, operation IDs and the complete delivery payload
+remain independently checked. Custom counter policy representations retain
+the general fingerprint path. No new admission cache or native format.
+
+At attempt and release, ordinary direct NPC touch may build a reduced
+pose set. MOVE must still validate every current body and supply every
+exclusion RID. Keep the player and caster, plus any capsule that could
+meet the segment expanded by the resolved sphere radius. Preserve the
+exact forward, initial overlap, witness and solid tie checks. The view
+expires after this one query. Tactical sharing still uses the full roster.
+Replacement contact providers keep the existing dispatch and reader
+signature. Player, door, area and projectile geometry stay on their
+existing paths.
+
 Build the rules fingerprint for the payload and check it independently at
 receiver preparation. Self contact needs only the current caster. Touch
 uses the [required target](ENEMY_SPELLCASTING_CONTRACT.md#selection-and-release)

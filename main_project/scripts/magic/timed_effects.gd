@@ -19,6 +19,7 @@ var _serial := 0
 var _revision := 0
 var _models := {}
 var _content := -1
+var _registry_id := 0
 var _change := {} # One coherent MAGIC/CHAR publication awaiting its consumer.
 var _application := {} # Assigned result until the actual delivery releases it.
 var _expiry := {} # Exact TIME dispatch/result until calendar_release_due.
@@ -34,6 +35,7 @@ var _hud_revision := 0
 var _hud_stamp := []
 var persistence: RefCounted
 var faults := {}
+var stat_probe := {} # DEV totals for timed source admission in an observed interval.
 var _publishing := false
 var _pulse_dispatch := {} # Exact synchronous assignment to the shared health executor.
 signal changed(actor: String)
@@ -49,14 +51,18 @@ func bind(scope: String) -> void:
 	_scope = scope
 func model(id: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	if c.magic.definitions == null: return fail("Timed definitions unavailable.")
-	var ticket: int = c.magic.definitions.content_ticket()
-	if ticket != _content: _models.clear(); _content = ticket
+	var registry: RefCounted = c.magic.definitions
+	if registry == null: return fail("Timed definitions unavailable.")
+	var ticket: int = registry.content_ticket()
+	if ticket != _content or registry.get_instance_id() != _registry_id:
+		_models.clear()
+		_content = ticket
+		_registry_id = registry.get_instance_id()
 	if not _models.has(id):
-		var read: Dictionary = c.magic.definitions.query(Rules.DOMAIN,"profiles",id)
+		var read: Dictionary = registry.query(Rules.DOMAIN,"profiles",id)
 		if not read.ok or read.record.value.kind != "effect": return fail("Qualified timed model absent: "+id)
 		var p: Dictionary = preload("res://scripts/save/bounded_json.gd").normalize(read.record.value.value)
-		var timing: Dictionary = c.magic.definitions.query(Rules.DOMAIN,"profiles",p.timing)
+		var timing: Dictionary = registry.query(Rules.DOMAIN,"profiles",p.timing)
 		if not timing.ok or timing.record.value.kind != "timing": return fail("Required timing profile absent.")
 		p["timing_profile"] = preload("res://scripts/save/bounded_json.gd").normalize(timing.record.value.value)
 		p["family"] = "timed"
@@ -315,7 +321,7 @@ func _span(units: int, profile: Dictionary) -> Dictionary:
 func _source(payload: Dictionary, entry: Dictionary, percentage: int, component: int) -> String:
 	# Component ordinal belongs to the immutable, fingerprinted authored spell.
 	# Book/UI/catalog display order never selects or merges a contribution.
-	return Hash.digest([payload.caster,payload.selection.entry,payload.selection.fingerprint,component,entry.effect,entry.variant,payload.power.level,percentage])
+	return Hash.digest_plain([payload.caster,payload.selection.entry,payload.selection.fingerprint,component,entry.effect,entry.variant,payload.power.level,percentage])
 func incumbent(payload: Dictionary, entry: Dictionary, percentage: int, component: int) -> Dictionary:
 	var key := _source(payload,entry,percentage,component)
 	for r: Dictionary in _states.get(payload.get("target",""),{}).values():
@@ -385,7 +391,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 		if _serial >= 9007199254740990: return _ordinary_application(operation,"identity-exhausted")
 		_serial += 1
 		var id := "timed-"+str(_serial)
-		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"component":component,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"origin":{"kind":"spell","bundle":payload.cast,"level":int(payload.power.level)},"model":p.duplicate(true),"signature":Hash.digest(p),"expires_ms":expires,"expires_fraction":expires_fraction}
+		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"component":component,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"origin":{"kind":"spell","bundle":payload.cast,"level":int(payload.power.level)},"model":p.duplicate(true),"signature":Hash.digest_plain(p),"expires_ms":expires,"expires_fraction":expires_fraction}
 		if p.action == "comprehend-languages": records[id]["bonus"] = entry.settings.chance.duplicate(true)
 		if p.action in Rules.COUNTERS: records[id]["counter"] = {"chance":entry.settings.chance.duplicate(true),"level":int(payload.power.level)}
 		if p.action == "shield": records[id]["shield"] = {"starting":power,"remaining":power}
@@ -393,7 +399,12 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 			var phase := _first_pulse(clock,p)
 			if not phase.ok: return phase
 			records[id]["periodic"] = {"level":int(payload.power.level),"magnitude":entry.settings.magnitude.duplicate(true),"element":payload.selection.settings.element,"cast":payload.cast,"fixed_raw":raw,"next_ms":phase.whole,"next_fraction":phase.fraction,"sequence":0,"utility_source":_source(payload,entry,100,component)}
-	if not fits_stats(target,records): return _ordinary_application(operation,"modifier-domain")
+	var began := Time.get_ticks_usec() if not stat_probe.is_empty() else 0
+	var fits := fits_stats(target,records)
+	if began and not stat_probe.is_empty():
+		stat_probe.calls += 1
+		stat_probe.usec += Time.get_ticks_usec()-began
+	if not fits: return _ordinary_application(operation,"modifier-domain")
 	_application = {"operation":operation,"actor":target,"published":false,"records":records,"result":{"ok":true,"kind":"merged" if merge else "applied","accepted":not merge or extended,"actual":0 if merge else power,"contribution":matched if merge else "timed-"+str(_serial)}}
 	if not merge and p.action in Rules.PERIODIC:
 		var id: String = _application.result.contribution
@@ -442,10 +453,25 @@ func _deliver_pulse(request: Dictionary) -> Dictionary:
 func _ordinary_application(operation: String, kind: String) -> Dictionary:
 	_application = {"operation":operation,"published":true,"result":{"ok":true,"kind":kind,"accepted":false,"actual":0}}
 	return _application.result.duplicate(true)
+static func _has_fortification(records: Dictionary) -> bool:
+	# Include suppressed and cap-only sources, not just the current winner.
+	for record: Dictionary in records.values():
+		if record.model.action == "fortify": return true
+	return false
+
 func fits_stats(actor: String, records: Dictionary, damage: Variant = null) -> bool:
 	var c: RefCounted = _core.get_ref()
 	var damage_records: Dictionary = attribute_damage._states.get(actor,{}) if damage == null else damage
-	if not c.actors.magic_modifiers.validate_source_envelopes(c.actors._actors[actor].record,potential_stat_rows(records),attribute_damage.rows(damage_records)): return false
+	var modifiers: RefCounted = c.actors.magic_modifiers
+	if (damage == null and damage_records.is_empty()
+		and get_script().resource_path == "res://scripts/magic/timed_effects.gd"
+		and attribute_damage.get_script() == preload("res://scripts/magic/attribute_damage.gd")
+		and modifiers.get_script() == preload("res://scripts/char/magic_modifiers.gd")
+		and modifiers.prepared_attribute_queries() and not c.actors._actors[actor].record.has("magic_modifiers")
+		and not _has_fortification(records) and not _has_fortification(_states.get(actor,{}))):
+		if not stat_probe.is_empty(): stat_probe.unchanged += 1
+		return modifiers.validate_unchanged_attributes(_scope,actor)
+	if not modifiers.validate_source_envelopes(c.actors._actors[actor].record,potential_stat_rows(records),attribute_damage.rows(damage_records)): return false
 	var old := {}
 	for row: Dictionary in numeric_rows(_states.get(actor,{}),attribute_damage._states.get(actor,{})):
 		var key: String = row.kind+"/"+row.target
@@ -848,6 +874,7 @@ func time_committed(event: Dictionary) -> void:
 		if moved: _reindex(actor)
 func retire(scope: String) -> void:
 	if scope != _scope: return
+	stat_probe.clear()
 	calendar_facade.retire()
 	utility.retire()
 	shields.retire()

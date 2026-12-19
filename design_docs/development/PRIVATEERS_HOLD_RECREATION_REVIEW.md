@@ -1,3 +1,12 @@
+**PH-12 release serialization and touch, 2026-12-19.** The
+[room measurement and mod review](evidence/PH-SHAMAN-RELEASE-CONTACT-2026-12-19.md)
+compare two paid releases on one tick, with separate checks for a new
+blocker, custom providers and authored capsule limits.
+
+**PH-12 release checks, 2026-12-19.** The [follow-up measurement](evidence/PH-SHAMAN-RELEASE-CHECKS-2026-12-19.md)
+isolates validation within the two simultaneous releases. The ordinary
+approach and modded course exercise Invisibility and Fortify respectively.
+
 **PH-12 simultaneous releases, 2026-12-19.** The
 [release comparison and mod review](evidence/PH-SHAMAN-RELEASE-2026-12-19.md)
 uses the same two residents, with additional fixture-only variants for

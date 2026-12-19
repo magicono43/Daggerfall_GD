@@ -21,12 +21,29 @@ func prepared_tactical_queries() -> bool:
 func target_context(actor: String, target: String) -> Dictionary:
 	return _read_context([actor] if actor == target else [actor,target])
 func _read_context(requested: Variant) -> Dictionary:
+	return _gather_context(requested,null)
+
+func _gather_context(requested: Variant, touch: Variant) -> Dictionary:
 	var began := Time.get_ticks_usec() if not context_probe.is_empty() else 0
 	var shell: RefCounted = _shell.get_ref(); var core: RefCounted = shell.core; var scope: String = core.snapshot().session
 	var player: Dictionary = shell.placement.ground_context(scope)
 	if not player.ok: return fail("Required current MOVE/LOC context unavailable.")
 	var space: PhysicsDirectSpaceState3D = shell.dungeon_assembly.placement_space(player.ticket)
 	if space == null: return fail("Collision is not ready; it cannot be treated as empty space.")
+	if touch != null:
+		var roster: Array = core.enemies.sensory_roster(scope)
+		var batch: Dictionary = core.enemies.placement.touch_poses(scope,player.ticket,roster,touch.caster,touch.start,touch.end,touch.radius)
+		if not batch.ok: return fail("Required actor contact pose unavailable.")
+		var hero: Dictionary = shell.placement.sensory_pose(scope,player.ticket)
+		if not hero.ok: return fail("Required actor contact pose unavailable.")
+		batch.poses[core.player_actor] = hero
+		batch.exclude.push_front(hero.rid)
+		if began:
+			context_probe.usec += Time.get_ticks_usec()-began
+			context_probe.poses += batch.poses.size()
+			context_probe["bounded"] = int(context_probe.get("bounded",0))+1
+			context_probe["excluded"] = batch.exclude.size()
+		return {"ok":true,"space":space,"poses":batch.poses,"exclude":batch.exclude,"scope":scope,"ticket":player.ticket}
 	var poses := {}; var excluded: Array[RID] = []
 	var actors: Array = [core.player_actor]+core.enemies.sensory_roster(scope) if requested == null else []
 	if requested != null:
@@ -88,6 +105,12 @@ func _direct_npc(caster: String) -> bool:
 		and casting.world == self and casting.direct_npc_queries(caster))
 
 func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
+	# Only direct NPC touch uses the bounded view. The tactical scan
+	# below needs a complete roster for other candidates and melee.
+	if spell.target == "touch" and not policy.has("door") and _direct_npc(actor) and preload("res://scripts/magic/casting.gd").valid_aim(npc_aim):
+		var end: Vector3 = npc_aim.origin+npc_aim.direction*float(policy.touch_reach)
+		var bounds := {"caster":actor,"start":npc_aim.origin,"end":end,"radius":float(policy.touch_radius)}
+		return _prepare(_gather_context(null,bounds),actor,spell,npc_aim,policy)
 	var ctx := target_context(actor,actor) if spell.target == "self" and _direct_npc(actor) else context()
 	return _prepare(ctx,actor,spell,npc_aim,policy)
 

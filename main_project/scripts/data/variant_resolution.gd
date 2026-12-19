@@ -20,6 +20,12 @@ static func digest(value: Variant) -> String:
 	# Godot Dictionary insertion order must not affect compatibility fingerprints.
 	return JSON.stringify(canonical(value)).sha256_text()
 
+## For owner-validated JSON trees with string keys. Godot sorts nested
+## objects during serialization. Preserve array order and the original
+## number formatting without allocating a second tree on every check.
+static func digest_plain(value: Variant) -> String:
+	return JSON.stringify(value,"",true).sha256_text()
+
 static func canonical(value: Variant) -> Variant:
 	if value is Dictionary:
 		var result := {}

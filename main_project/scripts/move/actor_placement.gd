@@ -454,6 +454,33 @@ func sensory_poses(scope: String, requested: Dictionary) -> Dictionary:
 		result[actor] = _sensory_pose(scope,actor,ticket,spaces[index])
 	return result
 
+## The world sweep must exclude every current body, even those too far
+## away to enter the exact actor test. Keep the caster for eye validation.
+## This view is only for one swept sphere, never a reusable sensory roster.
+func touch_poses(scope: String, ticket: Dictionary, actors: Array, caster: String, start: Vector3, end: Vector3, radius: float) -> Dictionary:
+	if not start.is_finite() or not end.is_finite() or not is_finite(radius) or radius < 0 or not is_instance_valid(assembly): return failure("invalid_contact_bounds")
+	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
+	if space == null: return failure("stale")
+	# Enclose the actual segment in a sphere about its start. Include a
+	# millimetre of slack at the boundary. The exact sweep decides all hits.
+	var reach := start.distance_to(end)+radius+0.001
+	var poses := {}
+	var excluded: Array[RID] = []
+	for actor: String in actors:
+		var state: Dictionary = _bodies.get(actor,{})
+		if state.is_empty() or state.session != scope or state.layout_ticket != ticket: return failure("stale")
+		var node: CharacterBody3D = state.node
+		if not is_instance_valid(node) or not node.is_inside_tree() or node.get_world_3d().direct_space_state != space: return failure("stale")
+		if not is_instance_valid(state.motor) or not is_instance_valid(state.motor._shape): return failure("stale")
+		var shape := state.motor._shape.shape as CapsuleShape3D
+		if shape == null: return failure("stale")
+		excluded.append(node.get_rid())
+		if actor != caster and node.global_position.distance_to(start) > reach+maxf(shape.radius,shape.height*0.5): continue
+		var pose := _sensory_pose(scope,actor,ticket,space)
+		if not pose.ok: return pose
+		poses[actor] = pose
+	return {"ok":true,"poses":poses,"exclude":excluded}
+
 ## Conservative bounds for contact candidates, using actual current capsules.
 ## Returned IDs still require ordinary CHAR/COMBAT eligibility/contact checks.
 func contact_candidates(scope: String, ticket: Dictionary, actors: Array, origin: Vector3, reach: float) -> Dictionary:

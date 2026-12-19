@@ -194,9 +194,9 @@ func _intent(scope: String, actor: String, entry: String, e: Dictionary, detach:
 		"settings":e.settings.duplicate(true) if detach else e.settings,"entry_revision":e.revision,
 		"content":definitions.content_ticket(),"fingerprint":e.fingerprint}
 
-## An individual prospect in an already qualified synchronous npc_selections
-## batch. Compare all fields, including modded settings, without re-copying the
-## learned record. A content ticket alone cannot prove a provider is still live.
+## Qualified stock decisions and direct release barriers only. Compare
+## current learned settings in place. Every call independently checks
+## content, source, revision and live providers, including for modded books.
 func validate_npc_prospect(intent: Dictionary) -> Dictionary:
 	var actor: String = str(intent.get("actor",""))
 	var entry: String = str(intent.get("entry",""))

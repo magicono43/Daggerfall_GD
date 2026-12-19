@@ -335,6 +335,19 @@ func check_native(expected: Dictionary) -> void:
 	check("current fractional cadence restores",int(expected.phase_ns),int(core.enemy_spells._states[actor].phase_ns))
 	check("remaining shared timer restores without reroll",int(expected.cooldown_ns),core.combat.melee_remaining_ns(actor))
 	check("paid flight remaining time restores",int(expected.remaining_ns),int(core.casting._flights.get(expected.id,{}).get("remaining_ns",-1)))
+	if not core.casting._flights.has(expected.id): return
+	var flight: Dictionary = core.casting._flights[expected.id]
+	var receiver: RefCounted = core.health_effects
+	var pending: Dictionary = receiver._pending.get(expected.id,{})
+	check("restored flight preserves the original payload fingerprint",preload("res://scripts/data/variant_resolution.gd").digest(flight.payload),pending.get("hash"))
+	# Probe the already-prepared receiver separately from the active-step
+	# caller gate. Neither comparison may replace the pending delivery.
+	var retry: Dictionary = receiver._prepare(flight.payload.duplicate(true),flight.flight)
+	check("exact delivery retry keeps its original ticket",flight.prepared.ticket,retry.get("ticket"))
+	var changed: Dictionary = flight.payload.duplicate(true)
+	changed.power.level += 1
+	check("a changed release cannot reuse the prepared flight",false,receiver._prepare(changed,flight.flight).ok)
+	check("failed retry leaves original flight ready for capture",true,receiver.capture_ready())
 	check("paid caster recovery restores",int(expected.elapsed_ns),int(core.casting._casts.get(actor,{}).get("elapsed_ns",-1)))
 	var count: int = starts.size()
 	check("restored flight resolves through actual effects",true,tick(250).ok)

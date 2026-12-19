@@ -105,6 +105,23 @@ CHAR's prospective/resumable attribute check includes its coupled live Strength 
 Endurance fatigue maximum. Independently bounded raw/cap values cannot admit a
 combination that exceeds that derived vital domain and strands a paid release.
 
+For the [release check optimization](evidence/PH-SHAMAN-RELEASE-CHECKS-2026-12-19.md),
+stock CHAR reads the current baseline policy once per source validation.
+Use it for the separate positive and negative bounds and the NPC fatigue
+check. The read expires on return, including during native validation.
+When neither existing nor proposed timed effects can contribute attributes
+or caps, no published MAGIC modifier exists and no damage sources or damage
+proposal are present, stock CHAR checks permanent and live derived domains
+directly. Count suppressed and cap-only fortifications when deciding
+eligibility. Mixed cases keep all checks on possible future winners.
+Custom owners retain individual dispatch. Nothing changes the actual
+publication, duration, shield pool, expiration, retry or SAVE schema.
+
+Timed source IDs and the stored model signature use the same
+[sorted JSON encoding](evidence/PH-SHAMAN-RELEASE-CONTACT-2026-12-19.md) as spell delivery.
+The existing native reader still computes the original canonical model
+digest and checks the resolved model and source. No new retained state.
+
 Whole-spell enemy utility checks living-recipient selectors, positive resolved
 chance/duration and possible nonzero magnitude (or an explicit cap contribution).
 A harmful immediate component does not qualify a `buff-self` purpose. Actual NPC

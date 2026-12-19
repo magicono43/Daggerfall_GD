@@ -8,6 +8,7 @@ const Hash = preload("res://scripts/data/variant_resolution.gd")
 const ID := "builtin.health-effects-v1"
 var _core: WeakRef
 var _content := -1
+var _registry_id := 0
 var _policy := {}
 var _policy_digest := ""
 var _models := {}
@@ -46,12 +47,15 @@ func capture_ready() -> bool:
 	return true
 func _load() -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	if c.magic.definitions == null: return fail("Required health definitions unavailable.")
-	var ticket: int = c.magic.definitions.content_ticket()
-	if ticket == _content: return {"ok":true}
-	var read: Dictionary = c.magic.definitions.query(Rules.DOMAIN,"profiles","default")
+	var registry: RefCounted = c.magic.definitions
+	if registry == null: return fail("Required health definitions unavailable.")
+	var ticket: int = registry.content_ticket()
+	if ticket == _content and registry.get_instance_id() == _registry_id: return {"ok":true}
+	var read: Dictionary = registry.query(Rules.DOMAIN,"profiles","default")
 	if not read.ok: return read
-	_policy = read.record.value.value; _policy_digest = Hash.digest(_policy); _models.clear(); _content = ticket
+	_policy = read.record.value.value; _policy_digest = Hash.digest(_policy); _models.clear()
+	_content = ticket
+	_registry_id = registry.get_instance_id()
 	return {"ok":true}
 func model(id: String) -> Dictionary:
 	var loaded := _load()
@@ -110,7 +114,10 @@ func _compatibility(spell: Dictionary, fingerprint: bool) -> Dictionary:
 	var costs: Dictionary = _core.get_ref().casting.effect_cost_signature(spell,"magic.open" in providers or "magic.lock" in providers)
 	if not costs.ok: return costs
 	var door: String = providers[0].trim_prefix("magic.") if spell.target != "self" and providers.size() == 1 and providers[0] in ["magic.open","magic.lock"] else ""
-	return {"ok":true,"door":door,"fingerprint":Hash.digest({"schema":Rules.VERSION,"policy":_policy_digest,"models":models,"counter":counter.policy(),"costs":costs.fingerprint})}
+	# A custom counter can supply its own policy representation.
+	var stock: bool = counter.get_script() == preload("res://scripts/magic/countermagic.gd")
+	var terms := {"schema":Rules.VERSION,"policy":_policy_digest,"models":models,"counter":counter.policy(),"costs":costs.fingerprint}
+	return {"ok":true,"door":door,"fingerprint":Hash.digest_plain(terms) if stock else Hash.digest(terms)}
 func actor_eligibility(actor: String, spell: Dictionary) -> Dictionary:
 	for entry: Dictionary in spell.effects:
 		var read := model(entry.effect)
@@ -122,7 +129,7 @@ func actor_eligibility(actor: String, spell: Dictionary) -> Dictionary:
 			if not context.ok: return context
 			if context.choices.is_empty(): return D.fail("unsupported_creation_body","No declared creation choice supports this actor's current body.")
 	return {"ok":true}
-func _hash(payload: Dictionary) -> String: return Hash.digest(payload)
+func _hash(payload: Dictionary) -> String: return Hash.digest_plain(payload)
 ## Pure AI utility: no defense knowledge, assigned rolls, practice or vital writes.
 ## Only current supported family applicability is exposed, never hidden defender stats.
 func ai_useful(scope: String, caster: String, target: String, spell: Dictionary, purpose: Dictionary, selection: Dictionary = {}) -> Dictionary:
@@ -265,7 +272,7 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 		while state.entry < spell.effects.size():
 			var entry: Dictionary = spell.effects[state.entry]
 			if state.current.is_empty():
-				state.current = {"phase":"applicability","operation":"effect-"+Hash.digest([payload.cast,state.target,state.entry]),"target":target}
+				state.current = {"phase":"applicability","operation":"effect-"+Hash.digest_plain([payload.cast,state.target,state.entry]),"target":target}
 			if not state.has("feedback"):
 				# Area membership and concealed recipients are not public hit lists.
 				var observed: bool = target == c.player_actor

@@ -27,10 +27,13 @@ func validate_native_domain(record: Dictionary, envelope: Array) -> bool:
 	# numeric winner against CHAR's current domains before replacing a session.
 	var a: RefCounted = _owner.get_ref()
 	var policy: Dictionary = a.definitions.query("actor.baseline","policy","player")
-	if not policy.ok: return false
+	return policy.ok and _validate_domain(record,envelope,policy.record.value.attributes)
+
+func _validate_domain(record: Dictionary, envelope: Array, baseline: Dictionary) -> bool:
+	var a: RefCounted = _owner.get_ref()
 	var values := {}; var caps := {}
 	for id: String in record.attributes:
-		values[id] = int(record.attributes[id]); caps[id] = int(policy.record.value.attributes[id].cap)
+		values[id] = int(record.attributes[id]); caps[id] = int(baseline[id].cap)
 	for row: Dictionary in envelope:
 		if row.get("kind") not in ["attribute","cap"] or not values.has(row.get("target")) or not D.N.integer(row.get("value"),-128*a.MAXIMUM if row.kind == "attribute" else 0,128*a.MAXIMUM): return false
 		if row.kind == "attribute": values[row.target] += int(row.value)
@@ -40,6 +43,25 @@ func validate_native_domain(record: Dictionary, envelope: Array) -> bool:
 		if values[id] < -a.MAXIMUM or values[id] > a.MAXIMUM or caps[id] < 0 or caps[id] > a.MAXIMUM: return false
 		attributes[id] = {"raw":values[id],"cap":caps[id]}
 	return a.timed_attribute_domains(attributes)
+## Only these providers have pure policy reads and local attribute views.
+## A package or loose winner still comes from the current DATA publication.
+func prepared_attribute_queries() -> bool:
+	var a: RefCounted = _owner.get_ref()
+	return (get_script().resource_path == "res://scripts/char/magic_modifiers.gd"
+		and a.get_script() != null and a.get_script().resource_path == "res://scripts/char/actor_state.gd"
+		and a.definitions != null and a.definitions.get_script() == preload("res://scripts/data/definition_registry.gd"))
+
+## MAGIC established that neither the current nor proposed timed sources
+## contribute attributes or caps. Check permanent and actual derived bounds
+## directly, including non-MAGIC modifiers and the coupled fatigue limit.
+func validate_unchanged_attributes(scope: String, actor: String) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	if not a._current_actor(scope,actor): return false
+	var state: Dictionary = a._actors[actor]
+	var required: Array = preload("res://scripts/data/timed_effect_rules.gd").ATTRIBUTES
+	return (state.record.attributes.has_all(required) and state.derived.attributes.has_all(required)
+		and validate_source_envelopes(state.record,[],[]) and a.timed_attribute_domains(state.derived.attributes))
+
 ## Opposite signs may end/repair independently. A currently masked total cannot
 ## authorize an unsafe future source configuration or unavailable NPC depletion.
 func validate_source_envelopes(record: Dictionary, timed: Array, sources: Array) -> bool:
@@ -47,10 +69,17 @@ func validate_source_envelopes(record: Dictionary, timed: Array, sources: Array)
 	for row: Dictionary in sources:
 		if int(row.value) < 0: negative.append(row)
 		else: positive.append(row)
-	if not validate_native_domain(record,negative) or not validate_native_domain(record,positive): return false
+	var a: RefCounted = _owner.get_ref()
+	var policy := {}
+	if prepared_attribute_queries():
+		# Invocation-local only. Both empty envelopes describe the same base.
+		policy = a.definitions.query("actor.baseline","policy","player")
+		if not policy.ok or not _validate_domain(record,negative,policy.record.value.attributes): return false
+		if not (positive.is_empty() and negative.is_empty()) and not _validate_domain(record,positive,policy.record.value.attributes): return false
+	elif not validate_native_domain(record,negative) or not validate_native_domain(record,positive):
+		return false
 	if record.has("enemy") and int(record.current.fatigue) > 0:
-		var a: RefCounted = _owner.get_ref()
-		var policy: Dictionary = a.definitions.query("actor.baseline","policy","player")
+		if policy.is_empty(): policy = a.definitions.query("actor.baseline","policy","player")
 		if not policy.ok: return false
 		var values := {"strength":int(record.attributes.strength),"endurance":int(record.attributes.endurance)}
 		for row: Dictionary in negative:

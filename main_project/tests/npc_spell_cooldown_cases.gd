@@ -46,6 +46,8 @@ func _init() -> void:
 	check_lanes()
 	check_providers()
 	check_cost_publication()
+	check_effect_publication()
+	check_spell_fingerprints()
 	check_choice()
 	print(JSON.stringify({"suite":"npc-spell-cooldown","checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)
@@ -62,10 +64,16 @@ func check_lanes() -> void:
 	pose.position = Vector3.ZERO
 	check("initial overlap",true,NPC._crosses_lane(pose,Vector3.ZERO,direct,direct,false,0.45))
 
+class CustomContact extends "res://scripts/combat/magic_contact_world.gd":
+	func _read_context(requested: Variant) -> Dictionary:
+		return {"ok":true,"requested":requested}
+
 func check_providers() -> void:
 	# Isolated adapter. Never unregister a live package from the real game.
 	var adapter := Definitions.new()
 	var provider: RefCounted = RefCounted.new()
+	var contact := CustomContact.new(provider)
+	check("original contact reader override receives both actors",["one","two"],contact.target_context("one","two").requested)
 	adapter._ticket = 7
 	adapter._providers = {"review.one":{"owner":weakref(provider),"version":"1.0.0"}}
 	adapter._index = {"summaries":{"review-spell":{"ok":true,"fingerprint":"a","requirements":{"review.one":"1.0.0"}}}}
@@ -81,6 +89,7 @@ func check_providers() -> void:
 class QuoteCore extends RefCounted:
 	signal state_changed(previous: Dictionary, current: Dictionary, reason: String)
 	var magic := {}
+	var timed_effects: RefCounted
 
 class QuoteRegistry extends RefCounted:
 	var ticket := 7
@@ -116,6 +125,58 @@ func check_cost_publication() -> void:
 	check("same ticket from another registry","open",casting._quote_power(spell,{"review":0},true).get("door"))
 	casting.quote_power(spell,{"review":0})
 	check("non-grouped quote dispatches independently",2,second.reads)
+	var terms := {"targets":{"touch":1},"models":{"review-effect":casting.model("review-effect").value},"minimum":0,"origin":100,"divisor":100}
+	check("cost fingerprint matches prior format",preload("res://scripts/data/variant_resolution.gd").digest(terms),casting.effect_cost_signature(spell).fingerprint)
+
+func check_spell_fingerprints() -> void:
+	const Hash = preload("res://scripts/data/variant_resolution.gd")
+	var core := QuoteCore.new()
+	var health := preload("res://scripts/magic/health_effects.gd").new(core)
+	var effects: Array[Dictionary] = [{"variant":"review.a","settings":{"z":0.125,"a":2.0}},{"variant":"review.b","settings":{"power":-4}}]
+	var payload := {"selection":{"name":"Éclair","effects":effects},"payment":{"debit":5,"cost":8},"controlled":false}
+	var expected := Hash.digest(payload)
+	check("nested typed spell payload keeps serialized bytes",JSON.stringify(Hash.canonical(payload)),JSON.stringify(payload,"",true))
+	check("receiver accepts the original fingerprint",expected,health._hash(payload))
+	var reordered := payload.duplicate(true)
+	reordered.payment = {"cost":8,"debit":5}
+	reordered.selection.effects[0].settings = {"a":2.0,"z":0.125}
+	check("definition key order is immaterial",expected,health._hash(reordered))
+	reordered.selection.effects.reverse()
+	check("component order remains significant",false,expected == health._hash(reordered))
+	reordered = payload.duplicate(true)
+	reordered.payment.debit = 4
+	check("debit remains significant",false,expected == health._hash(reordered))
+	for value: Variant in [["cast-2",0,1],["review","entry","fingerprint",1,"effect","variant",2,100],{"timing_profile":{"clock":"calendar","unit_ms":60000},"family":"timed"}]:
+		check("timed source and operation compatibility",Hash.digest(value),Hash.digest_plain(value))
+
+class EffectRegistry extends RefCounted:
+	var ticket := 1
+	var warning := 2
+	func content_ticket() -> int: return ticket
+	func query(_domain: String, path: String, id: String) -> Dictionary:
+		var value: Dictionary
+		if path == "catalog": value = {"provider":"magic.timed-shield"}
+		elif id == "default": value = {"value":{"revision":warning}}
+		elif id == "review-time": value = {"kind":"timing","value":{"unit_ms":1000}}
+		else: value = {"kind":"effect","value":{"timing":"review-time","warning_units":warning}}
+		return {"ok":true,"record":{"value":value}}
+
+func check_effect_publication() -> void:
+	var core := QuoteCore.new()
+	core.timed_effects = preload("res://scripts/magic/timed_effects.gd").new(core)
+	var health := preload("res://scripts/magic/health_effects.gd").new(core)
+	var registry := EffectRegistry.new()
+	core.magic.definitions = registry
+	check("first timed policy",2,health.model("review").value.warning_units)
+	registry.ticket += 1
+	registry.warning = 3
+	check("timed model follows new content",3,health.model("review").value.warning_units)
+	var other := EffectRegistry.new()
+	other.ticket = registry.ticket
+	other.warning = 5
+	core.magic.definitions = other
+	check("same ticket from different issuer refreshes health and timed models",[5,5,5],
+		[health.model("review").value.warning_units,core.timed_effects.model("review").value.warning_units,health._policy.revision])
 
 func check_choice() -> void:
 	var adapter := Tactics.new()

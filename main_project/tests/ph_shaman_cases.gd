@@ -187,20 +187,21 @@ func end_tick(delta: float) -> void:
 					saved_world = core.casting.world
 					core.casting.world = IndividualWorld.new(shell)
 				core.casting.world.context_probe = {"full":0,"narrow":0,"poses":0,"usec":0,"touch":0}
+				start_release_checks()
 				for actor: String in close_pair: core.casting.release_probe[actor] = 0
 			if timing.physics.size() in [15,16]:
 				p.player_health = core.actors.vital_projection(scope,core.player_actor).current.health
 			if timing.physics.size() == 16:
 				p.release_usec = core.casting.release_probe.duplicate()
+				p.admission = core.casting.admission_probe.duplicate()
+				p.stat_check = core.timed_effects.stat_probe.duplicate()
 				p.geometry = core.casting.world.context_probe.duplicate()
 				if saved_world != null: p.prepare_calls = core.casting.world.contacts
 				if stage == "shaman-pair-blocked":
 					p.result = core.casting.last_result.get("kind","")
 					for actor: String in close_pair:
 						if actor != actor_id: p.touch_mana = core.actors.vital_projection(scope,actor).current.magicka
-				core.casting.release_probe.clear()
-				core.casting.world.context_probe.clear()
-				restore_world()
+				stop_release_probes()
 			p.residents = {}
 			for actor: String in close_pair:
 				p.residents[actor] = {"position":str(core.enemies.placement._bodies[actor].node.global_position),
@@ -211,7 +212,15 @@ func end_tick(delta: float) -> void:
 		observations.rng = core.randomness.snapshot().sources
 		observations.effects = core.timed_effects._states.get(actor_id,{}).duplicate(true)
 
-func restore_world() -> void:
+func start_release_checks() -> void:
+	core.casting.admission_probe = {"calls":0,"usec":0,"prepared":0}
+	core.timed_effects.stat_probe = {"calls":0,"usec":0,"unchanged":0}
+
+func stop_release_probes() -> void:
+	core.casting.release_probe.clear()
+	core.casting.admission_probe.clear()
+	core.timed_effects.stat_probe.clear()
+	core.casting.world.context_probe.clear()
 	if saved_world == null: return
 	core.casting.world = saved_world
 	saved_world = null
@@ -247,6 +256,8 @@ func encounter(fixture: Dictionary) -> void:
 	core.casting.started.connect(start); core.casting.released.connect(release)
 	RenderingServer.frame_post_draw.connect(drawn)
 	await frames(12)
+	var observe_checks := details and stage in ["shaman","shaman-mod"]
+	if observe_checks: start_release_checks()
 	timing.collecting = true
 	host.set_physics_process(true)
 	var timeout := Time.get_ticks_msec()+30000
@@ -260,10 +271,11 @@ func encounter(fixture: Dictionary) -> void:
 	core.casting.started.disconnect(start); core.casting.released.disconnect(release)
 	core.enemy_spells.measure_updates = false
 	core.enemy_spells.compare_actors.clear()
-	if not close_pair.is_empty():
-		core.casting.release_probe.clear()
-		core.casting.world.context_probe.clear()
-		restore_world()
+	if observe_checks:
+		observations.admission = core.casting.admission_probe.duplicate()
+		observations.stat_check = core.timed_effects.stat_probe.duplicate()
+	if observe_checks or not close_pair.is_empty():
+		stop_release_probes()
 	first.queue_free(); last.queue_free()
 	observations.events = events
 	observations.cues = cues
@@ -299,6 +311,10 @@ func encounter(fixture: Dictionary) -> void:
 		if details: verify_cost(timing.physics)
 		return
 	if stage != "shaman-wounded": check("autonomous self buff",true,events.any(func(e): return e.actor == actor_id and e.has("buff")))
+	if observe_checks:
+		check("both release checks use the resolved NPC book",[4,4],[observations.admission.calls,observations.admission.prepared])
+		var expected := [2,0] if stage == "shaman-mod" else [1,1]
+		check("Fortify keeps numeric validation, Invisibility has no attribute change",expected,[observations.stat_check.calls,observations.stat_check.unchanged])
 	if stage == "shaman-mod":
 		preload("res://tests/ph_shaman_mod.gd").verify(self)
 		return
@@ -392,8 +408,14 @@ func verify_pair(ticks: Array) -> void:
 	check("same-tick autonomous starts and payments",expected,actual)
 	check("live shield",true,ticks[15].buffs > 0)
 	var reads: Dictionary = ticks[15].geometry
+	var calls := 3 if stage == "shaman-pair-blocked" else 4
+	check("prepared direct spell checks only on qualified release",0 if stage == "shaman-pair-custom" else calls,ticks[15].admission.prepared)
+	check("Shield checks unchanged attributes once",1,ticks[15].stat_check.unchanged)
+	check("one timed source and both release barriers for each paid spell",[1,calls],[ticks[15].stat_check.calls,ticks[15].admission.calls])
+	if stage != "shaman-pair-custom":
+		check("touch checks all bodies with one bounded roster and one sweep",[0,1,enabled_population_count()+1,1],[reads.full,reads.get("bounded"),reads.get("excluded"),reads.touch])
 	if stage == "shaman-pair-blocked":
-		check("new actor obstructs actual sweep",[actor_id,1,1],[reads.get("hit"),reads.touch,reads.full])
+		check("new actor obstructs actual sweep",actor_id,reads.get("hit"))
 		check("no retarget, payment or player damage",["npc_release_cancelled",230,45,45],[ticks[15].result,ticks[15].touch_mana,ticks[14].player_health,ticks[15].player_health])
 		check("only Shield emits cues",[[16,"release","enemy-shield"],[16,"impact","enemy-shield"]],cues)
 		check("blocked start still costs the shared interval",true,close_pair.all(func(actor): return ticks[15].residents[actor].cooldown > 0))
@@ -402,8 +424,7 @@ func verify_pair(ticks: Array) -> void:
 		check("derived provider receives both checks and fresh recipient reads",[3,7,0,2],[ticks[15].prepare_calls,reads.full,reads.narrow,reads.touch])
 		verify_release_providers()
 	else:
-		check("one full release roster and one touch sweep",[1,1],[reads.full,reads.touch])
-		check("only release aim and direct recipients use point reads",[6,enabled_population_count()+1+8],[reads.narrow,reads.poses])
+		check("touch builds only player and pair poses besides aim and recipients",[6,3+8],[reads.narrow,reads.poses])
 	check("same paid Shock Touch target and damage",[core.player_actor,45,41],[reads.get("hit"),ticks[14].player_health,ticks[15].player_health])
 	check("both release costs observed on tick 16",true,close_pair.all(func(actor): return ticks[15].release_usec.get(actor,0) > 0))
 	check("both impacts",[[16,"release","enemy-shield"],[16,"impact","enemy-shield"],[16,"release","enemy-shock-touch"],[16,"impact","enemy-shock-touch"]],cues)
@@ -503,6 +524,67 @@ func verify_release_providers() -> void:
 		check("pose-only assembly opts out of release shortcut "+str(placement.name),[true,false],[tactical,direct])
 	replacement.free()
 	check("restored stock geometry qualifies immediately",true,core.casting.direct_npc_queries(actor_id))
+	verify_touch_bounds()
+	var learned: Dictionary = core.magic.npc_selection(scope,actor_id,"enemy-shield")
+	check("current learned Shield for release recheck",true,learned.ok)
+	if not learned.ok: return
+	var template: String = core.enemy_spells._binding(actor_id).binding.archetype
+	var admission: Dictionary = core.casting._release_admission(learned.intent,template,true)
+	check("same quote as ordinary release admission",true,admission.ok and admission == core.casting._release_admission(learned.intent,template,false))
+	var changed: Dictionary = learned.intent.duplicate(true)
+	changed.entry_revision += 1
+	check("changed learned revision fails release",false,core.casting._release_admission(changed,template,true).ok)
+	changed = learned.intent.duplicate(true)
+	changed.settings.name = "changed"
+	check("changed spell settings fail release",false,core.casting._release_admission(changed,template,true).ok)
+	var timed: RefCounted = core.timed_effects
+	var shield: Dictionary = timed._states.get(actor_id,{})
+	var bonus := {"model":{"action":"fortify","attribute":"strength","stacking":"strongest","cap_bonus":core.actors.MAXIMUM},"power":0}
+	check("cap-only source beside Shield must still fit",false,timed.fits_stats(actor_id,shield.merged({"extra":bonus})))
+	var drains := {"a":{"kind":"penalty","attribute":"strength","remaining":500},"b":{"kind":"penalty","attribute":"endurance","remaining":500}}
+	check("damaged attributes cannot strand a living NPC with zero capacity",false,timed.fits_stats(actor_id,shield,drains))
+
+func verify_touch_bounds() -> void:
+	# Compare the exact hit and complete exclusion list after the live course.
+	var world: RefCounted = core.casting.world
+	var full: Dictionary = world.context()
+	check("real contact context after restoring the provider",true,full.ok)
+	if not full.ok: return
+	var caster: String = close_pair[1] if close_pair[0] == actor_id else close_pair[0]
+	var start: Vector3 = full.poses[caster].eye
+	var policy: Dictionary = core.casting.delivery_policy()
+	var direction: Vector3 = (full.poses[core.player_actor].position-start).normalized()
+	var end: Vector3 = start+direction*float(policy.touch_reach)
+	var radius: float = policy.touch_radius
+	var bounded: Dictionary = world._gather_context(null,{"caster":caster,"start":start,"end":end,"radius":radius})
+	check("bounded contact view available",true,bounded.ok)
+	if not bounded.ok: return
+	check("same exclusions in the same order",true,full.exclude == bounded.exclude)
+	var hit: Dictionary = world.sweep(full,caster,start,end,radius,true)
+	check("the reference query reaches the player",core.player_actor,hit.actor)
+	check("bounded sweep preserves exact actor, fraction and impact",hit,world.sweep(bounded,caster,start,end,radius,true))
+
+	# Borrow a detached capsule as in MOVE's clearance probe. No change
+	# to a live collision shape or the actor's position.
+	var placement: Node = core.enemies.placement
+	var state: Dictionary = placement._bodies[actor_id]
+	var center: Vector3 = state.node.global_position
+	var original: CollisionShape3D = state.motor._shape
+	var volume := CollisionShape3D.new()
+	volume.shape = placement._shape({"radius":1.0,"height":3.0})
+	state.motor._shape = volume
+	var tip := center+Vector3.UP*1.59
+	var large: Dictionary = placement.touch_poses(scope,full.ticket,[actor_id],caster,tip,tip,0.1)
+	var far := center+Vector3.UP*10.0
+	var distant: Dictionary = placement.touch_poses(scope,full.ticket,[actor_id],caster,far,far,0.1)
+	var stale: Dictionary = placement.touch_poses("stale",full.ticket,[actor_id],caster,far,far,0.1)
+	volume.shape = null
+	var missing: Dictionary = placement.touch_poses(scope,full.ticket,[actor_id],caster,far,far,0.1)
+	state.motor._shape = original
+	volume.free()
+	check("tall mod capsule at initial overlap kept",true,large.ok and large.poses.has(actor_id) and world.capsule_fraction(tip,tip,large.poses[actor_id],0.1) == 0.0)
+	check("distant capsule omitted only from exact tests",true,distant.ok and distant.poses.is_empty() and distant.exclude == [state.node.get_rid()])
+	check("stale or missing distant body still rejects contact",[false,false],[stale.ok,missing.ok])
 
 class IndividualWorld extends "res://scripts/combat/magic_contact_world.gd":
 	var reads := 0
