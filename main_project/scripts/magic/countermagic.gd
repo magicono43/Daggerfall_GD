@@ -134,7 +134,7 @@ func apply(payload: Dictionary, entry: Dictionary, target: String, operation: St
 	if not _choice.is_empty(): return {"ok":true,"actual":0,"kind":"choice"} if _choice.operation == operation else fail("Another utility choice is outstanding.")
 	var current := bundles(payload.session,target)
 	if not current.ok: return current
-	_hold = c.gates.acquire("dispel-choice",payload.session,["simulation","input","save"])
+	_hold = c.gates.acquire_menu_pause("dispel-choice",payload.session,["save"])
 	_choice = {"session":payload.session,"actor":target,"operation":operation,"choices":current.choices,"chance":Math.chance(entry.settings.chance,int(payload.power.level))}
 	return {"ok":true,"actual":0,"kind":"choice"}
 func removal_current(request: Dictionary) -> bool: return _removing == request and not _removing.is_empty()

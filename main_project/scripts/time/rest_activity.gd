@@ -51,7 +51,7 @@ func open_menu() -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	# The Rest view holds input only. TIME owns the pause for both the
 	# selection window and the message shown when rest is unavailable.
-	_hold = c.gates.acquire(c.calendar.activity_hold_owner(ID),scope,["simulation","input","menu_pause"])
+	_hold = c.gates.acquire_menu_pause(c.calendar.activity_hold_owner(ID),scope)
 	_outcome.clear()
 	return {"ok":true}
 func close_menu(on_dismiss: Callable = Callable()) -> Dictionary:

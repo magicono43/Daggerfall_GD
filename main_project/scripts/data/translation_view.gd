@@ -25,7 +25,7 @@ func bind(shell: Control) -> void:
 	host = shell
 	scope = host.session_shell.core.snapshot().session
 	layer_id = host.session_shell.windows.open("translation_authoring", scope).get("id", "")
-	gate = host.session_shell.core.gates.acquire("translation-authoring", scope, ["simulation", "input", "admission"])
+	gate = host.session_shell.core.gates.acquire_menu_pause("translation-authoring", scope, ["admission"])
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := StyleBoxFlat.new()
 	background.bg_color = Color("17212a")

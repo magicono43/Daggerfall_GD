@@ -99,7 +99,7 @@ func apply(payload: Dictionary, entry: Dictionary, target: String, operation: St
 			else:
 				_choice = {"token":{"session":_scope,"actor":target,"operation":operation,"sequence":0},"kind":p.action,"effect":entry.effect,"model":p.duplicate(true),"entry":entry.duplicate(true),"level":int(payload.power.level),"payload":payload.duplicate(true),"duration_ms":int(duration.get("duration_ms",0)),"batch":{}}
 				if p.action == "identify": _choice["component"] = component
-				_hold = c.gates.acquire("object-spell-choice",_scope,["simulation","input","save"])
+				_hold = c.gates.acquire_menu_pause("object-spell-choice",_scope,["save"])
 				result = {"ok":true,"kind":"choice","actual":0}
 		"soul-trap": result = souls.admit(payload,entry,target,operation,component)
 		"banish": result = _banish(payload,entry,operation)
@@ -201,7 +201,7 @@ func door(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	# door. Target revisions alone can repeat, including across distinct doors.
 	_serial += 1
 	_choice = {"kind":"door","token":{"session":_scope,"actor":c.player_actor,"operation":"door-"+str(_serial),"sequence":0},"target":target.duplicate(true),"batch":{}}
-	_hold = c.gates.acquire("object-spell-choice",_scope,["simulation","input","save"])
+	_hold = c.gates.acquire_menu_pause("object-spell-choice",_scope,["save"])
 	changed.emit()
 	return {"ok":true,"kind":"choice","reason":"Choose Open or Lock."}
 func _operate_door(target: Dictionary, action: String) -> Dictionary:

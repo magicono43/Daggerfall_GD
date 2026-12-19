@@ -77,7 +77,7 @@ func show_frames(count := 3) -> void:
 	check("render/audio frames advance no owner facts",clock,facts())
 	check("render/audio frames draw no gameplay RNG",rng,core.randomness.snapshot())
 
-func check_menu_audio(id: String, window: String) -> void:
+func check_menu_audio(id: String, window: String, choice := "") -> void:
 	var audio: Node3D = shell.local_audio
 	var av: Node3D = shell.spell_presentation
 	check("active spell sound before "+window,true,audio.voices.has(id))
@@ -94,6 +94,14 @@ func check_menu_audio(id: String, window: String) -> void:
 	var cursor: float = voice.node.get_playback_position()
 	match window:
 		"pause": shell.pause()
+		"mod_preferences","translation_authoring":
+			shell.pause()
+			if window == "mod_preferences": host.open_preferences()
+			else: host.open_authoring()
+		"magic-choice":
+			shell.sync_magic_choices()
+			check("paid picker "+choice,choice,shell.windows.top().get("data",{}).get("kind"))
+			check("picker still blocks saving "+choice,true,core.gates.blocked("save"))
 		"inventory": shell.open_inventory()
 		"character-sheet": shell.open_character()
 		"message": shell.windows.open("message",core.snapshot().session,{"text":"Audio pause check"})
@@ -121,14 +129,63 @@ func check_menu_audio(id: String, window: String) -> void:
 			last = maxf(last,voice.node.get_playback_position())
 			await render_frames(1)
 		await render_frames(2)
-		observations[window+"-"+id if stage == "rest" else window] = {"duration":duration,"opened":cursor,"last":last,"finished_signal":voice.finished}
+		var label := choice if not choice.is_empty() else window
+		observations[label+"-"+id if stage == "rest" else label] = {"duration":duration,"opened":cursor,"last":last,"finished_signal":voice.finished}
 		check("clip plays through "+window,true,last > cursor and last >= duration-0.15)
 		check("natural finish under "+window,true,not audio.voices.has(id) and not av.voices.has(id))
 		check("gameplay frozen under "+window,[false,before,flights,impact_age],[core.gates.simulation(),facts(),core.casting.visible_flights(),av.impacts.get(id,{}).get("age_ns",-1)])
 		check("no gameplay draws under "+window,rng,core.randomness.snapshot())
+		check("no new spell sound while paused "+label,counts,av.submissions)
+	if window in ["mod_preferences","translation_authoring"]:
+		check("editor closes over Pause",true,host.close_editor() and shell.windows.top().get("window") == "pause")
 	if not actual.is_empty(): shell.options()
 	await render_frames(3)
+	# A paid picker has one genuinely unpresented cast of its own. Only
+	# that new cue can start on dismissal, never the clip that just ended.
+	if not choice.is_empty(): counts.release += 1
 	if continues: check("closed "+window+" without replay",true,core.gates.simulation() and counts == av.submissions and not audio.voices.has(id))
+	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+
+func paid_menu_sounds() -> void:
+	# Begin with the healing sound. Each new spell opens a mandatory
+	# choice while the previous release is still audible.
+	for kind: String in ["recall","dispel","identify","create-item"]:
+		var previous: String = "spell:"+cues.back().cast+":release"
+		refill()
+		var spell := "starter-dispel-magic" if kind == "dispel" else "starter-"+kind
+		var start := begin_spell(spell)
+		check("start "+kind,true,start.ok)
+		if not start.ok: observations[spell] = start; return
+		var release := tick(200)
+		check("release "+kind,true,release.ok)
+		if not release.ok: observations[spell] = release; return
+		await check_menu_audio(previous,"magic-choice",kind)
+		var recovery := tick(100)
+		check("recover "+kind,true,recovery.ok)
+		if not recovery.ok: return
+
+func ordinary_menu_routes() -> void:
+	# Check the actual gates synchronously at entry, including nested windows.
+	# check_menu_audio separately measures the mixer through natural finish.
+	core.gates.release(hold,"casting-test"); hold = 0
+	for window: String in ["status-info","spellbook","automap","automap-child","pause","settings","controls","save-picker"]:
+		match window:
+			"status-info": shell.open_status()
+			"spellbook": shell.open_spellbook()
+			"automap": shell.open_automap()
+			"automap-child": shell.automap_view.help_popup()
+			"pause": shell.pause()
+			"settings": shell.windows.open("settings",core.snapshot().session)
+			"controls": shell.open_controls()
+			"save-picker": shell.open_save_picker("load")
+		var actual: String = shell.windows.top().get("window","")
+		check("window route "+window,window,actual)
+		if actual != window: break
+		check("menu playback permitted "+window,[true,false,false],[core.gates.menu_pause_only(),core.gates.simulation(),core.gates.gameplay_input()])
+		if window in ["automap","pause","settings"]: continue
+		shell.options()
+		if window in ["status-info","automap-child","controls","save-picker"]: shell.options()
+	check("all menu holds released",true,shell.windows.top().is_empty() and core.gates.gameplay_input() and core.gates.simulation())
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 
 func stock_resources() -> void:
@@ -176,6 +233,7 @@ func stock_shot() -> void:
 	var audio_id := "spell:"+id+":release"
 	check("cast uses selected player routing",true,shell.local_audio.voices.has(audio_id) and shell.local_audio.voices[audio_id].node is AudioStreamPlayer3D if stage == "mod" else shell.local_audio.voices.has(audio_id) and shell.local_audio.voices[audio_id].node is AudioStreamPlayer)
 	if stage in ["basic","mod"]: await check_menu_audio(audio_id,"pause")
+	elif stage == "menus": await check_menu_audio(audio_id,"mod_preferences")
 	elif stage == "rest": await check_menu_audio(audio_id,"rest-blocked")
 	check("flight advances along owner trajectory",true,tick(10).ok)
 	await show_frames()
@@ -210,6 +268,7 @@ func stock_shot() -> void:
 		check("simulation hold pauses spell audio",true,shell.local_audio.voices[impact_id].node.stream_paused)
 	await shot("spell-impact")
 	if stage in ["basic","mod"]: await check_menu_audio(impact_id,"inventory")
+	elif stage == "menus": await check_menu_audio(impact_id,"translation_authoring")
 	elif stage == "rest": await check_menu_audio(impact_id,"rest")
 	elif DisplayServer.get_name() != "headless": await capture_impact(impact_id)
 	var old: Dictionary = cues.back().duplicate(true); var counts: Dictionary = av.submissions.duplicate(true)
@@ -316,6 +375,9 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("self uses cast sound and avoids a false ranged explosion",true,shell.spell_presentation.impacts.is_empty())
 		if stage == "basic": await check_menu_audio("spell:"+cues.back().cast+":release","character-sheet")
 		check("healing recovery",true,tick(80).ok)
+		if stage == "menus":
+			await paid_menu_sounds()
+			if result().ok: ordinary_menu_routes()
 		if stage == "rest": await check_menu_audio("spell:"+cues.back().cast+":release","rest")
 		if stage in ["native","mod"]:
 			var clinical_stage := stage; stage = "native"; npc_real_checks(); stage = clinical_stage; await show_frames()

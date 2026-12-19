@@ -104,7 +104,7 @@ func _begin(scope: String, layer: String, expected_level: int) -> Dictionary:
 	var career: Dictionary = a._career(record.career)
 	if not career.ok: return a._end(career)
 	var r: Dictionary = a._policy.value.progression.reward
-	var hold: int = c.gates.acquire(HOLD,scope,["simulation","input","save","admission"])
+	var hold: int = c.gates.acquire_menu_pause(HOLD,scope,["save","admission"])
 	if not a._fresh() or not c.gates.safe or _blocked(c,scope,layer,hold) or not a._current_actor(scope,actor) or windows.get_ref().top().get("id") != layer or not is_same(a._actors[actor].record,record):
 		c.gates.release(hold,HOLD)
 		return a._end(fail("The sheet changed while preparing this reward."))

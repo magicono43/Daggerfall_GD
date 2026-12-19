@@ -1,5 +1,71 @@
 # Spell projectile and impact visuals/sounds
 
+## Interface pause audit · 2026-12-19
+
+The [menu rule](../M2_LOCAL_PRESENTATION_CONTRACT.md) requires every
+active simulation pause to be a menu. Seven additional pause requests
+overrode the window's marker across eight interactions. The window stack,
+TIME's Rest menu and the affected requesters now share
+[`acquire_menu_pause`](../../../main_project/scripts/session/session_gates.gd).
+Existing callers retain their input, save, admission and HUD restrictions.
+The extra marker is set at acquisition. Voice limits, per-frame gate
+checks, mod-selected cues, owner lifetimes and SAVE state are unchanged.
+
+The audit traced window opens, nested windows and simulation holds.
+The following focused PH checks used stock views and production gates.
+
+- Mod Preferences and Translation Import / Export opened above Pause.
+  Recall, Dispel, Identify and Create Item each requested a choice while
+  the previous spell was audible. Before the fix all six clips paused
+  at entry. Afterwards each played to completion before dismissal.
+  Gameplay, visual ages and RNG stayed frozen. A second technical hold
+  paused audio. Closing never replayed an old clip. A spell whose own cue
+  was still pending could start once after its choice closed.
+- A mod fixture with both door powers prepared opened the Open/Lock
+  choice at a real door. Its gate previously excluded menu playback.
+  The test now waits for spatial mixing and checks actual cursor movement.
+  The level allocation test follows Stop through the Rest result into the
+  Character Sheet. An enemy clip paused during sleep and resumed under
+  allocation. Both choices still blocked saves.
+- Status, Spellbook, Automap and its help popup, Pause, Settings, Controls
+  and the Load side of the shared Save/Load picker passed entry and exit
+  checks for audio eligibility, simulation and input. The separate basic
+  and Rest runs measured playback through completion.
+- Code inspection covered other shared routes including quantity, details,
+  discard, text, prompt, view fallback, creation and cinematic layers.
+  Independent focus loss, controller loss, active time advancement,
+  gameplay recovery, actual session replacement and shutdown retain their
+  stronger holds. The menu exception still applies only to eligible
+  already-started sounds.
+
+Windows, Godot 4.7.2 `ed1daf0bf`, base `12c614b`, DATA opening and fixed
+32-byte zero seed. Isolated reports under `main_project/tests/.runs/`
+include per-run fixture and source identities. Before the fix, headless
+`spell-presentation-headless-59073846b26e49ea9d8f201f0c6fed5c` failed
+12 of 163 checks, `magic-objects-headless-f8dc673c369a4e1e8b84ce4d45c16db3`
+failed 1 of 62 and `ph-rest-headless-86223b8aecf84c84b7675b42340877b5`
+failed 2 of 24. The first green menus run
+`spell-presentation-headless-03c8205ed17a457090935da5b11a0a07` passed
+205 checks before the additional eight window routes.
+
+| Tool and stage | Headless | Rendered |
+| --- | --- | --- |
+| `verify_spell_presentation.ps1 -Stage menus` | 222 passed · `spell-presentation-headless-15195b6c783440789e3bcc760d2b0914` | 228 passed · `spell-presentation-rendered-27c4ea414cd94043a4c20685ef4060c8` |
+| `verify_magic_objects.ps1 -Stage doors` | 62 passed · `magic-objects-headless-c4ba1d1ece214697899b811fa33e2149` | 64 passed · `magic-objects-rendered-e406822da33d422fbbf5e07ccb1f6060` |
+| `verify_ph_rest.ps1 -Stage progress-stop` | 24 passed · `ph-rest-headless-a06aae9a8c244fec870234079223d477` | 27 passed · `ph-rest-rendered-782a3b3d0f1d430a95bd73d32793816a` |
+| `verify_spell_presentation.ps1 -Stage rest` | 122 passed · `spell-presentation-headless-638a59c60e4d4364b9b809383712ecba` | Headless recheck only |
+| `verify_spell_presentation.ps1 -Stage basic` | 122 passed · `spell-presentation-headless-4774d2100c7d48c68c8f0b497a0b64fd` | Headless recheck only |
+
+All 871 final assertions passed. The recorded source hashes for the eight
+final runs match the working files. With the translation editor open, the
+isolated impact bus recorded 6,656 stereo frames at 48 kHz with peak 0.405.
+The WAV also had signal in its second half. Physical speakers were not
+checked. The sandbox reported its usual root certificate store warning.
+After all twelve processes exited, cleanup removed 30 cache files and
+verified the remaining 219 reports, logs, inputs and captures (3,194,459
+logical bytes). Comprehensive qualification and Windows exports remain
+deferred pending explicit authorization.
+
 ## Rest menu playback · 2026-12-19
 
 The earlier window checks missed R. The [Rest window](../../../main_project/scripts/ui/rest_view.gd)

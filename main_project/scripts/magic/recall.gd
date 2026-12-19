@@ -29,7 +29,7 @@ func open(payload: Dictionary, target: String, entry: Dictionary) -> Dictionary:
 	var model: Dictionary = c.health_effects.model(entry.effect)
 	if not model.ok: return model
 	_pending = {"token":token,"policy":model.value.recall.duplicate(true),"effect":entry.effect,"signature":Hash.digest(model.value)}
-	_hold = c.gates.acquire("recall-choice",_scope,["simulation","input","save"])
+	_hold = c.gates.acquire_menu_pause("recall-choice",_scope,["save"])
 	changed.emit()
 	return {"ok":true,"kind":"choice","actual":0}
 func choice_projection() -> Dictionary:

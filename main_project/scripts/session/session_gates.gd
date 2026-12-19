@@ -19,6 +19,11 @@ func acquire(owner: String, scope: String, channels: Array) -> int:
 	changed.emit()
 	return token
 
+## Both the window and any owner waiting for the player's response must
+## identify a menu pause. An independent technical hold still wins.
+func acquire_menu_pause(owner: String, scope: String, extra_channels: Array = []) -> int:
+	return acquire(owner,scope,["simulation","input","menu_pause"] + extra_channels)
+
 func release(token: int, owner: String) -> bool:
 	if not _holds.has(token) or _holds[token].owner != owner:
 		return false

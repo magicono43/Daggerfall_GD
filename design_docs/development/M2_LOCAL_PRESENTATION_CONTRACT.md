@@ -90,8 +90,14 @@ priority can displace the oldest lower-priority source. Otherwise the new
 request is omitted.
 A simulation-gated one-shot is omitted at delivery; it is never queued for
 resume. An ongoing source admitted while gated stays unstarted until eligible.
-Under CORE-016-D07 (2026-12-15 and 2026-12-19), an ordinary pausing window requests
-simulation and menu pause. Music keeps its independent clock. Only while all
+Under CORE-016-D07 (2026-12-15 and 2026-12-19), an ordinary pausing window uses
+[`SessionGates.acquire_menu_pause`](../../main_project/scripts/session/session_gates.gd).
+An owner that also pauses simulation while waiting for a menu response
+uses the same method, including spell choices, level allocation and the
+mod preferences and translation editors. Each requester keeps its own
+token, additional restrictions and release point. Input-only windows
+and independent technical holds use their own channels.
+Music keeps its independent clock. Only while all
 simulation holds are ordinary menus and the session remains eligible do
 already-started fixture loops, dungeon ambience, enemy clips and
 [spell cast and impact sounds](MAGIC_SPELL_PRESENTATION_CONTRACT.md#timing-preferences-and-lifetime) continue.

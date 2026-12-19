@@ -328,8 +328,21 @@ func door_objects() -> void:
 	check("current ray reacquires a real door",true,not found.is_empty())
 	if found.is_empty(): return
 	var old: Dictionary = core.object_spells.prepared_projection()
+	# Let the actual Open/Lock dialog be the sole pause during this check.
+	core.gates.release(hold,"casting-test")
+	var audio: Node3D = shell.local_audio
+	var clip: Dictionary = audio.play_enemy(core.snapshot().session,"door-test",161,"creature-voice",audio.listener.global_position)
+	check("world sound before door choice",true,clip.ok)
 	check("both preparations defer to an explicit choice",true,core.interactions.activate().ok)
 	shell.sync_magic_choices(); var top: Dictionary = shell.windows.top()
+	check("door choice permits menu playback and blocks saves",true,core.gates.menu_pause_only() and core.gates.blocked("save"))
+	if clip.ok:
+		# Spatial playback starts on a mixer update after play().
+		await frames(6)
+		var voice: Dictionary = audio.voices.get("door-test",{})
+		check("world sound continues under door choice",true,not voice.is_empty() and not voice.node.stream_paused and voice.node.get_playback_position() > 0)
+		audio.stop_source("door-test")
+	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	check("stock Open/Lock choice is explicit","door",top.get("data",{}).get("kind",""))
 	if top.get("data",{}).get("kind") != "door": return
 	if DisplayServer.get_name() != "headless": shell.schedule_render(); await frames(3); await shot("prepared-door-choice")

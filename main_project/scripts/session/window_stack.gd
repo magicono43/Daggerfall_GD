@@ -69,11 +69,14 @@ func open(window_id: String, scope: String, data: Dictionary = {}, pause := true
 	_serial += 1
 	var owner := "window-%d" % _serial
 	if reserved: _opening.id = owner
-	var channels: Array = ["input"]
+	var channels: Array = []
 	if window_id in ["pause","settings","inventory","inventory-quantity"] or data.get("hide_hud",false): channels.append("hud")
+	var token: int
 	if pause and not no_ui_pause:
-		channels.append_array(["simulation","menu_pause"])
-	var layer := {"id": owner, "window": window_id, "scope": scope, "data": data.duplicate(true), "focus": "", "token": core.gates.acquire(owner, scope, channels)}
+		token = core.gates.acquire_menu_pause(owner,scope,channels)
+	else:
+		token = core.gates.acquire(owner,scope,["input"] + channels)
+	var layer := {"id": owner, "window": window_id, "scope": scope, "data": data.duplicate(true), "focus": "", "token": token}
 	if reserved:
 		# Gate observers can synchronously close the origin or retire its session.
 		var checked: Dictionary = _opening.validate.call() if _opening.generation == context_generation else {"ok":false,"kind":"stale_ui"}

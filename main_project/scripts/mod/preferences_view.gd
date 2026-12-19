@@ -24,7 +24,7 @@ func bind(shell: Control, preferences: RefCounted, text_owner: RefCounted) -> vo
 	var opened: Dictionary = host.session_shell.windows.open("mod_preferences", scope)
 	layer_id = opened.get("id", "")
 	window_context = host.session_shell.windows.context_generation
-	gate = host.session_shell.core.gates.acquire("mod-preferences", scope, ["simulation", "input", "admission"])
+	gate = host.session_shell.core.gates.acquire_menu_pause("mod-preferences", scope, ["admission"])
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var background := StyleBoxFlat.new()
 	background.bg_color = Color("17212a")

@@ -312,12 +312,17 @@ func interrupt_route() -> void:
 	check("real hostile for interruption",true,origin.ok and is_instance_valid(body))
 	if not origin.ok or not is_instance_valid(body): return
 	var original := body.global_transform
+	if stage == "progress-stop":
+		var audio: Node3D = shell.local_audio
+		check("world sound before Rest",true,audio.play_enemy(scope,"level-test",161,"creature-voice",audio.listener.global_position).ok)
 	await press(KEY_R)
 	if not shell.rest_view.active(): check("ordinary Rest opens",true,false); return
 	if not live: p.practice.axe = 9
 	p.practice.medical = 31
 	player().revision += 1
 	if not start_owned("timed","8").ok: return
+	if stage == "progress-stop":
+		check("sleep still suspends world sound",true,shell.local_audio.voices.has("level-test") and shell.local_audio.voices["level-test"].node.stream_paused)
 	for i in 30000:
 		if not core.rest.active() or core.rest.projection().recovered_hours == 7: break
 		core.rest.advance(0.05,true)
@@ -348,6 +353,9 @@ func interrupt_route() -> void:
 		shell.open_character()
 	check("allocation owns input",true,v.active() and v.progression.inline_active() and not shell.rest_view.active() and not core.gates.simulation())
 	if not v.progression.inline_active(): body.global_transform = original; return
+	if stage == "progress-stop":
+		check("allocation permits menu playback and blocks saves",true,core.gates.menu_pause_only() and core.gates.blocked("save"))
+		check("world sound continues during allocation",true,shell.local_audio.voices.has("level-test") and not shell.local_audio.voices["level-test"].node.stream_paused)
 	if stage == "progress-safe":
 		check("disabled cue does not block reward",[count,2],[shell.local_audio.submissions,draws()])
 	else:
