@@ -222,6 +222,14 @@ func _restrictions(actor: String) -> Dictionary:
 	return value
 func tactical_restrictions(actor: String) -> Dictionary: return _restrictions(actor)
 
+## For consecutive stock NPC clocks with no opportunity due. Only the
+## disabled/paralyzed flags can change phase progression between decisions.
+func tactical_waiting_read(scope: String) -> RefCounted:
+	if scope != _scope or not current() or not _real_settlement: return null
+	var provider: RefCounted = _provider.get_ref()
+	if provider.get_script() != preload("res://scripts/session/m2_encounter_facts.gd"): return null
+	return provider.attack_waiting_read(scope)
+
 ## The step port shares only the stock context proof. Actor flags are read
 ## again for each participant. Drop it before intent, contact or delivery and
 ## on every exit from advance. A plain waiting port never covers these reads.

@@ -1,3 +1,6 @@
+**PH-12 caster selection, 2026-12-18.** The [selection performance follow-up](evidence/PH-SHAMAN-SELECTION-2026-12-18.md)
+checks the same room and adds ranged and expanded-book controls.
+
 **PH-12 casting cadence, 2026-12-18.** The [shared melee interval](evidence/PH-SHAMAN-COOLDOWN-2026-12-18.md)
 changes the stock room sequence to Invisibility, Shock Touch and Paralysis.
 The former sequence remains a selectable mod control. Player assessment and

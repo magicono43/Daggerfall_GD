@@ -136,21 +136,40 @@ See the [room checks and mod review](evidence/PH-SHAMAN-COOLDOWN-2026-12-18.md).
 
 **2026-12-18 PH follow-up.** For the pure stock composition, MAGIC checks
 current knowledge and live provider fingerprints in stable spell-ID order.
-NPC groups detached intents by delivery and visits categories in the authored
-order through the first viable category or melee. A narrow current range miss
-can reject a whole ranged group. A possible shot still requires the full
+MAGIC indexes the assigned learned spell IDs by delivery in its current
+actor-book lookup. The assignment, book revision and DATA ticket govern
+reuse. A changed assignment or ticket rebuilds on the next query. A revision
+change replaces the lookup, including on manual reorder. Actor retirement
+and session end release it. Derived groups never enter native SAVE. A warm
+read still checks provider availability and fingerprints for every assigned
+spell. Only detached ID lists leave the index. Settings are read from the
+current learned book for the next possible category.
+
+NPC visits categories in authored order through the first viable category
+or melee. Check cooldown, yaw and ranged distance before capturing choices.
+For a touch-only group, a sweep that cannot intersect the target capsule
+rejects the group. Mixed caster areas retain separate reach checks. A
+possible shot still requires the full
 checks below. Only identical geometry shares an aim result within one actor's
 opportunity. Projectile and area-at-range use the same flight policy. Touch
 and caster-centred area require separate contacts. Bow remains independent.
 All viable members of the winning category enter the same uniform draw.
 
-The temporary groups and lanes expire on return. No aim proof crosses a
+For grouped projectile selection the full current roster still supplies
+collision exclusions. Query relationship and visibility only on capsules
+that can intersect the actual tested segments, including both present and
+predicted paths for lead. Every possible actor retains the same sweep,
+ordering, obstruction and ally rules. Bow, release and flight collision
+use their existing full paths.
+
+The temporary candidate facts and lanes expire on return. No aim proof crosses a
 custom callback, a retry, a later opportunity or release. Custom providers
 keep individual dispatch. The existing outstanding decision still owns
 its selected input through acknowledgement. Current effect utility, costs,
 cadence, odds, interruption, release checks and native state retain their
 owners. DEV query counts cover only the latest measured interval and are
-never serialized. See the [room evidence](evidence/PH-SHAMAN-PERFORMANCE-2026-12-18.md).
+never serialized. See the [room baseline](evidence/PH-SHAMAN-PERFORMANCE-2026-12-18.md)
+and [selection performance and mod review](evidence/PH-SHAMAN-SELECTION-2026-12-18.md).
 
 The normal shell runs TIME, sensing, spell decisions, enemy melee, player combat,
 MAGIC, NPC movement and presentation in that order. MAGIC and melee both refuse

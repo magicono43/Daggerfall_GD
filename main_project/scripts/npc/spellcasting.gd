@@ -1,6 +1,7 @@
 extends RefCounted
 ## One tactical opportunity at a time. MAGIC owns cast phases/payment/delivery.
 const Data = preload("res://scripts/data/npc_spellcasting.gd")
+const Contact = preload("res://scripts/combat/magic_contact_world.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 var _core: WeakRef
 var _provider: WeakRef
@@ -152,7 +153,15 @@ func _draw(purpose: String, bound: int) -> Dictionary:
 static func facing(pose: Dictionary, target: Vector3, degrees: float) -> bool:
 	var delta := Vector3(target.x-pose.position.x,0,target.z-pose.position.z)
 	return delta.length_squared() < 0.00000001 or pose.forward.dot(delta.normalized()) > cos(deg_to_rad(degrees))
+## Predicted and current sweeps may diverge. Either can contain blockers.
+static func _crosses_lane(pose: Dictionary, origin: Vector3, end: Vector3, current: Vector3, lead: bool, radius: float) -> bool:
+	if Contact.capsule_fraction(origin,end,pose,radius) <= 1.0: return true
+	return lead and Contact.capsule_fraction(origin,current,pose,radius) <= 1.0
+
 func _aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary) -> Dictionary:
+	return _check_aim(actor,target,category,spell,policy,false)
+
+func _check_aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary, grouped: bool) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var world: RefCounted = c.casting.world
 	var narrow: bool = world.has_method("prepared_tactical_queries") and world.prepared_tactical_queries() == true
@@ -201,8 +210,17 @@ func _aim(actor: String, target: String, category: String, spell: Dictionary, po
 	# tactical blockers, while the real released sweep always includes them.
 	var planning: Dictionary = ctx.duplicate()
 	planning.poses = ctx.poses.duplicate()
+	var end: Vector3 = own.eye+direction*(own.eye.distance_to(point)+float(victim.shape.height)+float(flight.radius))
 	for other: String in ctx.poses:
 		if other in [actor,target]: continue
+		# Only a capsule crossing a tested segment can affect the shot.
+		# Keep every world exclusion, including ignored invisible allies.
+		# Bow fallback, custom reads and release retain full dispatch.
+		if grouped and category == "ranged":
+			if not _crosses_lane(ctx.poses[other],own.eye,end,victim.position,point != victim.position,flight.radius):
+				planning.poses.erase(other)
+				continue
+			if not _queries.is_empty(): _queries.ally += 1
 		var friendly: Dictionary = c.sensing.visible_ally(_scope,actor,other)
 		if not friendly.ok: return friendly
 		if friendly.ally and (policy.ally_risk == "ignore" or not friendly.visible): planning.poses.erase(other)
@@ -221,7 +239,6 @@ func _aim(actor: String, target: String, category: String, spell: Dictionary, po
 			# then use the already clear current position.
 			point = victim.position.lerp(point,0.5)
 		return {"ok":true,"eligible":true,"aim":{"origin":own.eye,"direction":(victim.position-own.eye).normalized()}}
-	var end: Vector3 = own.eye+direction*(own.eye.distance_to(point)+float(victim.shape.height)+float(flight.radius))
 	var hit: Dictionary = c.casting.world.sweep(planning,actor,own.eye,end,float(flight.radius))
 	# Leading can put the present capsule behind the aim point. Validate the
 	# intended actor lane first; its later motion is handled by real delivery.
@@ -249,18 +266,20 @@ func _candidates(actor: String, b: Dictionary, p: Dictionary, cooling := false) 
 				var shot := _aim(actor,intent.target,"bow",bow.value,p)
 				if not shot.ok: return shot
 				if shot.eligible: categories.bow.append({"category":"bow","target":intent.target,"source":source.source,"policy":bow.value,"aim":shot.aim})
-	var ids: Array = b.spells.duplicate(); ids.sort()
 	var groups := {}
-	if not ids.is_empty() and _can_group(c):
-		var read: Dictionary = c.magic.npc_selections(_scope,actor,ids)
-		if not read.ok: return read
-		for selection: Dictionary in read.selections:
-			var category := _category(selection.settings.target)
-			if not groups.has(category): groups[category] = []
-			groups[category].append(selection)
-	else:
+	var touch_only := false
+	if not b.spells.is_empty() and _can_group(c):
+		var index: Dictionary = c.magic.npc_groups(_scope,actor,b.spells)
+		if not index.ok: return index
+		groups = index.groups
+		touch_only = index.touch_only
+		if not _queries.is_empty():
+			_queries.books += 1
+			if index.rebuilt: _queries.builds += 1
+	elif not b.spells.is_empty():
 		# A custom read can change the next selection, utility, cost or aim.
 		# Keep its original interleaved stable-ID order and per-spell dispatch.
+		var ids: Array = b.spells.duplicate(); ids.sort()
 		for spell: String in ids:
 			var selected: Dictionary = c.magic.npc_selection(_scope,actor,spell)
 			if not selected.ok: return selected
@@ -272,25 +291,39 @@ func _candidates(actor: String, b: Dictionary, p: Dictionary, cooling := false) 
 		if category == "melee": return {"ok":true,"candidates":[]}
 		if cooling and category in p.melee_cooldown: continue
 		if groups.has(category):
-			# A strict physical range miss rules out all projectiles. This
-			# read can only reject. Unavailable poses and potential lanes
-			# still go through the ordinary checks, including fresh sight.
-			if category == "ranged":
-				var ctx: Dictionary = c.casting.world.target_context(actor,intent.target)
-				if ctx.ok and ctx.poses.has(actor) and ctx.poses.has(intent.target):
-					var distance: float = ctx.poses[actor].position.distance_to(ctx.poses[intent.target].position)
-					if distance <= float(p.ranged.minimum) or distance >= float(p.ranged.maximum): continue
+			if category != "self" and _lane_impossible(c,actor,intent.target,p,category,touch_only): continue
+			var read: Dictionary = c.magic.npc_selections(_scope,actor,groups[category])
+			if not read.ok: return read
+			if not _queries.is_empty(): _queries.selections += read.selections.size()
 			# Complete the entire winning category for uniform choice. No
 			# tactical result is shared with another opportunity or release.
-			var lanes := {}
-			for selection: Dictionary in groups[category]:
-				var result := _consider(actor,intent.target,b.archetype,p,category,selection,categories[category],lanes)
+			var batch := {"lanes":{},"facts":{}}
+			for selection: Dictionary in read.selections:
+				var result := _consider(actor,intent.target,b.archetype,p,category,selection,categories[category],batch)
 				if not result.ok: return result
 		if not categories[category].is_empty(): return {"ok":true,"candidates":categories[category]}
 	return {"ok":true,"candidates":[]}
 
 static func _category(mode: String) -> String:
-	return "self" if mode == "self" else "ranged" if mode in ["projectile","area-range"] else "close"
+	return preload("res://scripts/magic/spellbook.gd").npc_category(mode)
+
+## Rejection only. A possible hit still needs sight, current poses,
+## obstruction and actor priority in _aim and again at release.
+func _lane_impossible(c: RefCounted, actor: String, target: String, p: Dictionary, category: String, touch_only: bool) -> bool:
+	var ctx: Dictionary = c.casting.world.target_context(actor,target)
+	if not ctx.ok or not ctx.poses.has(actor) or not ctx.poses.has(target): return false
+	var own: Dictionary = ctx.poses[actor]
+	var victim: Dictionary = ctx.poses[target]
+	if not facing(own,victim.position,p[category].yaw): return true
+	if category == "ranged":
+		var distance: float = own.position.distance_to(victim.position)
+		return distance <= float(p.ranged.minimum) or distance >= float(p.ranged.maximum)
+	if not touch_only: return false
+	var flight: Dictionary = c.casting.delivery_policy()
+	if flight.is_empty(): return false
+	var direction: Vector3 = (victim.position-own.eye).normalized()
+	var end: Vector3 = own.eye+direction*float(flight.touch_reach)
+	return Contact.capsule_fraction(own.eye,end,victim,flight.touch_radius) > 1.0
 
 ## Only known pure owners may reorder reads. Check the live composition each
 ## opportunity, including the restriction, perception and point-query providers.
@@ -300,8 +333,9 @@ func _can_group(c: RefCounted) -> bool:
 	if not c.sensing.has_method("prepared_spell_queries") or not c.sensing.prepared_spell_queries(): return false
 	return c.casting.has_method("prepared_npc_queries") and c.casting.prepared_npc_queries()
 
-func _consider(actor: String, opponent: String, template: String, policy: Dictionary, category: String, selection: Dictionary, choices: Array, lanes: Variant) -> Dictionary:
+func _consider(actor: String, opponent: String, template: String, policy: Dictionary, category: String, selection: Dictionary, choices: Array, batch: Variant) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
+	var lanes: Variant = batch.lanes if batch != null else null
 	var settings: Dictionary = selection.settings
 	# Ranged modes share one flight policy. Touch and caster-centred area
 	# require distinct contact checks. Bow never enters this path.
@@ -311,17 +345,22 @@ func _consider(actor: String, opponent: String, template: String, policy: Dictio
 	if not metadata.ok: return metadata
 	var target := actor if category == "self" else opponent
 	if not _queries.is_empty(): _queries.utility += 1
-	var useful: Dictionary = c.health_effects.ai_useful(_scope,actor,target,settings,metadata.value,selection)
+	var useful: Dictionary
+	if batch == null: useful = c.health_effects.ai_useful(_scope,actor,target,settings,metadata.value,selection)
+	else: useful = c.health_effects.grouped_ai_useful(_scope,actor,target,settings,metadata.value,selection,batch.facts)
 	if not useful.ok or not useful.useful: return useful
 	if not _queries.is_empty(): _queries.cost += 1
-	var affordable: Dictionary = c.casting.npc_affordable(selection,template)
+	var affordable: Dictionary
+	if batch == null: affordable = c.casting.npc_affordable(selection,template)
+	else: affordable = c.casting.grouped_npc_affordable(selection,template,batch.facts)
 	if not affordable.ok or not affordable.allowed: return affordable
 	var shot: Dictionary
 	if lanes != null and lanes.has(lane):
 		shot = lanes[lane]
 	else:
 		if not _queries.is_empty(): _queries.aim += 1
-		shot = _aim(actor,target,category,settings,policy)
+		if lanes == null: shot = _aim(actor,target,category,settings,policy)
+		else: shot = _check_aim(actor,target,category,settings,policy,true)
 		if not shot.ok: return shot
 		if lanes != null: lanes[lane] = shot
 	if shot.eligible: choices.append({"selection":selection,"target":target,"category":category,"aim":shot.aim})
@@ -464,6 +503,29 @@ func advance(packet: Dictionary) -> Dictionary:
 		if actor not in roster: actor_unavailable(_scope,actor)
 	_operation = {"actors":c.sensing.relevance.scheduled(_scope,packet),"index":0}
 	return _recover(_run())
+
+## Advance only an already assigned fractional clock. A due offset, a bow,
+## an unfinished decision or a non-stock provider takes the ordinary path.
+func _between_opportunities(c: RefCounted, actor: String, waiting: RefCounted) -> RefCounted:
+	var s: Dictionary = _states.get(actor,{})
+	if s.is_empty() or not s.intent.is_empty() or s.progressed == _packet.interval or not _decision.is_empty(): return null
+	if not _bindings.has(actor) or not _policies.has(s.policy) or not c.magic.initialized(_scope,actor): return null
+	var next: int = int(s.phase_ns)+int(_packet.elapsed_ns)
+	if next >= int(_policies[s.policy].opportunity_ns): return null
+	if waiting == null:
+		if c.combat.get_script().resource_path != "res://scripts/combat/enemy_attacks.gd": return null
+		waiting = c.combat.tactical_waiting_read(_scope)
+		if waiting == null: return null
+	var character: RefCounted = c.actors.runtime_read(_scope,actor)
+	if character == null: return null
+	var frozen: int = waiting.frozen(actor,character)
+	if frozen < 0: return null
+	if frozen == 0: s.phase_ns = next
+	s.offsets.clear()
+	s.offset_index = 0
+	s.progressed = _packet.interval
+	return waiting
+
 func _run() -> Dictionary:
 	_busy = true
 	var scope := _scope
@@ -472,6 +534,7 @@ func _run() -> Dictionary:
 	# bindings. Stock immutable assignments with no ability or unfinished work
 	# have no tactical operation; custom providers keep both availability reads.
 	var pure: bool = get_script().resource_path == "res://scripts/npc/spellcasting.gd" and c.enemies.has_method("_prepared_residency_queries") and c.enemies._prepared_residency_queries(c)
+	var waiting: RefCounted
 	update_measurements.clear()
 	while int(_operation.index) < _operation.actors.size():
 		var actor: String = _operation.actors[int(_operation.index)]
@@ -480,8 +543,16 @@ func _run() -> Dictionary:
 			if measure_updates: update_measurements[actor] = {"usec":Time.get_ticks_usec()-started,"policy":"none","intent":"","skipped":true}
 			_operation.index += 1; continue
 		if not _core.get_ref().enemies.sensory_actor(scope,actor,true).ok:
+			waiting = null
 			actor_unavailable(scope,actor); _operation.index += 1; continue
-		if measure_updates: _queries = {"utility":0,"cost":0,"aim":0}
+		if pure and c.magic.get_script() == preload("res://scripts/magic/spellbook.gd"):
+			waiting = _between_opportunities(c,actor,waiting)
+			if waiting != null:
+				if measure_updates: update_measurements[actor] = {"usec":Time.get_ticks_usec()-started,"policy":_states[actor].policy,"intent":"","waiting":true}
+				_operation.index += 1
+				continue
+		waiting = null
+		if measure_updates: _queries = {"utility":0,"cost":0,"aim":0,"books":0,"builds":0,"selections":0,"ally":0}
 		var result := _progress_actor(actor)
 		var measured := _queries
 		if measure_updates: _queries = {}

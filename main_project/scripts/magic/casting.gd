@@ -173,14 +173,24 @@ func selection_quote(selection: Dictionary) -> Dictionary:
 	if not checked.ok: return checked
 	return quote(selection.actor,selection.settings)
 func quote(actor: String, spell: Dictionary) -> Dictionary:
+	return _quote(actor,spell,null)
+
+func _quote(actor: String, spell: Dictionary, facts: Variant) -> Dictionary:
 	var checked := _load()
 	if not checked.ok: return checked
-	var models := {}; var schools := []
+	var schools := []
 	for e: Dictionary in spell.effects:
 		var read := model(e.effect)
 		if not read.ok: return read
-		models[e.effect] = read.value; schools.append(read.value.school)
-	var context: Dictionary = _core.get_ref().actors.magic_context(_core.get_ref().snapshot().session,actor,schools)
+		schools.append(read.value.school)
+	# The same schools can be used by several prospective spells. Spell
+	# cost, composition, discounts and eligibility remain individual.
+	var context: Dictionary
+	if facts != null and facts.has(schools):
+		context = facts[schools]
+	else:
+		context = _core.get_ref().actors.magic_context(_core.get_ref().snapshot().session,actor,schools)
+		if facts != null: facts[schools] = context
 	if not context.ok: return context
 	var result := quote_power(spell,context.skills)
 	return result.merged({"context":context}) if result.ok else result
@@ -235,6 +245,9 @@ func _restricted(actor: String, status: Dictionary) -> bool:
 	return flags.paralyzed if actor == _core.get_ref().player_actor else flags.get("npc_paralyzed",flags.paralyzed)
 
 func _admission(selection: Dictionary, template: String, readiness := false, prospect := false) -> Dictionary:
+	return _check_admission(selection,template,readiness,prospect,null)
+
+func _check_admission(selection: Dictionary, template: String, readiness: bool, prospect: bool, facts: Variant) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = selection.actor
 	var checked := _valid(selection)
 	if not checked.ok: return checked
@@ -247,9 +260,10 @@ func _admission(selection: Dictionary, template: String, readiness := false, pro
 	if actor == c.player_actor:
 		var access: Dictionary = c.magic.access(selection.session,actor)
 		if not access.get("allowed",false): return fail("source_blocked",access.get("reason","Spell source unavailable."))
-	var q := quote(actor,selection.settings)
+	var q := quote(actor,selection.settings) if facts == null else _quote(actor,selection.settings,facts)
 	if not q.ok: return q
-	var r := conditions(actor)
+	var r: Dictionary = facts.conditions if facts != null and facts.has("conditions") else conditions(actor)
+	if facts != null: facts.conditions = r
 	if selection.session != c.snapshot().session or not _valid(selection).ok: return fail("stale_selection","Caster/source retired during restriction validation.")
 	if not r.ok: return r
 	if actor != c.player_actor and template != q.context.template: return fail("invalid_npc_template","NPC affordability selector must match its actual CHAR template.")
@@ -286,7 +300,14 @@ func npc_affordable(selection: Dictionary, template: String) -> Dictionary:
 	var prospect: bool = (get_script().resource_path == "res://scripts/magic/casting.gd"
 		and not _controlled and c.health_effects != null
 		and c.health_effects.get_script() == preload("res://scripts/magic/health_effects.gd"))
-	var result := _admission(selection,template,true,prospect)
+	return _affordability(_admission(selection,template,true,prospect))
+
+## The stock tactical scan creates a fresh dictionary per actor/category.
+## Never passed to ready(), attempt(), payment, technical retry or release.
+func grouped_npc_affordable(selection: Dictionary, template: String, facts: Dictionary) -> Dictionary:
+	return _affordability(_check_admission(selection,template,true,true,facts))
+
+func _affordability(result: Dictionary) -> Dictionary:
 	if result.ok: return {"ok":true,"allowed":true}
 	if result.get("kind") in ["insufficient_magicka","dead","silenced","restricted","source_blocked","stale_selection"]: return {"ok":true,"allowed":false}
 	return result

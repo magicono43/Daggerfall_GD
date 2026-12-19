@@ -150,7 +150,13 @@ with `-AIDetails` for the deterministic behavior and work checks. The quiet
 control uses `-Focus shaman-quiet` to guarantee Orcish peace. The alternate
 book, policy, cost and short lifetime use `-Focus shaman-mod`. Use
 `-Focus shaman-independent` to reproduce the earlier six-cast course with
-independent 1/16 close and self chances through a loose override. Only
+independent 1/16 close and self chances through a loose override.
+`-Focus shaman-ranged` lowers only the minimum ranged distance to zero
+for the same room and 1/40 chance. `-Focus shaman-expanded` adds 15
+out-of-range projectiles to double the assigned book. With `-AIDetails`,
+compare actor waiting ticks, book checks and builds, detached selections,
+utility, cost, aim and possible ally probes alongside events. See the
+[selection comparison](evidence/PH-SHAMAN-SELECTION-2026-12-18.md). Only
 `-Focus shaman` measures stock decisions. Append `-Interactive` to the
 rendered stock command for manual play in disposable storage.
 

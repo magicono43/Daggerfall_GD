@@ -215,6 +215,13 @@ melee opportunity. Ordinary COMBAT processing respects the progress marker.
 Spell starts do not create melee attack identities, test the melee Speed
 gate or change the bow or ranged spell rules. See [tactics and configuration](ENEMY_SPELLCASTING_CONTRACT.md).
 
+When no NPC opportunity falls in the current packet, COMBAT can lend the
+stock waiting read to advance an existing NPC phase. It checks current
+voluntary state and paralysis on each actor. Unsupported providers or flags,
+bow work, retained decisions and due opportunities use ordinary processing.
+Only consecutive callback-free waiting actors may share this read. The
+phase remains with NPC and the melee interval continues through COMBAT.
+
 ## Explicit doors
 
 Movement's checked blocked-route path retains explicit door identity/revision and useful-pursuit purpose. When COMBAT is present it offers an intent rather than calling a private bash cadence. Admission additionally requires the current movement profile's independent bash capability, pursuit and an unseen intended actor. Actor contact failure never consults remembered doors.

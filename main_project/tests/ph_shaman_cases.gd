@@ -20,6 +20,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	var mods: RefCounted = host.controller.mods
 	preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"shaman":[START,FACING]})
 	if stage == "shaman-mod": preload("res://tests/ph_shaman_mod.gd").install(self,mods)
+	if stage == "shaman-expanded": preload("res://tests/ph_shaman_mod.gd").expand(self,mods)
+	if stage == "shaman-ranged":
+		# Keep the checked room geometry, actual book, yaw and 1/40 odds.
+		# Let ranged attacks qualify inside the usual six-metre minimum.
+		var lane: Dictionary = preload("res://tests/ph_shaman_mod.gd").record("npc/spellcasting","stock-caster").ranged
+		lane.minimum = 0
+		write(mods.root.path_join("Overrides/range.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":{"ranged":lane}}]}))
 	if stage == "shaman-independent":
 		# Preserve the original six-cast performance regression as a loose
 		# policy override. No stock spell IDs or actors are changed.
@@ -64,6 +71,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if fixture.interactive: return result()
 	await return_title()
 	check("residents retired",0,core.enemies._residents.size())
+	check("derived spell index retired",false,core.magic._by_spell.has(actor_id))
 	return finish_population()
 
 func ready_pair() -> bool:
@@ -197,6 +205,19 @@ func encounter(fixture: Dictionary) -> void:
 		return
 	var contact: Array = observations.get("first_contact",[])
 	check("scheduled hostile sight with failed Orcish",true,not contact.is_empty() and contact[1].track.observation.sense == "sight" and contact[2].hostile and actor_id in contact[3] and observations.language == "failed")
+	if stage == "shaman-ranged":
+		var steps := []
+		for e: Dictionary in events:
+			if e.actor == actor_id: steps.append([e.kind,e.tick,e.spell,e.spent,e.magicka])
+		check("ranged openings, costs and release times",[
+			["start",94,"enemy-fire-dart",0,230],["release",106,"enemy-fire-dart",5,225],
+			["start",330,"enemy-fire-dart",0,225],["release",342,"enemy-fire-dart",5,220]],steps)
+		check("actual projectile impact timing",[[106,"release","enemy-fire-dart"],[110,"impact","enemy-fire-dart"],[342,"release","enemy-fire-dart"],[346,"impact","enemy-fire-dart"]],cues)
+		var rng: Dictionary = observations.rng
+		check("all ranged attempts retain selection and chance draws",[88,97,97,6],[rng.combat.logical_count,rng["npc-tactics"].logical_count,rng["npc-tactics"].raw_count,rng.magic.logical_count])
+		check("no shared timer for projectiles",true,timing.physics.all(func(p): return p.cooldown_ns == 0))
+		if details: verify_cost(timing.physics)
+		return
 	check("autonomous self buff",true,events.any(func(e): return e.actor == actor_id and e.has("buff")))
 	if stage == "shaman-mod":
 		preload("res://tests/ph_shaman_mod.gd").verify(self)
@@ -250,19 +271,27 @@ func verify_cooldown(ticks: Array, starts: Array) -> void:
 	check("level 1 Average shared interval starts once and counts from exact offset",true,clock_ok)
 
 func verify_cost(ticks: Array) -> void:
-	var totals := {"utility":0,"cost":0,"aim":0}
+	var totals := {"utility":0,"cost":0,"aim":0,"books":0,"builds":0,"selections":0,"ally":0}
 	var opportunities := 0
+	var waiting := 0
 	for p: Dictionary in ticks:
-		var queries: Dictionary = p.ai.get(actor_id,{}).get("queries",{})
-		if queries.get("utility",0) == 0: continue
-		opportunities += 1
-		for key: String in totals: totals[key] += queries[key]
+		var actor: Dictionary = p.ai.get(actor_id,{})
+		if actor.get("waiting",false): waiting += 1
+		var queries: Dictionary = actor.get("queries",{})
+		if queries.get("utility",0) > 0: opportunities += 1
+		for key: String in totals: totals[key] += int(queries.get(key,0))
 	observations.work = totals
-	if stage == "shaman-independent":
+	observations.waiting = waiting
+	check("one index for the current assigned book",1,totals.builds)
+	check("active fractional clocks use waiting reads",true,waiting > 150)
+	if stage == "shaman-ranged":
+		check("only ranged entries copied for 88 viable lanes",[88,264,264,264,88],[opportunities,totals.selections,totals.utility,totals.cost,totals.aim])
+		check("no off-path ally probes",0,totals.ally)
+	elif stage == "shaman-independent":
 		check("all opportunities including failed rolls",72,opportunities)
 		check("skip lower priorities and share identical lanes",true,totals.utility <= 234 and totals.cost <= 164 and totals.aim <= 82)
 	else:
-		check("skip blocked close and self utility",[3,15,12,4],[opportunities,totals.utility,totals.cost,totals.aim])
+		check("only viable categories materialize at stock opportunities",[3,84,14,14,11,3],[opportunities,totals.books,totals.selections,totals.utility,totals.cost,totals.aim])
 	if DisplayServer.get_name() != "headless" and not timing.frames.is_empty():
 		var first: Dictionary = timing.frames.front().pipelines
 		var last: Dictionary = timing.frames.back().pipelines
@@ -280,6 +309,9 @@ class IndividualCounter extends "res://scripts/magic/countermagic.gd":
 	func policy() -> Dictionary:
 		reads += 1
 		return super.policy()
+
+class IndividualSouls extends "res://scripts/magic/soul_trap.gd":
+	pass
 
 func verify_provider() -> void:
 	# Same current scene, no tactical draw. A derived contact provider must
@@ -310,8 +342,13 @@ func verify_provider() -> void:
 	var quoted: Dictionary = core.casting.npc_affordable(grouped.candidates[0].selection,bound.binding.archetype)
 	check("custom counter retains individual compatibility callback",true,not ai._can_group(core) and quoted.ok and quoted.allowed and replacement.reads == 1)
 	core.health_effects.counter = counter
+	var souls: RefCounted = core.object_spells.souls
+	core.object_spells.souls = IndividualSouls.new(core.object_spells)
+	check("custom soul utility requires individual reads",false,ai._can_group(core))
+	core.object_spells.souls = souls
 	var changed: Dictionary = grouped.candidates[0].selection.duplicate(true)
 	changed.entry_revision += 1
 	check("stale learned entry cannot qualify",false,core.casting.npc_affordable(changed,bound.binding.archetype).get("allowed",true))
 	check("missing learned source fails closed","missing_entry",core.magic.npc_selections(scope,actor_id,["missing-review-spell"]).get("kind",""))
 	check("individual and grouped queries consume no RNG",observations.rng,core.randomness.snapshot().sources)
+	preload("res://tests/ph_shaman_mod.gd").verify_index(self, bound.binding.spells)

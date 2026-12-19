@@ -78,6 +78,39 @@ func npc_selection(scope: String, actor: String, spell: String) -> Dictionary:
 	if not _current(scope,actor) or actor == _core.get_ref().player_actor: return fail("stale_npc_selection","Current NPC knowledge required.")
 	return capture(scope,actor,_entry_id(actor,spell))
 
+static func npc_category(mode: String) -> String:
+	return "self" if mode == "self" else "ranged" if mode in ["projectile","area-range"] else "close"
+
+## One derived index per current book. _book_index replaces it on revision,
+## release_npc and retire drop it. No settings, costs, poses or decisions
+## survive here. Only the qualified stock reader uses this projection.
+func npc_groups(scope: String, actor: String, spells: Array) -> Dictionary:
+	if not _current(scope,actor) or actor == _core.get_ref().player_actor or not initialized(scope,actor):
+		return fail("stale_npc_selection","Current NPC knowledge required.")
+	var index := _book_index(actor)
+	var layout: Dictionary = index.get("layout",{})
+	var ticket: int = definitions.content_ticket()
+	var rebuild: bool = layout.is_empty() or layout.ticket != ticket or layout.assignment != spells
+	if rebuild:
+		var ids := spells.duplicate()
+		ids.sort()
+		var groups := {}
+		var fingerprints := {}
+		var touch_only := true
+		for spell: String in ids:
+			var entry: Dictionary = _actors[actor].entries.get(index.entries.get(spell,""),{})
+			if entry.is_empty(): return fail("missing_entry","The selected learned entry no longer exists.")
+			var category := npc_category(entry.settings.target)
+			if category == "close" and entry.settings.target != "touch": touch_only = false
+			if not groups.has(category): groups[category] = []
+			groups[category].append(spell)
+			fingerprints[spell] = entry.fingerprint
+		layout = {"ticket":ticket,"assignment":spells.duplicate(),"groups":groups,"fingerprints":fingerprints,"touch_only":touch_only}
+	var checked: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"check-book","fingerprints":layout.fingerprints})
+	if not checked.ok: return checked
+	if rebuild: index.layout = layout
+	return {"ok":true,"groups":layout.groups.duplicate(true),"rebuilt":rebuild,"touch_only":layout.touch_only}
+
 ## Synchronous stock tactical read. The published summary checks the same live
 ## providers and fingerprint as definition(). Settings come from this book,
 ## never a second full definition copy. All intents are detached as in capture.
@@ -95,13 +128,16 @@ func prepared_npc_queries() -> bool:
 		and definitions != null and definitions.get_script() == preload("res://scripts/data/definition_registry.gd")
 		and definitions.uses_point_adapter(Data.DOMAIN,Data))
 
-func _entry_id(actor: String, spell: String) -> String:
+func _book_index(actor: String) -> Dictionary:
 	var s := _state(actor)
 	if _by_spell.get(actor,{}).get("revision",-1) != s.revision:
 		var entries := {}
 		for id: String in s.order: entries[s.entries[id].spell] = id
 		_by_spell[actor] = {"revision":s.revision,"entries":entries}
-	return _by_spell[actor].entries.get(spell,"")
+	return _by_spell[actor]
+
+func _entry_id(actor: String, spell: String) -> String:
+	return _book_index(actor).entries.get(spell,"")
 
 func book_revision(actor: String) -> int:
 	return _actors[actor].revision if _actors.has(actor) else 1

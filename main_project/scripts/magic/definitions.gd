@@ -253,12 +253,28 @@ func _fingerprint(spell: Dictionary, index: Dictionary) -> String:
 	var dependencies := {}
 	for e: Dictionary in spell.effects: dependencies[e.effect] = index.effects[e.effect].value
 	return Hash.digest({"spell":spell,"effects":dependencies})
-func _live(result: Dictionary, required: bool) -> Dictionary:
+func _check_live(result: Dictionary, required: bool) -> Dictionary:
 	if required and result.get("ok",false):
 		for id: String in result.requirements:
 			var p: Dictionary = _providers.get(id,{})
 			if p.is_empty() or p.version != result.requirements[id] or p.owner.get_ref() == null: return fail("unavailable_provider","Required effect provider unavailable: "+id,{"provider":id})
-	return result.duplicate(true)
+	return result
+
+func _live(result: Dictionary, required: bool) -> Dictionary:
+	return _check_live(result,required).duplicate(true)
+
+## Validate a bounded assigned book in stable spell order without copying
+## published summaries to the caller. Providers can disappear within a ticket.
+func _check_book(fingerprints: Variant) -> Dictionary:
+	if not fingerprints is Dictionary or fingerprints.is_empty():
+		return fail("invalid_query","An enemy spell assignment is required.")
+	for id in fingerprints:
+		if not IDs.valid_id(id) or not fingerprints[id] is String: return fail("invalid_query","Invalid enemy spell identity.")
+		if not _index.summaries.has(id): return fail("missing_spell","Required stable spell absent.")
+		var read := _check_live(_index.summaries[id],true)
+		if not read.ok: return read.duplicate(true)
+		if read.fingerprint != fingerprints[id]: return fail("incompatible_spell","Required learned definition/settings changed.")
+	return {"ok":true}
 
 func _convert(id: String, record: Dictionary, index: Dictionary, required: bool) -> Dictionary:
 	var data: Dictionary = record.value.data
@@ -289,6 +305,8 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if context.get("op") in ["effect","spell","summary"] and not IDs.valid_id(context.get("id")): return fail("invalid_query","A stable definition ID is required.")
 	if context.get("op") == "classic" and (not N.integer(context.get("legacy"),0,255) or not context.get("context","") is String or (not context.get("context","").is_empty() and not IDs.valid_id(context.context))): return fail("invalid_query","A byte-domain legacy index and explicit stable source context are required.")
 	match context.get("op"):
+		"check-book":
+			return _check_book(context.get("fingerprints"))
 		"summary":
 			return _live(_index.summaries[context.id],true) if _index.summaries.has(context.get("id")) else fail("missing_spell","Required stable spell absent.")
 		"policy": return {"ok":true,"value":_index.policy.duplicate(true)}

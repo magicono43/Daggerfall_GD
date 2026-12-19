@@ -83,6 +83,9 @@ func prepared_npc_queries() -> bool:
 		and c.timed_effects.get_script() == preload("res://scripts/magic/timed_effects.gd")
 		and c.timed_effects.utility.get_script() == preload("res://scripts/magic/utility_effects.gd")
 		and c.timed_effects.attribute_damage.get_script() == preload("res://scripts/magic/attribute_damage.gd")
+		and c.object_spells != null and c.object_spells.get_script() == preload("res://scripts/magic/object_spells.gd")
+		and c.object_spells.souls != null and c.object_spells.souls.get_script() == preload("res://scripts/magic/soul_trap.gd")
+		and c.items.utility != null and c.items.utility.get_script() == preload("res://scripts/item/magic_utility.gd")
 		and c.conditions.get_script() == preload("res://scripts/magic/conditions.gd")
 		and c.calendar.get_script() == preload("res://scripts/time/calendar_clock.gd"))
 
@@ -123,10 +126,18 @@ func _hash(payload: Dictionary) -> String: return Hash.digest(payload)
 ## Pure AI utility: no defense knowledge, assigned rolls, practice or vital writes.
 ## Only current supported family applicability is exposed, never hidden defender stats.
 func ai_useful(scope: String, caster: String, target: String, spell: Dictionary, purpose: Dictionary, selection: Dictionary = {}) -> Dictionary:
+	return grouped_ai_useful(scope,caster,target,spell,purpose,selection,{})
+
+## Shared only for the same caster and recipient in one callback-free
+## category. Spell components and active effects are still checked separately.
+func grouped_ai_useful(scope: String, caster: String, target: String, spell: Dictionary, purpose: Dictionary, selection: Dictionary, facts: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if scope != c.snapshot().session or not c.snapshot().ready: return fail("Current AI utility scope required.")
-	var power: Dictionary = c.actors.magic_context(scope,caster,[])
-	var vital: Dictionary = c.actors.vital_projection(scope,target)
+	if not facts.has("power"):
+		facts.power = c.actors.magic_context(scope,caster,[])
+		facts.vital = c.actors.vital_projection(scope,target)
+	var power: Dictionary = facts.power
+	var vital: Dictionary = facts.vital
 	if not power.ok: return power
 	if not vital.ok or vital.zero_health: return {"ok":true,"useful":false}
 	if purpose.purpose == "heal-self":

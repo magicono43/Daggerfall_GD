@@ -5,6 +5,51 @@ static func record(file: String, id: String) -> Dictionary:
 		if entry.id == id: return entry.value
 	return {}
 
+## Double the assigned book in the same room. The added projectiles are
+## valid, but none is in range. Current eligible choices must stay identical.
+static func expand(t: RefCounted, mods: RefCounted) -> void:
+	var root: String = mods.root.path_join("Overrides")
+	var book: Dictionary = record("npc/casters","dungeon-orc-shaman").spells
+	var dart := record("magic/enemy_spells","enemy-fire-dart")
+	var harm := record("npc/spellcasting","enemy-fire-dart")
+	var spells := []
+	var purposes := []
+	for i in 15:
+		var id := "review-dart-"+str(i)
+		book.entries.append(id)
+		spells.append({"id":id,"value":dart.merged({"name":"Review dart "+str(i)},true)})
+		purposes.append({"id":id,"value":harm})
+	t.write(root.path_join("more-spells.json"),JSON.stringify({"domain":"magic.definitions","path":"catalog","operation":"add","entries":spells}))
+	t.write(root.path_join("more-purposes.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"add","entries":purposes}))
+	t.write(root.path_join("more-assigned.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":{"spells":book}}]}))
+
+static func verify_index(t: RefCounted, assigned: Array) -> void:
+	var book: RefCounted = t.core.magic
+	var actor: String = t.actor_id
+	var current: Dictionary = book.npc_groups(t.scope,actor,assigned)
+	t.check("current book groups available",true,current.ok)
+	if not current.ok: return
+	t.check("resolved book length",30 if t.stage == "shaman-expanded" else 15,assigned.size())
+	var expected: Dictionary = current.groups.duplicate(true)
+	current.groups.clear()
+	var again: Dictionary = book.npc_groups(t.scope,actor,assigned)
+	t.check("detached stable groups",true,again.ok and not again.rebuilt and again.groups == expected)
+	var invalid: Array = assigned.duplicate()
+	invalid.append("missing-review-spell")
+	t.check("unknown assignment rejected","missing_entry",book.npc_groups(t.scope,actor,invalid).get("kind"))
+	t.check("failed assignment leaves previous index",false,book.npc_groups(t.scope,actor,assigned).get("rebuilt",true))
+	# Move a known entry through the ordinary owner after the timed sample.
+	var selected: Dictionary = book.npc_selection(t.scope,actor,assigned[0])
+	if not selected.ok:
+		t.check("learned spell available",true,false)
+		return
+	var moved: Dictionary = book.move(selected.intent,1)
+	t.check("owner accepts spellbook reorder",true,moved.ok and moved.changed)
+	if not moved.ok or not moved.changed: return
+	var changed: Dictionary = book.npc_groups(t.scope,actor,assigned)
+	t.check("new revision rebuilds in stable ID order",true,changed.ok and changed.rebuilt and changed.groups == expected)
+	t.check("rebuilding the index uses no draws",t.observations.rng,t.core.randomness.snapshot().sources)
+
 static func install(t: RefCounted, mods: RefCounted) -> void:
 	var root: String = mods.root.path_join("Mods/ShamanReview")
 	var package: Dictionary = t.manifest("shaman.review")
@@ -81,3 +126,6 @@ static func verify(t: RefCounted) -> void:
 	t.check("single extended source and ordinary expiry",true,releases[1].magicka == 10 and releases[1].buff[2] > releases[0].buff[2]
 		and t.timing.physics.all(func(p): return p.buffs <= 1) and t.observations.effects.is_empty())
 	t.check("modded publication runs grouped decisions",true,t.core.enemy_spells._can_group(t.core))
+	var assigned: Array = t.core.enemy_spells._bindings[t.actor_id].spells
+	var index: Dictionary = t.core.magic.npc_groups(t.scope,t.actor_id,assigned)
+	t.check("custom spell ID reaches resolved delivery group",true,index.ok and not index.rebuilt and index.groups["self"] == ["enemy-lesser-heal","review-strength"] and index.groups.ranged == ["enemy-fire-dart"])

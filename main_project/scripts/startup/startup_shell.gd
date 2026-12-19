@@ -770,7 +770,7 @@ func run_fixture() -> void:
 		if fixture.get("fixture") == "ph-combat-v1" and str(fixture.get("stage","")).begins_with("armor-review-"): script = "res://tests/ph_armor_review_cases.gd"
 		if fixture.get("fixture") == "ph-population-v1":
 			script = "res://tests/ph_population_cases.gd"
-			if fixture.get("stage") in ["shaman","shaman-quiet","shaman-mod","shaman-independent"]: script = "res://tests/ph_shaman_cases.gd"
+			if fixture.get("stage") in ["shaman","shaman-quiet","shaman-mod","shaman-independent","shaman-ranged","shaman-expanded"]: script = "res://tests/ph_shaman_cases.gd"
 			if fixture.get("stage") == "retry": script = "res://tests/ph_population_retry_cases.gd"
 			if fixture.get("stage") in ["mod","definitions","reuse"]: script = "res://tests/ph_population_mod_cases.gd"
 			if fixture.get("stage") in ["required","optional","cancel","flight-required"]: script = "res://tests/ph_population_failure_cases.gd"

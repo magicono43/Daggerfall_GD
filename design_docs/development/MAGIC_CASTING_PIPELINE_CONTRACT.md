@@ -118,6 +118,14 @@ current physical-contact baseline. Touch/flight/area defaults remain the approve
 
 ## Publication and pure cost quotes
 
+**2026-12-18 selection follow-up.** A stock NPC scan can reuse common caster
+power, recipient vitals, identical school reads and restrictions inside one
+synchronous category for one actor and target. Every spell still checks its
+components, effect usefulness, current source, quote and payment eligibility.
+The scratch dictionary is discarded before choice and admission. Modified
+providers keep individual dispatch. Ready, attempt, committed release and
+retry receive no borrowed facts. See [enemy selection](ENEMY_SPELLCASTING_CONTRACT.md).
+
 **2026-12-18.** Stock NPC knowledge reads use the published spell summary for
 the same provider liveness and fingerprint checks. Captured settings still
 come from the current learned entry. For prospective NPC affordability the
