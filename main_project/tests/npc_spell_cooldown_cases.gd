@@ -47,6 +47,7 @@ func _init() -> void:
 	check_providers()
 	check_cost_publication()
 	check_effect_publication()
+	check_prepared_rules()
 	check_spell_fingerprints()
 	check_choice()
 	print(JSON.stringify({"suite":"npc-spell-cooldown","checks":checks,"failures":failures}))
@@ -90,6 +91,7 @@ class QuoteCore extends RefCounted:
 	signal state_changed(previous: Dictionary, current: Dictionary, reason: String)
 	var magic := {}
 	var timed_effects: RefCounted
+	var casting: RefCounted
 
 class QuoteRegistry extends RefCounted:
 	var ticket := 7
@@ -177,6 +179,105 @@ func check_effect_publication() -> void:
 	core.magic.definitions = other
 	check("same ticket from different issuer refreshes health and timed models",[5,5,5],
 		[health.model("review").value.warning_units,core.timed_effects.model("review").value.warning_units,health._policy.revision])
+
+class ChangingCounter extends "res://scripts/magic/countermagic.gd":
+	var reads := 0
+	func policy() -> Dictionary:
+		reads += 1
+		var p := super.policy()
+		p.value.reflection_limit = reads
+		return p
+
+class ChangingTimed extends "res://scripts/magic/timed_effects.gd":
+	var reads := 0
+	func model(id: String) -> Dictionary:
+		reads += 1
+		var read := super.model(id)
+		read.value.warning_units = reads
+		return read
+
+class ChangingCosts extends "res://scripts/magic/casting.gd":
+	var reads := 0
+	func model(effect: String) -> Dictionary:
+		reads += 1
+		var read := super.model(effect)
+		read.value.fixed = reads
+		return read
+
+## Controlled current records for invalidation cases. The room and counter
+## fixtures separately publish actual packaged and loose contributions.
+func rules_registry(ticket: int, limit: int, cost: int) -> RefCounted:
+	var registry := preload("res://scripts/data/definition_registry.gd").new()
+	var casting := {"targets":{"self":1},"minimum":0,"skill_origin":100,"skill_divisor":100}
+	var policy := {"reflection_limit":limit,"order":["reflection","absorption"],"permissions":{}}
+	var resources := {}
+	for row: Array in [
+		["magic.health:profiles","default",{"value":{"revision":1}}],
+		["magic.counter:profiles","default",{"value":policy}],
+		["magic.casting:profiles","default",{"value":casting}],
+		["magic.casting:profiles","test-ward",{"kind":"effect","value":{"fixed":cost,"components":{}}}],
+		["magic.definitions:catalog","test-ward",{"provider":"magic.timed-shield"}],
+		["magic.timed:profiles","test-ward",{"kind":"effect","value":{"action":"shield","timing":"test-time","warning_units":5}}],
+		["magic.timed:profiles","test-time",{"kind":"timing","value":{"unit_ms":1000}}]]:
+		if not resources.has(row[0]): resources[row[0]] = {"records":{}}
+		resources[row[0]].records[row[1]] = {"value":row[2]}
+	registry._active = {"ticket":ticket,"resources":resources}
+	return registry
+
+func check_prepared_rules() -> void:
+	var core := QuoteCore.new()
+	var health := preload("res://scripts/magic/health_effects.gd").new(core)
+	core.casting = Magic.new(core)
+	core.timed_effects = preload("res://scripts/magic/timed_effects.gd").new(core)
+	var first := rules_registry(2,2,5)
+	core.magic.definitions = first
+	var spell := {"target":"self","effects":[{"effect":"test-ward"}]}
+	var initial := health.compatibility(spell)
+	check("published ward resolves",true,initial.ok)
+	if not initial.ok: return
+	var signature: String = initial.fingerprint
+	initial.fingerprint = "edited"
+	var external: Dictionary = core.casting.model("test-ward")
+	external.value.fixed = 500
+	external.value.components["edited"] = true
+	health.counter.policy().value.order.clear()
+	check("borrowed cost terms cannot escape",{"fixed":5,"components":{}},core.casting.model("test-ward").value)
+	check("detached results preserve prepared fingerprint",signature,health.compatibility(spell).fingerprint)
+	check("normalized defense order stays private",["reflection","absorption","resistance"],health._counter_rules.value.order)
+	var multi := spell.duplicate(true)
+	multi.effects.append(multi.effects[0].duplicate(true))
+	health.rules_probe = {"calls":0,"hits":0,"reads":0,"defenses":0,"compatibility_usec":0,"defense_usec":0}
+	health.compatibility(multi)
+	check("a bundle bypasses the single-effect table",[0,1],[health.rules_probe.hits,health._fingerprints.size()])
+	first._active = rules_registry(3,2,10)._active
+	var repriced: String = health.compatibility(spell).fingerprint
+	check("new cost publication changes fingerprint",true,repriced != signature)
+	core.magic.definitions = rules_registry(3,1,10)
+	var replaced: String = health.compatibility(spell).fingerprint
+	check("same ticket from different issuer changes policy",true,replaced != repriced and health._counter_rules.value.reflection_limit == 1)
+	var counter: RefCounted = health.counter
+	health.counter = ChangingCounter.new(health)
+	check("replacement counter stays dynamic",true,health.compatibility(spell).fingerprint != health.compatibility(spell).fingerprint)
+	health.counter = counter
+	check("restored stock counter reloads",replaced,health.compatibility(spell).fingerprint)
+	var timed := core.timed_effects
+	core.timed_effects = ChangingTimed.new(core)
+	check("replacement timed models stay dynamic",true,health.compatibility(spell).fingerprint != health.compatibility(spell).fingerprint)
+	core.timed_effects = timed
+	check("restored timed owner reloads",replaced,health.compatibility(spell).fingerprint)
+	var casting := core.casting
+	core.casting = ChangingCosts.new(core)
+	check("overridden cost model stays dynamic",true,health.compatibility(spell).fingerprint != health.compatibility(spell).fingerprint)
+	core.casting = casting
+	check("restored casting owner reloads",replaced,health.compatibility(spell).fingerprint)
+	var missing := rules_registry(3,1,10)
+	missing._active.resources.erase("magic.counter:profiles")
+	core.magic.definitions = missing
+	check("missing policy rejects and retains no fingerprint",true,not health.compatibility(spell).ok and health._fingerprints.is_empty() and health._counter_rules.is_empty())
+	missing._active = rules_registry(3,1,10)._active
+	check("failure was not stored",replaced,health.compatibility(spell).fingerprint)
+	health.retire("fixture")
+	check("retirement releases prepared rules",true,health._fingerprints.is_empty() and health._counter_rules.is_empty())
 
 func check_choice() -> void:
 	var adapter := Tactics.new()

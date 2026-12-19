@@ -345,6 +345,9 @@ func check_native(expected: Dictionary) -> void:
 	var retry: Dictionary = receiver._prepare(flight.payload.duplicate(true),flight.flight)
 	check("exact delivery retry keeps its original ticket",flight.prepared.ticket,retry.get("ticket"))
 	var changed: Dictionary = flight.payload.duplicate(true)
+	changed.effect_rules = "changed"
+	check("prepared rules still reject a mismatched restored fingerprint",false,receiver._prepare(changed,flight.flight).ok)
+	changed = flight.payload.duplicate(true)
 	changed.power.level += 1
 	check("a changed release cannot reuse the prepared flight",false,receiver._prepare(changed,flight.flight).ok)
 	check("failed retry leaves original flight ready for capture",true,receiver.capture_ready())

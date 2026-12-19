@@ -32,6 +32,16 @@ IMP-033/034/058/064 remain open.
 
 ## Publication and execution
 
+**2026-12-19 · [Release 3A](evidence/PH-SHAMAN-RELEASE-RULES-2026-12-19.md).**
+MAGIC may share a private, successfully resolved default policy between
+fingerprint construction and actual interception. Bound it to the stock
+receiver and counter, the issuing registry and the publication ticket.
+Discard at replacement or retirement. Public policy reads stay detached.
+Preserve custom policy callbacks, winning overrides and legacy resistance
+normalization. A missing required stock policy fails before commitment.
+Each defense still reads its current recipient, permissions, active effects
+and assigned RNG at impact, including on reflection.
+
 `magic.counter` / `magic-counter-v1` publishes a required default interception
 policy and executable Cure/Dispel models. `magic.timed` publishes castable
 `spell-absorption` and `spell-reflection` models with duration/chance settings.

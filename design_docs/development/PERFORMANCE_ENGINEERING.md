@@ -211,6 +211,14 @@ use the same launcher with these selectors and keep the runs separate.
   and `stat_check.unchanged` for dispatch. With `-AIDetails`, the ordinary
   `shaman` and `shaman-mod` report those aggregates across the encounter
   in `result.json` under `observations`.
+  For [published rules](evidence/PH-SHAMAN-RELEASE-RULES-2026-12-19.md),
+  the ordinary `shaman-pair -AIDetails` records `rules` separately on ticks
+  4 and 16. `calls` counts full compatibility requests, `hits` counts
+  prepared fingerprints, `reads` counts policy fetches and `defenses`
+  counts live defense policy requests. Add `compatibility_usec` and
+  `defense_usec` within a tick. Both are already inside the corresponding
+  start or release times. Compare costs alongside payments, effects,
+  random streams and the actual draw containing both releases.
 * Use `-Mode headless -AIDetails` with `-Focus shaman-pair-blocked` to put
   the other caster inside the touch sweep during wind-up, or
   `-Focus shaman-pair-custom` to substitute a contact provider for the

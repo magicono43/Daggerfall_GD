@@ -12,10 +12,17 @@ var _registry_id := 0
 var _policy := {}
 var _policy_digest := ""
 var _models := {}
+var _timed_ids := {} # Only routing. The current timed owner supplies the model.
+var _counter_rules := {}
+var _fingerprints := {} # At most one string per eligible published effect.
+var _counter_id := 0
+var _casting_id := 0
+var _timed_id := 0
 var _pending := {} # Prepared flight or current delivery, released by finish/cancel.
 var _active := "" # One synchronous callback; never a completed-action history.
 var _busy := false
 var faults := {} # Maintained failure fixture only, never content or SAVE.
+var rules_probe := {} # Optional aggregate for one fixture tick, in microseconds.
 var counter: RefCounted
 var transfer: RefCounted
 var periodic: RefCounted
@@ -48,26 +55,30 @@ func capture_ready() -> bool:
 func _load() -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var registry: RefCounted = c.magic.definitions
-	if registry == null: return fail("Required health definitions unavailable.")
+	if registry == null:
+		_clear_rules()
+		return fail("Required health definitions unavailable.")
 	var ticket: int = registry.content_ticket()
 	if ticket == _content and registry.get_instance_id() == _registry_id: return {"ok":true}
+	_clear_rules()
 	var read: Dictionary = registry.query(Rules.DOMAIN,"profiles","default")
 	if not read.ok: return read
-	_policy = read.record.value.value; _policy_digest = Hash.digest(_policy); _models.clear()
+	_policy = read.record.value.value; _policy_digest = Hash.digest(_policy)
+	_models.clear()
+	_timed_ids.clear()
 	_content = ticket
 	_registry_id = registry.get_instance_id()
 	return {"ok":true}
 func model(id: String) -> Dictionary:
 	var loaded := _load()
 	if not loaded.ok: return loaded
+	if _timed_ids.has(id): return _timed_model(id)
 	if not _models.has(id):
 		var definition: Dictionary = _core.get_ref().magic.definitions.query(D.DOMAIN,"catalog",id)
 		if definition.ok and definition.record.value.get("provider","") in preload("res://scripts/data/object_spell_rules.gd").PROVIDERS: return _core.get_ref().object_spells.model(id)
 		if definition.ok and definition.record.value.get("provider","") in D.TIMED_PROVIDERS:
-			var timed: Dictionary = _core.get_ref().timed_effects.model(id)
-			if not timed.ok: return timed
-			_models[id] = timed.value
-			return {"ok":true,"value":_models[id].duplicate(true)}
+			_timed_ids[id] = true
+			return _timed_model(id)
 		if definition.ok and definition.record.value.get("provider","") in ["magic.cure-paralysis","magic.dispel-magic","magic.recall"]: return counter.model(id)
 		if definition.ok and definition.record.value.get("provider","") in ["magic.condition-poison","magic.condition-disease","magic.condition-cure-poison","magic.condition-cure-disease"]: return _core.get_ref().conditions.model(id)
 		if definition.ok and definition.record.value.get("provider","") in ["magic.attribute-drain","magic.attribute-repair","magic.attribute-transfer"]:
@@ -81,6 +92,14 @@ func model(id: String) -> Dictionary:
 		if _models[id].action in ["charm","pacify"]: _models[id]["family"] = "social"
 		elif _models[id].has("pool"): _models[id]["family"] = "resource"
 	return {"ok":true,"value":_models[id].duplicate(true)}
+func _timed_model(id: String) -> Dictionary:
+	var timed: RefCounted = _core.get_ref().timed_effects
+	if timed == null: return fail("Timed definitions unavailable.")
+	var read: Dictionary = timed.model(id)
+	# Stock timed models are already detached. A custom reader can change
+	# between calls or supply a borrowed dictionary.
+	return read if timed.get_script() == preload("res://scripts/magic/timed_effects.gd") else read.duplicate(true)
+
 func prepared_npc_queries() -> bool:
 	var c: RefCounted = _core.get_ref()
 	return (counter.get_script() == preload("res://scripts/magic/countermagic.gd")
@@ -94,7 +113,59 @@ func prepared_npc_queries() -> bool:
 		and c.calendar.get_script() == preload("res://scripts/time/calendar_clock.gd"))
 
 func compatibility(spell: Dictionary) -> Dictionary:
-	return _compatibility(spell,true)
+	if rules_probe.is_empty(): return _compatibility(spell,true)
+	var began := Time.get_ticks_usec()
+	var result := _compatibility(spell,true)
+	if not rules_probe.is_empty():
+		rules_probe.compatibility_usec += Time.get_ticks_usec()-began
+		rules_probe.calls += 1
+	return result
+
+func _clear_rules() -> void:
+	_counter_rules = {}
+	_fingerprints.clear()
+	_counter_id = 0
+	_casting_id = 0
+	_timed_id = 0
+
+## Called after model resolution has checked the issuing registry and ticket.
+## Custom policies may be dynamic. Never share their results across calls.
+func _published_counter() -> bool:
+	if counter.get_instance_id() != _counter_id:
+		_clear_rules()
+		_counter_id = counter.get_instance_id()
+	var registry: RefCounted = _core.get_ref().magic.definitions
+	return (get_script().resource_path == "res://scripts/magic/health_effects.gd"
+		and counter.get_script() == preload("res://scripts/magic/countermagic.gd")
+		and counter._owner.get_ref() == self
+		and registry != null and registry.get_script() == preload("res://scripts/data/definition_registry.gd")
+		and registry.get_instance_id() == _registry_id and registry.content_ticket() == _content)
+
+func _counter_policy() -> Dictionary:
+	var published := _published_counter()
+	if published and not _counter_rules.is_empty(): return _counter_rules
+	if not rules_probe.is_empty(): rules_probe.reads += 1
+	var read: Dictionary = counter.policy()
+	if published and read.ok: _counter_rules = read
+	return read
+
+## Ordinary single effects have no target-dependent door or practice terms.
+## Both owners resolve the same locked publication. Keep their model checks
+## and all spell-specific validation outside this reusable fingerprint.
+func _can_prepare(id: String) -> bool:
+	if not _published_counter(): return false
+	var c: RefCounted = _core.get_ref()
+	var timed_id: int = c.timed_effects.get_instance_id() if c.timed_effects != null else 0
+	var casting_id: int = c.casting.get_instance_id()
+	if _casting_id != casting_id or _timed_id != timed_id:
+		_fingerprints.clear()
+		_casting_id = casting_id
+		_timed_id = timed_id
+	if c.casting.get_script() != preload("res://scripts/magic/casting.gd") or c.casting._core.get_ref() != c: return false
+	if _timed_ids.has(id):
+		return c.timed_effects.get_script() == preload("res://scripts/magic/timed_effects.gd") and c.timed_effects._core.get_ref() == c
+	return _models.has(id)
+
 ## A prospective quote validates all cost models itself. No payload, flight
 ## or restore consumer needs a compatibility fingerprint for this read.
 func quote_support(spell: Dictionary) -> Dictionary:
@@ -111,13 +182,23 @@ func _compatibility(spell: Dictionary, fingerprint: bool) -> Dictionary:
 		providers.append("magic."+read.value.action if read.value.get("family") in ["object","counter"] else "")
 	var supported := D.composition(spell.target,providers)
 	if not supported.ok or not fingerprint: return supported
+	var key := ""
+	if providers.size() == 1 and providers[0] == "" and _can_prepare(spell.effects[0].effect):
+		key = spell.effects[0].effect
+		if _fingerprints.has(key):
+			if not rules_probe.is_empty(): rules_probe.hits += 1
+			return {"ok":true,"door":"","fingerprint":_fingerprints[key]}
 	var costs: Dictionary = _core.get_ref().casting.effect_cost_signature(spell,"magic.open" in providers or "magic.lock" in providers)
 	if not costs.ok: return costs
 	var door: String = providers[0].trim_prefix("magic.") if spell.target != "self" and providers.size() == 1 and providers[0] in ["magic.open","magic.lock"] else ""
 	# A custom counter can supply its own policy representation.
 	var stock: bool = counter.get_script() == preload("res://scripts/magic/countermagic.gd")
-	var terms := {"schema":Rules.VERSION,"policy":_policy_digest,"models":models,"counter":counter.policy(),"costs":costs.fingerprint}
-	return {"ok":true,"door":door,"fingerprint":Hash.digest_plain(terms) if stock else Hash.digest(terms)}
+	var policy := _counter_policy()
+	if stock and not policy.ok: return policy
+	var terms := {"schema":Rules.VERSION,"policy":_policy_digest,"models":models,"counter":policy,"costs":costs.fingerprint}
+	var digest := Hash.digest_plain(terms) if stock else Hash.digest(terms)
+	if not key.is_empty(): _fingerprints[key] = digest
+	return {"ok":true,"door":door,"fingerprint":digest}
 func actor_eligibility(actor: String, spell: Dictionary) -> Dictionary:
 	for entry: Dictionary in spell.effects:
 		var read := model(entry.effect)
@@ -338,7 +419,11 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		work["elemental_chance"] = c.timed_effects.elemental_chance(work.target,ward_element)
 		work.phase = "defenses"
 	if work.phase == "defenses":
-		var policy: Dictionary = counter.policy()
+		var began := Time.get_ticks_usec() if not rules_probe.is_empty() else 0
+		var policy := _counter_policy()
+		if began and not rules_probe.is_empty():
+			rules_probe.defense_usec += Time.get_ticks_usec()-began
+			rules_probe.defenses += 1
 		if not policy.ok: return policy
 		if not work.has("defense_index"): work.defense_index = 0
 		while int(work.defense_index) < policy.value.order.size():
@@ -640,5 +725,7 @@ func retire(scope: String) -> void:
 	for id in _pending.keys():
 		if _pending[id].ticket.session == scope: _pending.erase(id)
 	_active = ""; _busy = false
+	_clear_rules()
+	rules_probe.clear()
 	periodic.retire()
 	counter.retire()

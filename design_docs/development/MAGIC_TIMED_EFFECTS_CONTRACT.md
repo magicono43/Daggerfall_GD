@@ -117,6 +117,13 @@ eligibility. Mixed cases keep all checks on possible future winners.
 Custom owners retain individual dispatch. Nothing changes the actual
 publication, duration, shield pool, expiration, retry or SAVE schema.
 
+For [release increment 3B](evidence/PH-SHAMAN-RELEASE-RULES-2026-12-19.md),
+the health receiver remembers which published IDs route to the timed owner.
+That owner supplies the current model even after provider replacement.
+Only a stock timed reader can contribute a reusable rules fingerprint.
+Custom model callbacks still execute on every read. The receiver keeps
+no second timed model or live effect state for this optimization.
+
 Timed source IDs and the stored model signature use the same
 [sorted JSON encoding](evidence/PH-SHAMAN-RELEASE-CONTACT-2026-12-19.md) as spell delivery.
 The existing native reader still computes the original canonical model

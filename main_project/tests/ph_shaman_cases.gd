@@ -178,6 +178,12 @@ func end_tick(delta: float) -> void:
 		p.position = str(core.enemies.placement._bodies[actor_id].node.global_position)
 		p.melee = core.combat.presentation(scope,actor_id)
 		if not close_pair.is_empty():
+			if stage == "shaman-pair":
+				if timing.physics.size() in [3,15]:
+					core.health_effects.rules_probe = {"calls":0,"hits":0,"reads":0,"defenses":0,"compatibility_usec":0,"defense_usec":0}
+				elif timing.physics.size() in [4,16]:
+					p.rules = core.health_effects.rules_probe.duplicate()
+					core.health_effects.rules_probe.clear()
 			if timing.physics.size() == 14 and stage == "shaman-pair-blocked":
 				# Clear of the sight ray, inside the wider touch sweep.
 				_position_shaman(actor_id,0.02,1.17)
@@ -217,6 +223,7 @@ func start_release_checks() -> void:
 	core.timed_effects.stat_probe = {"calls":0,"usec":0,"unchanged":0}
 
 func stop_release_probes() -> void:
+	core.health_effects.rules_probe.clear()
 	core.casting.release_probe.clear()
 	core.casting.admission_probe.clear()
 	core.timed_effects.stat_probe.clear()
@@ -406,6 +413,11 @@ func verify_pair(ticks: Array) -> void:
 	var actual := []
 	for e: Dictionary in events: actual.append([e.tick,e.actor,e.kind,e.spell,e.spent,e.magicka])
 	check("same-tick autonomous starts and payments",expected,actual)
+	if stage == "shaman-pair":
+		var start: Dictionary = first.rules
+		var release: Dictionary = ticks[15].rules
+		check("prepare each effect once and share the published policy",[4,2,1,0],[start.calls,start.hits,start.reads,start.defenses])
+		check("both releases reuse rules and still run live defenses",[4,4,0,2],[release.calls,release.hits,release.reads,release.defenses])
 	check("live shield",true,ticks[15].buffs > 0)
 	var reads: Dictionary = ticks[15].geometry
 	var calls := 3 if stage == "shaman-pair-blocked" else 4

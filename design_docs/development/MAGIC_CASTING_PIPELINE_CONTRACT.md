@@ -240,6 +240,20 @@ Cost terms, effect rules, operation IDs and the complete delivery payload
 remain independently checked. Custom counter policy representations retain
 the general fingerprint path. No new admission cache or native format.
 
+For [release increments 3A and 3B](evidence/PH-SHAMAN-RELEASE-RULES-2026-12-19.md),
+the health receiver may reuse one successfully computed rules fingerprint
+per eligible published effect. Only stock readers of the same locked
+registry and ticket qualify. Check the current model and composition first.
+An ordinary single effect has no pending door practice and its signature
+uses the complete target price table. Keep full computation for bundles,
+object interactions, choices, delegated condition models and custom rule
+providers. Public cost models are detached. Always validate live skills,
+caster, selection, component settings, target, debit and payload identity.
+The receiver independently compares the supplied rules on preparation
+and restore. Discard prepared values on changes to their issuing content
+or providers and on retirement. Reconstruct on demand. Neither the tables
+nor their freshness guards belong in SAVE.
+
 At attempt and release, ordinary direct NPC touch may build a reduced
 pose set. MOVE must still validate every current body and supply every
 exclusion RID. Keep the player and caster, plus any capsule that could

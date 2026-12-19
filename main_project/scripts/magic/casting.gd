@@ -161,6 +161,18 @@ func _load() -> Dictionary:
 	_content = ticket
 	return {"ok":true}
 func model(effect: String) -> Dictionary:
+	var loaded := _load()
+	if not loaded.ok: return loaded
+	var read := _published_model(effect)
+	return {"ok":true,"value":read.value.duplicate(true)} if read.ok else read
+
+## Only the stock quote and signature readers borrow these locked terms.
+## A caller editing a detached projection must not change an existing signature.
+func _cost_model(effect: String) -> Dictionary:
+	if get_script().resource_path != "res://scripts/magic/casting.gd": return model(effect)
+	return _published_model(effect)
+
+func _published_model(effect: String) -> Dictionary:
 	if _models.has(effect): return {"ok":true,"value":_models[effect]}
 	var read: Dictionary = _core.get_ref().magic.definitions.query(Rules.DOMAIN,"profiles",effect)
 	if not read.ok or read.record.value.kind != "effect": return fail("missing_cost_model","Required complete effect cost model unavailable.")
@@ -172,7 +184,7 @@ func effect_cost_signature(spell: Dictionary, pending_practice := false) -> Dict
 	if not loaded.ok: return loaded
 	var models := {}
 	for entry: Dictionary in spell.effects:
-		var read := model(entry.effect)
+		var read := _cost_model(entry.effect)
 		if not read.ok: return read
 		models[entry.effect] = read.value
 	var terms := {"models":models,"minimum":_policy.minimum,"origin":_policy.skill_origin,"divisor":_policy.skill_divisor,"targets":_policy.targets}
@@ -191,7 +203,7 @@ func _quote(actor: String, spell: Dictionary, facts: Variant, direct_release := 
 	if not checked.ok: return checked
 	var schools := []
 	for e: Dictionary in spell.effects:
-		var read := model(e.effect)
+		var read := _cost_model(e.effect)
 		if not read.ok: return read
 		schools.append(read.value.school)
 	# The same schools can be used by several prospective spells. Spell
@@ -219,7 +231,7 @@ func _quote_power(spell: Dictionary, skills: Dictionary, prepared_ids: bool) -> 
 	var models := {}; var deferred := []; var immediate := []; var delayed := {}
 	for slot in spell.effects.size():
 		var entry: Dictionary = spell.effects[slot]
-		var read := model(entry.effect)
+		var read := _cost_model(entry.effect)
 		if not read.ok: return read
 		models[entry.effect] = read.value
 		var provider: String
