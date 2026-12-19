@@ -45,6 +45,7 @@ func _init() -> void:
 	check("override and fractional remainder",387500000,Combat._remaining_after_start(attack,context,0,12500000))
 	check_lanes()
 	check_providers()
+	check_cost_publication()
 	check_choice()
 	print(JSON.stringify({"suite":"npc-spell-cooldown","checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)
@@ -76,6 +77,45 @@ func check_providers() -> void:
 	request.fingerprints["review-spell"] = "a"
 	provider = null
 	check("expired provider rejected on same ticket","unavailable_provider",adapter.point_query(7,request).get("kind"))
+
+class QuoteCore extends RefCounted:
+	signal state_changed(previous: Dictionary, current: Dictionary, reason: String)
+	var magic := {}
+
+class QuoteRegistry extends RefCounted:
+	var ticket := 7
+	var provider := "magic.open"
+	var reads := 0
+	func content_ticket() -> int: return ticket
+	func query(_domain: String, path: String, id: String) -> Dictionary:
+		var value: Dictionary
+		if path == "catalog":
+			reads += 1
+			value = {"provider":provider}
+		elif id == "default":
+			value = {"value":{"targets":{"touch":1},"minimum":0,"skill_origin":100,"skill_divisor":100}}
+		else:
+			value = {"kind":"effect","value":{"school":"review","fixed":20,"components":{}}}
+		return {"ok":true,"record":{"value":value}}
+
+func check_cost_publication() -> void:
+	var core := QuoteCore.new()
+	var first := QuoteRegistry.new()
+	core.magic.definitions = first
+	var casting := Magic.new(core)
+	var spell := {"target":"touch","effects":[{"effect":"review-effect"}]}
+	var one := casting._quote_power(spell,{"review":0},true)
+	var two := casting._quote_power(spell,{"review":50},true)
+	check("cache only immutable provider, keep skill live",["open",20,10,1],[one.get("door"),one.cost,two.cost,first.reads])
+	first.ticket += 1
+	first.provider = "magic.lock"
+	check("replacement winning publication","lock",casting._quote_power(spell,{"review":0},true).get("door"))
+	var second := QuoteRegistry.new()
+	second.ticket = first.ticket
+	core.magic.definitions = second
+	check("same ticket from another registry","open",casting._quote_power(spell,{"review":0},true).get("door"))
+	casting.quote_power(spell,{"review":0})
+	check("non-grouped quote dispatches independently",2,second.reads)
 
 func check_choice() -> void:
 	var adapter := Tactics.new()

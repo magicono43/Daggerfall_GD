@@ -20,7 +20,7 @@ var _calling_action := ""
 var _busy := false
 var _hold := 0
 var measure_updates := false # Opt-in DEV timing; latest interval only, never SAVE.
-var compare_actor := "" # Isolated DEV pairing, never enabled for ordinary timings.
+var compare_actors: Array[String] = [] # Isolated DEV pairing, never enabled for ordinary timings.
 var update_measurements := {}
 var _queries := {} # DEV only, reset for each measured actor.
 var last_result := {}
@@ -163,15 +163,21 @@ static func _crosses_lane(pose: Dictionary, origin: Vector3, end: Vector3, curre
 func _aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary) -> Dictionary:
 	return _check_aim(actor,target,category,spell,policy,false)
 
-func _check_aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary, grouped: bool) -> Dictionary:
+func _check_aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary, grouped: bool, prepared: Dictionary = {}) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var world: RefCounted = c.casting.world
 	var narrow: bool = world.has_method("prepared_tactical_queries") and world.prepared_tactical_queries() == true
-	var ctx: Dictionary = world.target_context(actor,target) if narrow else world.context()
+	var ctx: Dictionary
+	if grouped and category == "self" and prepared.has("touch"):
+		if not _queries.is_empty(): _queries.touch_for_self = true
+		ctx = prepared.touch
+	else:
+		ctx = world.target_context(actor,target) if narrow else world.context()
 	if not ctx.ok: return ctx
 	if not ctx.poses.has(actor) or not ctx.poses.has(target): return {"ok":true,"eligible":false}
 	var own: Dictionary = ctx.poses[actor]; var victim: Dictionary = ctx.poses[target]
 	if category == "self": return {"ok":true,"eligible":true,"aim":{"origin":own.eye,"direction":own.forward}}
+	if grouped: prepared.erase("touch") # Another lane may invoke perception again.
 	var sight: Dictionary = c.sensing.spell_observation(_scope,actor,target)
 	if not sight.ok or not sight.eligible: return sight
 	# Perception can call providers. No earlier physical grant crosses that
@@ -205,7 +211,12 @@ func _check_aim(actor: String, target: String, category: String, spell: Dictiona
 	if direction.length_squared() < 0.9: return {"ok":true,"eligible":false}
 	var aim := {"origin":own.eye,"direction":direction}
 	if category == "close":
-		var contact: Dictionary = c.casting.world.prepare(actor,spell,aim,flight)
+		var contact: Dictionary
+		if grouped and spell.target == "touch":
+			contact = world.tactical_touch(actor,spell,aim,flight,prepared)
+		else:
+			# A custom perception or pose callback may have rebound the world.
+			contact = c.casting.world.prepare(actor,spell,aim,flight)
 		if not contact.ok: return {"ok":true,"eligible":false} if contact.get("kind") == "no_touch_target" else contact
 		return {"ok":true,"eligible":target in contact.targets,"aim":aim}
 	# Predict with actual spell radius. Invisible friendly bodies are unknown
@@ -250,7 +261,7 @@ func _check_aim(actor: String, target: String, category: String, spell: Dictiona
 		if current_lane.actor != target: return {"ok":true,"eligible":false}
 		if hit.hit and hit.actor != target: return {"ok":true,"eligible":false}
 	return {"ok":true,"eligible":true,"aim":aim}
-func _candidates(actor: String, b: Dictionary, p: Dictionary, cooling := false) -> Dictionary:
+func _candidates(actor: String, b: Dictionary, p: Dictionary, cooling := false, prepared: Dictionary = {}) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var intent: Dictionary = c.sensing.movement_intent(_scope,actor)
 	if not intent.ok: return intent
@@ -300,7 +311,7 @@ func _candidates(actor: String, b: Dictionary, p: Dictionary, cooling := false) 
 	# A single pure opportunity may share caster facts across categories.
 	# Aims and recipient vitals remain separate. No callback reads this data.
 	var scan := {"actor":actor,"target":intent.target,"binding":b,"policy":p,"settings":settings,
-		"groups":groups,"individual":categories,"facts":{}}
+		"groups":groups,"individual":categories,"facts":{},"prepared":prepared}
 	var context := {}
 	var tried_heal := false
 	for category: String in p.order:
@@ -363,7 +374,7 @@ func _options(scan: Dictionary, category: String, context: Dictionary, filter: S
 		var read: Dictionary = _core.get_ref().magic.npc_selections(_scope,scan.actor,ids)
 		if not read.ok: return read
 		if not _queries.is_empty(): _queries.selections += read.selections.size()
-		var batch := {"lanes":{},"facts":scan.facts}
+		var batch := {"lanes":{},"facts":scan.facts,"prepared":scan.prepared}
 		for selection: Dictionary in read.selections:
 			var result := _consider(scan.actor,scan.target,scan.binding,scan.policy,category,selection,choices,batch,scan.settings)
 			if not result.ok: return result
@@ -450,7 +461,7 @@ func _consider(actor: String, opponent: String, binding: Dictionary, policy: Dic
 	else:
 		if not _queries.is_empty(): _queries.aim += 1
 		if lanes == null: shot = _aim(actor,target,category,settings,policy)
-		else: shot = _check_aim(actor,target,category,settings,policy,true)
+		else: shot = _check_aim(actor,target,category,settings,policy,true,batch.prepared)
 		if not shot.ok: return shot
 		if lanes != null: lanes[lane] = shot
 	if shot.eligible: choices.append({"selection":selection,"target":target,"category":category,"aim":shot.aim})
@@ -475,11 +486,21 @@ func release_aim(owner: Object, cast: Dictionary) -> Dictionary:
 	return shot.merged({"managed":true})
 ## Prepare viable choices only. This step must never assign a random draw.
 func _prepare_choice(actor: String, bound: Dictionary, cooling: bool, offset: int) -> Dictionary:
-	var result := _candidates(actor,bound.binding,bound.policy,cooling)
+	# No physics object enters the retained decision, callbacks or retries.
+	var prepared := {}
+	var result := _candidates(actor,bound.binding,bound.policy,cooling,prepared)
 	if not result.ok or result.candidates.is_empty(): return result
 	var melee := 0
-	if result.has("melee_percent") and not _claims.has(actor) and _core.get_ref().combat.tactical_melee_available(actor,result.candidates[0].target,_packet,offset):
-		melee = result.melee_percent
+	if result.has("melee_percent") and not _claims.has(actor):
+		var combat: RefCounted = _core.get_ref().combat
+		var target: String = result.candidates[0].target
+		var available_now: bool
+		if prepared.has("touch"):
+			if not _queries.is_empty(): _queries.touch_for_melee = true
+			available_now = combat.tactical_melee_with_poses(actor,target,_packet,offset,prepared.touch)
+		else:
+			available_now = combat.tactical_melee_available(actor,target,_packet,offset)
+		if available_now: melee = result.melee_percent
 	result.distribution = Choice.distribution(result.candidates,melee)
 	return result
 
@@ -492,7 +513,7 @@ func _compare_choices(actor: String, bound: Dictionary, cooling: bool, offset: i
 	var uniform := bound.duplicate()
 	uniform.policy = bound.policy.merged({"selection":{"mode":"uniform"}},true)
 	var samples := [[],[]]
-	# Bound this to one actor, once per interval. Use one pair for the
+	# Once per selected actor per interval. Use one pair for the
 	# frequent cooling checks and twelve for each infrequent active choice.
 	for i in (12 if viable else 1):
 		for j in 2:
@@ -536,7 +557,7 @@ func _progress_actor(actor: String) -> Dictionary:
 			if not candidates.ok: return candidates
 			if measure_updates:
 				_queries.prepare_usec = Time.get_ticks_usec()-began
-				if compare_actor == actor: _compare_choices(actor,bound,cooling,offset,not candidates.candidates.is_empty())
+				if actor in compare_actors: _compare_choices(actor,bound,cooling,offset,not candidates.candidates.is_empty())
 			if candidates.candidates.is_empty():
 				# The timer can expire between two opportunities in a long
 				# packet. Earlier offsets were still available to ranged AI.
@@ -732,7 +753,7 @@ func actor_unavailable(scope: String, actor: String) -> void:
 	if _decision.get("actor") == actor: _decision.clear()
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
-	compare_actor = ""
+	compare_actors.clear()
 	update_measurements.clear()
 	if _hold != 0: _core.get_ref().gates.release(_hold,"npc-spellcasting"); _hold = 0
 	_scope = ""; _provider = null; _bindings.clear(); _policies.clear(); _purposes.clear(); _states.clear(); _claims.clear(); _packet.clear(); _operation.clear(); _decision.clear()

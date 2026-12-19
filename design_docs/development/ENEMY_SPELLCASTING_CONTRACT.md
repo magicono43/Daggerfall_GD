@@ -207,6 +207,15 @@ predicted paths for lead. Every possible actor retains the same sweep,
 ordering, obstruction and ally rules. Bow, release and flight collision
 use their existing full paths.
 
+**Close decisions, 2026-12-19.** A stock touch sweep can lend its full
+post-sight MOVE context to a following self aim and COMBAT's prospective
+melee test in the same synchronous decision. A later offensive perception
+read discards that context. No pose or space handle enters a candidate,
+draw, admission, callback, retry or SAVE. Another actor always starts fresh.
+Custom providers keep their individual reads and a MOVE provider offering
+only pose batching retains its own blocker query. See the
+[synchronized Shaman measurements](evidence/PH-SHAMAN-PAIR-2026-12-19.md).
+
 The temporary candidate facts and lanes expire on return. No aim proof crosses a
 custom callback, a retry, a later opportunity or release. Custom providers
 keep individual dispatch. The existing outstanding decision still owns

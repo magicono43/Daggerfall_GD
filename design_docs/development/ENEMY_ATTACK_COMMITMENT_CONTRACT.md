@@ -1,3 +1,12 @@
+**2026-12-19 contact work.** Melee and touch test the original nearest
+capsule point before generating the remaining 112 surface samples in
+their original order. A failed first witness cannot rule out a different
+exposed point. For a stock prospective melee check only, a full same-choice
+touch roster with matching scope, ticket, space and live endpoint poses
+can supply blocker poses. COMBAT checks its own origin, cone, reach,
+capsule blockers and solid rays. Actual attacks and later contacts always
+use current geometry. See [PH evidence](evidence/PH-SHAMAN-PAIR-2026-12-19.md).
+
 **2026-12-19 tactical choice.** For [close spell competition](ENEMY_SPELLCASTING_CONTRACT.md#tactical-selection)
 COMBAT can preview the current melee clock, start contact and alignment
 without assigning a phase, consuming a roll or committing an attack.

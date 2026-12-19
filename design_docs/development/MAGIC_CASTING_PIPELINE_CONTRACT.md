@@ -118,6 +118,18 @@ current physical-contact baseline. Touch/flight/area defaults remain the approve
 
 ## Publication and pure cost quotes
 
+**2026-12-19 grouped affordability.** Within a qualified callback-free NPC
+decision, compare the detached learned selection to current book fields
+without copying its source and settings again. Check the live provider and
+fingerprint even on a cache hit. Only immutable provider names join the
+cost model cache, keyed by registry instance and publication ticket.
+Actual prices and eligibility use current actor state. This narrows the
+two selection checks described below only for pure grouped prospects.
+Individual providers, readiness, attempt and release retain both checks.
+For timed buffs, the effect ID must match before calculating a source
+digest. Keep clock validation, stacking, refill, cap and attribute rules.
+See [PH close decisions](evidence/PH-SHAMAN-PAIR-2026-12-19.md).
+
 **2026-12-19 tactical selection.** A stock NPC scan can reuse common caster
 power, identical school reads and restrictions inside one synchronous
 opportunity for one actor and opponent. Self and opponent vitals stay

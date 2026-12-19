@@ -152,6 +152,11 @@ func melee_remaining_ns(actor: String) -> int:
 ## Yield only to an actual COMBAT opportunity in this packet. No admission,
 ## phase change, source capture or roll. COMBAT rechecks contact and Speed.
 func tactical_melee_available(actor: String, target: String, packet: Dictionary, offset_ns: int) -> bool:
+	return tactical_melee_with_poses(actor,target,packet,offset_ns,{})
+
+## Only the exact stock NPC/COMBAT composition may pass a same-decision
+## contact context. This is a prospective check, never attack admission.
+func tactical_melee_with_poses(actor: String, target: String, packet: Dictionary, offset_ns: int, touch: Dictionary) -> bool:
 	var core: RefCounted = _core.get_ref()
 	if _busy or not current() or packet != core._calendar_current or packet.get("session") != _scope: return false
 	var s: Dictionary = _states.get(actor,{})
@@ -167,7 +172,7 @@ func tactical_melee_available(actor: String, target: String, packet: Dictionary,
 	if first < offset_ns or first > int(packet.elapsed_ns): return false
 	var info: Dictionary = core.enemies.movement_actor(_scope,actor,true)
 	if not info.ok: return false
-	var contact := _contact({"actor":actor,"target":target,"purpose":"actor-melee"},true,p,info.layout_ticket)
+	var contact := _contact({"actor":actor,"target":target,"purpose":"actor-melee"},true,p,info.layout_ticket,touch)
 	return contact.ok and contact.kind == "contact"
 
 static func _remaining_after_start(p: Dictionary, context: Dictionary, roll: int, elapsed_since_start: int) -> int:
@@ -324,12 +329,12 @@ func _door(intent: Dictionary, start: bool, profile_value: Dictionary, ticket: D
 	# Door owner must attest the particular surface and blocking geometry at the
 	# eventual IMP-042 joint. This provider remains explicitly controlled today.
 	return {"ok":true,"kind":"contact","point":value.position,"door_revision":value.revision}
-func _contact(intent: Dictionary, start: bool, p: Dictionary, ticket: Dictionary) -> Dictionary:
+func _contact(intent: Dictionary, start: bool, p: Dictionary, ticket: Dictionary, touch: Dictionary = {}) -> Dictionary:
 	if intent.purpose == "door-bash": return _door(intent,start,p,ticket)
 	if _core.get_ref().sensing.protects(intent.actor,intent.target): return {"ok":true,"kind":"protected"}
 	var vital: Dictionary = _core.get_ref().actors.vital_projection(_scope,intent.target)
 	if not vital.ok or vital.zero_health: return {"ok":true,"kind":"miss"}
-	return Contact.query(_core.get_ref(),_scope,intent.actor,intent.target,ticket,p,start)
+	return Contact.query(_core.get_ref(),_scope,intent.actor,intent.target,ticket,p,start,touch)
 func _deliver(a: Dictionary) -> Dictionary:
 	if a.pending.is_empty(): return {"ok":true}
 	var value := _call("attack_resolve",a.pending)

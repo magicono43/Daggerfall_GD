@@ -268,12 +268,19 @@ func ai_useful(scope: String, caster: String, target: String, entry: Dictionary,
 			if not vital.ok: return vital
 			var pool: String = preload("res://scripts/magic/resource_effects.gd").pool(p)
 			useful = int(vital.current[pool]) < int(vital.maximum[pool])
-		var now: int = _core.get_ref().calendar.query().timestamp
+		# Keep gameplay-clock overflow validation even without an incumbent.
 		var warning := _span(int(p.warning_units),p.timing_profile)
 		if not warning.ok: return warning
 		var warning_ms: int = int(warning.whole)+(1 if int(warning.fraction) > 0 else 0)
-		var source_key := _source(source,entry,100,component) if not source.is_empty() else ""
+		var source_key := ""
+		var now := -1
 		for r: Dictionary in _states.get(target,{}).values():
+			# The stable effect ID is part of _source. Delay hashing the full
+			# learned component until a contribution can actually match it.
+			if r.effect != entry.effect: continue
+			if now < 0:
+				now = _core.get_ref().calendar.query().timestamp
+				if not source.is_empty(): source_key = _source(source,entry,100,component)
 			# Independent policy adds a genuinely new contribution. Other policies
 			# suppress early refresh only for this captured learned component source.
 			var matches: bool = r.source == source_key if not source_key.is_empty() else r.effect == entry.effect

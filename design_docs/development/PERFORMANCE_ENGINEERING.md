@@ -176,6 +176,23 @@ alternating order after the original live read, twelve pairs for each
 viable decision and one for each cooldown check. It consumes no draws.
 Never use that instrumented course for overall phase or frame comparisons.
 
+For [two simultaneous close decisions](evidence/PH-SHAMAN-PAIR-2026-12-19.md),
+use the same launcher with these selectors and keep the runs separate.
+
+* `-Mode headless -Focus shaman-pair-cost -AIDetails` samples both real
+  residents after checking their original identities and moving them into
+  melee range in the first room. At tick 4, sum the two actors' preparation
+  times at each repeat index for each policy, then take the median. For
+  the Enhanced overhead, subtract the paired uniform sums before taking
+  the median. These are twelve warm repeats of a single synchronized state.
+* `-Mode headless -Focus shaman-pair -AIDetails` measures live timing
+  without repeats. Use `-Mode rendered` separately for presentation.
+  In `room.json`, use tick 4 (`physics[3]`) for the two `residents` IDs,
+  per-actor `ai` → `queries.prepare_usec`, `phases.enemy_spells_usec` and
+  whole-tick `usec`. Use tick 16 for release. Do not sum nested timers.
+  The 32-tick course checks hostile target acquisition, the melee
+  probability, Shield and Shock Touch starts, payments, impacts and random counts.
+
 Compare completed `room.json` files offline with matching options. Each
 draw ends at the one-based physics tick in `tick` and includes `ticks`
 updates. Join to `observations.events` in the stage result. Detailed

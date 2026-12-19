@@ -58,7 +58,22 @@ func resolved_aim(ctx: Dictionary, actor: String, npc_aim: Dictionary) -> Dictio
 		aim = {"origin":npc_aim.origin,"direction":npc_aim.direction}
 	return aim.merged({"ok":true})
 func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
+	return _prepare(context(),actor,spell,npc_aim,policy)
+
+## Capture after sight, only during a pure NPC scan. The caller may reuse
+## the complete poses until this decision ends, never an earlier hit.
+func tactical_touch(actor: String, spell: Dictionary, aim: Dictionary, policy: Dictionary, prepared: Dictionary) -> Dictionary:
 	var ctx := context()
+	var result := _prepare(ctx,actor,spell,aim,policy)
+	# A derived provider can opt into pure pose batches while supplying
+	# different contact_candidates rules. Only reuse the stock MOVE bounds.
+	var placement: Object = _shell.get_ref().core.enemies.placement
+	var script: Script = placement.get_script()
+	if result.ok and script != null and script.resource_path == "res://scripts/move/actor_placement.gd":
+		prepared.touch = ctx
+	return result
+
+func _prepare(ctx: Dictionary, actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
 	if not ctx.ok: return ctx
 	var aim := resolved_aim(ctx,actor,npc_aim)
 	if not aim.ok: return aim
@@ -102,6 +117,12 @@ static func capsule_fraction(start: Vector3, end: Vector3, pose: Dictionary, rad
 		if Geometry3D.get_closest_point_to_segment(p,low,high).distance_squared_to(p) <= total*total: right = middle
 		else: left = middle
 	return right
+static func _touch_witness(ctx: Dictionary, caster: String, pose: Dictionary, start: Vector3, end: Vector3, point: Vector3) -> bool:
+	if point.distance_squared_to(start) > start.distance_squared_to(end) or (point-start).dot(end-start) < 0: return false
+	var ray := PhysicsRayQueryParameters3D.create(start,point,0xffffffff,[ctx.poses[caster].rid,pose.rid])
+	ray.hit_from_inside = true
+	return ctx.space.intersect_ray(ray).is_empty()
+
 func sweep(ctx: Dictionary, caster: String, start: Vector3, end: Vector3, radius: float, touch := false, door := false) -> Dictionary:
 	var sphere := SphereShape3D.new(); sphere.radius = radius
 	var query := PhysicsShapeQueryParameters3D.new(); query.shape = sphere; query.transform = Transform3D(Basis(),start); query.motion = end-start; query.exclude = ctx.exclude; query.margin = 0.0
@@ -127,11 +148,12 @@ func sweep(ctx: Dictionary, caster: String, start: Vector3, end: Vector3, radius
 		if at > 1.0 or at >= fraction-0.000001: continue # Solid world wins ties.
 		if touch:
 			var contact: Vector3 = start.lerp(end,at)
-			var potential := false
-			for witness: Vector3 in Contact.contacts(start,pose):
-				if witness.distance_squared_to(start) > start.distance_squared_to(end) or (witness-start).dot(end-start) < 0: continue
-				var ray := PhysicsRayQueryParameters3D.create(start,witness,0xffffffff,[ctx.poses[caster].rid,pose.rid]); ray.hit_from_inside = true
-				if ctx.space.intersect_ray(ray).is_empty(): potential = true; break
+			var potential := _touch_witness(ctx,caster,pose,start,end,Contact.nearest_contact(start,pose))
+			if not potential:
+				for witness: Vector3 in Contact.surface_samples(pose):
+					if _touch_witness(ctx,caster,pose,start,end,witness):
+						potential = true
+						break
 			if not potential: continue
 		fraction = at; actor = id
 	var result := {"hit":fraction <= 1.0,"actor":actor,"point":start.lerp(end,minf(1,fraction)),"fraction":fraction}

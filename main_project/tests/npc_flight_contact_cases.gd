@@ -3,6 +3,11 @@ extends SceneTree
 const Contact = preload("res://scripts/combat/melee_contact.gd")
 var checks := 0
 var failures := []
+class Shell extends RefCounted:
+	var core: RefCounted
+class WorldProbe extends "res://scripts/combat/magic_contact_world.gd":
+	var current := {}
+	func context() -> Dictionary: return current
 class Geometry extends Node:
 	func placement_space(_ticket: Dictionary) -> PhysicsDirectSpaceState3D: return get_world().direct_space_state
 	func get_world() -> World3D: return get_viewport().world_3d
@@ -12,7 +17,10 @@ class Poses extends RefCounted:
 	func sensory_pose(_scope: String, actor: String, _ticket: Dictionary) -> Dictionary: return positions[actor]
 class Enemies extends RefCounted:
 	var placement: RefCounted
-	func sensory_roster(_scope: String) -> Array: return ["bat"]
+	var reads := 0
+	func sensory_roster(_scope: String) -> Array:
+		reads += 1
+		return ["bat"]
 class Player extends RefCounted:
 	var pose := {}
 	func sensory_pose(_scope: String, _ticket: Dictionary) -> Dictionary: return pose
@@ -41,6 +49,37 @@ func run() -> void:
 	shape.size = Vector3(0.02,8,8); collider.shape = shape; wall.add_child(collider); root.add_child(wall); wall.position = Vector3(0.5,2,0)
 	await physics_frame; await physics_frame
 	check("thin real wall prevents a vertical contact path","blocked",Contact.query(core,"course","bat","player",{},profile,false).kind)
+	# A narrow post blocks the first ray but exposes side witnesses. Test
+	# both contact owners with real space queries and identical actor poses.
+	poses.positions.bat.position.y = 0.9
+	shape.size = Vector3(0.02,8,0.04)
+	await physics_frame; await physics_frame
+	var ctx := {"ok":true,"scope":"course","space":geometry.placement_space({}),"ticket":{},
+		"poses":{"bat":poses.positions.bat,"player":player.pose},"exclude":[]}
+	var ordinary := Contact.query(core,"course","bat","player",{},profile,true)
+	var before: int = enemies.reads
+	var shared := Contact.query(core,"course","bat","player",{},profile,true,ctx)
+	check("same fallback point from prepared roster",ordinary,shared)
+	check("valid context avoids a second roster",before,enemies.reads)
+	check("blocked nearest point finds a side witness",true,shared.kind == "contact" and absf(shared.point.z) > 0.02)
+	var origin: Vector3 = poses.positions.bat.position
+	var shell := Shell.new()
+	shell.core = core
+	var world := WorldProbe.new(shell)
+	world.current = ctx
+	var end := origin+Vector3(1.4,0,0.25)
+	check("nearest touch witness is blocked",false,world._touch_witness(ctx,"bat",player.pose,origin,end,Contact.nearest_contact(origin,player.pose)))
+	check("touch accepts unobstructed fallback", "player",world.sweep(ctx,"bat",origin,end,0.02,true).actor)
+	var prepared := {}
+	var touch := world.tactical_touch("bat",{"target":"touch"},{"origin":origin,"direction":(end-origin).normalized()},
+		{"touch_reach":origin.distance_to(end),"touch_radius":0.02},prepared)
+	check("custom MOVE touch still reaches target",["player"],touch.get("targets",[]))
+	check("custom MOVE cannot bypass blocker dispatch",true,prepared.is_empty())
+	ctx.poses["blocking-actor"] = {"position":Vector3(0.5,0.9,0),"shape":{"height":1.8,"radius":0.49}}
+	check("same-frame blocker remains authoritative","blocked",Contact.query(core,"course","bat","player",{},profile,true,ctx).kind)
+	ctx.ticket = {"stale":true}
+	check("stale contact context falls back",ordinary,Contact.query(core,"course","bat","player",{},profile,true,ctx))
+	check("stale context re-reads the roster",before+1,enemies.reads)
 	wall.free(); geometry.free()
 	print(JSON.stringify({"suite":"npc-flight-contact","ok":failures.is_empty(),"checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)

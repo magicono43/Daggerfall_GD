@@ -1,9 +1,10 @@
 extends "res://tests/ph_population_cases.gd"
-## Real weighted residents, stock sensing, combat and physics. Only add an arrival.
+## Real weighted residents, stock sensing, combat and physics. Pair stages move both after verifying their markers.
 const START := Vector3(-1.825,12.875,-34.825)
 const FACING := Vector3.BACK
 const Timing = preload("res://tests/ph_concealment_performance.gd")
-const TICKS := 360
+var tick_limit := 360
+var close_pair: Array[String] = []
 var timing: RefCounted
 var details := false
 var events := []
@@ -73,6 +74,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	scope = core.snapshot().session
 	observations.entry = core.provider.timings.duplicate(true)
 	if ready_pair():
+		if stage in ["shaman-pair","shaman-pair-cost"]: place_pair()
 		await encounter(fixture)
 		if fixture.interactive: return result()
 	await return_title()
@@ -111,6 +113,23 @@ func ready_pair() -> bool:
 	check("two actual Shamans",2,observations.pair.size())
 	return exact and expected.is_empty() and enabled_population_count() == core.enemies.placement._bodies.size()
 
+## Controlled simultaneous opportunity with the same actual residents and book.
+## Only move the bodies. Sensing, cooldowns, RNG, collision and casts run normally.
+func place_pair() -> void:
+	tick_limit = 32
+	var owner: Node = core.enemies.placement
+	for row: Array in observations.pair:
+		var actor: String = row[0].actor
+		close_pair.append(actor)
+		var b: Dictionary = owner._bodies[actor]
+		var center := START+Vector3(0.8 if actor == actor_id else -0.8,float(b.body.height)*0.5+0.01,2.01)
+		b.node.global_position = center
+		b.position = center
+		b.node.look_at(Vector3(START.x,center.y,START.z))
+		owner._index_body(actor)
+		owner._invalidate_pose(actor)
+		core.sensing.relevance.wake(actor)
+
 func cast_event(event: Dictionary, kind: String) -> void:
 	var cast: Dictionary = core.casting._casts[event.actor]
 	var e := {"tick":timing.physics.size()+1,"kind":kind,"actor":event.actor,"spell":cast.selection.spell,"cast":event.cast,"spent":event.get("spent",0),"magicka":core.actors.vital_projection(scope,event.actor).current.magicka}
@@ -123,7 +142,7 @@ func cast_event(event: Dictionary, kind: String) -> void:
 	events.append(e)
 
 func cue_event(event: Dictionary) -> void:
-	if event.caster == actor_id: cues.append([timing.physics.size()+1,event.kind,event.spell])
+	if event.caster == actor_id or event.caster in close_pair: cues.append([timing.physics.size()+1,event.kind,event.spell])
 
 func drawn() -> void:
 	var now := Time.get_ticks_usec()
@@ -135,7 +154,7 @@ func drawn() -> void:
 	previous_draw = now
 
 func end_tick(delta: float) -> void:
-	if not timing.collecting or timing.physics.size() >= TICKS: return
+	if not timing.collecting or timing.physics.size() >= tick_limit: return
 	timing.end_physics(delta)
 	var p: Dictionary = timing.physics[-1]
 	var cast: Dictionary = core.casting._casts.get(actor_id,{})
@@ -154,7 +173,13 @@ func end_tick(delta: float) -> void:
 		p.ai = core.enemy_spells.update_measurements.duplicate(true)
 		p.position = str(core.enemies.placement._bodies[actor_id].node.global_position)
 		p.melee = core.combat.presentation(scope,actor_id)
-	if timing.physics.size() == TICKS:
+		if not close_pair.is_empty():
+			p.residents = {}
+			for actor: String in close_pair:
+				p.residents[actor] = {"position":str(core.enemies.placement._bodies[actor].node.global_position),
+					"cooldown":core.combat.melee_remaining_ns(actor),"language":core.sensing._language.get(actor,""),
+					"target":core.sensing._targets.get(actor,""),"melee":core.combat.presentation(scope,actor).active}
+	if timing.physics.size() == tick_limit:
 		host.set_physics_process(false)
 		observations.rng = core.randomness.snapshot().sources
 		observations.effects = core.timed_effects._states.get(actor_id,{}).duplicate(true)
@@ -183,7 +208,8 @@ func encounter(fixture: Dictionary) -> void:
 	first.process_callback = timing.begin_process; last.process_callback = timing.end_process
 	host.add_child(first); host.add_child(last)
 	core.enemy_spells.measure_updates = details
-	if stage == "shaman-cost": core.enemy_spells.compare_actor = actor_id
+	if stage == "shaman-cost": core.enemy_spells.compare_actors.append(actor_id)
+	if stage == "shaman-pair-cost": core.enemy_spells.compare_actors.assign(close_pair)
 	var start := cast_event.bind("start"); var release := cast_event.bind("release")
 	core.casting.presentation_cue.connect(cue_event)
 	core.casting.started.connect(start); core.casting.released.connect(release)
@@ -192,7 +218,7 @@ func encounter(fixture: Dictionary) -> void:
 	timing.collecting = true
 	host.set_physics_process(true)
 	var timeout := Time.get_ticks_msec()+30000
-	while timing.physics.size() < TICKS and core.gates.simulation() and Time.get_ticks_msec() < timeout:
+	while timing.physics.size() < tick_limit and core.gates.simulation() and Time.get_ticks_msec() < timeout:
 		await host.get_tree().process_frame
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	host.set_physics_process(false)
@@ -201,15 +227,15 @@ func encounter(fixture: Dictionary) -> void:
 	core.casting.presentation_cue.disconnect(cue_event)
 	core.casting.started.disconnect(start); core.casting.released.disconnect(release)
 	core.enemy_spells.measure_updates = false
-	core.enemy_spells.compare_actor = ""
+	core.enemy_spells.compare_actors.clear()
 	first.queue_free(); last.queue_free()
 	observations.events = events
 	observations.cues = cues
 	observations.submissions = shell.spell_presentation.submissions.duplicate()
 	observations.message = shell.message
 	write(sandbox.path_join("room.json"),JSON.stringify({"physics":timing.physics,"frames":draws,"render":timing.frames}))
-	check("fixed ticks in live game",TICKS,timing.physics.size())
-	if timing.physics.size() != TICKS:
+	check("fixed ticks in live game",tick_limit,timing.physics.size())
+	if timing.physics.size() != tick_limit:
 		timing.h = null
 		return
 	observations.language = core.sensing._language.get(actor_id,"")
@@ -220,6 +246,9 @@ func encounter(fixture: Dictionary) -> void:
 		return
 	var contact: Array = observations.get("first_contact",[])
 	check("scheduled hostile sight with failed Orcish",true,not contact.is_empty() and contact[1].track.observation.sense == "sight" and contact[2].hostile and actor_id in contact[3] and observations.language == "failed")
+	if not close_pair.is_empty():
+		verify_pair(timing.physics)
+		return
 	if stage == "shaman-ranged":
 		var steps := []
 		for e: Dictionary in events:
@@ -303,6 +332,31 @@ func verify_tactics() -> void:
 		verify_cost(ticks)
 	if stage in ["shaman","shaman-expanded"] and DisplayServer.get_name() == "headless": verify_provider()
 
+func verify_pair(ticks: Array) -> void:
+	var first: Dictionary = ticks[3]
+	var expected := []
+	for actor: String in close_pair:
+		var state: Dictionary = first.residents[actor]
+		check("hostile contact and shared cooldown "+actor,true,state.language == "failed" and state.target == core.player_actor and state.cooldown > 0 and not state.melee)
+		var q: Dictionary = first.ai.get(actor,{}).get("queries",{})
+		var choice: Dictionary = q.get("choice",{})
+		check("tick 4 close candidates "+actor,[4,385,1100],[choice.get("count"),choice.get("physical"),choice.get("bound")])
+		check("current book and grouped checks "+actor,[1,4,4,4,2],[q.get("books"),q.get("selections"),q.get("utility"),q.get("cost"),q.get("aim")])
+		check("same decision shares touch geometry "+actor,true,q.get("touch_for_self",false) and q.get("touch_for_melee",false))
+		if stage == "shaman-pair-cost":
+			check("twelve paired warm preparations "+actor,true,q.has("pair") and q.pair[0].size() == 12 and q.pair[1].size() == 12)
+		else: check("live timing excludes paired probes "+actor,false,q.has("pair"))
+		var spell := "enemy-shield" if actor == actor_id else "enemy-shock-touch"
+		expected.append([4,actor,"start",spell,0,230])
+	for actor: String in close_pair:
+		expected.append([16,actor,"release","enemy-shield" if actor == actor_id else "enemy-shock-touch",5,225])
+	var actual := []
+	for e: Dictionary in events: actual.append([e.tick,e.actor,e.kind,e.spell,e.spent,e.magicka])
+	check("same-tick autonomous starts and payments",expected,actual)
+	check("live shield",true,ticks[15].buffs > 0)
+	check("both impacts",[[16,"release","enemy-shield"],[16,"impact","enemy-shield"],[16,"release","enemy-shock-touch"],[16,"impact","enemy-shock-touch"]],cues)
+	check("no extra random choices",[8,4,5],[observations.rng["npc-tactics"].logical_count,observations.rng.combat.logical_count,observations.rng.magic.logical_count])
+
 func verify_sequence() -> void:
 	var releases := []
 	var starts := []
@@ -383,9 +437,18 @@ func verify_cost(ticks: Array) -> void:
 
 class IndividualWorld extends "res://scripts/combat/magic_contact_world.gd":
 	var reads := 0
+	var contacts := 0
+	var replacement: RefCounted
 	func context() -> Dictionary:
 		reads += 1
-		return super.context()
+		var ctx := super.context()
+		if replacement != null:
+			_shell.get_ref().core.casting.world = replacement
+			replacement = null
+		return ctx
+	func prepare(actor: String, spell: Dictionary, aim: Dictionary, policy: Dictionary) -> Dictionary:
+		contacts += 1
+		return super.prepare(actor,spell,aim,policy)
 
 class IndividualCounter extends "res://scripts/magic/countermagic.gd":
 	var reads := 0
@@ -431,8 +494,30 @@ func verify_provider() -> void:
 	core.object_spells.souls = souls
 	var changed: Dictionary = grouped.candidates[0].selection.duplicate(true)
 	changed.entry_revision += 1
+	check("stale grouped entry cannot qualify",false,core.casting.grouped_npc_affordable(changed,bound.binding.archetype,{}).get("allowed",true))
+	var edited: Dictionary = grouped.candidates[0].selection.duplicate(true)
+	edited.settings.effects[0].variant = "edited-review-variant"
+	check("modified settings reject before quoting","stale_selection",core.magic.validate_npc_prospect(edited).get("kind"))
+	check("detached edits leave the learned spell current",true,core.magic.validate_npc_prospect(grouped.candidates[0].selection).ok)
 	check("stale learned entry cannot qualify",false,core.casting.npc_affordable(changed,bound.binding.archetype).get("allowed",true))
 	check("missing learned source fails closed","missing_entry",core.magic.npc_selections(scope,actor_id,["missing-review-spell"]).get("kind",""))
+	# Compare the whole close choice with a derived provider. Its ordinary
+	# per-candidate callbacks may change geometry, so never export its poses.
+	var prepared := {}
+	var close: Dictionary = ai._candidates(actor_id,bound.binding,bound.policy,false,prepared)
+	core.casting.world = individual
+	var unshared := {}
+	var separate: Dictionary = ai._candidates(actor_id,bound.binding,bound.policy,false,unshared)
+	core.casting.world = world
+	check("close preparation retains exact custom choices",true,close.ok and close.candidates.any(func(c): return c.category == "close") and close == separate)
+	check("only stock close decision retains local poses",true,prepared.has("touch") and unshared.is_empty())
+	if stage == "shaman" and close.ok and not close.candidates.is_empty():
+		var next_world := IndividualWorld.new(shell)
+		individual.replacement = next_world
+		core.casting.world = individual
+		var aim: Dictionary = ai._aim(actor_id,core.player_actor,"close",close.candidates[0].selection.settings,bound.policy)
+		core.casting.world = world
+		check("custom pose callback rebinds contact before the sweep",true,aim.ok and aim.eligible and next_world.contacts == 1)
 	check("individual and grouped queries consume no RNG",observations.rng,core.randomness.snapshot().sources)
 	if stage == "shaman": preload("res://tests/ph_shaman_mod.gd").verify_reserve(self,bound)
 	preload("res://tests/ph_shaman_mod.gd").verify_index(self, bound.binding.spells)

@@ -16,7 +16,10 @@ var _last := {}
 var _flights := {}
 var _policy := {}
 var _models := {}
+# Only immutable DATA provider names. Never retain recipient, price or availability.
+var _npc_effect_providers := {}
 var _content := -1
+var _registry_id := 0
 var _receiver: WeakRef # Explicit application composition, not a session receipt.
 var _receiver_id := ""
 var _controlled := false
@@ -143,11 +146,17 @@ func receiver_available() -> bool: return _receiver != null and _receiver.get_re
 func _load() -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if c.magic.definitions == null: return fail("casting_unavailable","MAGIC content is unavailable.")
-	var ticket: int = c.magic.definitions.content_ticket()
-	if ticket == _content: return {"ok":true}
-	var p: Dictionary = c.magic.definitions.query(Rules.DOMAIN,"profiles","default")
+	# Publication tickets are local to the registry that issued them.
+	var registry: RefCounted = c.magic.definitions
+	var ticket: int = registry.content_ticket()
+	if ticket == _content and registry.get_instance_id() == _registry_id: return {"ok":true}
+	var p: Dictionary = registry.query(Rules.DOMAIN,"profiles","default")
 	if not p.ok: return p
-	_policy = p.record.value.value; _models.clear(); _content = ticket
+	_policy = p.record.value.value
+	_models.clear()
+	_npc_effect_providers.clear()
+	_registry_id = registry.get_instance_id()
+	_content = ticket
 	return {"ok":true}
 func model(effect: String) -> Dictionary:
 	if _models.has(effect): return {"ok":true,"value":_models[effect]}
@@ -192,12 +201,15 @@ func _quote(actor: String, spell: Dictionary, facts: Variant) -> Dictionary:
 		context = _core.get_ref().actors.magic_context(_core.get_ref().snapshot().session,actor,schools)
 		if facts != null: facts[schools] = context
 	if not context.ok: return context
-	var result := quote_power(spell,context.skills)
+	var result := quote_power(spell,context.skills) if facts == null else _quote_power(spell,context.skills,true)
 	return result.merged({"context":context}) if result.ok else result
 ## Identify has disjoint cost buckets. Each nonempty bucket uses ordinary
 ## RULE-018 rounding/minimum; other entries retain their ordinary quote.
 ## The Identify bucket is paid by a genuine selected batch, never refunded.
 func quote_power(spell: Dictionary, skills: Dictionary) -> Dictionary:
+	return _quote_power(spell,skills,false)
+
+func _quote_power(spell: Dictionary, skills: Dictionary, grouped: bool) -> Dictionary:
 	var loaded := _load()
 	if not loaded.ok: return loaded
 	var models := {}; var deferred := []; var immediate := []; var delayed := {}
@@ -206,9 +218,14 @@ func quote_power(spell: Dictionary, skills: Dictionary) -> Dictionary:
 		var read := model(entry.effect)
 		if not read.ok: return read
 		models[entry.effect] = read.value
-		var definition: Dictionary = _core.get_ref().magic.definitions.query(D.DOMAIN,"catalog",entry.effect)
-		if not definition.ok: return definition
-		var provider: String = definition.record.value.get("provider","")
+		var provider: String
+		if grouped and _npc_effect_providers.has(entry.effect):
+			provider = _npc_effect_providers[entry.effect]
+		else:
+			var definition: Dictionary = _core.get_ref().magic.definitions.query(D.DOMAIN,"catalog",entry.effect)
+			if not definition.ok: return definition
+			provider = definition.record.value.get("provider","")
+			if grouped: _npc_effect_providers[entry.effect] = provider
 		if provider in ["magic.open","magic.lock","magic.identify"]: delayed[slot] = provider.trim_prefix("magic.")
 		if provider == "magic.identify": deferred.append(entry)
 		else: immediate.append(entry)
@@ -249,7 +266,9 @@ func _admission(selection: Dictionary, template: String, readiness := false, pro
 
 func _check_admission(selection: Dictionary, template: String, readiness: bool, prospect: bool, facts: Variant) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = selection.actor
-	var checked := _valid(selection)
+	# Only the pure NPC batch has facts. All other reads, including custom
+	# restrictions, ready, attempt and release, keep both capture barriers.
+	var checked: Dictionary = _valid(selection) if facts == null else c.magic.validate_npc_prospect(selection)
 	if not checked.ok: return checked
 	if not receiver_available(): return fail("effect_admission_unavailable","Casting requires its qualified payload receiver.")
 	if not _controlled:
@@ -264,7 +283,7 @@ func _check_admission(selection: Dictionary, template: String, readiness: bool, 
 	if not q.ok: return q
 	var r: Dictionary = facts.conditions if facts != null and facts.has("conditions") else conditions(actor)
 	if facts != null: facts.conditions = r
-	if selection.session != c.snapshot().session or not _valid(selection).ok: return fail("stale_selection","Caster/source retired during restriction validation.")
+	if selection.session != c.snapshot().session or (facts == null and not _valid(selection).ok): return fail("stale_selection","Caster/source retired during restriction validation.")
 	if not r.ok: return r
 	if actor != c.player_actor and template != q.context.template: return fail("invalid_npc_template","NPC affordability selector must match its actual CHAR template.")
 	if not r.living: return fail("dead","A living caster is required.")
@@ -832,3 +851,4 @@ func retire(scope: String) -> void:
 	for ticket: Dictionary in tickets.values(): _receive("delivery_cancel",[ticket])
 	_scope = ""; _ready.clear(); _casts.clear(); _last.clear(); _flights.clear(); _work.clear(); _step.clear(); _immediate = ""; _serial = 0; _automatic_sequence = 0; _packet = -1; _busy = false
 	_av_sequence = 0; _av_current = {}; _admission_offsets.clear()
+	_npc_effect_providers.clear()

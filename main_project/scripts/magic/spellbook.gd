@@ -185,7 +185,27 @@ func _capture(scope: String, actor: String, entry: String, summary: bool) -> Dic
 	var read: Dictionary = definitions.point_query(Data.DOMAIN,{"op":"summary","id":e.spell}) if summary else definition(e.spell)
 	if not read.ok: return read
 	if read.fingerprint != e.fingerprint: return fail("incompatible_spell","Required learned definition/settings changed.")
-	return {"ok":true,"intent":{"schema":"magic-selection-v1","session":scope,"actor":actor,"entry":entry,"spell":e.spell,"variant":e.variant,"source":e.source.duplicate(true),"settings":e.settings.duplicate(true),"entry_revision":e.revision,"content":definitions.content_ticket(),"fingerprint":e.fingerprint}}
+	return {"ok":true,"intent":_intent(scope,actor,entry,e,true)}
+
+## Only compare this view inside MAGIC. Every selection handed out is detached.
+func _intent(scope: String, actor: String, entry: String, e: Dictionary, detach: bool) -> Dictionary:
+	return {"schema":"magic-selection-v1","session":scope,"actor":actor,"entry":entry,"spell":e.spell,
+		"variant":e.variant,"source":e.source.duplicate(true) if detach else e.source,
+		"settings":e.settings.duplicate(true) if detach else e.settings,"entry_revision":e.revision,
+		"content":definitions.content_ticket(),"fingerprint":e.fingerprint}
+
+## An individual prospect in an already qualified synchronous npc_selections
+## batch. Compare all fields, including modded settings, without re-copying the
+## learned record. A content ticket alone cannot prove a provider is still live.
+func validate_npc_prospect(intent: Dictionary) -> Dictionary:
+	var actor: String = str(intent.get("actor",""))
+	var entry: String = str(intent.get("entry",""))
+	var e: Dictionary = _actors.get(actor,{}).get("entries",{}).get(entry,{})
+	if e.is_empty() or not _current(_scope,actor) or intent != _intent(_scope,actor,entry,e,false):
+		return validate(intent)
+	return definitions.point_query(Data.DOMAIN,{"op":"check-book","fingerprints":{e.spell:e.fingerprint}})
+
+
 func validate(intent: Dictionary) -> Dictionary:
 	var read := capture(str(intent.get("session","")),str(intent.get("actor","")),str(intent.get("entry","")))
 	return read if not read.ok else {"ok":true} if intent == read.intent else fail("stale_selection","The selected source/settings/content changed. Select again.")

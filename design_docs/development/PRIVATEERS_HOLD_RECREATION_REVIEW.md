@@ -1,3 +1,9 @@
+**PH-12 simultaneous close choices, 2026-12-19.** The
+[two-Shaman performance check](evidence/PH-SHAMAN-PAIR-2026-12-19.md)
+moves the verified residents into the first room only in the new
+`shaman-pair` and `shaman-pair-cost` fixtures. Use the original `shaman`
+course for the ordinary approach. Player assessment remains open.
+
 **PH-12 tactical selection, 2026-12-19.** The [second caster increment](evidence/PH-SHAMAN-TACTICS-2026-12-19.md)
 changes the stock Enhanced room sequence to Invisibility, Shock Touch and
 a melee swing. The former three spells remain observable with
