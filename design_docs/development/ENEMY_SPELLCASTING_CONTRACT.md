@@ -45,7 +45,7 @@ attribution is preserved. Scheduled pulses are not new AI decisions or casts.
 ## Authority and data
 
 NPC's `enemy_spells` owner chooses an assigned, useful and affordable spell.
-CORE supplies eligible intervals and named RNG (`npc-tactics` for uniform spell
+CORE supplies eligible intervals and named RNG (`npc-tactics` for the tactical
 choice, `combat` for exact start odds). MAGIC owns admission, full/reduced/free
 payment policy, wind-up, interruption, recovery, captured delivery and health
 effects. CHAR owns health/magicka/death. AV reads owner phases and notifications.
@@ -94,6 +94,51 @@ validation and session content locking. `patch` changes named records; resource
 list positions, bind the consumer. Current-policy caches live only within the
 locked session. No runtime mod loader, untrusted script privilege or dependency
 is added.
+
+## Tactical selection
+
+**NPC-016-D05, 2026-12-19.** Stock uses the new policy in Enhanced Combat
+AI. Classic retains the uniform first viable category. The stock tactical
+weights and thresholds below are replaceable project balance choices. DFU
+1.1.1 supplies the delivery and timing reference. See the
+[execution and cost comparison](evidence/PH-SHAMAN-TACTICS-2026-12-19.md)
+and [package examples](../../main_project/content/npc/README.md#tactical-preferences).
+
+* A viable higher-priority bow retains priority. An available self route
+  before the melee fallback can promote healing ahead of spells when health
+  is strictly below 50%. Check only assigned, currently useful and affordable
+  healing. If none qualifies, continue in order. Below 25%, immediate
+  recovery has eight times its usual weight. Healing uses its regular chance,
+  shared interval, wind-up, cost and release conditions.
+* A non-heal with positive payment must leave at least seven magicka if a
+  heal is assigned and self is reachable in the profile. This protects a
+  fixed pool even while healing is cooling. It makes no promise that a
+  modded heal costs that amount. Free casts remain eligible. The current
+  binding lazily records whether a heal is assigned, never the price.
+* A self choice favors relevant benefits. When close offense wins and
+  self follows before melee, only matching buffs can join that choice.
+  Double the matching spell's weight. At 3 m or closer favor Strength and
+  Shield. Further out favor concealment. A visible drawn player weapon can
+  also favor Shield. Visible casting favors absorption or reflection.
+  Current effective fire damage over time on the caster favors Resist Fire.
+  Sensing requires current accepted sight for all opponent cues. No hidden
+  equipment, readied spell, resistance, old damage record or defense value
+  informs these preferences.
+* A viable close spell can yield to COMBAT if melee is enabled, no prior
+  spell claims the packet, the physical clock permits a start at or after
+  this offset within the packet, and current melee contact succeeds.
+  Stock gives this route 35% of the draw. COMBAT rechecks the source,
+  geometry, Speed gate and timing. A choice grants no automatic swing.
+  Failed admission or Speed never rolls a substitute spell. Physical
+  fallback when no spell qualifies remains independent of the percentage.
+* One bounded `npc-tactics` draw selects a route. For spell weight sum
+  W and available physical percentage P, the first W × P of 100 × W
+  outcomes yield to COMBAT. Each spell of weight w has w × (100 − P)
+  outcomes, in stable spell ID order within each category. With P zero,
+  use W outcomes directly. The category chance still draws from `combat`.
+  Keep the chosen route through technical acknowledgement. Never persist
+  a distribution, completed choice, tuning cache or decision history.
+  A replacement uses the existing locked content and policy signatures.
 
 ## Shared melee interval · NPC-016-D04
 
@@ -145,7 +190,7 @@ read still checks provider availability and fingerprints for every assigned
 spell. Only detached ID lists leave the index. Settings are read from the
 current learned book for the next possible category.
 
-NPC visits categories in authored order through the first viable category
+Except for the tactical preferences above, NPC follows authored order through the first viable category
 or melee. Check cooldown, yaw and ranged distance before capturing choices.
 For a touch-only group, a sweep that cannot intersect the target capsule
 rejects the group. Mixed caster areas retain separate reach checks. A
@@ -153,7 +198,7 @@ possible shot still requires the full
 checks below. Only identical geometry shares an aim result within one actor's
 opportunity. Projectile and area-at-range use the same flight policy. Touch
 and caster-centred area require separate contacts. Bow remains independent.
-All viable members of the winning category enter the same uniform draw.
+All viable members of the resulting group participate in the same draw.
 
 For grouped projectile selection the full current roster still supplies
 collision exclusions. Query relationship and visibility only on capsules
@@ -230,7 +275,7 @@ present actual releases/contacts; native reconstruction emits no synthetic cue.
 
 | Record | Owner and purpose | Required consumers and release |
 | --- | --- | --- |
-| Per-resident assignment/policy cache | NPC; current locked actor setup | Tactical point queries; remove on actor/scope retirement |
+| Per-resident assignment, healing capability and policy cache | NPC holds current locked actor setup | Tactical point queries until actor or scope retirement |
 | Fractional opportunity phase | NPC; next current opportunity | Live AI and native SAVE; remove on actor retirement |
 | One roster/index and selected decision | NPC; finish an outstanding technical retry | Same interval only; release immediately when settled/retired |
 | Wind-up intended target/category/cast | NPC; prevent retargeting and recheck release | MAGIC release guard; release at payment/release, cancellation or retirement |

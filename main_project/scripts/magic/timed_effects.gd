@@ -153,6 +153,14 @@ func _refresh_live(actor: String) -> void:
 			"free-action": flags.free_action = true
 	flags.paralyzed = flags.paralyzed and not flags.free_action
 	_live[actor] = {"status":flags,"concealment":hidden,"traversal":preload("res://scripts/magic/traversal.gd").from_records(records)}
+## Only current periodic harm on the observer itself. No hit history.
+func suffering_element(actor: String, element: String) -> bool:
+	var records: Dictionary = _states.get(actor,{})
+	for id: String in effective_ids(records):
+		var record: Dictionary = records[id]
+		if record.model.action == "damage-over-time" and record.periodic.element == element: return true
+	return false
+
 func elemental_chance(actor: String, element: String) -> int:
 	var total := 0; var records: Dictionary = _states.get(actor,{})
 	for id: String in effective_ids(records):

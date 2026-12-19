@@ -49,7 +49,8 @@ independent odds while leaving close spells on the melee timer.
 ]}
 ```
 
-Keep all nested fields when replacing a nested policy object. `order` is a unique
+Keep all nested fields when replacing a nested policy object except for
+the field-wise `selection` patch described below. `order` is a unique
 subset of the five categories above. Keep `bow` for the Archer and Thief when
 patching this shared policy. A `melee` entry ends spell preference.
 Omitting `melee` disables physical fallback for that caster.
@@ -60,9 +61,45 @@ caster-centered areas. `self` covers caster-only spells. Use either once,
 both once or `[]` for independent chances. Omitting this field on a complete
 v1 record also keeps independent chances. Patching only other fields
 preserves the current list. Stock close and self odds are now 1/1. To recover
-the earlier behavior, set both to 1/16 and clear the list. Duration follows
+the earlier behavior, set both to 1/16, clear the list and use uniform selection. Duration follows
 the actor's `combat.enemy-attacks` profile and player level and Reflex setting.
 Ranged spells and bows always use their separate chances.
+
+## Tactical preferences
+
+The optional `selection` policy on a tactics record and optional spell
+`weight` and `preference` fields use `data.npc-spellcasting-v1`. No new
+capability is required. This patch changes the stock melee share to 60%
+and removes the situational bonus on Shield while doubling its base weight.
+
+```json
+{"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[
+  {"id":"stock-caster","value":{"selection":{"melee_percent":60}}},
+  {"id":"enemy-shield","value":{"weight":2,"preference":"none"}}
+]}
+```
+
+To affect just one archetype, copy the complete tactics record under your
+own ID and patch that archetype's `spellcasting` ID. The stock policy is
+shared. Weights belong to spell-purpose records keyed by stable spell ID.
+
+| Field | Allowed values and behavior |
+| --- | --- |
+| `selection.mode` | `enhanced` uses these preferences with Enhanced Combat AI, `weighted` uses them in both modes. A complete `{"mode":"uniform"}` or a legacy record with no selection uses the original uniform priorities. |
+| `emergency_below`, `critical_below` | Integer health percentages 0–100, strictly below. Critical cannot exceed emergency. Zero disables that threshold. |
+| `critical_multiplier`, `defense_multiplier` | Integers 1–100 for immediate healing at critical health and matching defensive benefits. |
+| `near_metres` | 0–256 metres, inclusive. Used for situational weights only. |
+| `reserve_magicka` | 0–1,000,000,000 points. With an assigned and reachable heal, paid non-heals must leave this much. Zero disables conservation. |
+| `melee_percent` | Integer 0–100. Physical share when close magic and melee are both available. COMBAT still checks Speed. |
+| Spell `weight` | Integer 1–1000, default 1. The first qualifying group uses these relative weights. |
+| Spell `preference` | `none` clears a bonus. `heal-self` accepts `immediate`. `buff-self` accepts `near`, `approach`, `physical`, `spell` or `fire`. |
+
+For `enhanced` or `weighted` supply all seven tuning values when adding
+a complete policy or enabling weighting on a uniform one. Patching an
+existing weighted policy merges named selection fields. Switching to
+uniform drops all tuning values. The [owner contract](../../../design_docs/development/ENEMY_SPELLCASTING_CONTRACT.md#tactical-selection)
+explains when a defense competes with a close attack, how urgent healing
+affects priority and how current sight constrains threat information.
 
 `opportunity_ns` is eligible simulation nanoseconds (1ms–1s). Odds are exact
 integer numerator/denominator, including numerator0. Ranged metre bounds and

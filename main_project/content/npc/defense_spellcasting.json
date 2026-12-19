@@ -6,6 +6,7 @@
     {
       "id": "enemy-shield",
       "value": {
+        "preference": "physical",
         "schema": "npc-spellcasting-v1",
         "kind": "spell",
         "purpose": "buff-self",
@@ -19,6 +20,7 @@
     {
       "id": "enemy-resist-fire",
       "value": {
+        "preference": "fire",
         "schema": "npc-spellcasting-v1",
         "kind": "spell",
         "purpose": "buff-self",

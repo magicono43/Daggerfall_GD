@@ -118,9 +118,12 @@ current physical-contact baseline. Touch/flight/area defaults remain the approve
 
 ## Publication and pure cost quotes
 
-**2026-12-18 selection follow-up.** A stock NPC scan can reuse common caster
-power, recipient vitals, identical school reads and restrictions inside one
-synchronous category for one actor and target. Every spell still checks its
+**2026-12-19 tactical selection.** A stock NPC scan can reuse common caster
+power, identical school reads and restrictions inside one synchronous
+opportunity for one actor and opponent. Self and opponent vitals stay
+separate when close spells and defensive buffs compete. MAGIC projects
+the actual proposed debit and remaining magicka for the NPC reserve.
+No tactical preference alters payment. Every spell still checks its
 components, effect usefulness, current source, quote and payment eligibility.
 The scratch dictionary is discarded before choice and admission. Modified
 providers keep individual dispatch. Ready, attempt, committed release and

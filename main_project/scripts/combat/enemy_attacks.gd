@@ -149,6 +149,27 @@ func _cadence_state(actor: String, p: Dictionary, elapsed_ns: int) -> Dictionary
 func melee_remaining_ns(actor: String) -> int:
 	return int(_states[actor].remaining_ns) if _states.has(actor) else 0
 
+## Yield only to an actual COMBAT opportunity in this packet. No admission,
+## phase change, source capture or roll. COMBAT rechecks contact and Speed.
+func tactical_melee_available(actor: String, target: String, packet: Dictionary, offset_ns: int) -> bool:
+	var core: RefCounted = _core.get_ref()
+	if _busy or not current() or packet != core._calendar_current or packet.get("session") != _scope: return false
+	var s: Dictionary = _states.get(actor,{})
+	if s.get("progressed",-1) == packet.interval or not s.get("attack",{}).is_empty() or s.has("admission"): return false
+	var profile_read := _profile(actor)
+	if not profile_read.ok: return false
+	var p: Dictionary = profile_read.value
+	var step := int(p.opportunity_ns)
+	var phase: int = core.sensing.relevance.initial_phase(actor,step,packet.elapsed_ns) if s.is_empty() else s.phase_ns
+	var first := step-phase
+	var remaining := int(s.get("remaining_ns",0))
+	if first < remaining: first += ceili(float(remaining-first)/float(step))*step
+	if first < offset_ns or first > int(packet.elapsed_ns): return false
+	var info: Dictionary = core.enemies.movement_actor(_scope,actor,true)
+	if not info.ok: return false
+	var contact := _contact({"actor":actor,"target":target,"purpose":"actor-melee"},true,p,info.layout_ticket)
+	return contact.ok and contact.kind == "contact"
+
 static func _remaining_after_start(p: Dictionary, context: Dictionary, roll: int, elapsed_since_start: int) -> int:
 	var interval := Policy.interval_ns(p,int(p.interval_min)+roll,int(context.level),int(context.adjustment))
 	return maxi(0,interval-elapsed_since_start)

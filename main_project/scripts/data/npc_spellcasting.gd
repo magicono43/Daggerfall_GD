@@ -13,16 +13,37 @@ func bundled_contributions() -> Array:
 	for file in ["spellcasting.json","defense_spellcasting.json","utility_spellcasting.json"]: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	return result
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "NPC spellcasting uses profiles."
-func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
+	var value := previous.merged(fields,true).duplicate(true)
+	# A balance mod can adjust one tactical parameter without resetting
+	# another package's weights or mode. Uniform is a complete opt-out.
+	if fields.get("selection") is Dictionary and previous.get("selection") is Dictionary:
+		var patch: Dictionary = fields.selection
+		if patch.get("mode") != "uniform":
+			value.selection = previous.selection.merged(patch,true).duplicate(true)
+	return {"ok":true,"value":value}
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void: _ticket = ticket
 func finish_candidate(_resources: Dictionary, _valid: bool) -> void: _ticket = -1
 static func odds(v: Variant) -> bool:
 	return E.keys(v,["numerator","denominator"]) and E.N.integer(v.denominator,1,1000000) and E.N.integer(v.numerator,0,v.denominator)
+static func selection(v: Variant) -> bool:
+	if not v is Dictionary: return false
+	if v.get("mode") == "uniform": return E.keys(v,["mode"])
+	return (E.keys(v,["mode","emergency_below","critical_below","critical_multiplier","melee_percent","reserve_magicka","near_metres","defense_multiplier"])
+		and v.mode in ["enhanced","weighted"]
+		and E.N.integer(v.emergency_below,0,100) and E.N.integer(v.critical_below,0,int(v.emergency_below))
+		and E.N.integer(v.critical_multiplier,1,100) and E.N.integer(v.melee_percent,0,100)
+		and E.N.integer(v.reserve_magicka,0,1000000000) and E.number(v.near_metres,0,256)
+		and E.N.integer(v.defense_multiplier,1,100))
+
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "NPC spellcasting schema/provenance required."
 	if v.get("kind") == "tactics":
 		var fields := ["schema","kind","order","opportunity_ns","ranged","close","self","lead","ally_risk","movement","provenance"]
 		if v.has("bow"): fields.append("bow")
+		if v.has("selection"):
+			fields.append("selection")
+			if not selection(v.selection): return "Invalid tactical selection mode, thresholds, multipliers, melee chance or reserve."
 		# A full v1 replacement without this field retains independent odds.
 		# Patching only odds or priority preserves the published membership.
 		if v.has("melee_cooldown"):
@@ -37,6 +58,13 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if v.ally_risk not in ["visible-blocker","ignore"] or not E.keys(v.movement,["mode","multiplier"]) or v.movement.mode not in ["free","stop","slow"] or not E.number(v.movement.multiplier,0,1): return "Explicit ally risk/casting movement policy required."
 	elif v.get("kind") == "spell":
 		var fields := ["schema","kind","purpose","provenance"]
+		if v.has("weight"):
+			fields.append("weight")
+			if not E.N.integer(v.weight,1,1000): return "Spell weight must be an integer from 1 to 1000."
+		if v.has("preference"):
+			fields.append("preference")
+			var allowed := ["immediate"] if v.get("purpose") == "heal-self" else ["approach","near","physical","spell","fire"] if v.get("purpose") == "buff-self" else []
+			if v.preference != "none" and v.preference not in allowed: return "Spell preference must match its AI purpose."
 		if v.get("purpose") == "heal-self":
 			fields.append_array(["below_percent","missing_health"])
 			if not E.N.integer(v.get("below_percent"),1,100) or not E.N.integer(v.get("missing_health"),1,1000000000): return "Bounded self-healing usefulness thresholds required."

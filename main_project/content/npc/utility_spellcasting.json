@@ -3,6 +3,7 @@
     {
       "id": "enemy-spell-absorption",
       "value": {
+        "preference": "spell",
         "schema": "npc-spellcasting-v1",
         "provenance": {
           "difference": "Native replaceable utility choices; no hidden defense knowledge",
@@ -15,6 +16,7 @@
     {
       "id": "enemy-spell-reflection",
       "value": {
+        "preference": "spell",
         "schema": "npc-spellcasting-v1",
         "provenance": {
           "difference": "Native replaceable utility choices; no hidden defense knowledge",
@@ -39,6 +41,7 @@
     {
       "id": "starter-invisibility-normal",
       "value": {
+        "preference": "approach",
         "schema": "npc-spellcasting-v1",
         "provenance": {
           "difference": "Native replaceable utility choices; no hidden defense knowledge",
@@ -51,6 +54,7 @@
     {
       "id": "starter-chameleon-normal",
       "value": {
+        "preference": "approach",
         "schema": "npc-spellcasting-v1",
         "provenance": {
           "difference": "Native replaceable utility choices; no hidden defense knowledge",

@@ -128,16 +128,19 @@ func _hash(payload: Dictionary) -> String: return Hash.digest(payload)
 func ai_useful(scope: String, caster: String, target: String, spell: Dictionary, purpose: Dictionary, selection: Dictionary = {}) -> Dictionary:
 	return grouped_ai_useful(scope,caster,target,spell,purpose,selection,{})
 
-## Shared only for the same caster and recipient in one callback-free
-## category. Spell components and active effects are still checked separately.
+## One callback-free decision for one caster and opponent. Keep self and
+## opponent vitals separate. Each spell still checks its own active effects.
 func grouped_ai_useful(scope: String, caster: String, target: String, spell: Dictionary, purpose: Dictionary, selection: Dictionary, facts: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if scope != c.snapshot().session or not c.snapshot().ready: return fail("Current AI utility scope required.")
 	if not facts.has("power"):
 		facts.power = c.actors.magic_context(scope,caster,[])
+	if target == caster and not facts.has("self_vital"):
+		facts.self_vital = c.actors.vital_projection(scope,target)
+	elif target != caster and not facts.has("vital"):
 		facts.vital = c.actors.vital_projection(scope,target)
 	var power: Dictionary = facts.power
-	var vital: Dictionary = facts.vital
+	var vital: Dictionary = facts.self_vital if target == caster else facts.vital
 	if not power.ok: return power
 	if not vital.ok or vital.zero_health: return {"ok":true,"useful":false}
 	if purpose.purpose == "heal-self":

@@ -2,6 +2,7 @@ extends RefCounted
 ## One tactical opportunity at a time. MAGIC owns cast phases/payment/delivery.
 const Data = preload("res://scripts/data/npc_spellcasting.gd")
 const Contact = preload("res://scripts/combat/magic_contact_world.gd")
+const Choice = preload("res://scripts/rule/npc_spell_choice.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 var _core: WeakRef
 var _provider: WeakRef
@@ -19,6 +20,7 @@ var _calling_action := ""
 var _busy := false
 var _hold := 0
 var measure_updates := false # Opt-in DEV timing; latest interval only, never SAVE.
+var compare_actor := "" # Isolated DEV pairing, never enabled for ordinary timings.
 var update_measurements := {}
 var _queries := {} # DEV only, reset for each measured actor.
 var last_result := {}
@@ -266,6 +268,7 @@ func _candidates(actor: String, b: Dictionary, p: Dictionary, cooling := false) 
 				var shot := _aim(actor,intent.target,"bow",bow.value,p)
 				if not shot.ok: return shot
 				if shot.eligible: categories.bow.append({"category":"bow","target":intent.target,"source":source.source,"policy":bow.value,"aim":shot.aim})
+	var settings := Choice.tuning(p,c.sensing.enhanced) if not b.spells.is_empty() else {}
 	var groups := {}
 	var touch_only := false
 	if not b.spells.is_empty() and _can_group(c):
@@ -285,24 +288,107 @@ func _candidates(actor: String, b: Dictionary, p: Dictionary, cooling := false) 
 			if not selected.ok: return selected
 			var category := _category(selected.intent.settings.target)
 			if cooling and category in p.melee_cooldown: continue
-			var result := _consider(actor,intent.target,b.archetype,p,category,selected.intent,categories[category],null)
+			var result := _consider(actor,intent.target,b,p,category,selected.intent,categories[category],null,settings)
 			if not result.ok: return result
+	# A higher-priority bow still wins. Never restore an omitted category
+	# or move an action past the authored melee fallback.
+	var self_index: int = p.order.find("self")
+	var melee_index: int = p.order.find("melee")
+	var self_reachable: bool = self_index >= 0 and (melee_index < 0 or self_index < melee_index)
+	var allow_self: bool = self_reachable and not (cooling and "self" in p.melee_cooldown)
+	var check_health: bool = not settings.is_empty() and allow_self and int(settings.emergency_below) > 0 and (groups.has("self") or not categories["self"].is_empty())
+	# A single pure opportunity may share caster facts across categories.
+	# Aims and recipient vitals remain separate. No callback reads this data.
+	var scan := {"actor":actor,"target":intent.target,"binding":b,"policy":p,"settings":settings,
+		"groups":groups,"individual":categories,"facts":{}}
+	var context := {}
+	var tried_heal := false
 	for category: String in p.order:
-		if category == "melee": return {"ok":true,"candidates":[]}
+		if category == "melee": break
+		if category == "bow":
+			if not categories.bow.is_empty(): return {"ok":true,"candidates":categories.bow}
+			continue
 		if cooling and category in p.melee_cooldown: continue
-		if groups.has(category):
-			if category != "self" and _lane_impossible(c,actor,intent.target,p,category,touch_only): continue
-			var read: Dictionary = c.magic.npc_selections(_scope,actor,groups[category])
-			if not read.ok: return read
-			if not _queries.is_empty(): _queries.selections += read.selections.size()
-			# Complete the entire winning category for uniform choice. No
-			# tactical result is shared with another opportunity or release.
-			var batch := {"lanes":{},"facts":{}}
-			for selection: Dictionary in read.selections:
-				var result := _consider(actor,intent.target,b.archetype,p,category,selection,categories[category],batch)
-				if not result.ok: return result
-		if not categories[category].is_empty(): return {"ok":true,"candidates":categories[category]}
+		if check_health:
+			check_health = false
+			var vital: Dictionary = c.actors.vital_projection(_scope,actor)
+			if not vital.ok: return vital
+			if not groups.is_empty(): scan.facts.self_vital = vital
+			if Choice.below(vital,settings.emergency_below):
+				tried_heal = true
+				context.critical = Choice.below(vital,settings.critical_below)
+				var urgent := _options(scan,"self",context,"heal")
+				if not urgent.ok or not urgent.candidates.is_empty(): return urgent
+		if not groups.has(category) and categories[category].is_empty(): continue
+		if groups.has(category) and category != "self" and _lane_impossible(c,actor,intent.target,p,category,touch_only): continue
+		if category == "self" and not settings.is_empty():
+			context = c.sensing.defensive_context(_scope,actor,intent.target,settings.near_metres)
+		var filter := "buff" if category == "self" and tried_heal else ""
+		var result := _options(scan,category,context,filter)
+		if not result.ok: return result
+		if result.candidates.is_empty(): continue
+		if category == "close" and not settings.is_empty():
+			# Only matched defenses can compete with a viable close attack.
+			if allow_self and self_index > p.order.find("close") and (groups.has("self") or not categories["self"].is_empty()):
+				context = c.sensing.defensive_context(_scope,actor,intent.target,settings.near_metres)
+				var defense := _options(scan,"self",context,"defense")
+				if not defense.ok: return defense
+				result.candidates.append_array(defense.candidates)
+			if melee_index >= 0 and settings.melee_percent > 0:
+				result.melee_percent = int(settings.melee_percent)
+		return result
 	return {"ok":true,"candidates":[]}
+
+static func _matches(metadata: Dictionary, context: Dictionary, filter: String) -> bool:
+	match filter:
+		"heal": return metadata.purpose == "heal-self"
+		"buff": return metadata.purpose == "buff-self"
+		"defense": return metadata.purpose == "buff-self" and context.get(metadata.get("preference",""),false)
+	return true
+
+## Custom providers already ran in stable interleaved order. Only pure
+## providers can filter by purpose before copying the learned settings.
+func _options(scan: Dictionary, category: String, context: Dictionary, filter: String) -> Dictionary:
+	var choices := []
+	if scan.groups.has(category):
+		var ids: Array = scan.groups[category]
+		if not filter.is_empty():
+			var selected := []
+			for spell: String in ids:
+				var metadata := _purpose(spell)
+				if not metadata.ok: return metadata
+				if _matches(metadata.value,context,filter): selected.append(spell)
+			ids = selected
+		if ids.is_empty(): return {"ok":true,"candidates":[]}
+		var read: Dictionary = _core.get_ref().magic.npc_selections(_scope,scan.actor,ids)
+		if not read.ok: return read
+		if not _queries.is_empty(): _queries.selections += read.selections.size()
+		var batch := {"lanes":{},"facts":scan.facts}
+		for selection: Dictionary in read.selections:
+			var result := _consider(scan.actor,scan.target,scan.binding,scan.policy,category,selection,choices,batch,scan.settings)
+			if not result.ok: return result
+	else:
+		for candidate: Dictionary in scan.individual[category]:
+			if _matches(_purposes[candidate.selection.spell],context,filter): choices.append(candidate)
+	if not scan.settings.is_empty():
+		for candidate: Dictionary in choices:
+			candidate.weight = Choice.weight(_purposes[candidate.selection.spell],scan.settings,context)
+	return {"ok":true,"candidates":choices}
+
+## Only a reachable, assigned health spell warrants a reserve. This scan
+## is needed only when a paid non-heal would dip into the protected pool.
+func _reserve_needed(binding: Dictionary, policy: Dictionary) -> Dictionary:
+	var index: int = policy.order.find("self")
+	if index < 0 or ("melee" in policy.order and policy.order.find("melee") < index): return {"ok":true,"needed":false}
+	if binding.has("has_heal"): return {"ok":true,"needed":binding.has_heal}
+	for spell: String in binding.spells:
+		var metadata := _purpose(spell)
+		if not metadata.ok: return metadata
+		if metadata.value.purpose == "heal-self":
+			binding.has_heal = true
+			return {"ok":true,"needed":true}
+	binding.has_heal = false
+	return {"ok":true,"needed":false}
 
 static func _category(mode: String) -> String:
 	return preload("res://scripts/magic/spellbook.gd").npc_category(mode)
@@ -329,11 +415,12 @@ func _lane_impossible(c: RefCounted, actor: String, target: String, p: Dictionar
 ## opportunity, including the restriction, perception and point-query providers.
 func _can_group(c: RefCounted) -> bool:
 	if get_script().resource_path != "res://scripts/npc/spellcasting.gd": return false
+	if c.player_combat.get_script() != preload("res://scripts/combat/player_attacks.gd") or c.combat.get_script() != preload("res://scripts/combat/enemy_attacks.gd"): return false
 	if not c.enemies.has_method("_prepared_residency_queries") or not c.enemies._prepared_residency_queries(c): return false
 	if not c.sensing.has_method("prepared_spell_queries") or not c.sensing.prepared_spell_queries(): return false
 	return c.casting.has_method("prepared_npc_queries") and c.casting.prepared_npc_queries()
 
-func _consider(actor: String, opponent: String, template: String, policy: Dictionary, category: String, selection: Dictionary, choices: Array, batch: Variant) -> Dictionary:
+func _consider(actor: String, opponent: String, binding: Dictionary, policy: Dictionary, category: String, selection: Dictionary, choices: Array, batch: Variant, tuning: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var lanes: Variant = batch.lanes if batch != null else null
 	var settings: Dictionary = selection.settings
@@ -351,9 +438,12 @@ func _consider(actor: String, opponent: String, template: String, policy: Dictio
 	if not useful.ok or not useful.useful: return useful
 	if not _queries.is_empty(): _queries.cost += 1
 	var affordable: Dictionary
-	if batch == null: affordable = c.casting.npc_affordable(selection,template)
-	else: affordable = c.casting.grouped_npc_affordable(selection,template,batch.facts)
+	if batch == null: affordable = c.casting.npc_affordable(selection,binding.archetype)
+	else: affordable = c.casting.grouped_npc_affordable(selection,binding.archetype,batch.facts)
 	if not affordable.ok or not affordable.allowed: return affordable
+	if metadata.value.purpose != "heal-self" and Choice.conserve(affordable,int(tuning.get("reserve_magicka",0))):
+		var reserve := _reserve_needed(binding,policy)
+		if not reserve.ok or reserve.needed: return reserve
 	var shot: Dictionary
 	if lanes != null and lanes.has(lane):
 		shot = lanes[lane]
@@ -383,6 +473,38 @@ func release_aim(owner: Object, cast: Dictionary) -> Dictionary:
 	if not useful.useful: return {"ok":true,"managed":true,"eligible":false}
 	var shot := _aim(actor,intent.target,intent.category,cast.selection.settings,p)
 	return shot.merged({"managed":true})
+## Prepare viable choices only. This step must never assign a random draw.
+func _prepare_choice(actor: String, bound: Dictionary, cooling: bool, offset: int) -> Dictionary:
+	var result := _candidates(actor,bound.binding,bound.policy,cooling)
+	if not result.ok or result.candidates.is_empty(): return result
+	var melee := 0
+	if result.has("melee_percent") and not _claims.has(actor) and _core.get_ref().combat.tactical_melee_available(actor,result.candidates[0].target,_packet,offset):
+		melee = result.melee_percent
+	result.distribution = Choice.distribution(result.candidates,melee)
+	return result
+
+## DEV only. Paired, interleaved warm reads at the same live opportunity.
+## Only the pure grouped composition qualifies. No gate, RNG or admission.
+func _compare_choices(actor: String, bound: Dictionary, cooling: bool, offset: int, viable: bool) -> void:
+	if _queries.has("pair") or not _can_group(_core.get_ref()) or bound.binding.get("archery","none") != "none": return
+	var measured := _queries
+	_queries = {}
+	var uniform := bound.duplicate()
+	uniform.policy = bound.policy.merged({"selection":{"mode":"uniform"}},true)
+	var samples := [[],[]]
+	# Bound this to one actor, once per interval. Use one pair for the
+	# frequent cooling checks and twelve for each infrequent active choice.
+	for i in (12 if viable else 1):
+		for j in 2:
+			var slot := (i+j+int(_packet.interval))%2
+			var policy: Dictionary = uniform if slot == 0 else bound
+			var start := Time.get_ticks_usec()
+			var check := _prepare_choice(actor,policy,cooling,offset)
+			var elapsed := Time.get_ticks_usec()-start
+			if check.ok: samples[slot].append(elapsed)
+	_queries = measured
+	_queries.pair = samples
+
 func _progress_actor(actor: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var bound := _binding(actor)
@@ -408,8 +530,13 @@ func _progress_actor(actor: String) -> Dictionary:
 		if _decision.is_empty():
 			var remaining: int = c.combat.melee_remaining_ns(actor) if p.has("melee_cooldown") and not p.melee_cooldown.is_empty() else 0
 			var cooling: bool = remaining > s.offsets[s.offset_index]
-			var candidates := _candidates(actor,bound.binding,p,cooling)
+			var began := Time.get_ticks_usec() if measure_updates else 0
+			var offset := int(s.offsets[s.offset_index])
+			var candidates := _prepare_choice(actor,bound,cooling,offset)
 			if not candidates.ok: return candidates
+			if measure_updates:
+				_queries.prepare_usec = Time.get_ticks_usec()-began
+				if compare_actor == actor: _compare_choices(actor,bound,cooling,offset,not candidates.candidates.is_empty())
 			if candidates.candidates.is_empty():
 				# The timer can expire between two opportunities in a long
 				# packet. Earlier offsets were still available to ranged AI.
@@ -417,12 +544,23 @@ func _progress_actor(actor: String) -> Dictionary:
 				while s.offset_index < s.offsets.size() and s.offsets[s.offset_index] < remaining:
 					s.offset_index += 1
 				continue
-			_decision = {"actor":actor,"offset_ns":s.offsets[s.offset_index],"stage":"choice","candidates":candidates.candidates}
+			_decision = {"actor":actor,"offset_ns":offset,"stage":"choice","candidates":candidates.candidates,"distribution":candidates.distribution}
 		if _decision.stage == "choice":
-			var choice := _draw("npc-tactics",_decision.candidates.size())
+			var choice := _draw("npc-tactics",_decision.distribution.bound)
 			if not choice.ok: return choice
-			_decision.chosen = _decision.candidates[int(choice.value)]; _decision.erase("candidates"); _decision.stage = "gate"
+			var index := Choice.index(_decision.candidates,_decision.distribution,choice.value)
+			if not _queries.is_empty():
+				_queries.choice = {"count":_decision.candidates.size(),"bound":_decision.distribution.bound,"physical":_decision.distribution.physical,"draw":choice.value,"index":index}
+			_decision.erase("distribution")
+			_decision.chosen = {"category":"melee"} if index < 0 else _decision.candidates[index]
+			_decision.erase("candidates")
+			_decision.stage = "gate"
 			if faults.get("after_choice",false): return fail("controlled_choice_ack_failure")
+		if _decision.chosen.category == "melee":
+			# No spell claim. COMBAT now owns this packet, including a
+			# possible Speed failure. A retry cannot reroll the handoff.
+			_decision.clear()
+			return {"ok":true}
 		_claims[actor] = true
 		if _decision.stage == "gate":
 			var odds: Dictionary = p[_decision.chosen.category].odds
@@ -594,6 +732,7 @@ func actor_unavailable(scope: String, actor: String) -> void:
 	if _decision.get("actor") == actor: _decision.clear()
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
+	compare_actor = ""
 	update_measurements.clear()
 	if _hold != 0: _core.get_ref().gates.release(_hold,"npc-spellcasting"); _hold = 0
 	_scope = ""; _provider = null; _bindings.clear(); _policies.clear(); _purposes.clear(); _states.clear(); _claims.clear(); _packet.clear(); _operation.clear(); _decision.clear()

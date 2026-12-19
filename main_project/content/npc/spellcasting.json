@@ -17,6 +17,16 @@
         ],
         "opportunity_ns": 62500000,
         "melee_cooldown": ["close","self"],
+        "selection": {
+          "mode": "enhanced",
+          "emergency_below": 50,
+          "critical_below": 25,
+          "critical_multiplier": 8,
+          "melee_percent": 35,
+          "reserve_magicka": 7,
+          "near_metres": 3,
+          "defense_multiplier": 2
+        },
         "bow": {"minimum":6,"maximum":51.2,"yaw":22.5,"odds":{"numerator":1,"denominator":32}},
         "ranged": {
           "minimum": 6,
@@ -55,7 +65,7 @@
           "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
           "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
           "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
-          "tuning": "DFU EnemyMotor.DoTouchSpell and EnemyAttack.ResetMeleeTimer. Close and purposeful self spells share the actor melee interval and use the first viable opportunity. Ranged retains 1/40 per 62.5 ms independently."
+          "tuning": "DFU EnemyMotor.DoTouchSpell and EnemyAttack.ResetMeleeTimer inform shared timing. Ranged retains 1/40 per 62.5 ms independently. NPC-016 Enhanced weights, healing urgency, melee preference and reserve are project-authored."
         }
       }
     },
@@ -88,6 +98,7 @@
     {
       "id": "enemy-shock-touch",
       "value": {
+        "weight": 4,
         "schema": "npc-spellcasting-v1",
         "kind": "spell",
         "purpose": "harm",
@@ -101,6 +112,7 @@
     {
       "id": "enemy-lesser-heal",
       "value": {
+        "preference": "immediate",
         "schema": "npc-spellcasting-v1",
         "kind": "spell",
         "purpose": "heal-self",
@@ -116,6 +128,7 @@
     {
       "id": "enemy-fortify-strength",
       "value": {
+        "preference": "near",
         "schema": "npc-spellcasting-v1",
         "kind": "spell",
         "purpose": "buff-self",
@@ -128,6 +141,7 @@
     {
       "id": "enemy-paralysis",
       "value": {
+        "weight": 3,
         "schema": "npc-spellcasting-v1",
         "kind": "spell",
         "purpose": "harm",

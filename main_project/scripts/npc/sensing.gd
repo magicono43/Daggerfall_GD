@@ -726,6 +726,23 @@ func projection(scope: String, observer: String) -> Dictionary:
 func movement_intent(scope: String, observer: String) -> Dictionary:
 	return _projection(scope,observer,true)
 
+## Use the caster's own condition and current accepted sight. Pursuit
+## memory and a readied spell cannot supply visible threat cues.
+func defensive_context(scope: String, observer: String, target: String, near_metres: float) -> Dictionary:
+	if scope != _scope or not _current(): return {}
+	var c: RefCounted = _core.get_ref()
+	var context := {"fire":c.timed_effects.suffering_element(observer,"fire")}
+	var seen: Dictionary = _tracks.get(observer,{}).get(target,{}).get("observation",{})
+	if seen.get("sense") != "sight" or seen.get("simulation_ns",-1) != _elapsed: return context
+	var own := _pose(observer,seen.layout_ticket)
+	if not own.ok: return context
+	var near: bool = own.position.distance_to(seen.position) <= near_metres
+	context.near = near
+	context.approach = not near
+	context.spell = c.casting.casting(target)
+	context.physical = near or (target == c.player_actor and c.player_combat.drawn_intent())
+	return context
+
 ## AV-only current target cursor. Registration is removed on defeat/retirement;
 ## this grants no destination, observation, provider call or attack permission.
 func presentation_target(scope: String, observer: String) -> String:

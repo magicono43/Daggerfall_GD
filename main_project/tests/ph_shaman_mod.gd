@@ -60,11 +60,16 @@ static func install(t: RefCounted, mods: RefCounted) -> void:
 	t.write(root.path_join("actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[
 		{"id":"dungeon-orc-shaman","value":{"spellcasting":"review-caster","spells":book}}]}))
 	var policy := record("npc/spellcasting","stock-caster")
+	policy.selection.mode = "weighted"
+	policy.selection.defense_multiplier = 4
+	var purpose := record("npc/spellcasting","enemy-fortify-strength")
+	purpose.weight = 5
+	purpose.preference = "approach"
 	policy.ranged.minimum = 0
 	policy.ranged.odds = {"numerator":1,"denominator":1}
 	policy["self"].odds = policy.ranged.odds
 	t.write(root.path_join("tactics.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"add","entries":[
-		{"id":"review-caster","value":policy},{"id":"review-strength","value":record("npc/spellcasting","enemy-fortify-strength")}]}))
+		{"id":"review-caster","value":policy},{"id":"review-strength","value":purpose}]}))
 	var spell := record("magic/timed_spells","enemy-fortify-strength")
 	spell.name = "Review strength"
 	spell.effects[0].settings.magnitude.base_min = 11
@@ -73,7 +78,8 @@ static func install(t: RefCounted, mods: RefCounted) -> void:
 	# Both ranged and self can start. Two payments exhaust affordability.
 	var loose: String = mods.root.path_join("Overrides")
 	t.write(loose.path_join("priority.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[
-		{"id":"review-caster","value":{"order":["self","ranged","melee"],"melee_cooldown":["close"]}}]}))
+		{"id":"review-caster","value":{"order":["self","ranged","melee"],"melee_cooldown":["close"],"selection":{"defense_multiplier":3}}},
+		{"id":"review-strength","value":{"preference":"none"}}]}))
 	var cost: Dictionary = record("magic/casting","default").value
 	cost.minimum = 110
 	t.write(loose.path_join("cost.json"),JSON.stringify({"domain":"magic.casting","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"value":cost}}]}))
@@ -106,6 +112,19 @@ static func check_rejection(t: RefCounted, mods: RefCounted, source: String) -> 
 	if not rejected:
 		t.observations.rejection = result.get("issues",[])
 		return false
+	invalid = JSON.parse_string(good)
+	invalid.entries[1].value.weight = 0
+	t.write(path,JSON.stringify(invalid))
+	mods.rescan()
+	t.host.controller.check_content()
+	result = t.host.controller.prepared_content
+	issues = result.get("issues",[])
+	rejected = not result.ok and issues.any(func(issue): return issue.get("record") == "review-strength" and "Spell weight" in issue.reason and issue.provider.provider == "shaman.review") and t.host.controller.providers.magic_data._index.is_empty()
+	t.check("bad weight rejects package before later unrelated preference patch",true,rejected)
+	t.write(path,good)
+	if not rejected:
+		t.observations.rejection = issues.slice(0,6)
+		return false
 	mods.rescan()
 	t.host.controller.check_content()
 	return true
@@ -126,6 +145,35 @@ static func verify(t: RefCounted) -> void:
 	t.check("single extended source and ordinary expiry",true,releases[1].magicka == 10 and releases[1].buff[2] > releases[0].buff[2]
 		and t.timing.physics.all(func(p): return p.buffs <= 1) and t.observations.effects.is_empty())
 	t.check("modded publication runs grouped decisions",true,t.core.enemy_spells._can_group(t.core))
+	var ai: RefCounted = t.core.enemy_spells
+	var settings: Dictionary = ai._policies["review-caster"].selection
+	t.check("loose tuning keeps package mode",["weighted",3],[settings.mode,int(settings.defense_multiplier)])
+	t.check("clear preference while preserving package weight",["none",5],[ai._purposes["review-strength"].preference,int(ai._purposes["review-strength"].weight)])
+	if t.details:
+		var first: Dictionary = ticks[3].ai[t.actor_id].queries.choice
+		t.check("real draw uses single weighted custom spell",[1,5],[first.count,first.bound])
 	var assigned: Array = t.core.enemy_spells._bindings[t.actor_id].spells
 	var index: Dictionary = t.core.magic.npc_groups(t.scope,t.actor_id,assigned)
 	t.check("custom spell ID reaches resolved delivery group",true,index.ok and not index.rebuilt and index.groups["self"] == ["enemy-lesser-heal","review-strength"] and index.groups.ranged == ["enemy-fire-dart"])
+
+## After timing only. Use live CHAR, MAGIC prices and the same assigned book.
+static func verify_reserve(t: RefCounted, bound: Dictionary) -> void:
+	var ai: RefCounted = t.core.enemy_spells
+	var policy: Dictionary = bound.policy.duplicate(true)
+	if not t.set_pool("magicka",7).ok:
+		t.check("set current magicka for reserve",true,false)
+		return
+	var conserved: Dictionary = ai._candidates(t.actor_id,bound.binding,policy)
+	t.check("healthy caster conserves a real healing reserve",[],conserved.get("candidates",["failed"]))
+	policy.selection.reserve_magicka = 0
+	var spend: Dictionary = ai._candidates(t.actor_id,bound.binding,policy)
+	t.check("same magicka permits close offense with zero reserve",true,spend.ok and spend.candidates.any(func(c): return c.category == "close"))
+	policy.selection.reserve_magicka = 7
+	if not t.set_pool("health",1).ok:
+		t.check("wound caster for reserve",true,false)
+		return
+	var heal: Dictionary = ai._candidates(t.actor_id,bound.binding,policy)
+	t.check("only health recovery can use the reserve",true,heal.ok and not heal.candidates.is_empty() and heal.candidates.all(func(c): return ai._purposes[c.selection.spell].purpose == "heal-self"))
+	var blocked: Dictionary = ai._candidates(t.actor_id,bound.binding,policy,true)
+	t.check("emergency cannot bypass cooldown",[],blocked.get("candidates",["failed"]))
+	t.check("reserve projections never draw",t.observations.rng,t.core.randomness.snapshot().sources)

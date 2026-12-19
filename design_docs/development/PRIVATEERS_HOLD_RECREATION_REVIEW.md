@@ -1,3 +1,8 @@
+**PH-12 tactical selection, 2026-12-19.** The [second caster increment](evidence/PH-SHAMAN-TACTICS-2026-12-19.md)
+changes the stock Enhanced room sequence to Invisibility, Shock Touch and
+a melee swing. The former three spells remain observable with
+`-Focus shaman-uniform`. Human balance assessment remains open.
+
 **PH-12 caster selection, 2026-12-18.** The [selection performance follow-up](evidence/PH-SHAMAN-SELECTION-2026-12-18.md)
 checks the same room and adds ranged and expanded-book controls.
 

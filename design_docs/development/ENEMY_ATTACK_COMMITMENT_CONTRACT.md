@@ -1,3 +1,10 @@
+**2026-12-19 tactical choice.** For [close spell competition](ENEMY_SPELLCASTING_CONTRACT.md#tactical-selection)
+COMBAT can preview the current melee clock, start contact and alignment
+without assigning a phase, consuming a roll or committing an attack.
+NPC can yield the current packet. Ordinary COMBAT still checks physical
+intent, source, contact, Speed and cadence. A failed gate spends that
+opportunity. The shared interval formula remains unchanged.
+
 **Enemy spellcasting extension, 2026-12-09:** the normal tactical phase now precedes
 melee admission and uses the actual shared MAGIC pipeline. Melee/casting exclude
 one another, and technical recovery continues later owners through the same TIME

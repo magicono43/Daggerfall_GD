@@ -21,17 +21,23 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"shaman":[START,FACING]})
 	if stage == "shaman-mod": preload("res://tests/ph_shaman_mod.gd").install(self,mods)
 	if stage == "shaman-expanded": preload("res://tests/ph_shaman_mod.gd").expand(self,mods)
-	if stage == "shaman-ranged":
+	if stage in ["shaman-ranged","shaman-wounded"]:
 		# Keep the checked room geometry, actual book, yaw and 1/40 odds.
 		# Let ranged attacks qualify inside the usual six-metre minimum.
 		var lane: Dictionary = preload("res://tests/ph_shaman_mod.gd").record("npc/spellcasting","stock-caster").ranged
 		lane.minimum = 0
 		write(mods.root.path_join("Overrides/range.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":{"ranged":lane}}]}))
+	if stage in ["shaman-uniform","shaman-melee"]:
+		var selection: Dictionary = {"mode":"uniform"}
+		if stage == "shaman-melee":
+			selection = preload("res://tests/ph_shaman_mod.gd").record("npc/spellcasting","stock-caster").selection
+			selection.melee_percent = 100
+		write(mods.root.path_join("Overrides/selection.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":{"selection":selection}}]}))
 	if stage == "shaman-independent":
 		# Preserve the original six-cast performance regression as a loose
 		# policy override. No stock spell IDs or actors are changed.
 		var odds := {"numerator":1,"denominator":16}
-		var changes := {"melee_cooldown":[],"close":{"yaw":22.5,"odds":odds},"self":{"odds":odds}}
+		var changes := {"selection":{"mode":"uniform"},"melee_cooldown":[],"close":{"yaw":22.5,"odds":odds},"self":{"odds":odds}}
 		write(mods.root.path_join("Overrides/independent.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":changes}]}))
 	if stage == "shaman-quiet":
 		# Separate same-seed idle control. Still require actual Orcish resolution.
@@ -140,11 +146,14 @@ func end_tick(delta: float) -> void:
 	p.buffs = core.timed_effects._states.get(actor_id,{}).size()
 	p.draw = Engine.get_process_frames()
 	p.live = core.sensing._targets.get(actor_id,"") == core.player_actor and track.get("remaining",0) > 0
+	if stage == "shaman-wounded" and timing.physics.size() in [16,215]:
+		p.health = core.actors.vital_projection(scope,actor_id).current.health
 	if p.live and not observations.has("first_contact"):
 		observations.first_contact = [timing.physics.size(),core.sensing.movement_intent(scope,actor_id),core.sensing._relation(actor_id,core.player_actor),core.sensing.relevance.scheduled(scope,core._calendar_current)]
 	if details:
 		p.ai = core.enemy_spells.update_measurements.duplicate(true)
 		p.position = str(core.enemies.placement._bodies[actor_id].node.global_position)
+		p.melee = core.combat.presentation(scope,actor_id)
 	if timing.physics.size() == TICKS:
 		host.set_physics_process(false)
 		observations.rng = core.randomness.snapshot().sources
@@ -158,6 +167,10 @@ func encounter(fixture: Dictionary) -> void:
 		while core.snapshot().ready: await host.get_tree().process_frame
 		return
 	details = fixture.ai_details
+	if stage == "shaman-wounded":
+		var wound := set_pool("health",1)
+		check("actual CHAR wound before encounter",true,wound.ok)
+		if not wound.ok: return
 	timing = Timing.new(); timing.h = self
 	if details:
 		timing.viewports = [host.get_viewport(),composition.world]
@@ -170,6 +183,7 @@ func encounter(fixture: Dictionary) -> void:
 	first.process_callback = timing.begin_process; last.process_callback = timing.end_process
 	host.add_child(first); host.add_child(last)
 	core.enemy_spells.measure_updates = details
+	if stage == "shaman-cost": core.enemy_spells.compare_actor = actor_id
 	var start := cast_event.bind("start"); var release := cast_event.bind("release")
 	core.casting.presentation_cue.connect(cue_event)
 	core.casting.started.connect(start); core.casting.released.connect(release)
@@ -187,6 +201,7 @@ func encounter(fixture: Dictionary) -> void:
 	core.casting.presentation_cue.disconnect(cue_event)
 	core.casting.started.disconnect(start); core.casting.released.disconnect(release)
 	core.enemy_spells.measure_updates = false
+	core.enemy_spells.compare_actor = ""
 	first.queue_free(); last.queue_free()
 	observations.events = events
 	observations.cues = cues
@@ -218,11 +233,75 @@ func encounter(fixture: Dictionary) -> void:
 		check("no shared timer for projectiles",true,timing.physics.all(func(p): return p.cooldown_ns == 0))
 		if details: verify_cost(timing.physics)
 		return
-	check("autonomous self buff",true,events.any(func(e): return e.actor == actor_id and e.has("buff")))
+	if stage != "shaman-wounded": check("autonomous self buff",true,events.any(func(e): return e.actor == actor_id and e.has("buff")))
 	if stage == "shaman-mod":
 		preload("res://tests/ph_shaman_mod.gd").verify(self)
 		return
+	if stage in ["shaman","shaman-expanded","shaman-melee","shaman-wounded","shaman-cost"]:
+		verify_tactics()
+		return
 	verify_sequence()
+
+func set_pool(pool: String, amount: int) -> Dictionary:
+	var lab := preload("res://tests/magic_casting_cases.gd").Laboratory.new()
+	lab.core = weakref(core)
+	var bound: Dictionary = core._validate_vital_bindings([{"role":"controlled-shaman-setup","owner":"CHAR","lifetime":"session","ready":true,"provider":lab,"vital_intake":"casting-laboratory"}])
+	if not bound.ok: return bound
+	core._vital_bindings.merge(bound.bindings,true)
+	var result: Dictionary = lab.set_pool(actor_id,pool,amount)
+	for id in bound.bindings: core._vital_bindings.erase(id)
+	return result
+
+func verify_tactics() -> void:
+	var ticks: Array = timing.physics
+	var paid := []
+	var starts := []
+	for event: Dictionary in events:
+		if event.actor != actor_id: continue
+		if event.kind == "start": starts.append(event.tick)
+		else: paid.append([event.tick,event.spell,event.spent,event.magicka])
+	check("Enhanced decisions use the shared first opportunity",true,core.sensing.enhanced and not starts.is_empty() and starts.front() == 4)
+	if paid.is_empty():
+		check("spell release reached",true,false)
+		return
+	check("actual wind-up and payment",true,paid.front()[0] == 16 and paid.front()[2] > 0)
+	if stage == "shaman-wounded":
+		check("urgent recovery preempts clear ranged shot",[[16,"enemy-lesser-heal",5,225],[117,"enemy-silence",10,215],[215,"enemy-lesser-heal",5,210]],paid)
+		check("two actual health recoveries",true,ticks[15].health > 1 and ticks[214].health > ticks[15].health)
+		check("healing enters shared interval and ranged remains eligible",true,ticks[3].cooldown_ns > 0 and ticks[104].cooldown_ns > 0 and ticks[202].cooldown_ns > 0)
+		check("successful heal then ranged flight and later heal",[4,105,203,353],starts)
+		if details:
+			var first: Dictionary = ticks[3].ai[actor_id].queries.choice
+			check("immediate heal gets eight of nine outcomes",[2,9,0],[first.count,first.bound,first.index])
+	else:
+		check("actual opening self benefit",true,ticks[15].buffs > 0)
+		if stage != "shaman-melee":
+			check("stock tactical starts",[4,203],starts)
+			check("opening and close release",[[16,"starter-invisibility-normal",5,225],[215,"enemy-shock-touch",5,220]],paid)
+			check("actual delivery cues",[[16,"release","starter-invisibility-normal"],[16,"impact","starter-invisibility-normal"],[215,"release","enemy-shock-touch"],[215,"impact","enemy-shock-touch"]],cues)
+			check("one tactical draw for melee or magic",[14,15,15,3],[observations.rng.combat.logical_count,observations.rng["npc-tactics"].logical_count,observations.rng["npc-tactics"].raw_count,observations.rng.magic.logical_count])
+			check("shared interval remains until physical start",true,ticks[326].cooldown_ns > 0 and ticks[325].cooldown_ns == 0)
+			verify_cooldown(ticks.slice(0,326),starts)
+			if details:
+				var first: Dictionary = ticks[3].ai[actor_id].queries.choice
+				var close: Dictionary = ticks[202].ai[actor_id].queries.choice
+				check("approach doubles two of seven useful buffs",[7,9],[first.count,first.bound])
+				check("physical share and matched defenses",[4,385,1100],[close.count,close.physical,close.bound])
+				check("real swing and two markers",[-1,true,1,2],[ticks[326].ai[actor_id].queries.choice.index,ticks[326].melee.active,ticks[332].melee.markers_committed,ticks[344].melee.markers_committed])
+	if details:
+		check("no overlapping swing and spell",true,ticks.all(func(p): return not p.melee.active or p.phase.is_empty()))
+		if stage == "shaman-melee":
+			check("physical preference reaches a live swing",true,ticks.any(func(p): return p.melee.active))
+		if stage == "shaman-cost":
+			var pairs_ok := true
+			for tick: Dictionary in ticks:
+				var queries: Dictionary = tick.ai[actor_id].get("queries",{})
+				if queries.get("books",0) == 0: continue
+				var count := 12 if queries.has("choice") else 1
+				if not queries.has("pair") or queries.pair[0].size() != count or queries.pair[1].size() != count: pairs_ok = false
+			check("complete pairs with no extra draws",true,pairs_ok)
+		verify_cost(ticks)
+	if stage in ["shaman","shaman-expanded"] and DisplayServer.get_name() == "headless": verify_provider()
 
 func verify_sequence() -> void:
 	var releases := []
@@ -290,6 +369,10 @@ func verify_cost(ticks: Array) -> void:
 	elif stage == "shaman-independent":
 		check("all opportunities including failed rolls",72,opportunities)
 		check("skip lower priorities and share identical lanes",true,totals.utility <= 234 and totals.cost <= 164 and totals.aim <= 82)
+	elif stage in ["shaman-wounded","shaman-melee"]:
+		check("tactical opportunities evaluated",true,opportunities > 0)
+	elif stage in ["shaman","shaman-expanded","shaman-cost"]:
+		check("stock work including two matched defenses per close choice",[3,79,18,18,15,5],[opportunities,totals.books,totals.selections,totals.utility,totals.cost,totals.aim])
 	else:
 		check("only viable categories materialize at stock opportunities",[3,84,14,14,11,3],[opportunities,totals.books,totals.selections,totals.utility,totals.cost,totals.aim])
 	if DisplayServer.get_name() != "headless" and not timing.frames.is_empty():
@@ -351,4 +434,5 @@ func verify_provider() -> void:
 	check("stale learned entry cannot qualify",false,core.casting.npc_affordable(changed,bound.binding.archetype).get("allowed",true))
 	check("missing learned source fails closed","missing_entry",core.magic.npc_selections(scope,actor_id,["missing-review-spell"]).get("kind",""))
 	check("individual and grouped queries consume no RNG",observations.rng,core.randomness.snapshot().sources)
+	if stage == "shaman": preload("res://tests/ph_shaman_mod.gd").verify_reserve(self,bound)
 	preload("res://tests/ph_shaman_mod.gd").verify_index(self, bound.binding.spells)

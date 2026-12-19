@@ -302,13 +302,15 @@ func npc_affordable(selection: Dictionary, template: String) -> Dictionary:
 		and c.health_effects.get_script() == preload("res://scripts/magic/health_effects.gd"))
 	return _affordability(_admission(selection,template,true,prospect))
 
-## The stock tactical scan creates a fresh dictionary per actor/category.
+## The stock tactical scan creates a fresh dictionary per actor/opportunity.
 ## Never passed to ready(), attempt(), payment, technical retry or release.
 func grouped_npc_affordable(selection: Dictionary, template: String, facts: Dictionary) -> Dictionary:
 	return _affordability(_check_admission(selection,template,true,true,facts))
 
 func _affordability(result: Dictionary) -> Dictionary:
-	if result.ok: return {"ok":true,"allowed":true}
+	# Project the actual full/reduced/free debit for tactical conservation.
+	# Neither the quote nor this projection authorizes payment.
+	if result.ok: return {"ok":true,"allowed":true,"debit":result.debit,"remaining":int(result.quote.context.magicka)-int(result.debit)}
 	if result.get("kind") in ["insufficient_magicka","dead","silenced","restricted","source_blocked","stale_selection"]: return {"ok":true,"allowed":false}
 	return result
 ## NPC coordinator supplies its stable template selector and explicit release aim.

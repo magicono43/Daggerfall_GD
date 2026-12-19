@@ -5,6 +5,7 @@ const Combat = preload("res://scripts/combat/enemy_attacks.gd")
 const NPC = preload("res://scripts/npc/spellcasting.gd")
 const Magic = preload("res://scripts/magic/casting.gd")
 const Definitions = preload("res://scripts/magic/definitions.gd")
+const Choice = preload("res://scripts/rule/npc_spell_choice.gd")
 
 var checks := 0
 var failures := []
@@ -44,6 +45,7 @@ func _init() -> void:
 	check("override and fractional remainder",387500000,Combat._remaining_after_start(attack,context,0,12500000))
 	check_lanes()
 	check_providers()
+	check_choice()
 	print(JSON.stringify({"suite":"npc-spell-cooldown","checks":checks,"failures":failures}))
 	quit(0 if failures.is_empty() else 1)
 
@@ -74,3 +76,48 @@ func check_providers() -> void:
 	request.fingerprints["review-spell"] = "a"
 	provider = null
 	check("expired provider rejected on same ticket","unavailable_provider",adapter.point_query(7,request).get("kind"))
+
+func check_choice() -> void:
+	var adapter := Tactics.new()
+	var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/spellcasting.json")).entries[0].value
+	var tuning: Dictionary = policy.selection
+	var merged: Dictionary = adapter.patch_record(policy,{"selection":{"reserve_magicka":17}}).value
+	check("patch one tactical parameter",[17,35,7],[merged.selection.reserve_magicka,int(merged.selection.melee_percent),int(tuning.reserve_magicka)])
+	check("uniform replaces weighted policy",{"mode":"uniform"},adapter.patch_record(merged,{"selection":{"mode":"uniform"}}).value.selection)
+	check("Classic preserves uniform",{},Choice.tuning(policy,false))
+	check("Enhanced uses tuning",tuning,Choice.tuning(policy,true))
+	var sample := {"schema":Tactics.VERSION,"kind":"spell","purpose":"buff-self","provenance":{"source":"test"}}
+	for value: Variant in [0,-1,1.25,null,true,1001,"2"]:
+		sample.weight = value
+		check("reject invalid weight "+str(value),false,adapter.validate_record("review",sample).is_empty())
+	sample.weight = 1000
+	sample.preference = "physical"
+	check("valid defensive preference","",adapter.validate_record("review",sample))
+	check("clear inherited preference","",adapter.validate_record("review",sample.merged({"preference":"none"},true)))
+	sample.purpose = "harm"
+	check("reject wrong purpose",false,adapter.validate_record("review",sample).is_empty())
+	for value: Variant in [null,{},{"mode":"random"},{"mode":"uniform","typo":1},tuning.merged({"critical_below":51},true),tuning.merged({"reserve_magicka":-1},true),tuning.merged({"melee_percent":101},true),tuning.merged({"near_metres":-1},true),tuning.merged({"defense_multiplier":0},true)]:
+		policy.selection = value
+		check("reject malformed preferences",false,adapter.validate_record("review",policy).is_empty())
+	policy.selection = {"mode":"uniform"}
+	check("disable tactics","",adapter.validate_record("review",policy))
+	check("disable in Enhanced",{},Choice.tuning(policy,true))
+	policy.erase("selection")
+	check("prior package stays uniform",{},Choice.tuning(policy,true))
+	policy.selection = tuning.merged({"mode":"weighted"},true)
+	check("both modes explicitly enabled",policy.selection,Choice.tuning(policy,false))
+	var vital := {"current":{"health":25},"maximum":{"health":100}}
+	check("exact critical boundary",false,Choice.below(vital,25))
+	check("below emergency threshold",true,Choice.below(vital,50))
+	check("critical immediate",8,Choice.weight({"preference":"immediate"},tuning,{"critical":true}))
+	check("no hidden threat",1,Choice.weight({"preference":"spell"},tuning,{}))
+	check("observed fire",6,Choice.weight({"preference":"fire","weight":3},tuning,{"fire":true}))
+	check("free exempt",false,Choice.conserve({"debit":0,"remaining":0},7))
+	check("exact reserve allowed",false,Choice.conserve({"debit":3,"remaining":7},7))
+	check("cross reserve",true,Choice.conserve({"debit":3,"remaining":6},7))
+	for percent in [0,35,100]:
+		var choices := [{"weight":3},{"weight":2}]
+		var d := Choice.distribution(choices,percent)
+		var counts := [0,0,0]
+		for i in d.bound: counts[Choice.index(choices,d,i)+1] += 1
+		check("exhaustive outcome counts "+str(percent),[5*percent,3*d.scale,2*d.scale],counts)

@@ -160,6 +160,22 @@ utility, cost, aim and possible ally probes alongside events. See the
 `-Focus shaman` measures stock decisions. Append `-Interactive` to the
 rendered stock command for manual play in disposable storage.
 
+For [Enhanced tactical selection](evidence/PH-SHAMAN-TACTICS-2026-12-19.md), compare
+`shaman` with `shaman-uniform` at the same capture settings. The latter
+uses the former selection policy without changing the perception mode.
+`shaman-melee` changes the eligible physical share to 100%.
+`shaman-wounded` starts the actual caster at one health with the same
+range override as `shaman-ranged`. These are controlled comparisons.
+
+For isolated incremental cost, run
+`& ./main_project/tools/verify_ph_population.ps1 -Mode headless -Focus shaman-cost -AIDetails`.
+Read the two microsecond arrays at
+`room.json → physics → ai → enemy-28 → queries → pair` in uniform, Enhanced
+order. Compare within each pair. The observer repeats preparation in
+alternating order after the original live read, twelve pairs for each
+viable decision and one for each cooldown check. It consumes no draws.
+Never use that instrumented course for overall phase or frame comparisons.
+
 Compare completed `room.json` files offline with matching options. Each
 draw ends at the one-based physics tick in `tick` and includes `ticks`
 updates. Join to `observations.events` in the stage result. Detailed
