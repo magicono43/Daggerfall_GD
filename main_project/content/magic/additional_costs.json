@@ -165,12 +165,25 @@
               "b": 1
             }
           },
-          "fixed": 0
+          "fixed": 0,
+          "classic_components": {
+            "duration": {
+              "offset": 0,
+              "a": 20,
+              "b": 100
+            },
+            "chance": {
+              "offset": 0,
+              "a": 20,
+              "b": 100
+            }
+          }
         },
         "provenance": {
           "source": "DFU 1.1.1 thaumaturgy/Spell Resistance and SPELLS.STD mapping",
           "license": "DFU MIT reference, project-authored profiles",
-          "difference": "Native training costs and approved owner rules"
+          "difference": "Native training costs and approved owner rules",
+          "classic_costs": "DFU 1.1.1 SetProperties, MIT. Native costs unchanged."
         }
       }
     }

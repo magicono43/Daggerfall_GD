@@ -27,11 +27,17 @@ func validate_record(id: String, p: Dictionary) -> String:
 	var v: Variant = p.value
 	if p.kind == "effect":
 		if id == "default": return "The default policy identity is reserved."
-		if not D.keys(v,["school","components","fixed"]) or v.school not in SCHOOLS or not v.components is Dictionary or not number(v.fixed,0,1000000): return "Explicit effect school/component/fixed costs required."
-		for component in v.components:
-			if component not in ["duration","chance","magnitude"] or not D.keys(v.components[component],["offset","a","b"]): return "Complete supported component costs required."
-			for n in v.components[component].values():
-				if not number(n,0,1000000): return "Invalid component coefficient."
+		if not v is Dictionary: return "Effect cost model required."
+		var fields := ["school","components","fixed"]
+		if v.has("classic_components"): fields.append("classic_components")
+		if not D.keys(v,fields) or v.school not in SCHOOLS or not v.components is Dictionary or not number(v.fixed,0,1000000): return "Explicit effect school/component/fixed costs required."
+		for field in ["components","classic_components"]:
+			if not v.has(field): continue
+			if not D.keys(v[field],v.components.keys()): return "Classic costs must cover exactly the same components."
+			for component in v[field]:
+				if component not in ["duration","chance","magnitude"] or not D.keys(v[field][component],["offset","a","b"]): return "Complete supported component costs required."
+				for n in v[field][component].values():
+					if not number(n,0,1000000): return "Invalid component coefficient."
 	elif p.kind == "policy" and id == "default":
 		if not D.keys(v,["minimum","skill_origin","skill_divisor","targets","automatic","timing","interrupt","practice","spells","enemies","flight","hands"]): return "Complete casting policy required."
 		if not D.N.integer(v.minimum,0,1000000) or not D.N.integer(v.skill_origin,0,1000000) or not D.N.integer(v.skill_divisor,1,1000000): return "Invalid quote domain."

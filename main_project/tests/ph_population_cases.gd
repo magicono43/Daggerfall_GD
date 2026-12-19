@@ -165,6 +165,16 @@ func population_snapshot() -> Dictionary:
 	var value := custody_snapshot()
 	observations.native_capture_usec = Time.get_ticks_usec()-started
 	return value
+func set_population_pool(target: String, pool: String, amount: int) -> Dictionary:
+	var lab := preload("res://tests/magic_casting_cases.gd").Laboratory.new()
+	lab.core = weakref(core)
+	var bound: Dictionary = core._validate_vital_bindings([{"role":"controlled-population-setup","owner":"CHAR","lifetime":"session","ready":true,"provider":lab,"vital_intake":"casting-laboratory"}])
+	if not bound.ok: return bound
+	core._vital_bindings.merge(bound.bindings,true)
+	var result: Dictionary = lab.set_pool(target,pool,amount)
+	for id in bound.bindings: core._vital_bindings.erase(id)
+	return result
+
 func equip_population_weapon(profile: String, material := "steel") -> void:
 	key(KEY_B,true); await tick(); key(KEY_B,false); await tick(); shell.render()
 	var ui: RefCounted = shell.inventory_view
@@ -321,7 +331,15 @@ func population_checks() -> void:
 		check("source type reaches CHAR "+r.id,r.archetype,core.actors._actors[r.actor].record.career)
 		check("assigned health has no roll tree "+r.id,["schema","total"],resident.assignment.health.keys())
 		check("CHAR construction input released "+r.id,false,core.actors._enemy_candidates[r.actor].has("input"))
-		if r.archetype in ["dungeon-orc","dungeon-thief"] and not core.enemies._defeated.has(r.actor):
+		if stage in ["writer","types"] and not core.enemies._defeated.has(r.actor):
+			var scope: String = core.snapshot().session
+			var protection: Dictionary = core.actors.protection.projection(scope,r.actor)
+			var limit: int = int(resident.archetype.base_armor)*5
+			check("native armor ceiling includes initially equipped sources "+r.id,true,protection.ok and protection.policy.get("enemy_ceiling") == limit and protection.values.values().max() <= limit)
+			check("no outfit roll work on resident "+r.id,false,resident.has("outfit"))
+			var book: Dictionary = core.enemies.spell_assignment(scope,r.actor)
+			if r.archetype not in ["dungeon-orc-shaman","dungeon-imp"]: check("real noncaster "+r.id,[],book.spells)
+		if r.archetype in ["dungeon-orc","dungeon-thief","dungeon-archer","dungeon-orc-shaman"] and not core.enemies._defeated.has(r.actor):
 			var sources: Dictionary = core.items.equipment.attack_sources(core.snapshot().session,r.actor)
 			check("armed type has actual equipped source "+r.id,true,sources.ok and sources.sources.any(func(x): return x.kind == "weapon"))
 		if not core.enemies._defeated.has(r.actor): check("actual recognized art "+r.id,true,shell.enemy_visuals.instances.has(r.actor))
@@ -331,6 +349,9 @@ func population_checks() -> void:
 	check("eight treasure sources remain",8,core.world.treasure.records.size())
 	check("all ordinary doors retain owner",58,shell.dungeon_assembly.mechanism_owner().ordinary_keys().size())
 	observations.population = {"by_type":by_type,"assignments":p.duplicate(true)}
+static func fixed_weapon(profile := "dfu-item-118", equipped := false) -> Dictionary:
+	return {"id":"weapon","mode":"fixed","profile":profile,"parameters":{"category":"weapon","material":"iron","body":"male-human","style":"0","quantity":1},"equipped":equipped,"required":true}
+
 func population_reader() -> void:
 	var decoded: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("population-expected.json")))
 	var expected: Dictionary = decoded.get("value",{})

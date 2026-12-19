@@ -95,7 +95,13 @@
         "variants": [
           "invisibility-normal.default"
         ],
-        "classic": [],
+        "classic": [
+          {
+            "type": 13,
+            "subtype": 0,
+            "variant": "invisibility-normal.default"
+          }
+        ],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -231,7 +237,13 @@
         "variants": [
           "chameleon-normal.default"
         ],
-        "classic": [],
+        "classic": [
+          {
+            "type": 23,
+            "subtype": 0,
+            "variant": "chameleon-normal.default"
+          }
+        ],
         "services": {
           "spellmaking": true,
           "enchanting": false,

@@ -13,8 +13,11 @@
         "khajiit":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
         "argonian":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0}
       },
-      "npc_default":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},"npcs":{},"absorption_minimum":5
-    },"provenance":{"source":"RULE-017/MAGIC-006/007; DFU 1.1.1 FormulaHelper.SavingThrow and RaceTemplate","license":"DFU MIT; DFU_LICENSE.txt","difference":"Native NPC baseline has explicit neutral innate tolerances unless a template override is authored. No active defensive effect families are enabled."}}},
+      "npc_default":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},"npcs":{
+        "dungeon-rat":{"resistance":68,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "dungeon-orc":{"resistance":64,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0}
+      },"absorption_minimum":5
+    },"provenance":{"source":"RULE-017/MAGIC-006/007; DFU 1.1.1 FormulaHelper.SavingThrow and RaceTemplate","license":"DFU MIT; DFU_LICENSE.txt","difference":"MONSTER.BSA ENEMY000 poison and disease, ENEMY007 disease, neutral default. External classic data."}}},
     {"id":"heal-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"heal","school":"restoration","recipients":"living-any","save_modifier":0},"provenance":{"source":"MAGIC-018; immediate health restoration","license":"project-authored"}}},
     {"id":"damage-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"damage","school":"destruction","recipients":"living-any","save_modifier":0},"provenance":{"source":"MAGIC-017; immediate health damage","license":"project-authored"}}},
 {"id":"lesser-heal-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"heal","school":"restoration","recipients":"living-any","save_modifier":0},"provenance":{"source":"Authored starter variant, same checked health owner","license":"project-authored"}}},

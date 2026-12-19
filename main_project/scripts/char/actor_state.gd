@@ -220,6 +220,7 @@ func movement_capabilities(scope: String, actor: String) -> Dictionary:
 	var level: Variant = _actors[actor].record.get("progression",{}).get("actual_level")
 	if not _number(level,1,1000000): return fail("Supported actual progression level required.")
 	facts.level = int(level)
+	facts.speed = _actors[actor].derived.attributes.speed.live
 	return facts
 
 ## Read current skill and Personality once, when NPC accepts first detection.

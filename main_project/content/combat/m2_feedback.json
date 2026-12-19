@@ -16,7 +16,7 @@
           "dungeon-thief": "dungeon-thief",
           "dungeon-archer": "humanoid",
           "dungeon-imp": "monster",
-          "dungeon-orc-shaman": "monster"
+          "dungeon-orc-shaman": "dungeon-orc"
         },
         "profiles": {
           "humanoid": {

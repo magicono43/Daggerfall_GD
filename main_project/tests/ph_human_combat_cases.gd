@@ -263,6 +263,13 @@ func human_melee(thief: String, original: Vector3) -> void:
 	core.combat.melee_missed.connect(_missed)
 	for actor: String in [shooter,thief]:
 		opponent = actor
+		# The class outfit now rolls its own melee weapon. Check each cue
+		# against the first usable ITEM weapon before the attack starts.
+		var equipped: Dictionary = core.items.equipment.attack_sources(scope,actor)
+		var weapons: Array = equipped.get("sources",[]).filter(func(s): return s.kind == "weapon")
+		check("equipped class weapon "+actor,true,equipped.ok and not weapons.is_empty())
+		if weapons.is_empty(): return
+		var weapon: String = core.items.inspect(scope,weapons.front().id).record.profile
 		var profile: Dictionary = shell.enemy_visuals.instances[actor].profile.value
 		var policy: Dictionary = profile.get("audio",{})
 		check("male attack voice "+actor,390,int(policy.get("attack",-1)))
@@ -308,12 +315,25 @@ func human_melee(thief: String, original: Vector3) -> void:
 				check("marker on authored tick "+id+"/"+str(j),true,abs(move.times[j]-move.start-expected[j]) <= 1)
 				var op := id if j == 0 else id+"-m"+str(j+1)
 				if i == 2:
-					check("evaded marker only swings "+op,[[op,actor,"dfu-item-116",true,true,true]],misses.filter(func(e): return e[0] == op))
+					check("evaded marker only swings "+op,[[op,actor,weapon,true,true,true]],misses.filter(func(e): return e[0] == op))
 				elif j < resolved.size():
 					var hit: Array = resolved[j]
 					check("distinct contact "+op,op,hit[10])
+					check("equipped source "+op,weapon,hit[7])
 					check("injury or source miss cue "+op,true,hit[6] in [108,109,110,111,112] if hit[5] > 0 else hit[6] == 106)
 					check("settled cue reaches playback "+op,true,hit[9])
+		# Each opponent and the final parry are separate exercises.
+		# Recover between them, leaving actual contact damage intact.
+		var settled: Dictionary = shell.ground.prepare_save_capture(scope)
+		check("previous player activity settled "+actor,true,settled.ok)
+		if not settled.ok: break
+		var hp: Dictionary = core.actors.vital_projection(scope,core.player_actor)
+		if hp.current.health < hp.maximum.health:
+			var restored := set_population_pool(core.player_actor,"health",hp.maximum.health)
+			check("player recovers between opponents "+actor,true,restored.ok)
+			if not restored.ok:
+				observations.recovery_error = restored
+				break
 		# Return the ranged opponent to the original floor before the
 		# Thief and parry cases. A nearby Archer can now keep shooting.
 		if actor == shooter:
@@ -323,7 +343,7 @@ func human_melee(thief: String, original: Vector3) -> void:
 			place_enemy(actor,PLAYER+LANE*5.0)
 	core.combat.melee_missed.disconnect(_missed)
 	observations.evaded = misses
-	if not core.gates.simulation(): return
+	if not core.gates.simulation() or checks.back().actual != checks.back().expected: return
 	await equip_population_weapon("dfu-item-122")
 	var before := contacts.size()
 	var swing: String = feedback._swing_id

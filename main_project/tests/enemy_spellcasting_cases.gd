@@ -26,6 +26,12 @@ func tick(ms: int) -> Dictionary:
 func show_frames(count := 3) -> void:
 	if DisplayServer.get_name() != "headless": shell.focus_changed(true)
 	await super.show_frames(count)
+func install_durable_target(root: String) -> void:
+	var source: String = host.fixture.classic_source.path_join("CLASS16.CFG")
+	var career: Dictionary = preload("res://scripts/data/actor_input_formats.gd").decode("career-cfg-v1",FileAccess.get_file_as_bytes(source),source).records.career
+	career.erase("kind"); career.hit_points_per_level = 500
+	write(root.path_join("career.json"),JSON.stringify({"domain":"actor.inputs","path":"catalog","operation":"patch","entries":[{"id":"class-16","value":{"data":career}}]}))
+
 func install_casters() -> void:
 	var root: String = host.controller.mods.root.path_join("Mods/EnemySpells")
 	var package := manifest("enemy.spells.fixture")
@@ -39,15 +45,33 @@ func install_casters() -> void:
 	package.content = ["slot.json","scenario.json","layout.json"]; package.capabilities = ["data.npc-archetypes-v1","data.m2-scenario-v1","data.layout-inputs-v1"]
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	var slot: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/m2_encounter.json")).entries[0].value
-	slot.layout = "packs/ph#privateers-hold"; slot.archetypes = ["dungeon-orc-shaman"]
+	var archetype := "dungeon-imp" if stage == "library-imp" else "dungeon-orc-shaman"
+	slot.layout = "packs/ph#privateers-hold"; slot.archetypes = [archetype]
 	write(root.path_join("slot.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"add","entries":[{"id":"enemy-spells-review","value":slot}]}))
 	var requirements: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value.requirements
-	requirements.erase("population"); requirements.opponents = [{"slot":"enemy-spells-review","archetype":"dungeon-orc-shaman"}]
+	requirements.erase("population"); requirements.opponents = [{"slot":"enemy-spells-review","archetype":archetype}]
 	write(root.path_join("scenario.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"privateers-hold-geometry","value":{"requirements":requirements}}]}))
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry_layout.json")).entries[0].value.data
 	layout.erase("population") # One authored fixture actor, not an uninitialized population visit.
 	write(root.path_join("layout.json"),JSON.stringify({"domain":"layout.inputs","path":"packs/ph","operation":"patch","entries":[{"id":"privateers-hold","value":{"data":layout}}]}))
-	if stage != "basic":
+	if stage.begins_with("library"):
+		# Hold autonomous choices for controlled requests through real MAGIC.
+		package.content.append_array(["policy.json","career.json"])
+		package.capabilities.append_array(["data."+Tactics.VERSION,"data.actor-inputs-v1"])
+		write(root.path_join("policy.json"),JSON.stringify({"domain":Tactics.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":{"order":["bow"]}}]}))
+		install_durable_target(root)
+		write(root.path_join("mod.json"),JSON.stringify(package))
+	elif stage == "basic":
+		# Former Shock Touch course. Stock libraries have a separate fixture.
+		package.content.append_array(["actor.json","uniform.json"])
+		package.capabilities.append("data."+Tactics.VERSION)
+		write(root.path_join("uniform.json"),JSON.stringify({"domain":Tactics.DOMAIN,"path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":{"selection":{"mode":"uniform"}}}]}))
+		# Preserve the original 4 m/s approach, unarmed kit and complete
+		# selection pool for the exact melee-to-spell offset assertions.
+		var book := preload("res://tests/ph_shaman_mod.gd").control_book()
+		write(root.path_join("actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":{"spells":book,"movement":"stock","loadout":"dungeon-rat-loadout"}}]}))
+		write(root.path_join("mod.json"),JSON.stringify(package))
+	else:
 		var tactics: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/spellcasting.json")).entries[0].value
 		# Keep the shared physical bow route required by shipped Archer/Thief
 		# definitions. This controlled Shaman has no bow, so self still wins here.
@@ -65,10 +89,18 @@ func install_casters() -> void:
 		package.content.append_array(["melee.json","actor.json"]); package.capabilities.append("data.enemy-attacks-v1")
 		write(root.path_join("melee.json"),JSON.stringify({"domain":"combat.enemy-attacks","path":"profiles","operation":"add","entries":[{"id":"enemy-spells-review","value":melee}]}))
 		var caster := {"attack":"enemy-spells-review"}
-		if stage in ["boundaries","retry","native","native-reader"]:
+		if stage in ["boundaries","retry","native","native-reader","mod","invalid"]:
 			# These courses assert an actual heal followed by a projectile.
 			# Other self buffs are valid choices in the stock room, even at 1 HP.
-			caster.spells = {"mode":"explicit","entries":["enemy-lesser-heal","enemy-fire-dart"],"tiers":[]}
+			var projectile := "enemy-fire-dart"
+			if stage in ["native","native-reader"]:
+				# Exercise the stock projectile's locked classic source and
+				# cost through unpaid cancellation and paid cold continuation.
+				projectile = "classic-spell-006"
+				package.content.append("career.json")
+				package.capabilities.append("data.actor-inputs-v1")
+				install_durable_target(root)
+			caster.spells = {"mode":"explicit","entries":["enemy-lesser-heal",projectile],"tiers":[]}
 		write(root.path_join("actor.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-orc-shaman","value":caster}]}))
 		write(root.path_join("mod.json"),JSON.stringify(package))
 	host.controller.mods.rescan()
@@ -117,6 +149,12 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("tactical point queries do not rebuild MAGIC",builds,host.controller.providers.magic_data.builds)
 		observations.population = {"sources":core.world.population.state.sources.size(),"actors":core.enemies.sensory_roster(core.snapshot().session).size(),"caster_count":casters.size(),"sample_usec":samples,"assignments":core.world.population.state.sources.values().map(func(s: Dictionary): return {"archetype":s.archetype,"status":s.status,"reason":s.reason})}
 		core.gates.release(hold,"casting-test"); hold = 0; await return_title(); return result()
+	if stage.begins_with("library"):
+		if casters.size() == 1: await preload("res://tests/enemy_library.gd").exercise(self,casters[0])
+		else: check("single laboratory caster",1,casters.size())
+		core.gates.release(hold,"casting-test"); hold = 0; await return_title()
+		check("no resident assignments after retirement",0,core.enemy_spells._bindings.size())
+		return result()
 	if stage != "basic":
 		for caster: Dictionary in casters: check("controlled wound uses CHAR "+caster.actor,true,set_pool(caster.actor,"health",1).ok)
 	if stage == "retry" and not casters.is_empty():
@@ -337,6 +375,7 @@ func check_native(expected: Dictionary) -> void:
 	check("paid flight remaining time restores",int(expected.remaining_ns),int(core.casting._flights.get(expected.id,{}).get("remaining_ns",-1)))
 	if not core.casting._flights.has(expected.id): return
 	var flight: Dictionary = core.casting._flights[expected.id]
+	check("restored Wizard's Fire identity and price",["classic-spell-006",24],[flight.payload.selection.spell,int(flight.payload.payment.cost)])
 	var receiver: RefCounted = core.health_effects
 	var pending: Dictionary = receiver._pending.get(expected.id,{})
 	check("restored flight preserves the original payload fingerprint",preload("res://scripts/data/variant_resolution.gd").digest(flight.payload),pending.get("hash"))

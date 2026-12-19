@@ -26,4 +26,6 @@ static func compose(sources: Dictionary, policy: Dictionary) -> Dictionary:
 		for part in source.coverage:
 			if policy.composition == "sum": totals[part] += int(source.value)
 			else: totals[part] = mini(totals[part],int(policy.base)+int(source.value))
+	if policy.has("enemy_ceiling"):
+		for part in PARTS: totals[part] = mini(totals[part],int(policy.enemy_ceiling))
 	return totals

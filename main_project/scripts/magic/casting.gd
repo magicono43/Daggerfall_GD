@@ -602,7 +602,7 @@ func _release(cast: Dictionary) -> Dictionary:
 	if not boundary.get("ok",false): return boundary
 	var r: Dictionary = _ready.get(actor,{})
 	var mode: String = cast.selection.settings.target
-	var direct := mode in ["self","touch"] and direct_npc_queries(actor)
+	var direct := mode in ["self","touch","area-self"] and direct_npc_queries(actor)
 	# Both admission barriers still validate source, models, power, payment
 	# and restrictions. Only payload construction and receiver preparation
 	# need matching compatibility fingerprints for direct stock encounters.
@@ -612,21 +612,22 @@ func _release(cast: Dictionary) -> Dictionary:
 	if not practice.ok: _casts.erase(actor); return practice
 	var delivery := {}
 	if actor != c.player_actor:
-		var single_touch: bool = direct and mode == "touch" and not read.quote.has("door")
+		var single_contact: bool = direct and mode in ["touch","area-self"] and not read.quote.has("door")
 		var tactical: Dictionary
-		if single_touch: tactical = c.enemy_spells.release_touch_intent(self,cast)
+		if single_contact: tactical = c.enemy_spells.release_contact_intent(self,cast)
 		else: tactical = c.enemy_spells.release_aim(self,cast)
 		if not tactical.ok: return tactical
 		if tactical.get("managed",false):
 			if not tactical.get("eligible",false): return _cancel_npc_release(actor)
-			if single_touch:
+			if single_contact:
 				# Keep the old ready aim until fresh contact passes. A wall,
 				# absent victim or different first actor cancels without payment.
 				var target: String = tactical.get("required_target","")
 				if target.is_empty(): return _cancel_npc_release(actor)
 				delivery = _contact({"selection":cast.selection,"aim":tactical.aim},read.quote)
 				if not delivery.ok and delivery.get("kind") != "no_touch_target": return delivery
-				if not delivery.ok or delivery.get("targets") != [target]: return _cancel_npc_release(actor)
+				if not delivery.ok or target not in delivery.get("targets",[]): return _cancel_npc_release(actor)
+				if mode == "touch" and delivery.targets != [target]: return _cancel_npc_release(actor)
 			r.aim = tactical.aim
 	if delivery.is_empty(): delivery = _contact(r,read.quote)
 	if not delivery.ok:

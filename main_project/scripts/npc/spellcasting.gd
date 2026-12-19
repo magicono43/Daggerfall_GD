@@ -163,7 +163,7 @@ static func _crosses_lane(pose: Dictionary, origin: Vector3, end: Vector3, curre
 func _aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary) -> Dictionary:
 	return _check_aim(actor,target,category,spell,policy,false)
 
-func _check_aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary, grouped: bool, prepared: Dictionary = {}, defer_touch := false) -> Dictionary:
+func _check_aim(actor: String, target: String, category: String, spell: Dictionary, policy: Dictionary, grouped: bool, prepared: Dictionary = {}, defer_contact := false) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var world: RefCounted = c.casting.world
 	var narrow: bool = world.has_method("prepared_tactical_queries") and world.prepared_tactical_queries() == true
@@ -211,9 +211,9 @@ func _check_aim(actor: String, target: String, category: String, spell: Dictiona
 	if direction.length_squared() < 0.9: return {"ok":true,"eligible":false}
 	var aim := {"origin":own.eye,"direction":direction}
 	if category == "close":
-		# MAGIC's immediately following touch sweep must hit this exact actor.
+		# MAGIC's immediately following contact must include this actor.
 		# Nothing from the earlier selection or wind-up counts as contact.
-		if defer_touch and spell.target == "touch":
+		if defer_contact and spell.target in ["touch","area-self"]:
 			return {"ok":true,"eligible":true,"aim":aim,"required_target":target}
 		var contact: Dictionary
 		if grouped and spell.target == "touch":
@@ -419,9 +419,11 @@ func _lane_impossible(c: RefCounted, actor: String, target: String, p: Dictionar
 	if category == "ranged":
 		var distance: float = own.position.distance_to(victim.position)
 		return distance <= float(p.ranged.minimum) or distance >= float(p.ranged.maximum)
-	if not touch_only: return false
 	var flight: Dictionary = c.casting.delivery_policy()
 	if flight.is_empty(): return false
+	if not touch_only:
+		for witness: Vector3 in preload("res://scripts/combat/melee_contact.gd").contacts(own.position,victim):
+			if own.position.distance_to(witness) <= float(flight.area_radius): return false
 	var direction: Vector3 = (victim.position-own.eye).normalized()
 	var end: Vector3 = own.eye+direction*float(flight.touch_reach)
 	return Contact.capsule_fraction(own.eye,end,victim,flight.touch_radius) > 1.0
@@ -481,10 +483,10 @@ func release_aim(owner: Object, cast: Dictionary) -> Dictionary:
 
 ## Only MAGIC's stock direct release can finish checking contact itself.
 ## Other callers of release_aim still receive a fully checked answer.
-func release_touch_intent(owner: Object, cast: Dictionary) -> Dictionary:
+func release_contact_intent(owner: Object, cast: Dictionary) -> Dictionary:
 	return _release_aim(owner,cast,true)
 
-func _release_aim(owner: Object, cast: Dictionary, defer_touch: bool) -> Dictionary:
+func _release_aim(owner: Object, cast: Dictionary, defer_contact: bool) -> Dictionary:
 	var actor: String = cast.actor
 	if owner != _core.get_ref().casting or not _states.has(actor): return {"ok":true,"managed":false}
 	var intent: Dictionary = _states[actor].intent
@@ -500,7 +502,7 @@ func _release_aim(owner: Object, cast: Dictionary, defer_touch: bool) -> Diction
 	if not useful.ok: return useful
 	if not useful.useful: return {"ok":true,"managed":true,"eligible":false}
 	var shot: Dictionary
-	if defer_touch:
+	if defer_contact:
 		shot = _check_aim(actor,intent.target,intent.category,cast.selection.settings,p,false,{},true)
 	else:
 		shot = _aim(actor,intent.target,intent.category,cast.selection.settings,p)

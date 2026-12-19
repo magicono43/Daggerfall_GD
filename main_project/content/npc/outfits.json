@@ -1,0 +1,285 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dungeon-variant-0",
+      "value": {
+        "kind": "outfit",
+        "schema": "npc-archetypes-v1",
+        "slots": [
+          {
+            "id": "right-hand",
+            "choices": [
+              {
+                "percent": 100,
+                "profiles": [
+                  "dfu-item-118",
+                  "dfu-item-119",
+                  "dfu-item-120"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "left-hand",
+            "choices": [
+              {
+                "percent": 50,
+                "profiles": [
+                  "dfu-item-109",
+                  "dfu-item-110"
+                ]
+              },
+              {
+                "percent": 25,
+                "profiles": [
+                  "dfu-item-113",
+                  "dfu-item-114",
+                  "dfu-item-115",
+                  "dfu-item-116"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "head",
+            "choices": [
+              {
+                "percent": 50,
+                "profiles": [
+                  "dfu-item-107"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "right-pauldron",
+            "choices": [
+              {
+                "percent": 50,
+                "profiles": [
+                  "dfu-item-106"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "left-pauldron",
+            "choices": [
+              {
+                "percent": 50,
+                "profiles": [
+                  "dfu-item-105"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "chest",
+            "choices": [
+              {
+                "percent": 50,
+                "profiles": [
+                  "dfu-item-102"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "legs",
+            "choices": [
+              {
+                "percent": 50,
+                "profiles": [
+                  "dfu-item-104"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "feet",
+            "choices": [
+              {
+                "percent": 50,
+                "profiles": [
+                  "dfu-item-108"
+                ]
+              }
+            ]
+          }
+        ],
+        "bodies": {
+          "breton": {
+            "male": "male-human",
+            "female": "female-human"
+          },
+          "nord": {
+            "male": "male-human",
+            "female": "female-human"
+          },
+          "high-elf": {
+            "male": "male-elf",
+            "female": "female-elf"
+          },
+          "dark-elf": {
+            "male": "male-elf",
+            "female": "female-elf"
+          },
+          "wood-elf": {
+            "male": "male-elf",
+            "female": "female-elf"
+          },
+          "redguard": {
+            "male": "male-human",
+            "female": "female-human"
+          },
+          "khajiit": {
+            "male": "male-khajiit",
+            "female": "female-khajiit"
+          },
+          "argonian": {
+            "male": "male-argonian",
+            "female": "female-argonian"
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemHelper.AssignEnemyStartingEquipment, EnemyEntity.SetEnemyCareer",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "difference": "Single percentile for exclusive off-hand outcomes. Two-handed staff remains carried. Poison not rolled."
+        }
+      }
+    },
+    {
+      "id": "dungeon-variant-1",
+      "value": {
+        "kind": "outfit",
+        "schema": "npc-archetypes-v1",
+        "slots": [
+          {
+            "id": "right-hand",
+            "choices": [
+              {
+                "percent": 100,
+                "profiles": [
+                  "dfu-item-122",
+                  "dfu-item-123",
+                  "dfu-item-124",
+                  "dfu-item-125",
+                  "dfu-item-126",
+                  "dfu-item-127"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "head",
+            "choices": [
+              {
+                "percent": 75,
+                "profiles": [
+                  "dfu-item-107"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "right-pauldron",
+            "choices": [
+              {
+                "percent": 75,
+                "profiles": [
+                  "dfu-item-106"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "left-pauldron",
+            "choices": [
+              {
+                "percent": 75,
+                "profiles": [
+                  "dfu-item-105"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "chest",
+            "choices": [
+              {
+                "percent": 75,
+                "profiles": [
+                  "dfu-item-102"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "legs",
+            "choices": [
+              {
+                "percent": 75,
+                "profiles": [
+                  "dfu-item-104"
+                ]
+              }
+            ]
+          },
+          {
+            "id": "feet",
+            "choices": [
+              {
+                "percent": 75,
+                "profiles": [
+                  "dfu-item-108"
+                ]
+              }
+            ]
+          }
+        ],
+        "bodies": {
+          "breton": {
+            "male": "male-human",
+            "female": "female-human"
+          },
+          "nord": {
+            "male": "male-human",
+            "female": "female-human"
+          },
+          "high-elf": {
+            "male": "male-elf",
+            "female": "female-elf"
+          },
+          "dark-elf": {
+            "male": "male-elf",
+            "female": "female-elf"
+          },
+          "wood-elf": {
+            "male": "male-elf",
+            "female": "female-elf"
+          },
+          "redguard": {
+            "male": "male-human",
+            "female": "female-human"
+          },
+          "khajiit": {
+            "male": "male-khajiit",
+            "female": "female-khajiit"
+          },
+          "argonian": {
+            "male": "male-argonian",
+            "female": "female-argonian"
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemHelper.AssignEnemyStartingEquipment, EnemyEntity.SetEnemyCareer",
+          "license": "MIT, see DFU_LICENSE.txt",
+          "difference": "Single percentile for exclusive off-hand outcomes. Two-handed staff remains carried. Poison not rolled."
+        }
+      }
+    }
+  ]
+}

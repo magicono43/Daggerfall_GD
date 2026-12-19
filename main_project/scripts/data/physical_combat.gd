@@ -33,6 +33,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	match v.get("kind"):
 		"policy":
 			var fields := ["schema","kind","numeric","parts","part_policy","unarmed_bypass","ranks","enemy_armor_scale","enemy_armor_offset","phases","offense","provenance"]
+			if v.has("enemy_armor_mode"):
+				if v.enemy_armor_mode not in ["base","ceiling"]: return "Explicit enemy armor composition required."
+				fields.append("enemy_armor_mode")
 			if v.has("source_preference"):
 				if v.source_preference not in ["stronger-average","weapon","natural"]: return "Unsupported enemy source preference."
 				fields.append("source_preference")

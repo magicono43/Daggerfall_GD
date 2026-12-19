@@ -88,8 +88,8 @@ func population_gameplay() -> void:
 	await drop_unused_review_kit()
 	routes = PopulationRoutes.new(); routes.host = host; routes.shell = shell; routes.core = core; routes.sandbox = sandbox
 	if DisplayServer.get_name() != "headless": await population_corpse_previews("source-skeleton")
+	await approach_remains()
 	if empty_skeleton:
-		await approach_empty_remains()
 		shell.interaction_targets.synchronize(); await frames(2); aim_remains(review_actor)
 		activate_edge(true); activate_edge(false); shell.render(); await tick(2)
 		check("empty remains are handled normally through stock ray","handled",core.interactions.last_result.get("kind"))
@@ -104,7 +104,7 @@ func population_gameplay() -> void:
 	check("source skeleton corpse contents depleted",true,corpse_contents(review_actor).entries.is_empty())
 	await save_branch("skeleton-depleted")
 	write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"branches":branches}).get_string_from_utf8())
-func approach_empty_remains() -> void:
+func approach_remains() -> void:
 	var corpse: Dictionary = core.corpses.projection(core.snapshot().session,review_actor)
 	var point := Vector3(corpse.placement.position[0],corpse.placement.position[1],corpse.placement.position[2])
 	for step in 40:
@@ -114,7 +114,7 @@ func approach_empty_remains() -> void:
 		key(KEY_W,true); await tick()
 	key(KEY_W,false); await tick()
 	var position: Vector3 = shell.placement.snapshot().position
-	check("stock player walks into empty-remains inspection range",true,Vector2(position.x-point.x,position.z-point.z).length() <= 1.2)
+	check("stock player walks into remains inspection range",true,Vector2(position.x-point.x,position.z-point.z).length() <= 1.2)
 func kite_step(aim := true) -> void:
 	if core.enemies._defeated.has(review_actor) or core.snapshot().status == "dead" or not core.gates.simulation(): return
 	if aim: face_enemy(review_actor)
@@ -144,11 +144,23 @@ func perception_occlusion() -> void:
 	var horizontal := Vector3(player.x-enemy.x,0,player.z-enemy.z).normalized()
 	wall.global_basis = Basis.looking_at(horizontal,Vector3.UP)
 	await host.get_tree().physics_frame; await host.get_tree().physics_frame
-	await tick(280)
-	var hidden: Dictionary = core.sensing.projection(scope,review_actor)
-	check("real solid occlusion expires source pursuit memory",true,hidden.destination.is_empty() and hidden.track.get("remaining",-1) == 0)
+	# Sample expiry itself. A later Stealth clue can legally reacquire
+	# through the wall after the original 12.5-second sight memory ends.
+	var hidden := before
+	for step in 280:
+		await tick()
+		hidden = core.sensing.projection(scope,review_actor)
+		if hidden.destination.is_empty() and hidden.track.get("remaining",-1) == 0: break
+		if hidden.track.get("observation",{}).get("sense") == "stealth-clue": break
+	observations.occlusion = [before,hidden]
+	var expired: bool = hidden.destination.is_empty() and hidden.track.get("remaining",-1) == 0
+	if not expired and hidden.track.get("observation",{}).get("sense") == "stealth-clue":
+		# Scheduled acquisition can fall exactly on the expiration tick.
+		var age: int = hidden.track.observation.simulation_ns-before.track.observation.simulation_ns
+		expired = age >= 12500000000 and hidden.track.stealth.roll.failure and not hidden.attack_authorized and hidden.destination != before.destination
+	check("real solid occlusion expires source pursuit memory",true,expired)
 	wall.free(); await host.get_tree().physics_frame; await host.get_tree().physics_frame
 	for i in 40:
 		await tick()
-		if not core.sensing.projection(scope,review_actor).destination.is_empty(): break
-	check("source reacquires after actual occluder removal",true,not core.sensing.projection(scope,review_actor).destination.is_empty())
+		if core.sensing.projection(scope,review_actor).track.get("observation",{}).get("sense") == "sight": break
+	check("source reacquires after actual occluder removal",true,not core.sensing.projection(scope,review_actor).destination.is_empty() and core.sensing.projection(scope,review_actor).track.observation.sense == "sight")

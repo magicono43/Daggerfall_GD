@@ -47,7 +47,7 @@ func advance_ms(ms: int) -> bool:
 	var serial_before: int = core.archery._serial
 	var r := tick(ms)
 	check("focused eligible interval settles",true,r.ok)
-	if not r.ok: observations.last_failed_tick = {"result":r,"player":core.player_combat.projection(),"release":core.archery._release.keys(),"flights":core.archery._flights.keys(),"physical":core.physical._targets.keys()}
+	if not r.ok: observations.last_failed_tick = {"result":r,"state":core.snapshot(),"health":core.actors.vital_projection(core.snapshot().session,"player"),"player":core.player_combat.projection(),"release":core.archery._release.keys(),"flights":core.archery._flights.keys(),"physical":core.physical._targets.keys()}
 	if not observations.has("interval_costs"): observations.interval_costs = []
 	if observations.interval_costs.size() < 64: observations.interval_costs.append({"arrows":core.archery._flights.size(),"costs":shell.update_costs.duplicate(true)})
 	if not observations.has("arrow_costs"): observations.arrow_costs = []
@@ -136,7 +136,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	observations.physical = physical_events
 	if stage not in ["native","native-reader","npc-native"]: check("arrow/tactical point queries never rebuild the MAGIC index",builds,host.controller.providers.magic_data.builds)
 	if controlled_world != null: core.casting.world = original_world
-	if original_sensing != null: core.sensing = original_sensing
+	if original_sensing != null: restore_bow_sensing()
 	if is_instance_valid(geometry_view): geometry_view.free()
 	core.gates.release(hold,"casting-test"); hold = 0
 	await return_title(); return result()
@@ -533,7 +533,23 @@ func contact_checks() -> void:
 		else: check("lethal recovery is transferred by real corpse custody",true,records[0].custody.owner != "enemy" and records[0].custody.container != core.items.equipment._actors.get(target,{}).get("inventory"))
 	check("no completed arrow or ITEM delivery history",true,core.archery._release.is_empty() and core.items.ammunition._deliveries.is_empty())
 	observations.contact = {"controlled_native_space":true,"released":flight,"events":physical_events,"recovered":records}
+func restore_bow_sensing() -> void:
+	for property: Dictionary in original_sensing.get_property_list():
+		if str(property.name).begins_with("_") or property.name == "relevance": original_sensing.set(property.name,core.sensing.get(property.name))
+	original_sensing.relevance._sensing = weakref(original_sensing)
+	core.sensing = original_sensing
+	original_sensing = null
+
 func npc_bow_checks() -> void:
+	var diagnostics := []
+	observations.bow_diagnostics = diagnostics
+	var diagnostic := func(reason: String):
+		if diagnostics.size() < 8: diagnostics.append(reason)
+	core.diagnostic.connect(diagnostic)
+	await exercise_npc_bow()
+	core.diagnostic.disconnect(diagnostic)
+
+func exercise_npc_bow() -> void:
 	var source: Dictionary = core.world.population.state.sources.values().filter(func(s): return s.archetype == "dungeon-archer")[0]
 	var actor: String = source.actor
 	var actual: Dictionary = core.casting.world.context()
@@ -545,6 +561,9 @@ func npc_bow_checks() -> void:
 	var sense := BowObservation.new(core)
 	for property: Dictionary in original_sensing.get_property_list():
 		if str(property.name).begins_with("_") or property.name == "relevance": sense.set(property.name,original_sensing.get(property.name))
+	# The relevance owner compares this exact sensor's current packet.
+	# A copied weak link would still read the paused production sensor.
+	sense.relevance._sensing = weakref(sense)
 	sense.actor = actor; core.sensing = sense
 	var bound: Dictionary = core.enemy_spells._binding(actor)
 	check("actual fixed archer binds to shared tactics",true,bound.ok and bound.enabled)
@@ -700,9 +719,7 @@ func review_play() -> void:
 func incoming_native() -> void:
 	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 	core.casting.world = original_world; controlled_world = null
-	for property: Dictionary in original_sensing.get_property_list():
-		if str(property.name).begins_with("_") or property.name == "relevance": original_sensing.set(property.name,core.sensing.get(property.name))
-	core.sensing = original_sensing; original_sensing = null
+	restore_bow_sensing()
 	var before := {"flights":core.archery._flights.duplicate(true),"ammo":ammunition(),"practice":practice("archery"),"fatigue":core.actors.vital_projection(core.snapshot().session,"player").current.fatigue,"cooldown":0,"scope":core.snapshot().session,"cadence":core.enemy_spells.persistence.capture_state()}
 	before.packet = core._calendar_current.duplicate(true); before.npc_ammo = {}
 	for f: Dictionary in before.flights.values(): before.npc_ammo[f.actor] = ammunition(f.actor)

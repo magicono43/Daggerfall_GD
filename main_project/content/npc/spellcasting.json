@@ -64,7 +64,7 @@
         "provenance": {
           "source": "DFU 1.1.1 EnemyBasics, EnemyEntity and EnemyMotor; MONSTER.BSA careers 1/21; NPC-016/COMBAT-017",
           "license": "DFU MIT mappings; external Bethesda classic data/media; project-authored bounded caster baseline",
-          "difference": "Native supported immediate damage/heal loadouts, small authored magnitudes; not an exact classic spell-list conversion. Full unsupported source defenses and special loot remain pending.",
+          "difference": "Stock Imp and Orc Shaman use classic grants. Authored practice spells remain available to alternative loadouts.",
           "tuning": "DFU EnemyMotor.DoTouchSpell and EnemyAttack.ResetMeleeTimer inform shared timing. Ranged retains 1/40 per 62.5 ms independently. NPC-016 Enhanced weights, healing urgency, melee preference and reserve are project-authored."
         }
       }
@@ -189,6 +189,113 @@
           "license": "project-authored",
           "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
         }
+      }
+    },
+    {
+      "id": "classic-spell-005",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        },
+        "preference": "approach"
+      }
+    },
+    {
+      "id": "classic-spell-006",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-009",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-020",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        },
+        "preference": "spell"
+      }
+    },
+    {
+      "id": "classic-spell-023",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-027",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-029",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-041",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        },
+        "preference": "approach"
       }
     }
   ]

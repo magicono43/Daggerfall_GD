@@ -69,6 +69,7 @@
           "orcish": 8,
           "daedric": 9
         },
+        "enemy_armor_mode": "ceiling",
         "enemy_armor_scale": 5,
         "enemy_armor_offset": 0,
         "phases": [
@@ -80,7 +81,7 @@
           "reaction"
         ],
         "provenance": {
-          "difference": "Explicit ranks, no signed-byte wrapping; enemy base plus equipment contributions uses project sum policy",
+          "difference": "Explicit ranks, no signed-byte wrapping; DFU SetEnemyEquipment caps composed armor by mapped enemy base",
           "license": "Project-authored; DFU MIT reference; content/items/DFU_LICENSE.txt",
           "source": "RULE-012 through RULE-016 approved baselines; DFU EnemyEntity native armor times five"
         },
@@ -897,7 +898,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+          "limits": "Class armament and finite ranged supply. Special loot and weapon coatings pending."
         },
         "components": [
           {
@@ -951,7 +952,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 7; enemy-007 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "dcb88114709be523c85e39488a822f5d08eb73f2eeedd615098fb41f5fa035d7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+          "limits": "Ordinary equipment and loot subset. Special categories and supplements pending."
         },
         "components": [
           {
@@ -1005,7 +1006,8 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 15; enemy-015 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "3b32a3627181f99caebe4362401b4d3395720bd94d452e6b3c139dec2dc84024",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+          "limits": "Ordinary equipment and loot subset. Special categories and supplements pending.",
+          "weapon_rules": "DFU FormulaHelper.CalculateWeaponAttackDamage and RULE-014-D08. Non-blunt bows are missile category."
         },
         "components": [
           {
@@ -1049,7 +1051,29 @@
           "biography": 0,
           "enemy_damage": 0
         },
-        "weapon_rules": []
+        "weapon_rules": [
+          {
+            "id": "edged",
+            "category": "edged",
+            "material": "any",
+            "numerator": 1,
+            "denominator": 2
+          },
+          {
+            "id": "missile",
+            "category": "missile",
+            "material": "any",
+            "numerator": 1,
+            "denominator": 2
+          },
+          {
+            "id": "silver",
+            "category": "any",
+            "material": "silver",
+            "numerator": 2,
+            "denominator": 1
+          }
+        ]
       }
     },
     {
@@ -1059,7 +1083,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 138; class-10 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "2f7c57085af4542b4a9579e9a8924d3332ccb59d18b991be49ed1e7e44a7d37f",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+          "limits": "Class armament and finite ranged supply. Special loot and weapon coatings pending."
         },
         "components": [],
         "reaction": "none",
@@ -1080,7 +1104,8 @@
         },
         "weapon_rules": []
       }
-    },
+    }
+,
     {
       "id": "dungeon-bat",
       "value": {

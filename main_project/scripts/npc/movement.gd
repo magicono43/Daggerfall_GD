@@ -488,7 +488,7 @@ func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: 
 	var kind := ""
 	if p.open_doors and not door.locked and not door.held: kind = "open"
 	var visible: bool = intent.track.get("observation",{}).get("sense") == "sight" and intent.track.get("observation",{}).get("simulation_ns") == core.sensing._elapsed
-	if p.bash_doors and door.locked and door.bash_eligible and not visible: kind = "bash"
+	if p.bash_doors and core.sensing.enhanced and door.locked and door.bash_eligible and not visible: kind = "bash"
 	if kind.is_empty(): return {"ok":true,"kind":"door_ineligible"}
 	# Stable request across callbacks/retry. COMBAT alone admits a new cadence.
 	var key: String = str(_packet.get("interval",core.sensing._last_packet.get("interval",-1)))+":"+door.id+":"+str(door.revision)+":"+kind
@@ -507,7 +507,7 @@ func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: 
 ## flight have been checked. Otherwise the caller still tries level flight.
 ## A vertical waypoint followed by a level crossing gets below headers before
 ## approaching an elevated clue again. It grants no door operation or awareness.
-func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, position: Vector3, destination: Vector3, direct: Vector3, dry_bounds: Variant) -> bool:
+func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, position: Vector3, destination: Vector3, direct: Vector3, dry_bounds: Variant, pace: float) -> bool:
 	if not p.has("flight"): return false
 	var horizontal := Vector3(destination.x-position.x,0,destination.z-position.z)
 	if horizontal.length_squared() < 0.000001: horizontal = s.forward
@@ -531,7 +531,7 @@ func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, 
 			if plan.get("level",false):
 				s.route = plan.route; s.has_route = true; s.route_until = _elapsed+Data.route_interval(p)
 				return true
-			return _flight_waypoint(s,p,plan.route,plan.length,plan.get("end"))
+			return _flight_waypoint(s,p,pace,plan.route,plan.length,plan.get("end"))
 	# Route-specific media, custom providers and clearance keep every callback.
 	for offset: Vector3 in offsets:
 		var align := position+offset
@@ -543,7 +543,7 @@ func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, 
 			var candidate: Dictionary = placement.probe_air_route(self,_scope,actor,a.layout_ticket,[align,next],p.surface)
 			if not candidate.ok: continue
 			if not _media(actor,a.layout_ticket,position,candidate.position,"air",p,true,candidate.path,candidate.shape).ok: continue
-			return _flight_waypoint(s,p,align,position.distance_to(align)+crossing.length(),next)
+			return _flight_waypoint(s,p,pace,align,position.distance_to(align)+crossing.length(),next)
 	# A rising diagonal can fit a stair tunnel when neither square turn fits.
 	for offset: Vector3 in offsets:
 		for angle: float in angles:
@@ -551,14 +551,14 @@ func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, 
 			var candidate: Dictionary = _core.get_ref().enemies.placement.probe_air_route(self,_scope,actor,a.layout_ticket,[next],p.surface)
 			if not candidate.ok: continue
 			if not _media(actor,a.layout_ticket,position,candidate.position,"air",p,true,candidate.path,candidate.shape).ok: continue
-			return _flight_waypoint(s,p,next,position.distance_to(next))
+			return _flight_waypoint(s,p,pace,next,position.distance_to(next))
 	return false
 
-func _flight_waypoint(s: Dictionary, p: Dictionary, point: Vector3, length: float, end: Variant = null) -> bool:
+func _flight_waypoint(s: Dictionary, p: Dictionary, pace: float, point: Vector3, length: float, end: Variant = null) -> bool:
 	s.route = point; s.has_route = true
 	if end != null: s.air_route = [end]
 	else: s.erase("air_route")
-	s.route_until = _elapsed+mini(10000000000,maxi(Data.route_interval(p),int(ceil(length/float(p.speed)*1e9))+int(p.retry_ns)))
+	s.route_until = _elapsed+mini(10000000000,maxi(Data.route_interval(p),int(ceil(length/pace*1e9))+int(p.retry_ns)))
 	return true
 
 ## Death can retire both the actor and its sensing packet during CHAR
@@ -678,6 +678,12 @@ func _advance_actor(actor: String) -> Dictionary:
 		s.mode = mode; s.enhanced = core.sensing.enhanced; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
 	if _elapsed >= int(s.until): s.choice.clear(); s.draws.clear(); s.until = _elapsed+int(p.decision_ns)
 	if _elapsed < int(s.retry): return _finish(s,{"ok":true,"kind":"wait"})
+	# Sample the same CHAR read as level. Never mutate the cached profile.
+	# The supported locomotion envelope remains 0.05..8 m/s.
+	var pace: float = float(p.speed)
+	if p.get("speed_per_point",0) > 0:
+		if not E.number(vital.get("speed"),-1000000,1000000): return failure("missing_live_speed")
+		pace = clampf(pace+float(p.speed_per_point)*float(vital.speed),0.05,8.0)
 	var last := {"ok":true,"kind":"hold"}
 	var first_fragment := true
 	while s.done < int(_packet.elapsed_ns):
@@ -730,8 +736,8 @@ func _advance_actor(actor: String) -> Dictionary:
 						point_distance = distance
 						tactic.kind = "approach"; tactic.motion = tactic.forward; tactic.multiplier = 1.0
 		var ns := mini(50000000,int(_packet.elapsed_ns)-int(s.done))
-		var speed: float = float(p.speed)*float(tactic.multiplier)
-		if c.attack_movement == "reduced": speed *= float(c.attack_multiplier)*(1.0 if c.get("casting",false) else float(p.attack_multiplier))
+		var speed: float = pace*float(tactic.multiplier)
+		if c.attack_movement == "reduced" and (core.sensing.enhanced or not p.get("enhanced_slowdown_only",false)): speed *= float(c.attack_multiplier)*(1.0 if c.get("casting",false) else float(p.attack_multiplier))
 		var motion: Vector3 = tactic.motion*speed*(float(ns)/1e9)
 		if mode == "ground": motion.y = 0
 		elif s.has_route: motion = motion.limit_length(pose.position.distance_to(s.route))
@@ -798,7 +804,7 @@ func _advance_actor(actor: String) -> Dictionary:
 				if not s.has_route and mode == "air":
 					# Level options must not retain a blocked pitch.
 					direct = Vector3(direct.x,0,direct.z).normalized()
-					searched = _flight_detour(actor,a,s,p,pose.position,destination,direct,dry_flight)
+					searched = _flight_detour(actor,a,s,p,pose.position,destination,direct,dry_flight,pace)
 				if not s.has_route and mode == "ground" and stock_start and (_can_resize(a,p) or p.open_doors or p.bash_doors):
 					var plan := _ground_after_obstruction(actor,a,p,pose.position,destination)
 					searched = not plan.is_empty()

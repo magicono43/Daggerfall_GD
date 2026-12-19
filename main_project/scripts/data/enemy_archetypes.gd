@@ -15,7 +15,7 @@ func validate_resource_path(path: String) -> String:
 func bundled_contributions() -> Array:
 	var result := []
 	var files := ["archetypes.json"]
-	if include_m2: files.append_array(["m2_encounter.json","dungeon_enemies.json","casters.json","caster_population.json","archers.json","archer_capabilities.json"])
+	if include_m2: files.append_array(["m2_encounter.json","dungeon_enemies.json","outfits.json","casters.json","caster_population.json","archers.json","archer_capabilities.json"])
 	for file in files: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
@@ -76,6 +76,21 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if not keys(v,body_fields): return "Complete body/property mapping required."
 			if not number(v.radius,0.05,1.0) or not number(v.height,float(v.radius)*2,3.0) or v.locomotion not in ["ground","flying","swimming"] or v.water not in ["dry","required"]: return "Unsupported capsule/locomotion/water profile."
 			if v.group not in ["animals","humanoid","undead","daedra","none"] or not (v.language == "none" or v.language in preload("res://scripts/rule/language_pacification.gd").LANGUAGES) or not N.integer(v.base_weight_classic,0,1000000): return "Explicit group/language/weight required."
+		"outfit":
+			if not keys(v,["schema","kind","slots","bodies","provenance"]) or not v.slots is Array or v.slots.is_empty() or v.slots.size() > 32 or not v.bodies is Dictionary or v.bodies.is_empty(): return "Complete equipment variant required."
+			if not v.bodies.has_all(preload("res://scripts/data/creation_career.gd").PLAYABLE_RACES): return "An outfit must support every playable race."
+			for race in v.bodies:
+				var forms: Variant = v.bodies[race]
+				if not IDs.valid_id(race) or not keys(forms,["male","female"]) or not IDs.valid_id(forms.male) or not IDs.valid_id(forms.female): return "Explicit player body mappings required."
+			var seen := {}
+			for slot in v.slots:
+				if not keys(slot,["id","choices"]) or not IDs.valid_id(slot.id) or seen.has(slot.id) or not slot.choices is Array or slot.choices.is_empty(): return "Unique outfit slot and choices required."
+				seen[slot.id] = true
+				var total := 0
+				for option in slot.choices:
+					if not keys(option,["percent","profiles"]) or not N.integer(option.percent,1,100) or not ids(option.profiles) or option.profiles.is_empty(): return "Positive chance and explicit template alternatives required."
+					total += int(option.percent)
+				if total > 100: return "Outfit slot exceeds 100 percent."
 		"loadout":
 			var loadout_fields := ["schema","kind","quality","equipment_layout","entries","provenance"]
 			if v.has("loot"):
@@ -83,9 +98,16 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				if not v.loot is Dictionary or not keys(v.loot,["profile","body","level"]) or not IDs.valid_id(v.loot.profile) or not v.loot.body is String or not N.integer(v.loot.level,1,1000): return "Explicit loot profile/body/fixed-level context required."
 			if not keys(v,loadout_fields) or not (v.equipment_layout == "none" or IDs.valid_id(v.equipment_layout)) or v.quality not in ["player-level","enemy-level","fixed"] or not v.entries is Array or v.entries.size() > 32: return "Explicit bounded loadout required (empty entries valid)."
 			var seen := {}
+			var outfit := false
 			for entry in v.entries:
+				if entry is Dictionary and entry.get("mode") == "outfit":
+					if outfit or not keys(entry,["mode","variants"]) or not ids(entry.variants) or entry.variants.is_empty() or v.quality == "fixed" or v.equipment_layout == "none": return "One leading generated outfit with explicit quality and layout required."
+					if not seen.is_empty(): return "Outfit must precede fixed supplies."
+					outfit = true
+					continue
 				if not keys(entry,["id","mode","profile","parameters","equipped","required"]) or not IDs.valid_id(entry.id) or seen.has(entry.id) or entry.mode not in ["fixed","generated"] or not IDs.valid_id(entry.profile) or not entry.parameters is Dictionary or typeof(entry.equipped) != TYPE_BOOL or typeof(entry.required) != TYPE_BOOL: return "Typed unique ITEM loadout entry required."
-				if (v.quality == "fixed") != (entry.mode == "fixed"): return "Fixed quality requires explicit fixed items; generated quality requires generation."
+				if outfit and (entry.equipped or entry.mode != "fixed"): return "Only carried fixed supplies may follow a generated outfit."
+				if not outfit and (v.quality == "fixed") != (entry.mode == "fixed"): return "Fixed quality requires explicit fixed items; generated quality requires generation."
 				if entry.equipped and v.equipment_layout == "none": return "Equipped loadout requires an explicit equipment layout."
 				if entry.mode == "generated" and v.entries.size() != 1: return "The supported generated loadout uses one explicitly scoped ITEM template pool."
 				seen[entry.id] = true
@@ -214,36 +236,49 @@ func validate_references(resources: Dictionary) -> Array:
 			var body_row: Dictionary = records.get(v.body,{})
 			var selected_body: Dictionary = body_row.get("value",{})
 			if selected_motion.get("schema") != "npc-movement-v1":
-				issues.append(_movement_issue(records[id],"movement",profile,"Required movement profile absent."))
+				issues.append(_reference_issue(records[id],"movement",profile,"Required movement profile absent."))
 			var force: Dictionary = selected_motion.get("knockback",{})
 			if force.get("enabled",false) and force.resistance < 1 and selected_body.get("base_weight_classic") == 0:
-				issues.append(_movement_issue(body_row,"base_weight_classic",profile,"Positive body weight required for eligible knockback."))
+				issues.append(_reference_issue(body_row,"base_weight_classic",profile,"Positive body weight required for eligible knockback."))
 			if selected_body.get("locomotion") == "flying" or selected_motion.get("mode") == "air":
 				if selected_body.get("locomotion") != "flying" or selected_body.get("water") != "dry" or selected_motion.get("mode") != "air" or not selected_motion.has("flight"):
 					var reason := "Flying body, dry medium and qualified air policy must agree."
-					var issue := _movement_issue(records[id],"movement",profile,reason)
-					if not issue.omittable: issue = _movement_issue(records[id],"body",v.body,reason)
-					if not issue.omittable and selected_body.get("water") != "dry": issue = _movement_issue(body_row,"water",profile,reason)
-					if not issue.omittable: issue = _movement_issue(body_row,"locomotion",profile,reason)
-					if not issue.omittable: issue = _movement_issue(motion_row,"mode",v.body,reason)
+					var issue := _reference_issue(records[id],"movement",profile,reason)
+					if not issue.omittable: issue = _reference_issue(records[id],"body",v.body,reason)
+					if not issue.omittable and selected_body.get("water") != "dry": issue = _reference_issue(body_row,"water",profile,reason)
+					if not issue.omittable: issue = _reference_issue(body_row,"locomotion",profile,reason)
+					if not issue.omittable: issue = _reference_issue(motion_row,"mode",v.body,reason)
 					issues.append(issue)
 			for field in ["body","loadout"]:
 				if records.get(v[field],{}).get("value",{}).get("kind") != field: issues.append({"source":id,"target":v[field],"reason":"Required typed "+field+" reference absent."})
 			var spell_refs: Array = v.spells.entries.duplicate()
 			for tier in v.spells.tiers: spell_refs.append_array(tier)
 			for spell in spell_refs:
-				if resources.get("item-spell.inputs:catalog",{}).get("records",{}).get(spell,{}).get("value",{}).get("kind") != "spell_source" and resources.get("magic.definitions:catalog",{}).get("records",{}).get(spell,{}).get("value",{}).get("kind") != "spell": issues.append({"source":id,"target":spell,"reason":"Required native/classic spell identity absent."})
-			if v.get("spellcasting","none") != "none" and resources.get("npc.spellcasting:profiles",{}).get("records",{}).get(v.spellcasting,{}).get("value",{}).get("kind") != "tactics": issues.append({"source":id,"target":v.spellcasting,"reason":"Required spellcasting tactics absent."})
+				if resources.get("item-spell.inputs:catalog",{}).get("records",{}).get(spell,{}).get("value",{}).get("kind") != "spell_source" and resources.get("magic.definitions:catalog",{}).get("records",{}).get(spell,{}).get("value",{}).get("kind") != "spell": issues.append(_reference_issue(records[id],"spells",spell,"Required native/classic spell identity absent."))
+			if v.get("spellcasting","none") != "none" and resources.get("npc.spellcasting:profiles",{}).get("records",{}).get(v.spellcasting,{}).get("value",{}).get("kind") != "tactics": issues.append(_reference_issue(records[id],"spellcasting",v.spellcasting,"Required spellcasting tactics absent."))
 			if v.get("archery","none") != "none":
 				var bow: Dictionary = resources.get("combat.archery:profiles",{}).get("records",{}).get(v.archery,{}).get("value",{})
 				var tactics: Dictionary = resources.get("npc.spellcasting:profiles",{}).get("records",{}).get(v.get("spellcasting","none"),{}).get("value",{})
 				if bow.get("kind") != "physical-bow" or "bow" not in tactics.get("order",[]): issues.append({"source":id,"target":v.archery,"reason":"Required qualified physical bow/tactical route absent."})
 				var loadout: Dictionary = records.get(v.loadout,{}).get("value",{})
-				if not loadout.get("entries",[]).any(func(e): return e.required and e.profile in bow.get("bows",[])) or not loadout.get("entries",[]).any(func(e): return e.required and bow.get("ammo",{}).has(e.profile)): issues.append({"source":id,"target":v.loadout,"reason":"Finite archery requires compatible own bow and ammunition in the fresh loadout."})
+				if not loadout.get("entries",[]).any(func(e): return e.get("required",false) and e.profile in bow.get("bows",[])) or not loadout.get("entries",[]).any(func(e): return e.get("required",false) and bow.get("ammo",{}).has(e.profile)): issues.append({"source":id,"target":v.loadout,"reason":"Finite archery requires compatible own bow and ammunition in the fresh loadout."})
 		if v.kind == "loadout":
 			if v.has("loot") and resources.get("item.loot:catalog",{}).get("records",{}).get(v.loot.profile,{}).get("value",{}).get("kind") != "profile": issues.append({"source":id,"reason":"Required loot profile absent."})
 			if v.equipment_layout != "none" and resources.get("item.equipment:profiles",{}).get("records",{}).get(v.equipment_layout,{}).get("value",{}).get("kind") != "layout": issues.append({"source":id,"target":v.equipment_layout,"reason":"Required equipment layout absent."})
 			for entry in v.entries:
+				if entry.mode == "outfit":
+					for variant in entry.variants:
+						var row: Dictionary = records.get(variant,{})
+						if row.get("value",{}).get("kind") != "outfit":
+							issues.append(_reference_issue(records[id],"entries",variant,"Required equipment variant absent."))
+							continue
+						var issue := _outfit_issue(resources,row,v.equipment_layout)
+						if not issue.is_empty():
+							if not issue.omittable:
+								var input := _reference_issue(records[id],"entries",variant,issue.reason)
+								if input.omittable: issue = input
+							issues.append(issue)
+					continue
 				if entry.required and resources.get("item.construction:profiles",{}).get("records",{}).get(entry.profile,{}).get("value",{}).get("kind") != "template": issues.append({"source":id,"target":entry.profile,"reason":"Required ITEM template absent."})
 				if entry.required and entry.equipped and resources.get("item.equipment:profiles",{}).get("records",{}).get(v.equipment_layout+"-"+entry.profile,{}).get("value",{}).get("kind") != "item": issues.append({"source":id,"target":entry.profile,"reason":"Required equipment item map absent."})
 	for issue in issues:
@@ -252,9 +287,37 @@ func validate_references(resources: Dictionary) -> Array:
 		issue.provider = records[issue.source].winner.duplicate(true)
 	return issues
 
+## Check every possible draw, including mutually exclusive off-hand options.
+## A two-handed item in a one-hand off-hand roll remains carried only.
+static func _outfit_issue(resources: Dictionary, row: Dictionary, layout: String) -> Dictionary:
+	var construction: Dictionary = resources.get("item.construction:profiles",{}).get("records",{})
+	var equipment: Dictionary = resources.get("item.equipment:profiles",{}).get("records",{})
+	var occupied := {}
+	for slot in row.value.slots:
+		var reserves := {}
+		for choice in slot.choices:
+			for profile in choice.profiles:
+				var template: Dictionary = construction.get(profile,{}).get("value",{})
+				var item: Dictionary = equipment.get(layout+"-"+profile,{}).get("value",{})
+				if template.get("type") not in ["weapon","armor"] or item.get("kind") != "item" or not item.get("powers",[]).is_empty() or item.get("hand_role") == "bow":
+					return _reference_issue(row,"slots",profile,"Required ordinary outfit item or layout mapping absent.")
+				for forms in row.value.bodies.values():
+					if forms.male not in template.bodies or forms.female not in template.bodies: return _reference_issue(row,"bodies",profile,"Outfit template cannot fit a declared body.")
+				if slot.id == "left-hand" and item.hand_role == "two-handed": continue
+				var found := false
+				for placement in item.placements:
+					if placement.slot != slot.id: continue
+					found = true
+					for part in placement.reserves:
+						if occupied.has(part): return _reference_issue(row,"slots",profile,"Outfit slot reservations conflict.")
+						reserves[part] = true
+				if not found: return _reference_issue(row,"slots",profile,"Template cannot occupy this outfit slot.")
+		occupied.merge(reserves)
+	return {}
+
 ## Attribute a broken link to the contributing field. A later cosmetic or
 ## health patch on the same record must not become the recovery target.
-static func _movement_issue(row: Dictionary, field: String, target: String, reason: String) -> Dictionary:
+static func _reference_issue(row: Dictionary, field: String, target: String, reason: String) -> Dictionary:
 	var source: Dictionary = row.get("fields",{}).get(field,{})
 	var identity: Dictionary = row.get("identity",{})
 	var token: String = source.get("token","")
@@ -278,6 +341,7 @@ static func population_archetype_reason(resources: Dictionary, id: String) -> St
 	var equipment: Dictionary = resources.get("item.equipment:profiles",{}).get("records",{})
 	if loadout.get("kind") != "loadout": return "Population candidate loadout unavailable."
 	for entry: Dictionary in loadout.entries:
+		if entry.mode == "outfit": continue # Complete ordinary closure checked for every variant.
 		var template: Dictionary = construction.get(entry.profile,{}).get("value",{})
 		if template.is_empty() and not entry.required: continue
 		if template.get("kind") != "template" or template.get("type") not in ["weapon","armor","clothing","ammo"]: return "Population candidate requires ordinary ITEM loadout templates."

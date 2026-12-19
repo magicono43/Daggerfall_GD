@@ -11,16 +11,34 @@ replace the type and the `move.interactions` sight templates independently.
 An omitted name preserves generic disclosure. No name comes from an actor
 key, an inventory or an inferred visual.
 
-## Autonomous caster baseline, 2026-12-09
+## Autonomous caster baseline, 2026-12-19
 
-`casters.json` supplies Imp and Orc Shaman construction/body/ordinary loadouts;
-`caster_population.json` adds rare weight-1 choices to the existing stable PH
-random profile. `spellcasting.json` supplies the replaceable `stock-caster`
-tactics and per-spell supported purpose declarations. Their small native damage
-and self-healing spells are in `../magic/enemy_spells.json`. Source career hashes,
-DFU mobile mappings, native tuning and pending special capabilities are explicit
-provenance. Classic assets remain external and DFU mappings use the MIT notice
-below. This does not claim full classic spell-list, defense or loot parity.
+The [enemy report](../../../design_docs/development/evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md)
+lists the eight DFU recipes, source indices and cost schedules.
+`casters.json` assigns Imp 006, 009, 027, 041 and Shaman 005, 006, 020,
+023, 029 in source order. These suffixes belong to the stable
+`classic-spell-NNN` IDs. They are not the classic index field.
+Neither caster knows a heal. The old demonstration spells are still
+available for custom grants. `caster_population.json` adds one weight
+for each caster to the PH random profile.
+
+A package with `data.npc-archetypes-v1` can give just the Shaman the
+reusable heal and Shock Touch with the following patch.
+
+```json
+{"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[
+  {"id":"dungeon-orc-shaman","value":{"spells":{"mode":"explicit",
+    "entries":["enemy-lesser-heal","enemy-shock-touch"],"tiers":[]}}}
+]}
+```
+
+To remove casting, set `spellcasting` to `none` and clear the explicit
+entries together. A bow user still needs its tactics policy.
+See [outfits](outfits.json) and the
+[construction contract](../../../design_docs/development/NPC_CONSTRUCTION_CONTRACT.md)
+for weighted equipment choices. Use the complete slots array when
+patching a variant. Movement `speed` alone requests a fixed pace.
+Include `speed_per_point` to keep live Speed scaling.
 
 PH also enables its three guarded fixed Imp markers using that supported native
 baseline. The existing relevance bands explicitly include both caster types.
@@ -75,7 +93,7 @@ and removes the situational bonus on Shield while doubling its base weight.
 ```json
 {"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[
   {"id":"stock-caster","value":{"selection":{"melee_percent":60}}},
-  {"id":"enemy-shield","value":{"weight":2,"preference":"none"}}
+  {"id":"classic-spell-020","value":{"weight":2,"preference":"none"}}
 ]}
 ```
 
@@ -130,7 +148,8 @@ existing population bands. No stock ground random weight changes.
 DFU 1.1.1 mappings are MIT under [DFU_LICENSE.txt](DFU_LICENSE.txt). Career
 ENEMY003.CFG and classic pixels/sounds remain external Bethesda data. Native
 marker-centre placement, local full-capsule detours, centre-origin bounded corpse
-settlement and pending disease are explicit project choices. See the
+settlement are explicit project choices. Bat disease now resolves through the
+COMBAT contact hook and MAGIC saves. See the
 [source trace](../../../design_docs/development/evidence/PH-07-P2-DFU-TRACE-2026-12-07.md)
 for exact hashes, values and limits; no original-executable parity is claimed.
 

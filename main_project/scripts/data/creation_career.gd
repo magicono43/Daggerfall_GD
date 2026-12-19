@@ -1,5 +1,6 @@
 extends RefCounted
 ## DATA publication of authored policy and selected-classic creation inputs.
+const PLAYABLE_RACES := ["breton","redguard","nord","dark-elf","high-elf","wood-elf","khajiit","argonian"]
 const DOMAIN = "char.career"
 const VERSION = "creation-career-v1"
 const F = preload("res://scripts/data/actor_input_formats.gd")
@@ -150,7 +151,7 @@ static func policy_reason(p: Dictionary) -> String:
 		if not supported_trait(key,option): return "Unsupported option identity/effect/conflict definition."
 		if option.label.length() > 160: return "Bounded option labels required."
 	var picker_ids := {}
-	for key in ["breton","redguard","nord","dark-elf","high-elf","wood-elf","khajiit","argonian"]:
+	for key in PLAYABLE_RACES:
 		var race: Variant = p.races.get(key)
 		if not race is Dictionary or race.size() != 7 or not race.get("label") is String or not race.get("benefit") is String or not F.integer(race.get("picker"),1,8) or picker_ids.has(int(race.picker)) or not F.integer(race.get("description"),2000,2007) or not F.integer(race.get("narration"),0,10000) or not race.get("appearance") is Dictionary or not race.get("abilities") is Dictionary: return "Complete supported race definition required."
 		picker_ids[int(race.picker)] = true

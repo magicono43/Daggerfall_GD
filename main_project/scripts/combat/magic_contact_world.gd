@@ -105,8 +105,14 @@ func _direct_npc(caster: String) -> bool:
 		and casting.world == self and casting.direct_npc_queries(caster))
 
 func prepare(actor: String, spell: Dictionary, npc_aim: Dictionary, policy: Dictionary) -> Dictionary:
-	# Only direct NPC touch uses the bounded view. The tactical scan
-	# below needs a complete roster for other candidates and melee.
+	# A point sweep bounds a caster-centred sphere. Keep every body RID
+	# excluded from world rays, including bodies outside the volume.
+	if spell.target == "area-self" and _direct_npc(actor):
+		var own := target_context(actor,actor)
+		if not own.ok: return own
+		if not own.poses.has(actor): return fail("Current caster pose unavailable.")
+		var local := _area_context(actor,own.poses[actor].position,float(policy.area_radius))
+		return _prepare(local,actor,spell,npc_aim,policy)
 	if spell.target == "touch" and not policy.has("door") and _direct_npc(actor) and preload("res://scripts/magic/casting.gd").valid_aim(npc_aim):
 		var end: Vector3 = npc_aim.origin+npc_aim.direction*float(policy.touch_reach)
 		var bounds := {"caster":actor,"start":npc_aim.origin,"end":end,"radius":float(policy.touch_radius)}
@@ -240,14 +246,22 @@ func area(ctx: Dictionary, origin: Vector3, radius: float, caster: String, exclu
 		if distance != INF: candidates.append({"actor":actor,"distance":distance})
 	candidates.sort_custom(func(a: Dictionary,b: Dictionary): return a.distance < b.distance if a.distance != b.distance else a.actor < b.actor)
 	return {"ok":true,"kind":"contact","targets":candidates.map(func(c: Dictionary): return c.actor),"origin":vector(origin),"mode":mode,"area_radius":radius}
+func _area_context(actor: String, origin: Vector3, radius: float) -> Dictionary:
+	return _gather_context(null,{"caster":actor,"start":origin,"end":origin,"radius":radius})
+
 ## Frozen area membership is requalified before that recipient's first entry.
 ## Later arrivals are never appended to an already released impact.
 func recipient_current(caster: String, delivery: Dictionary, actor: String) -> Dictionary:
 	# A direct recipient is frozen by the checked release. Re-read that
 	# recipient's current membership and pose after payment, never a cached
 	# pose or another sweep that could select a new target.
-	var direct: bool = delivery.mode in ["self","touch"] and _direct_npc(caster)
-	var ctx := target_context(actor,actor) if direct else context()
+	var ctx: Dictionary
+	if delivery.mode in ["self","touch"] and _direct_npc(caster):
+		ctx = target_context(actor,actor)
+	elif delivery.mode == "area-self" and _direct_npc(caster):
+		ctx = _area_context(actor,point(delivery.origin),float(delivery.get("area_radius",-1)))
+	else:
+		ctx = context()
 	if not ctx.ok: return ctx
 	if not ctx.poses.has(actor): return {"ok":true,"eligible":false}
 	if delivery.mode not in ["area-self","area-range"]: return {"ok":true,"eligible":true}

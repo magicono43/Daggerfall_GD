@@ -1,5 +1,6 @@
 extends "res://tests/ph_population_cases.gd"
 ## Real weighted residents, stock sensing, combat and physics. Pair stages move both after verifying their markers.
+const STOCK_PAIR := ["shaman-pair-stock","shaman-pair-classic"]
 const START := Vector3(-1.825,12.875,-34.825)
 const FACING := Vector3.BACK
 const Timing = preload("res://tests/ph_concealment_performance.gd")
@@ -21,6 +22,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	var mods: RefCounted = host.controller.mods
 	preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"shaman":[START,FACING]})
+	if stage not in STOCK_PAIR and stage not in ["shaman-mod","shaman-expanded","shaman-pair-imp"] and not fixture.interactive:
+		preload("res://tests/ph_shaman_mod.gd").control(self,mods)
+	if not fixture.interactive and not stage.begins_with("shaman-pair"):
+		# Single-caster controls also measure the original travel time.
+		# Pace changes shift movement draws before the next shared turn.
+		var pace := {"speed":4,"attack_multiplier":0.5,"enhanced_slowdown_only":false}
+		write(mods.root.path_join("Overrides/control-pace.json"),JSON.stringify({"domain":"npc.movement","path":"profiles","operation":"patch","entries":[{"id":"door-capable","value":pace}]}))
 	if stage == "shaman-mod": preload("res://tests/ph_shaman_mod.gd").install(self,mods)
 	if stage == "shaman-expanded": preload("res://tests/ph_shaman_mod.gd").expand(self,mods)
 	if stage in ["shaman-ranged","shaman-wounded"]:
@@ -37,7 +45,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		write(mods.root.path_join("Overrides/selection.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":{"selection":selection}}]}))
 	if stage == "shaman-independent":
 		# Preserve the original six-cast performance regression as a loose
-		# policy override. No stock spell IDs or actors are changed.
+		# policy override with the controlled demonstration book.
 		var odds := {"numerator":1,"denominator":16}
 		var changes := {"selection":{"mode":"uniform"},"melee_cooldown":[],"close":{"yaw":22.5,"odds":odds},"self":{"odds":odds}}
 		write(mods.root.path_join("Overrides/independent.json"),JSON.stringify({"domain":"npc.spellcasting","path":"profiles","operation":"patch","entries":[{"id":"stock-caster","value":changes}]}))
@@ -74,6 +82,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	scope = core.snapshot().session
 	observations.entry = core.provider.timings.duplicate(true)
+	if stage == "shaman-pair-classic":
+		check("disable Enhanced through settings",true,host.apply_npc_setting("npc/enhanced_combat_ai",false).ok)
+	if stage in STOCK_PAIR:
+		check("live AI setting",stage == "shaman-pair-stock",core.sensing.enhanced)
 	if ready_pair():
 		if stage.begins_with("shaman-pair"): place_pair()
 		await encounter(fixture)
@@ -115,15 +127,34 @@ func ready_pair() -> bool:
 	return exact and expected.is_empty() and enabled_population_count() == core.enemies.placement._bodies.size()
 
 ## Controlled simultaneous opportunity with the same actual residents and book.
-## Only move the bodies. Sensing, cooldowns, RNG, collision and casts run normally.
+## Stock pair changes positions only. The mixed pair also sets initial mana.
 func place_pair() -> void:
-	tick_limit = 32
+	# First stock Fire Storm kills this unmodified 45-HP player.
+	tick_limit = 16 if stage in STOCK_PAIR else 32
+	if stage == "shaman-pair-imp":
+		tick_limit = 16
+		var imps: Array = core.world.population.state.sources.values().filter(func(s): return s.archetype == "dungeon-imp" and s.identity.role == "fixed-enemy")
+		check("original Imp markers",3,imps.size())
+		if imps.size() != 3: return
+		var imp: String = imps[0].actor
+		observations.imp = imps[0]
+		close_pair.assign([actor_id,imp])
+		_position_resident(actor_id,0.8,3.05)
+		_position_resident(imp,-0.8,3.05)
+		check("prevent competing lethal Fire Storm",true,set_pool("magicka",0).ok)
+		check("exact last Toxic Cloud payment available",true,set_pool("magicka",50,imp).ok)
+		return
 	for row: Array in observations.pair:
 		var actor: String = row[0].actor
 		close_pair.append(actor)
-		_position_shaman(actor,0.8 if actor == actor_id else -0.8,2.01)
+		if stage in STOCK_PAIR:
+			var assigned: Dictionary = core.enemies.spell_assignment(scope,actor)
+			observations.get_or_add("books",{})[actor] = assigned
+			var ai: RefCounted = core.enemy_spells
+			check("no healing reserve "+actor,{"ok":true,"needed":false},ai._reserve_needed(assigned.duplicate(true),preload("res://tests/ph_shaman_mod.gd").record("npc/spellcasting",assigned.policy)))
+		_position_resident(actor,0.8 if actor == actor_id else -0.8,3.05 if stage in STOCK_PAIR else 2.01)
 
-func _position_shaman(actor: String, x: float, z: float) -> void:
+func _position_resident(actor: String, x: float, z: float) -> void:
 	var owner: Node = core.enemies.placement
 	var b: Dictionary = owner._bodies[actor]
 	var center := START+Vector3(x,float(b.body.height)*0.5+0.01,z)
@@ -172,13 +203,14 @@ func end_tick(delta: float) -> void:
 	if stage == "shaman-wounded" and timing.physics.size() in [16,215]:
 		p.health = core.actors.vital_projection(scope,actor_id).current.health
 	if p.live and not observations.has("first_contact"):
+		observations.contact_language = core.sensing._language.get(actor_id,"")
 		observations.first_contact = [timing.physics.size(),core.sensing.movement_intent(scope,actor_id),core.sensing._relation(actor_id,core.player_actor),core.sensing.relevance.scheduled(scope,core._calendar_current)]
 	if details:
 		p.ai = core.enemy_spells.update_measurements.duplicate(true)
 		p.position = str(core.enemies.placement._bodies[actor_id].node.global_position)
 		p.melee = core.combat.presentation(scope,actor_id)
 		if not close_pair.is_empty():
-			if stage == "shaman-pair":
+			if stage == "shaman-pair" or stage in STOCK_PAIR:
 				if timing.physics.size() in [3,15]:
 					core.health_effects.rules_probe = {"calls":0,"hits":0,"reads":0,"defenses":0,"compatibility_usec":0,"defense_usec":0}
 				elif timing.physics.size() in [4,16]:
@@ -186,7 +218,7 @@ func end_tick(delta: float) -> void:
 					core.health_effects.rules_probe.clear()
 			if timing.physics.size() == 14 and stage == "shaman-pair-blocked":
 				# Clear of the sight ray, inside the wider touch sweep.
-				_position_shaman(actor_id,0.02,1.17)
+				_position_resident(actor_id,0.02,1.17)
 			# Bracket only the shared release tick, with no repeated casts.
 			if timing.physics.size() == 15:
 				if stage == "shaman-pair-custom":
@@ -300,9 +332,26 @@ func encounter(fixture: Dictionary) -> void:
 		check("Orcish peace throughout",true,core.sensing.protects(actor_id,core.player_actor) and not observations.has("first_contact") and events.is_empty())
 		return
 	var contact: Array = observations.get("first_contact",[])
-	check("scheduled hostile sight with failed Orcish",true,not contact.is_empty() and contact[1].track.observation.sense == "sight" and contact[2].hostile and actor_id in contact[3] and observations.language == "failed")
+	# A paid area hit can retire the observed Shaman before tick 16.
+	var language: String = observations.get("contact_language","") if stage == "shaman-pair-imp" else observations.language
+	check("scheduled hostile sight with failed Orcish",true,not contact.is_empty() and contact[1].track.observation.sense == "sight" and contact[2].hostile and actor_id in contact[3] and language == "failed")
 	if not close_pair.is_empty():
-		verify_pair(timing.physics)
+		if stage == "shaman-pair-imp":
+			var imp: String = observations.imp.actor
+			var paid := []
+			for e: Dictionary in events:
+				if e.actor == imp: paid.append([e.tick,e.kind,e.spell,e.spent,e.magicka])
+			check("autonomous exact-budget cast with no heal reserve",[[4,"start","classic-spell-027",0,50],[16,"release","classic-spell-027",50,0]],paid)
+			if details:
+				var contact_state: Dictionary = timing.physics[3].residents[imp]
+				check("Imp fails Impish and targets player",["failed",core.player_actor],[contact_state.language,contact_state.target])
+				check("player takes poison area damage",true,timing.physics[15].player_health < timing.physics[14].player_health)
+			check("same area also defeats the adjacent 20 HP Shaman",true,core.enemies._defeated.has(actor_id))
+			check("caster excluded from its area",false,core.enemies._defeated.has(imp))
+			check("no unfinished Imp decision",{},core.enemy_spells._decision)
+		elif stage in STOCK_PAIR:
+			verify_stock(timing.physics)
+		else: verify_pair(timing.physics)
 		return
 	if stage == "shaman-ranged":
 		var steps := []
@@ -330,15 +379,8 @@ func encounter(fixture: Dictionary) -> void:
 		return
 	verify_sequence()
 
-func set_pool(pool: String, amount: int) -> Dictionary:
-	var lab := preload("res://tests/magic_casting_cases.gd").Laboratory.new()
-	lab.core = weakref(core)
-	var bound: Dictionary = core._validate_vital_bindings([{"role":"controlled-shaman-setup","owner":"CHAR","lifetime":"session","ready":true,"provider":lab,"vital_intake":"casting-laboratory"}])
-	if not bound.ok: return bound
-	core._vital_bindings.merge(bound.bindings,true)
-	var result: Dictionary = lab.set_pool(actor_id,pool,amount)
-	for id in bound.bindings: core._vital_bindings.erase(id)
-	return result
+func set_pool(pool: String, amount: int, target := "") -> Dictionary:
+	return set_population_pool(actor_id if target.is_empty() else target,pool,amount)
 
 func verify_tactics() -> void:
 	var ticks: Array = timing.physics
@@ -390,6 +432,23 @@ func verify_tactics() -> void:
 			check("complete pairs with no extra draws",true,pairs_ok)
 		verify_cost(ticks)
 	if stage in ["shaman","shaman-expanded"] and DisplayServer.get_name() == "headless": verify_provider()
+
+func verify_stock(ticks: Array) -> void:
+	for actor: String in close_pair:
+		var assigned: Dictionary = observations.books[actor]
+		check("Shaman exact source order "+actor,["classic-spell-005","classic-spell-006","classic-spell-020","classic-spell-023","classic-spell-029"],assigned.spells)
+		var state: Dictionary = ticks[3].residents[actor]
+		check("actual combat opportunity "+actor,true,state.language == "failed" and state.target == core.player_actor and state.cooldown > 0)
+		var effects := []
+		for e: Dictionary in events:
+			if e.actor != actor: continue
+			check("cast is in the stock library "+actor,true,e.spell in assigned.spells)
+			if e.kind == "release": effects.append([e.tick,e.spell,e.spent,e.magicka])
+		observations.get_or_add("paid",{})[actor] = effects
+	check("two autonomous windups and one paid lethal release",[[4,"start","classic-spell-023",0,230],[4,"start","classic-spell-023",0,230],[16,"release","classic-spell-023",42,188]],events.map(func(e): return [e.tick,e.kind,e.spell,e.spent,e.magicka]))
+	check("first area kills player before second payment","dead",core.snapshot().status)
+	if details: check("actual health through area delivery",[45,0],[ticks[14].player_health,ticks[15].player_health])
+	check("no unresolved decision",{},core.enemy_spells._decision)
 
 func verify_pair(ticks: Array) -> void:
 	var first: Dictionary = ticks[3]

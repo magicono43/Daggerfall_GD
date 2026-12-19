@@ -40,12 +40,20 @@
               "b": 1
             }
           },
-          "fixed": 0
+          "fixed": 0,
+          "classic_components": {
+            "duration": {
+              "offset": 0,
+              "a": 40,
+              "b": 120
+            }
+          }
         },
         "provenance": {
           "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
           "license": "Project-authored; DFU MIT behavioral reference",
-          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace",
+          "classic_costs": "DFU 1.1.1 SetProperties, MIT. Native costs unchanged."
         }
       }
     },
@@ -86,12 +94,20 @@
               "b": 1
             }
           },
-          "fixed": 0
+          "fixed": 0,
+          "classic_components": {
+            "duration": {
+              "offset": 0,
+              "a": 20,
+              "b": 80
+            }
+          }
         },
         "provenance": {
           "source": "Approved MAGIC-025/MAGIC-026 profiles; DFU 1.1.1 behavioral reference, native gameplay balance",
           "license": "Project-authored; DFU MIT behavioral reference",
-          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace"
+          "difference": "Replaceable native duration/cost tuning; current eligible-frame detection refresh; independent per-caster peace",
+          "classic_costs": "DFU 1.1.1 SetProperties, MIT. Native costs unchanged."
         }
       }
     },

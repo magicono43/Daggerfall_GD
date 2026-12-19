@@ -1,3 +1,21 @@
+**2026-12-19.** [Enemy comparison and verification](evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md).
+A player-level or enemy-level loadout may lead with one `mode: outfit`
+entry referencing an ordered set of `kind: outfit` variant IDs. The NPC
+generation source chooses uniformly after placement. Each unique slot
+has ordered, disjoint whole-percent choices with a uniform template pool
+per choice. The remaining probability skips that slot. Validate the entire
+variant set, race/sex body coverage, ordinary ITEM templates, equipment
+placements and cross-slot reservations before publication. A two-handed
+left-hand alternative is carried. Only fixed, carried supplies may follow.
+Existing fixed lists remain valid.
+
+NPC retains the selected variant, unfinished slot, draws still needed and
+resolved requests until publication or cancellation. ITEM chooses quality
+at the captured level for the authorized template. It owns inventory,
+equipment and ordinary loot. Player quality does not change the enemy
+level. Native restore checks locked content, selected loadout, current
+items and bindings. Completed outfit rolls are never saved or rerolled.
+
 **Physical archery extension, 2026-12-10:** The original guarded PH fixed archer and existing Thief now declare qualified archery/tactics and finite actual ITEM bow/ammo loadouts. Archer CLASS13 attributes and classic ranged media have explicit source provenance. Fresh loadouts must contain compatible own bow/ammunition; native restoration does not rerun them. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md) and its source trace.
 
 **2026-12-09 bounded casting extension:** Autonomous health casters now use

@@ -5,11 +5,21 @@ static func record(file: String, id: String) -> Dictionary:
 		if entry.id == id: return entry.value
 	return {}
 
+## The former demonstration book remains a controlled tactics benchmark.
+const CONTROL_BOOK := ["enemy-fire-dart","enemy-shock-touch","enemy-lesser-heal","enemy-fortify-strength","enemy-shield","enemy-resist-fire","enemy-spell-absorption","enemy-spell-reflection","enemy-cure-paralysis","starter-invisibility-normal","starter-chameleon-normal","enemy-paralysis","enemy-silence","enemy-regeneration","enemy-lingering-flame"]
+static func control_book() -> Dictionary:
+	return {"mode":"explicit","entries":CONTROL_BOOK.duplicate(),"tiers":[]}
+
+static func control(t: RefCounted, mods: RefCounted) -> void:
+	var actors := [{"id":"dungeon-orc-shaman","value":{"spells":control_book()}},
+		{"id":"dungeon-imp","value":{"spells":{"mode":"explicit","entries":["enemy-magic-dart","enemy-shock-touch"],"tiers":[]}}}]
+	t.write(mods.root.path_join("Overrides/control-books.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":actors}))
+
 ## Double the assigned book in the same room. The added projectiles are
 ## valid, but none is in range. Current eligible choices must stay identical.
 static func expand(t: RefCounted, mods: RefCounted) -> void:
 	var root: String = mods.root.path_join("Overrides")
-	var book: Dictionary = record("npc/casters","dungeon-orc-shaman").spells
+	var book: Dictionary = control_book()
 	var dart := record("magic/enemy_spells","enemy-fire-dart")
 	var harm := record("npc/spellcasting","enemy-fire-dart")
 	var spells := []

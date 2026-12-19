@@ -7,7 +7,7 @@ const CATEGORIES := ["bow","ranged","close","self","melee"]
 var magic_definitions: RefCounted
 var _ticket := -1
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"reference_domains":[DOMAIN,E.DOMAIN,"magic.health","magic.timed","magic.counter","magic.attribute","magic.conditions"],"reference_projection":{E.DOMAIN:"values","magic.health":"values","magic.timed":"values","magic.counter":"values","magic.attribute":"values","magic.conditions":"values"}}
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"reference_domains":[DOMAIN,E.DOMAIN,"magic.casting","magic.health","magic.timed","magic.counter","magic.attribute","magic.conditions"],"reference_projection":{"magic.casting":"kinds","magic.health":"values","magic.timed":"values","magic.counter":"values","magic.attribute":"values","magic.conditions":"values"}}
 func bundled_contributions() -> Array:
 	var result := []
 	for file in ["spellcasting.json","defense_spellcasting.json","utility_spellcasting.json"]: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
@@ -74,6 +74,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 func validate_references(resources: Dictionary) -> Array:
 	var rows: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
 	var archetypes: Dictionary = resources.get(E.DOMAIN+":catalog",{}).get("records",{})
+	var costs: Dictionary = resources.get("magic.casting:profiles",{}).get("records",{})
 	var models: Dictionary = resources.get("magic.health:profiles",{}).get("records",{})
 	var timed_models: Dictionary = resources.get("magic.timed:profiles",{}).get("records",{})
 	var counter_models: Dictionary = resources.get("magic.counter:profiles",{}).get("records",{})
@@ -94,11 +95,13 @@ func validate_references(resources: Dictionary) -> Array:
 			var purpose: Dictionary = rows.get(spell,{}).get("value",{})
 			var read: Dictionary = magic_definitions.candidate_spell_settings(_ticket,spell) if magic_definitions != null else {"ok":false,"reason":"Required MAGIC candidate unavailable."}
 			if purpose.get("kind") != "spell" or not read.ok:
-				issues.append({"source":id,"target":spell,"reason":"Required complete AI spell/purpose unavailable: "+str(read.get("reason","purpose missing"))}); continue
+				issues.append(E._reference_issue(archetypes[id],"spells",spell,"Required complete AI spell/purpose unavailable: "+str(read.get("reason","purpose missing")))); continue
 			var value: Dictionary = read.spell
 			var actions: Array = ["heal","regeneration"] if purpose.purpose == "heal-self" else ["fortify","free-action","shield","elemental-resistance","spell-absorption","spell-reflection","spell-resistance","cure-paralysis","light","invisibility","chameleon","shadow","detection","heal-attribute","cure-poison","cure-disease","heal","regeneration"] if purpose.purpose == "buff-self" else ["damage","disintegrate","damage-over-time","paralysis","silence","charm","pacify","transfer","drain-attribute","transfer-attribute","poison","disease"]
 			var meaningful := false
 			for entry: Dictionary in value.effects:
+				if costs.get(entry.effect,{}).get("value",{}).get("kind") != "effect":
+					issues.append(E._reference_issue(archetypes[id],"spells",spell,"Assigned spell requires an effect cost for "+entry.effect+"."))
 				var model: Dictionary = models.get(entry.effect,{}).get("value",{})
 				if model.is_empty(): model = timed_models.get(entry.effect,{}).get("value",{})
 				if model.is_empty(): model = counter_models.get(entry.effect,{}).get("value",{})
@@ -110,5 +113,8 @@ func validate_references(resources: Dictionary) -> Array:
 					var health: bool = model.value.get("pool","health") == "health"
 					if recovery and ((purpose.purpose == "heal-self" and not health) or (purpose.purpose == "buff-self" and health)): continue
 					meaningful = true
-			if not meaningful or ((value.target == "self") != (purpose.purpose in ["heal-self","buff-self"])): issues.append({"source":id,"target":spell,"reason":"Assigned purpose and complete spell delivery/effect family disagree."})
+			if not meaningful or ((value.target == "self") != (purpose.purpose in ["heal-self","buff-self"])):
+				var issue := E._reference_issue(rows[spell],"purpose",spell,"Assigned purpose and complete spell delivery/effect family disagree.")
+				if not issue.omittable: issue = E._reference_issue(archetypes[id],"spells",spell,issue.reason)
+				issues.append(issue)
 	return issues

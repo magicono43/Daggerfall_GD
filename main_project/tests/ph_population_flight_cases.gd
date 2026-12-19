@@ -31,7 +31,35 @@ func population_gameplay() -> void:
 		var pose: Dictionary = core.enemies.placement.sensory_pose(core.snapshot().session,source.actor,core.world._ticket)
 		check("normal full-height bat capsule "+source.id,[1.6,0.4],[snapped(pose.shape.height,0.001),snapped(pose.shape.radius,0.001)])
 	observations.flight_sources = sources
+	if stage == "flight": stock_enemy_traits()
 	if stage in ["flight-doors","flight-writer"]: await source_door_course(sources)
+
+func stock_enemy_traits() -> void:
+	var scope: String = core.snapshot().session
+	var defenses: Dictionary = core.magic.definitions.query("magic.health","profiles","default").record.value.value
+	var seen := {}
+	for source: Dictionary in core.world.population.state.sources.values():
+		var id: String = source.archetype
+		if seen.has(id): continue
+		var actor: String = source.actor
+		var body: Dictionary = core.enemies.utility_actor(scope,actor)
+		var policy: Dictionary = core.movement.profile(actor).value
+		var stats: Dictionary = core.actors.movement_capabilities(scope,actor)
+		var magic: Dictionary = core.actors.magic_defender(scope,actor,defenses)
+		if not body.ok or not stats.ok or not magic.ok:
+			check("qualified traits "+id,true,false)
+			return
+		var expected: Dictionary = {"dungeon-imp":70,"dungeon-bat":70,"dungeon-rat":45,"dungeon-skeleton":70,"dungeon-orc":50,"dungeon-orc-shaman":50,"dungeon-thief":58,"dungeon-archer":53}
+		var counters := ["invisibility","chameleon","shadow"] if id in ["dungeon-imp","dungeon-skeleton"] else []
+		var pace: float = float(policy.speed)+float(stats.speed)*float(policy.speed_per_point)
+		var doors: bool = id not in ["dungeon-rat","dungeon-bat"]
+		check("pace from live Speed "+id,true,is_equal_approx(0.025*(150+int(expected[id])),pace))
+		check("door profile "+id,[doors,doors],[policy.open_doors,policy.bash_doors])
+		check("concealment counters "+id,counters,body.counters)
+		check("innate career resistance "+id,{"dungeon-rat":68,"dungeon-orc":64}.get(id,0),int(magic.career.resistance))
+		seen[id] = {"pace":pace,"counters":body.counters,"career":magic.career,"doors":doors}
+	check("both flying archetypes present",true,seen.has_all(["dungeon-bat","dungeon-imp"]))
+	observations.traits = seen
 
 func remember(actor: String, destination: Vector3) -> void:
 	# One explicitly controlled historical clue per approach. The production

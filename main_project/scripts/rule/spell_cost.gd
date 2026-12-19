@@ -11,8 +11,11 @@ static func quote(spell: Dictionary, models: Dictionary, skills: Dictionary, pol
 		if not skills.has(model.school) or not D.N.integer(skills[model.school],-1000000,1000000): return D.fail("missing_caster_skill","Explicit live caster school required.")
 		var basis: int = int(model.fixed) if model.components.is_empty() else 0
 		var components := {}
-		for component: String in model.components:
-			var settings: Dictionary = effect.settings[component]; var coefficient: Dictionary = model.components[component]
+		# Keep native training spells affordable when a classic recipe shares
+		# their effect provider. Both cost schedules are part of the locked model.
+		var rates: Dictionary = model.get("classic_components",model.components) if spell.get("variant") == "classic" else model.components
+		for component: String in rates:
+			var settings: Dictionary = effect.settings[component]; var coefficient: Dictionary = rates[component]
 			var start: int = int((int(settings.base_min)+int(settings.base_max))/2) if component == "magnitude" else int(settings.base)
 			var increase: int = int((int(settings.plus_min)+int(settings.plus_max))/2) if component == "magnitude" else int(settings.plus)
 			var n: float = float(coefficient.offset)+float(coefficient.a)*start+float(coefficient.b)*int(increase/int(settings.per_level))

@@ -1,5 +1,17 @@
 # Modding the delivered spell systems
 
+## PH classic grants, 2026-12-19
+
+The [current crosswalk](../../../design_docs/development/evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md)
+distinguishes legacy indices from stable source IDs. The pinned Free
+Action repair precedes package and loose edits. Spell Shield uses
+`spell-resistance`. To tune the classic recipe independently of a
+training spell, patch the effect's full `value` in `magic.casting`
+profiles and include `classic_components` with the same keys as
+`components`. Omit that optional schedule in the replacement value
+to use one set of rates for both. Stock examples are in
+[utility costs](utility_costs.json) and [additional costs](additional_costs.json).
+
 ## Seven additional spell effects in Privateer's Hold
 
 Use the existing definitions, profiles and scenario grants. The new records
@@ -507,7 +519,7 @@ duration and magnitude, with all five ordinary delivery modes and supported
 elements. `timed.json` supplies their replaceable family models; `timed_spells.json`
 and `timed_costs.json` supply definitions, starter/enemy spells and ordinary costs.
 PH grants Lesser Regeneration and Lingering Flame alongside its previous five
-spells. The Shaman receives the corresponding self-heal and harmful projectile.
+spells. The corresponding NPC versions remain opt-in grants.
 
 A periodic model adds `pulse: {"interval_units":1,"magnitude":"per-tick",
 "defense":"retained"}`. Interval and duration independently use the selected

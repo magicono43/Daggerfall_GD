@@ -9,9 +9,7 @@ var ready_count := 0
 
 func before_population_prepare(_fixture: Dictionary) -> bool:
 	var root: String = host.controller.mods.root.path_join("Overrides")
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/dungeon_enemies.json"))
-	var entry: Dictionary = data.entries.filter(func(e: Dictionary): return e.id == "dungeon-orc-loadout")[0].value.entries[0]
-	entry.equipped = false
+	var entry := fixed_weapon()
 	write(root.path_join("rat-item.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-rat-loadout","value":{"entries":[entry]}}]}))
 	var weapon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/physical.json")).entries.filter(func(e: Dictionary): return e.id == "dfu-item-122")[0].value
 	weapon.material_accuracy.steel = 200

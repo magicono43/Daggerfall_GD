@@ -52,13 +52,102 @@ func install_casters() -> void:
 	for direction: Dictionary in profile.states.cast.directions: direction.images = ["review-cast-image","review-cast-image"]; direction.strike = 1
 	write(review_root.path_join("review-visual.json"),JSON.stringify(envelope("av.enemy-visuals","catalog","patch",[{"id":"classic-21-male","value":{"states":profile.states}}])))
 	write(review_root.path_join("review-av.json"),JSON.stringify(envelope("av.spells","profiles","patch",[{"id":"default","value":{"spells":{"review-enemy-bolt":"cold"}}}])))
+	install_library_overrides(package)
 	write(review_root.path_join("mod.json"),JSON.stringify(package))
 	var loose := envelope(Tactics.DOMAIN,"profiles","patch",[{"id":"review-policy","value":{"order":["self","ranged"],"movement":{"mode":"slow","multiplier":0.25}}}])
 	write(host.controller.mods.root.path_join("Overrides/enemy-tactics.json"),JSON.stringify(loose))
 	write(sandbox.path_join("captured-enemy-tactics.json"),JSON.stringify(loose))
 	host.controller.mods.rescan()
+func install_library_overrides(package: Dictionary) -> void:
+	var source: Script = preload("res://tests/ph_shaman_mod.gd")
+	package.capabilities.append_array(["data.npc-movement-v1","data.magic-casting-v1","data.physical-combat-v1","data.loot-v1","data.magic-objects-v1"])
+	var outfit: Dictionary = source.record("npc/outfits","dungeon-variant-0")
+	outfit.slots = [{"id":"right-hand","choices":[{"percent":100,"profiles":["dfu-item-118"]}]}]
+	var path: String = host.fixture.classic_source.path_join("SPELLS.STD")
+	var decoded: Dictionary = Magic.Inputs.Formats.decode("spells-std-v1",FileAccess.get_file_as_bytes(path),path)
+	var custom: Dictionary = decoded.records["9"]
+	custom.erase("kind")
+	check("unmodified installation still contains 3/2",[10,3,2],[custom.legacy_index,custom.effects[0].type,custom.effects[0].subtype])
+	# A different known effect at index ten must survive the stock repair.
+	custom.effects[0] = decoded.records["5"].effects[0].duplicate(true)
+	custom.effects[0].duration[0] = 4
+	check("repair rejects different source component",false,Magic.Inputs.correct_free_action(custom))
+	var costs: Dictionary = source.record("magic/utility_costs","invisibility-normal").value
+	costs.classic_components.duration.offset = 40
+	var soul: Dictionary = source.record("magic/object_models","soul-dungeon-orc-shaman-body").value
+	soul.strength = 222
+	var owners := {
+		"outfit":envelope("npc.archetypes","catalog","patch",[
+			{"id":"dungeon-variant-0","value":{"slots":outfit.slots}},
+			{"id":"dungeon-imp","value":{"spellcasting":"none","spells":{"mode":"explicit","entries":[],"tiers":[]}}}]),
+		"pace":envelope("npc.movement","profiles","patch",[{"id":"door-capable","value":{"speed":3.5,"speed_per_point":0.04}}]),
+		"pricing":envelope("magic.casting","profiles","patch",[{"id":"invisibility-normal","value":{"value":costs}}]),
+		"armor":envelope("combat.physical","profiles","patch",[{"id":"stock","value":{"enemy_armor_mode":"base"}}]),
+		"library":envelope(Magic.Inputs.DOMAIN,"catalog","patch",[{"id":"classic-spell-009","value":{"data":custom}}]),
+		"loot":envelope("item.loot","catalog","patch",[{"id":"dungeon-orc-shaman-table","value":{"gold":[66,66]}}]),
+		"soul":envelope("magic.objects","profiles","patch",[{"id":"soul-dungeon-orc-shaman-body","value":{"value":soul}}])
+	}
+	for key: String in owners:
+		var file := "review-"+key+".json"
+		package.content.append(file)
+		write(review_root.path_join(file),JSON.stringify(owners[key]))
+	outfit.slots[0].choices[0].profiles = ["dfu-item-119"]
+	owners.outfit.entries.resize(1)
+	costs.classic_components.duration.offset = 80
+	custom.effects[0].duration[0] = 6
+	soul.strength = 333
+	owners.pace.entries[0].value = {"speed":4}
+	owners.armor.entries[0].value.enemy_armor_mode = "ceiling"
+	owners.loot.entries[0].value.gold = [77,77]
+	for key: String in owners:
+		write(host.controller.mods.root.path_join("Overrides/review-"+key+".json"),JSON.stringify(owners[key]))
+
+func check_library_overrides(actor: String) -> void:
+	var scope: String = core.snapshot().session
+	var registry: RefCounted = core.magic.definitions
+	var imp: Dictionary = registry.query("npc.archetypes","catalog","dungeon-imp").record.value
+	check("package can remove a caster",["none",[]],[imp.spellcasting,imp.spells.entries])
+	var movement: Dictionary = registry.query("npc.movement","profiles","door-capable").record.value
+	check("legacy fixed pace wins without a double bonus",[4,0],[int(movement.speed),int(movement.speed_per_point)])
+	var settings: Dictionary = core.magic.definition("classic-spell-009").spell
+	check("external tenth index keeps new recipe",["invisibility-normal",6],[settings.effects[0].effect,int(settings.effects[0].settings.duration.base)])
+	check("actual custom quote",42,core.casting.quote(actor,settings).cost)
+	check("native quote stays separate",5,core.casting.quote(actor,core.magic.definition("starter-invisibility-normal").spell).cost)
+	check("loose armor mode",35,core.actors.protection.projection(scope,actor).policy.enemy_ceiling)
+	var resident: Dictionary = core.enemies._residents[core.enemies._actors[actor]]
+	var items: Array = core.items.collections._records(resident.inventory)
+	check("real equipped winner",true,items.any(func(item): return item.profile == "dfu-item-119" and item.state.equipped))
+	check("real gold table winner",true,items.any(func(item): return item.profile == "gold" and item.quantity == 77))
+	check("no resident generation log",false,resident.has("outfit"))
+	check("loose soul value",333,int(registry.query("magic.objects","profiles","soul-dungeon-orc-shaman-body").record.value.value.strength))
+
 func pre_entry_cases() -> bool:
 	if stage != "mod-invalid": return true
+	# Loose bytes are locked at launch. Invalidate package records that
+	# are not shadowed by those winners, before constructing any actor.
+	var mods: RefCounted = host.controller.mods
+	var test_path: String = review_root.path_join("review-outfit.json")
+	var outfit := FileAccess.get_file_as_string(test_path)
+	var bad_input: Dictionary = JSON.parse_string(outfit)
+	var alternate: Dictionary = bad_input.entries[0].duplicate(true)
+	alternate.id = "dungeon-variant-1"
+	alternate.value.slots[0].choices[0].profiles.append("no-such-item")
+	bad_input.entries.append(alternate)
+	var cost_path: String = review_root.path_join("review-pricing.json")
+	var pricing := FileAccess.get_file_as_string(cost_path)
+	var bad_cost: Dictionary = JSON.parse_string(pricing)
+	var second_rate: Dictionary = bad_cost.entries[0].duplicate(true)
+	second_rate.id = "chameleon-normal"
+	second_rate.value.value.classic_components = {}
+	bad_cost.entries.append(second_rate)
+	write(cost_path,JSON.stringify(bad_cost))
+	mods.rescan(); host.controller.check_content()
+	check("incomplete rates block publication",false,host.controller.prepared_content.ok)
+	check("failed rate candidate releases index",true,host.controller.providers.magic_data._index.is_empty())
+	write(cost_path,pricing); write(test_path,JSON.stringify(bad_input)); mods.rescan(); host.controller.check_content()
+	check("unselected missing equipment blocks publication",false,host.controller.prepared_content.ok)
+	check("failed outfit candidate releases index",true,host.controller.providers.magic_data._index.is_empty())
+	write(test_path,outfit)
 	var original := policies.duplicate(true)
 	var bad_cases := []
 	var bad := original.duplicate(true); bad.entries = bad.entries.filter(func(e: Dictionary): return e.id != "review-enemy-bolt"); bad_cases.append(bad)
@@ -80,6 +169,7 @@ func pre_entry_cases() -> bool:
 	return false
 func exercise_cast(actor: String) -> void:
 	var scope: String = core.snapshot().session
+	check_library_overrides(actor)
 	check("renamed/reordered policy binds by ID","review-policy",core.enemy_spells._states[actor].policy)
 	check("loose preference beats package preference",["self","ranged"],core.enemy_spells._policies["review-policy"].order)
 	check("loose casting movement reaches actual owner",{"mode":"slow","multiplier":0.25},core.enemy_spells.movement_permission(actor))

@@ -14,7 +14,7 @@ SAVE. Spell choices, payment/effects, RNG and scheduling are unchanged. See
 
 **Remaining-family extension, 2026-12-10:** Shared counter/concealment models add
 paid Spell Absorption, Spell Reflection and useful suppressed-paralysis cures;
-the Shaman also receives Normal Invisibility/Chameleon. Pure utility avoids early
+the original demonstration book exercised both normal concealment effects. Pure utility avoids early
 recasts without inspecting hidden defenses. Dispel/Recall's unqualified NPC
 choice adapters reject before payment. NPC spell-driven traversal, autonomous
 detection-memory integration and player-target social magic remain unsupported;
@@ -23,19 +23,18 @@ See the [combined delivery ledger](evidence/MAGIC-UTILITY-MOVEMENT-2026-12-10.md
 
 The [Shield/resistance extension](MAGIC_DEFENSE_EFFECTS_CONTRACT.md),2026-12-10,
 adds both families to `buff-self`, with declared low-pool Shield refill utility.
-The Shaman's explicit list includes Shield and Resist Fire; other authored
+The controlled book includes Shield and Resist Fire. Other authored
 resistance elements can use the same qualified hooks and purpose records.
 
 User-authorized extension of IMP-041/NPC-016 on 2026-12-09. This is a bounded
 spellcasting delivery using the delivered MAGIC selection, casting, immediate
 health and spell presentation owners. The subsequent
 [timed-family extension](MAGIC_TIMED_EFFECTS_CONTRACT.md) adds fortification,
-Paralysis, Silence and Free Action through the same real hooks. Physical
-bows/ammunition, other unsupported families and parent acceptance remain open.
+Paralysis, Silence and Free Action through the same real hooks. Physical bow integration is described above. Unsupported families and parent acceptance remain open.
 
 The [periodic health extension](MAGIC_PERIODIC_EFFECTS_CONTRACT.md) adds
 regeneration to `heal-self` and damage over time to `harm`, with the same
-eligibility, affordability and authored-order checks. The Shaman's explicit
+eligibility, affordability and authored-order checks. The original demonstration
 loadout includes corresponding self-heal/projectile spells. Source-aware utility
 avoids early recasts of active matching effects without reading hidden retained
 defenses. The admitted timed owner continues independent payloads after original
@@ -65,7 +64,7 @@ and consumes no RNG. Mixed immediate health spells may qualify when a matching
 component is useful. Timed benefit/refresh utility reads the actual source/lifetime
 owner, avoids early refresh, checks live caps and current effective restrictions,
 and scales warning units through the declared clock. It consumes no hidden
-immunity knowledge. The Shaman's authored baseline adds a self Strength buff,
+immunity knowledge. The controlled tactics fixture includes a self Strength buff,
 touch Paralysis and projectile Silence; each has a replaceable purpose record.
 
 The [timed mod review](evidence/MAGIC-TIMED-MOD-SUPPORT-2026-12-09.md) fixes timed
@@ -261,21 +260,32 @@ already started. A technical failure still requires recovery. The ordinary
 `release_aim` interface retains its full contact check for other callers.
 See the [release comparison](evidence/PH-SHAMAN-RELEASE-2026-12-19.md).
 
+Direct NPC caster-centred release similarly requires the current intended
+actor in the complete sphere. Its physical query uses a point sweep at
+the caster's current centre and the published area radius. Keep all body
+RIDs excluded from world rays and retain every qualifying recipient,
+including allies. Payment freezes that list. Each first application checks
+current eligibility at the released origin. A new arrival cannot join.
+Custom geometry and callback providers retain independent checks.
+
 The coordinator retires unavailable assignment bindings through NPC's
 `sensory_members(scope, requested)` point membership projection. Stock membership
 uses the same current residency/requester/content gates as `sensory_roster` and
 only visits the requested retained identities. It is invocation-local, requires
 no durable directory/cache and preserves derived providers' roster filtering.
 
-Imp and Orc Shaman are replaceable baseline archetypes. DFU EnemyBasics/mobile
-1/21 informs level, health, armor, damage, body type and media selection; external
-MONSTER.BSA career bytes inform attributes with hashes in content provenance.
-Their small native damage/heal loadouts deliberately replace unsupported classic
-spell lists. Rare weight-1 candidates extend the existing stable PH random
-profile. No exact vanilla spell parity, special loot or unsupported defenses is
-claimed. Imp's Steel physical minimum is declared through the existing physical
-model. Classic media stay external; DFU mapping attribution is MIT under the NPC
-content license. Body dimensions and spell magnitudes are authored tuning.
+Imp and Orc Shaman use pinned DFU EnemyEntity.SetEnemySpells identities.
+Imp learns Wizard's Fire, Free Action, Toxic Cloud and normal Chameleon.
+Shaman learns normal Invisibility, Wizard's Fire, Spell Shield (Spell
+Resistance), Fire Storm and Lightning. Source order is significant.
+The [index and cost crosswalk](evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md) records conversion, Classic
+and Enhanced differences, and the superseded demonstration loadout.
+Both books lack a heal and reserve no magicka for one. Neither purpose
+declarations nor a reusable effect add knowledge. Every assigned component
+requires an executable model and cost at candidate validation, including
+unused tiers. See the [construction contract](NPC_CONSTRUCTION_CONTRACT.md)
+for the player-quality equipment and ordinary loot boundary. Imp retains
+the Steel minimum. Body dimensions remain project collision data.
 The three original fixed PH Imp markers now bind this supported native baseline;
 the physical archer remains explicitly excluded. Both caster types participate
 in the resolved relevance bands. Random markers explicitly offset flying centres

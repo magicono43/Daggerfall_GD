@@ -25,7 +25,7 @@
           "source": "Pinned DFU 1.1.1 EnemyBasics mobile 141 and EnemyMotor; external CLASS13.CFG",
           "career_sha256": "1f519564f535cc74f17384639020a01bc3b2097b9654a6dd694d6ad1f0754bcf",
           "license": "DFU MIT mappings; external Bethesda career/media; project-authored finite supply",
-          "difference": "Native finite 12 arrows, iron Long Bow and Shortsword fallback; no unlimited DFU ammunition. Source loadout randomness/special defenses remain pending."
+          "difference": "Generated class equipment with separate iron Long Bow and 12 finite arrows."
         },
         "body": "dungeon-archer-body",
         "kind": "archetype",
@@ -85,7 +85,7 @@
           "source": "Pinned DFU 1.1.1 EnemyBasics mobile 141 and EnemyMotor; external CLASS13.CFG",
           "career_sha256": "1f519564f535cc74f17384639020a01bc3b2097b9654a6dd694d6ad1f0754bcf",
           "license": "DFU MIT mappings; external Bethesda career/media; project-authored finite supply",
-          "difference": "Native finite 12 arrows, iron Long Bow and Shortsword fallback; no unlimited DFU ammunition. Source loadout randomness/special defenses remain pending."
+          "difference": "Generated class equipment with separate iron Long Bow and 12 finite arrows."
         },
         "base_weight_classic": 350
       }
@@ -93,41 +93,22 @@
     {
       "id": "dungeon-archer-loadout",
       "value": {
-        "quality": "fixed",
+        "quality": "player-level",
         "kind": "loadout",
         "provenance": {
           "source": "Pinned DFU 1.1.1 EnemyBasics mobile 141 and EnemyMotor; external CLASS13.CFG",
           "career_sha256": "1f519564f535cc74f17384639020a01bc3b2097b9654a6dd694d6ad1f0754bcf",
           "license": "DFU MIT mappings; external Bethesda career/media; project-authored finite supply",
-          "difference": "Native finite 12 arrows, iron Long Bow and Shortsword fallback; no unlimited DFU ammunition. Source loadout randomness/special defenses remain pending."
+          "difference": "Generated class equipment with separate iron Long Bow and 12 finite arrows.",
+          "loadout": "DFU ItemHelper player-level equipment and ordinary loot subset. Bow supplies remain separate."
         },
         "entries": [
           {
-            "id": "weapon",
-            "mode": "fixed",
-            "profile": "dfu-item-116",
-            "parameters": {
-              "category": "weapon",
-              "material": "iron",
-              "body": "male-human",
-              "style": "0",
-              "quantity": 1
-            },
-            "equipped": true,
-            "required": true
-          },
-          {
-            "id": "cuirass",
-            "mode": "fixed",
-            "profile": "dfu-item-102",
-            "parameters": {
-              "category": "leather",
-              "body": "male-human",
-              "style": "0",
-              "quantity": 1
-            },
-            "equipped": true,
-            "required": true
+            "mode": "outfit",
+            "variants": [
+              "dungeon-variant-0",
+              "dungeon-variant-1"
+            ]
           },
           {
             "id": "bow",
@@ -158,7 +139,12 @@
           }
         ],
         "schema": "npc-archetypes-v1",
-        "equipment_layout": "stock"
+        "equipment_layout": "stock",
+        "loot": {
+          "profile": "dungeon-archer-loot",
+          "body": "male-human",
+          "level": 1
+        }
       }
     }
   ]

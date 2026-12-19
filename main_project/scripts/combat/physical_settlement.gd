@@ -105,7 +105,7 @@ func _present(event: Dictionary) -> void:
 	if faults.get("cosmetic_cue_failure",false): _cue_results[id] = {"ok":false,"kind":"controlled-cosmetic-cue-failure","controlled":true}; return
 	if not v.bind_cues(self,false): _cue_results[id] = {"ok":false,"kind":"cosmetic-cue-provider-unavailable"}; return
 	_cue_results[id] = v.cue(self,{"token":v.token(event.target),"id":id,"state":"death" if outcome.death else "hurt","provenance":"Actual COMBAT component / CHAR terminal and physical intake facts"})
-func armor_policy() -> Dictionary: return {"enemy_armor_scale":_policy.enemy_armor_scale,"enemy_armor_offset":_policy.enemy_armor_offset}
+func armor_policy() -> Dictionary: return {"enemy_armor_scale":_policy.enemy_armor_scale,"enemy_armor_offset":_policy.enemy_armor_offset,"enemy_armor_mode":_policy.get("enemy_armor_mode","base")}
 func current(terminal := false) -> bool:
 	var core: RefCounted = _core.get_ref()
 	return available() and core.snapshot().session == _scope and core.gates.safe and not core.busy() and (core.snapshot().ready or (terminal and core.snapshot().status == "dead"))

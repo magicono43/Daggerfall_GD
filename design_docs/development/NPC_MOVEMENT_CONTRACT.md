@@ -1,3 +1,13 @@
+**2026-12-19.** [PH movement comparison](evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md).
+The optional `speed_per_point` adds metres per second per live CHAR
+Speed point to the profile's `speed`, clamped to 0.05–8 m/s. Flight route
+duration uses the same pace. A speed-only patch selects a fixed pace.
+With `enhanced_slowdown_only` enabled, reduced movement applies only
+under Enhanced AI. Stock PH melee uses the COMBAT half once. Casting
+retains its own multiplier. Locked-door bashing requires Enhanced AI.
+Rat and Imp use distinct PH profiles so M2 and Bat retain their door
+rules. No scheduler, collision, SAVE or residency authority moves.
+
 **Blocked flight trial, 2026-12-17.** On exhausting an airborne approach
 or detour with no route left, use a 500 ms eligible wait for the shipped
 250 ms flight setting. A mod-supplied `retry_ns` remains literal. Keep

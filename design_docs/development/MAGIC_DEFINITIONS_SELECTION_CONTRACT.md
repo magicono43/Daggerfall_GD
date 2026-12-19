@@ -187,10 +187,15 @@ used to grant knowledge or authorize selection. All results keep
 identify `controlled:true`. The old DATA probe retains its existing
 `interface_only`/`semantic_ready:false` meaning.
 
-No baseline correction is introduced. In particular the DFU index 10 Free Action
-rewrite and zero-divisor clamp are not hidden inside this converter. The standing
-PROJECT-DATA-D01 policy allows future explicit expected-input baseline corrections
-before mod/loose overrides; their actual adoption still needs provenance/evidence.
+Effective 2026-12-19, the edition-checked DATA adapter corrects only
+SPELLS.STD index 10, slot zero, type/subtype 3/2 to 26/−1 before package
+and loose winners. It records the original pair, rule and input hash.
+Raw decoding stays literal. The converter never reapplies this correction
+or silently clamps a zero divisor. Normal Invisibility and Chameleon map
+to their existing normal variants. Optional effect cost `classic_components`
+must cover exactly the declared component keys. RULE uses these rates for
+the classic variant only, with ordinary rates as the fallback. See the
+[enemy library crosswalk](evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md).
 External classic/reference files remain read-only. Original pixels/audio remain
 external; the existing DFU MIT notice is also retained with the derived metadata.
 

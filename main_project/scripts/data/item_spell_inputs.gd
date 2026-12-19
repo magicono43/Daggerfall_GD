@@ -27,6 +27,16 @@ func validate_resource_path(path: String) -> String:
 static func value(kind: String, data: Dictionary, mappings: Array = [], references: Array = []) -> Dictionary:
 	return {"schema":VERSION,"kind":kind,"data":data,"mappings":mappings,"references":references}
 
+## EntityEffectBroker.ClassicSpellRecordDataToEffectBundleSettings. Only the
+## detached, fingerprinted baseline passes here, before any external winners.
+static func correct_free_action(data: Dictionary) -> bool:
+	if data.legacy_index != 10: return false
+	var first: Dictionary = data.effects[0]
+	if first.type != 3 or first.subtype != 2: return false
+	first.type = 26
+	first.subtype = -1
+	return true
+
 func bundled_contributions() -> Array:
 	_receipts.clear()
 	_source_mappings.clear()
@@ -74,6 +84,8 @@ func bundled_contributions() -> Array:
 				references.append({"id":"dfu-item-%03d" % int(mappings[pair]),"kind":"item"})
 			var entry := value(kind,data,keys,references)
 			entry.input = {"source":read.source,"sha256":read.sha256,"record":address,"format":source.format,"profile":"selected-installation-2026-11-21-v1"}
+			if kind == "spell_source" and correct_free_action(data):
+				entry.input.correction = {"rule":"dfu-1.1.1-free-action","index":10,"slot":0,"original":[3,2],"replacement":[26,-1]}
 			entries.append({"id":id,"value":entry})
 	for entry: Dictionary in entries:
 		_receipts[entry.id] = entry.value.input.duplicate(true)

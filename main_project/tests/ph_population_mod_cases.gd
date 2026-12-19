@@ -29,8 +29,8 @@ func before_population_prepare(fixture: Dictionary) -> bool:
 	var profile: Dictionary = stock("npc/dungeon_enemies.json","ground-melee-baseline")
 	profile.candidates = [{"archetype":"dungeon-orc","weight":1},{"archetype":"dungeon-thief","weight":2}]
 	var loadout: Dictionary = stock("npc/dungeon_enemies.json","dungeon-orc-loadout")
-	loadout.entries[0].profile = "dfu-item-113"
-	patch(review_root.path_join("npc.json"),"npc.archetypes",[{"id":"ground-melee-baseline","value":{"candidates":profile.candidates}},{"id":"dungeon-orc-body","value":{"radius":0.34}},{"id":"dungeon-orc-loadout","value":{"entries":loadout.entries}}])
+	loadout.entries = [fixed_weapon("dfu-item-113",true)]
+	patch(review_root.path_join("npc.json"),"npc.archetypes",[{"id":"ground-melee-baseline","value":{"candidates":profile.candidates}},{"id":"dungeon-orc-body","value":{"radius":0.34}},{"id":"dungeon-orc-loadout","value":{"entries":loadout.entries,"quality":"fixed"}}])
 	patch(review_root.path_join("visual.json"),"av.enemy-visuals",[{"id":"classic-7-male","value":{"scale":0.95}}])
 	patch(host.controller.mods.root.path_join("Overrides/population.json"),"npc.archetypes",[{"id":"ground-melee-baseline","value":{"candidates":[{"archetype":"dungeon-orc","weight":3},{"archetype":"dungeon-thief","weight":1}]}},{"id":"dungeon-orc-body","value":{"radius":0.33}}])
 	if stage == "definitions": patch(host.controller.mods.root.path_join("Overrides/population.json"),"npc.archetypes",[{"id":"dungeon-orc-body","value":{"radius":0.33}}])
@@ -57,8 +57,8 @@ func publication_rejections(classic: String) -> void:
 	check("undrawn unsupported candidate closure rejects",false,host.controller.prepared_content.ok)
 	check("unsupported closure publishes no DATA",{},host.controller.providers.definitions._active)
 	var loadout := stock("npc/dungeon_enemies.json","dungeon-thief-loadout")
-	loadout.entries[0].profile = "dfu-item-129"
-	patch(npc_file,"npc.archetypes",[{"id":"dungeon-thief-loadout","value":{"entries":loadout.entries}}])
+	loadout.entries = [fixed_weapon("dfu-item-129",true)]
+	patch(npc_file,"npc.archetypes",[{"id":"dungeon-thief-loadout","value":{"entries":loadout.entries,"quality":"fixed"}}])
 	host.controller.mods.rescan(); host.controller.check_content()
 	check("unsupported equipped bow rejects entire candidate closure",false,host.controller.prepared_content.ok)
 	check("unsupported weapon publishes no DATA",{},host.controller.providers.definitions._active)

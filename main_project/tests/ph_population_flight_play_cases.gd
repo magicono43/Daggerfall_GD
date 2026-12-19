@@ -10,9 +10,7 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 		write(host.controller.mods.root.path_join("Overrides/flight-death-weapon.json"),JSON.stringify({"domain":"combat.physical","path":"profiles","operation":"patch","entries":[{"id":"dfu-item-122","value":{"range":[40,40]}}]}))
 	populated_bat_loot = stage == "flight-play-loot"
 	if populated_bat_loot:
-		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/dungeon_enemies.json"))
-		var entry: Dictionary = data.entries.filter(func(e: Dictionary): return e.id == "dungeon-orc-loadout")[0].value.entries[0].duplicate(true)
-		entry.equipped = false
+		var entry := fixed_weapon()
 		write(host.controller.mods.root.path_join("Overrides/bat-possession.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-bat-loadout","value":{"entries":[entry]}}]}))
 	return true
 func population_entry_label() -> String: return "Survey: Upper central hall"

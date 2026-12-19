@@ -39,12 +39,21 @@ func bundled_contributions() -> Array:
 	return [{"root":"res://content/npc","file":"movement.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/movement.json")}]
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	var result := previous.merged(fields,true).duplicate(true)
+	# A legacy speed-only patch promises a fixed metres/second value.
+	if fields.has("speed") and not fields.has("speed_per_point") and result.has("speed_per_point"):
+		result.speed_per_point = 0
 	if fields.get("turning") is Dictionary:
 		var policy := DEFAULT_TURNING.duplicate(true)
 		if previous.get("turning") is Dictionary: policy.merge(previous.turning,true)
 		policy.merge(fields.turning,true); result.turning = policy
 	return {"ok":true,"value":result}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("enhanced_slowdown_only"):
+		if not v.enhanced_slowdown_only is bool: return "Boolean Enhanced slowdown switch required."
+		v = v.duplicate(); v.erase("enhanced_slowdown_only")
+	if v.has("speed_per_point"):
+		if not E.number(v.speed_per_point,0,1): return "Bounded movement per Speed point required."
+		v = v.duplicate(); v.erase("speed_per_point")
 	if v.has("flight"):
 		var flight: Variant = v.flight
 		if v.get("mode") != "air" or not E.keys(flight,["vertical_step","vertical_probes"]) or not E.number(flight.vertical_step,0.05,1) or not E.N.integer(flight.vertical_probes,1,8) or float(flight.vertical_step)*int(flight.vertical_probes) > 4: return "Bounded air-only vertical detour policy required."

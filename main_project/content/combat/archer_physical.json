@@ -10,7 +10,7 @@
           "source": "Pinned DFU 1.1.1 EnemyBasics mobile 141 and EnemyMotor; external CLASS13.CFG",
           "career_sha256": "1f519564f535cc74f17384639020a01bc3b2097b9654a6dd694d6ad1f0754bcf",
           "license": "DFU MIT mappings; external Bethesda career/media; project-authored finite supply",
-          "difference": "Native finite 12 arrows, iron Long Bow and Shortsword fallback; no unlimited DFU ammunition. Source loadout randomness/special defenses remain pending."
+          "difference": "Generated class equipment with separate iron Long Bow and 12 finite arrows."
         },
         "components": [],
         "reaction": "none",

@@ -17,6 +17,11 @@ func commit(scope: String, actor: String, revision: int, sources: Dictionary, po
 	var mapped := _policy(scope,actor,policy)
 	if not mapped.ok: return mapped
 	policy = mapped.value
+	if mapped.get("pending",false):
+		# Equipment can commit before COMBAT joins the opening session.
+		# Keep only its inputs until the first qualified defense read.
+		_actors[actor] = {"session":scope,"actor":actor,"revision":revision,"sources":sources.duplicate(true),"policy":policy.duplicate(true)}
+		return {"ok":true}
 	var totals := Data.compose(sources,policy)
 	_actors[actor] = {"session":scope,"actor":actor,"revision":revision,"sources":sources.duplicate(true),"values":totals,"policy":policy.duplicate(true)}
 	return {"ok":true}
@@ -38,20 +43,27 @@ func projection(scope: String, actor: String) -> Dictionary:
 		return {"ok":true,"session":scope,"actor":actor,"revision":0,"sources":{},"policy":mapped.value,"values":Data.compose({},mapped.value)}
 	if _actors[actor].session != scope: return owner.fail("Retired equipment protection.","stale_session")
 	if _actors[actor].revision != status.revision: return owner.fail("Protection must match committed bindings.","required_protection")
-	return {"ok":true}.merged(_actors[actor].duplicate(true))
+	var entry: Dictionary = _actors[actor]
+	if not entry.has("values"):
+		var mapped := _policy(scope,actor,entry.policy)
+		if not mapped.ok: return mapped
+		entry.policy = mapped.value
+		entry.values = Data.compose(entry.sources,entry.policy)
+	return {"ok":true}.merged(entry.duplicate(true))
 
 func _policy(scope: String, actor: String, policy: Dictionary) -> Dictionary:
 	var owner: RefCounted = _authority.get_ref()
 	if not owner.enemy_construction_present(scope,actor): return {"ok":true,"value":policy}
-	# Initial assignments remain qualified without COMBAT. Their old player-base
-	# cache is never exposed as an enemy defense; an opted-in physical composition
-	# supplies the explicit native units before these facts become combat inputs.
-	if not owner._core.get_ref().physical.available(): return {"ok":true,"value":policy}
+	# COMBAT supplies the scale and composition once it is bound.
+	if not owner._core.get_ref().physical.available(): return {"ok":true,"value":policy,"pending":true}
 	var parameters: Dictionary = owner._core.get_ref().physical.armor_policy()
 	var base: int = int(owner._actors.get(actor,owner._enemy_candidates[actor].entry).record.base_armor)*int(parameters.enemy_armor_scale)+int(parameters.enemy_armor_offset)
 	if base < -1000000 or base > 1000000: return owner.fail("NPC mapped armor exceeds supported physical input.","unsupported_enemy_armor")
 	var mapped := policy.duplicate(true)
-	mapped.base = base
+	# DFU SetEnemyEquipment builds protection from ordinary armor first,
+	# then caps each part at the monster or class unarmored value.
+	if parameters.get("enemy_armor_mode") == "ceiling": mapped.enemy_ceiling = base
+	else: mapped.base = base
 	return {"ok":true,"value":mapped}
 
 func retire(actor: String) -> void:

@@ -206,6 +206,63 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 	_busy = false
 	return result
 
+## No draws before placement. Keep just the chosen variant, unfinished slot
+## and resolved requests across retries. _publish drops all three together.
+func _outfit(s: Dictionary, source: Object) -> Dictionary:
+	var entries: Array = s.loadout.entries
+	if entries.is_empty() or entries[0].mode != "outfit": return {"ok":true,"entries":entries}
+	if not s.has("outfit"):
+		var variants: Array = entries[0].variants
+		var index := 0
+		if variants.size() > 1:
+			var variant: Dictionary = source.bounded(variants.size())
+			if not variant.ok: return failure("generation_pending")
+			index = variant.value
+		s.outfit = {"id":variants[index],"entries":[],"next":0}
+	var work: Dictionary = s.outfit
+	if work.has("complete"): return {"ok":true,"entries":work.entries}
+	var read := _definition(work.id,"outfit")
+	if not read.ok: return read
+	var outfit: Dictionary = read.record.value
+	var core: RefCounted = _core.get_ref()
+	var player: Dictionary = core.actors.appearance_projection(s.request.session,core.player_actor)
+	if not player.ok: return player
+	var body: String = outfit.bodies.get(player.race,{}).get(player.gender,"")
+	if body.is_empty(): return failure("unsupported_outfit_body")
+	while work.next < outfit.slots.size():
+		var slot: Dictionary = outfit.slots[work.next]
+		if not work.has("choice"):
+			var roll := 0
+			if slot.choices[0].percent != 100:
+				var chance: Dictionary = source.bounded(100)
+				if not chance.ok: return failure("generation_pending")
+				roll = chance.value
+			for choice in slot.choices:
+				roll -= int(choice.percent)
+				if roll < 0:
+					work.choice = choice.profiles
+					break
+			if not work.has("choice"):
+				work.next += 1
+				continue
+		if not work.has("profile"):
+			var pick: Dictionary = source.bounded(work.choice.size())
+			if not pick.ok: return failure("generation_pending")
+			work.profile = work.choice[pick.value]
+		var equipped := true
+		if slot.id == "left-hand":
+			var mapping: Dictionary = core.items.equipment.definition(s.loadout.equipment_layout+"-"+work.profile)
+			if not mapping.ok: return mapping
+			equipped = mapping.value.hand_role != "two-handed"
+		work.entries.append({"id":"@"+slot.id,"mode":"generated","profile":work.profile,
+			"parameters":{"body":body},"equipped":equipped,"slot":slot.id,"required":true})
+		work.next += 1
+		work.erase("choice")
+		work.erase("profile")
+	work.entries.append_array(entries.slice(1))
+	work.complete = true
+	return {"ok":true,"entries":work.entries}
+
 func _advance(s: Dictionary) -> Dictionary:
 	if s.registered: return _publish(s)
 	var core: RefCounted = _core.get_ref()
@@ -293,9 +350,11 @@ func _advance(s: Dictionary) -> Dictionary:
 	s.phase = "recovery"
 	if faults.get("after_physics",false): return failure("recovery","Physical commitment retained; registration pending.")
 	# Real ITEM collection/custody and equipment transitions retain their own work.
-	if not s.loadout.entries.is_empty() or s.loadout.has("loot"):
+	var equipment_plan := _outfit(s,lease.source)
+	if not equipment_plan.ok: return equipment_plan
+	if not equipment_plan.entries.is_empty() or s.loadout.has("loot"):
 		var pool: Array = []
-		for entry in s.loadout.entries:
+		for entry in equipment_plan.entries:
 			var template: Dictionary = core.items.definition(entry.profile)
 			if not template.ok and not entry.required:
 				s.gear[entry.id] = {"skipped":"optional_template_unavailable"}
@@ -327,13 +386,13 @@ func _advance(s: Dictionary) -> Dictionary:
 		if not assigned.ok: return assigned
 		s.loot_result = assigned.assignment.duplicate(true)
 
-	for entry in s.loadout.entries:
+	for entry in equipment_plan.entries:
 		if not s.gear.has(entry.id):
 			var item_request: Dictionary = entry.parameters.duplicate(true)
 			item_request.merge({"session":r.session,"context":s.actor,"request":_work_id(s,"construct",entry.id),"profile":entry.profile},true)
 			var gear: Dictionary
 			if entry.mode == "generated":
-				item_request = {"session":r.session,"context":s.actor,"request":_work_id(s,"construct",entry.id),"level":s.player_level if s.loadout.quality == "player-level" else s.assignment.level,"body":entry.parameters.get("body","")}
+				item_request = {"session":r.session,"context":s.actor,"request":_work_id(s,"construct",entry.id),"level":s.player_level if s.loadout.quality == "player-level" else s.assignment.level,"body":entry.parameters.get("body",""),"profile":entry.profile}
 				gear = core.items.generate(self,item_request)
 			else: gear = core.items.construct(self,item_request)
 			if gear.ok: s.gear[entry.id] = {"id":gear.record.id.duplicate(true),"inserted":false,"equipped":false}
@@ -353,7 +412,7 @@ func _advance(s: Dictionary) -> Dictionary:
 				var arrangement: Dictionary = core.items.equipment.projection(self,context)
 				if not arrangement.ok: return arrangement
 				possessed = core.items.inspect(r.session,item.id)
-				item.equipment_request = context.merged({"request":_work_id(s,"equip",entry.id),"action":"equip","id":item.id,"item_revision":possessed.record.revision,"equipment_revision":arrangement.revision,"slot":"","displace":false})
+				item.equipment_request = context.merged({"request":_work_id(s,"equip",entry.id),"action":"equip","id":item.id,"item_revision":possessed.record.revision,"equipment_revision":arrangement.revision,"slot":entry.get("slot",""),"displace":false})
 			var equipped: Dictionary = core.items.equipment.execute(self,item.equipment_request)
 			if _terminal(s): return s.result.duplicate(true)
 			if s.has("closing"): return _recover_close(s)

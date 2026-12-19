@@ -111,8 +111,14 @@ a live session toggle or arbitrary callback.
 Every component captures coherent current CHAR attributes/skills/pools and ITEM
 protection before numeric work. A later component rereads them after the earlier
 one fully settles. Enemy native base armor maps through the selected DATA
-`enemy_armor_scale`/`enemy_armor_offset`; stock is base×5+0. It is not player
-base-100 protection. Existing equipment composition adds its qualified sources.
+`enemy_armor_scale` and `enemy_armor_offset`. The default mapping is
+base × 5. Under the stock `enemy_armor_mode` of `ceiling`, first compose
+each part from normal protection and then cap it at that mapping.
+An omitted mode or `base` retains the original additive behavior for
+replacement policies. CHAR holds early ITEM inputs until the first
+qualified COMBAT projection and caches the derived values by equipment
+revision. The Skeleton's ordered weapon factors halve edged or missile
+damage before the silver multiplier. See the [source comparison](evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md).
 
 Offense is explicit DATA: swing, expertise, racial level divisors, group modifiers,
 facing threshold, material rank/accuracy/damage and creature category/material

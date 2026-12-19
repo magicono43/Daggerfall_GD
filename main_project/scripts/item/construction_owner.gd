@@ -672,7 +672,13 @@ func generation_projection(owner: Object, request: Dictionary) -> Dictionary:
 func generate(owner: Object, request: Dictionary) -> Dictionary:
 	var auth := context(owner,request)
 	if not auth.ok: return auth
-	if request.size() != 5 or not Data.Paths.valid_id(request.get("request","")) or not N.integer(request.get("level"),-1000000,1000000) or not request.get("body") is String: return fail("Explicit bounded level/body/context/request required.")
+	# NPC already chose a template for this slot. The custody pool also
+	# includes other slots and loot, which must never enter this draw.
+	var grant: Dictionary = auth.value
+	if request.has("profile"):
+		if owner != _core.get_ref().enemies or request.profile not in grant.pool: return fail("NPC template outside its construction grant.","unauthorized")
+		grant = grant.merged({"pool":[request.profile]},true)
+	if request.size() != (6 if request.has("profile") else 5) or not Data.Paths.valid_id(request.get("request","")) or not N.integer(request.get("level"),-1000000,1000000) or not request.get("body") is String: return fail("Explicit bounded level/body/context/request required.")
 	var key: String = operation_key(owner,request)
 	if collections.request_claimed(key): return fail("Conflicting collection operation identity.","request_conflict")
 	if _generation.has(key) and _generation[key].input != request: return fail("Conflicting generation request.","request_conflict")
@@ -680,7 +686,7 @@ func generate(owner: Object, request: Dictionary) -> Dictionary:
 	if not _generation.has(key): _generation[key] = {"input":request.duplicate(true),"decisions":{},"draws":{},"terminal":{}}
 	var state: Dictionary = _generation[key]
 	if not state.terminal.is_empty(): return _end(state.terminal.duplicate(true))
-	var prepared := prepare_generated(request,auth.value,state,false)
+	var prepared := prepare_generated(request,grant,state,false)
 	if not prepared.ok: return _end(prepared)
 	_operation.clear()
 	var result := construct(owner,prepared.explicit)

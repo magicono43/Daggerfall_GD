@@ -53,7 +53,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary physical locomotion and melee with qualified ordinary disease contact through MAGIC; other special defenses/effects remain pending.",
+          "limits": "Real disease contact and career save flags through MAGIC.",
           "career_flags_metadata": {
             "ability_spell_points": 0.0,
             "attack_modifier": 0.0,
@@ -70,7 +70,7 @@
           "delivered_capabilities": [
             "ordinary-disease-on-hit"
           ],
-          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; declared ordinary disease contact is qualified through COMBAT/MAGIC; other special source flags remain metadata."
+          "difference": "RULE-019 and DFU career values. Replaced independently by stable actor, defense and equipment records."
         },
         "body": "dungeon-rat-body",
         "kind": "archetype",
@@ -102,7 +102,7 @@
           "skill_offset": 30,
           "casting_skill": 80
         },
-        "movement": "stock",
+        "movement": "ground-vermin",
         "visual": "rat",
         "physical": "dungeon-rat",
         "corpse": "dungeon-rat",
@@ -127,7 +127,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary physical locomotion and melee with qualified ordinary disease contact through MAGIC; other special defenses/effects remain pending."
+          "limits": "Real disease contact and career save flags through MAGIC."
         },
         "base_weight_classic": 2
       }
@@ -141,7 +141,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 0; enemy-000 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "9f4f4a1a04d76834eeb1c09767b4785f2000ab98434e6ddaab02bb91363aebd7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary physical locomotion and melee with qualified ordinary disease contact through MAGIC; other special defenses/effects remain pending."
+          "limits": "Real disease contact and career save flags through MAGIC."
         },
         "entries": [],
         "schema": "npc-archetypes-v1",
@@ -171,7 +171,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 7; enemy-007 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "dcb88114709be523c85e39488a822f5d08eb73f2eeedd615098fb41f5fa035d7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending.",
+          "limits": "Ordinary equipment and loot subset. Special categories and supplements pending.",
           "career_flags_metadata": {
             "ability_spell_points": 2.0,
             "attack_modifier": 0.0,
@@ -188,7 +188,7 @@
           "pending_capabilities": [
             "special-loot"
           ],
-          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; special source flags retained without successful effect providers."
+          "difference": "RULE-019 and DFU career values. Replaced independently by stable actor, defense and equipment records."
         },
         "body": "dungeon-orc-body",
         "kind": "archetype",
@@ -246,7 +246,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 7; enemy-007 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "dcb88114709be523c85e39488a822f5d08eb73f2eeedd615098fb41f5fa035d7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+          "limits": "Ordinary equipment and loot subset. Special categories and supplements pending."
         },
         "base_weight_classic": 600
       }
@@ -254,42 +254,22 @@
     {
       "id": "dungeon-orc-loadout",
       "value": {
-        "quality": "fixed",
+        "quality": "player-level",
         "kind": "loadout",
         "provenance": {
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 7; enemy-007 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "dcb88114709be523c85e39488a822f5d08eb73f2eeedd615098fb41f5fa035d7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending.",
-          "ordinary_choice": "Fixed iron Broadsword (118) and leather Buckler (109); project baseline subset of DFU enemy equipment; independently replaceable."
+          "limits": "Ordinary equipment and loot subset. Special categories and supplements pending.",
+          "ordinary_choice": "DFU ItemHelper variant 0 at captured player quality.",
+          "loadout": "DFU ItemHelper player-level equipment and ordinary loot subset. Bow supplies remain separate."
         },
         "entries": [
           {
-            "id": "weapon",
-            "mode": "fixed",
-            "profile": "dfu-item-118",
-            "parameters": {
-              "category": "weapon",
-              "material": "iron",
-              "body": "male-human",
-              "style": "0",
-              "quantity": 1
-            },
-            "equipped": true,
-            "required": true
-          },
-          {
-            "id": "shield",
-            "mode": "fixed",
-            "profile": "dfu-item-109",
-            "parameters": {
-              "category": "leather",
-              "body": "male-human",
-              "style": "0",
-              "quantity": 1
-            },
-            "equipped": true,
-            "required": true
+            "mode": "outfit",
+            "variants": [
+              "dungeon-variant-0"
+            ]
           }
         ],
         "schema": "npc-archetypes-v1",
@@ -324,7 +304,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 15; enemy-015 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "3b32a3627181f99caebe4362401b4d3395720bd94d452e6b3c139dec2dc84024",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending.",
+          "limits": "Ordinary equipment and loot subset. Special categories and supplements pending.",
           "career_flags_metadata": {
             "ability_spell_points": 0.0,
             "attack_modifier": 0.0,
@@ -339,10 +319,9 @@
             "weapon_armor_shields": 0.0
           },
           "pending_capabilities": [
-            "sees-through-invisibility",
             "special-loot"
           ],
-          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; special source flags retained without successful effect providers."
+          "difference": "RULE-019 and DFU career values. Replaced independently by stable actor, defense and equipment records."
         },
         "body": "dungeon-skeleton-body",
         "kind": "archetype",
@@ -399,9 +378,14 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 15; enemy-015 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "3b32a3627181f99caebe4362401b4d3395720bd94d452e6b3c139dec2dc84024",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+          "limits": "Ordinary equipment and loot subset. Special categories and supplements pending."
         },
-        "base_weight_classic": 80
+        "base_weight_classic": 80,
+        "illusion_counters": [
+          "invisibility",
+          "chameleon",
+          "shadow"
+        ]
       }
     },
     {
@@ -413,7 +397,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 15; enemy-015 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "3b32a3627181f99caebe4362401b4d3395720bd94d452e6b3c139dec2dc84024",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only; special loot/maps/potions and effect defenses pending."
+          "limits": "Ordinary equipment and loot subset. Special categories and supplements pending."
         },
         "entries": [],
         "schema": "npc-archetypes-v1",
@@ -447,7 +431,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 138; class-10 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "2f7c57085af4542b4a9579e9a8924d3332ccb59d18b991be49ed1e7e44a7d37f",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted.",
+          "limits": "Class armament and finite ranged supply. Special loot and weapon coatings pending.",
           "career_flags_metadata": {
             "ability_spell_points": 5120.0,
             "attack_modifier": 0.0,
@@ -462,9 +446,9 @@
             "weapon_armor_shields": 7568.0
           },
           "pending_capabilities": [
-            "ranged-bow"
+            "special-loot"
           ],
-          "difference": "Ordinary ground melee only. Published career attributes and RULE-019 skills/health. Project fixed ordinary loadout; special source flags retained without successful effect providers."
+          "difference": "RULE-019 and DFU career values. Replaced independently by stable actor, defense and equipment records."
         },
         "body": "dungeon-thief-body",
         "kind": "archetype",
@@ -522,7 +506,7 @@
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 138; class-10 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "2f7c57085af4542b4a9579e9a8924d3332ccb59d18b991be49ed1e7e44a7d37f",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted."
+          "limits": "Class armament and finite ranged supply. Special loot and weapon coatings pending."
         },
         "base_weight_classic": 350
       }
@@ -530,42 +514,23 @@
     {
       "id": "dungeon-thief-loadout",
       "value": {
-        "quality": "fixed",
+        "quality": "player-level",
         "kind": "loadout",
         "provenance": {
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 138; class-10 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "2f7c57085af4542b4a9579e9a8924d3332ccb59d18b991be49ed1e7e44a7d37f",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
-          "limits": "Ordinary melee only. Disease/effects and special defenses pending. Thief ranged capability retained as pending metadata; no bow granted.",
-          "ordinary_choice": "Fixed iron Shortsword (116) and leather Cuirass (102); project ordinary melee baseline; ranged and randomized loadout pending."
+          "limits": "Class armament and finite ranged supply. Special loot and weapon coatings pending.",
+          "ordinary_choice": "DFU ItemHelper variants 0 and 1. Finite bow supplies through archer_capabilities.",
+          "loadout": "DFU ItemHelper player-level equipment and ordinary loot subset. Bow supplies remain separate."
         },
         "entries": [
           {
-            "id": "weapon",
-            "mode": "fixed",
-            "profile": "dfu-item-116",
-            "parameters": {
-              "category": "weapon",
-              "material": "iron",
-              "body": "male-human",
-              "style": "0",
-              "quantity": 1
-            },
-            "equipped": true,
-            "required": true
-          },
-          {
-            "id": "cuirass",
-            "mode": "fixed",
-            "profile": "dfu-item-102",
-            "parameters": {
-              "category": "leather",
-              "body": "male-human",
-              "style": "0",
-              "quantity": 1
-            },
-            "equipped": true,
-            "required": true
+            "mode": "outfit",
+            "variants": [
+              "dungeon-variant-0",
+              "dungeon-variant-1"
+            ]
           }
         ],
         "schema": "npc-archetypes-v1",
@@ -576,7 +541,8 @@
           "level": 1
         }
       }
-    },
+    }
+,
     {
       "id": "dungeon-bat",
       "value": {
