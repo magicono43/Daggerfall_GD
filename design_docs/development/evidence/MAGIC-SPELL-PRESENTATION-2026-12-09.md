@@ -1,5 +1,53 @@
 # Spell projectile and impact visuals/sounds
 
+## Menu playback follow-up · 2026-12-19
+
+Under [CORE-016-D07](../../design/GAMEPLAY_DECISIONS.md), the
+[spell presenter](../../../main_project/scripts/av/spell_presentation.gd)
+now requests `finish_in_menu` for cast and impact voices. Its December 9
+submission path predated the December 15 menu rule. All casters and routes
+use that path. Existing eligibility still gates new submissions. A stricter
+simulation hold pauses playback even with a menu open. Only started spell
+voices in the shared 16-voice budget gain the existing menu check. No new
+timer, gameplay or SAVE state. See the [timing contract](../MAGIC_SPELL_PRESENTATION_CONTRACT.md#timing-preferences-and-lifetime).
+
+Windows, Godot 4.7.2 `ed1daf0bf`, base `7ffcdbb`. Run
+`main_project/tools/verify_spell_presentation.ps1` separately with the
+mode and stage below. The PH fixture uses the real caster, windows and
+mixer with controlled simulation ticks, DATA opening and a fixed seed of
+32 zero bytes. The mod fixture also gives a resident an explicit NPC cast.
+The four final runs agree on 683 source entries and 19 classic input hashes.
+
+| Stage | Headless | Rendered |
+| --- | --- | --- |
+| basic | 116 passed · `spell-presentation-headless-3f54609f798346088473119abb07341a` | 122 passed · `spell-presentation-rendered-3feac87c037d45529918dcbc3935f0c2` |
+| mod-review | 185 passed · `spell-presentation-headless-dfde0e280f87418d9fa5004b1b805518` | 191 passed · `spell-presentation-rendered-f8a46e6c2a90478fa426e4e5236418c6` |
+
+Escape during Fire Dart, Inventory during its impact, Character Sheet during
+Lesser Healing and a pausing message during an NPC cast all allowed playback
+to finish. No replay on close. Overlapping holds paused playback. Time, player
+vitals, practice, gameplay RNG, flight state and impact age held steady.
+The final stock rendered cast reached 1.637 of 1.641 seconds. During Inventory
+the isolated impact bus produced 11,776 stereo frames at 48 kHz with peak
+0.404 for stock and 12,800 frames with peak 0.144 for the replacement.
+Both WAV files contain signal in their second halves. Physical speakers were
+not assessed. The Windows root certificate warning did not affect local tests.
+
+All roots are under `main_project/tests/.runs/`. The original reproduction
+`spell-presentation-headless-352c3b1014964c10aedefd08ca13c905` failed all three player continuation checks.
+`spell-presentation-headless-e7c908a4574d49c195f964dba4c7a774` exposed an unreliable fixture assumption.
+Local audio can observe the end of playback before the finished signal.
+The test now checks the actual cursor near clip end and retirement by both
+owners. Intermediate passes `spell-presentation-headless-0f53871bba8943e1af9c80a065da7778` and
+`spell-presentation-rendered-bd538c55f3234a909dfa6b1dd178323f` predate the explicit RNG and NPC
+checks. Only the four final runs above count toward the 614 assertions.
+After all eight children exited, exact-root cleanup removed 30 cache files
+and verified 163 retained inputs, logs, captures and reports (3,007,779
+logical bytes). Comprehensive qualification and Windows exports remain
+deferred pending explicit authorization.
+
+## Original delivery · 2026-12-09
+
 **Subsequent mod review, 2026-12-09:** The user next requested a focused review
 and repairs. Owner audio-target/alias validation and optional-impact eviction
 are corrected; see the [new review and evidence](SPELL-PRESENTATION-MOD-SUPPORT-2026-12-09.md).

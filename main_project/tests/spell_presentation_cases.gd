@@ -76,6 +76,55 @@ func show_frames(count := 3) -> void:
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	check("render/audio frames advance no owner facts",clock,facts())
 	check("render/audio frames draw no gameplay RNG",rng,core.randomness.snapshot())
+
+func check_menu_audio(id: String, window: String) -> void:
+	var audio: Node3D = shell.local_audio
+	var av: Node3D = shell.spell_presentation
+	check("active spell sound before "+window,true,audio.voices.has(id))
+	if not audio.voices.has(id): return
+	var voice: Dictionary = audio.voices[id]
+	var duration: float = voice.node.stream.get_length()
+	var counts: Dictionary = av.submissions.duplicate()
+	var before := facts()
+	var rng: Dictionary = core.randomness.snapshot()
+	var flights: Dictionary = core.casting.visible_flights()
+	var impact_age: int = av.impacts.get(id,{}).get("age_ns",-1)
+	# Open a real window mid-clip, then overlap it with a stricter hold.
+	core.gates.release(hold,"casting-test"); hold = 0
+	var cursor: float = voice.node.get_playback_position()
+	match window:
+		"pause": shell.pause()
+		"inventory": shell.open_inventory()
+		"character-sheet": shell.open_character()
+		"message": shell.windows.open("message",core.snapshot().session,{"text":"Audio pause check"})
+	shell.render()
+	var opened: bool = shell.windows.top().get("window") == window and core.gates.menu_pause_only()
+	check("ordinary window opened "+window,true,opened)
+	var continues: bool = opened and voice.node.playing and not voice.node.stream_paused
+	check("active spell sound continues through "+window,true,continues)
+	if continues:
+		var technical: int = core.gates.acquire("technical-test",core.snapshot().session,["simulation"])
+		check("independent hold still pauses sound under "+window,true,voice.node.stream_paused)
+		core.gates.release(technical,"technical-test")
+		if av.impacts.has(id) and DisplayServer.get_name() != "headless": await capture_impact(id,true)
+		# Local audio can observe playing=false before the finished signal.
+		# Measure the actual stream cursor and both owners' retirement instead.
+		var last := cursor
+		var deadline := Time.get_ticks_msec()+ceili(duration*1000)+500
+		while audio.voices.has(id) and Time.get_ticks_msec() < deadline:
+			last = maxf(last,voice.node.get_playback_position())
+			await render_frames(1)
+		await render_frames(2)
+		observations[window] = {"duration":duration,"opened":cursor,"last":last,"finished_signal":voice.finished}
+		check("clip plays through "+window,true,last > cursor and last >= duration-0.15)
+		check("natural finish under "+window,true,not audio.voices.has(id) and not av.voices.has(id))
+		check("gameplay frozen under "+window,[false,before,flights,impact_age],[core.gates.simulation(),facts(),core.casting.visible_flights(),av.impacts.get(id,{}).get("age_ns",-1)])
+		check("no gameplay draws under "+window,rng,core.randomness.snapshot())
+	if opened: shell.options()
+	await render_frames(3)
+	if continues: check("closed "+window+" without replay",true,core.gates.simulation() and counts == av.submissions and not audio.voices.has(id))
+	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+
 func stock_resources() -> void:
 	var av: Node3D = shell.spell_presentation
 	var started := Time.get_ticks_usec()
@@ -120,6 +169,7 @@ func stock_shot() -> void:
 	check("cast audio is presented once",1,av.submissions.release)
 	var audio_id := "spell:"+id+":release"
 	check("cast uses selected player routing",true,shell.local_audio.voices.has(audio_id) and shell.local_audio.voices[audio_id].node is AudioStreamPlayer3D if stage == "mod" else shell.local_audio.voices.has(audio_id) and shell.local_audio.voices[audio_id].node is AudioStreamPlayer)
+	if stage in ["basic","mod"]: await check_menu_audio(audio_id,"pause")
 	check("flight advances along owner trajectory",true,tick(10).ok)
 	await show_frames()
 	if stage == "mod" and av.flights.has(id):
@@ -152,7 +202,8 @@ func stock_shot() -> void:
 		check("simulation hold freezes impact age",paused_age,av.impacts[impact_id].age_ns)
 		check("simulation hold pauses spell audio",true,shell.local_audio.voices[impact_id].node.stream_paused)
 	await shot("spell-impact")
-	if DisplayServer.get_name() != "headless": await capture_impact(impact_id)
+	if stage in ["basic","mod"]: await check_menu_audio(impact_id,"inventory")
+	elif DisplayServer.get_name() != "headless": await capture_impact(impact_id)
 	var old: Dictionary = cues.back().duplicate(true); var counts: Dictionary = av.submissions.duplicate(true)
 	av.present(old); await show_frames(); check("obsolete callback replays no audio",counts,av.submissions)
 	check("impact lifetime advances from owner clock",true,tick(2500).ok); await show_frames()
@@ -163,20 +214,21 @@ func stock_shot() -> void:
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	await render_frames(2)
 	check("completed audio IDs are released",[],av.voices)
-func capture_impact(id: String) -> void:
+func capture_impact(id: String, in_menu := false) -> void:
 	var audio: Node3D = shell.local_audio
 	check("actual impact has a spatial source",true,audio.voices.has(id) and audio.voices[id].node is AudioStreamPlayer3D)
 	if not audio.voices.has(id): return
 	var voice: Dictionary = audio.voices[id]
 	var capture := AudioEffectCapture.new(); capture.buffer_length = 0.5
 	AudioServer.add_bus_effect(AudioServer.get_bus_index(voice.filter_bus),capture)
-	await show_frames(10)
+	if in_menu: await render_frames(10)
+	else: await show_frames(10)
 	var mixed := capture.get_buffer(capture.get_frames_available()); var peak := 0.0
 	var bytes := PackedByteArray(); bytes.resize(mixed.size()*4)
 	for i in mixed.size():
 		peak = maxf(peak,maxf(absf(mixed[i].x),absf(mixed[i].y)))
 		bytes.encode_s16(i*4,int(clampf(mixed[i].x,-1,1)*32767)); bytes.encode_s16(i*4+2,int(clampf(mixed[i].y,-1,1)*32767))
-	observations.audio_mix = {"frames":mixed.size(),"peak":peak,"rate":AudioServer.get_mix_rate(),"source":id,"route":voice.profile.routing}
+	observations.audio_mix = {"frames":mixed.size(),"peak":peak,"rate":AudioServer.get_mix_rate(),"source":id,"route":voice.profile.routing,"window":shell.windows.top().get("window","")}
 	check("real spell cue reaches audio mixer",true,mixed.size() > 0 and peak > 0.00001)
 	var wave := AudioStreamWAV.new(); wave.mix_rate = int(AudioServer.get_mix_rate()); wave.stereo = true; wave.format = AudioStreamWAV.FORMAT_16_BITS; wave.data = bytes
 	wave.save_to_wav(sandbox.path_join("spell-impact-mixed.wav"))
@@ -254,6 +306,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("real self healing releases",true,tick(200).ok); await show_frames()
 		check("self healing still changes CHAR",true,health() > 20)
 		check("self uses cast sound and avoids a false ranged explosion",true,shell.spell_presentation.impacts.is_empty())
+		if stage == "basic": await check_menu_audio("spell:"+cues.back().cast+":release","character-sheet")
 		check("healing recovery",true,tick(80).ok)
 		if stage in ["native","mod"]:
 			var clinical_stage := stage; stage = "native"; npc_real_checks(); stage = clinical_stage; await show_frames()

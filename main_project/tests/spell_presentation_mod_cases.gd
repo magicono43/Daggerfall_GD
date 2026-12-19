@@ -154,6 +154,7 @@ func npc_cue() -> void:
 	var event: Dictionary = cues.back()
 	var id: String = "spell:"+event.cast+":release"
 	check("NPC uses exact spell profile and spatial alias clip",true,shell.local_audio.voices.has(id) and shell.local_audio.voices[id].node is AudioStreamPlayer3D)
+	if stage == "mod-review": await check_menu_audio(id,"message")
 	check("NPC independent flight completes",true,tick(8000).ok); await show_frames()
 	check("NPC review knowledge releases",true,core.magic.release_npc(core.provider,core.snapshot().session,actor).ok)
 func run(h: Control, input: Dictionary) -> Dictionary:

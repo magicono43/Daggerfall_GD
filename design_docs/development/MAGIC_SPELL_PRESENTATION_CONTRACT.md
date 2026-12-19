@@ -140,6 +140,13 @@ flash/light. Audio follows existing live mute/effects gain, spatial falloff,
 muffling, pause and scope retirement. Owner simulation holds stop new audio
 submission and eligible animation age; current visual identification remains.
 
+Under CORE-016-D07 (2026-12-19), a player or NPC cast or impact sound that
+has started can finish during an ordinary menu pause. This follows the cue
+across stock and replacement clips and listener or spatial routes. The
+[local audio service](M2_LOCAL_PRESENTATION_CONTRACT.md) keeps the same
+voice and cursor. An overlapping focus or technical hold still pauses it.
+Closing a window never resubmits a completed sound.
+
 No AV processing records enter SAVE. Current casting-native-v2 flights and
 magic-knowledge-native-v3 remain authoritative. Load silently reconstructs sprites
 at current restored points/lifetimes; animation phase may restart cosmetically.

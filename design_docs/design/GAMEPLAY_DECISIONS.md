@@ -5249,6 +5249,7 @@ Additional CORE-016 confirmations (third interview, 2026-11-05):
 
 - **CORE-016-D07:** Pause gameplay-linked audio, allow music/UI/independent video, resume where supported without replaying effects. AV owns categories; focus mute remains separate. User: “1. I agree”.
   - **2026-12-15 menu clarification** ([PH follow-up](../development/handoffs/PH-PLAYTEST-DFU-FOLLOWUP-PROMPT.md)). During ordinary gameplay menus and pausing text, continue the score and existing environmental loops. Let active enemy and intermittent ambience clips finish. Freeze new gameplay events and their clocks. Independent focus and technical holds retain their own rules.
+  - **2026-12-19 spell audio clarification, user direction.** Let active player and NPC spell cast and impact sounds finish under the same ordinary menu rule. Gameplay and spell visuals stay paused. See [spell presentation](../development/MAGIC_SPELL_PRESENTATION_CONTRACT.md#timing-preferences-and-lifetime).
 - **CORE-016-D08:** Active context owns cursor/text; gameplay recaptures only when eligible/focused. Composition cleanup respects other active text fields. User: “2. I agree”.
 - **CORE-016-D09:** Coherent nested pause/HUD/input handoffs prevent resume frames/flashes/leaks. Teardown releases only own requests, preserving lifecycle recovery gates. User: “3. I agree”.
 

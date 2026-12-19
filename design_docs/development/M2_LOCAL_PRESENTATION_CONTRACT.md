@@ -90,10 +90,11 @@ priority can displace the oldest lower-priority source. Otherwise the new
 request is omitted.
 A simulation-gated one-shot is omitted at delivery; it is never queued for
 resume. An ongoing source admitted while gated stays unstarted until eligible.
-Under CORE-016-D07 (2026-12-15), an ordinary pausing window requests
+Under CORE-016-D07 (2026-12-15 and 2026-12-19), an ordinary pausing window requests
 simulation and menu pause. Music keeps its independent clock. Only while all
 simulation holds are ordinary menus and the session remains eligible do
-already-started fixture loops, dungeon ambience and enemy clips continue.
+already-started fixture loops, dungeon ambience, enemy clips and
+[spell cast and impact sounds](MAGIC_SPELL_PRESENTATION_CONTRACT.md#timing-preferences-and-lifetime) continue.
 Other simulation voices freeze. New world one-shots remain omitted. Focus,
 recovery, transitions and explicit music holds retain their own gates.
 Natural finish retires the voice on the next update even across a hold.

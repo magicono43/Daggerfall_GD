@@ -10,10 +10,11 @@ Lesser Healing uses its cast cue and real health result without a ranged burst.
 
 Use normal Blood/Flashing and audio preferences. Reduced/Off should keep a steady
 projectile. Mute and effects volume apply live; spatial impacts use the existing
-falloff/muffling. Pause freezes gameplay-linked animation/audio. Save during a
-flight, then load: its current sprite should reconstruct silently and subsequently
-impact once. Ordinary enemies have no newly autonomous casting AI; explicit NPC
-coordinator checks use the same presentation path with controlled grants.
+falloff/muffling. Press Escape during the cast sound or open Inventory during
+the impact. The animation should freeze while the sound finishes. Wait until
+the clip ends, then close the window and check that it stays silent. Try the same
+with Lesser Healing and Character Sheet. Save during a flight, then load.
+Its sprite should reconstruct silently and subsequently impact once.
 
 For isolated disposable storage and an interactive ordinary profile:
 

@@ -213,7 +213,9 @@ func _process(_delta: float) -> void:
 			var key := JSON.stringify(cue.sound)
 			if not _audio_prepared.has(key): _audio_prepared[key] = playback.prepare_sound(cue.sound)
 			if not _audio_prepared[key].ok: diagnostics[cue.profile+":audio"] = _audio_prepared[key]; continue
-			var played: Dictionary = playback.play(_scope,cue.id,cue.sound,cue.route,cue.point,Callable(),false,1.0,false,int(cue.priority))
+			# Only an already playing cast or impact can finish in a menu.
+			# Keep simulation admission and foreground priority for every route.
+			var played: Dictionary = playback.play(_scope,cue.id,cue.sound,cue.route,cue.point,Callable(),false,1.0,false,int(cue.priority),false,true)
 			if played.ok:
 				voices.append(cue.id); submissions[cue.kind] += 1
 			else: diagnostics[cue.profile+":audio"] = played
