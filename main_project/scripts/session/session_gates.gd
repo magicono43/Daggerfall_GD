@@ -56,6 +56,8 @@ func menu_pause_only() -> bool:
 	var found := false
 	for hold: Dictionary in _holds.values():
 		if not hold.scope.is_empty() and hold.scope != session: continue
+		# An activity can keep its menu open while it advances the calendar.
+		if "suspend_menu_audio" in hold.channels: return false
 		if "simulation" not in hold.channels: continue
 		if "menu_pause" not in hold.channels: return false
 		found = true

@@ -1334,12 +1334,14 @@ func ui_checks() -> void:
 	await press(KEY_R)
 	await press(KEY_L)
 	check("DFU L selects Loiter numeric prompt",true,view.prompt and view.mode == "loiter")
+	check("Rest duration prompt allows existing menu sounds",true,core.gates.menu_pause_only())
 	view._edit.text = "0"; view.submit(); check("zero prompt cancels without commitment",false,view.prompt or rest.active())
 	await press(KEY_U)
 	check("DFU U selects zero-time full heal",true,rest.projection().get("settled",false) and rest.projection().elapsed_ms == 0)
 	await press(KEY_ENTER); reopen()
 	await press(KEY_F); view._edit.text = "1"; view.submit()
 	check("numeric Confirm starts actual sleep",true,rest.active())
+	check("sleep suspends menu playback",false,core.gates.menu_pause_only())
 	var before: int = core.calendar.query().timestamp
 	# Delayed presentation grants at most one segment, never catch-up loops.
 	rest.advance(30.0,true)
@@ -1347,9 +1349,16 @@ func ui_checks() -> void:
 	await press(KEY_S)
 	check("DFU S reaches Stop",false,rest.active())
 	check("Stop retains settled truthful result",true,rest.projection().settled)
+	check("settled Rest window allows menu playback again",true,core.gates.menu_pause_only())
 	await press(KEY_ENTER); reopen()
 	var composition: Node = host.controller.providers.view_composition
 	var original_scale: float = composition.configuration.ui_scale
+	# Headless stretches a 1152-wide canvas into 640 pixels. The minimum
+	# text scale then puts both requests at the Rest artwork's fit limit.
+	# Compare on a 1:1 canvas and restore the fixture window afterwards.
+	var window := host.get_window()
+	var original_canvas := window.content_scale_size
+	if DisplayServer.get_name() == "headless": window.content_scale_size = window.size
 	check("UI scale applies through real preference owner",true,composition.select("ui_scale",0.75).ok)
 	await host.get_tree().process_frame; await host.get_tree().process_frame
 	var small: Rect2 = view.buttons.timed.get_global_rect()
@@ -1367,6 +1376,7 @@ func ui_checks() -> void:
 		await capture(host,"rest-resized-scaled")
 		DisplayServer.window_set_size(original_size); await frames(3)
 	check("UI scale restored through its owner",true,composition.select("ui_scale",original_scale).ok)
+	if DisplayServer.get_name() == "headless": window.content_scale_size = original_canvas
 	key(KEY_W,true)
 	var attack := InputEventMouseButton.new(); attack.button_index = MOUSE_BUTTON_RIGHT; attack.pressed = true; attack.position = host.get_viewport_rect().get_center()
 	host.get_viewport().push_input(attack)

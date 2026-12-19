@@ -49,7 +49,9 @@ func pending() -> bool: return active()
 func open_menu() -> Dictionary:
 	if _busy or not current() or active() or _hold != 0: return fail()
 	var c: RefCounted = _core.get_ref()
-	_hold = c.gates.acquire(c.calendar.activity_hold_owner(ID),scope,["simulation","input"])
+	# The Rest view holds input only. TIME owns the pause for both the
+	# selection window and the message shown when rest is unavailable.
+	_hold = c.gates.acquire(c.calendar.activity_hold_owner(ID),scope,["simulation","input","menu_pause"])
 	_outcome.clear()
 	return {"ok":true}
 func close_menu(on_dismiss: Callable = Callable()) -> Dictionary:
@@ -138,7 +140,9 @@ func start(mode: String, text := "") -> Dictionary:
 	if hours > (Calendar.MAX-now)/HOUR: return fail()
 	_serial += 1; _pace = 0; _outcome.clear()
 	_work = {"id":"rest-"+str(_serial),"actor":c.player_actor,"mode":mode,"start":now,"target":now+hours*HOUR if mode != "healed" else -1,"phase":"advancing","hours":0,"segment":{},"segment_result":{},"tick":{},"tick_result":{},"stop":false,"reason":"complete","actions":[],"action_cursor":0,"end_request":{},"end_result":{},"uncertain":false}
-	_save_hold = c.gates.acquire("rest:settlement",scope,["save","admission"])
+	# Active sleep or loiter is no longer just a menu. Keep the original
+	# TIME suspension token so calendar admission still excludes only it.
+	_save_hold = c.gates.acquire("rest:settlement",scope,["save","admission","suspend_menu_audio"])
 	_notify("started")
 	if mode == "healed" and eligible.healing.full: _finish("complete")
 	return {"ok":true,"kind":"started","activity":_work.get("id",_outcome.get("activity",""))}

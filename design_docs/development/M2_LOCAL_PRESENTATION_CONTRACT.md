@@ -97,6 +97,9 @@ already-started fixture loops, dungeon ambience, enemy clips and
 [spell cast and impact sounds](MAGIC_SPELL_PRESENTATION_CONTRACT.md#timing-preferences-and-lifetime) continue.
 Other simulation voices freeze. New world one-shots remain omitted. Focus,
 recovery, transitions and explicit music holds retain their own gates.
+The [Rest menu](REST_ACTIVITY_CONTRACT.md#gates-clock-and-ordering) uses
+TIME's pause token. During active sleep or loiter, its separate settlement
+token suspends this playback exception.
 Natural finish retires the voice on the next update even across a hold.
 Presentation-clock alerts remain eligible during their existing death/UI phase.
 

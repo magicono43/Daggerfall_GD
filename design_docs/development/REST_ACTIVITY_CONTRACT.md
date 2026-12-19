@@ -83,10 +83,16 @@ existing gate. An enabled participant cannot be omitted to make rest appear safe
 ## Gates, clock and ordering
 
 The rest menu owns exact-session `time-activity:rest` simulation/input suspension.
-Its UI layer owns input only. TIME can therefore exclude only its legitimate
-activity hold; it never excludes all windows or globally unpauses. Active rest
-also owns `rest:settlement` save/admission restriction. A covering view adds the
-coordinator's `rest:covered` simulation hold, including with no ordinary UI pause.
+Its UI layer owns input only. TIME marks its own suspension as `menu_pause`
+so [eligible sounds](M2_LOCAL_PRESENTATION_CONTRACT.md) can finish in the
+selection, duration and result windows or the blocked-rest message.
+TIME excludes only its own activity hold when advancing the calendar.
+Active sleep and loiter hold `rest:settlement` for save, admission and
+`suspend_menu_audio` through required settlement and any retry. Releasing
+this token restores ordinary menu playback without resuming gameplay.
+See the [R-key playback checks](evidence/MAGIC-SPELL-PRESENTATION-2026-12-09.md#rest-menu-playback--2026-12-19).
+A covering view adds the coordinator's `rest:covered` simulation hold,
+including with no ordinary UI pause.
 Focus loss, pause, loading, device/recovery and other independent holds remain.
 
 The shell contributes no ordinary calendar, AI/movement or CHAR activity interval

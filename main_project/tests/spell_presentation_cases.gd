@@ -97,9 +97,15 @@ func check_menu_audio(id: String, window: String) -> void:
 		"inventory": shell.open_inventory()
 		"character-sheet": shell.open_character()
 		"message": shell.windows.open("message",core.snapshot().session,{"text":"Audio pause check"})
+		"rest","rest-blocked":
+			# The fixture drives physics explicitly. Deliver the normal R shortcut.
+			await press(KEY_R)
+			shell.deliver_input()
 	shell.render()
-	var opened: bool = shell.windows.top().get("window") == window and core.gates.menu_pause_only()
-	check("ordinary window opened "+window,true,opened)
+	var actual: String = shell.windows.top().get("window","")
+	check("ordinary window opened "+window,window,actual)
+	var opened := actual == window
+	if opened: check("menu suspension only "+window,true,core.gates.menu_pause_only())
 	var continues: bool = opened and voice.node.playing and not voice.node.stream_paused
 	check("active spell sound continues through "+window,true,continues)
 	if continues:
@@ -115,12 +121,12 @@ func check_menu_audio(id: String, window: String) -> void:
 			last = maxf(last,voice.node.get_playback_position())
 			await render_frames(1)
 		await render_frames(2)
-		observations[window] = {"duration":duration,"opened":cursor,"last":last,"finished_signal":voice.finished}
+		observations[window+"-"+id if stage == "rest" else window] = {"duration":duration,"opened":cursor,"last":last,"finished_signal":voice.finished}
 		check("clip plays through "+window,true,last > cursor and last >= duration-0.15)
 		check("natural finish under "+window,true,not audio.voices.has(id) and not av.voices.has(id))
 		check("gameplay frozen under "+window,[false,before,flights,impact_age],[core.gates.simulation(),facts(),core.casting.visible_flights(),av.impacts.get(id,{}).get("age_ns",-1)])
 		check("no gameplay draws under "+window,rng,core.randomness.snapshot())
-	if opened: shell.options()
+	if not actual.is_empty(): shell.options()
 	await render_frames(3)
 	if continues: check("closed "+window+" without replay",true,core.gates.simulation() and counts == av.submissions and not audio.voices.has(id))
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
@@ -170,6 +176,7 @@ func stock_shot() -> void:
 	var audio_id := "spell:"+id+":release"
 	check("cast uses selected player routing",true,shell.local_audio.voices.has(audio_id) and shell.local_audio.voices[audio_id].node is AudioStreamPlayer3D if stage == "mod" else shell.local_audio.voices.has(audio_id) and shell.local_audio.voices[audio_id].node is AudioStreamPlayer)
 	if stage in ["basic","mod"]: await check_menu_audio(audio_id,"pause")
+	elif stage == "rest": await check_menu_audio(audio_id,"rest-blocked")
 	check("flight advances along owner trajectory",true,tick(10).ok)
 	await show_frames()
 	if stage == "mod" and av.flights.has(id):
@@ -203,6 +210,7 @@ func stock_shot() -> void:
 		check("simulation hold pauses spell audio",true,shell.local_audio.voices[impact_id].node.stream_paused)
 	await shot("spell-impact")
 	if stage in ["basic","mod"]: await check_menu_audio(impact_id,"inventory")
+	elif stage == "rest": await check_menu_audio(impact_id,"rest")
 	elif DisplayServer.get_name() != "headless": await capture_impact(impact_id)
 	var old: Dictionary = cues.back().duplicate(true); var counts: Dictionary = av.submissions.duplicate(true)
 	av.present(old); await show_frames(); check("obsolete callback replays no audio",counts,av.submissions)
@@ -308,6 +316,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("self uses cast sound and avoids a false ranged explosion",true,shell.spell_presentation.impacts.is_empty())
 		if stage == "basic": await check_menu_audio("spell:"+cues.back().cast+":release","character-sheet")
 		check("healing recovery",true,tick(80).ok)
+		if stage == "rest": await check_menu_audio("spell:"+cues.back().cast+":release","rest")
 		if stage in ["native","mod"]:
 			var clinical_stage := stage; stage = "native"; npc_real_checks(); stage = clinical_stage; await show_frames()
 			check("recovered real NPC contact emits one impact",1,cues.filter(func(e: Dictionary): return e.spell == "health-test-bolt" and e.kind == "impact").size())

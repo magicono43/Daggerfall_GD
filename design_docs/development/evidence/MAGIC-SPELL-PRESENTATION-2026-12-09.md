@@ -1,5 +1,45 @@
 # Spell projectile and impact visuals/sounds
 
+## Rest menu playback · 2026-12-19
+
+The earlier window checks missed R. The [Rest window](../../../main_project/scripts/ui/rest_view.gd)
+takes only input. TIME has owned the simulation pause since December 8
+and its token lacked the menu marker. Before the fix,
+`spell-presentation-headless-df3992d435934f63b5217a1bf4ce47ad` opened all three expected
+windows, but each paused its sound. TIME now marks this pause and uses the
+existing [settlement hold](../REST_ACTIVITY_CONTRACT.md#gates-clock-and-ordering)
+to suspend the exception during active sleep, loiter and required recovery.
+The existing check on at most 16 voices gains a channel membership test
+in the same scoped loop. No additional hold, timer, spell draw or SAVE data.
+
+Windows, Godot 4.7.2 `ed1daf0bf`, base `678dd14`. These isolated PH runs
+used the DATA opening and a fixed 32-byte zero seed. Roots below are in
+`main_project/tests/.runs/`, with the launch fixture, source hashes and logs.
+
+| Tool and stage | Headless | Rendered |
+| --- | --- | --- |
+| `verify_spell_presentation.ps1 -Stage rest` | 119 passed · `spell-presentation-headless-5bacb87b3025424280b33aca5272b217` | 125 passed · `spell-presentation-rendered-4e9fc176fd5d44839693d6fd5e1d15a6` |
+| `verify_ph_rest.ps1 -Stage ui` | 34 passed · `ph-rest-headless-6764916817834472a7b7078cb137b45c` | 38 passed · `ph-rest-rendered-88c6db680f5d4ba49603432617972b0c` |
+
+The new stage used R with a Fire Dart in flight (blocked message), at its
+impact and after Lesser Healing recovery (selection). All three sounds
+finished before dismissal. Time, flight state, impact age, vitals, practice
+and gameplay RNG held steady. An independent hold still suspended audio.
+Closing produced no replay. During Rest the isolated rendered impact bus
+captured 6,144 stereo frames at 48 kHz, peak 0.405. The UI run checked
+the duration prompt, sleep and settled result. Only launcher line endings
+changed between the two audio runs. Physical speakers, comprehensive
+qualification and exports remain unverified.
+
+`ph-rest-headless-c4eb0474960c4a34b131d8f127ab350b` failed only its size
+comparison. Headless stretch raised the minimum scale until both requests
+hit the same artwork limit. The fixture now uses a temporary 1:1 canvas
+for that comparison and restores the window. The original growth assertion
+passed in both modes. No shipped layout changed.
+After all six children exited, exact-root cleanup removed 20 cache files
+and verified 84 retained files (1,262,873 logical bytes), including the
+original failures, mixer recording and isolated inputs.
+
 ## Menu playback follow-up · 2026-12-19
 
 Under [CORE-016-D07](../../design/GAMEPLAY_DECISIONS.md), the
