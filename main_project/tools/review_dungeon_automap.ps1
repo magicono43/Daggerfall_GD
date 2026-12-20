@@ -1,7 +1,8 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('smoke','controls','reopen','modes','styles','child-reopen','cave','exploration','bookshelf','writer','reader','mod','mod-preview','invalid','invalid-assets','incompatible','preview')][string]$Stage='preview',
+    [ValidateSet('smoke','controls','reopen','modes','styles','child-reopen','cave','live-door','room','exploration','bookshelf','writer','reader','mod','mod-preview','invalid','invalid-assets','incompatible','preview')][string]$Stage='preview',
     [switch]$Interactive,
+    [switch]$CapturePerformance,
     [string]$RunRoot='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -14,9 +15,13 @@ if($RunRoot){$run=[IO.Path]::GetFullPath($RunRoot)}else{$run=Join-Path $project 
 if(!$run.StartsWith((Join-Path $project 'tests/.runs/') ,[StringComparison]::OrdinalIgnoreCase)){throw 'Run root must be beneath this project tests/.runs.'}
 New-Item -ItemType Directory -Force -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png')})+@(Get-Item "$project/tests/ph_automap_cases.gd","$project/tests/automap_owner_cases.gd","$project/tests/automap_ph_route.gd","$project/tests/automap_disclosure_cases.gd","$project/tests/ph_hud_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/ph_lift_cases.gd","$project/tests/ph_movement_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png')})+@(Get-Item "$project/tests/ph_automap_cases.gd","$project/tests/automap_owner_cases.gd","$project/tests/automap_ph_route.gd","$project/tests/automap_disclosure_cases.gd","$project/tests/ph_hud_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/ph_lift_cases.gd","$project/tests/ph_border_slopes.gd","$project/tests/ph_movement_cases.gd","$PSCommandPath","$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
+foreach($entry in Get-ChildItem "$project/tests/automap_*.gd"){
+    $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
+}
+if($CapturePerformance -and ($Stage -ne 'cave' -or $Mode -ne 'rendered' -or $Interactive)){throw 'Automap timings require the rendered cave course.'}
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/$Stage-source-identity.json"
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/$Mode-$Stage-source-identity.json"
 $manifest=Get-Content -Raw -LiteralPath "$project/content/scenarios/ph_geometry_resources.json" | ConvertFrom-Json
@@ -30,6 +35,8 @@ try {
     $stages=if($Stage -eq 'writer' -and !$Interactive){@('writer','reader')}else{@($Stage)}
     foreach($course in $stages){
         $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-automap-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / Explore PH / focused automap'}}
+        if($Stage -eq 'room'){$fixture.inputs.input_sequence='isolated marker-only Survey / lower pillar room / V'}
+        $fixture.capture_performance=[bool]$CapturePerformance
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new(); $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true; $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden

@@ -59,19 +59,69 @@ var character_view: Control
 var spellbook_view: Control
 var automap_view: Control
 var player_magic_input: RefCounted
+const STOCK_MAP := "stock.automap-v1"
+var _opening_automap := false
+
 func open_automap(stock_fallback := false) -> Dictionary:
-	if automap_view.active() or not windows.top().is_empty(): return {"ok":false,"kind":"busy"}
+	if _opening_automap or not windows.top().is_empty() or automap_view.active(): return {"ok":false,"kind":"busy"}
 	var read: Dictionary = core.automap.profile()
 	if not read.ok: return read
-	var selected: String = "stock.automap-v1" if stock_fallback else read.value.view
-	if automap_view.get_meta("provider","") != selected:
-		var made: Dictionary = host.controller.providers.automap_views.create(selected)
-		if not made.ok:
-			windows.open("automap-view-recovery",core.snapshot().session,{"provider":selected}); schedule_render()
-			return {"ok":false,"kind":"view_unavailable","reason":"Automap replacement failed. Choose built-in view or Cancel."}
-		made.view.bind(self); made.view.set_meta("provider",selected); host.add_child(made.view)
-		automap_view.free(); automap_view = made.view
-	return automap_view.open()
+	var selected: String = STOCK_MAP if stock_fallback else read.value.view
+	if selected == STOCK_MAP and automap_view.get_meta("provider","") == STOCK_MAP:
+		return automap_view.open()
+	_opening_automap = true
+	var result := _present_map(selected)
+	_opening_automap = false
+	return result
+
+# Keep the last usable view until the new one's layer and input hold have
+# actually been published. A rejected open can have already called windows.open.
+func _present_map(selected: String) -> Dictionary:
+	var scope: String = core.snapshot().session
+	var generation := windows.context_generation
+	var previous := automap_view
+	var validate := func() -> Dictionary:
+		if core.busy() or not core.snapshot().ready or core.snapshot().session != scope:
+			return {"ok":false,"kind":"stale_session"}
+		return {"ok":true}
+	var made: Dictionary = host.controller.providers.automap_views.create(selected)
+	var result := made
+	if made.ok:
+		var candidate: Control = made.view
+		candidate.bind(self)
+		if is_instance_valid(candidate) and not candidate.is_queued_for_deletion():
+			candidate.set_meta("provider",selected)
+			host.add_child(candidate)
+		result = {"ok":false,"kind":"invalid_view"}
+		if is_instance_valid(candidate) and not candidate.is_queued_for_deletion() and generation == windows.context_generation and validate.call().ok:
+			automap_view = candidate
+			var prepare := func() -> Dictionary:
+				var opened: Variant = candidate.open()
+				if not opened is Dictionary or not opened.get("ok") is bool:
+					return {"ok":false,"kind":"invalid_view"}
+				if opened.ok and (not is_instance_valid(candidate) or candidate.is_queued_for_deletion() or not candidate.active()):
+					return {"ok":false,"kind":"inactive_view"}
+				return opened
+			result = windows.present_child("automap",scope,prepare,validate)
+			if result.ok:
+				previous.queue_free()
+				return result
+		automap_view = previous
+		if is_instance_valid(candidate): candidate.retire(scope)
+		if is_instance_valid(candidate): candidate.free()
+	if selected == STOCK_MAP or generation != windows.context_generation or not validate.call().ok: return result
+	var ready: Dictionary = core.automap.ensure()
+	if not ready.ok: return ready
+	var prompt := windows.open("automap-view-recovery",scope,{"provider":selected})
+	if prompt.kind != "applied": return {"ok":false,"kind":prompt.kind}
+	schedule_render()
+	return {"ok":false,"kind":"view_unavailable","reason":"Automap replacement failed. Choose built-in view or Cancel."}
+
+func _recover_automap(id: String) -> void:
+	if windows.top().get("id") != id or windows.close(id,true).kind != "applied": return
+	var result := open_automap(true)
+	if not result.ok: message = result.get("reason","Automap unavailable.")
+	schedule_render()
 
 var _opening_spellbook := false
 const STOCK_BOOK := "stock.spellbook-v1"
@@ -1799,7 +1849,7 @@ func render() -> void:
 			host.button("Cancel",windows.close.bind(top.id,true))
 		elif top.window == "automap-view-recovery":
 			host.label("Automap replacement is unavailable. Repair the selected view or choose the built-in view for this opening.")
-			host.button("Use built-in Automap for this opening",func(): windows.close(top.id,true); open_automap(true); schedule_render())
+			host.button("Use built-in Automap for this opening",_recover_automap.bind(top.id))
 			host.button("Cancel",func(): windows.close(top.id,true); schedule_render())
 		elif top.window == "status-view-recovery":
 			host.label("Status view unavailable: "+_status_failed_provider)

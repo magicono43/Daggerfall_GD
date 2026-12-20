@@ -5,6 +5,47 @@ const Index = preload("res://scripts/loc/automap_index.gd")
 const Profile = preload("res://scripts/data/automap_profile.gd")
 const View = preload("res://scripts/ui/automap_view.gd")
 const Owner = preload("res://scripts/loc/automap.gd")
+const Overlay = preload("res://scripts/ui/automap_overlay.gd")
+const Controls = preload("res://scripts/ui/automap_controls.gd")
+const Binding = preload("res://scripts/input/binding_configuration.gd")
+
+# Complete loc.automap:profiles#default from c16413c. Preserve the original
+# colors, plain keys, hit regions, help and labels independently of stock.
+const LEGACY_V1 = {
+	"schema":"automap-profile-v1","view":"stock.automap-v1","background":"stone",
+	"mode_labels":{"cutout":"Cutout","wireframe":"Wireframe","transparent":"Transparent"},
+	"scan":{"range_m":18,"down_m":4,"interval_s":0.25,"protection_m":0.04},
+	"retention":{"cap":5,"unlimited":false,"discovery_carryover":true,"highlight_carryover":false},
+	"notes":{"max_chars":500},
+	"camera":{"distance_m":18,"minimum_m":2,"maximum_m":180,"pitch_deg":55,"pan_mps":14,"rotate_dps":65,"height_mps":8,"slice_bias_m":2.0},
+	"controls":{"compass":[3,172,73,17],"grid":[78,171,27,19],"forward":[105,171,21,19],"backward":[126,171,21,19],"left":[149,171,21,19],"right":[170,171,21,19],"rotate_left":[193,171,21,19],"rotate_right":[214,171,21,19],"up":[237,171,21,19],"down":[258,171,21,19],"exit":[281,171,37,19],"mode":[152,3,49,11],"note":[203,3,34,11],"inspect":[239,3,39,11],"help":[280,3,36,11]},
+	"labels":{"compass":"Recenter","grid":"Top / 3D","forward":"Forward","backward":"Back","left":"Left","right":"Right","rotate_left":"Rotate left","rotate_right":"Rotate right","up":"Raise","down":"Lower","exit":"Exit","mode":"Cutout","note":"Notes","inspect":"Inspect","help":"Help"},
+	"help":{
+		"compass":"Left click: focus player. Right click: reset view, slice and pivot. Home: recenter. Red arrow: player/facing. Blue cross: rotation pivot. Notes appear only on disclosed geometry.",
+		"grid":"Left click: switch top / 3D view. Right click: reset rotation pivot to player. Wheel over this button: change 3D perspective. G: switch view.",
+		"forward":"Hold left button: pan forward. Hold right button: move rotation pivot forward. Arrow keys: pan. Shift + arrows: move pivot.",
+		"backward":"Hold left button: pan backward. Hold right button: move rotation pivot backward. Arrow keys: pan. Shift + arrows: move pivot.",
+		"left":"Hold left button: pan left. Hold right button: move rotation pivot left. Drag left button on map to pan.",
+		"right":"Hold left button: pan right. Hold right button: move rotation pivot right. Shift + arrows: move pivot.",
+		"rotate_left":"Hold left button: orbit dungeon left around pivot. Hold right button: turn camera left around its viewpoint. Q / E: orbit. Shift + Q / E: turn camera.",
+		"rotate_right":"Hold left button: orbit dungeon right around pivot. Hold right button: turn camera right around its viewpoint. Drag right button on map to orbit and tilt.",
+		"up":"Hold left button: raise viewpoint. Hold right button: raise slice ceiling. Page Up / Down: height. [ / ]: slice. Middle drag: slice.",
+		"down":"Hold left button: lower viewpoint. Hold right button: lower slice ceiling. Cutout, wireframe and transparent modes show only earned geometry.",
+		"exit":"Close map. Escape / the remapped Automap action: Back. Closing fully resets the camera; returning from a note keeps the view.",
+		"mode":"Cycle Cutout / Wireframe / Transparent. R: cycle. Current visit: solid texture and edges. Prior visits: grayscale with diagonal hatching. No mode reveals unexplored geometry.",
+		"note":"Double-click disclosed geometry to add/edit a note. Double right-click a note to remove it. N: edit selection; otherwise browse your notes, including unresolved text. Cancel discards the draft.",
+		"inspect":"Select a disclosed surface or note. I: inspect. Tab: control focus. Controller X switches map/control focus; D-pad pans map or navigates controls. Shoulders cycle disclosed surfaces on map; Y inspects, Confirm opens a note. On controls, hold Confirm for primary or shoulder for secondary action. Triggers zoom. No inspection grants discovery.",
+		"help":"Mouse wheel: zoom. Left drag: pan. Right drag: orbit/tilt. Middle drag: slice. Double right-click surface: set pivot. Double middle-click: center selected point. Keyboard shortcuts shown here follow the published map profile."
+	},
+	"keys":{"forward":4194320,"backward":4194322,"left":4194319,"right":4194321,"rotate_left":81,"rotate_right":69,"up":4194323,"down":4194324,"slice_up":93,"slice_down":91,"zoom_in":61,"zoom_out":45,"grid":71,"recenter":4194317,"mode":82,"note":78,"inspect":73,"help":72},
+	"colors":{"background":"282c30","current":"e1c69c","prior":"a6a6a6","player":"ff5b3c","pivot":"69a9ff","note":"ffc64c","ink":"f4e7af"},
+	"art":{"frame":"automap.frame","grid":"automap.grid","compass":"hud.compass","compass_strip":"hud.compass-strip"}
+}
+
+class ShortcutShell:
+	extends RefCounted
+	var host := {"controller":{"controls":Binding.new()}}
+
 var failures = []
 var count = 0
 func check(label: String, expected: Variant, actual: Variant) -> void:
@@ -12,10 +53,153 @@ func check(label: String, expected: Variant, actual: Variant) -> void:
 	if expected != actual: failures.append({"label":label,"expected":str(expected),"actual":str(actual)})
 func _initialize() -> void:
 	call_deferred("run")
+
+func _profile_checks(profile: Dictionary, validator: RefCounted) -> void:
+	var legacy: Dictionary = JSON.parse_string(JSON.stringify(LEGACY_V1))
+	var issue: String = validator.validate_record("default",legacy)
+	check("original complete v1 profile validates","",issue)
+	if not issue.is_empty(): return
+	var resolved := Profile.resolved(legacy)
+	check("legacy profile retains plain shortcuts and original geometry",true,
+		resolved.keys == legacy.keys and resolved.camera == legacy.camera and resolved.controls == legacy.controls)
+	check("legacy profile retains explicit colors and receives new groups",true,
+		resolved.colors.current == "e1c69c" and resolved.colors.has("entrance") and
+		resolved.micromap.enabled and resolved.text.has("save") and resolved.navigation.has("mode"))
+	check("legacy defaults do not modify the original record",false,legacy.has("micromap") or legacy.colors.has("entrance"))
+	var patched: Dictionary = validator.patch_record(profile,{"keys":legacy.keys,"colors":legacy.colors})
+	check("old key and palette patches remain compatible with new stock","",validator.validate_record("default",patched.value))
+	var old_bad := legacy.duplicate(true)
+	old_bad.keys.forward = KEY_Q | KEY_MASK_SHIFT
+	check("legacy shortcut cannot use modifier chords",false,validator.validate_record("default",old_bad).is_empty())
+	old_bad.keys.forward = KEY_SPACE
+	check("legacy profile still reserves focused Space",false,validator.validate_record("default",old_bad).is_empty())
+	_legacy_keys(resolved)
+
+	for group in ["navigation","optional_controls","micromap","text","tooltip","shortcut_labels"]:
+		var invalid := profile.duplicate(true)
+		invalid[group] = 1
+		check("malformed automap group "+group,false,validator.validate_record("default",invalid).is_empty())
+	for fields: Array in [
+		["tooltip","delay_s",-1],["tooltip","ink","yellow"],["tooltip","background","000000"],
+		["shortcut_labels","zoom_out",""],["navigation","mode","unknown"],["navigation","fov",INF],["navigation","top_m",0],
+		["micromap","enabled",1],["micromap","qol","yes"],["micromap","rect",[0,52,28.5,28]],
+		["micromap","rect",[0,154,28,28]],["micromap","rect",[300,52,28,28]],
+		["micromap","border","fflg11ff"],["micromap","player","ff0000"],
+		["text","cancel","  "],["text","save",42],["colors","camera_clear","xyzxyz"],
+		["keys","turn_left",KEY_MASK_SHIFT | KEY_TAB],["keys","tilt_up",KEY_KP_ENTER],
+	]:
+		var invalid := profile.duplicate(true)
+		invalid[fields[0]][fields[1]] = fields[2]
+		check("invalid profile "+str(fields),false,validator.validate_record("default",invalid).is_empty())
+	for list: Array in [["mode","mode"],["exit"],["unknown"]]:
+		var invalid := profile.duplicate(true)
+		invalid.optional_controls = list
+		check("invalid optional map buttons "+str(list),false,validator.validate_record("default",invalid).is_empty())
+	var moved := profile.duplicate(true)
+	moved.controls.grid = moved.controls.mode.duplicate()
+	check("hidden optional controls reserve no hits","",validator.validate_record("default",moved))
+	moved.optional_controls = ["mode"]
+	check("enabled overlap rejects",false,validator.validate_record("default",moved).is_empty())
+	_micromap_override(profile,validator)
+
+func _legacy_keys(resolved: Dictionary) -> void:
+	# Exercise the stock key interpreter with a detached, non-rendering view.
+	var view := View.new()
+	view.profile = resolved
+	view.shell = ShortcutShell.new()
+	view.shell.host.controller.controls._effective = Binding.defaults()
+	var controls := Controls.new()
+	controls._view = view
+	controls._bind_keys()
+	var event := InputEventKey.new()
+	event.pressed = true
+	event.physical_keycode = KEY_Q
+	for shift in [false,true]:
+		event.shift_pressed = shift
+		var handled := controls.key_input(event,"test-key")
+		check("legacy Q retains Shift alternate "+str(shift),true,handled and
+			view._held.get("test-key",{}) == {"id":"rotate_left","alternate":shift})
+		view._held.clear()
+	check("legacy turn help names the effective alternate","Shift-"+controls.binding_text("rotate_left"),controls.binding_text("turn_left"))
+	controls.clear()
+	# Move Confirm to X and Automap to Tab. Both displaced controls
+	# should have actual alternatives in this opening's effective list.
+	controls._view = view
+	var remapped := Binding.defaults()
+	remapped.actions.ui_confirm.controller[0].code = JOY_BUTTON_X
+	remapped.actions.automap.keyboard[0].code = KEY_TAB
+	view.shell.host.controller.controls._effective = remapped
+	controls._bind_keys()
+	check("controller focus gesture moves to vacated Confirm",JOY_BUTTON_X,controls._pad.get("button:"+str(JOY_BUTTON_A)))
+	check("Tab has an effective focus alternative",true,controls._shortcuts.values().has("_step") and not controls.additional_help().is_empty())
+	controls.clear()
+	view.free()
+
+func _micromap_override(profile: Dictionary, validator: RefCounted) -> void:
+	var style: Dictionary = profile.micromap.duplicate(true)
+	style.rect = [74,20,42,42]
+	style.inner = "12345680"
+	style.border = "993355ff"
+	style.player = "4433ffff"
+	style.entrance = "dd4499ff"
+	var data := {"cells":{Vector2i.ZERO:false,Vector2i.RIGHT:true},"player":Vector2i(0,1),"entrance":Vector2i(1,0)}
+	for enabled in [false,true]:
+		style.enabled = enabled
+		var patched: Dictionary = validator.patch_record(profile,{"micromap":style}).value
+		var issue: String = validator.validate_record("default",patched)
+		check("micromap settings validate "+str(enabled),"",issue)
+		if not issue.is_empty(): continue
+		var view := View.new()
+		view.profile = Profile.resolved(patched)
+		view.model = {"micromap":data}
+		view._canvas = Control.new()
+		view.add_child(view._canvas)
+		var overlay := Overlay.new()
+		overlay.view = view
+		view._canvas.add_child(overlay)
+		overlay.setup()
+		check("selected micromap presence "+str(enabled),enabled,is_instance_valid(overlay.micromap))
+		if enabled and is_instance_valid(overlay.micromap):
+			check("selected micromap position and size",Rect2(74,20,42,42),overlay.micromap.get_rect())
+			var image := Overlay.micro_image(data,view.profile.micromap)
+			check("custom micromap colors include alpha and both markers",true,
+				image.get_pixel(2,11).to_html() == style.inner and image.get_pixel(4,11).to_html() == style.border and
+				image.get_pixel(2,10).to_html() == style.player and image.get_pixel(3,11).to_html() == style.entrance)
+		view.free()
+
+func _media_projection(profile: Dictionary) -> void:
+	# Isolate the actual dependency selector. Media validates the exported
+	# bytes and provider separately during full candidate preparation.
+	var registry := preload("res://scripts/data/definition_registry.gd").new()
+	var adapter := Profile.new()
+	adapter.views = preload("res://scripts/ui/automap_views.gd").new()
+	adapter.media = preload("res://scripts/data/media_replacements.gd").new()
+	var registered: Dictionary = registry.register_adapter(adapter,"",[])
+	check("register automap dependencies",true,registered.ok)
+	if not registered.ok: return
+	var key := "asset.automap.fixture.grid"
+	var value := profile.duplicate(true)
+	for slot in value.art: value.art[slot] = key
+	var target := {"kind":"target","type":"image","asset":{"provider":"automap.fixture","key":"grid"}}
+	var resources := {
+		"loc.automap:profiles":{"records":{"default":{"value":value}}},
+		"media.assets:targets":{"records":{key:{"value":target},"unrelated":{"value":target}}}
+	}
+	var projected := registry.reference_projection(resources,adapter.declaration())
+	var selected: Dictionary = projected.get("media.assets:targets",{}).get("records",{})
+	check("only the winning profile's art target is projected",[key],selected.keys())
+	check("package-defined image is available to map validation",[],adapter.validate_references(projected))
+	if not selected.has(key): return
+	selected[key].value.type = "audio"
+	check("wrong-type image target is rejected",false,adapter.validate_references(projected).is_empty())
+	check("selected rows are detached from publication candidates","image",target.type)
+
 func run() -> void:
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/automap.json"))
 	var profile: Dictionary = raw.entries[0].value; var validator = Profile.new()
 	check("stock profile validates","",validator.validate_record("default",profile))
+	_profile_checks(profile,validator)
+	_media_projection(profile)
 	for path in [["scan","range_m"],["scan","interval_s"],["camera","distance_m"],["notes","max_chars"]]:
 		for value in [-1.0,INF,NAN]:
 			var invalid = profile.duplicate(true); invalid[path[0]][path[1]] = value

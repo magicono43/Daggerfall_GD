@@ -1,6 +1,6 @@
 extends RefCounted
-## One ordinary on-foot course. Reuses only maintained navigation/input helpers,
-## never the door/lift qualification suites, survey entry or a teleport fixture.
+## Ordinary exploration uses the real walk and door. The separate "room"
+## image comparison uses a marker-only landing and normal closed discovery.
 var h: RefCounted
 var walking: RefCounted
 func run(harness: RefCounted) -> void:
@@ -8,9 +8,12 @@ func run(harness: RefCounted) -> void:
 	var core: RefCounted = h.core; var shell: RefCounted = h.shell
 	walking = preload("res://tests/ph_lift_cases.gd").new()
 	walking.host = h.host; walking.shell = shell; walking.core = core; walking.sandbox = h.sandbox
+	if h.stage == "room":
+		await pillar_room()
+		return
 	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
 	var required := ["placement-00001/record-00091"]
-	if h.stage != "cave":
+	if h.stage == "exploration":
 		required.append_array(["placement-00001/record-00231","placement-00001/record-00230","placement-00001/record-00301","placement-00001/record-00304"])
 	for key in required:
 		h.check("route prerequisite actual source "+key,true,mechanisms._states.has(key))
@@ -29,7 +32,9 @@ func run(harness: RefCounted) -> void:
 		if is_instance_valid(view._viewport) or not view.model.is_empty() or not view._nodes.is_empty():
 			hidden.rendering += 1
 	if h.stage == "cave": h.host.get_tree().process_frame.connect(observe)
+	if h.timing != null: h.host.physics_probe = h.timing
 	var reached: bool = await walking.walk_path(path)
+	if h.timing != null: h.host.physics_probe = null
 	if h.stage == "cave":
 		h.host.get_tree().process_frame.disconnect(observe)
 		h.observations.closed_walk = hidden
@@ -45,7 +50,26 @@ func run(harness: RefCounted) -> void:
 	h.observations.closed_door_ray = closed_ray.duplicate(true); h.observations.closed_door_ray.erase("ticket")
 	var closed_count: int = core.automap.memory.current().discovery.size()
 	await show_map("automap-closed-cave")
-	await walking.activate_door(); await h.frames(100)
+	await walking.activate_door()
+	if h.stage == "live-door":
+		shell.windows.no_ui_pause = true
+		await h.press(KEY_V)
+		var live: Control = shell.automap_view
+		h.check("live viewing permits door movement",true,live.active() and core.gates.simulation())
+		if live.active():
+			var starting: Transform3D = cave.node.global_transform
+			await h.frames(36)
+			live.poll()
+			var found := false
+			for e: Dictionary in live.model.entries:
+				if core.automap._index.segments[e.id].source != cave.key: continue
+				found = e.transform.is_equal_approx(cave.node.global_transform) and live._nodes[live._entry_groups[e.id]].transform.is_equal_approx(e.transform)
+				break
+			h.check("an earned map door follows its actual moving node",true,found and not starting.is_equal_approx(cave.node.global_transform))
+			live.close()
+		shell.windows.no_ui_pause = false
+		return
+	await h.frames(100)
 	h.check("actual ordinary control opens the source door",true,cave.open)
 	if not cave.open: return
 	await h.frames(70)
@@ -140,18 +164,92 @@ func run(harness: RefCounted) -> void:
 	# this course's actual saved journey, also independently selectable below.
 	await h.load_slot(identity)
 	if core.snapshot().ready: await bookshelf_from_save(h)
+## Additional visual witness for the supplied DFU pictures. Approach the
+## lower pillar room on foot and turn the gameplay camera while the map is
+## closed. No direct mutation of discovery, player pose or map projection.
+func pillar_room() -> void:
+	var shell: RefCounted = h.shell
+	var core: RefCounted = h.core
+	var position: Vector3 = shell.placement.snapshot().position
+	var arrived := position.distance_to(Vector3(13.8,13.72,-28.8)) < 0.05
+	h.check("player physically supported at the lower hall landing",true,arrived)
+	h.observations.landing = position
+	if not arrived: return
+	var before: int = core.automap.memory.current().discovery.size()
+	# Look along both lines of columns from the central aisle, then back
+	# across the north wall. Each view must earn its own triangle witnesses.
+	for stop: Vector3 in [Vector3(20.0,13.71,-28.8),Vector3(20.0,13.71,-22.4),position]:
+		var reached: bool = await walking.ordinary_approach(stop)
+		h.check("walk across the pillar hall "+str(stop),true,reached)
+		if not reached:
+			h.observations.room_failure = walking.observations
+			return
+		for target: Vector3 in [Vector3(24.28,14.3,-33.6),Vector3(23.68,14.3,-17.57),Vector3(20,14.3,-38.4),Vector3(7,14,-38.4)]:
+			walking.aim_at(target)
+			await h.frames(80)
+			if not core.snapshot().ready:
+				h.check("player survives closed-map survey",true,false)
+				return
+		if not await walking.prepare_crossing(h,700+roundi(stop.z)): return
+	position = shell.placement.snapshot().position
+	for bearing in [180,135,90,45,0,-45,-90,-135,0]:
+		var forward := Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(bearing))
+		walking.aim_at(position+forward*10+Vector3.UP*0.7)
+		await h.frames(66)
+		if not core.snapshot().ready:
+			h.check("player survives closed-map turn",true,false)
+			return
+		if not await walking.prepare_crossing(h,500+bearing): return
+	var facts: Dictionary = core.automap.memory.state.duplicate(true)
+	var count: int = core.automap.memory.current().discovery.size()
+	h.check("turning while closed earns additional surfaces",true,count>before)
+	await h.press(KEY_V)
+	var map: Control = shell.automap_view
+	h.check("map opens in the pillar room",true,map.active())
+	if not map.active(): return
+	h.observations.room = {"position":map.model.position,"forward":map.model.forward,"eye":map.model.eye,"segments":[before,count],"slice":map.slice_y}
+	if DisplayServer.get_name() != "headless":
+		h.host.get_window().size = Vector2i(1276,800)
+		await h.present_frames(6)
+		await h.capture(h.host,"automap-pillar-north")
+		for mode in ["cutout","wireframe","transparent"]:
+			map.command(mode)
+			await h.present_frames()
+			await h.capture(h.host,"automap-pillar-"+mode)
+		map.command("slice_up",false,0.24)
+		await h.capture(h.host,"automap-pillar-raised")
+		map.recenter()
+		map.command("rotate_right",false,76.0/map.profile.camera.rotate_dps)
+		map.command("tilt_down",false,0.36)
+		for i in 30:
+			map._zoom(map.profile.navigation.wheel_step)
+			map.update_camera()
+		h.observations.room.overview = [map.camera.position,map.pitch,map.distance,map.yaw]
+		await h.present_frames()
+		await h.capture(h.host,"automap-pillar-overview")
+		map.command("grid")
+		await h.capture(h.host,"automap-pillar-top")
+		map.recenter()
+		await h.prior_style_preview()
+	h.check("pillar room views never change knowledge",true,facts == core.automap.memory.state)
+	map.close()
+
 func show_map(capture_name: String) -> void:
 	var facts: Dictionary = h.core.automap.memory.state.duplicate(true)
-	await h.press(KEY_V)
+	if h.timing != null: await h.timing.open(h,capture_name)
+	else: await h.press(KEY_V)
 	var map: Control = h.shell.automap_view
 	h.check("real mapped route opens "+capture_name,true,map.active())
 	if not map.active(): return
 	h.check("opening never grants route knowledge "+capture_name,true,preload("res://scripts/data/actor_input_formats.gd").equal_input(facts,h.core.automap.memory.state))
 	if h.stage == "cave":
+		if capture_name == "automap-closed-cave": preload("res://tests/automap_micro_cases.gd").cave(h)
 		var known: Dictionary = h.core.automap.memory.current().discovery
 		var shown := {}
 		for entry: Dictionary in map.model.entries: shown[entry.id] = true
 		h.check("reopening presents the currently discovered segments "+capture_name,true,not known.is_empty() and shown.size() == known.size() and shown.has_all(known.keys()))
+	if h.timing != null and capture_name == "automap-open-cave": await h.timing.sample(h,"explored")
+	if DisplayServer.get_name() != "headless": await h.capture(h.host,capture_name+"-3d")
 	map.command("grid")
 	if DisplayServer.get_name() != "headless": await h.capture(h.host,capture_name)
 	map.close(); await h.frames(2)

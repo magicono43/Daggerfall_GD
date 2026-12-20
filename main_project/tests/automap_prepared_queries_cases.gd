@@ -23,7 +23,8 @@ class Assembly extends "res://scripts/loc/dungeon_assembly.gd":
 		var body := StaticBody3D.new(); instance.add_child(body)
 		var collider := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = size_; collider.shape = box; collider.set_meta("scoped_record",key); body.add_child(collider)
 		view.bindings[key] = {"identity":{"placement":key.get_slice("/",0),"record":key.get_slice("/",1)}}
-		_map_runtime[key] = {"node":weakref(instance)}
+		if _map_runtime.is_empty(): _map_runtime = {"sources":{},"cells":{}}
+		_map_runtime.sources[key] = {"node":weakref(instance)}
 		return body
 class CustomAssembly extends "res://scripts/loc/dungeon_assembly.gd":
 	var calls := 0
@@ -82,7 +83,7 @@ func ray_checks() -> void:
 		check("native batch admits "+str(skip),true,batch.ok)
 		check("native map/geometry/miss/shape/exclusions stay exact "+str(skip),ordinary,batch.hits)
 		check("one batch checks the live view at admission and completion "+str(skip),2,assembly.reads)
-	assembly._map_runtime.erase("placed/floor")
+	assembly._map_runtime.sources.erase("placed/floor")
 	check("a missing current source pose fails closed",false,assembly.automap_query_batch({},[requests[0]],empty).hits[0].ok)
 	check("invalid endpoint is rejected before native query",false,assembly.automap_query_batch({},[{"from":Vector3.ZERO,"to":"bad","map":true}],empty).ok)
 	check("out-of-frame endpoint cannot disclose geometry",false,assembly.automap_query_batch({},[{"from":Vector3.ZERO,"to":Vector3.INF,"map":false}],empty).ok)

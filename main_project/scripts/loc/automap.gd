@@ -382,20 +382,47 @@ func eligible_context(view: Dictionary, excluded: Array[RID]) -> bool:
 func editable(scope: String) -> bool:
 	var c: RefCounted = _core.get_ref()
 	return current(scope) and c.snapshot().ready and not c.busy() and not c._save_capture
-func projection(scope: String, geometry = true) -> Dictionary:
+
+# Supplying the previous opening makes this a live poll. A revision change
+# returns full geometry once, without first generating a throwaway projection.
+# No input from a view can add a source or authorize disclosure.
+func projection(scope: String, geometry = true, previous: Dictionary = {}) -> Dictionary:
 	if not current(scope): return fail("Current automap scope/layout required.")
 	var c: RefCounted = _core.get_ref(); var pose: Dictionary = c.placement.automap_context(scope,_ticket)
 	var view: Dictionary = _view.get_ref().automap_context(scope) if _view != null and _view.get_ref() != null else {"ok":false}
 	if not pose.ok or not view.ok: return fail("Current player pose/view unavailable.")
+	var assembly := _assembly()
+	var mechanisms: int = assembly.automap_pose_revision(_ticket) if assembly.has_method("automap_pose_revision") else -1
+	var read := {"ok":true,"session":scope,"visit":memory.state.active.visit,"layout":memory.state.active.layout,
+		"revision":revision,"mechanisms":mechanisms,
+		"position":pose.position,"forward":view.forward,"eye":view.get("eye",pose.position)}
+	if not geometry and not previous.is_empty():
+		if previous.get("session") != scope or previous.get("visit") != read.visit or previous.get("layout") != read.layout:
+			return fail("The dungeon map context changed.")
+		geometry = previous.get("revision") != revision
+		# Only the stock provider fences every moving door/panel/lift pose.
+		# Custom providers keep their point reads on every requested update.
+		if not geometry and mechanisms >= 0 and previous.get("mechanisms") == mechanisms:
+			if previous.get("position") == read.position and previous.get("forward") == read.forward and previous.get("eye") == read.eye:
+				read.unchanged = true
+			else:
+				read.pose_only = true
+				read.micromap = {"player":Index.half_block(pose.position)}
+			return read
 	var m: Dictionary = memory.current(); var entries = []; var transforms = {}
 	for id: String in m.discovery:
-		if not _index.segments.has(id) or not memory.disclosed(id,_index.segments[id].compatibility): continue
+		if not _index.segments.has(id): continue
 		var s: Dictionary = _index.segments[id]
-		if not transforms.has(s.source): transforms[s.source] = _assembly().automap_transform(_ticket,s.source)
+		if m.discovery[id] != s.compatibility: continue
+		var source: Dictionary = _index.sources[s.source]
+		if not transforms.has(s.source):
+			transforms[s.source] = assembly.automap_transform(_ticket,s.source)
 		if not transforms[s.source].ok: continue
-		var entry = {"id":id,"compatibility":s.compatibility,"part":_index.sources[s.source].part,"transform":transforms[s.source].transform,"current":m.highlights.has(id)}
+		var transform: Transform3D = transforms[s.source].transform
+		var entry = {"id":id,"compatibility":s.compatibility,"part":source.part,"transform":transform,"current":m.highlights.has(id)}
 		if geometry:
-			entry.points = s.points.duplicate(); entry.uv = s.uv.duplicate(); entry.uv2 = s.uv2.duplicate(); entry.material = _index.sources[s.source].material
+			entry.points = s.points.duplicate(); entry.uv = s.uv.duplicate(); entry.uv2 = s.uv2.duplicate(); entry.material = source.material
+			entry.edges = s.edges
 		entries.append(entry)
 	var notes = []
 	for n: Dictionary in m.notes.values():
@@ -403,12 +430,23 @@ func projection(scope: String, geometry = true) -> Dictionary:
 		var s: Dictionary = _index.segments[n.segment]
 		if s.compatibility != n.compatibility or not transforms.get(s.source,{}).get("ok",false): continue
 		notes.append(n.merged({"position":transforms[s.source].transform*C.unpack(n.anchor)},true).duplicate(true))
-	var entrance = {}
+	var entrance := {}
+	# The full coarse footprint is independent of the earned 3D entries above.
+	var micro := {"cells":_index.cells.duplicate(),"player":Index.half_block(pose.position)}
 	var e: Dictionary = m.entrance
 	if not e.is_empty() and _index.segments.has(e.segment) and memory.disclosed(e.segment,e.compatibility):
 		var source: String = _index.segments[e.segment].source
-		if transforms.get(source,{}).get("ok",false): entrance = {"position":transforms[source].transform*C.unpack(e.anchor)}
-	return {"ok":true,"session":scope,"visit":memory.state.active.visit,"layout":memory.state.active.layout,"revision":revision,"entries":entries,"notes":notes,"entrance":entrance,"routes":memory.routes(),"position":pose.position,"forward":view.forward,"profile":_policy.duplicate(true)}
+		if _index.segments[e.segment].compatibility == e.compatibility and transforms.get(source,{}).get("ok",false):
+			entrance = {"position":transforms[source].transform*C.unpack(e.anchor)}
+			micro.entrance = Index.half_block(entrance.position)
+	read.entries = entries
+	read.notes = notes
+	read.entrance = entrance
+	read.micromap = micro
+	read.routes = memory.routes()
+	if geometry or previous.is_empty(): read.profile = _policy.duplicate(true)
+	if mechanisms < 0 and (read.revision != revision or not current(scope)): return fail("The dungeon map context changed.")
+	return read
 func edit_note(scope: String, hit: Dictionary, text: String, id = "") -> Dictionary:
 	if not editable(scope) or not hit.has_all(["segment","compatibility","anchor","visit","layout"]) or hit.visit != memory.state.active.visit or hit.layout != memory.state.active.layout: return fail("Current editable disclosed visit/selection required.")
 	if not _index.segments.has(hit.segment): return fail("Selected segment retired.")

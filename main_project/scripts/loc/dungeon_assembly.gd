@@ -260,7 +260,7 @@ func begin(request: Dictionary) -> Dictionary:
 	_stage.geometry_instances = 0
 	_stage.geometry_cache = {}
 	_stage.body_nodes = {}
-	_stage.map_runtime = {}
+	_stage.map_runtime = {"sources":{},"cells":{}}
 	_stage.body_limit = mini(_boot_body_limit,int(ProjectSettings.get_setting(BODY_LIMIT_SETTING,0)))
 	_stage.palette = palette
 	_stage.environment = environment
@@ -373,6 +373,9 @@ func step(ticket: Dictionary) -> Dictionary:
 	var placed := Node3D.new()
 	placed.transform = _placement_pose(p)
 	_stage.root.add_child(placed)
+	if p.context == "dungeon":
+		var source: Dictionary = block.definition.get("environment_observation",{}).get("source_input",{})
+		preload("res://scripts/loc/automap_index.gd").add_block(_stage.map_runtime.cells,placed.transform,source.get("name",""))
 	var fixed_body: StaticBody3D
 	var protected_targets := {}
 	for record: Dictionary in _records(block,p):
@@ -449,7 +452,7 @@ func step(ticket: Dictionary) -> Dictionary:
 			placed.add_child(geometry.node)
 			binding.node = geometry.node
 			binding.body = geometry.body
-			_stage.map_runtime[key] = {"node":weakref(geometry.node),"prototype":geometry.prototype}
+			_stage.map_runtime.sources[key] = {"node":weakref(geometry.node),"prototype":geometry.prototype}
 			var world_bounds := AABB(binding.transform * geometry.points[0],Vector3.ZERO)
 			var points := PackedVector3Array()
 			for point: Vector3 in geometry.points:
@@ -1038,7 +1041,7 @@ func automap_query_batch(ticket: Dictionary, requests: Array, excluded: Array[RI
 			hits.append(_result("foreign_geometry","Query hit geometry outside this assembly.")); continue
 		var result := {"ok":true,"found":true,"position":hit.position,"normal":hit.normal,"record":view.bindings[key].identity.duplicate(true),"face":int(hit.get("face_index",-1))}
 		if request.map:
-			var reference: WeakRef = runtime.get(key,{}).get("node")
+			var reference: WeakRef = runtime.sources.get(key,{}).get("node")
 			var node: Node3D = reference.get_ref() if reference != null else null
 			if not is_instance_valid(node): hits.append({"ok":false}); continue
 			result.local_position = node.global_transform.affine_inverse()*hit.position
@@ -1056,26 +1059,33 @@ func automap_sources(ticket: Dictionary) -> Dictionary:
 	var runtime: Dictionary = _prepared_map_runtime if _prepared.get("ticket") == ticket else _map_runtime
 	for key: String in current.bindings:
 		var b: Dictionary = current.bindings[key]
-		if not runtime.has(key): continue
-		var node: Node3D = runtime[key].node.get_ref()
+		if not runtime.sources.has(key): continue
+		var node: Node3D = runtime.sources[key].node.get_ref()
 		if not is_instance_valid(node): return {"ok":false,"kind":"stale"}
 		var visuals: Array[Node] = node.find_children("*","MeshInstance3D",true,false)
 		var material: Material = visuals[0].get_active_material(0) if not visuals.is_empty() else null
-		sources[key] = {"identity":b.identity.duplicate(true),"transform":b.transform,"prototype":runtime[key].prototype,"material":material}
-	return {"ok":true,"sources":sources,"version":current.layout_version}
+		sources[key] = {"identity":b.identity.duplicate(true),"transform":b.transform,"prototype":runtime.sources[key].prototype,"material":material}
+	return {"ok":true,"sources":sources,"cells":runtime.cells,"version":current.layout_version}
 
 ## A point read follows the actual moving node; no full projection per frame.
 func automap_transform(ticket: Dictionary, key: String) -> Dictionary:
 	var current := _view(ticket)
 	if current.is_empty() or not current.bindings.has(key): return {"ok":false}
 	var runtime: Dictionary = _prepared_map_runtime if _prepared.get("ticket") == ticket else _map_runtime
-	if not runtime.has(key): return {"ok":false}
-	var node: Node3D = runtime[key].node.get_ref()
+	if not runtime.sources.has(key): return {"ok":false}
+	var node: Node3D = runtime.sources[key].node.get_ref()
 	return {"ok":true,"transform":node.global_transform} if is_instance_valid(node) else {"ok":false}
 
 func automap_revision(ticket: Dictionary) -> int:
 	var owner := mechanism_owner(ticket)
 	return owner.map_revision() if owner != null else 0
+
+## Display reads only committed motion. Discovery's map_revision() also tests
+## collision replacement and may advance the geometry cursor during the check.
+func automap_pose_revision(ticket: Dictionary) -> int:
+	if get_script().resource_path not in ["res://scripts/loc/dungeon_assembly.gd","res://scripts/loc/location_assembly.gd"]: return -1
+	var owner := mechanism_owner(ticket)
+	return owner.geometry_revision if owner != null else 0
 
 ## Current imported collision is explicitly solid LOC geometry. Door candidates
 ## are not guessed to be an operating MOVE-021 door. A qualified dynamic owner

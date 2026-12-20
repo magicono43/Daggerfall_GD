@@ -3,7 +3,8 @@
 Bounded IMP-026 / LOC-018 / dungeon LOC-019 and UI-019 contribution. This does
 not supply exterior/travel maps, full PH-21 departure/reset, QUEST marks or an
 authored teleport engine. Execution evidence and remaining gates belong in
-`design_docs/development/evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md`.
+[original delivery](../../../design_docs/development/evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md)
+and [DFU fidelity follow-up](../../../design_docs/development/evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md).
 
 ## Ownership, disclosure and lifetime
 
@@ -26,6 +27,7 @@ self-exclusion and viewing direction; no map camera supplies scan input.
 | Unfinished survey | LOC tests up to eight more candidates from the current player view | Completion, stale view, changed mechanism, interruption or scope loss |
 | UI camera, selection, focus and draft | Current opening and child return / UI only | Full close or scope retirement; Cancel discards the draft |
 | Map meshes/materials and independent render world | Present authorized geometry / UI/AV only | View close/retirement; immutable subdivision arrays end with index |
+| Coarse cells and live pose projection | LOC derives the complete block footprint and permitted markers for stock and replacement views | Cells expire with their assembly and index. Replace the detached projection on changes and drop it with the view. |
 
 Empty evicted maps without notes are removed. Note-only dormant scopes retain no
 old visit identity. There is no accumulating visit log or processing history.
@@ -110,7 +112,7 @@ changed/new/unmatched triangles start hidden. Text anchors never snap to a nearb
 surface. The three-metre policy is the supported algorithm version, not a promise
 of arbitrary custom map algorithms.
 
-Subdivision is bounded at32,768 leaves per resource and65,536 per layout, matching
+Subdivision is bounded at 32,768 leaves per resource and 65,536 per layout, matching
 the native collection envelope. Oversized layouts fail explicitly. A failed
 incarnation is cached until its inputs change or retirement; frames do not retry
 the same expensive failing build. Classic resources share prototype subdivision
@@ -156,6 +158,43 @@ cycling, note pins and selection use that same projection. It creates a separate
 SubViewport world with meshes and a camera; it creates no gameplay collision,
 actors, actions, audio or alternate player pose.
 
+### Display updates and coarse cells
+
+Full `projection(scope)` includes gameplay eye, pose, forward, committed visit,
+compatible pins and entrance, authorized triangles, pose revision and micromap.
+Each triangle's three-bit `edges` mask marks original edges opposite each
+vertex. Splitting does not change v1 compatibility or introduce wire seams.
+The UI material borrows resolved surface textures. Only the upper transparent
+pass blends. The opaque pass clips or draws wire above the slice. Prior visits
+retain grayscale and hatching. All modes use the same disclosed set.
+
+The stock view checks `projection(scope,false,model)` every 0.15 seconds.
+LOC validates session, visit, layout and current placement first. A stock
+mechanism revision and unchanged knowledge permit an unchanged or pose-only
+answer. Movement updates live transforms, compatible annotations and arrival.
+Untracked providers keep point reads. A new knowledge revision returns full
+geometry in one read. The previous model can only narrow work. It grants
+no disclosure. The existing two-argument projection remains available.
+Each changed camera, slice, mode, geometry or marker schedules one map
+viewport draw. Idle viewing has no map render loop. The closed-map exploration
+schedule above is independent of this presentation policy.
+
+The dungeon micromap shows the complete coarse footprint from first open
+(player direction, 2026-12-19). LOC adds one cell per dungeon block during
+assembly, including blocks without drawable records. A cell contains only
+its grid coordinate and a border flag. Classic B blocks are borders.
+For rotated or off-grid placements the transformed center determines the
+51.2 m cell. Interior takes priority over border in a shared cell. LOC
+attaches these cells to the matching index and returns a detached copy
+on full reads. Idle and pose-only reads skip the copy.
+
+Only compatible discovered triangles feed 3D meshes, selection and notes.
+Each marker is the floor of (X, −Z) divided by 25.6 m. A point-filtered
+square at least 14×14 texels paints the footprint, then the permitted
+arrival and player. The player takes priority on overlap. Raw start and
+exit markers stay private. Footprint, raster, live pose cursors, edge flags
+and anchors used only for drawing stay out of SAVE.
+
 ## Publication and customization
 
 `loc.automap:profiles#default` / `automap-profile-v1` supplies scan settings,
@@ -168,10 +207,40 @@ control art follows its selected hit rectangle. The algorithm/compatibility
 version and resource envelopes are engine contracts; trusted whole views can
 replace presentation, not LOC disclosure authority.
 
+The shipped record keeps the same schema. A patch replaces each supplied
+top-level field as a whole. Leave out fields you do not intend to replace.
+A legacy full record retains its own plain keys, camera and colors. The
+legacy seven-color group and original command set also work in patches.
+
+| Optional v1 field | Consumer and compatibility |
+| --- | --- |
+| `optional_controls` | Array drawn from mode, note, inspect and help. Stock supplies an empty list. A complete older record without the field shows all four. Only displayed controls receive hits, focus and overlap checks. Grid wins the one-column DFU compass overlap. |
+| `navigation` | Opening mode, perspective angles, top height, pivot/turn rates, zoom, wheel fraction and FOV step rate. Values use metres, degrees and seconds. |
+| `micromap` | Enabled and QoL flags, logical rectangle, eight-digit RGBA border, inner, yellow, player and entrance colors. Disabled creates no map texture. Relocation does not intercept input. |
+| `text`, `shortcut_labels`, `tooltip` | Published prompts, feedback, effective keyboard captions, tooltip delay in seconds, RGB text and RGBA panel color. Help interpolates the actual bindings. A rejection may include `{limit}`. Missing glyphs in UI use the text provider. Editable text stays literal. |
+| `colors.camera_clear` | Optional six-digit RGB for the translucent camera blend. The classic or solid background remains a separate control. |
+
+The expanded `keys` group accepts physical key codes combined with Godot
+Ctrl, Shift and Alt masks. The old group retains Shift alternates. Automap,
+Back and explicit focus/activation take priority. Displaced shortcuts receive
+deterministic fallbacks for the opening. A modifier change stops an old chord.
+Controller changes clear unfinished controller holds. Wheel impulses have no
+release. A full close or retirement drops the per-opening mapping.
+
 `automap_views.gd` exposes trusted package-attested whole-view replacement through
 `automap-view-v1`. Required targets are the profile's stable control IDs. The
 replacement receives the same owner API; no reveal-all/debug-teleport consumer is
-part of this contract. Failed views use an explicit built-in/Cancel recovery.
+part of this contract. The shell checks a fresh replacement before retiring the
+previous inactive view. The window stack withdraws a refused provisional layer
+and releases its own holds. The current recovery prompt alone can choose the
+built-in view for this opening or cancel. The next open retries the published
+provider. A bad external artwork reference identifies the declaring field's
+provider. Explicit omission rebuilds the candidate and rechecks all references.
+The validator requests at most four canonical media target values through the
+registry's selected-values projection. Media validates package exports, type
+and file decoding. The absence of an override requires a valid declared image
+and a successful baseline read. Invalid authored media never falls back to a
+different image.
 
 Stock art uses `automap.frame` / AMAP00I0.IMG and `automap.grid` / AMAP01I0.IMG
 through existing bounded IMG and media adapters. Required assets do not silently
@@ -179,11 +248,16 @@ substitute another image. Stock fresh open/recenter centers on actual player pos
 full close resets camera state. Child return preserves valid camera/selection and
 focus. Multiline notes require explicit Save; Enter is text, Cancel discards the
 draft, owner rejection keeps it. Text composition remains with TextEdit.
-Keyboard Tab reaches controls; held Enter/Space operates focused movement controls,
-with Shift for the secondary action. Controller X switches map/control focus,
+Stock Tab cycles disclosed beacons. Shift-Tab reaches frame controls and
+keypad Enter operates them, with Shift for the secondary action. Controller X switches map/control focus,
 D-pad pans or navigates, held Confirm operates primary controls, shoulders operate
 secondary focused controls (or cycle disclosed surfaces on the map), and triggers
 zoom. The ordinary remapped Automap/Back action takes priority over map shortcuts.
+Controller stick clicks open help and cycle mode. Middle click on the compass,
+grid or Exit opens help, changes mode or browses notes respectively. Ctrl-click
+inspects. Left/right/middle double clicks edit, delete or position the axis,
+and center. The map's main action and Back dismiss on a fresh release.
+Escape in a draft cancels unless text composition is active.
 Edit requests carry the originating session/layout/visit and compatible local
 selection. Remove/archive requests carry the current visit. A stale child cannot
 edit a later visit even if the same source identity reappears.

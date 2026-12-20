@@ -1,0 +1,207 @@
+extends RefCounted
+## Invoke only in the ordinary controls fixture with a freshly opened map.
+## Every gesture goes through the displayed viewport and real modal routing.
+var _h: RefCounted
+var _map: Control
+var _viewport: Viewport
+
+func run(h: RefCounted) -> void:
+	_h = h
+	_map = h.shell.automap_view
+	_viewport = _map.get_viewport()
+	var ready: bool = _map.active() and _map.buttons.has_all(["grid","compass","up","forward","exit"])
+	h.check("open map has its frame controls",true,ready)
+	if not ready: return
+	var art: RefCounted = h.host.controller.providers.creation_art
+	var clicks: int = art.click_submissions
+	await _targets()
+	await _tooltip()
+	await h.press(KEY_F2)
+	h.check("F2 selects Cutout",0,_map.mode)
+	await h.press(KEY_F3)
+	h.check("F3 selects Wireframe",1,_map.mode)
+	await h.press(KEY_F4)
+	h.check("F4 selects Transparent",2,_map.mode)
+	await h.press(KEY_ENTER)
+	h.check("Return cycles from Transparent to Cutout",0,_map.mode)
+	await h.press(KEY_F7)
+	h.check("F7 applies published alternative background",true,_map._background.visible and _map._background.color == Color(_map.profile.colors.purple))
+	await h.press(KEY_F5)
+	h.check("F5 returns to the published background",_map.profile.background == "solid",_map._background.visible)
+	var start: Vector3 = _map.center
+	await h.map_chord(KEY_RIGHT | KEY_MASK_CTRL,3)
+	h.check("Ctrl-Right moves only the rotation axis",true,_map.pivot.x > _map.model.position.x and _map.center.is_equal_approx(start))
+	# Release a modifier first. The old Ctrl chord must stop immediately,
+	# without starting a plain pan for the key still held down.
+	var chord := InputEventKey.new()
+	chord.physical_keycode = KEY_RIGHT
+	chord.ctrl_pressed = true
+	chord.pressed = true
+	_viewport.push_input(chord)
+	await _h.present_frames(2)
+	_h.key(KEY_CTRL,false)
+	var stop: Vector3 = _map.pivot
+	await _h.present_frames(3)
+	_h.check("Ctrl release ends the pivot hold",true,stop == _map.pivot and _map._held.is_empty())
+	_h.key(KEY_RIGHT,false)
+	var pivot: Vector3 = _map.pivot
+	await h.press(KEY_TAB)
+	if not _map.model.entrance.is_empty():
+		h.check("Tab focuses the disclosed entrance",true,_map.center.is_equal_approx(_map.model.entrance.position))
+		await h.press(KEY_TAB)
+	h.check("focus reaches the shifted pivot",true,_map.center.is_equal_approx(pivot))
+	h.check("direct shortcuts submit no frame clicks",clicks,art.click_submissions)
+	await h.map_mouse_button(_map.buttons.compass,MOUSE_BUTTON_LEFT,1)
+	h.check("left compass click returns focus to player",true,_map.center.is_equal_approx(_map.model.position))
+	await h.map_mouse_button(_map.buttons.grid,MOUSE_BUTTON_RIGHT,1)
+	h.check("right grid resets only the rotation axis",true,_map.pivot.is_equal_approx(_map.model.position) and not _map.top_view)
+	await h.map_mouse_button(_map.buttons.up,MOUSE_BUTTON_RIGHT,5)
+	h.check("holding the secondary stair control raises the slice",true,_map.slice_y > _map.model.eye.y+_map.profile.camera.slice_bias_m)
+	await h.map_mouse_button(_map.buttons.compass,MOUSE_BUTTON_RIGHT,1)
+	h.check("right compass resets the active camera and slice",true,_map.center.is_equal_approx(start) and is_equal_approx(_map.slice_y,_map.model.eye.y+_map.profile.camera.slice_bias_m))
+	h.check("one sound per compass/grid click and held button",clicks+4,art.click_submissions)
+	var fov: float = _map.camera.fov
+	var angle: float = _map.pitch
+	await h.map_mouse_button(_map.buttons.grid,MOUSE_BUTTON_WHEEL_UP,1)
+	h.check("grid wheel changes field of view, preserving pitch",true,_map.camera.fov > fov and _map.pitch == angle)
+	fov = _map.camera.fov
+	await h.press(KEY_SPACE)
+	h.check("Space activates a separate top camera",true,_map.top_view and is_equal_approx(_map.camera.fov,_map.profile.navigation.top_fov))
+	await h.map_mouse_button(_map.buttons.grid,MOUSE_BUTTON_WHEEL_UP,1)
+	h.check("wheel over grid leaves top perspective unchanged",true,is_equal_approx(_map.camera.fov,_map.profile.navigation.top_fov))
+	h.check("grid wheel and hotkey are silent",clicks+4,art.click_submissions)
+	await h.map_mouse_button(_map.buttons.grid,MOUSE_BUTTON_LEFT,2)
+	h.check("grid returns to the previous 3D camera and active 3D sprite",true,not _map.top_view and is_equal_approx(_map.camera.fov,fov) and _map._grid.texture == _map._controls._grid_3d)
+	h.check("grid click submits only once",clicks+5,art.click_submissions)
+	_map._map.grab_focus()
+	await h.map_chord(KEY_TAB | KEY_MASK_SHIFT,3)
+	h.check("keyboard focus reaches only a visible control",true,_viewport.gui_get_focus_owner() in _map.buttons.values())
+	_map.buttons.rotate_left.grab_focus()
+	var yaw: float = _map.yaw
+	await h.press(KEY_KP_ENTER)
+	h.check("keypad Enter operates a focused arrow",true,_map.yaw != yaw and _map._held.is_empty())
+	h.check("scroll advances with camera bearing",floori(fposmod(-rad_to_deg(_map.yaw),360)*258.0/360.0),_map._compass.scroll)
+	_map.recenter()
+	_map._map.grab_focus()
+	await _gestures()
+	_map.recenter()
+	_map._map.grab_focus()
+
+func _pointer(pixel: Vector2, button: MouseButton, down: bool, twice := false, ctrl := false) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.position = pixel
+	event.global_position = pixel
+	event.pressed = down
+	event.double_click = down and twice
+	event.ctrl_pressed = ctrl
+	_viewport.push_input(event,true)
+
+func _gesture(pixel: Vector2, button: MouseButton, motion := Vector2.ZERO, twice := false, ctrl := false) -> void:
+	_pointer(pixel,button,true,twice,ctrl)
+	if motion != Vector2.ZERO:
+		var drag := InputEventMouseMotion.new()
+		drag.position = pixel+motion
+		drag.global_position = drag.position
+		drag.relative = motion
+		drag.button_mask = 1 << (button-1)
+		_viewport.push_input(drag,true)
+		await _h.present_frames(2)
+	_pointer(pixel+motion,button,false)
+	await _h.present_frames(2)
+
+func _pick_pixel() -> Dictionary:
+	# Send an integer screen pixel. Compare input against the nearest pick
+	# for that same pixel, even if a different earned leaf occludes the seed.
+	var transform: Transform2D = _map._map.get_global_transform_with_canvas()
+	for entry: Dictionary in _map.model.entries:
+		var points: PackedVector3Array = entry.points
+		var at: Vector3 = entry.transform*((points[0]+points[1]+points[2])/3)
+		if at.y > _map.slice_y or _map.camera.is_position_behind(at): continue
+		var pixel: Vector2 = (transform*_map.screen_point(at)).round()
+		var hit: Dictionary = _map.pick(transform.affine_inverse()*pixel)
+		if not hit.is_empty(): return {"hit":hit,"pixel":pixel}
+	return {}
+
+func _gestures() -> void:
+	var middle: Vector2 = _map._map.get_global_rect().get_center()
+	var start: Vector3 = _map.center
+	var axis: Vector3 = _map.pivot
+	var distance: float = _map.distance
+	await _gesture(middle,MOUSE_BUTTON_WHEEL_UP)
+	_h.check("wheel over geometry zooms along the camera",true,_map.distance < distance)
+	await _gesture(middle,MOUSE_BUTTON_LEFT,Vector2(8,4))
+	_h.check("left drag pans without moving the axis",true,_map.center != start and _map.pivot == axis)
+	var pitch: float = _map.pitch
+	await _gesture(middle,MOUSE_BUTTON_RIGHT,Vector2(-8,4))
+	_h.check("right drag orbits and tilts",true,_map.yaw != 0 and _map.pitch != pitch)
+	var slice: float = _map.slice_y
+	await _gesture(middle,MOUSE_BUTTON_MIDDLE,Vector2(0,-8))
+	_h.check("middle drag changes the slice and ends on release",true,_map.slice_y > slice and _map._drag == 0)
+	_map.recenter()
+	var picked := _pick_pixel()
+	_h.check("earned faces include a selectable screen pixel",true,not picked.is_empty())
+	if picked.is_empty(): return
+	await _gesture(picked.pixel,MOUSE_BUTTON_RIGHT,Vector2.ZERO,true)
+	_h.check("double right positions pivot over the picked leaf",true,_map.pivot.distance_to(picked.hit.position+Vector3.UP) < 0.001)
+	await _gesture(picked.pixel,MOUSE_BUTTON_LEFT,Vector2.ZERO,false,true)
+	_h.check("Ctrl-click inspects the same earned leaf",true,is_instance_valid(_map._reader) and _map.selected.get("segment") == picked.hit.segment)
+	if not _map._child.is_empty(): _map.back()
+	await _gesture(picked.pixel,MOUSE_BUTTON_LEFT,Vector2.ZERO,true)
+	var editor: bool = is_instance_valid(_map._editor)
+	_h.check("double left opens a draft on the same leaf",true,editor and _map._edit_hit.get("segment") == picked.hit.segment)
+	if editor:
+		_map._editor.text = "Cancel this draft"
+		await _h.map_mouse_button(_map._child_buttons[1],MOUSE_BUTTON_LEFT,2)
+		_h.check("clicking Cancel returns without creating a note",true,_map._child.is_empty() and _h.core.automap.memory.current().notes.is_empty())
+	if not _map._child.is_empty(): _map.back()
+	await _gesture(picked.pixel,MOUSE_BUTTON_MIDDLE,Vector2.ZERO,true)
+	_h.check("double middle centers the picked leaf",true,_map.center.distance_to(picked.hit.position) < 0.001)
+
+func _move(point: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = _map._canvas.get_global_transform_with_canvas()*point
+	motion.global_position = motion.position
+	_viewport.push_input(motion,true)
+	await _h.present_frames(1)
+
+func _targets() -> void:
+	_h.check("fresh 3D starts on the original square grid",true,_map._grid.texture == _map._controls._grid_flat)
+	_h.check("classic strip, box and dummy target dimensions",true,
+		_map._compass.strip.get_size() == Vector2(322,14) and _map._compass.frame.get_size() == Vector2(69,17)
+		and _map.buttons.compass.get_rect() == Rect2(3,172,76,17))
+	_h.check("Exit uses the DFU target inside its wider art",Rect2(281,171,28,19),_map.buttons.exit.get_rect())
+	for target in [[77.5,"compass"],[78.5,"grid"],[104.5,"grid"],[105.5,"forward"],[126.5,"backward"],[308.5,"exit"]]:
+		await _move(Vector2(target[0],180))
+		_h.check("single pointer target at x="+str(target[0]),true,_viewport.gui_get_hovered_control() == _map.buttons[target[1]])
+	await _move(Vector2(310,180))
+	_h.check("right tail of Exit artwork does not close the map",true,_viewport.gui_get_hovered_control() != _map.buttons.exit)
+	await _move(Vector2(284,7))
+	_h.check("removed top row leaves no target or hover",true,_viewport.gui_get_hovered_control() == _map._map and _map._controls._hover.is_empty())
+
+func _tooltip() -> void:
+	await _move(Vector2(32,180))
+	var controls: RefCounted = _map._controls
+	_h.check("compass is hovered without taking map focus",true,controls._hover == "compass" and _viewport.gui_get_focus_owner() == _map._map)
+	if controls._hover != "compass": return
+	await _h.present_frames(5)
+	_h.check("tooltip waits for stationary hover",true,controls._tip == null)
+	for i in 120:
+		if is_instance_valid(controls._tip): break
+		await _h.present_frames(1)
+	var present: bool = is_instance_valid(controls._tip)
+	_h.check("tooltip appears after one second",true,present and controls._elapsed >= 1.0)
+	if not present: return
+	var label: Label = controls._tip.get_child(0)
+	_h.check("compass tip uses classic glyphs and effective bindings",true,
+		label.get_theme_font("font") == _h.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
+		and label.text.contains("Tab") and label.text.contains("Backspace") and not label.text.contains("{"))
+	_h.check("tooltip content fits the frame",true,Rect2(0,0,320,200).encloses(controls._tip.get_rect())
+		and label.get_line_count() <= label.max_lines_visible)
+	if DisplayServer.get_name() != "headless": await _h.capture(_h.host,"automap-compass-tooltip")
+	await _move(Vector2(40,180))
+	_h.check("motion within the same button clears tooltip",true,controls._tip == null)
+	await _h.map_mouse_button(_map.buttons.compass,MOUSE_BUTTON_MIDDLE,1)
+	_h.check("mouse can open control help without an extra button",true,not _map._child.is_empty() and is_instance_valid(_map._reader))
+	if not _map._child.is_empty(): _map.back()
+	await _move(Vector2(160,80))

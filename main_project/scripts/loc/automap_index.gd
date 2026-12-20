@@ -8,9 +8,11 @@ const MAX_RESOURCE_PARTS = 32768
 const MAX_LAYOUT_PARTS = 65536 # Matches the current bounded native collection envelope.
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
+const BLOCK_METRES := Frame.GRID_SIDE * Frame.CLASSIC_METRES
 const C = preload("res://scripts/save/native_context.gd")
 var segments = {}
 var sources = {}
+var cells := {} # Layout footprint only. No segment IDs, transforms or discovery.
 var faces = {}
 var face_trees = {} # Immutable per-prototype leaf lookup; current index lifetime.
 var hit_grids = {} # Local subdivision offsets shared by immutable prototypes.
@@ -19,17 +21,31 @@ var measure_queries := false # Opt-in DEV latest query only; never SAVE.
 var query_costs := {}
 var build_usec = 0
 var lookup_build_usec = 0 # Current index preparation diagnostic, never SAVE.
+
+# East and north increase right and up in the source texture. Keep the division
+# in vector precision so an exact negative half-block floors to -1, not -2.
+static func half_block(point: Vector3) -> Vector2i:
+	return Vector2i((Vector2(point.x,-point.z) / (BLOCK_METRES * 0.5)).floor())
+
+# Include each placed block even if it has no drawable records. Using the
+# transformed center also handles rotated and off-grid authored placements.
+# A non-border block takes priority when stacked blocks share a cell.
+static func add_block(footprint: Dictionary, placement: Transform3D, source_name: String) -> void:
+	var center := placement * Vector3(0.5 * BLOCK_METRES,0,-0.5 * BLOCK_METRES)
+	var cell := Vector2i((Vector2(center.x,-center.z) / BLOCK_METRES).floor())
+	footprint[cell] = source_name.begins_with("B") and footprint.get(cell,true)
+
 static func canonical(points: PackedVector3Array) -> Array:
 	var keys: Array[String] = []
 	for p: Vector3 in points: keys.append("%.5f,%.5f,%.5f" % [p.x,p.y,p.z])
 	keys.sort(); return keys
-static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, output: Array, limit: int = MAX_RESOURCE_PARTS) -> bool:
+static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, output: Array, limit: int = MAX_RESOURCE_PARTS, edges: int = 7) -> bool:
 	if limit <= 0 or output.size() >= limit: return false
 	# A finished leaf needs no longest-edge tie break or vertex formatting.
 	if (points[0].distance_squared_to(points[1]) <= EDGE_M*EDGE_M
 			and points[1].distance_squared_to(points[2]) <= EDGE_M*EDGE_M
 			and points[2].distance_squared_to(points[0]) <= EDGE_M*EDGE_M):
-		output.append({"points":points,"uv":uv,"uv2":uv2}); return true
+		output.append({"points":points,"uv":uv,"uv2":uv2,"edges":edges}); return true
 	var edge = 0; var longest = 0.0; var tie = ""
 	for i in 3:
 		var length_: float = points[i].distance_squared_to(points[(i+1)%3])
@@ -39,11 +55,16 @@ static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: Packe
 			var edge_key: String = str(canonical(PackedVector3Array([points[i],points[(i+1)%3]])))
 			if edge_key < tie: edge = i; longest = length_; tie = edge_key
 	if longest <= EDGE_M*EDGE_M:
-		output.append({"points":points,"uv":uv,"uv2":uv2}); return true
+		output.append({"points":points,"uv":uv,"uv2":uv2,"edges":edges}); return true
 	var a = edge; var b = (edge+1)%3; var c = (edge+2)%3
 	var midpoint = (points[a]+points[b])*0.5; var u = (uv[a]+uv[b])*0.5; var u2 = (uv2[a]+uv2[b])*0.5
-	if not split(PackedVector3Array([points[a],midpoint,points[c]]),PackedVector2Array([uv[a],u,uv[c]]),PackedVector2Array([uv2[a],u2,uv2[c]]),output,limit): return false
-	return split(PackedVector3Array([midpoint,points[b],points[c]]),PackedVector2Array([u,uv[b],uv[c]]),PackedVector2Array([u2,uv2[b],uv2[c]]),output,limit)
+	# Bit i marks the source triangle edge opposite point i. Neither child
+	# draws the new midpoint-to-c disclosure seam. Identity stays vertex-only.
+	var split_edge: int = ((edges >> c) & 1) << 2
+	var first: int = split_edge | (((edges >> b) & 1) << 1)
+	var second: int = split_edge | ((edges >> a) & 1)
+	if not split(PackedVector3Array([points[a],midpoint,points[c]]),PackedVector2Array([uv[a],u,uv[c]]),PackedVector2Array([uv2[a],u2,uv2[c]]),output,limit,first): return false
+	return split(PackedVector3Array([midpoint,points[b],points[c]]),PackedVector2Array([u,uv[b],uv[c]]),PackedVector2Array([u2,uv2[b],uv2[c]]),output,limit,second)
 
 # Mesh readback and collision provider access stay on the main thread. The
 # builder sees only values and read-only arrays from immutable LOC prototypes.
@@ -90,6 +111,7 @@ func attach_sources(input: Dictionary) -> bool:
 		row.erase("collision")
 		row.material = input.sources[key].get("material")
 		row.collision_index = input.sources[key].prototype.get("climb_mesh")
+	cells = input.get("cells",{}).duplicate()
 	return true
 
 func prepare(input: Dictionary) -> Dictionary:
