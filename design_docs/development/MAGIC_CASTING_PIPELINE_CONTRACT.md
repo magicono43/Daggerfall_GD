@@ -194,9 +194,23 @@ Successful stock Ready closes the selector and Character Sheet to gameplay,
 quarantines held selection input, then consumes an exact session/entry/sequence UI
 handoff. Stale callbacks cannot act on a replacement selection/session. A suspended
 automatic attempt is consumed and needs fresh input. Q re-enters normal readiness;
-C cancels only uncast preparation. Ready Weapon cancels uncast readiness and draws
-weapons; actual wind-up/recovery rejects it without queuing. One activation cannot
+C cancels only uncast preparation. When eligible, Ready Weapon cancels uncast
+readiness and draws weapons. An active swing or actual spell wind-up/recovery
+rejects it without queuing. One activation cannot
 also interact. Only ordinary absent touch contact permits environmental fallthrough.
+
+The [player swing rule](PLAYER_ATTACK_TIMING_CONTRACT.md#player-spells-during-a-swing)
+and [bow rule](PHYSICAL_ARCHERY_CONTRACT.md#player-ordering-and-release-commitment)
+allow existing attacks to yield to spell readiness and casting.
+This covers the automatic handoff, Recast and manual activation.
+Activate reaches a readied spell even with Attack held at full draw. During
+casting the same input cannot cancel the bow. Bow cooldown continues while
+the player casts and can expire before the casting hands finish.
+The [direct spellbook](evidence/PH-SPELLBOOK-DRAW-2026-12-19.md) suspends an
+existing held draw across selection and dismissal. Only a real final release
+can end the hold for firing. The book does not supply an attack or release.
+MAGIC retains its cost, interruption, release and recovery checks. Released
+projectiles do not keep the weapon hidden. NPC attack exclusion is unchanged.
 
 Whole spellbook replacements now require `spellbook-view-v2`, including successful
 Ready closure and the scoped gameplay handoff. Older v1 views fail capability

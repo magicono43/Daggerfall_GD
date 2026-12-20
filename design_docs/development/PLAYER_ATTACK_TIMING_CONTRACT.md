@@ -191,6 +191,25 @@ Pause/load/focus wall time contributes nothing. Crossed-marker detection issues
 one immutable `(session,attack)` obligation even across skipped rendered frames.
 Callbacks, projections and visual cues cannot issue a marker.
 
+### Player spells during a swing
+
+The [December 19 correction](evidence/PH-CAST-DURING-SWING-2026-12-19.md)
+lets a player ready and cast a spell during a melee swing. While a spell
+is readied or casting, COMBAT keeps that swing's elapsed nanoseconds,
+direction, source, marker and contact progress. No new preflight, hit,
+fatigue or practice is due from those intervals. The existing attack
+resumes on the first eligible interval after abort or the end of hand
+recovery. It receives no elapsed time from the pause. A new attack still
+requires eligible input. Hand preparation and other actors keep their
+ordinary clocks.
+
+Forced cancellation still wins. Pending technical deliveries and the
+own-depletion continuation keep their exact recovery rules. The
+[bow sequence](PHYSICAL_ARCHERY_CONTRACT.md#player-ordering-and-release-commitment)
+also yields to spells, including during cooldown, which keeps ticking.
+An unfinished melee swing retains
+the existing Rest and native capture guards, including while hidden.
+
 The increment's strict marker acknowledgement is explicitly `timing-only`,
 `controlled:true`, matching `operation`, and nonempty provenance. It does not
 claim contact, fatigue, practice, health or exhaustion settlement. Captured

@@ -24,7 +24,7 @@ var _native_sticks := {}
 ## Native entry requires fresh neutral input, including continuous directions.
 ## Ordinary pause/window invalidation keeps its existing resume policy.
 func native_handoff() -> void:
-	invalidate("native final input handoff")
+	invalidate("native final input handoff",true)
 	_native_directions.clear()
 	for identity in _physical: _native_directions[identity] = true
 	for pair in [0,1]:
@@ -54,6 +54,7 @@ var _connected: Dictionary = {}
 var _physical: Dictionary = {}
 var _logical: Dictionary = {}
 var _delivered_holds: Dictionary = {}
+var _book_attack := {}
 var _queue: Array[Dictionary] = []
 var _axes: Dictionary = {}
 var _accepted_axes: Dictionary = {}
@@ -72,17 +73,17 @@ func _init(lifecycle: SessionLifecycle, stack: SessionWindowStack, catalog: RefC
 	bindings = Bindings.new() if catalog == null else catalog
 	for device: int in Input.get_connected_joypads(): _connected[device] = true
 	_context = _context_key()
-	core.gates.changed.connect(_synchronize)
+	core.gates.changed.connect(_boundary_changed)
 	core.state_changed.connect(_state_changed)
 	core.retiring.connect(_retire)
-	windows.changed.connect(_synchronize)
+	windows.changed.connect(_boundary_changed)
 
 func dispose() -> void:
 	invalidate("disposed")
-	core.gates.changed.disconnect(_synchronize)
+	core.gates.changed.disconnect(_boundary_changed)
 	core.state_changed.disconnect(_state_changed)
 	core.retiring.disconnect(_retire)
-	windows.changed.disconnect(_synchronize)
+	windows.changed.disconnect(_boundary_changed)
 	_release_disconnect()
 	for event: Signal in [cancelled,failure,controller_changed]:
 		for connection: Dictionary in event.get_connections(): event.disconnect(connection.callable)
@@ -91,20 +92,33 @@ func _context_key() -> String:
 	return "%s:%d:%s" % [core.gates.session, windows.context_generation, core.gates.gameplay_input()]
 
 func _state_changed(_old: Dictionary, _new: Dictionary, _reason: String) -> void:
+	_boundary_changed()
+
+func _boundary_changed() -> void:
+	# A focus or technical hold can arrive while gameplay input is
+	# already blocked. Check on boundaries, never on mouse motion.
+	if not _book_attack.is_empty() and not _book_context_valid():
+		_context = _context_key()
+		invalidate("spellbook interrupted")
+		return
 	_synchronize()
 
 func _synchronize() -> void:
 	var current := _context_key()
 	if current != _context:
 		_context = current
-		invalidate("context invalidated")
+		invalidate("context invalidated",true)
 
 func _retire(_scope: String) -> void:
 	invalidate("session retired")
 	_release_disconnect()
 	last_device = ""
 
-func invalidate(reason: String) -> void:
+func invalidate(reason: String, keep_book := false) -> void:
+	if not keep_book and not _book_attack.is_empty():
+		# Include the original delivered hold in the cancellation report.
+		_delivered_holds[_book_attack.logical.hold] = _book_attack.start
+		_book_attack.clear()
 	_epoch += 1
 	_accepted_axes.clear()
 	invalidated.emit(reason)
@@ -116,6 +130,54 @@ func invalidate(reason: String) -> void:
 	# Physical down identities remain quarantined until release. No synthetic up.
 	if not pending.is_empty() or not delivered.is_empty():
 		cancelled.emit({"reason":reason, "pending":pending, "delivered_unfinished":delivered})
+
+## The direct spellbook may borrow one already delivered Attack hold.
+## Detach it before the menu gate cancels all other gameplay input.
+func suspend_book_attack() -> void:
+	if not held("attack") or not _book_attack.is_empty(): return
+	var logical: Dictionary = _logical.attack
+	if not _delivered_holds.has(logical.hold): return
+	_book_attack = {"logical":logical,"start":_delivered_holds[logical.hold],"layer":""}
+	_logical.erase("attack")
+	_delivered_holds.erase(logical.hold)
+
+func bind_book_attack(layer: String) -> void:
+	if _book_attack.is_empty(): return
+	if layer.is_empty() and core.gates.gameplay_input() and windows.top().is_empty():
+		# The view failed before opening. Return the same hold to gameplay.
+		_restore_book_attack()
+		return
+	_book_attack.layer = layer
+	if layer.is_empty() or not _book_context_valid(): invalidate("spellbook interrupted")
+
+func book_attack_suspended() -> bool: return not _book_attack.is_empty()
+func discard_book_attack() -> void: _book_attack.clear()
+
+func _book_context_valid() -> bool:
+	var scope: String = _book_attack.start.session
+	if core.gates.session != scope or not core.gates.ready or not core.gates.safe: return false
+	var layer: String = _book_attack.layer
+	if layer.is_empty(): return true # Synchronous open, before the layer is published.
+	var top := windows.top()
+	if top.is_empty(): return core.gates.gameplay_input()
+	return top.id == layer and top.window == "spellbook" and not core.gates.blocked_except("input",layer,scope)
+
+func _resume_book_attack() -> void:
+	# Close can apply several input handoffs. Resume at the first gameplay
+	# event or delivery, before accepting any new press. Never replay Start.
+	if _book_attack.layer.is_empty() or not core.gates.gameplay_input(): return
+	_restore_book_attack()
+
+func _restore_book_attack() -> void:
+	var logical: Dictionary = _book_attack.logical
+	var start: Dictionary = _book_attack.start
+	var release_device: int = _book_attack.get("release_device",start.device)
+	_book_attack.clear()
+	_delivered_holds[logical.hold] = start
+	if logical.contributors.is_empty():
+		_append("attack","released",logical.hold,release_device)
+	else:
+		_logical.attack = logical
 
 func _identity(event: InputEvent) -> Dictionary:
 	if event is InputEventKey:
@@ -131,6 +193,7 @@ func _id(value: Dictionary) -> String:
 
 func observe(event: InputEvent) -> void:
 	_synchronize()
+	if not _book_attack.is_empty(): _resume_book_attack()
 	if event is InputEventMouseMotion or event is InputEventMouseButton: pointer_observed.emit(event.position)
 	if event is InputEventJoypadMotion:
 		if event.device != selected_controller or not _connected.has(event.device): return
@@ -238,6 +301,9 @@ func _release(id: String) -> void:
 	var physical: Dictionary = _physical[id]
 	_physical.erase(id)
 	var action: String = physical.action
+	if action == "attack" and not _book_attack.is_empty():
+		if _book_attack.logical.contributors.erase(id): _book_attack.release_device = physical.device
+		return
 	if not _logical.has(action): return
 	_logical[action].contributors.erase(id)
 	if _logical[action].contributors.is_empty():
@@ -279,6 +345,7 @@ func continuous_held(action: String) -> bool:
 
 func deliver(consumer: Callable) -> Array[Dictionary]:
 	_synchronize()
+	if not _book_attack.is_empty(): _resume_book_attack()
 	var outcomes: Array[Dictionary] = []
 	if _delivering or not core.gates.gameplay_input(): return outcomes
 	_delivering = true
@@ -378,6 +445,12 @@ func connection_changed(device: int, connected: bool) -> void:
 
 func _cancel_controller() -> void:
 	var affected: Dictionary = {}
+	if not _book_attack.is_empty():
+		var contributors: Dictionary = _book_attack.logical.contributors
+		var affected_draw: bool = contributors.is_empty() and _book_attack.get("release_device",-1) >= 0
+		for id: String in contributors:
+			if _physical[id].device >= 0: affected_draw = true
+		if affected_draw: invalidate("selected controller disconnected")
 	for edge: Dictionary in _queue:
 		if edge.device >= 0: affected[edge.hold] = true
 	for physical: Dictionary in _physical.values():

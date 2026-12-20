@@ -205,7 +205,12 @@ func _open_spellbook(stock_fallback: bool, owner: Object, target: Dictionary) ->
 		if result.get("ok",false) and (not is_instance_valid(spellbook_view) or spellbook_view.is_queued_for_deletion() or not spellbook_view.active()):
 			return {"ok":false,"kind":"inactive_view"}
 		return result
+	# The first menu gate fires before the window is published. Only a
+	# direct, pausing spellbook can retain an existing player-held bow.
+	var keep_draw: bool = top.is_empty() and not windows.no_ui_pause and core.player_combat.held_bow()
+	if keep_draw: action_input.suspend_book_attack()
 	var opened := windows.present_child("spellbook",scope,prepare,validate)
+	if keep_draw: action_input.bind_book_attack(windows.top().id if opened.ok else "")
 	if opened.ok:
 		if previous != spellbook_view: previous.queue_free()
 		if spellbook_view is SpellbookView: spellbook_view.presented()
@@ -1191,7 +1196,9 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 				schedule_render())
 	windows.changed.connect(schedule_render)
 	windows.changed.connect(func():
-		var active := windows.layers().map(func(layer: Dictionary): return layer.id)
+		var layers := windows.layers()
+		first_person_visuals.spellbook_open = not windows.no_ui_pause and layers.any(func(layer: Dictionary): return layer.window == "spellbook")
+		var active := layers.map(func(layer: Dictionary): return layer.id)
 		for id: String in _prompt_owners.keys():
 			if not active.has(id):
 				_prompt_owners.erase(id))

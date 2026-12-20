@@ -159,6 +159,13 @@ that defensive ordering. Modifier identities include explicit left/right locatio
   edges and delivered-but-unfinished holds. Fully delivered start/up pairs are
   absent from this cancellation list. A queued up that is cancelled is never
   sent through the ordinary release consumer.
+- COMBAT-001-D13 allows one exception for the direct pausing spellbook.
+  When COMBAT confirms an existing held bow, MOVE detaches that delivered
+  Attack hold before input invalidation. Only real ups from its original
+  contributors count. The first resumed observation or delivery restores
+  the same hold or delivers the final release once. A different menu,
+  focus loss, affected disconnect, control change, combat cancellation or
+  session retirement drops the suspension. This state never enters SAVE.
 - Owners can observe stock `gameplay_edge` and `gameplay_cancelled` signals. Edge
   projections are read-only and include original scope/context/hold identity.
   `context_current(edge)` rechecks scope, UI context, input epoch and eligibility

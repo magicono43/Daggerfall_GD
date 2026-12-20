@@ -85,7 +85,10 @@ func current() -> bool:
 ## Scalar presentation check; do not copy an attack/contact tree for this fact.
 func drawn_intent() -> bool: return current() and _drawn
 func spell_transition_busy(scope: String, actor: String) -> bool:
-	return scope == _scope and actor == _actor and (_unfinished() or _cooling())
+	if scope != _scope or actor != _actor or not _unfinished(): return false
+	# Both weapons can yield between settled intervals. Bow cooldown
+	# limits weapon input only. Never interrupt an issued cost or release.
+	return _busy or _calling or (not _packet.is_empty() and not _packet_done)
 func _call(method: String, request: Dictionary) -> Dictionary:
 	if _real_settlement and method in ["player_attack_marker","player_attack_contact"]:
 		if _calling: return failure("player_provider_reentry")
@@ -275,7 +278,8 @@ func bow_input_release() -> void:
 func bow_context_lost(_reason := "") -> void:
 	if held_bow(): cancel("bow_context_lost")
 func bow_activate() -> bool:
-	if not held_bow(): return false
+	# Let MAGIC own Activate while targeting or playing the casting hands.
+	if not held_bow() or _spell_holds_weapon(): return false
 	cancel("bow_activate"); return true
 func configure_bow_mode(mode: String) -> void:
 	if mode != bow_mode:
@@ -285,7 +289,7 @@ func configure_bow_mode(mode: String) -> void:
 		bow_mode = mode
 func bow_release_current(request: Dictionary) -> bool:
 	return current() and _active.get("bow",false) and not _active.pending.is_empty() and _active.pending == request
-func _advance_bow(packet: Dictionary) -> Dictionary:
+func _advance_bow(packet: Dictionary, paused: bool) -> Dictionary:
 	if not _progressed:
 		_advance_displaced(int(packet.elapsed_ns))
 		for hand in _delay: _delay[hand] = maxi(0,int(_delay[hand])-int(packet.elapsed_ns))
@@ -293,14 +297,16 @@ func _advance_bow(packet: Dictionary) -> Dictionary:
 		if not state.is_empty():
 			var elapsed: Dictionary = _bow.advance(_scope,int(packet.interval),packet.elapsed_ns)
 			if not elapsed.ok: return elapsed
-		if _unfinished():
+		# Spell hands suspend the bow and its full-draw timer. Equipment
+		# delays and any existing cooldown still consume eligible time.
+		if _unfinished() and not paused:
 			_active.elapsed_ns += int(packet.elapsed_ns)
 			var draw_ns: int = int(_active.bow_profile.draw_frames)*int(_active.frame_ns)
 			if _active.held and _active.elapsed_ns >= draw_ns:
 				_active.hold_ns += int(_active.elapsed_ns)-draw_ns; _active.elapsed_ns = draw_ns; _active.phase = "held"
 				if int(_active.hold_ns) >= int(_active.bow_profile.hold_ns): cancel("bow_timeout")
 		_progressed = true
-	if _unfinished() and not _active.held and (not _active.pending.is_empty() or (not _active.marker and int(_active.elapsed_ns) >= int(_active.marker_ns))):
+	if not paused and _unfinished() and not _active.held and (not _active.pending.is_empty() or (not _active.marker and int(_active.elapsed_ns) >= int(_active.marker_ns))):
 		if _active.pending.is_empty():
 			_active.pending = {"session":_scope,"attack":_active.id,"actor":_actor,"source":_active.source.duplicate(true),"policy":_active.bow_profile.duplicate(true),"player":true,"fatigue":_active.fatigue,"practice":_active.practice,"skills":_active.skills.duplicate()}
 		var shot: Dictionary = _core.get_ref().archery.release(self,_active.pending)
@@ -311,7 +317,7 @@ func _advance_bow(packet: Dictionary) -> Dictionary:
 			if not _core.get_ref().archery.accept_release(self,_active.pending): return failure("arrow_release_ack_pending")
 			_active.pending.clear(); _active.marker = true; _active.phase = "recovery"
 			if _active.cancelled: _active.phase = "cancelled"
-	if _unfinished() and _active.elapsed_ns >= _active.duration_ns:
+	if not paused and _unfinished() and _active.elapsed_ns >= _active.duration_ns:
 		_bow.finish_or_cancel(_scope,_active.id); _active.phase = "finished"
 	_retain(); _packet_done = true; changed.emit()
 	return {"ok":true}
@@ -319,10 +325,22 @@ func result(scope: String, id: String) -> Dictionary:
 	return {"ok":true,"receipt":_receipts[id].duplicate(true)} if scope == _scope and _receipts.has(id) else failure("obsolete_player_attack")
 func projection() -> Dictionary:
 	return {"session":_scope,"actor":_actor,"drawn":_drawn,"hand":_hand,"preparation_ns":_delay.duplicate(),"attack":_active.duplicate(true),"bow_recovery":_bow.projection()}
+func _spell_holds_weapon() -> bool:
+	# The pre-step MOVE decision and actual progression must agree even
+	# when a replacement restriction provider omits an active spell.
+	var magic: RefCounted = _core.get_ref().casting
+	return magic.readied(_actor) or magic.casting(_actor)
 func requires_actor_boundary(packet: Dictionary) -> bool:
 	# Costs and contact practice write CHAR. Settle prior performed MOVE work
 	# before capturing those writes' revisions, including retained deliveries.
-	return _real_settlement and packet.get("session") == _scope and _unfinished() and (_active.marker or not _active.pending.is_empty() or _active.elapsed_ns + int(packet.get("elapsed_ns",0)) >= _active.marker_ns)
+	if not _real_settlement or packet.get("session") != _scope or not _unfinished(): return false
+	if not _active.pending.is_empty() or (_active.has("contact_pending") and not _active.contact_pending.is_empty()): return true
+	if not _active.marker and _active.elapsed_ns + int(packet.get("elapsed_ns",0)) < _active.marker_ns: return false
+	if not _packet_done and not _packet.is_empty(): return true
+	# Aiming can outlast the attack. Avoid flushing movement every tick for
+	# a frozen marker, but preserve outstanding settlement barriers.
+	if _active.marker and not _active.obligations.settled: return true
+	return not _spell_holds_weapon()
 ## AV samples only captured scalar timing/source facts. Contact histories,
 ## callbacks and retained settlement records never cross this per-frame boundary.
 func presentation() -> Dictionary:
@@ -548,7 +566,12 @@ func _advance(packet: Dictionary) -> Dictionary:
 		_packet = packet.duplicate(true); _progressed = false; _packet_done = false
 	var ready := readiness()
 	if not ready.ok: return ready
-	if _active.get("bow",false): return _advance_bow(packet)
+	# Readiness already reconciled forced cancellation and source changes.
+	# Pause only new attack time, never an issued marker/contact retry. The
+	# interval that finishes the spell still belongs to the casting hands.
+	var paused: bool = not _progressed and _unfinished() and (
+		ready.restrictions.ready_spell or ready.restrictions.casting or _spell_holds_weapon())
+	if _active.get("bow",false): return _advance_bow(packet,paused)
 	var finished := _finish_settlement()
 	if not finished.ok: return finished
 	if not _progressed:
@@ -559,9 +582,9 @@ func _advance(packet: Dictionary) -> Dictionary:
 			if not recovery.ok: return recovery
 			if _bow.projection().recovering and _bow.projection().remaining_ns == 0:
 				_bow = BowRecovery.new(); _controlled_restore.clear()
-		if _unfinished(): _active.elapsed_ns += int(packet.elapsed_ns)
+		if _unfinished() and not paused: _active.elapsed_ns += int(packet.elapsed_ns)
 		_progressed = true
-	if _unfinished():
+	if _unfinished() and not paused:
 		if not _active.pending.is_empty():
 			var delivered := _deliver()
 			if not delivered.ok: return delivered

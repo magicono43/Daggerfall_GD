@@ -26,9 +26,11 @@ func _init(combat: RefCounted, input: RefCounted, cursor: RefCounted) -> void:
 	actions.controller_changed.connect(reset)
 	actions.mouse_motion.connect(mouse)
 	owner.input_reset.connect(reset)
+	owner.input_reset.connect(actions.discard_book_attack)
 func dispose() -> void:
 	reset()
 	actions.invalidated.disconnect(reset); actions.controller_changed.disconnect(reset); actions.mouse_motion.disconnect(mouse); owner.input_reset.disconnect(reset)
+	owner.input_reset.disconnect(actions.discard_book_attack)
 func can_configure(candidate: Dictionary) -> bool:
 	return Configuration.valid(candidate) and (candidate.response.left_hand_bows == _settings.left_hand_bows or actions.core.snapshot().session.is_empty())
 func configure(candidate: Dictionary) -> bool:
@@ -41,7 +43,8 @@ func configure(candidate: Dictionary) -> bool:
 	owner.configure_bow_mode(_settings.bow_mode)
 	return true
 func reset(_reason: String = "") -> void:
-	if not _reason.is_empty() and _reason != "deliberate": owner.bow_context_lost(_reason)
+	if not _reason.is_empty() and _reason != "deliberate" and not actions.book_attack_suspended():
+		owner.bow_context_lost(_reason)
 	_held = false; _repeat = false; _neutral = false; _clear_samples(); _clock = 0.0
 	if not _mouse_token.is_empty(): view.release_mouse(_mouse_token)
 	if not _stick_token.is_empty(): view.release_stick(_stick_token)

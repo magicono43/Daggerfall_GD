@@ -22,6 +22,7 @@ var _required_hold := 0
 var _failed_profiles := {}
 var faults := {} # Failure-only qualification seam, never an application setting.
 var casting_hands: Control
+var spellbook_open := false
 const Frames = preload("res://scripts/av/hand_frame_preparation.gd")
 var _frames := Frames.new()
 var _prepare_dirty := true
@@ -77,6 +78,12 @@ func _process(seconds: float) -> void:
 	_texture = null
 	if is_instance_valid(_model): _model.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	if core == null or providers == null or not core.player_combat.current(): queue_redraw(); return
+	if spellbook_open:
+		# DFU skips weapon drawing while paused. Finish pending frame
+		# preparation without sampling a hidden weapon or losing its cache.
+		_publish_frames()
+		queue_redraw()
+		return
 	var state: Dictionary = core.player_combat.presentation()
 	_sample(state,seconds)
 

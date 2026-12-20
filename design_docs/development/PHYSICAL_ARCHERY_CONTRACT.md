@@ -90,13 +90,32 @@ comparisons](evidence/PH-PLAYTEST-FOLLOWUP-2026-12-15.md).
 ## Player ordering and release commitment
 
 Stock settings expose independent press-to-fire and hold-and-release modes.
-Logical input order is authoritative: a deliberate Attack release closes held
-cancellation immediately; a fresh Activate while still held consumes cancellation
-before MAGIC/interaction routing. Then eligible simulation advances draw/timeout
-and crossed release markers. A timeout at the full-draw cutoff cancels. Pause
-advances none of these clocks. Context/focus/device cancellation never becomes
-deliberate release. Progressing press/early-release sequences suspend and resume;
-held draws cancel. Mode changes clear pending input and cancel only held draws.
+Logical input order is authoritative. A deliberate Attack release closes held
+cancellation immediately. While Attack is still held, a fresh Activate normally
+cancels the draw and consumes the input. Under COMBAT-007-D04 as amended on
+December 19, MAGIC gets priority for a readied spell or active casting hands.
+The existing MOVE-018 touch rules still apply. Then eligible simulation advances
+draw, timeout and crossed release markers. A timeout at the full-draw cutoff
+cancels. Game pause advances none of these clocks. Context, focus and device
+loss cancel held draws without a deliberate release. Progressing press and
+early-release sequences suspend and resume. Mode changes clear pending input
+and cancel only held draws.
+
+The [December 19 spellbook amendment](evidence/PH-SPELLBOOK-DRAW-2026-12-19.md)
+to COMBAT-001-D13 treats direct entry into the pausing book as suspension.
+MOVE detaches only the delivered Attack hold and tracks its real releases
+until gameplay resumes. A held button preserves the existing draw. An
+observed final release advances firing intent after the menu, still subject
+to the spell pause below. A new UI press cannot rearm it. Other menus,
+focus loss, affected device disconnect and retirement still cancel the hold.
+
+[Casting during archery](evidence/PH-BOW-CASTING-2026-12-19.md) suspends the
+bow's elapsed time, full-draw timer and release marker through the final hand
+interval. Attack release may still end the hold. The retained intent progresses
+on the next eligible interval after spell abort or recovery, without catch-up.
+An existing cooldown, equipment preparation and released flights keep ticking.
+Cooldown restricts weapon controls only. Forced cancellation and outstanding
+release settlement retain their priority.
 
 Baseline full draw is tick 3, release tick 5 and animation end tick 7 at 62.5 ms
 per tick, independent of player Speed. Full-draw timeout is ten eligible seconds

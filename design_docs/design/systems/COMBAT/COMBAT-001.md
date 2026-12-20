@@ -61,6 +61,8 @@ Ordinary gameplay suspension freezes progressing attacks and cooldowns and resum
 
 Exception: a bow awaiting deliberate player release is canceled when its physical-input context is lost, applying captured cooldown without firing. Menu entry, focus loss and device/context cancellation follow MOVE-001/CORE-016; cancellation is never interpreted as deliberate release. Cooldown initiated during suspension cannot advance until gameplay is eligible. An already committed animation can resume without a new press, but starting another attack requires eligible fresh input under MOVE-001. No stale hold or menu-closing input starts a new attack.
 
+Under the 2026-12-19 amendment to COMBAT-001-D13, the direct pausing spellbook suspends an already delivered bow hold. Continue holding while any original contributor stays down. Only an observed final release can advance firing intent after the book closes. The bow waits for any readied spell or casting hands to finish. Unrelated interruptions still cancel the draw, including focus or contributing device loss inside the book.
+
 ## Relevant formulas and parameters
 
 RULE-015 supplies captured bow cooldown Tb=max(Mb,(10×(100−S)+800)/980) seconds, with vanilla minimum Mb=0.1 seconds and captured live Speed S. Its captured melee frame interval and minima remain binding; this feature adds no new swing-duration formula. Only eligible gameplay duration reduces remaining cooldown; pause/load wall time contributes zero.

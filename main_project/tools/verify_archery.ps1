@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','settings-reader','ammo','summoned','collision','impact','npc','npc-native','source-loss','native','native-reader','mod-review')][string]$Stage='basic',
+    [ValidateSet('basic','casting','spellbook','casting-native','settings-reader','ammo','summoned','collision','impact','npc','npc-native','source-loss','native','native-reader','mod-review')][string]$Stage='basic',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -16,11 +16,11 @@ foreach($source in @('CLASS13.CFG','CLASS10.CFG','ARCH3D.BSA','BLOCKS.BSA','WEAP
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/archery_cases.gd","$project/tests/enemy_spellcasting_cases.gd","$project/tests/spell_presentation_cases.gd","$project/tests/spell_presentation_mod_cases.gd","$project/tests/magic_mod_support_cases.gd","$project/tests/magic_health_cases.gd","$project/tests/magic_casting_cases.gd","$project/tests/magic_selection_cases.gd","$project/tests/ph_character_sheet_cases.gd","$project/tests/replacement_fixture.gd","$project/tests/ph_status_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/archery_cases.gd","$project/tests/bow_casting_cases.gd","$project/tests/swing_casting_cases.gd","$project/tests/enemy_spellcasting_cases.gd","$project/tests/spell_presentation_cases.gd","$project/tests/spell_presentation_mod_cases.gd","$project/tests/magic_mod_support_cases.gd","$project/tests/magic_health_cases.gd","$project/tests/magic_casting_cases.gd","$project/tests/magic_selection_cases.gd","$project/tests/ph_character_sheet_cases.gd","$project/tests/replacement_fixture.gd","$project/tests/ph_status_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -in @('native','npc-native')){@($Stage,'native-reader')}elseif($Stage -eq 'basic'){@('basic','settings-reader')}else{@($Stage)}
+$courses=if($Stage -eq 'casting-native'){@('casting-writer','casting-reader')}elseif($Stage -in @('native','npc-native')){@($Stage,'native-reader')}elseif($Stage -eq 'basic'){@('basic','settings-reader')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='physical-archery-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock bow input and inventory / affected settings and owner boundaries'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')

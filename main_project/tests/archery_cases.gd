@@ -1,6 +1,7 @@
 extends "res://tests/enemy_spellcasting_cases.gd"
 ## Scoped real PH input/ITEM/COMBAT/AV/native course. Fixture observations are
 ## deliberately outside production state; no completed gameplay history is added.
+const BowCasting = preload("res://tests/bow_casting_cases.gd")
 var arrow_cues := []
 var physical_events := []
 var controlled_world: RefCounted
@@ -100,6 +101,11 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	core.archery.presentation_cue.connect(arrow_observed)
 	core.physical.component_settled.connect(observed_physical)
 	var builds: int = host.controller.providers.magic_data.builds
+	if stage == "casting-reader":
+		await BowCasting.read_save(self)
+		if hold != 0: core.gates.release(hold,"casting-test")
+		if core.snapshot().ready: await return_title()
+		return result()
 	if stage == "native-reader":
 		await cold_arrow_reader(); core.gates.release(hold,"casting-test"); hold = 0; await return_title(); return result()
 	if stage == "settings-reader":
@@ -125,6 +131,9 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	key(KEY_X,true); await frames(1); key(KEY_X,false); await frames(2)
 	await equip_bow()
 	check("finite arrows in selected normal outfit",6 if stage in ["ammo","mod-review"] else 30,ammunition())
+	if stage == "casting": await BowCasting.run(self)
+	if stage == "spellbook": await BowCasting.spellbook(self)
+	if stage == "casting-writer": await BowCasting.write_save(self)
 	if stage == "basic": await lifecycle_checks()
 	if stage == "native": await arrow_native()
 	if stage == "ammo": await ammunition_checks()

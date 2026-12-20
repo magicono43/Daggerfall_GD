@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','rest','menus','mod','invalid','native','review','mod-repro','mod-review','mod-invalid','mod-native')][string]$Stage='basic',
+    [ValidateSet('basic','swing','rest','menus','mod','invalid','native','review','mod-repro','mod-review','mod-invalid','mod-native')][string]$Stage='basic',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -12,7 +12,7 @@ $run=Join-Path $project ('tests/.runs/spell-presentation-'+$Mode+'-'+[Guid]::New
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity['classic_sources']=[ordered]@{}
-foreach($source in @('TEXTURE.375','TEXTURE.376','TEXTURE.377','TEXTURE.378','TEXTURE.379','SPOP.RCI','ART_PAL.COL','FONT0003.FNT','SPBK00I0.IMG','ICON00I0.IMG','MASK04I0.IMG','SPELLS.STD','MAGIC.DEF','DAGGER.SND','FIRE00C6.CIF','FRST00C6.CIF','POIS00C6.CIF','SHOK00C6.CIF','MJIC00C6.CIF')){
+foreach($source in @('WEAPON02.CIF','TEXTURE.375','TEXTURE.376','TEXTURE.377','TEXTURE.378','TEXTURE.379','SPOP.RCI','ART_PAL.COL','FONT0003.FNT','SPBK00I0.IMG','ICON00I0.IMG','MASK04I0.IMG','SPELLS.STD','MAGIC.DEF','DAGGER.SND','FIRE00C6.CIF','FRST00C6.CIF','POIS00C6.CIF','SHOK00C6.CIF','MJIC00C6.CIF')){
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }
@@ -21,7 +21,7 @@ if($Stage -eq 'rest'){
         $identity.classic_sources[$source]=(Get-FileHash -LiteralPath (Join-Path $ClassicSource $source)).Hash
     }
 }
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/spell_presentation_cases.gd","$project/tests/spell_presentation_mod_cases.gd","$project/tests/magic_mod_support_cases.gd","$project/tests/magic_health_cases.gd","$project/tests/magic_casting_cases.gd","$project/tests/magic_selection_cases.gd","$project/tests/ph_character_sheet_cases.gd","$project/tests/replacement_fixture.gd","$project/tests/ph_status_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/swing_casting_cases.gd","$project/tests/spell_presentation_cases.gd","$project/tests/spell_presentation_mod_cases.gd","$project/tests/magic_mod_support_cases.gd","$project/tests/magic_health_cases.gd","$project/tests/magic_casting_cases.gd","$project/tests/magic_selection_cases.gd","$project/tests/ph_character_sheet_cases.gd","$project/tests/replacement_fixture.gd","$project/tests/ph_status_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"

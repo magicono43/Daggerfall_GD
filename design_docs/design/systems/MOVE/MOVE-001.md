@@ -35,6 +35,8 @@ Retain a brief eligible discrete press until the next appropriate gameplay updat
 
 Menu entry, focus loss, loading or session changes invalidate pending gameplay presses from the old context. Cancel affected unfinished input rather than synthesize deliberate release. A charge or other release-triggered action cannot fire merely because its input was cancelled. COMBAT and other receiving owners define disposition of their interrupted activity.
 
+For the direct pausing spellbook only, COMBAT-001-D13 as amended on 2026-12-19 suspends an already delivered Attack hold for a drawn bow. Track only its original contributors. Restore that same hold or deliver the observed final release on return to gameplay. Never synthesize a press or release on opening or closing. Focus loss, contributing device loss and unrelated context changes still invalidate the suspended input.
+
 ### Context and focus handoff
 
 Route input to the eligible focused context under CORE-016. UI remains responsive while ordinary gameplay is suspended. Consume window-open/close and other handoff input so it cannot activate gameplay or another context. Return to gameplay requires fresh discrete presses; currently held movement may resume. A held attack trigger cannot become a new attack solely because a gate cleared.

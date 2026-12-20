@@ -42,9 +42,10 @@ var play_capture: RefCounted
 func _ready() -> void:
 	var startup_started := Time.get_ticks_usec()
 	startup_ready_tick_usec = startup_started
-	# Blank shell space must bubble pointer events to gameplay after GUI refusal.
-	# Actual controls still consume their own clicks.
-	mouse_filter = Control.MOUSE_FILTER_PASS
+	# Leave empty world space out of GUI mouse capture. With PASS the
+	# shell could grab a held Attack and steal clicks from a newly opened
+	# spellbook. Child controls still get first refusal before gameplay.
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	get_tree().auto_accept_quit = false
 	get_window().min_size = Vector2i(640,480)
 	var background := ColorRect.new()

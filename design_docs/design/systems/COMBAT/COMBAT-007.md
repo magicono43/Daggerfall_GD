@@ -37,7 +37,11 @@ Press-to-fire immediately enters a progressing firing sequence on accepted start
 
 Hold-and-release draws while Attack is held. At minimum/full draw, it may wait for deliberate release. Releasing earlier records intent to finish minimum draw and fire once; no partial-strength default shot and no quick-tap cancellation. That deliberate release begins the progressing firing intent even while the minimum draw is unfinished. It is no longer a player-held draw and Activate no longer cancels it.
 
-During an uncommitted player-held draw only, a fresh Activate press cancels and consumes that input so it cannot also interact/talk/cast. This is a bow-owned cancellation route, not ordinary world activation. MOVE/UI arbitration must preserve one input owner and distinguish deliberate release from cancellation. Exact ties between release/cancel/timeout need authoritative ordering before implementation; they cannot cause both a shot and an interaction.
+During an uncommitted player-held draw, a fresh Activate press normally cancels and consumes that input so it cannot also interact, talk or cast. Under the 2026-12-19 amendment to COMBAT-007-D04, a readied spell or active casting animation takes precedence. Activate then follows MOVE-018 and MAGIC while the bow stays paused. MOVE/UI arbitration must preserve one input owner and distinguish deliberate release from cancellation. Exact ties between release, cancellation and timeout follow the authoritative input order.
+
+The player may ready or cast a spell during draw, hold, firing animation or cooldown. A readied spell or active cast freezes the current bow frame and full-draw timer until abort or hand recovery. A deliberate Attack release during this pause retains the intent to fire when the bow resumes. Released arrows and an existing cooldown keep their ordinary eligible time. A spell cannot interrupt unfinished technical settlement.
+
+Opening the pausing spellbook directly also suspends a held draw under COMBAT-001-D13 as amended on 2026-12-19. Closing the book with Attack down resumes the same hold. Releasing its last original contributor inside the book permits firing on resumption, after any spell. New presses over the book cannot arm a shot.
 
 ### Full-draw holding and timeout
 
@@ -87,7 +91,7 @@ COMBAT-001 readiness/interruption/load; COMBAT-002 source/bow-hand option; COMBA
 
 ## Edge cases and failure conditions
 
-Verify quick press/release before full draw, press held through recovery, deliberate cancellation versus context cancellation, timeout boundaries, overlapping bindings and Activate consumption. A fresh cancel cannot also open a door or cast; a canceled hold cannot fire on resume. Input aggregation follows MOVE-001 rather than individual physical releases creating extra shots.
+Verify quick press/release before full draw, press held through recovery, deliberate cancellation versus context cancellation, timeout boundaries, overlapping bindings and Activate consumption. Check that a readied spell takes priority and the held bow resumes after casting. A fresh cancel cannot also open a door or cast. A canceled hold cannot fire on resume. Input aggregation follows MOVE-001 rather than individual physical releases creating extra shots.
 
 Losing ammo after start cancels at release with cooldown; lacking it before start rejects without cooldown. Adding ammo cannot revive old input. Weapon loss/breakage and climbing/paralysis follow COMBAT-001 even after firing intent begins; an already released projectile is not recalled. A successful release causing fatigue depletion settles under COMBAT-004 before exhaustion consequences.
 
@@ -112,7 +116,7 @@ Target Godot 4.7.2. Separate admitted attack start, player-held draw, progressin
 1. Settings offer press-to-fire default and optional hold-and-release independently of melee mode; one fresh press is required per shot, with no queued/repeated firing from a hold.
 2. No-ammo start rejects with brief feedback and no attack/cooldown; drawing reserves/consumes nothing, and no-ammo state preserves drawn intent.
 3. Early deliberate release finishes minimum draw and fires once; after firing intent begins Activate cannot cancel it, but forced interruption remains effective.
-4. Fresh Activate cancels only a player-held uncommitted draw and is consumed without world action/cast. Cancellation grants no release cost/practice and starts captured cooldown.
+4. Fresh Activate goes to MAGIC during spell readiness or casting. Otherwise it cancels a player-held uncommitted draw and is consumed without world action or cast. Cancellation grants no release cost or practice and starts captured cooldown.
 5. Full-draw holding cancels at 10 eligible seconds excluding draw/pause time; longer hold grants no default shot-strength change.
 6. Looking remains available; actual release uses current resolved facing without cosmetic/cursor redirection. One release commits approved costs/practice exactly once.
 7. Missing ammo at release cancels without shot/cost/practice but with cooldown; technical failure uses explicit nonduplicating recovery.
