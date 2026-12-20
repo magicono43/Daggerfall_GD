@@ -123,12 +123,15 @@ func prepare(input: Dictionary) -> Dictionary:
 	if result.ok and not attach_sources(input): return {"ok":false,"kind":"stale"}
 	return result
 
-func build(input: Dictionary) -> Dictionary:
+func build(input: Dictionary, interrupt: Semaphore = null) -> Dictionary:
 	var started = Time.get_ticks_usec(); var cache = {}; var tree_cache = {}; var hit_cache = {}
 	var plane_groups := {}
 	var endings := {}
 	lookup_build_usec = 0
 	for key: String in input.sources:
+		# One worker, one candidate. Finish the current placed model before
+		# dropping a cancelled build. No live scene or WORLD reads here.
+		if interrupt != null and interrupt.try_wait(): return {"ok":false,"kind":"cancelled"}
 		var s: Dictionary = input.sources[key]
 		var cache_key: int = s.shape
 		if not cache.has(cache_key):

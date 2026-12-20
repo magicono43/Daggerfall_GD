@@ -43,16 +43,22 @@ func preflight(operation: Dictionary, target_kind: String) -> Dictionary:
 	_pending = work
 	return {"ok":true}
 
+func preparing_return(operation: Dictionary, layout: Dictionary) -> bool:
+	return _pending.get("kind") == "dungeon" and _pending.ticket == operation and _pending.get("layout") == layout and core().world.crossing.owns_layout(layout)
+
 func prepare(operation: Dictionary, target_kind: String, layout: Dictionary) -> Dictionary:
 	var c := core()
 	if not c.crossing_current(operation) or ticket() != operation or _pending.kind != target_kind or layout.get("request",{}).get("core_ticket") != operation: return fail("The visit request changed.")
+	_pending.layout = layout.duplicate(true)
 	if target_kind == "dungeon":
 		var scenario: Dictionary = c.actors.definitions.query("session.scenarios","catalog",c.world._state.scenario.key)
 		if not scenario.ok or not scenario.record.value.requirements.get("population",false): return fail("Required dungeon population unavailable.")
+		# Snapshot staged geometry while covered. Only immutable model data
+		# overlaps resource qualification and construction of the new visit.
+		c.automap.begin_fresh_index(self,operation,layout)
 		var prepared: Dictionary = c.provider.prepare_visit(layout,scenario.record.value)
 		if not prepared.ok: return prepared
 		_pending.appearance = prepared.appearance
-	_pending.layout = layout.duplicate(true)
 	return {"ok":true}
 
 func publish(operation: Dictionary, target_kind: String, route: Dictionary) -> Dictionary:
@@ -89,6 +95,7 @@ func publish(operation: Dictionary, target_kind: String, route: Dictionary) -> D
 	else:
 		if w._state.visit.id == _pending.visit or w._state.visit.reset_due_after_departure or loc == null or loc.empty(): return fail("A fresh return requires current dungeon geometry and a new visit.")
 		var result := _reset(operation,route.retention.keep_abandoned_drops)
+		c.automap.finish_fresh_index(self,operation,result.ok)
 		if not result.ok: return result
 		native.release_visit(self)
 		dormant = {}
@@ -215,7 +222,9 @@ func notify_committed(operation: Dictionary) -> void:
 	if ticket() == operation: _pending.clear()
 
 func cancel(operation: Dictionary) -> void:
-	if ticket() == operation and not _pending.get("committed",false): _pending.clear()
+	if ticket() != operation or _pending.get("committed",false): return
+	core().automap.finish_fresh_index(self,operation,false)
+	_pending.clear()
 
 func retire() -> void:
 	if core() != null and is_instance_valid(core().placement) and is_instance_valid(core().placement.assembly):

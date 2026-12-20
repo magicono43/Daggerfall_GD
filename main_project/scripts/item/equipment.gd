@@ -246,10 +246,11 @@ func binding_valid(owner: Object, v: Variant) -> bool:
 	var methods := ["equipment_prepare","equipment_complete"]
 	if not v.get("power_providers",[]).is_empty(): methods.append_array(["equipment_powers_prepare","equipment_powers_complete"])
 	if v.has("property_provider"): methods.append("equipment_source_prepare")
+	var declarations := owner.get_method_list()
 	for method in methods:
 		if not owner.has_method(method): return false
 		var valid := false
-		for signature: Dictionary in owner.get_method_list():
+		for signature: Dictionary in declarations:
 			if signature.name == method: valid = signature.args.size() == 1 and signature.args[0].type == TYPE_DICTIONARY and signature["return"].type == TYPE_DICTIONARY and signature.default_args.is_empty() and (int(signature.flags)&METHOD_FLAG_VARARG) == 0
 		if not valid: return false
 	var layout := definition(v.layout)

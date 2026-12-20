@@ -34,23 +34,22 @@ static func prepare(result: Dictionary) -> Dictionary:
 		var binding_indices := PackedVector2Array()
 		for plane: Dictionary in data.planes:
 			var surface_key := "%d/%d" % [plane.texture_archive,plane.texture_record]
-			if not surface_keys.has(surface_key):
+			var surface_index := surface_keys.find(surface_key)
+			if surface_index < 0:
+				surface_index = surface_keys.size()
 				surface_keys.append(surface_key)
-			if Frame.normal(plane.normal_source).length_squared() < 0.9: return fail("Required model plane has no usable normal.")
-			var vertices := PackedVector3Array()
-			var normals := PackedVector3Array()
-			var uv := PackedVector2Array()
+			var normal := Frame.normal(plane.normal_source)
+			if normal.length_squared() < 0.9: return fail("Required model plane has no usable normal.")
+			var binding := Vector2(surface_index,0)
 			# Frame has positive determinant. Source CCW becomes Godot clockwise.
 			for at in range(0,plane.triangles.size(),3):
 				triangle_planes.append(int(plane.source_plane))
 				for offset in [0,2,1]:
-					vertices.append(Frame.model_point(data.points_source[plane.point_indices[plane.triangles[at+offset]]]))
-					normals.append(Frame.normal(plane.normal_source))
-					uv.append(plane.uv_sixteenths[plane.triangles[at+offset]] / 16.0)
-			triangles.append_array(vertices)
-			all_normals.append_array(normals)
-			all_uv.append_array(uv)
-			for vertex in vertices.size(): binding_indices.append(Vector2(surface_keys.find(surface_key),0))
+					var index: int = plane.triangles[at+offset]
+					triangles.append(Frame.model_point(data.points_source[plane.point_indices[index]]))
+					all_normals.append(normal)
+					all_uv.append(plane.uv_sixteenths[index] / 16.0)
+					binding_indices.append(binding)
 		# One immutable surface, with an exact per-triangle source binding index.
 		# UV tuples and collision order are unchanged; AV supplies the atlas mapping.
 		var arrays := []

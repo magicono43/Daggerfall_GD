@@ -60,11 +60,15 @@ func ensure() -> Dictionary:
 			if not id.is_empty(): memory.current().entrance = {"segment":id,"compatibility":_index.segments[id].compatibility,"anchor":C.vector(entry.local_position)}
 	return {"ok":true}
 
-# Called in one non-yielding section of destination initialization. This work
-# grants no knowledge. Only ensure() can commit it for the current visit.
-func begin_fresh_index(owner: Object, operation: Dictionary, ticket: Dictionary) -> void:
+# A new session and a same-session return have separate authorities. Building
+# grants no knowledge. Only ensure() can commit for the current live visit.
+func _index_request_current(owner: Object, operation: Dictionary, ticket: Dictionary) -> bool:
 	var c: RefCounted = _core.get_ref()
-	if OS.get_processor_count() < 4 or not _fresh.is_empty() or not c.fresh_entry_current(owner,operation): return
+	if c.fresh_entry_current(owner,operation): return true
+	return owner == c.world.visit and c.crossing_current(operation) and c.world.visit.preparing_return(operation,ticket)
+
+func begin_fresh_index(owner: Object, operation: Dictionary, ticket: Dictionary) -> void:
+	if OS.get_processor_count() < 4 or not _fresh.is_empty() or not _index_request_current(owner,operation,ticket): return
 	var assembly := _assembly()
 	var script: Script = assembly.get_script()
 	if script == null or script.resource_path != "res://scripts/loc/location_assembly.gd": return
@@ -72,16 +76,25 @@ func begin_fresh_index(owner: Object, operation: Dictionary, ticket: Dictionary)
 	if not source.ok: return
 	var candidate := Index.new()
 	var thread := Thread.new()
-	if thread.start(candidate.build.bind(Index.capture(source))) != OK: return
+	var interrupt := Semaphore.new()
+	if thread.start(candidate.build.bind(Index.capture(source),interrupt)) != OK: return
 	_fresh = {"ticket":ticket.duplicate(true),"operation":operation.duplicate(true),"scope":operation.scope,
-		"version":source.version,"candidate":candidate,"thread":thread}
+		"version":source.version,"candidate":candidate,"thread":thread,"interrupt":interrupt}
+
+func _discard_fresh_index() -> void:
+	if _fresh.has("thread"):
+		_fresh.interrupt.post()
+		_fresh.thread.wait_to_finish()
+	_fresh.clear()
 
 func finish_fresh_index(owner: Object, operation: Dictionary, keep: bool) -> void:
 	if _fresh.get("operation") != operation or not _fresh.has("thread"): return
+	if not keep: return _discard_fresh_index()
 	var started := Time.get_ticks_usec()
 	var result: Variant = _fresh.thread.wait_to_finish()
 	_fresh.erase("thread")
-	if not keep or not result is Dictionary or not result.has("ok") or not _core.get_ref().fresh_entry_current(owner,operation):
+	_fresh.erase("interrupt")
+	if not result is Dictionary or not result.has("ok") or not _index_request_current(owner,operation,_fresh.ticket):
 		_fresh.clear()
 		return
 	result["join_usec"] = Time.get_ticks_usec()-started
@@ -130,7 +143,7 @@ func depart(owner: RefCounted, scope: String) -> void:
 	_ticket.clear()
 	_failed_ticket.clear()
 	_index_failure.clear()
-	_fresh.clear()
+	_discard_fresh_index()
 	measurements.clear()
 	revision += 1
 
@@ -520,9 +533,7 @@ func notes_archive(scope: String, visit: String) -> Dictionary:
 	for id: String in ids: notes.append(memory.current().notes[id].text)
 	return {"ok":true,"notes":notes}
 func retire(scope: String) -> void:
-	if _fresh.get("scope") == scope:
-		if _fresh.has("thread"): _fresh.thread.wait_to_finish()
-		_fresh.clear()
+	if _fresh.get("scope") == scope: _discard_fresh_index()
 	if scope != _scope: return
 	_cancel_scan()
 	_scope = ""; _ticket.clear(); _index = null; _policy.clear(); _content = -1; revision = 0; measurements.clear(); memory = Memory.new()

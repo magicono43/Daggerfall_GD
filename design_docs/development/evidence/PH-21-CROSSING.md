@@ -305,10 +305,11 @@ presentation clock after the covered join, splits collision and owner
 checks across frames and rechecks the active lease after each yield.
 The 1.5 / 0.7 / 0.5 s fades now have their full intervals. The earlier
 diagnostic exercised a different inventory and failure workload, so it
-does not establish a matched speedup. Return still takes about 4.4 s
-headless. The atomic visit change and first covered frame after release
-are expensive, with a measured interval above two seconds. No calendar
-advance or delayed simulation catch-up is charged for that pause.
+does not establish a matched speedup. At that point return took about
+4.4 s headless. The atomic visit change and first covered frame after
+release accounted for an interval above two seconds. No calendar advance
+or delayed simulation catch-up was charged for that pause. See the
+[nearby-room follow-up](#nearby-room-return-performance) for the revised path.
 
 ## Nearby-room check and screen review
 
@@ -541,3 +542,132 @@ bytes. Together with the separately documented geometry and DATA
 outputs this task retains 39,650,639 logical bytes. No copied projects,
 builds or exports remain. Historical roots and global storage were not
 inventoried.
+
+## Nearby-room return performance
+
+On 2026-12-20 the earlier 4,420 ms headless `trip` observation prompted
+a focused re-entry pass. The controlled walk starts in the exit chamber
+described [above](#nearby-room-check-and-screen-review). Both directions
+use the real door, support, reset and presentation owners. Only the time
+from WORLD accepting the **exterior** door to the first frame with input
+and simulation released is compared. No full dungeon navigation was run.
+
+A separate headless diagnostic (`79217b89`) timed 1,077 ms to rebuild
+the current map synchronously in the covered frame after release.
+AV realized 760 images even with 580 already live. Across 20 inventory
+bindings, checking the collection callbacks took 108 ms and equipment
+callbacks took 28 ms. Another diagnostic (`eb81637e`) measured 197 ms
+creating models and instances in the geometry pass. The temporary
+timers were removed. These observations identify work within the stages
+below and cannot be added to the totals.
+
+* [WORLD](../../../main_project/scripts/world/dungeon_visit.gd) starts
+  [LOC preparation](../../../main_project/scripts/loc/automap.gd) on
+  the owned return layout. The [index worker](../../../main_project/scripts/loc/automap_index.gd)
+  overlaps appearance checks and visit construction. The main thread
+  rechecks the ticket, scope, version, transforms, shapes and collision
+  providers before attaching live materials. Only the current visit
+  can expose knowledge. Cancellation signals the worker between models,
+  joins and discards its candidate. The existing synchronous fallback
+  remains for fewer than four logical processors, unsupported assembly
+  providers, unavailable workers and stale candidates. Its latency was
+  not separately measured here.
+* The [entry provider](../../../main_project/scripts/session/m2_entry_provider.gd)
+  qualifies every current visual. Matching stock classic images can
+  use the same session's realized textures. On both warm runs it reused
+  580 and decoded 180. No new inactive dungeon, actor or texture cache
+  is kept. The [arrival contract](../../../main_project/scripts/world/ARRIVALS.md#publication-and-release)
+  records the authority and release conditions. Native state is unchanged.
+* [Geometry](../../../main_project/scripts/loc/dungeon_geometry.gd) now
+  calculates each plane normal and surface binding once and writes the
+  same winding and UV order directly to the final arrays. ITEM takes one
+  method list per [collection](../../../main_project/scripts/item/collections.gd)
+  or [equipment](../../../main_project/scripts/item/equipment.gd) validation.
+  Each required callback and each actor's equipment layout still qualify.
+  No validation result survives the call.
+
+Godot 4.7.2 stable `ed1daf0bf` on Windows, base
+`120e11d998fa861b01819ce30d5e3b297cd2f3ad`, fixed zero seed, DATA opening
+clock, stock Explore, 60 FPS cap, isolated storage, one engine at a time.
+Both pairs share the engine and 675 unchanged inputs out of 683 in
+`source-identity.json`. The other eight are the seven scripts linked
+above and the [fixture](../../../main_project/tests/ph_crossing_cases.gd).
+The same pinned PH sources passed the harness guards. Each row is one
+sample. Rendered results include screenshot readbacks on Intel UHD 630,
+D3D12 Forward+ at 1152 × 648. The new observations read existing counters.
+The extra source geometry assertions run after the measured return.
+
+```powershell
+& ./main_project/tools/verify_ph_crossing.ps1 -Mode headless -Focus room
+& ./main_project/tools/verify_ph_crossing.ps1 -Mode rendered -Focus room
+& ./main_project/tools/verify_ph_crossing.ps1 -Mode headless -Focus delay
+& ./main_project/tools/verify_ph_crossing.ps1 -Mode headless -Focus disposition
+```
+
+Times in ms use the same [stage boundaries](#crossing-cost) as the first
+review. Small intervals between frames are included in playable time.
+The worst frame is a subset of elapsed time. The first eight characters
+of each run ID below identify one full root in the local index.
+
+| Room run | Checks | Collision | Qualification | Visit reset | Release | Black after release | Fade | Playable | Worst frame |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Headless before `e35c765c` | 48 | 875.4 | 972.0 | 1194.2 | 45.4 | 1199.5 | 502.1 | 4870.8 | 2458.2 |
+| Headless after `ce546c10` | 821 | 778.8 | 297.6 | 911.5 | 38.4 | 21.8 | 505.4 | 2632.0 | 990.1 |
+| Rendered before `aea6ca8d` | 63 | 1133.6 | 972.2 | 900.3 | 55.3 | 1188.4 | 504.9 | 4824.2 | 2163.0 |
+| Rendered after `9defe92d` | 836 | 1034.6 | 382.5 | 900.7 | 67.8 | 44.9 | 509.3 | 3010.7 | 1033.5 |
+
+Observed reductions were 46.0% headless and 37.6% rendered. The worker
+took 1,154.5 and 1,152.4 ms respectively, including lookup construction.
+The final waits were 0.463 and 0.451 ms. All 43,675 map segments from
+365 sources were available, with the current entrance. Five blocks,
+137 unique geometry builds, 9,263 triangles, 42 actors, eight piles,
+one live root, 69 bodies and 134 targets returned. Two roots existed
+only during staging. No extra idle work was added.
+
+The rendered reset itself stayed near 0.90 s. Release rose by 12.6 ms
+in that pair. The previous optimized sample (`9e3289ef`) measured 57.5 ms
+for release and 2,983.7 ms total. Treat small differences as observations,
+without attributing them to one change. A covered interval of about a
+second remains. The first exit took 1,747 / 1,729 ms headless and
+3,241 / 3,063 ms rendered before / after. Fresh Explore initialization
+on the final build took 2,954 / 5,268 ms headless / rendered. No paired
+startup claim. Reviewed the indoor render and fade. The approach,
+covered black, exterior entrance and returned arch PNGs were byte-identical
+between the rendered pair. Animated frames can differ.
+
+Other checks started at the arch or the saved exterior. Headless
+`delay` cancelled a return after qualification, while the matching
+worker was outstanding. Both `2ee7cc58` and `2350224c` passed 130 checks.
+Signalling between models reduced time inside cancellation from 928.0
+to 100.3 ms. No pending map, disclosure, lost disposition or leaked
+operation remained. The next return worked. Cancellation can still
+wait for a current model and resource release. Headless `disposition`
+(`57ae9ab8`, 208 checks) exercised refusal after assignment, rollback,
+retry, repeated visits and recovery.
+
+For the cold control (`3b840b09`, 49 checks), copied the compatible
+`crossing.json`, saved generations and settings from archived writer
+`ph-crossing-headless-5c838f8e06c44144abc6105f37f5f86a` into a fresh
+root and verified the archived inputs against its retention hashes.
+Ran `& ./main_project/tools/verify_ph_crossing.ps1 -Mode headless -Focus outside -ReadRun $copy`
+with that root. The exterior restored without a crossing. The following
+door activation rebuilt the map, decoded all 760 images, reused zero and
+took 3,364.4 ms to playable. This observation predates the cooperative
+stop check. It covers unchanged restore and cold image selection. The
+final room runs cover successful worker handoff and the final delay and
+disposition runs cover both modified discard paths. No prior route or
+growth timing is presented as a result on the new build.
+
+The exact 15 new roots and stage reports are indexed under
+`main_project/tests/.checks/ph21-return-120e11d/` in `roots.json`,
+`courses.json` and `retention.json`. Earlier rows include diagnostic
+and intermediate builds. Each report records its own source identities
+alongside it. All children exited. After the activity, path and reparse
+checks, verified 107 runtime inputs against their archives and removed
+140 disposable files totalling 6,794,810 logical bytes. Rechecked all
+15 report and source manifest hashes. The roots retain 8,340,573 logical
+bytes plus 17,366 for the index and cleanup script. No older output was
+modified. The Windows certificate-store warning occurred on both builds
+and was excluded by the existing harness. No new script or engine errors.
+The broader acceptance, comprehensive verification and Windows export
+gates recorded above remain deferred pending explicit authorization.

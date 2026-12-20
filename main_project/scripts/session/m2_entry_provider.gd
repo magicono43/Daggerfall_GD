@@ -91,16 +91,23 @@ func prepare_visit(layout: Dictionary, scenario_value: Dictionary, mark := Calla
 	if mark.is_valid(): mark.call("treasure_check")
 	if not result.ok: return result
 	var appearance: RefCounted
+	var resident: RefCounted
 	var requirements: Dictionary = scenario_value.requirements
 	if requirements.get("population",false) or not requirements.opponents.is_empty():
-		appearance = _shell.get_ref().enemy_visuals.resources.preparation()
+		var resources: RefCounted = _shell.get_ref().enemy_visuals.resources
+		appearance = resources.preparation()
+		# Only a return may borrow live textures. The detached candidate
+		# still resolves each DATA winner and rechecks non-pinned providers.
+		var operation: Dictionary = layout.request.core_ticket
+		if c.crossing_current(operation) and c.world.visit.preparing_return(operation,layout):
+			resident = resources
 	if requirements.get("population",false):
 		result = c.world.population.preflight(layout)
 		if mark.is_valid(): mark.call("population_check")
 		if not result.ok: return result
 		for id: String in result.archetypes:
 			var a: Dictionary = c.enemies._definition(id,"archetype")
-			var art: Dictionary = appearance.profile(a.record.value.visual)
+			var art: Dictionary = appearance.profile(a.record.value.visual,resident)
 			if not art.ok: return unavailable("Required population appearance unavailable: "+id)
 	return {"ok":true,"appearance":appearance}
 

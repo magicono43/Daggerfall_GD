@@ -100,7 +100,18 @@ func _mark(name: String, usec: int) -> void:
 		current_sample = {"time":core.calendar.query().timestamp,"before":_counts()}
 	current_sample[name] = usec-start_time
 	if name == "collision": current_sample.peak = _counts()
-	if name == "playable": current_sample.after = _counts()
+	if name == "qualified":
+		var art: RefCounted = core.world.visit._pending.get("appearance")
+		if art != null:
+			current_sample.art = {"decoded":art.decodes,"reused":art.reused,"live":shell.enemy_visuals.resources._textures.size()}
+			if stage == "delay" and cancel_qualified_return:
+				cancel_qualified_return = false
+				if observations.entry_map.has("join_usec"):
+					check("map worker belongs to this return",core.world.visit.ticket(),core.automap._fresh.get("operation"))
+				_cancel_return.call_deferred(core.world.visit.ticket())
+	if name == "playable":
+		current_sample.after = _counts()
+		current_sample.map = core.automap.measurements.duplicate()
 	if stage in ["room","trip"] and rendered and name == "prepare" and samples.is_empty(): _read_frame("black")
 
 func _read_frame(label: String) -> void:
@@ -215,6 +226,7 @@ func _cross(intent: String, success := true) -> bool:
 	check("expected crossing result "+intent,success,outcomes.back().ok)
 	check("one boundary on success only",events+int(success),boundaries.size())
 	if outcomes.back().ok != success: return false
+	check("no unfinished map preparation "+intent,true,core.automap._fresh.is_empty())
 	if not success: check("failed transition retained visit",original,core.world._state.visit)
 	if success:
 		check("no calendar debt during preparation and fade",samples.back().time,outcomes.back().time)
@@ -240,6 +252,14 @@ func _cross(intent: String, success := true) -> bool:
 			check("new visit",true,original.id != core.world._state.visit.id)
 			check("ordinary Start","record-00118",shell.placement.snapshot().marker.record)
 			check("full composition returned",[42,8],[core.world.population.state.sources.size(),core.world.treasure.records.size()])
+			check("current automap and entrance on return",true,core.automap.current(core.gates.session) and not core.automap.memory.current().entrance.is_empty())
+			if stage == "room":
+				var sample: Dictionary = samples.back()
+				check("same map coverage",observations.entry_map.segments,sample.map.get("segments"))
+				if observations.entry_map.has("join_usec"):
+					check("returned map adopted from worker",true,sample.map.has("join_usec"))
+				check("warm classic images reused",true,sample.art.reused > 0 and sample.art.reused <= sample.art.live)
+				check("all stock images qualified",760,sample.art.reused+sample.art.decoded)
 	await frames(8)
 	check("play resumed",true,core.gates.simulation() and shell.ground.reason.is_empty())
 	if success and stage in ["trip","growth","disposition"]:
@@ -258,6 +278,8 @@ func _cross(intent: String, success := true) -> bool:
 
 func _play() -> void:
 	observations.initial = _counts()
+	observations.entry_map = core.automap.measurements.duplicate()
+	observations.entry_usec = core.provider.timings.get("entry_usec")
 	if stage in ["trip","growth"]: await _observe_frames("idle")
 	check("qualified doorway",true,_door().ok)
 	if not _door().ok: return
@@ -299,6 +321,7 @@ func _play() -> void:
 		if not disposition.check_retry(self): return
 	if not await _cross("enter"): return
 	if disposition != null: await disposition.check_return(self)
+	if stage == "room": geometry_checks()
 	if rendered:
 		await capture(host,"returned")
 		if stage == "room":
@@ -668,6 +691,13 @@ class Held extends RefCounted:
 			callback.call(current,ready))
 
 var delayed: Held
+var cancel_qualified_return := false
+
+func _cancel_return(operation: Dictionary) -> void:
+	var started := Time.get_ticks_usec()
+	var cancelled: bool = core.world.crossing.cancel(operation)
+	observations.qualified_cancel_usec = Time.get_ticks_usec()-started
+	check("cancel current qualified return",true,cancelled)
 
 func _lost_source() -> void:
 	var crossing: RefCounted = core.world.crossing
@@ -790,4 +820,9 @@ func _delay() -> void:
 	check("disposition retained after cancelled reentry",true,core.world._state.visit.reset_due_after_departure and core.world.visit.dormant == departed)
 	crossing.bind(shell)
 	await frames(5)
+	cancel_qualified_return = true
+	if not await _cross("enter",false): return
+	check("qualified return cancelled",true,not cancel_qualified_return and outcomes.back().reason == "cancelled")
+	check("no map disclosed on cancelled return",true,core.automap._index == null and core.automap.memory.state.active.is_empty())
+	check("unpublished visit released on cancellation",true,core.world.visit.ticket().is_empty() and core.world.visit.dormant == departed)
 	await _cross("enter")

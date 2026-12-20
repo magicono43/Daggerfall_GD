@@ -95,6 +95,20 @@ interrupted by that timer.
   while the same work is outstanding. The reservation prevents capture.
   A changed level or policy supersedes that work. Success and session
   retirement release it. Refer to the [native owner contract](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md).
+* A return can start [LOC's automap builder](../loc/automap.gd) from the
+  checked layout while the visit qualifies appearances and constructs actors.
+  The worker reads a geometry snapshot and grants no discovery. WORLD joins
+  it at reset or signals it to stop between models and joins it before
+  rollback. Session retirement also stops and joins any remaining worker.
+  Only the matching live layout can adopt the result at
+  first use. The synchronous path remains available. No worker or prepared
+  index enters SAVE.
+* [Appearance preparation](../session/m2_entry_provider.gd) is private to
+  the visit. A matching return may borrow already realized classic textures
+  from the current session. [AV](../av/enemy_visual_resources.gd) resolves
+  each image again and checks the content ticket, pinned reader and frame.
+  Other providers still supply their own pixels. New sessions and native loads
+  do their own preparation. No additional textures are held for a future trip.
 * On success the provider relinquishes its lease to active residency.
   On cancellation or rollback it discards only its own preparation. The one
   committed MOVE receipt supplies the active capsule policy. No callback

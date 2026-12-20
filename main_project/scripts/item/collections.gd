@@ -48,10 +48,11 @@ func _provider_result(value: Variant) -> Dictionary:
 	return value.duplicate(true)
 func binding_valid(owner: Object, value: Variant) -> bool:
 	if not value is Dictionary or value.size() != 2 or not Policy.Paths.valid_id(value.get("provider","")) or not value.get("types") is Array: return false
+	var declarations := owner.get_method_list()
 	for method in ["collection_admit","collection_state","collection_intake","collection_now","collection_revision"]:
 		if not owner.has_method(method): return false
 		var signature_ok := false
-		for declaration: Dictionary in owner.get_method_list():
+		for declaration: Dictionary in declarations:
 			if declaration.name != method: continue
 			var query: bool = method in ["collection_now","collection_revision"]
 			signature_ok = declaration.args.size() == (0 if query else 1) and declaration["return"].type == (TYPE_INT if query else TYPE_DICTIONARY) and declaration.default_args.is_empty() and (int(declaration.flags) & METHOD_FLAG_VARARG) == 0
