@@ -1,6 +1,7 @@
 extends "res://tests/m2_custody_cases.gd"
 ## Focused reusable population entry and independent native continuation course.
 const Stronghold = preload("res://tests/ph_stronghold_cases.gd")
+const Selection = preload("res://tests/ph_population_setting_cases.gd")
 func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-population-v1"; return r
 func run(h: Control, fixture: Dictionary) -> Dictionary:
@@ -10,6 +11,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("reached requested validation boundary",true,completed)
 		return finish_population()
 	if stage.begins_with("nightblade") and not Stronghold.install(self): return finish_population()
+	if stage == "stronghold":
+		# Exercise the same stock sources with a second reproducible session.
+		core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
+			var material := PackedByteArray(); material.resize(32); material[0] = 1
+			return preload("res://scripts/rule/seed_derivation.gd").validate_material(material)
 	if not before_population_prepare(fixture): return finish_population()
 	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
 	var started := Time.get_ticks_usec()
@@ -20,6 +26,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	host.set_physics_process(false) # Fixed eligible ticks; actual owners remain composed.
+	if stage in ["inventory","writer","stronghold","nightblade","nightblade-spell","retry"]:
+		if not await Selection.configure(self,stage != "inventory"): return finish_population()
 	observations.transitions = []
 	core.state_changed.connect(func(_old: Dictionary, current: Dictionary, reason: String): observations.transitions.append({"phase":current.phase,"reason":reason}))
 	if stage in ["motion-writer","motion-reader"]:
@@ -53,7 +61,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if b.record.get("type") == "flat" and b.record.get("texture",{}).get("archive") == 199 and b.record.texture.record in [15,16]:
 			inventory.append({"identity":b.identity,"record":b.record,"transform":preload("res://scripts/save/native_vectors.gd").encode(b.transform),"definition":b.definition})
 	var careers := {}
-	for id: String in ["enemy-000","enemy-003","enemy-004","enemy-007","enemy-015","class-05","class-08","class-10"]:
+	for id: String in ["enemy-000","enemy-003","enemy-004","enemy-007","enemy-015","class-05","class-08","class-10","class-16"]:
 		careers[id] = core.actors.definitions.query("actor.inputs","catalog",id)
 	write(sandbox.path_join("effective-sources.json"),JSON.stringify({"sources":inventory,"careers":careers},"  "))
 	observations.entry = core.provider.timings.duplicate(true)
@@ -83,7 +91,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "writer":
 		var identity: Dictionary = await save_named("PH population living")
 		check("population save has identity",true,not identity.is_empty())
-		write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"identity":identity,"state":population_snapshot(),"settings":{"enhanced":false}}).get_string_from_utf8())
+		write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"identity":identity,"state":population_snapshot(),"settings":{"enhanced":false,"alternate":true}}).get_string_from_utf8())
 		var before_rejected: Dictionary = core.world.population.state.duplicate(true)
 		await rejected_load_check(identity)
 		check("rejected native preflight preserves every population fact",true,Equal.equal_input(before_rejected,core.world.population.state))
@@ -108,6 +116,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.warm_updates = {"count":24,"total_usec":observations.update_compute.total_usec-warm.total_usec}
 		if stage == "stronghold" or stage.begins_with("nightblade"): await Stronghold.combat_in_lane(self)
 		else: await population_gameplay()
+	if stage == "inventory": await Selection.change_during_visit(self)
 	await return_title()
 	check("retirement releases current NPCs",0,core.enemies._residents.size())
 	check("retirement releases construction work",0,core.enemies._operations.size())
@@ -234,6 +243,13 @@ func native_boundaries(snapshot: Dictionary) -> void:
 	var world: Dictionary = p["base/world"]
 	check("all native NPC associations valid",true,core.enemies.persistence.save_validate_links(p).ok)
 	check("all visit/NPC links valid",true,core.world.population.validate_links(world,npc).ok)
+	if stage in ["inventory","writer","stronghold"]:
+		var altered := world.duplicate(true)
+		for source: Dictionary in altered.population.sources.values():
+			if source.identity.role != "random-enemy": continue
+			source.archetype = "dungeon-rat" if source.archetype != "dungeon-rat" else "dungeon-rogue"
+			break
+		check("eligible replacement still conflicts with assigned NPC",false,core.world.population.validate_links(altered,npc).ok)
 	var actors: Array = npc.actors.keys(); actors.reverse()
 	var reversed := npc.duplicate(true); reversed.actors = {}; reversed.records = {}
 	for actor: String in actors:
@@ -287,7 +303,7 @@ func population_previews() -> void:
 	for source: Dictionary in core.world.population.state.sources.values():
 		if source.status != "assigned": continue
 		var key: String = source.archetype if source.identity.placement == "placement-00001" else "border-"+source.identity.placement
-		var named: bool = source.archetype in ["dungeon-rogue","dungeon-grizzly-bear","dungeon-nightblade"]
+		var named: bool = source.archetype in ["dungeon-rogue","dungeon-grizzly-bear","dungeon-nightblade","dungeon-warrior"]
 		if selected.has(key) and (not named or selected.has(source.archetype)): continue
 		if selected.has(key): key = source.archetype
 		var pose: Dictionary = core.enemies.placement.sensory_pose(core.snapshot().session,source.actor,core.world._ticket)
@@ -306,7 +322,10 @@ func population_previews() -> void:
 			selected[source.archetype] = true
 			pixels.save_png(sandbox.path_join("population-"+source.archetype+".png"))
 	if stage in ["inventory","writer","stronghold","nightblade","nightblade-spell"]:
-		for name: String in ["dungeon-rogue","dungeon-grizzly-bear"]+(["dungeon-nightblade"] if stage.begins_with("nightblade") else []):
+		var names := ["dungeon-rogue","dungeon-grizzly-bear"]
+		if stage != "inventory": names.append("dungeon-nightblade")
+		if stage in ["writer","stronghold"]: names.append("dungeon-warrior")
+		for name: String in names:
 			check("source art in actual room "+name,true,selected.has(name))
 	for kind in ["dungeon-rat","dungeon-bat","dungeon-orc","dungeon-skeleton","dungeon-thief","border-placement-00002","border-placement-00003","border-placement-00004","border-placement-00005"]: check("source preview available "+kind,true,selected.has(kind))
 	shell.view.camera.make_current(); camera.free()
@@ -351,7 +370,7 @@ func population_checks() -> void:
 			check("no outfit roll work on resident "+r.id,false,resident.has("outfit"))
 			var book: Dictionary = core.enemies.spell_assignment(scope,r.actor)
 			if r.archetype not in ["dungeon-orc-shaman","dungeon-imp","dungeon-nightblade"]: check("real noncaster "+r.id,[],book.spells)
-		if r.archetype in ["dungeon-orc","dungeon-thief","dungeon-archer","dungeon-rogue","dungeon-nightblade","dungeon-orc-shaman"] and not core.enemies._defeated.has(r.actor):
+		if r.archetype in ["dungeon-orc","dungeon-thief","dungeon-archer","dungeon-rogue","dungeon-nightblade","dungeon-warrior","dungeon-orc-shaman"] and not core.enemies._defeated.has(r.actor):
 			var sources: Dictionary = core.items.equipment.attack_sources(core.snapshot().session,r.actor)
 			check("armed type has actual equipped source "+r.id,true,sources.ok and sources.sources.any(func(x): return x.kind == "weapon"))
 		if not core.enemies._defeated.has(r.actor): check("actual recognized art "+r.id,true,shell.enemy_visuals.instances.has(r.actor))
@@ -369,6 +388,8 @@ func population_reader() -> void:
 	var expected: Dictionary = decoded.get("value",{})
 	check("cold writer expectation available",true,not expected.is_empty())
 	if expected.is_empty(): return
+	if stage == "reader" and expected.get("settings",{}).get("alternate",false):
+		if not await Selection.reverse_for_reader(self): return
 	var hold: int = core.gates.acquire("population-cold-observation","",["simulation","input"])
 	var signals_seen := [0,0,0]
 	core.enemies.actor_available.connect(func(_f): signals_seen[0] += 1)
@@ -380,7 +401,11 @@ func population_reader() -> void:
 		check("cold population restore ready",true,core.snapshot().ready)
 		if not core.snapshot().ready:
 			observations.restore_failure = {"core":core._receipts,"transitions":observations.transitions}; return
-		if stage == "reader": Stronghold.verify_media(self,"fire")
+		if stage == "reader":
+			Stronghold.verify_media(self,"fire")
+			if core.world.population.state.sources.values().any(func(s): return s.archetype == "dungeon-nightblade"):
+				Stronghold.verify_media(self,"cold")
+			check("loading assignments draws no new population",0,core.randomness.snapshot().sources["npc-population"].logical_count)
 		var actual := population_snapshot()
 		write(sandbox.path_join("population-restored.json"),Bundle.json_bytes(actual).get_string_from_utf8())
 		observations.native_failures = {}

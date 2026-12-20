@@ -52,9 +52,9 @@ a source index use the explicit fallback. LOC reads the original source paramete
 no import/source bytes or population identities change.
 
 The shipped `dungeon-ground` binds Rat, Skeletal Warrior, Orc, Thief, Bat,
-Imp, Orc Shaman, Archer, Grizzly Bear, Rogue and Nightblade through
-`archetypes`. Following the [level 1 change](evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)
-all six Archers use normal distance and sight scheduling. The optional
+Imp, Orc Shaman, Archer, Grizzly Bear, Warrior, Rogue and Nightblade through
+`archetypes`. Every [level 1 PH candidate](evidence/PH-RANDOM-SPAWNS-2026-12-19.md)
+uses normal distance and sight scheduling. The optional
 `full_updates` list defaults to empty and accepts up to 64 unique resolved archetype IDs.
 Each ID may occur in just one list across all profiles. Set the list to
 `[]` when moving its members into ordinary scheduling or another policy.

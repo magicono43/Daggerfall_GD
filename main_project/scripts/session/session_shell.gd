@@ -1231,9 +1231,14 @@ func synchronize_startup() -> void:
 			if applied.ok: _world_preset_ticket = content
 			else: message = "World presentation unavailable: "+str(applied)
 			if not world_materials.notices.is_empty(): message = world_materials.notices[-1]
-	if not _npc_preferences_loaded and host.controller.settings != null and host.controller.settings.accepted != null:
-		core.sensing.apply_settings({"npc/infighting":host.controller.settings.effective.get("npc/infighting",false),"npc/enhanced_combat_ai":host.controller.settings.effective.get("npc/enhanced_combat_ai",true)})
-		_npc_preferences_loaded = true
+	if not _npc_preferences_loaded and host.controller.settings != null:
+		# Recovery can leave a candidate accepted before its first successful
+		# publish. Only initialize the owners from the effective settings.
+		var effective: Dictionary = host.controller.settings.effective
+		var id := StartupController.ALTERNATE_RANDOM_ENEMY_SELECTION
+		if effective.has(id) and core.world != null and core.world.population != null:
+			if core.world.population.apply_settings({id:effective[id]}):
+				_npc_preferences_loaded = core.sensing.apply_settings({"npc/infighting":effective.get("npc/infighting",false),"npc/enhanced_combat_ai":effective.get("npc/enhanced_combat_ai",true)})
 	vitals_view.media = host.controller.providers.get("media")
 	vitals_view.spellbook_art = host.controller.providers.get("spellbook_art")
 	if host.controller.providers.get("layouts") != null and dungeon_assembly == null:
@@ -2014,7 +2019,7 @@ func render_settings(top: Dictionary) -> void:
 			message = "Material preset saved." if result.ok else "Material preset applied, not saved. Retry Save." if result.get("application") == "accepted" else "Material preset rejected: "+str(result.get("kind","unavailable"))
 			schedule_render())
 		host.panel.add_child(preset)
-	host.show_npc_settings()
+	host.show_npc_settings(func(): return windows.top().get("id","") == window_id)
 	var combat_preferences: RefCounted = host.controller.providers.get("combat_preferences")
 	if combat_preferences == null: combat_preferences = preload("res://scripts/av/combat_preferences.gd").new()
 	for preference: String in [combat_preferences.BLOOD,combat_preferences.VOICES,combat_preferences.PLAYER_VOICES,combat_preferences.DEATH_TEXT]:

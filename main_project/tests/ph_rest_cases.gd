@@ -78,6 +78,11 @@ class Due:
 	func calendar_release_due(_p: Dictionary) -> Dictionary: pending.clear(); return {"ok":true}
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.get("stage","preview")
+	if stage in ["encounter","encounter-writer"]:
+		# The default opening maps positive flags without advancing the ambient
+		# stream. Control only initialization, leaving every real roll intact.
+		core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
+			return preload("res://scripts/rule/seed_derivation.gd").validate_material(fixture.inputs.seed.hex_decode())
 	if stage in ["mod","invalid"]: install_rest_mod(stage == "invalid")
 	if stage in ["encounter-mod","encounter-invalid","encounter-edges","encounter-uncapped"]: install_encounter_mod()
 	var started := Time.get_ticks_usec()
@@ -985,6 +990,7 @@ func encounter_checks() -> void:
 	check("correct probability denominator",36 if vanilla else 1,int(p.denominator))
 	check("fresh dungeon is quiet",false,core.sensing.alert(scope,visit).active)
 	var draws := population_draws()
+	if vanilla: check("classic flag assignments leave the rest stream untouched",0,draws)
 	if not vanilla:
 		var read: Dictionary = host.controller.providers.definitions.query("time.rest","policies","dungeon")
 		check("loose encounter patch attribution","@loose",read.record.fields.encounters.provider)

@@ -2,6 +2,12 @@ extends Control
 ## Asset-independent normal startup entry. Fixture contexts are explicitly isolated.
 const Controller = preload("res://scripts/startup/startup_controller.gd")
 const SESSION_SCRIPT := "res://scripts/session/session_shell.gd"
+const POPULATION_TEXT := {
+	"label":"Alternate Random Enemy Selection",
+	"tooltip":"Create random enemies in dungeons with more variability.",
+	"saved":"Preference saved for new games.",
+	"unsaved":"Preference applied for new games. Saving failed. Use Retry Save."
+}
 var controller := Controller.new(true)
 var launch_flow: RefCounted
 var _launch_unfocused := false
@@ -23,7 +29,11 @@ var locale_notice: Label
 var preference_view: Control
 var authoring_view: Control
 var npc_status: Label
-var npc_setting_message := ""
+var _population_notice := ""
+var npc_setting_message := "":
+	set(value):
+		npc_setting_message = value
+		if value.is_empty(): _population_notice = ""
 var fps_counter: Label
 var fps_setting_message := ""
 var physics_probe: RefCounted # Opt-in observer. No profiler preload on ordinary launch.
@@ -471,13 +481,33 @@ func apply_fps_setting(enabled: bool) -> Dictionary:
 	else: fps_setting_message = "FPS counter preference saved."
 	return result
 
-func show_npc_settings() -> void:
-	for id in ["npc/infighting","npc/enhanced_combat_ai"]:
+func _population_text(part: String) -> String:
+	var presentation: RefCounted = controller.providers.get("presentation")
+	var locale: String = presentation.locale if presentation != null else "en"
+	# Use the shared literal catalog renderer. Keep recovery independent of DATA.
+	return preload("res://scripts/save/presentation.gd").text(controller.providers.get("definitions"),locale,
+		"npc.alternate_random_enemy_selection."+part,POPULATION_TEXT[part],{},"settings")
+
+func show_npc_settings(context_current := Callable()) -> void:
+	if controller.settings == null or controller.settings.accepted == null: return
+	var titles := {
+		Controller.ALTERNATE_RANDOM_ENEMY_SELECTION:_population_text("label"),
+		"npc/infighting":"Enemy infighting",
+		"npc/enhanced_combat_ai":"Enhanced Combat AI"
+	}
+	var generation := render_generation
+	for id: String in titles:
+		if not controller.settings.effective.has(id): continue
 		var toggle := CheckBox.new()
 		toggle.name = id.get_slice("/",1)
-		toggle.text = "Enemy infighting" if id == "npc/infighting" else "Enhanced Combat AI"
+		toggle.text = titles[id]
+		if id == Controller.ALTERNATE_RANDOM_ENEMY_SELECTION:
+			toggle.set_meta("focus_id",id)
+			toggle.tooltip_text = _population_text("tooltip")
+			toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		toggle.button_pressed = bool(controller.settings.effective[id])
 		toggle.toggled.connect(func(value: bool):
+			if generation != render_generation or (context_current.is_valid() and not context_current.call()): return
 			apply_npc_setting(id,value)
 			toggle.set_pressed_no_signal(bool(controller.settings.effective[id])))
 		panel.add_child(toggle)
@@ -487,9 +517,21 @@ func show_npc_settings() -> void:
 	npc_status.visible = not npc_setting_message.is_empty()
 	panel.add_child(npc_status)
 
+func _apply_npc_settings(values: Dictionary) -> bool:
+	if values.has(Controller.ALTERNATE_RANDOM_ENEMY_SELECTION):
+		# WORLD consumes the choice when assigning a fresh visit. An active
+		# roster, including one loaded from a save, keeps its original actors.
+		var world: RefCounted = session_shell.core.world
+		return world != null and world.population != null and world.population.apply_settings(values)
+	return session_shell.core.sensing.apply_settings(values)
+
 func apply_npc_setting(id: String, value: bool) -> Dictionary:
-	var saved: Dictionary = controller.settings.apply({id:value},session_shell.core.sensing.apply_settings)
+	var saved: Dictionary = controller.settings.apply({id:value},_apply_npc_settings)
+	_population_notice = ""
 	if not saved.get("rejected",[]).is_empty() or saved.get("kind") == "rejected": npc_setting_message = "Preference was not changed."
+	elif id == Controller.ALTERNATE_RANDOM_ENEMY_SELECTION:
+		_population_notice = "saved" if saved.ok else "unsaved"
+		npc_setting_message = _population_text(_population_notice)
 	elif not saved.ok: npc_setting_message = "Preference applied, but could not be saved. Use Retry Save."
 	else: npc_setting_message = "Preference applied and saved."
 	controller.result = {"detail":npc_setting_message}
@@ -553,10 +595,16 @@ func cancel_language() -> void:
 func refresh_language_controls() -> void:
 	# Runs synchronously with prompt commit, before the next layout/draw pass.
 	theme.default_font = controller.providers.presentation.font()
+	if not _population_notice.is_empty():
+		npc_setting_message = _population_text(_population_notice)
+		if is_instance_valid(npc_status): npc_status.text = npc_setting_message
 	refresh_language_children(panel)
 
 func refresh_language_children(parent: Node) -> void:
 	for child in parent.get_children():
+		if child is CheckBox and child.get_meta("focus_id","") == Controller.ALTERNATE_RANDOM_ENEMY_SELECTION:
+			child.text = _population_text("label")
+			child.tooltip_text = _population_text("tooltip")
 		if child.has_meta("font_role"):
 			child.add_theme_font_override("font",controller.providers.presentation.font(child.get_meta("font_role")))
 		if child.has_meta("essential_key"):

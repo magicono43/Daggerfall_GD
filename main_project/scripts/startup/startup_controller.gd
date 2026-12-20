@@ -4,6 +4,7 @@ const Storage = preload("res://scripts/startup/storage_owner.gd")
 const Settings = preload("res://scripts/startup/settings_owner.gd")
 const LaunchLogger = preload("res://scripts/startup/launch_logger.gd")
 const PROVIDERS := "res://scripts/startup/provider_boundary.gd"
+const ALTERNATE_RANDOM_ENEMY_SELECTION := "npc/alternate_random_enemy_selection"
 var storage := Storage.new()
 var settings: StartupSettingsOwner
 var logger := LaunchLogger.new()
@@ -51,6 +52,7 @@ func start_settings(inputs: Dictionary, fallback := false, reset := false) -> Di
 		if providers.get("combat_preferences") != null: providers.combat_preferences.declare_settings(settings)
 		if providers.get("world_materials") != null: providers.world_materials.declare_settings(settings)
 		if providers.get("view_composition") != null: providers.view_composition.declare_settings(settings)
+		settings.declare(ALTERNATE_RANDOM_ENEMY_SELECTION,false,TYPE_BOOL,"live")
 		settings.declare("npc/infighting",false,TYPE_BOOL,"live")
 		settings.declare("npc/enhanced_combat_ai",true,TYPE_BOOL,"live")
 		settings.declare("presentation/show_fps",false,TYPE_BOOL,"live")

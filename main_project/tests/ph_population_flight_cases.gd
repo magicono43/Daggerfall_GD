@@ -49,10 +49,10 @@ func stock_enemy_traits() -> void:
 		if not body.ok or not stats.ok or not magic.ok:
 			check("qualified traits "+id,true,false)
 			return
-		var expected: Dictionary = {"dungeon-imp":70,"dungeon-bat":70,"dungeon-rat":45,"dungeon-skeleton":70,"dungeon-orc":50,"dungeon-orc-shaman":50,"dungeon-thief":58,"dungeon-archer":53,"dungeon-rogue":50,"dungeon-grizzly-bear":70,"dungeon-nightblade":50}
+		var expected: Dictionary = {"dungeon-imp":70,"dungeon-bat":70,"dungeon-rat":45,"dungeon-skeleton":70,"dungeon-orc":50,"dungeon-orc-shaman":50,"dungeon-thief":58,"dungeon-archer":53,"dungeon-rogue":50,"dungeon-grizzly-bear":70,"dungeon-nightblade":50,"dungeon-warrior":47}
 		var counters := ["invisibility","chameleon","shadow"] if id in ["dungeon-imp","dungeon-skeleton"] else []
 		var pace: float = float(policy.speed)+float(stats.speed)*float(policy.speed_per_point)
-		var doors: bool = id not in ["dungeon-rat","dungeon-bat"]
+		var doors: bool = id not in ["dungeon-rat","dungeon-bat","dungeon-grizzly-bear"]
 		check("pace from live Speed "+id,true,is_equal_approx(0.025*(150+int(expected[id])),pace))
 		check("door profile "+id,[doors,doors],[policy.open_doors,policy.bash_doors])
 		check("concealment counters "+id,counters,body.counters)

@@ -105,6 +105,149 @@
       }
     },
     {
+      "id": "dungeon-warrior",
+      "value": {
+        "public_name": "Warrior",
+        "spells": {
+          "mode": "explicit",
+          "tiers": [],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "knights-and-mages",
+        "policy": "class",
+        "loadout": "dungeon-warrior-loadout",
+        "health": {
+          "mode": "class",
+          "hp_per_level": 20
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 144, EnemyEntity and CLASS16.CFG",
+          "career_sha256": "0bcc15434b887eae2f1f209a7cd6f9eb6779cff5052f532072ce84f52dce78ff",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, separate short bow and 8 finite arrows, ordinary T loot subset."
+        },
+        "body": "dungeon-warrior-body",
+        "kind": "archetype",
+        "base_armor": 12,
+        "level": {
+          "mode": "player",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "attributes": {
+          "strength": 60,
+          "intelligence": 44,
+          "willpower": 47,
+          "agility": 57,
+          "endurance": 50,
+          "personality": 45,
+          "speed": 47,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-144-male",
+        "attack": "human-warrior",
+        "physical": "dungeon-warrior",
+        "corpse": "dungeon-warrior",
+        "corpse_form": {
+          "gender": "male",
+          "variant": "default"
+        },
+        "archery": "stock",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-warrior-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.8,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "etiquette",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 144, EnemyEntity and CLASS16.CFG",
+          "career_sha256": "0bcc15434b887eae2f1f209a7cd6f9eb6779cff5052f532072ce84f52dce78ff",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, separate short bow and 8 finite arrows, ordinary T loot subset."
+        },
+        "base_weight_classic": 350
+      }
+    },
+    {
+      "id": "dungeon-warrior-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 144, EnemyEntity and CLASS16.CFG",
+          "career_sha256": "0bcc15434b887eae2f1f209a7cd6f9eb6779cff5052f532072ce84f52dce78ff",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, separate short bow and 8 finite arrows, ordinary T loot subset."
+        },
+        "entries": [
+          {
+            "mode": "outfit",
+            "variants": [
+              "dungeon-variant-0",
+              "dungeon-variant-1"
+            ]
+          },
+          {
+            "id": "bow",
+            "mode": "fixed",
+            "profile": "dfu-item-129",
+            "parameters": {
+              "category": "weapon",
+              "material": "iron",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 1
+            },
+            "equipped": false,
+            "required": true
+          },
+          {
+            "id": "arrows",
+            "mode": "fixed",
+            "profile": "dfu-item-131",
+            "parameters": {
+              "category": "neutral",
+              "body": "male-human",
+              "style": "0",
+              "quantity": 8
+            },
+            "equipped": false,
+            "required": true
+          }
+        ],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {
+          "profile": "dungeon-warrior-loot",
+          "body": "male-human",
+          "level": 1
+        }
+      }
+    },
+    {
       "id": "dungeon-rogue",
       "value": {
         "public_name": "Rogue",

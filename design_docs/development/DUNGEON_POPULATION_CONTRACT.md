@@ -2,14 +2,24 @@
 
 ## Opening assignments, 2026-12-19
 
-The [level 1 PH comparison](evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)
-supersedes earlier counts and weighted defaults below. 25 fixed actors
-and 17 dry random markers form the current 42 residents. PH still points
-to `ground-melee-baseline`. Its final shipped contribution in
-`caster_population.json` now binds the six used DFU dry slots directly.
-The precomputed opening does not handle later visits or evaluate a new
-location seed for custom layouts. A different layout can author its own
-profile. Ambient rest encounters retain their separate table.
+The [selection preference](evidence/PH-ENEMY-SELECTION-SETTING-2026-12-19.md)
+supersedes earlier single-policy openings. PH has 25 fixed actors and 17
+dry random markers. The stock `ground-melee-baseline` in
+`caster_population.json` supports both DFU level 1 HumanStronghold policies.
+
+* **Off by default** uses the [classic slots](evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)
+  for dungeon LocationId 50050. Flags 1–6 select Rogue, Rat, Rogue, Archer,
+  Rat and Grizzly Bear respectively across all blocks.
+* **Alternate Random Enemy Selection** enables [independent rolls](evidence/PH-RANDOM-SPAWNS-2026-12-19.md)
+  with equal weights for Warrior, Rogue, Rat, Grizzly Bear, Archer and Nightblade.
+
+Startup owns the boolean `npc/alternate_random_enemy_selection`. WORLD
+accepts the preference for fresh visits and rejects edits while population
+delivery is pending. Retiring a visit keeps the preference. Changing it
+does not modify residents or draw randomness. No new roll is due on
+inspection or restore. No choice is persisted in the save as a user option.
+Later visits, level scaling and water tables remain outside this opening.
+Ambient rest encounters retain their separate table.
 
 In `npc.archetypes:catalog`, a `population` record accepts one of two
 forms for its entire `candidates` array, with 1–32 entries.
@@ -17,19 +27,33 @@ forms for its entire `candidates` array, with 1–32 entries.
 * Existing `{archetype, weight}` candidates retain positive weights,
   unique types and `source` or `classic-flags` correlation. The first
   occurrence of a correlated index draws the encounter for that index.
+  Independent sources ignore flags for selection and persist index −1.
+  They neither draw fallback indices nor look up earlier assignments.
 * `{archetype, flag}` candidates require `classic-flags` and distinct
   integer flags from 1 through 255. Types may repeat. Order has no
   meaning for lookup. Every enabled source needs its positive binding.
   For a source with zero flags all six indices 1 through 6 must resolve.
   Only zero draws a fallback index from `npc-population`. Positive mapped
   flags need no RNG lease. Missing, mixed and duplicate bindings reject.
-  All candidates require complete compatible references even when unused.
+  A v1 patch supplying a flag array without a correlation field selects
+  `classic-flags` and owns both fields for provenance. An explicit
+  `source` plus flag array is invalid. Weights alone inherit the current
+  correlation. All candidates require compatible references even when unused.
+
+An optional `classic_candidates` array on a weighted `source` pool enables
+the switch. It maps all six flags exactly once to members of that pool.
+Absent or empty means the primary policy always applies. A patch replacing
+`candidates` or `correlation` clears inherited classic bindings unless
+it also supplies them. Patching provenance alone preserves both modes.
 
 DATA validates the profile and enabled layout coverage. LOC prepares
 reachable types per source. WORLD binds the resolved index before NPC
 construction and retains the current assignment for visit and restore.
-Transient choice work ends on delivery. Restore checks the saved index,
-allowed type, profile and actor without rolling. There is no durable
+Transient choice work ends on delivery. For a switchable pool the profile
+guard binds the resolved record and selected correlation. Restore infers
+the policy from index −1 or the positive flag and verifies the guard,
+consistent policy across the visit, allowed type, flag binding and actor.
+The current preference never enters validation or LOC closure. There is no durable
 table, secondary actor registry, new save schema or content migration.
 Changing resolved content can invalidate old saves. See the
 [mod example](../../main_project/content/npc/README.md).
@@ -106,7 +130,7 @@ The complete selected candidate closure must publish ordinary ground/melee
 archetypes with real body, physical, art, corpse and ITEM references. Unsupported
 providers cannot cause filtering, substitution or selection retry.
 
-The PH baseline uses **15 fixed ground/melee sources**, **10 explicit capability
+The historical P1 baseline used **15 fixed ground/melee sources**, **10 explicit capability
 exclusions**, and **17 random sources**. These are pinned inventory observations,
 not owner constants. `ground-melee-baseline` uses rat/thief/orc weights **4/3/2**.
 All four enabled species, including fixed skeletal warriors, use their own
@@ -130,10 +154,11 @@ ordinary composition; there is no successful empty QUEST claims provider.
 `npc-population` is a new independent RNG purpose. Health setup uses existing
 `npc-generation`; ordinary possessions use ITEM's `loot`. Existing derivation and
 purpose vectors remain unchanged. Capture player level, location, dungeon type,
-original flags and environmental/source binding before setup. Nonzero classic
-flags share assigned types within the profile. Zero flags draw an index in 1..6.
-The project profile's weights are level independent. This intentionally differs
-from classic's location-seeded 256-entry land/water tables and level window.
+original flags and environmental/source binding before setup. Only `classic-flags`
+shares assigned types by positive index and draws a fallback index in
+1..6 for zero. Stock PH has positive flags only. Default selection spends
+zero logical draws and alternate selection spends 17 before any eligible
+ambient rest encounters use that same stream.
 
 NPC receives exact scoped source grants from CORE, constructs each selected actor
 through CHAR/ITEM/MOVE, and publishes availability only after commitment. MOVE

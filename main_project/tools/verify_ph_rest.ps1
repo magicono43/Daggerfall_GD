@@ -23,6 +23,9 @@ $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-iden
 $courses=if($Stage -in @('progress-writer','progress-live') -and !$Interactive){@($Stage,'progress-reader')}elseif($Stage -eq 'progress-mod' -and !$Interactive){@($Stage,'progress-deferred')}elseif($Stage -eq 'encounter-writer' -and !$Interactive){@($Stage,'encounter-reader')}elseif($Stage -in @('writer','threat-writer') -and !$Interactive){@($Stage,'reader')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-rest-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock Rest / focused rest'}}
+    # With zero opening draws the first successful gate is at minute 63,
+    # within the segment ending at minute 70. The reader keeps its own seed.
+    if($course -in @('encounter','encounter-writer')){ $fixture.inputs.seed='0c'+('00'*31) }
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
     $start=[Diagnostics.ProcessStartInfo]::new(); $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true; $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden

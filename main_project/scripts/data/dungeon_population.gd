@@ -43,8 +43,11 @@ static func references(v: Dictionary, resources: Dictionary) -> Array:
 		if not s.enabled or s.selection.kind == "excluded": continue
 		if s.selection.kind == "profile":
 			var p: Dictionary = records.get(s.selection.id,{}).get("value",{})
-			if p.get("kind") != "population" or p.get("dungeon_type") != v.dungeon_type: issues.append({"source":s.record,"reason":"Required typed population profile/context missing."})
-			elif p.candidates[0].has("flag"):
+			if p.get("kind") != "population" or p.get("dungeon_type") != v.dungeon_type:
+				issues.append({"source":s.record,"reason":"Required typed population profile/context missing."})
+				continue
+			p = E.population_policy(p,false)
+			if p.candidates[0].has("flag"):
 				var flag := int(s.guard.parameters.flags)
 				for index: int in (range(1,7) if flag == 0 else [flag]):
 					if E.population_choices(p,index).is_empty():

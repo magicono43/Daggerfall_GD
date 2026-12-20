@@ -7,6 +7,7 @@ const TRACK_SOURCE := {"provider":"probe.music","file":"tracks.json","token":"pr
 static func cases() -> Dictionary:
 	return {
 		"layout.inputs": _remove_geography,
+		"loc.automap": _automap,
 		"geography.inputs": _remove_geography,
 		"world.variants": _variant,
 		"rule.holidays": _holiday,
@@ -61,6 +62,11 @@ static func _slot(changed: Dictionary) -> void:
 static func _scenario(changed: Dictionary) -> void:
 	var records := _copy_records(changed,"session.scenarios:catalog")
 	records[records.keys()[0]].value.layout = "packs/classic#missing"
+
+static func _automap(changed: Dictionary) -> void:
+	var row: Dictionary = _copy_records(changed,"loc.automap:profiles")["default"]
+	row.value.art.frame = "missing-map-frame"
+	row.fields.art = {"provider":"test.automap","token":"test-frame-reference"}
 
 static func _audio(changed: Dictionary) -> void:
 	var row: Dictionary = _copy_records(changed,"av.local-audio:dungeon-scenery")["flat-210-1"]

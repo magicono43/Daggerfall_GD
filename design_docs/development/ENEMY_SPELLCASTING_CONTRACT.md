@@ -286,11 +286,12 @@ requires an executable model and cost at candidate validation, including
 unused tiers. See the [construction contract](NPC_CONSTRUCTION_CONTRACT.md)
 for the player-quality equipment and ordinary loot boundary. Imp retains
 the Steel minimum. Body dimensions remain project collision data.
-The three original fixed PH Imp markers now bind this supported native baseline;
-the opening now includes six physical Archers. The optional Nightblade
-uses the level 1 class list (Ice Bolt 015 and Ice Storm 019) and the stock
-bow-first tactics. The [level 1 comparison](evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)
-covers selection and the mod boundary. These types use ordinary relevance bands. Random markers explicitly offset flying centres
+Three original Imp markers and one Archer are fixed in PH. The
+[level 1 opening](evidence/PH-ENEMY-SELECTION-SETTING-2026-12-19.md)
+adds Archers and Rogues by default. Alternate Random Enemy Selection also
+allows Warriors and Nightblades. Each uses the stock bow-first
+tactics. Nightblades also know Ice Bolt 015 and Ice Storm 019. These types
+use ordinary relevance bands. Random markers explicitly offset flying centres
 by +0.4m to clear the authored Imp capsule, while fixed Imps retain original
 marker centres. Raw source guards/parameters and required clearance remain.
 

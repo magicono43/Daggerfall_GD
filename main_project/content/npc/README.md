@@ -2,43 +2,60 @@
 
 ## Privateer's Hold level 1 opening, 2026-12-19
 
-The active `ground-melee-baseline` in [caster_population.json](caster_population.json)
-assigns flags 1–6 to Rogue, Rat, Rogue, Archer, Rat and Grizzly Bear.
-The 25 fixed and 17 dry random sources give 14 Rats, 6 Giant Bats, 6 Archers,
-4 Rogues, 3 Thieves, 3 Imps, 3 Skeletal Warriors, 2 Grizzly Bears and 1 Orc.
-See [all 42 markers and source evidence](../../../design_docs/development/evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md).
-Rest encounters remain separate.
+The 25 [fixed actors](../../../design_docs/development/evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)
+keep their original markers. The 17 random markers use
+[ground-melee-baseline](caster_population.json). **Alternate Random Enemy
+Selection** in Settings defaults off. The level 1 dry HumanStronghold
+slots for LocationId 50050 then give flags 1–6 Rogue, Rat, Rogue,
+Archer, Rat and Grizzly Bear. Enable the option for an independent 1 in 6
+chance of Warrior, Rogue, Rat, Grizzly Bear, Archer or Nightblade at each
+marker. See the [setting and mod checks](../../../design_docs/development/evidence/PH-ENEMY-SELECTION-SETTING-2026-12-19.md).
+New games get a fresh seed. Loading restores the chosen occupants. Keep
+the same content and enabled packages when continuing a save.
+Rest encounters use their own table.
 
-[stronghold.json](stronghold.json) supplies the two new opening types and
-`dungeon-nightblade` for optional use. No shipped selector requests it.
-The [Nightblade example](../../tests/fixtures/StrongholdNightblade/mod.json)
-is a complete data-only package. To try it, copy the **StrongholdNightblade**
-folder with both JSON files into the active profile's Mods directory, enable
-`stronghold.nightblade` before starting a new game and enter PH. It changes
-only flag 3, the Rogue at B0000006.RDB record 054. Both bears remain.
-Removing the mod restores the default for a new session. Preserve the same
-content and enabled packages when continuing a save.
+Patch `npc.archetypes:catalog` with the `data.npc-archetypes-v1` capability.
+To keep both modes, pair a weighted `source` pool with
+`classic_candidates` as shown in the shipped profile. It takes six
+`{flag, archetype}` entries, exactly one per flag 1–6, all drawn from
+the weighted pool. A type may appear in several slots. Patch just
+`classic_candidates` to replace the default bindings. Replacing
+`candidates` or `correlation` without supplying `classic_candidates`
+clears the inherited bindings, as does an explicit empty array. Your
+replacement policy then applies with either checkbox value. A
+provenance-only patch leaves selection intact.
 
-Use `data.npc-archetypes-v1` to patch the complete `candidates` array.
-The [example patch](../../tests/fixtures/StrongholdNightblade/population.json)
-lists flags in reverse order to show that explicit flag numbers own the
-mapping. Use distinct integer flags 1–255, with complete coverage of all
-enabled markers. A raw zero marker needs all six fallback flags. To use
-a weighted pool again, replace that array with entries like these.
+Replace the whole `candidates` array. A weighted pool takes 1–32 distinct
+archetypes with integer weights from 1 through 1,000,000. This example makes
+a Rogue three times as likely as a Nightblade on each independent draw.
 
 ```json
 {"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[
-  {"id":"ground-melee-baseline","value":{"candidates":[
+  {"id":"ground-melee-baseline","value":{"correlation":"source","candidates":[
     {"archetype":"dungeon-rogue","weight":3},
     {"archetype":"dungeon-nightblade","weight":1}
   ]}}
 ]}
 ```
 
-Under `classic-flags` the first weighted draw at an index is shared by
-its other sources. Use `correlation: "source"` with weights for individual
-draws. Mixed arrays and missing mapped flags fail publication.
+Set `correlation` to `classic-flags` with weights for a shared roll per
+flag. For fixed assignments use that policy with a complete array of
+`{"flag":1,"archetype":"dungeon-rogue"}` entries. Give each enabled
+positive flag its own binding (1–255). Zero requires all six indices 1–6.
+Mixed arrays, duplicate flags, missing bindings, explicitly independent
+flag maps and unsupported candidates reject the publication.
 
+The [Nightblade package](../../tests/fixtures/StrongholdNightblade/mod.json)
+uses [reverse-order bindings](../../tests/fixtures/StrongholdNightblade/population.json).
+It sets flags 1–6 to Rogue, Rat, Nightblade, Archer, Rat and Grizzly Bear.
+Change flag 3 to Rogue for the DFU default opening at dungeon
+LocationId 50050. Older mapped patches that omit `correlation` still
+select `classic-flags`. A weights-only patch inherits the current policy.
+For a new package, state the desired policy explicitly.
+
+[stronghold.json](stronghold.json) defines Warrior, Rogue, Grizzly Bear
+and Nightblade. The Warrior uses a separate [male profile](warrior_visuals.json),
+[attack sequences](../combat/enemy_attacks.json) and [ordinary loot](../items/loot.json).
 The Nightblade knows the opening class tier of Ice Bolt and Ice Storm.
 As in DFU, an eligible bow takes precedence. A mod can put `ranged`
 ahead of `bow` in tactics to favor magic. Patching `stock-caster`
@@ -115,7 +132,7 @@ independent odds while leaving close spells on the melee timer.
 
 Keep all nested fields when replacing a nested policy object except for
 the field-wise `selection` patch described below. `order` is a unique
-subset of the five categories above. Keep `bow` for Archer, Thief, Rogue and Nightblade when
+subset of the five categories above. Keep `bow` for Archer, Thief, Warrior, Rogue and Nightblade when
 patching this shared policy. A `melee` entry ends spell preference.
 Omitting `melee` disables physical fallback for that caster.
 

@@ -1281,6 +1281,24 @@
       }
     },
     {
+      "id": "soul-dungeon-warrior-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {
+          "body": "dungeon-warrior-body",
+          "label": "Warrior body",
+          "strength": 100
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 144, EnemyEntity and CLASS16.CFG",
+          "career_sha256": "0bcc15434b887eae2f1f209a7cd6f9eb6779cff5052f532072ce84f52dce78ff",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, separate short bow and 8 finite arrows, ordinary T loot subset."
+        }
+      }
+    },
+    {
       "id": "soul-dungeon-rogue-body",
       "value": {
         "schema": "magic-objects-v1",

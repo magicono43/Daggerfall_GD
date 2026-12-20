@@ -19,7 +19,17 @@ func bundled_contributions() -> Array:
 	for file in files: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
-	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+	# Older v1 flag patches inherited classic-flags from the shipped table.
+	# Attribute the implied policy to that patch. Explicit policies always
+	# go through normal validation, including incompatible source + flag.
+	var candidates: Variant = fields.get("candidates")
+	if previous.get("kind") == "population" and not fields.has("correlation") and candidates is Array and not candidates.is_empty() and keys(candidates[0],["archetype","flag"]):
+		fields = fields.merged({"correlation":"classic-flags"})
+	# A replacement pool owns selection in both modes unless the patch also
+	# supplies its own classic bindings. Never mix in stale stock encounters.
+	if previous.has("classic_candidates") and (fields.has("candidates") or fields.has("correlation")) and not fields.has("classic_candidates"):
+		fields = fields.merged({"classic_candidates":[]})
+	return {"ok":true,"value":previous.merged(fields,true).duplicate(true),"field_paths":fields.keys()}
 static func keys(value: Variant, fields: Array) -> bool:
 	if not value is Dictionary or value.size() != fields.size(): return false
 	for field in fields:
@@ -38,6 +48,12 @@ static func ids(values: Variant) -> bool:
 static func spells_at(v: Dictionary, level: int) -> Array:
 	if v.spells.mode == "explicit": return v.spells.entries.duplicate()
 	return v.spells.tiers[mini(v.spells.tiers.size()-1,level/int(v.setup.spell_tier_divisor))].duplicate()
+
+# The full pool stays published for LOC and SAVE regardless of preferences.
+static func population_policy(profile: Dictionary, alternate: bool) -> Dictionary:
+	if not alternate and not profile.get("classic_candidates",[]).is_empty():
+		return {"correlation":"classic-flags","candidates":profile.classic_candidates}
+	return profile
 
 # A mapped profile binds each positive marker flag to one archetype. Flag zero
 # is resolved by WORLD to 1..6. Keep the entire reachable set for preflight.
@@ -59,7 +75,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION: return "Versioned enemy definition required."
 	match v.get("kind"):
 		"population":
-			if not keys(v,["schema","kind","dungeon_type","correlation","candidates","provenance"]) or not N.integer(v.dungeon_type,0,255) or v.correlation not in ["source","classic-flags"] or not v.candidates is Array or v.candidates.is_empty() or v.candidates.size() > 32: return "Explicit bounded population profile required."
+			var fields := ["schema","kind","dungeon_type","correlation","candidates","provenance"]
+			if v.has("classic_candidates"): fields.append("classic_candidates")
+			if not keys(v,fields) or not N.integer(v.dungeon_type,0,255) or v.correlation not in ["source","classic-flags"] or not v.candidates is Array or v.candidates.is_empty() or v.candidates.size() > 32: return "Explicit bounded population profile required."
 			var seen := {}
 			var total := 0
 			var mapped := keys(v.candidates[0],["archetype","flag"])
@@ -71,6 +89,14 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				if not keys(c,["archetype","weight"]) or not IDs.valid_id(c.archetype) or seen.has(c.archetype) or not N.integer(c.weight,1,1000000): return "Unique positively weighted candidate closure required."
 				seen[c.archetype] = true; total += int(c.weight)
 			if total > 2147483647: return "Population weight sum exceeds the random domain."
+			var classic: Variant = v.get("classic_candidates",[])
+			if not classic is Array: return "Classic bindings must be an array."
+			if not classic.is_empty():
+				if v.correlation != "source" or classic.size() != 6: return "Classic bindings require a source pool and six dry slots."
+				var flags := {}
+				for c: Variant in classic:
+					if not keys(c,["archetype","flag"]) or not N.integer(c.flag,1,6) or flags.has(int(c.flag)) or not IDs.valid_id(c.archetype) or not seen.has(c.archetype): return "Classic bindings require flags 1 through 6 and archetypes from the candidate pool."
+					flags[int(c.flag)] = true
 		"slot":
 			if not keys(v,["schema","kind","layout","placement","record","archetypes","poses","required","provenance"]) or not ids(v.archetypes) or v.archetypes.is_empty() or not preload("res://scripts/data/geography_inputs.gd").valid_ref(v.layout) or not IDs.valid_id(v.placement) or not (v.record == "@ground" or IDs.valid_id(v.record)) or typeof(v.required) != TYPE_BOOL or not v.poses is Array or v.poses.is_empty() or v.poses.size() > 16: return "Explicit scoped slot and bounded authored alternatives required."
 			for pose in v.poses:
@@ -207,10 +233,12 @@ func validate_references(resources: Dictionary) -> Array:
 		var v: Dictionary = records[id].value
 		if v.kind == "population":
 			for candidate: Dictionary in v.candidates:
-				var boundary := population_archetype_reason(resources,candidate.archetype)
-				if not boundary.is_empty(): issues.append({"source":id,"target":candidate.archetype,"reason":boundary})
-			for c: Dictionary in v.candidates:
-				if records.get(c.archetype,{}).get("value",{}).get("kind") != "archetype": issues.append({"source":id,"target":c.archetype,"reason":"Required population candidate absent or wrong kind."})
+				var target: String = candidate.archetype
+				if records.get(target,{}).get("value",{}).get("kind") != "archetype":
+					issues.append(_reference_issue(records[id],"candidates",target,"Required population candidate absent or wrong kind."))
+					continue
+				var boundary := population_archetype_reason(resources,target)
+				if not boundary.is_empty(): issues.append({"source":id,"target":target,"reason":boundary})
 		if v.kind == "slot":
 			for archetype in v.archetypes:
 				if records.get(archetype,{}).get("value",{}).get("kind") != "archetype": issues.append({"source":id,"target":archetype,"reason":"Required slot archetype absent."})

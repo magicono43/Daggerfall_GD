@@ -1793,6 +1793,61 @@
       }
     },
     {
+      "id": "dungeon-warrior-table",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "table",
+        "classic_key": "project-t-ordinary",
+        "gold": [
+          20,
+          80
+        ],
+        "chances": {
+          "WP": 100,
+          "AM": 100,
+          "C1": 0,
+          "C2": 0,
+          "C3": 0,
+          "P1": 0,
+          "P2": 0,
+          "M1": 0,
+          "M2": 0,
+          "MI": 0,
+          "CL": 0,
+          "BK": 0,
+          "RL": 0
+        },
+        "provenance": {
+          "source": "DFU LootTables.cs T gold and WP/AM, original dfu-t retained",
+          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
+          "difference": "Ordinary subset. MI chance 1 and special supplements remain pending."
+        }
+      }
+    },
+    {
+      "id": "dungeon-warrior-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-warrior-table",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-ordinary-weapons",
+          "AM": "ph-ordinary-armor"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [],
+        "provenance": {
+          "source": "DFU LootTables.cs T gold and WP/AM, original dfu-t retained",
+          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
+          "difference": "Ordinary subset. MI chance 1 and special supplements remain pending."
+        }
+      }
+    },
+    {
       "id": "dungeon-archer-table",
       "value": {
         "schema": "loot-v1",

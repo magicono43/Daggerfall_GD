@@ -1215,6 +1215,35 @@
       }
     },
     {
+      "id": "dungeon-warrior",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 144, EnemyEntity and CLASS16.CFG",
+          "career_sha256": "0bcc15434b887eae2f1f209a7cd6f9eb6779cff5052f532072ce84f52dce78ff",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, separate short bow and 8 finite arrows, ordinary T loot subset."
+        },
+        "components": [],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "humanoid",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {
+          "accuracy": 0,
+          "improved_adrenaline": false,
+          "biography": 0,
+          "enemy_damage": 0
+        },
+        "weapon_rules": []
+      }
+    },
+    {
       "id": "dungeon-rogue",
       "value": {
         "provenance": {

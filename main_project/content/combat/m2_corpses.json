@@ -192,6 +192,32 @@
       }
     },
     {
+      "id": "dungeon-warrior",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.2,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics mobile 144, EnemyEntity and CLASS16.CFG",
+          "career_sha256": "0bcc15434b887eae2f1f209a7cd6f9eb6779cff5052f532072ce84f52dce78ff",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Male class, ItemHelper variants 0 and 1, separate short bow and 8 finite arrows, ordinary T loot subset."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
       "id": "dungeon-rogue",
       "value": {
         "schema": "corpse-preparation-v1",

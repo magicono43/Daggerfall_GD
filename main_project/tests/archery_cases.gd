@@ -117,7 +117,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		observations.entry = {"state":core.snapshot(),"message":shell.message,"receipt":core._receipts.get(core.last_intent.get("id",""),{})}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	check("all original population sources retained",42,core.world.population.state.sources.size())
-	var archers: Array = core.world.population.state.sources.values().filter(func(s: Dictionary): return s.archetype == "dungeon-archer")
+	var archers: Array = core.world.population.state.sources.values().filter(func(s: Dictionary): return s.identity.role == "fixed-enemy" and s.archetype == "dungeon-archer")
 	check("preserved fixed archer is populated once",1,archers.size())
 	if not archers.is_empty():
 		check("archer has finite own arrows",12,ammunition(archers[0].actor))

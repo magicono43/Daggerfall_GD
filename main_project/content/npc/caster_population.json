@@ -9,8 +9,34 @@
         "schema": "npc-archetypes-v1",
         "kind": "population",
         "dungeon_type": 2,
-        "correlation": "classic-flags",
+        "correlation": "source",
         "candidates": [
+          {
+            "archetype": "dungeon-warrior",
+            "weight": 1
+          },
+          {
+            "archetype": "dungeon-rogue",
+            "weight": 1
+          },
+          {
+            "archetype": "dungeon-rat",
+            "weight": 1
+          },
+          {
+            "archetype": "dungeon-grizzly-bear",
+            "weight": 1
+          },
+          {
+            "archetype": "dungeon-archer",
+            "weight": 1
+          },
+          {
+            "archetype": "dungeon-nightblade",
+            "weight": 1
+          }
+        ],
+        "classic_candidates": [
           {
             "flag": 1,
             "archetype": "dungeon-rogue"
@@ -37,9 +63,9 @@
           }
         ],
         "provenance": {
-          "source": "DFU 1.1.1 RDBLayout.AddRandomEnemies and RandomEncounters HumanStronghold. MAPDITEM.017 dungeon LocationId 50050, level 1, default selection, dry slots 1 through 6.",
+          "source": "DFU 1.1.1 RDBLayout.AddRandomEnemies and AddRandomRDBEnemy, HumanStronghold, level 1 dry. MAPDITEM.017 dungeon LocationId 50050 yields flags 1 through 6. Alternate selection uses indices 0 through 5 (base 1, variance 4).",
           "license": "DFU MIT, external Bethesda MAPS.BSA and BLOCKS.BSA",
-          "scope": "Opening assignments only. Repeat by flag across blocks. Replace candidates to supply other flag bindings or a weighted pool."
+          "scope": "Fresh Privateer's Hold opening. Default repeats by marker flag across blocks. Alternate draws independently per random marker. Fixed markers and ambient encounters are separate."
         }
       }
     }
