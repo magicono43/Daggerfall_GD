@@ -46,12 +46,19 @@ var _settled_event := {} # Synchronous authority proof, released after listeners
 func outcome_current(event: Dictionary) -> bool: return current(true) and not _settled_event.is_empty() and event == _settled_event
 signal attack_settled(outcome: Dictionary)
 
-## Existing retained component facts establish hostility without inventing an
-## exact observation of the attacker. NPC owns any retained retaliation/memory.
+## Only landed contact contributes a direction. Use the captured melee origin
+## or the incoming arrow segment, never the attacker's subsequent position.
 func perception_outcome(scope: String, id: String) -> Dictionary:
 	var state: Dictionary = _targets.get(id,{})
 	if scope != _scope or state.is_empty() or state.get("components",[]).is_empty(): return fail("settled_hostile_outcome_unavailable")
-	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":state.request.target,"attacker":state.request.actor,"clue":{},"provenance":"Actual retained COMBAT physical component; no additional positional observation"}
+	var r: Dictionary = state.request
+	var clue := {}
+	if state.components.back().kind in ["positive","zero"]:
+		var aim: Dictionary = r.get("aim",{})
+		var origin: Variant = aim.get("position",aim.get("origin",r.get("contact",{}).get("origin")))
+		if origin is Vector3:
+			clue = _core.get_ref().sensing.impact_area(self,scope,r.target,origin,r.layout)
+	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":r.target,"attacker":r.actor,"clue":clue,"provenance":"Settled COMBAT physical component and available contact direction"}
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)

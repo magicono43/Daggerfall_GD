@@ -1,3 +1,9 @@
+**PH impact clues, 2026-12-20.** M2 offers the first landed component
+(`positive` or `zero`) to NPC for local retaliation. A miss or rejected
+component leaves the same target operation eligible for a later hit.
+Use only the retained origin on the current layout. Positive D0 remains
+the separate MAGIC break condition. See [NPC sensing](NPC_SENSING_CONTRACT.md#memory-prediction-retaliation-and-alert).
+
 **Physical archery extension, 2026-12-10:** [Physical archery](PHYSICAL_ARCHERY_CONTRACT.md) adds the approved captured-offense/current-defender exception through these same numeric, MAGIC phase, wear, CHAR intake, reaction and death owners. Flight addresses only original source identities; an absent original does not mutate a replacement. Release accounting is separate from impact and is released after delivery. Older melee-only descriptions retain their dated scope.
 
 **Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.

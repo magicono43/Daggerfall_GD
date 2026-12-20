@@ -101,8 +101,10 @@ Immediate health damage saturates at zero through CHAR's real prevention/death
 intake, preserving magical element and original source attribution. It does not
 run weapon material, armor, hit, critical, backstab, poison or physical knockback
 rules. Requested, modified and actual amounts remain distinct while delivery
-needs them. Current NPC retaliation uses the existing sensing outcome interface;
-it does not fabricate an exact observation or a faction/legal consequence.
+needs them. For a committed hostile application the [NPC sensing outcome](NPC_SENSING_CONTRACT.md#memory-prediction-retaliation-and-alert)
+can carry an approximate area from the current delivery's frozen contact
+or blast centre. Reflected returns and periodic ticks supply no new area.
+No caster position lookup or faction/legal consequence is implied.
 
 The bounded local interior also supports actual career / explicit NPC-template
 absorption flags for Destruction entries. It uses recipient normal per-effect cost,

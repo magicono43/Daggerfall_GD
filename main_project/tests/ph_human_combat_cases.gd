@@ -29,7 +29,15 @@ var moves := {}
 var voice_events := []
 
 func population_entry_label() -> String: return "Explore Privateer's Hold"
-func before_population_entry() -> void: pass
+func before_population_entry() -> void:
+	if stage == "rear-hit": super.before_population_entry()
+func before_population_prepare(_fixture: Dictionary) -> bool:
+	if stage != "rear-hit": return true
+	# Control just the player's weapon so a single real hit is survivable.
+	var weapon: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/physical.json")).entries.filter(func(e: Dictionary): return e.id == "dfu-item-122")[0].value
+	weapon.material_accuracy.steel = 200
+	write(host.controller.mods.root.path_join("Overrides/rear-weapon.json"),JSON.stringify({"domain":"combat.physical","path":"profiles","operation":"patch","entries":[{"id":"dfu-item-122","value":{"range":[4,4],"material_accuracy":weapon.material_accuracy}}]}))
+	return true
 func population_previews() -> void: pass
 
 func place_enemy(actor: String, floor_point: Vector3) -> void:
@@ -122,6 +130,9 @@ func sample_step(distance: float) -> void:
 		if images.is_empty() or images.back() != image: images.append(image)
 
 func population_gameplay() -> void:
+	if stage == "rear-hit":
+		await rear_contact()
+		return
 	for name: String in ClassDB.class_get_integer_constant_list("Performance"):
 		if name.begins_with("PIPELINE_COMPILATIONS_"):
 			monitors[name] = ClassDB.class_get_integer_constant("Performance",name)
@@ -244,6 +255,73 @@ func population_gameplay() -> void:
 
 var pinned := ""
 var misses := []
+
+func rear_contact() -> void:
+	await equip_population_weapon("dfu-item-122")
+	var scope: String = core.snapshot().session
+	var sources: Array = core.world.population.state.sources.values().filter(func(s: Dictionary):
+		return s.get("archetype") == "dungeon-skeleton" and s.identity.record == "record-00112" and s.status == "assigned")
+	check("fixed original skeleton",1,sources.size())
+	if sources.size() != 1: return
+	var actor: String = sources[0].actor
+	# A stationary player in an odd minute cannot win a first Stealth
+	# detection before the weapon actually makes contact.
+	var now: int = core.calendar.query().timestamp
+	if int(now/60000.0)%2 == 0:
+		var packet: Dictionary = core.calendar_interval(shell,int(ceil(float(60000-now%60000)*1000000.0/12.0)))
+		var time: Dictionary = core.calendar.ordinary(shell,packet)
+		check("odd minute",true,time.ok and int(core.calendar.query().timestamp/60000.0)%2 == 1)
+		if not time.ok: return
+	var player: Node = shell.placement
+	player._actor.position = PLAYER+Vector3.UP*(player._shape.shape.height*0.5+0.01)
+	player._state.position = player._actor.position
+	place_enemy(actor,PLAYER+LANE*0.94)
+	var b: Dictionary = core.enemies.placement._bodies[actor]
+	b.node.look_at(b.position+LANE); b.node.force_update_transform()
+	await tick(3,1.0/60.0)
+	face_enemy(actor)
+	var before: Dictionary = core.sensing.history(scope,actor,core.player_actor).track
+	observations.rear = {"actor":actor,"before":before,"samples":[],"impact":{},"aim":shell.view.combat_aim(scope),"start":player.snapshot().position}
+	check("unaware and facing away",true,not before.get("prior",false) and b.node.global_basis.z.dot(LANE.normalized()) < -0.99)
+	if not checks.back().actual: return
+	contact_observer = func(e: Dictionary):
+		if e.target != actor or e.actor != core.player_actor: return
+		var tracked: Dictionary = core.sensing.history(scope,actor,e.actor).track
+		observations.rear.impact = {"tick":frame,"loss":e.component.actual_loss,"dead":e.component.death,
+			"kind":e.component.kind,"track":tracked,"point":e.point,"operation":e.operation,"player":player.snapshot().position}
+	core.physical.component_settled.connect(contact_observer)
+	var clicked := InputEventMouseButton.new(); clicked.button_index = MOUSE_BUTTON_RIGHT; clicked.pressed = true
+	var gesture := InputEventMouseMotion.new(); gesture.relative = Vector2(0,160)
+	var sight := -1
+	var quiet := true
+	for step in 96:
+		frame = step
+		if step == 0: host.get_viewport().push_input(clicked)
+		if step == 3: host.get_viewport().push_input(gesture)
+		if step == 6:
+			clicked = clicked.duplicate(); clicked.pressed = false; host.get_viewport().push_input(clicked)
+		await tick(1,1.0/60.0)
+		if core.enemies._defeated.has(actor): break
+		var track: Dictionary = core.sensing.history(scope,actor,core.player_actor).track
+		var sense: String = track.get("observation",{}).get("sense","")
+		var move: Dictionary = core.movement._states.get(actor,{}).get("result",{})
+		var dot: float = b.node.global_basis.z.dot(LANE.normalized())
+		if step == 10: observations.rear.input = shell.player_combat_input.last_result.duplicate(true)
+		observations.rear.samples.append([step,sense,move.get("kind"),dot,b.node.global_position])
+		if observations.rear.impact.is_empty() and track.get("prior",false): quiet = false
+		if observations.rear.impact.get("tick") == step:
+			check("current impact memory supports native capture",true,core.sensing.native_capture().ok)
+		if sense == "sight":
+			sight = step
+			break
+	var impact: Dictionary = observations.rear.impact
+	check("single surviving weapon injury from behind",true,quiet and impact.get("loss",0) > 0 and not impact.get("dead",true))
+	if not checks.back().actual: return
+	var clue: Dictionary = impact.track.get("destination",{})
+	check("settled contact gives only an investigation area",true,clue.get("sense") == "settled-impact" and clue.get("precision") == "area" and not clue.has("position") and not impact.track.get("visual_sequence",false) and not impact.track.get("detected",false))
+	check("normal hearing continues contact after impact",true,observations.rear.samples.any(func(sample: Array): return sample[1] == "hearing" and sample[2] == "search_area" and sample[3] > -0.99))
+	check("the stationary player is found by ordinary sight after turning",true,sight > impact.tick and sight-impact.tick <= 60)
+	check("delivered contact does not retain an outcome",false,core.sensing._outcomes.has(impact.operation))
 
 func tick(count := 1, delta := 0.05) -> void:
 	for i in count:

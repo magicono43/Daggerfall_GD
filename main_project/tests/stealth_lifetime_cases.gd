@@ -28,6 +28,8 @@ class Clock extends RefCounted:
 	func query() -> Dictionary: return {"ok":true,"timestamp":minute*60000}
 class Roster extends RefCounted:
 	var enabled := true
+	func encounter_language(_scope: String, _actor: String) -> Dictionary:
+		return {"ok":true,"eligible":false,"skill":"none"}
 	func sensory_roster(_scope: String) -> Array: return ["watch-a","watch-b"] if enabled else []
 	func sensory_actor(_scope: String, actor: String, _readonly_ticket := false) -> Dictionary:
 		return {"ok":true,"activated":true,"actor":actor,"sensing":"stock","team":"enemy","reaction":"hostile","layout_ticket":{}}

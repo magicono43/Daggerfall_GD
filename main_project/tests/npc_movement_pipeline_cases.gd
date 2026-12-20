@@ -531,6 +531,22 @@ func exercise_lost_sight() -> void:
 	check("expired contact stops before planning","pursuit_stopped",m._advance_actor("one").kind)
 	check("no extra movement on area arrival or expiry",1,one.sequence)
 	check("no probe on area arrival or expiry",1,physical.motion_costs.one.get("route_rays"))
+	arrange_search(10.0)
+	var search_start: Vector3 = one.node.global_position
+	track = c.sensing._tracks.one.goal
+	track.destination = {"sense":"hearing","precision":"area","centre":search_start+Vector3.LEFT,"radius":3.0}
+	track.observation = track.destination
+	packet(62500000)
+	check("nearby sound behind the observer still stops travel","search_area",m._advance_actor("one").kind)
+	var turned: Vector3 = -one.node.basis.z
+	check("one eligible idle turn",true,is_equal_approx(turned.angle_to(Vector3.RIGHT),deg_to_rad(20.0)))
+	check("same interval cannot turn twice",["search_area",1,turned],[m._advance_actor("one").kind,one.sequence,-one.node.basis.z])
+	for tick in 10:
+		packet(62500000)
+		m._advance_actor("one")
+	check("faces approximate clue without leaving the spot",true,one.node.global_position == search_start and (-one.node.basis.z).dot(Vector3.LEFT) > 0.92)
+	check("turning in place requires no route or body probes",{},physical.motion_costs)
+	check("aligned and released",true,one.last.is_empty() and one.sequence == 8)
 	arrange_search(0.78)
 	for id in ["one","two"]:
 		var body: CharacterBody3D = physical._bodies[id].node

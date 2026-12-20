@@ -532,14 +532,33 @@ func _fallback_usable(track: Dictionary, target: String, geometry: Dictionary, c
 	if target == _core.get_ref().player_actor and _policy.slow_even_minutes and context.speed_fraction < float(_policy.slow_threshold) and minute%2 != 0: return track.get("detected",false)
 	return true
 
-func _observation(sense: String, precision: String, position: Vector3, minute: int) -> Dictionary:
+func _observation(sense: String, precision: String, position: Vector3, minute: int, listener: Variant = null) -> Dictionary:
+	if precision == "area": return _area(sense,position,minute,_policy,listener)
 	var result := {"sense":sense,"precision":precision,"session":_scope,"simulation_ns":_elapsed,"game_minute":minute}
 	if precision == "exact": result.position = position
-	elif precision == "area":
-		var grid: float = _policy.hearing_grid
-		result.centre = Vector3(roundf(position.x/grid)*grid,roundf(position.y/grid)*grid,roundf(position.z/grid)*grid)
-		result.radius = _policy.hearing_radius
 	return result
+
+func _area(sense: String, position: Vector3, minute: int, profile: Dictionary, listener: Variant = null) -> Dictionary:
+	var grid: float = profile.hearing_grid
+	var radius: float = profile.hearing_radius
+	var centre := Vector3(roundf(position.x/grid)*grid,roundf(position.y/grid)*grid,roundf(position.z/grid)*grid)
+	# Within one cell, nearest rounding can point behind the listener or
+	# directly underfoot. Prefer a grid point along the sampled bearing only
+	# if the same search radius still encloses the original sound.
+	if listener is Vector3 and centre.distance_squared_to(listener) <= radius*radius:
+		var bearing: Vector3 = position-listener
+		bearing.y = 0
+		if bearing.length_squared() > 1e-12 and bearing.length_squared() < grid*grid:
+			var offset: Vector3 = centre-listener
+			offset.y = 0
+			bearing = bearing.normalized()
+			if offset.normalized().dot(bearing) < cos(PI/4.0):
+				var projected: Vector3 = listener+bearing*grid
+				var nearby := Vector3(roundf(projected.x/grid)*grid,centre.y,roundf(projected.z/grid)*grid)
+				if nearby.distance_squared_to(position) <= radius*radius and nearby.distance_squared_to(listener) <= radius*radius:
+					centre = nearby
+	return {"sense":sense,"precision":"area","session":_scope,"simulation_ns":_elapsed,"game_minute":minute,"centre":centre,"radius":radius}
+
 func _accept(track: Dictionary, observation: Dictionary, observer_pose: Dictionary = {}) -> void:
 	track.prior = true
 	# One detached sample. All internal consumers replace their references
@@ -579,7 +598,7 @@ func _observe(observer: String, target: String, geometry: Dictionary, minute: in
 	var accepted := {}
 	if illusion.passes:
 		if geometry.visible: accepted = _observation("sight","exact",geometry.position,minute)
-		elif hearing: accepted = _observation("hearing","area",geometry.position,minute)
+		elif hearing: accepted = _observation("hearing","area",geometry.position,minute,geometry.get("observer_pose",{}).get("position"))
 		elif alternate: accepted = _observation("alternate",_policy.alternate,geometry.position,minute)
 		elif fallback:
 			var stealth := _stealth(track,target,geometry,context,minute)
@@ -1012,6 +1031,24 @@ func alert(scope: String, dungeon: String) -> Dictionary:
 	contributors.sort()
 	return {"ok":true,"dungeon":dungeon,"active":not contributors.is_empty(),"contributors":contributors,"rest_authorized":false}
 
+## Project the historical contact through the victim's resolved area policy.
+## This read grants neither detection nor a live query of the attacker.
+func impact_area(owner: Object, scope: String, victim: String, origin: Vector3, ticket: Dictionary = {}) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if scope != _scope or owner not in [core.physical,core.health_effects] or not preload("res://scripts/data/layout_geometry_frame.gd").bounded(origin): return {}
+	var actor := _actor(victim)
+	if not actor.ok or actor.player or (owner == core.physical and actor.layout_ticket != ticket): return {}
+	# This read can run inside a provider callback. Never change the active
+	# observer's policy or install a profile on behalf of a rejected outcome.
+	var definitions: RefCounted = core.actors.definitions
+	if definitions == null: return {}
+	var profile: Dictionary = _policies.get(actor.sensing,{}) if _content == definitions.content_ticket() else {}
+	if profile.is_empty():
+		var read: Dictionary = definitions.query(Policy.DOMAIN,"policies",actor.sensing)
+		if not read.ok: return {}
+		profile = read.record.value
+	return _area("settled-impact",origin,int(core.calendar.query().timestamp/60000),profile)
+
 ## Only a bound attributed settled outcome can establish local retaliation.
 func hostile_outcome(owner: Object, id: String) -> Dictionary:
 	if _busy or not _current() or owner != _provider.get_ref() or not E.IDs.valid_id(id): return failure("unauthorized_or_stale")
@@ -1049,7 +1086,10 @@ func _hostile_outcome(id: String) -> Dictionary:
 		clue.observer = outcome.victim
 		clue.target = outcome.attacker
 		clue.layout_ticket = _actor(outcome.victim).layout_ticket
-		_accept(_track(outcome.victim,outcome.attacker),clue)
+		var track := _track(outcome.victim,outcome.attacker)
+		# Incoming contact cannot downgrade fresh sight of the same attacker.
+		if not (clue.precision == "area" and track.visual_sequence and track.observation.get("sense") == "sight" and track.observation.simulation_ns == _elapsed):
+			_accept(track,clue)
 	_outcomes[id] = {"ok":true,"kind":"local_retaliation","session":_scope,"outcome":id,"provenance":outcome.provenance,"victim":outcome.victim,"attacker":outcome.attacker,"clue":clue.duplicate(true)}
 	return _outcomes[id].duplicate(true)
 

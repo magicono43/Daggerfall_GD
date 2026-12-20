@@ -299,6 +299,9 @@ func _settled(event: Dictionary) -> void:
 	if event.session != _scope: return
 	var broken: Dictionary = core.timed_effects.utility.physical_outcome(event)
 	if not broken.ok: core.diagnostic.emit(broken.get("reason","Required offensive source cleanup failed."))
+	# Retaliation is keyed by target operation. An earlier missed or gated
+	# component must not consume the opportunity for a later landed one.
+	if event.component.kind not in ["positive","zero"]: return
 	if event.target == core.player_actor or not core.actors.encounter_capabilities(_scope,event.target).get("living",false): return
 	core.sensing.hostile_outcome(self,event.operation)
 func movement_context(r: Dictionary) -> Dictionary:

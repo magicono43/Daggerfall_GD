@@ -1039,10 +1039,18 @@ func release_motion(owner: RefCounted, scope: String, actor: String, sequence: i
 	s.last.clear()
 	return true
 
+## Horizontal yaw of an upright capsule changes neither occupancy nor support.
+## Keep normal admission, sequence, pose invalidation and release without a sweep.
+func turn_actor(owner: RefCounted, r: Dictionary) -> Dictionary:
+	if r.get("motion") != Vector3.ZERO: return failure("invalid_motion")
+	var valid := _advance_request(owner,r)
+	if not valid.ok: return valid
+	if valid.has("result"): return valid.result
+	return _commit_pose(_bodies[r.actor],r,r.from,"turned",{"path":[r.from],"blocked":false})
+
 func _commit_motion(s: Dictionary, r: Dictionary, checked: Dictionary, tuning: Dictionary) -> Dictionary:
 	var node: CharacterBody3D = s.node
 	var start := node.global_position
-	var basis := node.basis
 	var performed: Dictionary
 	if checked.ok:
 		performed = s.motor.perform(checked,tuning)
@@ -1050,10 +1058,15 @@ func _commit_motion(s: Dictionary, r: Dictionary, checked: Dictionary, tuning: D
 		_index_body(r.actor)
 	else:
 		performed = {"path":[start],"blocked":true}
+	return _commit_pose(s,r,start,"moved" if checked.ok else checked.get("kind","blocked"),performed)
+
+func _commit_pose(s: Dictionary, r: Dictionary, start: Vector3, kind: String, performed: Dictionary) -> Dictionary:
+	var node: CharacterBody3D = s.node
+	var basis := node.basis
 	node.basis = Basis.looking_at(r.forward,Vector3.UP)
 	var position := node.global_position
 	if position != start or node.basis != basis: _invalidate_pose(r.actor)
-	var result := {"ok":true,"kind":"moved" if checked.ok else checked.get("kind","blocked"),"position":position,"travel":position-start,"blocked":performed.blocked}
+	var result := {"ok":true,"kind":kind,"position":position,"travel":position-start,"blocked":performed.blocked}
 	result.path = performed.path.duplicate()
 	result.shape = {"radius":float(s.motor._shape.shape.radius),"height":float(s.motor._shape.shape.height)}
 	s.sequence = r.sequence

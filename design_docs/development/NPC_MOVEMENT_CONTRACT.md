@@ -1,3 +1,15 @@
+**Search area facing, 2026-12-20.** Reaching an unexpired area clue
+ends translation and discards the old detour. Check arrival again
+after committed travel and contact, before a slide can request a door
+or a later fragment can plan further travel. Use the horizontal bearing
+to its centre and the resolved idle turning rule after forced motion,
+incapacity and combat holds. An unchanged or undefined heading costs no
+commit. MOVE checks the current body, ticket, start and sequence and
+rotates the upright capsule in place without changing occupied volume.
+Release the operation after the NPC cursor advances. Later perception
+decides whether the target has entered view. See the
+[PH rear awareness checks](evidence/PH-REAR-AWARENESS-2026-12-20.md).
+
 **Shared doorway clearance, 2026-12-20.** If a dry stock approach
 through an eligible narrow opening is physically blocked by another
 active pursuer crossing the same way toward the same target, NPC

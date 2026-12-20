@@ -756,7 +756,8 @@ func _advance_actor(actor: String) -> Dictionary:
 	if c.attack_movement == "hold": return _finish(s,{"ok":true,"kind":"attack_hold"})
 	var destination: Variant = intent.destination.get("position",intent.destination.get("centre"))
 	if not destination is Vector3 or not destination.is_finite(): return failure("destination_precision")
-	if intent.destination.get("precision") == "area" and pose.position.distance_to(destination) <= float(intent.destination.get("radius",0)): return _finish(s,{"ok":true,"kind":"search_area"})
+	if intent.destination.get("precision") == "area" and pose.position.distance_to(destination) <= float(intent.destination.get("radius",0)):
+		return _search_area(actor,s,intent,p,pose,destination,c,stock)
 	var mode: String = p.mode if c.mode == "profile" else c.mode
 	if s.mode != mode or s.enhanced != core.sensing.enhanced:
 		s.mode = mode; s.enhanced = core.sensing.enhanced; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
@@ -950,6 +951,11 @@ func _advance_actor(actor: String) -> Dictionary:
 			s.pending_media = {"from":last.position-last.travel,"to":last.position,"path":last.path.duplicate(),"shape":last.shape.duplicate(),"mode":mode,"id":actor+":"+str(s.sequence),"clock":{"interval":_packet.duplicate(true),"offset_ns":s.done,"duration_ns":ns,"eligible_ns":_elapsed-int(_packet.elapsed_ns)+int(s.done)}}
 			var contact := _recover_contact(actor,s,p)
 			if not contact.ok: return contact
+		# A slide can enter the search area on the very step that touches
+		# a door. Stop here before asking for passage or planning more travel.
+		if intent.destination.get("precision") == "area" and last.position.distance_to(destination) <= float(intent.destination.radius):
+			s.has_route = false; s.erase("air_route"); s.erase("route_until")
+			return _finish(s,last)
 		# Successful wall sliding still represents an obstruction. Ask before
 		# lateral drift loses the door ray. Performed media work is settled first;
 		# this callback cannot authorize or erase already committed movement.
@@ -962,6 +968,30 @@ func _advance_actor(actor: String) -> Dictionary:
 				last.door = door
 				return _finish(s,last)
 	return _finish(s,last)
+
+## Reaching a search area ends travel. Face the clue so a sound behind
+## the observer can enter its ordinary sight cone on a later sample.
+func _search_area(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, pose: Dictionary, destination: Vector3, context: Dictionary, stock: bool) -> Dictionary:
+	var result := {"ok":true,"kind":"search_area"}
+	var bearing := destination-Vector3(pose.position)
+	bearing.y = 0
+	s.has_route = false; s.erase("air_route"); s.erase("route_until"); s.retry = 0
+	if bearing.length_squared() <= 1e-12: return _finish(s,result)
+	var start_ns: int = _elapsed-int(_packet.elapsed_ns)+int(s.done)
+	var heading: Vector3 = preload("res://scripts/rule/npc_turning.gd").step(pose.forward,bearing.normalized(),start_ns,_elapsed,Data.turning_policy(p),true)
+	if heading.is_equal_approx(pose.forward): return _finish(s,result)
+	var core: RefCounted = _core.get_ref()
+	if not stock:
+		var latest: Dictionary = core.sensing.movement_intent(_scope,actor)
+		if not latest.ok or latest.target != intent.target or latest.destination != intent.destination or latest.track.get("remaining",0) <= 0: return failure("pursuit_changed")
+		var restrictions := _context(actor,latest)
+		if not restrictions.ok or restrictions != context: return failure("movement_context_changed")
+	var request := {"session":_scope,"actor":actor,"layout_ticket":s.ticket,"sequence":s.sequence+1,"from":pose.position,"motion":Vector3.ZERO,"forward":heading}
+	var turned: Dictionary = core.enemies.placement.turn_actor(self,request)
+	if not turned.ok: return turned
+	s.sequence += 1; s.forward = heading; s.done = _packet.elapsed_ns
+	if not core.enemies.placement.release_motion(self,_scope,actor,s.sequence): return failure("motion_delivery_changed")
+	return _finish(s,result)
 
 ## CapsuleShape3D stores float32 height. Compare its actual representable value,
 ## preserving genuine one-ULP clearance changes without restoring 0.85 to 0.85.

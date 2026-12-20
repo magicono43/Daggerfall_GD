@@ -1,5 +1,5 @@
 extends "res://tests/ph_population_play_cases.gd"
-## Real stock population and doors. Only the player's checked arrival is added.
+## Real PH bodies and doors with a checked arrival and controlled test subjects.
 const STEP := 1.0/60.0
 const START := Vector3(60.8,12.875,-24.8)
 const BLOCK := "placement-00004/record-"
@@ -11,9 +11,38 @@ var samples := []
 var scope := ""
 
 func install_overrides(mods: RefCounted) -> void:
+	if stage in ["back-rooms-stealth","back-rooms-lure"]:
+		# The level-one Human Stronghold table no longer rolls the two orcs
+		# required by this course. Bind only their markers. Exclude the
+		# independent language peace roll so both remain hostile observers.
+		var path: String = mods.root.path_join("Overrides/border-layout.json")
+		var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for source: Dictionary in layout.entries[0].value.data.population.sources:
+			if source.placement == "placement-00004" and source.record.trim_prefix("record-") in PAIR:
+				source.selection.id = "junction-orcs"
+		write(path,JSON.stringify(layout))
+		var catalog: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/dungeon_enemies.json"))
+		var profile: Dictionary = catalog.entries.filter(func(e: Dictionary): return e.id == "ground-melee-baseline")[0].value
+		profile.correlation = "source"
+		profile.candidates = [{"archetype":"dungeon-orc","weight":1}]
+		profile.provenance = {"source":"Fixed orc pair for the PH junction Stealth course"}
+		write(mods.root.path_join("Overrides/junction-orcs.json"),JSON.stringify({
+			"domain":"npc.archetypes","path":"catalog","operation":"add",
+			"entries":[{"id":"junction-orcs","value":profile}]}))
+		write(mods.root.path_join("Overrides/junction-hostility.json"),JSON.stringify({
+			"domain":"npc.archetypes","path":"catalog","operation":"patch",
+			"entries":[{"id":"dungeon-orc-body","value":{"language":"none"}}]}))
+		# Let the player survive the full observation after the south orc
+		# crosses. Keep the stock attack timings, reach and movement.
+		var physical: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/physical.json"))
+		var modifiers: Dictionary = physical.entries.filter(func(e: Dictionary): return e.id == "dungeon-orc")[0].value.modifiers
+		modifiers.accuracy = -200
+		write(mods.root.path_join("Overrides/junction-accuracy.json"),JSON.stringify({
+			"domain":"combat.physical","path":"profiles","operation":"patch",
+			"entries":[{"id":"dungeon-orc","value":{"modifiers":modifiers}}]}))
 	if stage in ["back-rooms","back-rooms-close","back-rooms-south"]:
 		# Isolate the established player-opened routes and loss of sight.
-		# The two Stealth courses below use unmodified sensing.
+		# The two Stealth courses use stock sensing thresholds.
 		write(mods.root.path_join("Overrides/sight-first.json"),JSON.stringify({
 			"domain":"npc.sensing","path":"policies","operation":"patch",
 			"entries":[{"id":"stock","value":{"stealth_requires_clear_path":true}}]}))
@@ -382,7 +411,7 @@ func actor_sample(actor: String) -> Dictionary:
 	return {"actor":actor,"position":pose.position,"clear":clear,"crossed":crossed,"near":core.sensing.relevance._near.has(actor),"scheduled":not result.is_empty(),
 		"stealth":projection.track.get("stealth",{}),"minute":int(core.calendar.query().timestamp/60000.0),
 		"target":projection.target,"reason":projection.track.get("reason"),"sense":seen.get("sense"),"age":core.sensing._elapsed-int(seen.get("simulation_ns",core.sensing._elapsed)),
-		"visible":geo.visible,"acoustic":geo.acoustic,"prior":projection.track.get("prior"),"remaining":intent.track.remaining,
+		"visible":geo.visible,"acoustic":geo.acoustic,"prior":projection.track.get("prior",false),"remaining":intent.track.remaining,
 		"dest":point if not dest.is_empty() else null,"precision":dest.get("precision"),"source":dest.get("sense"),
 		"restrictions":[context.paralyzed,context.knockback,context.attack_movement],"travel":result.get("travel"),
 		"kind":result.get("tactic",result.get("kind")),"blocked":result.get("reason"),"route":state.route if state.get("has_route",false) else null,

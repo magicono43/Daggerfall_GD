@@ -709,10 +709,18 @@ func random_current(scope: String) -> bool:
 func outcome_current(event: Dictionary) -> bool:
 	return periodic.current_outcome(event) or (not _active.is_empty() and _pending.get(_active,{}).get("outcome") == event and not event.is_empty())
 func perception_outcome(scope: String, id: String) -> Dictionary:
-	var event: Dictionary = _pending.get(_active,{}).get("outcome",{})
+	var state: Dictionary = _pending.get(_active,{})
+	var event: Dictionary = state.get("outcome",{})
 	if periodic.running and periodic.work.get("outcome",{}).get("operation") == id: event = periodic.work.outcome
 	if event.get("session") != scope or event.get("operation") != id or not preload("res://scripts/magic/utility_effects.gd").hostile_reaction(event): return fail("No current committed hostile spell outcome.")
-	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":event.target,"attacker":event.caster,"clue":{},"provenance":"Actual MAGIC/CHAR health outcome; no fabricated positional observation"}
+	# Use only the frozen impact or blast centre for this recipient. A later
+	# pulse or reflected effect has no new witness at the original contact.
+	var clue := {}
+	var delivery: Dictionary = state.get("delivery",{})
+	if not event.get("periodic",false) and event.get("return_count",0) == 0 and event.target in delivery.get("targets",[]) and preload("res://scripts/magic/casting.gd").numeric_vector(delivery.get("origin")):
+		var point := preload("res://scripts/combat/magic_contact_world.gd").point(delivery.origin)
+		clue = _core.get_ref().sensing.impact_area(self,scope,event.target,point)
+	return {"ok":true,"session":scope,"id":id,"settled":true,"victim":event.target,"attacker":event.caster,"clue":clue,"provenance":"Committed MAGIC/CHAR outcome and available impact area"}
 func delivery_finish(ticket: Dictionary) -> Dictionary:
 	var state: Dictionary = _pending.get(ticket.get("cast",""),{})
 	if _busy or (not state.is_empty() and (state.ticket != ticket or state.phase != "done")): return fail("Exact fulfilled delivery required before release.")

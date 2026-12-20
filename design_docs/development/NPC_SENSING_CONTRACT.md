@@ -232,6 +232,10 @@ open/close mutation or IMP-042 readiness. Hearing excludes only these explicitly
 classified ordinary doors for that ticket; a wall behind a door still blocks.
 Stock hearing maintains prior contact, cannot acquire from loud actions, and
 returns a 2-metre quantized centre with a 3-metre encompassing search radius.
+Within one cell, if nearest rounding loses the horizontal bearing by more
+than 45 degrees or centres the area under the listener, try the grid point
+one cell along the sampled bearing. Keep the same radius and require both
+the listener and source to remain inside. Only the resulting area survives.
 Exact visual history remains separate. Presence carries no position/destination.
 The course uses a 20-metre MOD sight override and additional explicit noise and
 presence profiles to qualify policy replacement without changing the stock file.
@@ -311,6 +315,18 @@ Retaliation preserves that precision, changes only the victim's local response,
 and is idempotent. It changes no team and cannot fabricate COMBAT/MAGIC outcomes.
 Quest/protection must already be resolved by their actual owners; the seam does
 not invent MAGIC-026 break predicates.
+
+**PH rear awareness, 2026-12-20.** The first landed physical component
+per target operation can supply the captured melee origin or incoming
+arrow segment. Immediate hostile MAGIC can supply the frozen impact
+or blast centre for a current recipient. Reflections and subsequent
+pulses provide no new positional clue. NPC quantizes the witness using
+the victim's resolved hearing grid and radius. A valid area establishes
+prior contact and pursuit while preserving any current sight of the same
+source. It grants no sight, new detection roll, team change or shared alert.
+Normal hearing may then maintain contact. Existing sensing delivery,
+memory expiry and native observation rules apply.
+See the [PH comparison and tests](evidence/PH-REAR-AWARENESS-2026-12-20.md).
 
 The [rest encounter policy](REST_ACTIVITY_CONTRACT.md#random-dungeon-encounters)
 selects the alert mode. NPC-011-D05 uses one player timer across visits.
