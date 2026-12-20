@@ -157,5 +157,41 @@ func encounter() -> void:
 	write(sandbox.path_join("stairs-trace.json"),JSON.stringify(trace))
 	check("climbed to the closet landing",true,leg == ROUTE.size() and dwell == 90 and shell.placement._actor.global_position.y > 32.5)
 	check("grizzly joins several pursuers",true,peak >= 5 and ticks.any(func(tick_sample: Dictionary): return bear in tick_sample.active))
-	if details: check("includes obstructed flight search",true,ticks.any(func(tick_sample: Dictionary): return tick_sample.motion.values().any(func(m: Dictionary): return m.segments > 100)))
+	if details:
+		var searches := []
+		for tick_sample: Dictionary in ticks:
+			for actor: String in tick_sample.motion:
+				var measured: Dictionary = tick_sample.motion[actor]
+				if observations.residents[actor][0] == "dungeon-bat" and measured.searches > 0:
+					searches.append(measured.candidates)
+		observations.flight_candidates = searches
+		check("includes repeated blocked bat searches",true,searches.size() > 1)
+		check("stock flight avoids the height by yaw grid",true,searches.all(func(count: int): return count > 0 and count <= 19))
 	if DisplayServer.get_name() != "headless": await capture(host,"closet")
+	if leg == ROUTE.size() and dwell == 90: await open_closet()
+
+## Untimed continuation. Open through LOC after the measured climb,
+## leaving the grizzly, its acquired target and the player in place.
+func open_closet() -> void:
+	var door: Dictionary = play_doors._states["placement-00003/record-00051"]
+	var centre: Vector3 = door.node.global_transform*door.centre
+	var body: Dictionary = core.enemies.placement._bodies[bear]
+	var surface: Dictionary = core.movement.profile(bear).value.surface
+	var opened: bool = not door.open and play_doors._begin(door).ok
+	check("closet begins opening",true,opened)
+	if not opened: return
+	var path := []
+	var valid := true
+	var crossed := false
+	for i in 180:
+		await tick(1,STEP)
+		var position: Vector3 = body.node.global_position
+		valid = valid and body.motor.contact_volume_clear(body.node.get_world_3d().direct_space_state,body.motor._shape.shape,position,surface)
+		var movement: Dictionary = core.movement._states.get(bear,{})
+		if i%5 == 0: path.append([position,movement.get("result",{}).get("kind",""),movement.get("route")])
+		if position.z < centre.z-0.45: crossed = true
+		if crossed and door.open and door.motion.is_empty(): break
+	observations.closet = {"centre":centre,"path":path,"end":body.node.global_position,"crossed":crossed}
+	check("closet settles open",true,door.open and door.motion.is_empty())
+	check("grizzly clears the open frame at the landing",true,crossed)
+	check("grizzly keeps a valid capsule",true,valid)

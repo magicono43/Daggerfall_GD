@@ -1,5 +1,9 @@
 # Privateer's Hold bear closet approach · 2026-12-20
 
+The [local flight follow-up](PH-LOCAL-FLIGHT-2026-12-20.md) uses the
+last two measurements here as its baseline. It reduces the remaining
+blocked bat work and checks the grizzly after opening door 51.
+
 The frame drop was real on the first climb and intermittent on replay.
 The bear was one of six pursuing enemies. A bat that had stayed behind was
 still trying to get around an obstruction. Its half-second retries landed

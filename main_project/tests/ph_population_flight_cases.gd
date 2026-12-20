@@ -31,8 +31,38 @@ func population_gameplay() -> void:
 		var pose: Dictionary = core.enemies.placement.sensory_pose(core.snapshot().session,source.actor,core.world._ticket)
 		check("normal full-height bat capsule "+source.id,[1.6,0.4],[snapped(pose.shape.height,0.001),snapped(pose.shape.radius,0.001)])
 	observations.flight_sources = sources
-	if stage == "flight": stock_enemy_traits()
+	if stage == "flight":
+		stock_enemy_traits()
+		await imp_detour()
 	if stage in ["flight-doors","flight-writer"]: await source_door_course(sources)
+
+## A historical point below the floor forces ordinary blocked pursuit.
+## Keep the actual imp, door owner, simulation and full collision volume.
+func imp_detour() -> void:
+	var scope: String = core.snapshot().session
+	for source: Dictionary in core.world.population.state.sources.values():
+		if source.status == "assigned" and source.archetype == "dungeon-imp":
+			flight_actor = source.actor
+			break
+	check("original imp available",true,not flight_actor.is_empty())
+	if flight_actor.is_empty(): return
+	var placement: Node = core.enemies.placement
+	var start: Vector3 = placement.projection(scope,flight_actor).position
+	remember(flight_actor,start+Vector3(1,-10,0))
+	var counts := []
+	placement.measure_motion = true
+	for step in 75:
+		placement.motion_costs.clear()
+		await tick(1,1.0/60.0)
+		var cost: Dictionary = placement.motion_costs.get(flight_actor,{})
+		if cost.get("searches",0) > 0: counts.append([cost.candidates,cost.segments])
+		if not counts.is_empty(): break
+	placement.measure_motion = false
+	placement.motion_costs.clear()
+	observations.imp_avoidance = {"actor":flight_actor,"candidates_and_segments":counts,"start":str(start),"end":str(placement.projection(scope,flight_actor).position)}
+	check("real door-capable imp takes the bounded search",true,not counts.is_empty() and counts[0][0] > 0 and counts[0][0] <= 19)
+	check("imp stays at full valid capsule",true,flight_valid)
+	flight_actor = ""
 
 func stock_enemy_traits() -> void:
 	var scope: String = core.snapshot().session
@@ -123,7 +153,7 @@ func source_door_course(sources: Array) -> void:
 	check("every sampled flight capsule remains physically valid",true,flight_valid)
 	observations.flight_door = {"key":door.key,"source_start":str(start),"centre":str(centre),"passes":passes,"height_detour":height_detour,"samples":flight_samples.duplicate(true)}
 	observations.flight_primary_phases = observations.update_phase_totals.duplicate(true)
-	if stage == "flight-doors": await closing_source_door(door,centre,normal)
+	if stage == "flight-doors" and passes == 4: await closing_source_door(door,centre,normal)
 	if stage == "flight-writer" and passes == 4:
 		check("ordinary flight crosses a native-saveable open aperture",true,not flight_branches.is_empty())
 		await save_flight("clear-active-air")

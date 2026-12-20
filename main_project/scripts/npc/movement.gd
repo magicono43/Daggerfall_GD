@@ -448,15 +448,21 @@ func _stock_ground_route(actor: String, a: Dictionary, p: Dictionary, start: Vec
 ## Requalify after the last handoff. No medium, body, support or space
 ## observation from the direct attempt is valid for this search.
 func _ground_after_obstruction(actor: String, a: Dictionary, p: Dictionary, start: Vector3, destination: Vector3) -> Dictionary:
+	if p.detour_probes == 0: return {}
+	var medium := _dry_after_obstruction(actor,a)
+	if medium.is_empty(): return {}
+	var search := _stock_ground_route(actor,a,p,start,destination,medium.bounds)
+	return search if search.ok and search.available else {}
+
+func _dry_after_obstruction(actor: String, a: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if p.detour_probes == 0 or not current() or core.movement != self or knocked_back(actor): return {}
+	if not current() or core.movement != self or knocked_back(actor): return {}
 	var provider: RefCounted = _provider.get_ref()
 	if (provider.get_script() == null or provider.get_script().resource_path != "res://scripts/session/m2_encounter_facts.gd"
 			or not provider.prepared_movement_queries(core)): return {}
 	var medium := _media_record(provider.movement_media({"session":_scope,"actor":actor,"layout_ticket":a.layout_ticket}))
 	if not medium.ok or not medium.water.is_empty() or not medium.hazards.is_empty(): return {}
-	var search := _stock_ground_route(actor,a,p,start,destination,medium.bounds)
-	return search if search.ok and search.available else {}
+	return medium
 
 func _blocked(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: Dictionary, destination: Vector3, checked: Dictionary, exhausted_flight := false) -> Dictionary:
 	var door := _doors(actor,s,intent,p,a,destination)
@@ -503,17 +509,52 @@ func _doors(actor: String, s: Dictionary, intent: Dictionary, p: Dictionary, a: 
 	if response.ok: s.doors[key] = response.duplicate(true)
 	return response
 
+## DFU EnemyMotor.FindDetour tilts the intended direction up/down and
+## turns in 45 degree increments. Keep a deterministic order, omit repeat
+## headings and include one steep diagonal for full-body stair clearance.
+static func _flight_directions(delta: Vector3, across: Vector3, preferred: float, metres: float) -> Array[Vector3]:
+	var options: Array[Vector3] = []
+	var heading := delta.normalized()
+	# Directly above/below, rotating the same vertical vector would
+	# repeat the blocked step. Use the current facing for alternatives.
+	if Vector2(heading.x,heading.z).length_squared() < 0.000001: heading = across.normalized()
+	for sign_y: float in [preferred,-preferred]:
+		options.append((heading+Vector3.UP*0.3*sign_y).normalized()*metres)
+	options.append(across+Vector3.UP*preferred*across.length())
+	# A reverse waypoint followed by a direct approach oscillates at
+	# narrow headers. Stay within the forward hemisphere and check both sides.
+	for step: int in [1,-1,2,-2]:
+		options.append(heading.rotated(Vector3.UP,step*PI/4.0)*metres)
+	return options
+
 ## Returns true when a route was selected or all options including level
 ## flight have been checked. Otherwise the caller still tries level flight.
 ## A vertical waypoint followed by a level crossing gets below headers before
 ## approaching an elevated clue again. It grants no door operation or awareness.
-func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, position: Vector3, destination: Vector3, direct: Vector3, dry_bounds: Variant, pace: float) -> bool:
+func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, position: Vector3, destination: Vector3, direct: Vector3, dry_bounds: Variant, pace: float, recheck_dry := false) -> bool:
 	if not p.has("flight"): return false
 	var horizontal := Vector3(destination.x-position.x,0,destination.z-position.z)
 	if horizontal.length_squared() < 0.000001: horizontal = s.forward
 	var across := horizontal.normalized()*minf(float(p.detour_metres),horizontal.length())
 	if across.length() < 0.1: across = horizontal.normalized()*float(p.detour_metres)
 	var preferred := -1.0 if destination.y <= position.y else 1.0
+	var core: RefCounted = _core.get_ref()
+	if (dry_bounds != null or recheck_dry) and Data.local_flight_search(p,core.actors.definitions,a.movement):
+		# Door handling is a callback boundary for flyers such as imps.
+		# No previous space, media or collision result can cover that handoff.
+		var bounds: Variant = dry_bounds if dry_bounds != null else _dry_after_obstruction(actor,a).get("bounds")
+		if bounds != null:
+			var lift := Vector3.UP*preferred*float(p.flight.vertical_step)
+			var lifts: Array[Vector3] = [lift,-lift]
+			var turns: Array[float] = [0.0,PI/8.0,-PI/8.0,PI/4.0,-PI/4.0]
+			var directions := _flight_directions(destination-position,across,preferred,p.detour_metres)
+			var level: Array[Vector3] = []
+			var local: Dictionary = core.enemies.placement.first_air_route(self,_scope,actor,a.layout_ticket,position,across,lifts,turns,p.surface,bounds,level,directions)
+			if local.ok and local.available:
+				if not local.has("route"): return true
+				return _flight_waypoint(s,p,pace,local.route,local.length,local.get("end"))
+	# Retain the complete grid for authored search fields and ordinary
+	# providers. Keep the original method signature for their batch calls.
 	var offsets: Array[Vector3] = []
 	var angles: Array[float] = [0.0]
 	for index in int(p.flight.vertical_probes):
@@ -522,7 +563,7 @@ func _flight_detour(actor: String, a: Dictionary, s: Dictionary, p: Dictionary, 
 	for lateral in range(1,int(p.detour_probes)+1):
 		angles.append((1 if lateral%2 == 1 else -1)*float((lateral+1)/2)*PI/8.0)
 	if dry_bounds != null:
-		var placement: Node = _core.get_ref().enemies.placement
+		var placement: Node = core.enemies.placement
 		var level: Array[Vector3] = []
 		for index in int(p.detour_probes): level.append(_detour_motion(direct,index,p.detour_metres))
 		var plan: Dictionary = placement.first_air_route(self,_scope,actor,a.layout_ticket,position,across,offsets,angles,p.surface,dry_bounds,level)
@@ -802,9 +843,10 @@ func _advance_actor(actor: String) -> Dictionary:
 						if candidate.ok and candidate.position.distance_to(pose.position) > 0.3: s.route = candidate.position; s.has_route = true; s.route_until = _elapsed+Data.route_interval(p)
 				var searched := false
 				if not s.has_route and mode == "air":
+					var recheck_dry: bool = dry_flight == null and stock and not _can_resize(a,p) and not _provider.get_ref().has_method("movement_route")
 					# Level options must not retain a blocked pitch.
 					direct = Vector3(direct.x,0,direct.z).normalized()
-					searched = _flight_detour(actor,a,s,p,pose.position,destination,direct,dry_flight,pace)
+					searched = _flight_detour(actor,a,s,p,pose.position,destination,direct,dry_flight,pace,recheck_dry)
 				if not s.has_route and mode == "ground" and stock_start and (_can_resize(a,p) or p.open_doors or p.bash_doors):
 					var plan := _ground_after_obstruction(actor,a,p,pose.position,destination)
 					searched = not plan.is_empty()

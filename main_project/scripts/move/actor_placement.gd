@@ -805,8 +805,10 @@ func _route_context(owner: RefCounted, scope: String, actor: String, ticket: Dic
 ## One read-only dry search. A successful endpoint has already passed the
 ## same full-volume test that a fresh segment would perform at its start.
 ## Keep both the player and the common vertical leg local to this call.
-func first_air_route(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3, across: Vector3, offsets: Array[Vector3], angles: Array[float], tuning: Dictionary, bounds: AABB, level: Array[Vector3] = []) -> Dictionary:
-	if offsets.size() > 16 or angles.size() > 17 or level.size() > 16 or not across.is_finite(): return failure("invalid_air_route")
+func first_air_route(owner: RefCounted, scope: String, actor: String, ticket: Dictionary, start: Vector3, across: Vector3, offsets: Array[Vector3], angles: Array[float], tuning: Dictionary, bounds: AABB, level: Array[Vector3] = [], directions: Array[Vector3] = []) -> Dictionary:
+	if offsets.size() > 16 or angles.size() > 17 or level.size() > 16 or directions.size() > 16 or not across.is_finite(): return failure("invalid_air_route")
+	for motion: Vector3 in directions:
+		if not motion.is_finite() or motion.length() > 8.0: return failure("invalid_air_route")
 	for offset: Vector3 in offsets:
 		if not offset.is_finite(): return failure("invalid_air_route")
 	for angle: float in angles:
@@ -819,6 +821,7 @@ func first_air_route(owner: RefCounted, scope: String, actor: String, ticket: Di
 	if not motor.contact_volume_clear(prepared.space,motor._shape.shape,start,tuning): return {"ok":true,"available":true}
 	var sweep := AirSweep.new(motor,prepared.space,tuning)
 	var sample: Dictionary = _motion_sample(actor) if measure_motion else {}
+	if measure_motion: sample.searches += 1
 	prepared.search = {"sweep":sweep,"player":_player_capsule(scope,ticket,prepared)}
 	for offset: Vector3 in offsets:
 		var align := start+offset
@@ -831,6 +834,15 @@ func first_air_route(owner: RefCounted, scope: String, actor: String, ticket: Di
 			var total := length+Vector3(rise.position).distance_to(next)
 			if _air_leg(scope,actor,rise.position,next,total,sweep,sample,prepared,bounds).ok:
 				return {"ok":true,"available":true,"route":align,"end":next,"length":length+crossing.length()}
+	# Explicit single legs replace the height × yaw grid for local flight.
+	# The full capsule, bounds and current occupancy still apply to each.
+	if not directions.is_empty():
+		for motion: Vector3 in directions:
+			var next := start+motion
+			var length := start.distance_to(next)
+			if _air_leg(scope,actor,start,next,length,sweep,sample,prepared,bounds).ok:
+				return {"ok":true,"available":true,"route":next,"length":length}
+		return {"ok":true,"available":true}
 	# Preserve the original addition order and yaw order. The horizontal
 	# endpoint is common to all heights in this one search.
 	var ends: Array[Vector3] = []
@@ -855,6 +867,7 @@ func _air_leg(scope: String, actor: String, start: Vector3, end: Vector3, length
 	var started: int = Time.get_ticks_usec() if measure_motion else 0
 	var checked := sweep.probe(start,displacement)
 	if measure_motion:
+		sample.candidates += 1
 		sample.segments += 1; sample.motor_usec += Time.get_ticks_usec()-started
 	if not checked.ok: return checked
 	checked = _check_occupancy(scope,actor,checked,sweep.motor._shape.shape,prepared.search.player,sweep.tuning)

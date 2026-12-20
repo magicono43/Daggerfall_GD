@@ -1,6 +1,20 @@
 extends "res://tests/ph_population_flight_cases.gd"
-## Original distant orc/door pair. A labelled single historical clue isolates
-## opening from detection; no source enemy/door/player is relocated or unlocked.
+## The stock fixed orc plus two historical border approaches. The DFU
+## level-one pool no longer rolls orcs. Bind just the needed marker flags
+## in this disposable profile. Leave all geometry, locks and AI untouched.
+func before_population_prepare(_fixture: Dictionary) -> bool:
+	var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/caster_population.json"))
+	var profile: Dictionary = stock.entries.filter(func(e: Dictionary): return e.id == "ground-melee-baseline")[0].value
+	var slots: Array = profile.classic_candidates
+	for slot: Dictionary in slots:
+		if int(slot.flag) in [4,6]: slot.archetype = "dungeon-orc"
+	var patch := {"candidates":slots,"correlation":"classic-flags","provenance":{"source":"Door fixture with orcs at flags 4 and 6"}}
+	write(host.controller.mods.root.path_join("Overrides/orc-doors.json"),JSON.stringify({
+		"domain":"npc.archetypes","path":"catalog","operation":"patch",
+		"entries":[{"id":"ground-melee-baseline","value":patch}]}))
+	return true
+
+## A single historical clue per pair isolates opening from detection.
 func population_gameplay() -> void:
 	play_doors = shell.dungeon_assembly.mechanism_owner(); play_doors.set_physics_process(false)
 	var scope: String = core.snapshot().session
@@ -23,10 +37,12 @@ func population_gameplay() -> void:
 	check("original far orc has a closed useful door beyond opening reach",true,not pairs.is_empty())
 	if pairs.is_empty(): return
 	observations.orc_door_results = []
-	await exercise_pair(pairs[0])
-	var back_rooms: Array = pairs.filter(func(p: Dictionary): return p.source.placement == "placement-00002")
-	check("original back-room block also supplies an orc approach",true,not back_rooms.is_empty())
-	if not back_rooms.is_empty(): await exercise_pair(back_rooms[0])
+	for approach: Array in [["00005","00056","00063"],["00002","00027","00032"],["00001","00004","00199"]]:
+		var block := "placement-"+str(approach[0])
+		var door_key := block+"/record-"+str(approach[2])
+		var matches := pairs.filter(func(p: Dictionary): return p.source.placement == block and p.source.record == "record-"+approach[1] and p.key == door_key)
+		check("original approach available at "+door_key,1,matches.size())
+		if matches.size() == 1: await exercise_pair(matches[0])
 	write(sandbox.path_join("orc-door-diagnosis.json"),JSON.stringify(FlightVectors.encode(observations.orc_door_results),"  "))
 func exercise_pair(pair: Dictionary) -> void:
 	var scope: String = core.snapshot().session

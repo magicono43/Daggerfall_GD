@@ -1,3 +1,26 @@
+**Local flight, 2026-12-20.** For a blocked approach or detour with
+shipped `flight`, `detour_probes` and `detour_metres`, NPC selects the
+[local search](evidence/PH-LOCAL-FLIGHT-2026-12-20.md) on qualified dry
+stock paths. This includes bats and door-capable imps. Door handling
+retains priority. After a handoff, qualify the current dry media and
+MOVE admission again. Do not reuse the earlier direct step's proof.
+
+Try a 0.4 m height adjustment toward the clue and then away, with
+level crossings straight ahead and at ±22.5° and ±45° for each clear
+height. Then test two pitch adjustments, one straight stair diagonal
+and turns at ±45° and ±90°. Stop at the first clear route, at most 19
+candidate legs. MOVE still checks the full live body, occupied path
+and bounds. The caller must check the actual step. Retain only the
+existing waypoint and optional crossing until reached, blocked, expired
+or invalidated. An exhausted search waits as before. No extra draws,
+new SAVE fields, cached clearance or changes to ground steering.
+
+An explicit package or loose override to any search field, including
+one matching its stock value, keeps the full grid described below.
+Custom providers, route extensions, resizing and route-specific media
+keep their ordinary checks. Other fields, including retry, retain their
+independent override semantics.
+
 **2026-12-20.** For a [stock distant melee check](evidence/PH-BEAR-STAIRS-2026-12-20.md),
 NPC may answer whether a living, active observer pursues the player
 without copying or predicting the destination. This is sufficient only
@@ -53,9 +76,10 @@ player pose, starting capsule check and native scratch across its ordered
 proposals. Each successful vertical endpoint proves the start of its
 crossings. Retain every swept leg, occupancy, cumulative 8 m limit, media
 bounds, directional ordering and retry clock. A waypoint never authorizes
-a step. Drop all query data on return. Custom route callbacks, door or
-clearance capabilities, wet or hazardous paths and unqualified providers
-keep the ordinary probes. See [matched flight and chase checks](evidence/PH-STEALTH-2026-12-17.md).
+a step. Drop all query data on return. Custom route callbacks, clearance
+changes, wet or hazardous paths and unqualified providers keep the
+ordinary probes. The local policy above now requalifies door-capable
+flyers after door handling. See [matched flight and chase checks](evidence/PH-STEALTH-2026-12-17.md).
 
 **Ground pursuit at melee spacing, 2026-12-17.** An old visual observation
 can put a ground pursuer within its spacing distance across a wall. After
@@ -234,7 +258,8 @@ stair 57 without automatic crouch or collider shrink. See the
 Resolved body `locomotion:flying` and movement `mode:air` plus a complete
 `flight {vertical_step,vertical_probes}` qualify ordinary innate flight.
 `vertical_step` is 0.05..1 m, probes are 1..8, and their product is at most 4 m.
-The stock policy uses 0.4 m /6 probes. DATA rejects incompatible body/profile/
+The shipped fields are 0.4 m /6 probes. The local search above uses only
+the first height in each direction. DATA rejects incompatible body/profile/
 medium combinations, including undrawn random candidates. The real encounter
 provider returns `mode:profile`; no sprite ID chooses movement.
 
@@ -245,8 +270,8 @@ occupancy, and synchronously updates spatial and presentation generations.
 `probe_air_route` is a read-only, owner-admitted plan of at most three legs and
 8 m total; it cannot commit pose. NPC validates media, retains only a current
 route, and rechecks execution. Up/down alignment followed by a level crossing
-can pass below a header before resuming an elevated authorized clue. At each
-physically clear candidate height, the same bounded `detour_probes` angular
+can pass below a header before resuming an elevated authorized clue. In
+the full grid, at each physically clear candidate height, the bounded `detour_probes` angular
 alternatives may combine lateral and vertical alignment. This handles an
 off-centre frame approach; separate vertical-only/level-only attempts can both
 fail even when the unchanged capsule fits. Impossible vertical legs reject once

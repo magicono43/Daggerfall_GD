@@ -142,9 +142,9 @@ func compare_air_plans(actor: String, scope: String, start: Vector3) -> void:
 	var ordinary := {"forward":Vector3.RIGHT,"has_route":false}
 	var prepared := ordinary.duplicate(true)
 	var target := start+across+Vector3.UP
-	var resident := {"layout_ticket":ticket}
-	core.movement._flight_detour(actor,resident,ordinary,policy,start,target,Vector3.RIGHT,null)
-	core.movement._flight_detour(actor,resident,prepared,policy,start,target,Vector3.RIGHT,env.bounds)
+	var resident: Dictionary = core.enemies.movement_actor(scope,actor,true)
+	core.movement._flight_detour(actor,resident,ordinary,policy,start,target,Vector3.RIGHT,null,policy.speed)
+	core.movement._flight_detour(actor,resident,prepared,policy,start,target,Vector3.RIGHT,env.bounds,policy.speed)
 	check("modded height route available",true,ordinary.has_route)
 	check("same modded flight waypoints and expiry",ordinary,prepared)
 	check("modded probes cannot move the actor",start,placement.projection(scope,actor).position)

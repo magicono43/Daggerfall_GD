@@ -9,6 +9,18 @@ const DEFAULT_TURNING := {"mode":"stepped","interval_ns":62500000,"step_degrees"
 # DFU EnemySenses prediction tick and EnemyMotor detour retention (MIT).
 static func preparation_interval(profile: Dictionary) -> int: return int(profile.get("preparation_ns",62500000))
 static func route_interval(profile: Dictionary) -> int: return int(profile.get("route_ns",750000000))
+
+## Explicit search fields retain the full authored grid, even if a mod
+## chose the same numbers as stock. Do not change saved profile values.
+static func local_flight_search(profile: Dictionary, definitions: RefCounted, id: String) -> bool:
+	if not profile.has("flight") or profile.flight.vertical_step != 0.4 or profile.flight.vertical_probes != 6: return false
+	if profile.detour_probes != 8 or profile.detour_metres != 2: return false
+	var read: Dictionary = definitions.query(DOMAIN,"profiles",id)
+	if not read.ok: return false
+	for field in ["flight","detour_probes","detour_metres"]:
+		if read.record.fields.get(field,{}).get("provider") != "@shipped/"+VERSION: return false
+	return true
+
 ## Only an exhausted air search gets the slower stock retry. Keep the
 ## published retry for successful waypoint lifetime, native profile matching
 ## and authored overrides (including a mod that explicitly selects 250 ms).

@@ -439,6 +439,20 @@ func exercise_flight_retry() -> void:
 	var definitions := preload("res://scripts/data/definition_registry.gd").new()
 	definitions._active = {"resources":{"npc.movement:profiles":{"records":{"flyer":{"fields":{"retry_ns":source}}}}}}
 	check("stock exhausted air search waits half a second",500000000,policy.blocked_flight_interval(profile,definitions,"flyer"))
+	var fields: Dictionary = definitions._active.resources["npc.movement:profiles"].records.flyer.fields
+	for key: String in ["flight","detour_probes","detour_metres"]: fields[key] = source.duplicate()
+	check("shipped flight has local search",true,policy.local_flight_search(profile,definitions,"flyer"))
+	for key: String in ["flight","detour_probes","detour_metres"]:
+		fields[key].provider = "@loose"
+		check("explicit search field preserves authored grid "+key,false,policy.local_flight_search(profile,definitions,"flyer"))
+		fields[key].provider = source.provider
+	var options: Array[Vector3] = m._flight_directions(Vector3.RIGHT,Vector3.RIGHT*2.0,1.0,2.0)
+	check("tilt pair, stair diagonal and four forward or side options",7,options.size())
+	check("blocked approaches do not loop through reverse waypoints",true,options.all(func(v: Vector3): return v.x >= -0.000001))
+	check("first two options test both pitches",true,options[0].y > 0 and options[1].y < 0)
+	check("full-height stair approach",Vector3(2,2,0),options[2])
+	check("first lateral option is 45 degrees",true,is_equal_approx(options[3].angle_to(Vector3.RIGHT),PI/4.0))
+	check("vertical pursuit checks different headings",options,m._flight_directions(Vector3.UP,Vector3.RIGHT*2.0,1.0,2.0))
 	var route := {}
 	m._flight_waypoint(route,profile,4.0,Vector3.UP,4.0)
 	check("successful one-second route keeps its original grace",1250000000,route.route_until-m._elapsed)
@@ -460,6 +474,12 @@ func exercise_air_proposals() -> void:
 	var across := Vector3.RIGHT*2
 	var route: Dictionary = physical.first_air_route(m,"course","one",ticket,start,across,offsets,angles,tuning,bounds)
 	check("floor and wall block both square and diagonal flight",true,route.get("available",false) and not route.has("route"))
+	var alternatives: Array[Vector3] = [across,Vector3.BACK*2,Vector3.LEFT*2]
+	physical.motion_costs.clear()
+	route = physical.first_air_route(m,"course","one",ticket,start,across,[],[],tuning,bounds,[],alternatives)
+	check("stop at first clear flight direction",[start+alternatives[1],2],[route.get("route"),physical.motion_costs.one.segments])
+	alternatives[2] = Vector3.UP*9
+	check("overlong proposals reject before selection","invalid_air_route",physical.first_air_route(m,"course","one",ticket,start,across,[],[],tuning,bounds,[],alternatives).get("kind"))
 	var level: Array[Vector3] = [across,Vector3.BACK*2]
 	route = physical.first_air_route(m,"course","one",ticket,start,across,offsets,angles,tuning,bounds,level)
 	check("ordered level fallback after height checks",true,route.get("level",false) and route.route == start+level[1])
