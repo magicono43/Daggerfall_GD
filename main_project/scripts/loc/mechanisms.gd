@@ -19,6 +19,8 @@ var ticket := {}
 var definition := ""
 var revision := 0
 var _local_motion := {} # Doors, panels and pending closure only.
+var _openings := {} # Layout cells -> currently open or opening ordinary doors.
+const OPENING_RANGE := 2.0 # metres
 static var _geometry_cursor := 0
 var geometry_revision := 0
 
@@ -118,7 +120,10 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 			_states[key].sound = _states[key].motion_definition.sound
 			_states[key].collision = collision
 			_states[key].map_shape = collision.shape
-		if ordinary: _ids[_states[key].id] = key
+		if ordinary:
+			_ids[_states[key].id] = key
+			# Closed aperture in layout space, independent of the rotating leaf.
+			_states[key].frame = Transform3D(b.transform.basis,b.transform*local_bounds.get_center())
 		_states[key].sweep_contacts = secrets.get(key,{}).get("sweep_contacts",[]).map(func(contact: Dictionary): return contact.key)
 		colliders[body.get_instance_id()] = key; colliders[area.get_instance_id()] = key
 		identities[key] = guard
@@ -248,6 +253,42 @@ func _targetable(s: Dictionary) -> bool:
 func _target_layer(s: Dictionary) -> void:
 	var leaf: bool = s.ordinary and (s.open or not s.motion.is_empty())
 	s.area.collision_layer = (TARGET_LAYER | LEAF_LAYER if leaf else TARGET_LAYER) if _targetable(s) else 0
+	if s.ordinary: _index_opening(s)
+
+## Called at motion boundaries and hydration. Index a 2 m neighbourhood
+## in at most eight cells so moving actors need only one local lookup.
+func _index_opening(s: Dictionary) -> void:
+	var available: bool = (s.open if s.motion.is_empty() else s.motion.to == 1.0) and not s.pending and s.lock == 0
+	var corner := Vector3i(((s.frame.origin-Vector3.ONE*OPENING_RANGE)/(2.0*OPENING_RANGE)).floor())
+	for x in 2:
+		for y in 2:
+			for z in 2:
+				var cell := corner+Vector3i(x,y,z)
+				if available:
+					if not _openings.has(cell): _openings[cell] = {}
+					_openings[cell][s.key] = true
+				elif _openings.has(cell):
+					_openings[cell].erase(s.key)
+					if _openings[cell].is_empty(): _openings.erase(cell)
+
+## Geometry only. An ambiguous junction keeps ordinary steering. No
+## door identity or permission to open, bash or bypass collision escapes.
+func npc_opening(session: String, layout_ticket: Dictionary, position: Vector3) -> Dictionary:
+	if _openings.is_empty() or not is_inside_tree() or layout_ticket != ticket: return {}
+	var root: Transform3D = get_parent().global_transform
+	var local := root.affine_inverse()*position
+	var cell := Vector3i((local/(2.0*OPENING_RANGE)).floor())
+	if not _openings.has(cell): return {}
+	var found := {}
+	for key: String in _openings[cell]:
+		var s: Dictionary = _states[key]
+		if local.distance_squared_to(s.frame.origin) > OPENING_RANGE*OPENING_RANGE: continue
+		if not is_instance_valid(s.body) or s.body.collision_layer != 0 or s.lock != 0 or s.pending: continue
+		if not found.is_empty(): return {}
+		found = s
+	if found.is_empty() or session.is_empty() or session != scope(): return {}
+	return {"frame":root*found.frame,"size":found.box.size}
+
 func classification(hit: Dictionary) -> Dictionary:
 	var key := key_for(hit.get("collider"))
 	if key.is_empty() or not live(): return {}

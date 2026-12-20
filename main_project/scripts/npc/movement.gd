@@ -784,6 +784,16 @@ func _advance_actor(actor: String) -> Dictionary:
 		elif s.has_route: motion = motion.limit_length(pose.position.distance_to(s.route))
 		if point_distance > 0.0: motion = motion.limit_length(point_distance)
 		elif tactic.kind == "approach": motion = motion.limit_length(maxf(0,pose.position.distance_to(destination)-float(p.spacing)))
+		# Correct only an ordinary approach. Keep the same speed, tactical
+		# clock and full MOVE admission, including on a failed correction.
+		if (stock_start and tactic.kind == "approach" and not fragment.media.is_empty()
+				and p.detour_probes > 0 and not provider.has_method("movement_route") and not motion.is_zero_approx()):
+			var opening: Dictionary = provider.movement_opening(_scope,a.layout_ticket,pose.position)
+			if not opening.is_empty():
+				var adjusted := preload("res://scripts/rule/npc_doorway.gd").step(opening,pose.position,destination,motion,a.body,p,mode)
+				if adjusted != motion:
+					motion = adjusted
+					tactic.forward = Vector3(motion.x,0,motion.z).normalized()
 		var attempt := _try_direct(actor,a,s,intent,fragment.media,p,mode,motion,ns,tactic.forward,pose,clean_intent)
 		if not attempt.ok: return attempt
 		if (stock_start and attempt.get("available",false) and not attempt.committed

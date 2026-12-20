@@ -4,6 +4,8 @@ The bat that stayed behind the player was still doing 129 collision
 sweeps on each blocked retry. With the local search it did 10. The
 same 29 steps produced the same gameplay trace. The bear also hesitated
 at its door, but that was a different movement problem.
+The [doorway steering follow-up](PH-DOORWAY-STEERING-2026-12-20.md) measures
+and corrects that overshoot.
 
 ## DFU comparison
 

@@ -1,3 +1,23 @@
+**Open door steering, 2026-12-20.** [DFU comparison, timing and checks](evidence/PH-DOORWAY-STEERING-2026-12-20.md).
+On a stock dry approach with a nonzero detour budget, NPC may adjust
+the current horizontal step to clear a jamb. The clue, spacing, speed
+limit and turning clock stay authoritative. Keep an already clear line.
+Use the near side for lateral alignment and aim through the opening
+once the body fits. Clamp the step to the distance left. Keep the
+vertical component and existing header avoidance for flight. The ordinary
+MOVE probe still decides collision, support and occupancy. An obstruction
+keeps the normal clearance, first-solid door, detour and wait handling.
+No route permission, awareness or door operation comes from this hint.
+
+LOC indexes ordinary open or opening frames near their original closed
+position. Remove them at the start of closing and exclude pending or
+locked leaves. An eligible pursuer can read only the unambiguous frame
+and size within 2 m in this layout and session. Its own detour distance
+can narrow that range. Retire the derived lookup with the geometry and
+rebuild from current mechanism facts during hydration. The step consumes
+the projection immediately. No new SAVE fields, retained waypoints,
+random draws or changes to custom route providers.
+
 **Local flight, 2026-12-20.** For a blocked approach or detour with
 shipped `flight`, `detour_probes` and `detour_metres`, NPC selects the
 [local search](evidence/PH-LOCAL-FLIGHT-2026-12-20.md) on qualified dry

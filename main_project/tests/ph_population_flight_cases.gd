@@ -130,9 +130,12 @@ func source_door_course(sources: Array) -> void:
 	# Controlled door-owner activation isolates aperture routing. The separate
 	# play course exercises player input; this does not claim a player activation.
 	check("real source door owner begins opening",true,play_doors._begin(door).ok)
+	var aperture: Dictionary = play_doors.npc_opening(scope,core.world._ticket,centre)
+	check("opening uses original frame",true,not aperture.is_empty() and aperture.frame.origin.is_equal_approx(centre))
 	remember(flight_actor,high_clue)
 	await tick(30)
 	check("source door settles open",true,door.open and door.motion.is_empty())
+	check("swinging the leaf never moves the aperture",aperture,play_doors.npc_opening(scope,core.world._ticket,centre))
 	var passes := 0
 	for side: int in [1,-1,1,-1]:
 		var clue := centre+normal*3.8*float(side); clue.y = start.y
@@ -167,9 +170,11 @@ func closing_source_door(door: Dictionary, centre: Vector3, normal: Vector3) -> 
 	await tick(55)
 	check("ordinary pursuit can pause with full body in the source aperture",true,core.enemies.placement.current_box_occupied(scope,core.world._ticket,door.node.get_parent().global_transform*door.base*Transform3D(Basis.IDENTITY,door.centre),door.box.size))
 	check("source door starts ordinary closing",true,play_doors._begin(door).ok)
+	check("closing stops guidance immediately",{},play_doors.npc_opening(scope,core.world._ticket,centre))
 	check("ordinary moving door remains nonblocking",0,door.body.collision_layer)
 	await tick(30)
 	check("closing waits for current airborne occupant",[false,true,0],[door.open,door.pending,door.body.collision_layer])
+	check("pending closure does not attract pursuers",{},play_doors.npc_opening(scope,core.world._ticket,centre))
 	check("closing never embeds the full flying capsule",true,flight_valid)
 	remember(flight_actor,centre+normal*5)
 	await tick(55)
@@ -182,18 +187,27 @@ func save_flight(label: String) -> void:
 	check("full-height active air state can capture "+label,true,core.movement.native_capture().ok)
 	check("living air MOVE capture succeeds "+label,true,population_snapshot().movement.get("ok",false))
 	var snapshot := population_snapshot()
-	var payloads := {}
+	var payloads := {"base/mechanisms":play_doors.snapshot()}
 	for name: String in ["character","world","movement","item","rules","npc","corpse","interaction"]:
 		payloads["base/"+name] = snapshot["actor" if name == "character" else name].get("payload",{}).duplicate(true)
+	var links := preload("res://scripts/combat/npc_native_links.gd")
+	var valid: Dictionary = shell.placement.persistence.save_validate_links(payloads)
+	if valid.ok: valid = links.validate(payloads,core.items.definitions)
+	check("living air owner links agree "+label,true,valid.ok)
+	if not valid.ok:
+		observations.link_failure = valid
+		core.gates.release(hold,"flight-save-observation")
+		return
 	var bad := payloads.duplicate(true)
 	bad["base/rules"].owners.motion.states[flight_actor].mode = "ground"
-	check("native body and tactical air mode cannot disagree "+label,false,preload("res://scripts/combat/npc_native_links.gd").validate(bad,core.items.definitions).ok)
+	check("native body and tactical air mode cannot disagree "+label,false,links.validate(bad,core.items.definitions).ok)
 	bad = payloads.duplicate(true)
-	bad["base/movement"].npcs[flight_actor].motion.last.request.mode = "ground"
-	check("native current air motion cannot be relabeled ground "+label,false,shell.placement.persistence.save_validate(bad["base/movement"]).ok)
+	# MOVE stores the settled body and sequence. Completed requests are released.
+	bad["base/movement"].npcs[flight_actor].body.locomotion = "ground"
+	check("native current air body cannot be relabeled ground "+label,false,shell.placement.persistence.save_validate_links(bad).ok)
 	var identity: Dictionary = await save_named(label)
 	check("living air generation publishes "+label,true,not identity.is_empty())
-	flight_branches.append({"label":label,"identity":identity,"state":population_snapshot()})
+	flight_branches.append({"label":label,"identity":identity,"state":population_snapshot(),"open_door":"placement-00001/record-00094"})
 	if shell.save_picker != null and shell.save_picker.active(): shell.save_picker.back()
 	if shell.windows.top().get("window") == "pause": shell.render(); select_control("Resume")
 	if DisplayServer.get_name() != "headless" and label == "inside-open-source-doorway": shell.render(); await frames(3); await population_previews()

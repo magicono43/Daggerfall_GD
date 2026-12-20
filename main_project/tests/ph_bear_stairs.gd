@@ -170,7 +170,7 @@ func encounter() -> void:
 	if DisplayServer.get_name() != "headless": await capture(host,"closet")
 	if leg == ROUTE.size() and dwell == 90: await open_closet()
 
-## Untimed continuation. Open through LOC after the measured climb,
+## Separate controlled continuation. Open through LOC after the measured climb,
 ## leaving the grizzly, its acquired target and the player in place.
 func open_closet() -> void:
 	var door: Dictionary = play_doors._states["placement-00003/record-00051"]
@@ -182,16 +182,40 @@ func open_closet() -> void:
 	if not opened: return
 	var path := []
 	var valid := true
-	var crossed := false
+	var first_clear := 0
+	var start: Vector3 = body.node.global_position
+	var side := signf(start.x-centre.x)
+	var worst_overshoot := 0.0
+	var previous := start
+	var travelled := 0.0
+	var costs := []
+	core.movement.measure_updates = details
+	core.enemies.placement.measure_motion = details
 	for i in 180:
+		if details: core.enemies.placement.motion_costs.clear()
 		await tick(1,STEP)
 		var position: Vector3 = body.node.global_position
 		valid = valid and body.motor.contact_volume_clear(body.node.get_world_3d().direct_space_state,body.motor._shape.shape,position,surface)
 		var movement: Dictionary = core.movement._states.get(bear,{})
-		if i%5 == 0: path.append([position,movement.get("result",{}).get("kind",""),movement.get("route")])
-		if position.z < centre.z-0.45: crossed = true
-		if crossed and door.open and door.motion.is_empty(): break
-	observations.closet = {"centre":centre,"path":path,"end":body.node.global_position,"crossed":crossed}
+		if first_clear == 0:
+			worst_overshoot = maxf(worst_overshoot,(centre.x-position.x)*side)
+			travelled += previous.distance_to(position)
+			previous = position
+			path.append([position,movement.get("result",{}).get("kind",""),movement.get("route") if movement.get("has_route",false) else null])
+			if details:
+				var expense: Dictionary = core.enemies.placement.motion_costs.get(bear,{})
+				costs.append([core.movement.update_measurements.get(bear,{}).get("usec",0),expense.get("segments",0),expense.get("searches",0)])
+			if position.z < centre.z-0.45: first_clear = i+1
+		if first_clear > 0 and door.open and door.motion.is_empty(): break
+	core.movement.measure_updates = false
+	core.enemies.placement.measure_motion = false
+	observations.closet = {"centre":centre,"start":start,"path":path,"end":body.node.global_position,"crossed":first_clear > 0,
+		"steps":first_clear,"overshoot":worst_overshoot,"metres":travelled,"usec_segments_searches":costs}
 	check("closet settles open",true,door.open and door.motion.is_empty())
-	check("grizzly clears the open frame at the landing",true,crossed)
+	check("grizzly clears the open frame at the landing",true,first_clear > 0)
+	var slack: float = door.box.size.x*0.5-body.motor._shape.shape.radius
+	check("grizzly never passes the opposite jamb before clearing the door",true,worst_overshoot <= slack)
+	if details:
+		check("alignment needs only the committed step",true,not costs.is_empty() and costs.all(func(row: Array): return row[1] == 1 and row[2] == 0))
 	check("grizzly keeps a valid capsule",true,valid)
+	if first_clear > 0 and DisplayServer.get_name() != "headless": await capture(host,"closet-open")

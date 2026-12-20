@@ -401,6 +401,12 @@ func population_reader() -> void:
 		check("cold population restore ready",true,core.snapshot().ready)
 		if not core.snapshot().ready:
 			observations.restore_failure = {"core":core._receipts,"transitions":observations.transitions}; return
+		if branch.has("open_door"):
+			var owner: Node = shell.dungeon_assembly.mechanism_owner()
+			var door: Dictionary = owner._states[branch.open_door]
+			var centre: Vector3 = door.node.get_parent().global_transform*door.base*door.centre
+			var opening: Dictionary = owner.npc_opening(core.snapshot().session,core.world._ticket,centre)
+			check("cold open frame rebuilt "+branch.label,true,door.open and not opening.is_empty() and opening.frame.origin.is_equal_approx(centre))
 		if stage == "reader":
 			Stronghold.verify_media(self,"fire")
 			if core.world.population.state.sources.values().any(func(s): return s.archetype == "dungeon-nightblade"):

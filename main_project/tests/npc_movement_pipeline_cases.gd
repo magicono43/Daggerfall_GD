@@ -301,9 +301,99 @@ func exercise_search() -> void:
 	check("route callback invalidates all borrowed facts",["stale",2,1,0,before,0],[stale.get("kind"),custom.routes,physical.motion_costs.one.segments,physical.motion_costs.one.searches,one.node.global_transform,one.sequence])
 	check("route request was detached",[1,Vector3(9,0.44,0)],[ticket.request.content_ticket,c.sensing._tracks.one.goal.destination.position])
 	one.layout_ticket = ticket; m._provider = weakref(facts)
+	if failures.is_empty(): exercise_opening()
 	if failures.is_empty(): exercise_lost_sight()
 	if failures.is_empty(): exercise_ground_proposals()
 	physical.measure_motion = false; physical.motion_costs.clear()
+
+func exercise_opening() -> void:
+	var loc: Node = shell.dungeon_assembly
+	var layout := Node3D.new()
+	loc.add_child(layout); loc._live = layout
+	var owner := preload("res://scripts/loc/mechanisms.gd").new()
+	owner.name = "Mechanisms"; layout.add_child(owner)
+	owner.assembly = loc; owner.ticket = ticket
+	owner.profile = {"collision":{"target_moving":false,"target_open":true}}
+	var body := StaticBody3D.new(); layout.add_child(body)
+	var area := Area3D.new(); layout.add_child(area)
+	var box_shape := BoxShape3D.new(); box_shape.size = Vector3(1.2,2.2,0.15)
+	var frame := Transform3D(Basis(Vector3.UP,PI/2),Vector3(0.45,1.1,0.65))
+	var door := {"key":"test","ordinary":true,"body":body,"area":area,"box":box_shape,"frame":frame,
+		"lock":0,"open":false,"pending":false,"motion":{}}
+	owner._states.test = door
+	var start := Vector3(0,0.44,0)
+	check("closed leaf offers no steering",{},facts.movement_opening("course",ticket,start))
+	door.motion = {"to":1.0}; body.collision_layer = 0; owner._target_layer(door)
+	var opening: Dictionary = facts.movement_opening("course",ticket,start)
+	check("opening offers original aperture",{"frame":frame,"size":box_shape.size},opening)
+	if not failures.is_empty(): return
+	check("stale layout has no steering",{},facts.movement_opening("course",{},start))
+	check("stale scope has no steering",{},facts.movement_opening("other",ticket,start))
+	check("distant doors stay out of the lookup",{},facts.movement_opening("course",ticket,Vector3.RIGHT*10))
+	var p: Dictionary = m._profiles.stock
+	var budget: int = p.detour_probes
+	arrange_search(10.0)
+	var step: Dictionary = m._advance_actor("one")
+	check("rotate toward the opening",true,step.ok and step.travel.z > 0.06)
+	check("retain the horizontal speed",snappedf(4.0/60,0.00001),snappedf(Vector2(step.travel.x,step.travel.z).length(),0.00001))
+	check("one checked step without a retained route",[1,0,false],[physical.motion_costs.one.segments,physical.motion_costs.one.searches,m._states.one.has_route])
+	# Move a second live capsule into the corrected step, before physics
+	# publishes the new transform. The opening cannot authorize overlap.
+	arrange_search(0.0)
+	var two: Dictionary = physical._bodies.two
+	two.node.position = start+Vector3.BACK*0.63
+	two.position = two.node.position
+	physical._index_body("two")
+	var blocked: Dictionary = m._advance_actor("one")
+	check("occupied alignment goes through normal fallback",true,blocked.ok and blocked.get("tactic") == "detour" and physical.motion_costs.one.results.get("occupied",0) > 0)
+	check("live occupant stays clear",true,physical._bodies.one.node.global_position.distance_to(two.node.global_position) >= 0.6)
+	arrange_search(10.0); p.detour_probes = 0
+	check("zero detour policy keeps direct movement",true,is_equal_approx(m._advance_actor("one").travel.x,4.0/60))
+	p.detour_probes = budget
+	var custom := Extension.new(c,shell); custom._scope = "course"
+	arrange_search(10.0); m._provider = weakref(custom)
+	check("custom provider keeps control of movement",true,is_equal_approx(m._advance_actor("one").travel.x,4.0/60))
+	m._provider = weakref(facts)
+	door.motion = {}; door.open = true; owner._target_layer(door)
+	check("settled open frame remains available",opening,facts.movement_opening("course",ticket,start))
+	door.lock = 2
+	check("locked frame offers no steering",{},facts.movement_opening("course",ticket,start))
+	door.lock = 0
+	var other := door.duplicate()
+	other.key = "second"; other.frame = Transform3D(Basis.IDENTITY,Vector3(-0.5,1.1,-0.65))
+	owner._states.second = other; owner._target_layer(other)
+	check("ambiguous junction keeps ordinary steering",{},facts.movement_opening("course",ticket,start))
+	other.open = false; owner._target_layer(other)
+	check("closing one neighbour keeps the other",opening,facts.movement_opening("course",ticket,start))
+	body.collision_layer = 1
+	check("solid body vetoes the hint",{},facts.movement_opening("course",ticket,start))
+	body.collision_layer = 0; door.motion = {"to":0.0}; owner._target_layer(door)
+	check("closing removes all lookup entries",{},owner._openings)
+	door.motion = {}; door.open = false; door.pending = true; owner._target_layer(door)
+	check("pending closure offers no steering",{},facts.movement_opening("course",ticket,start))
+	loc._live = null; layout.free()
+	exercise_frame_angles(p)
+
+func exercise_frame_angles(p: Dictionary) -> void:
+	var rule := preload("res://scripts/rule/npc_doorway.gd")
+	var opening := {"frame":Transform3D.IDENTITY,"size":Vector3(1.2,2.2,0.15)}
+	var body := {"height":1.6,"radius":0.4}
+	for side: float in [1.0,-1.0]:
+		var straight := Vector3.FORWARD*side*0.1
+		var target := straight*40.0
+		var start := Vector3(0,0,side)
+		check("clear crossing stays direct",straight,rule.step(opening,start,target,straight,body,p,"ground"))
+		start.x = 0.8
+		var toward := (target-start).normalized()*0.1
+		var air: Vector3 = rule.step(opening,start,target,toward,body,p,"air")
+		check("flyer aligns with either side",true,air.x < toward.x and is_equal_approx(air.length(),toward.length()))
+		check("above the lintel keeps flight alignment",toward,rule.step(opening,start+Vector3.UP*0.5,target,toward,body,p,"air"))
+		check("same side never attracts",toward,rule.step(opening,start,-target,toward,body,p,"ground"))
+		check("other floor never attracts",toward,rule.step(opening,start+Vector3.DOWN*3,target,toward,body,p,"ground"))
+		check("no fit never attracts",toward,rule.step(opening,start,target,toward,{"radius":0.61},p,"ground"))
+		var near := Vector3(0.21,0,0.47*side)
+		var fast: Vector3 = rule.step(opening,near,target,straight*4,body,p,"ground")
+		check("fast correction ends at the centre",true,(near+fast).is_equal_approx(Vector3(0,0,near.z)))
 
 func exercise_lost_sight() -> void:
 	arrange_search(10.0)

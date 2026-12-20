@@ -386,6 +386,12 @@ func _dry_media(context: Dictionary, env: Dictionary) -> Dictionary:
 func movement_plan_context(r: Dictionary) -> Dictionary:
 	var pair := _pair(r,"actor","target")
 	return {"ok":true,"context":_movement_facts(r,pair),"media":_media_facts(r,pair.context)}
+## Pure geometry projection inside the admitted stock movement fragment.
+func movement_opening(session: String, ticket: Dictionary, position: Vector3) -> Dictionary:
+	var owner: Node = _shell.get_ref().dungeon_assembly.mechanism_owner()
+	if owner == null or owner.get_script() != preload("res://scripts/loc/mechanisms.gd"): return {}
+	return owner.npc_opening(session,ticket,position)
+
 func movement_door(r: Dictionary) -> Dictionary:
 	if not _actor(r).ok: return fail()
 	var owner: Node = _shell.get_ref().dungeon_assembly.mechanism_owner()
