@@ -58,6 +58,11 @@ func _profile_checks(profile: Dictionary, validator: RefCounted) -> void:
 	var legacy: Dictionary = JSON.parse_string(JSON.stringify(LEGACY_V1))
 	var issue: String = validator.validate_record("default",legacy)
 	check("original complete v1 profile validates","",issue)
+	check("DFU sight, support, cadence and protection settings",true,profile.scan == {"range_m":30.0,"down_m":3.0,"interval_s":0.2,"protection_m":0.1})
+	check("stock uses classic discovery pieces","classic-pieces",profile.discovery)
+	check("triangle discovery remains selectable","",validator.validate_record("default",validator.patch_record(profile,{"discovery":"triangles"}).value))
+	check("unknown grouping rejected",false,validator.validate_record("default",validator.patch_record(profile,{"discovery":"block"}).value).is_empty())
+	_unit_checks()
 	if not issue.is_empty(): return
 	var resolved := Profile.resolved(legacy)
 	check("legacy profile retains plain shortcuts and original geometry",true,
@@ -101,6 +106,23 @@ func _profile_checks(profile: Dictionary, validator: RefCounted) -> void:
 	moved.optional_controls = ["mode"]
 	check("enabled overlap rejects",false,validator.validate_record("default",moved).is_empty())
 	_micromap_override(profile,validator)
+
+func _unit_checks() -> void:
+	var assembly = preload("res://scripts/loc/dungeon_assembly.gd")
+	var tags := {"classification":"dfu-rdb-door-tags-v1","description":"CLM"}
+	var binding := {"record":{"door_metadata":tags},"attack_handling":"static-impact","solidity":"solid"}
+	var prototype := {"kind":"classic","bounds":AABB(Vector3.ZERO,Vector3(2,19,2))}
+	check("a narrow classic column is one model","model",assembly._discovery_unit(binding,prototype))
+	prototype.bounds.size = Vector3(12,20,12)
+	check("a column tag alone cannot reveal a room","planes",assembly._discovery_unit(binding,prototype))
+	prototype.kind = "replacement"
+	check("replacement mesh has no implied classic grouping","triangles",assembly._discovery_unit(binding,prototype))
+	prototype.kind = "classic"
+	binding.attack_handling = "owner-required"
+	check("mechanism has no static disclosure bounds","triangles",assembly._discovery_unit(binding,prototype))
+	binding.attack_handling = "static-impact"
+	tags.classification = "authored-rdb-door-tags-v1"
+	check("authored model has no implicit grouping","triangles",assembly._discovery_unit(binding,prototype))
 
 func _legacy_keys(resolved: Dictionary) -> void:
 	# Exercise the stock key interpreter with a detached, non-rendering view.
@@ -278,6 +300,9 @@ func run() -> void:
 		var modified: Dictionary = input.duplicate(true)
 		modified.sources["placement-a/record-1"].transform = turned
 		check("changed pose rejects detached geometry",false,staged.attach_sources(modified))
+		modified = input.duplicate(true)
+		modified.sources["placement-a/record-1"].discovery_unit = "model"
+		check("changed eligibility rejects detached geometry",false,staged.attach_sources(modified))
 		modified = input.duplicate(true)
 		modified.sources["placement-a/record-1"].prototype.shape = ConcavePolygonShape3D.new()
 		check("changed shape rejects detached geometry",false,staged.attach_sources(modified))

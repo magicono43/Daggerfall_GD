@@ -3,7 +3,8 @@
   "entries":[{"id":"default","value":{
     "schema":"automap-profile-v1","view":"stock.automap-v1","background":"stone",
     "mode_labels":{"cutout":"Cutout","wireframe":"Wireframe","transparent":"Transparent"},
-    "scan":{"range_m":18,"down_m":4,"interval_s":0.25,"protection_m":0.04},
+    "scan":{"range_m":30,"down_m":3,"interval_s":0.2,"protection_m":0.1},
+    "discovery":"classic-pieces",
     "retention":{"cap":5,"unlimited":false,"discovery_carryover":true,"highlight_carryover":false},
     "notes":{"max_chars":500},
     "camera":{"distance_m":21.540659,"minimum_m":1,"maximum_m":300,"pitch_deg":21.801409,"pan_mps":50,"rotate_dps":150,"height_mps":25,"slice_bias_m":0.2},

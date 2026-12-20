@@ -85,10 +85,12 @@ static func capture(input: Dictionary) -> Dictionary:
 			else:
 				uv.resize(p.points.size())
 				uv2.resize(p.points.size())
-			models[shape] = {"points":p.points,"uv":uv,"uv2":uv2}
+			models[shape] = {"points":p.points,"uv":uv,"uv2":uv2,
+				"planes":p.get("triangle_planes",PackedInt32Array()) if p.kind == "classic" else PackedInt32Array()}
 		var collision: RefCounted = p.get("climb_mesh")
 		var script: Script = collision.get_script() if collision != null else null
 		var record := {"shape":shape,"transform":source.transform,"collision":collision.get_instance_id() if collision != null else 0}
+		record.unit = source.get("discovery_unit","triangles")
 		if script != null and script.resource_path == "res://scripts/loc/climb_mesh.gd":
 			record.tree = collision.tree
 		records[key] = record
@@ -104,6 +106,7 @@ func attach_sources(input: Dictionary) -> bool:
 		var row: Dictionary = sources[key]
 		var collision: RefCounted = source.prototype.get("climb_mesh")
 		if row.transform != source.transform or row.shape != source.prototype.shape.get_instance_id(): return false
+		if row.unit != source.get("discovery_unit","triangles"): return false
 		if row.collision != (collision.get_instance_id() if collision != null else 0): return false
 	for key: String in sources:
 		var row: Dictionary = sources[key]
@@ -122,6 +125,7 @@ func prepare(input: Dictionary) -> Dictionary:
 
 func build(input: Dictionary) -> Dictionary:
 	var started = Time.get_ticks_usec(); var cache = {}; var tree_cache = {}; var hit_cache = {}
+	var plane_groups := {}
 	var endings := {}
 	lookup_build_usec = 0
 	for key: String in input.sources:
@@ -150,6 +154,7 @@ func build(input: Dictionary) -> Dictionary:
 			for leaves: Array in data: trees.append(leaf_tree(leaves))
 			tree_cache[cache_key] = trees
 		sources[key] = {"transform":s.transform,"shape":cache_key,"collision":s.collision,"part":"map-part-"+Hash.digest(key)}
+		sources[key].unit = s.get("unit","triangles")
 		faces[key] = []
 		face_trees[key] = tree_cache[cache_key]
 		var hit_key := str(cache_key)+":"+str(s.collision)
@@ -175,9 +180,18 @@ func build(input: Dictionary) -> Dictionary:
 		var id_prefix := JSON.stringify([key]).trim_suffix("]")
 		var compatibility_prefix := JSON.stringify([VERSION,Frame.FRAME,key,C.vector(pose.origin),C.vector(pose.basis.x),C.vector(pose.basis.y),C.vector(pose.basis.z)]).trim_suffix("]")
 		var suffixes: PackedStringArray = endings[cache_key]
+		# Share the piece through the existing leaf index. A second ID table
+		# would repeat nearly every key in a classic layout.
+		var pieces: Array = []
+		if sources[key].unit in ["planes","model"]:
+			var model: Dictionary = input.models[cache_key]
+			if not plane_groups.has(cache_key):
+				plane_groups[cache_key] = _group_planes(model.points,model.planes)
+			pieces = _pieces_by_face(pose,model.points,plane_groups[cache_key],sources[key].unit == "model")
 		var part := 0
 		source_segments[key] = []
 		for leaves: Array in cache[cache_key]:
+			var piece: Variant = null if pieces.is_empty() else pieces[faces[key].size()]
 			var ids = []
 			for leaf: Dictionary in leaves:
 				if segments.size() >= MAX_LAYOUT_PARTS: return {"ok":false,"kind":"unsupported_automap_geometry","reason":"Layout exceeds the supported native map collection envelope."}
@@ -185,12 +199,37 @@ func build(input: Dictionary) -> Dictionary:
 				part += 1
 				var id := "segment-"+(id_prefix+suffix).sha256_text()
 				var signature := (compatibility_prefix+suffix).sha256_text()
-				segments[id] = leaf.merged({"source":key,"compatibility":signature,"center":(leaf.points[0]+leaf.points[1]+leaf.points[2])/3})
+				segments[id] = leaf.merged({"source":key,"compatibility":signature,"piece":piece,"center":(leaf.points[0]+leaf.points[1]+leaf.points[2])/3})
 				source_segments[key].append(id)
 				ids.append(id)
 			faces[key].append(ids)
+			if piece != null: piece.members.append_array(ids)
 	build_usec = Time.get_ticks_usec()-started
 	return {"ok":true,"segments":segments.size(),"sources":sources.size(),"build_usec":build_usec,"lookup_build_usec":lookup_build_usec}
+
+# A protected hit can earn an original plane or one continuous flight of
+# stairs. Keep v1 subdivisions intact for picking, notes and native saves.
+static func _group_planes(points: PackedVector3Array, planes: PackedInt32Array) -> PackedInt32Array:
+	if planes.size()*3 != points.size(): return PackedInt32Array()
+	var flights := {}
+	for flight: Array in preload("res://scripts/loc/automap_steps.gd").runs(points,planes):
+		for plane: int in flight: flights[plane] = flight[0]
+	if flights.is_empty(): return planes
+	var groups := planes.duplicate()
+	for i in groups.size(): groups[i] = flights.get(planes[i],planes[i])
+	return groups
+
+static func _pieces_by_face(pose: Transform3D, points: PackedVector3Array, groups: PackedInt32Array, whole: bool) -> Array:
+	var placed := {}
+	var by_face := []
+	for i in groups.size():
+		var group := 0 if whole else groups[i]
+		if not placed.has(group): placed[group] = {"members":[],"bounds":AABB(pose*points[3*i],Vector3.ZERO)}
+		var piece: Dictionary = placed[group]
+		by_face.append(piece)
+		for j in 3: piece.bounds = piece.bounds.expand(pose*points[3*i+j])
+	return by_face
+
 static func leaf_tree(leaves: Array) -> Dictionary:
 	var bounds := []; var ids := []
 	for i in leaves.size():

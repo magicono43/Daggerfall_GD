@@ -3,8 +3,9 @@
 Bounded IMP-026 / LOC-018 / dungeon LOC-019 and UI-019 contribution. This does
 not supply exterior/travel maps, full PH-21 departure/reset, QUEST marks or an
 authored teleport engine. Execution evidence and remaining gates belong in
-[original delivery](../../../design_docs/development/evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md)
-and [DFU fidelity follow-up](../../../design_docs/development/evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md).
+[original delivery](../../../design_docs/development/evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md),
+[DFU fidelity follow-up](../../../design_docs/development/evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md)
+and [placed geometry discovery](../../../design_docs/development/evidence/PH-AUTOMAP-PIECES-2026-12-19.md).
 
 ## Ownership, disclosure and lifetime
 
@@ -16,6 +17,7 @@ self-exclusion and viewing direction; no map camera supplies scan input.
 | Record | Purpose / required consumers | Release |
 | --- | --- | --- |
 | Immutable segment index | LOC disclosure lookup, authorized mesh projection and compatible note anchors | Layout incarnation/session retirement |
+| Classic surface membership and bounds | LOC expands a protected hit into compatible leaves of the same static piece | Shared by members in one placement, discarded with the index. No extra visit or SAVE record |
 | Earned discovery | Character navigation knowledge / UI, native SAVE | Capacity eviction, approved carryover/reset policy, incompatible segment or character retirement |
 | Visit highlights | Distinguish current from remembered exploration / UI, SAVE | Committed new visit under policy, eviction or incompatibility |
 | Current remembered order | Deterministic LRU / admission, SAVE | Replace order on actual committed visit; evicted entries leave the ordering |
@@ -67,9 +69,9 @@ traversal. The grid, centres and bounds belong to the index and die with it.
 [point 9 evidence](../../../design_docs/development/evidence/PH-AUTOMAP-DISCOVERY-2026-12-12.md)
 and the [previous traversal](../../../design_docs/development/evidence/PH-PREPARATION-AUTOMAP-2026-12-11.md).
 
-The pure batch path also serves each eight-candidate survey: ordered centroid
-hits, passing first witnesses and passing second witnesses. Exact segment/tie
-lookup, protection tests, range and earned order remain. Final scope/view/visit/
+The pure batch path also serves each eight-candidate survey. It checks ordered
+centroid hits, passing first witnesses and passing second witnesses. It skips
+candidates already highlighted by an earlier piece in the sweep. Final scope/view/visit/
 mechanism fences reject stale disclosure, and a failed batch releases the
 unfinished sweep without granting knowledge. Requests, hits and pose reads end
 with this synchronous call; custom point providers retain their ordinary path.
@@ -127,11 +129,11 @@ compatibility, discovery cadence or protection rays. Trees belong to the current
 immutable index and are released with it; they are rebuilt after native load and
 never enter SAVE. See the [PH performance repair](../../../design_docs/development/evidence/PH-IMP-AUTOMAP-PERFORMANCE-2026-12-11.md).
 
-All distances are Godot metres through `layout_geometry_frame.gd`: classic
-units ×0.025, classic model fractions ÷256, native block side51.2m. Scan defaults
-are editable DATA policy:18m direct sight,4m down,0.25s cadence,0.04m protection
-offset. They are project baseline choices requiring PH fixture evidence, not
-adopted source constants or original-executable parity.
+All distances are Godot metres through `layout_geometry_frame.gd`. Classic
+units ×0.025, classic model fractions ÷256, native block side 51.2 m. The
+shipped scan profile uses DFU's 30 m view ray, 3 m downward probe, 0.2 s
+interval and 0.10 m protection offset. The scheduled fan and survey above
+can extend the time between complete scans.
 
 Only actual exploration under CORE simulation eligibility can earn discovery.
 The UI navigation handoff precedes scanning, so an opening press acquires its hold
@@ -144,11 +146,40 @@ incarnation, and moving geometry uses narrow current-node pose reads. Preparatio
 opening, camera navigation, fitting, picking and annotation create no visits,
 discovery or RNG draws. Foreign colliders fail closed.
 
+### Discovery granularity
+
+The stock profile groups the existing leaves of a static solid classic RDB
+record by original ARCH3D plane. A compact model within a three-metre box or
+a CLM column within a three-metre horizontal footprint forms one piece.
+An uninterrupted flight of stairs forms one piece across several planes.
+`automap_steps.gd` recognizes at least three successive risers linked by
+upward treads sharing both full-width endpoints. Thresholds, trim, adjoining
+landings, walls, ceilings and other flights retain separate eligibility.
+Doors, action targets, replacement meshes and unclassified or authored
+records keep individual leaves. Instances of the same model never share
+knowledge. The worker reuses plane classification per prototype and binds
+membership and static bounds separately for each placed source.
+
+After a protected hit, LOC earns the piece only if the farthest corner of
+its world bounds fits the view range from the current gameplay eye.
+Otherwise only the directly witnessed leaf qualifies. Each member gets its
+own v1 compatibility and highlight. A hit on a previously known leaf can
+complete a partially learned piece after an approach or a load. Loading,
+reindexing and viewing never expand saved knowledge. The larger discovery
+unit intentionally includes the far side of a column or the adjoining
+treads of the same staircase. It never authorizes the entire multi-floor
+source, a neighboring model, a route, an exit or another floor by proximity.
+
+The two protection rays must strike the same placed record. For grazing
+sight lines the stock profile also accepts contacts beyond the usual six
+offsets when both normals agree (dot above 0.9999) and the hit lies within
+1 cm of the same plane. All hits use current world collision.
+
 After a ray fan, up to 256 nearby triangles from hit sources form one unfinished
 sweep. The index sorts by squared distance and resolves approximate ties against
 each group's nearest distance by segment ID before the cutoff. LOC tests at
-most eight candidates per physics update. Each earns disclosure only after its own
-true-geometry ray and protection witnesses. View/pose, visit, pause or mechanism
+most eight candidates per physics update. Each new piece needs an actual
+collision hit and both protection witnesses. View/pose, visit, pause or mechanism
 revision changes discard the unfinished sweep. The projection copies only earned
 triangle arrays. UI batches them by placed part and current/prior style; undisclosed
 triangles never enter a submitted mesh. Current moving poses use narrow reads.
@@ -214,6 +245,7 @@ legacy seven-color group and original command set also work in patches.
 
 | Optional v1 field | Consumer and compatibility |
 | --- | --- |
+| `discovery` | LOC uses `classic-pieces` in the stock profile. Select `triangles` for individual three-metre leaves. Older complete profiles without this field retain individual leaves. A patch to `scan` does not replace this choice. |
 | `optional_controls` | Array drawn from mode, note, inspect and help. Stock supplies an empty list. A complete older record without the field shows all four. Only displayed controls receive hits, focus and overlap checks. Grid wins the one-column DFU compass overlap. |
 | `navigation` | Opening mode, perspective angles, top height, pivot/turn rates, zoom, wheel fraction and FOV step rate. Values use metres, degrees and seconds. |
 | `micromap` | Enabled and QoL flags, logical rectangle, eight-digit RGBA border, inner, yellow, player and entrance colors. Disabled creates no map texture. Relocation does not intercept input. |

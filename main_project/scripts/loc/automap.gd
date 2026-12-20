@@ -205,19 +205,40 @@ func _scan_ordinary(view: Dictionary, excluded: Array[RID]) -> Dictionary:
 		var valid = true
 		for offset: Vector3 in [side*float(_policy.scan.protection_m),direction.cross(side).normalized()*float(_policy.scan.protection_m)]:
 			var witness: Dictionary = _assembly().geometry_ray(_ticket,eye+offset,eye+offset+direction*length_,excluded); rays += 1
-			if not witness.get("found",false) or witness.get("record") != hit.record or witness.position.distance_to(hit.position) > float(_policy.scan.protection_m)*6.0: valid = false; break
-		if valid: hits[id] = _index.segments[id].compatibility; hit_sources[_index.segments[id].source] = true
+			if not _same_scan_surface(witness,hit): valid = false; break
+		if valid: hits[id] = true; hit_sources[_index.segments[id].source] = true
 	return _finish_scan(started,hits,hit_sources,rays,eye,forward,fence)
 func _finish_scan(started: int, hits: Dictionary, hit_sources: Dictionary, rays: int, eye: Vector3, forward: Vector3, fence: Dictionary, prepared := false, partial := false) -> Dictionary:
 	if not current(_scope) or fence != _core.get_ref().world.geometry(_scope): return fail("Exploration context changed before disclosure.")
 	var changed = false
-	for id: String in hits: changed = memory.discover(id,hits[id]) or changed
+	for id: String in hits: changed = _discover(id,eye) or changed
 	if changed: revision += 1
 	if partial: _fan.sources.merge(hit_sources)
 	else: _prepare_survey(hit_sources,eye,forward)
 	measurements.scan_usec = Time.get_ticks_usec()-started; measurements.scan_rays = rays; measurements.disclosed = memory.current().discovery.size()
 	measurements.scan_physics_frame = Engine.get_physics_frames(); measurements.prepared_queries = prepared
 	return {"ok":true,"changed":changed,"count":hits.size()}
+
+# Only protected hits reach this point. The unit of discovery can be larger
+# than the saved triangle, but never crosses a placement or the sight limit.
+# A restored partial surface stays partial until exploration earns new hits.
+func _discover(id: String, eye: Vector3) -> bool:
+	var segment: Dictionary = _index.segments[id]
+	var changed := memory.discover(id,segment.compatibility)
+	if _policy.get("discovery","triangles") != "classic-pieces" or segment.piece == null: return changed
+	var piece: Dictionary = segment.piece
+	if piece.members.size() < 2: return changed
+	var box: AABB = piece.bounds
+	var farthest := (box.get_center()-eye).abs()+box.size*0.5
+	var limit := float(_policy.scan.range_m)
+	if farthest.length_squared() > limit*limit: return changed
+	# A familiar hit may belong to a partially explored save, or a piece
+	# that was previously too distant to discover in full.
+	if not changed and memory.current().highlights.has_all(piece.members): return false
+	for member: String in piece.members:
+		memory.discover(member,_index.segments[member].compatibility)
+	return true
+
 func _prepare_survey(hit_sources: Dictionary, eye: Vector3, forward: Vector3) -> void:
 	var poses = {}
 	for key: String in hit_sources: poses[key] = _assembly().automap_transform(_ticket,key)
@@ -293,12 +314,21 @@ func _scan_prepared(view: Dictionary, excluded: Array[RID], bearing := -1) -> Di
 	for index in protected.size():
 		var candidate: Dictionary = protected[index]
 		if _same_scan_surface(second.hits[index],candidate.hit):
-			hits[candidate.id] = _index.segments[candidate.id].compatibility; hit_sources[_index.segments[candidate.id].source] = true
+			hits[candidate.id] = true; hit_sources[_index.segments[candidate.id].source] = true
 	if partial and (not eligible_context(view,excluded) or _fan.is_empty() or assembly.automap_revision(_ticket) != _fan.mechanisms):
 		return fail("Exploration context changed during map scan.")
 	return _finish_scan(started,hits,hit_sources,rays,eye,forward,fence,true,partial)
 func _same_scan_surface(witness: Dictionary, hit: Dictionary) -> bool:
-	return witness.get("found",false) and witness.get("record") == hit.record and witness.position.distance_to(hit.position) <= float(_policy.scan.protection_m)*6.0
+	if not witness.get("found",false) or witness.get("record") != hit.record: return false
+	var separation: Vector3 = witness.position-hit.position
+	if separation.length() <= float(_policy.scan.protection_m)*6.0: return true
+	# DFU compares paired map and world hits along each ray, not parallel
+	# rays against one another. Our rays already use the true collision.
+	# At grazing angles require the same oriented plane for farther hits.
+	if _policy.get("discovery","triangles") != "classic-pieces": return false
+	var normal: Vector3 = hit.get("normal",Vector3.ZERO)
+	return normal.dot(witness.get("normal",Vector3.ZERO)) > 0.9999 and absf(normal.dot(separation)) < 0.01
+
 func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
 	if not eligible_context(view,excluded) or _survey.get("visit") != memory.state.active.get("visit") or view.eye.distance_to(_survey.eye) > 0.5 or view.forward.dot(_survey.forward) < 0.99 or _assembly().automap_revision(_ticket) != _survey.mechanisms: _survey.clear(); return
 	if _assembly().has_method("prepared_automap_queries") and _assembly().prepared_automap_queries() == true:
@@ -307,6 +337,8 @@ func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
 	for step in 8:
 		if _survey.cursor >= _survey.candidates.size(): _survey.clear(); break
 		var id: String = _survey.candidates[_survey.cursor]; _survey.cursor += 1
+		# An earlier hit in this survey may have earned the entire piece.
+		if memory.current().highlights.has(id): continue
 		var s: Dictionary = _index.segments[id]; var pose: Dictionary = _assembly().automap_transform(_ticket,s.source)
 		if not pose.ok: _survey.clear(); break
 		var target: Vector3 = pose.transform*s.center
@@ -318,8 +350,8 @@ func advance_survey(view: Dictionary, excluded: Array[RID]) -> void:
 		var valid = true
 		for offset: Vector3 in [side*float(_policy.scan.protection_m),direction.cross(side).normalized()*float(_policy.scan.protection_m)]:
 			var witness: Dictionary = _assembly().geometry_ray(_ticket,eye+offset,target+offset+direction*0.01,excluded)
-			if not witness.get("found",false) or witness.record != hit.record or witness.position.distance_to(hit.position) > float(_policy.scan.protection_m)*6.0: valid = false; break
-		if valid and distance_ <= float(_policy.scan.range_m): changed = memory.discover(id,s.compatibility) or changed
+			if not _same_scan_surface(witness,hit): valid = false; break
+		if valid and distance_ <= float(_policy.scan.range_m): changed = _discover(id,eye) or changed
 	if changed: revision += 1
 	measurements.survey_batch_usec = Time.get_ticks_usec()-started; measurements.disclosed = memory.current().discovery.size()
 func _advance_survey_prepared(view: Dictionary, excluded: Array[RID]) -> void:
@@ -329,6 +361,7 @@ func _advance_survey_prepared(view: Dictionary, excluded: Array[RID]) -> void:
 	for step in 8:
 		if _survey.cursor >= _survey.candidates.size(): finished = true; break
 		var id: String = _survey.candidates[_survey.cursor]; _survey.cursor += 1
+		if memory.current().highlights.has(id): continue
 		var s: Dictionary = _index.segments[id]
 		if not poses.has(s.source): poses[s.source] = assembly.automap_transform(_ticket,s.source)
 		var pose: Dictionary = poses[s.source]
@@ -369,7 +402,7 @@ func _advance_survey_prepared(view: Dictionary, excluded: Array[RID]) -> void:
 	var changed := false
 	for index in second_candidates.size():
 		var candidate: Dictionary = second_candidates[index]
-		if _same_scan_surface(second.hits[index],candidate.hit) and candidate.distance <= float(_policy.scan.range_m): changed = memory.discover(candidate.id,_index.segments[candidate.id].compatibility) or changed
+		if _same_scan_surface(second.hits[index],candidate.hit) and candidate.distance <= float(_policy.scan.range_m): changed = _discover(candidate.id,candidate.eye) or changed
 	if changed: revision += 1
 	if finished: _survey.clear()
 	measurements.survey_batch_usec = Time.get_ticks_usec()-started; measurements.disclosed = memory.current().discovery.size()

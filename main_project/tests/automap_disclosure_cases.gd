@@ -44,12 +44,15 @@ class Assembly:
 	var ids = {}
 	var revision = 0
 	func add_source(key: String, size_: Vector3, position_: Vector3) -> void:
-		var body = StaticBody3D.new(); body.position = position_
 		var box = BoxMesh.new(); box.size = size_; var points = box.get_faces()
 		var shape = ConcavePolygonShape3D.new(); shape.backface_collision = true; shape.set_faces(points)
-		var collision = CollisionShape3D.new(); collision.shape = shape; body.add_child(collision); add_child(body)
+		add_prototype(key,{"shape":shape,"points":points,"kind":"replacement","climb_mesh":preload("res://scripts/loc/climb_mesh.gd").new(points)},position_)
+	func add_prototype(key: String, prototype: Dictionary, position_: Vector3) -> void:
+		var body = StaticBody3D.new(); body.position = position_
+		var collision = CollisionShape3D.new(); collision.shape = prototype.shape; body.add_child(collision); add_child(body)
 		bodies[key] = body; ids[body.get_instance_id()] = key
-		sources[key] = {"prototype":{"shape":shape,"points":points,"kind":"replacement","climb_mesh":preload("res://scripts/loc/climb_mesh.gd").new(points)},"transform":body.transform}
+		sources[key] = {"prototype":prototype,"transform":body.transform}
+		if prototype.kind == "classic": sources[key].discovery_unit = "planes"
 	func automap_sources(_ticket: Dictionary) -> Dictionary: return {"ok":true,"sources":sources}
 	func geometry_context(_ticket: Dictionary) -> Dictionary: return {"ok":true}
 	func automap_revision(_ticket: Dictionary) -> int: return revision
@@ -78,6 +81,105 @@ func sweep(owner: RefCounted, view: Dictionary) -> void:
 	for i in 34:
 		if owner._survey.is_empty(): return
 		owner.advance_survey(view,excluded)
+
+# Two coplanar floors separated by a wall and one stacked floor share the same
+# classic record. Each source plane spans two faces and several v1 leaves.
+func floor_prototype() -> Dictionary:
+	var points := PackedVector3Array()
+	for floor_origin: Vector3 in [Vector3.ZERO,Vector3(0,0,-5.25),Vector3(0,5,0)]:
+		for corner: Vector3 in [Vector3(-3,0,2),Vector3(-3,0,-3),Vector3(3,0,-3),
+				Vector3(-3,0,2),Vector3(3,0,-3),Vector3(3,0,2)]:
+			points.append(floor_origin+corner)
+	var arrays := []; arrays.resize(Mesh.ARRAY_MAX)
+	var uv := PackedVector2Array(); uv.resize(points.size())
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_TEX_UV2] = uv
+	var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	var shape := ConcavePolygonShape3D.new(); shape.backface_collision = true; shape.set_faces(points)
+	return {"shape":shape,"points":points,"kind":"classic","mesh":mesh,
+		"triangle_planes":PackedInt32Array([0,0,1,1,2,2]),"climb_mesh":preload("res://scripts/loc/climb_mesh.gd").new(points)}
+
+func plane_checks() -> void:
+	var assembly := Assembly.new(); root.add_child(assembly)
+	var floors := floor_prototype()
+	assembly.add_prototype("placed/floors",floors,Vector3.ZERO)
+	assembly.add_prototype("copy/floors",floors,Vector3(0,9,0))
+	assembly.add_source("placed/wall",Vector3(12,3,0.15),Vector3(0,1.5,-3.125))
+	assembly.add_source("placed/ceiling",Vector3(14,0.2,20),Vector3(0,3.1,-4))
+	await physics_frame; await physics_frame
+	var core := Core.new(); core.placement.assembly = assembly
+	var view := View.new()
+	var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/automap.json")).entries[0].value
+	check("stock selects classic pieces",stock.get("discovery") == "classic-pieces")
+	var saved := {}
+	for triangles: bool in [true,false]:
+		var owner := Owner.new(core); owner._scope = "unit-scope"; owner._content = 1
+		owner.bind_view(view); owner._ticket = {"id":"unit-ticket"}; owner._policy = stock.duplicate(true)
+		if triangles:
+			owner._policy.discovery = "triangles"
+			owner.memory.visit("unit-player",core.world.context,stock.retention)
+		else:
+			owner.memory.state = saved.duplicate(true)
+		var ready: Dictionary = owner.prepare_index(owner._ticket)
+		check("shared classic floor index prepares",ready.ok)
+		if not ready.ok: break
+		var faces: Array = owner._index.faces["placed/floors"]
+		var near_floor: Array = faces[0]+faces[1]
+		var rear_floor: Array = faces[2]+faces[3]
+		var upper_floor: Array = faces[4]+faces[5]
+		var known: Dictionary = owner.memory.current().discovery
+		if not triangles:
+			var projected: Dictionary = owner.projection("unit-scope")
+			check("reindexing and opening preserve partial v1 knowledge",projected.ok and projected.entries.size() == known.size() and owner.memory.state == saved)
+			check("private piece membership stays out of UI and picking",projected.entries.all(func(row): return not row.has("piece") and not row.has("members")))
+			owner._policy.scan.range_m = 2.0
+			sweep(owner,view.value)
+			check("a short mod range cannot earn a surface beyond its bounds",not known.has_all(near_floor))
+			owner._policy.scan.range_m = stock.scan.range_m
+		sweep(owner,view.value)
+		if triangles:
+			check("triangle opt-out earns a partial visible floor",has_source(owner,"placed/floors") and not known.has_all(near_floor))
+			saved = owner.memory.state.duplicate(true)
+			check("partial discovery validates as native v1",owner.memory.validate(saved).ok)
+		else:
+			check("fresh sight earns and highlights the entire visible source plane",near_floor.size() > 2 and known.has_all(near_floor) and owner.memory.current().highlights.has_all(near_floor))
+			check("a wall and ceiling hide other planes in the same record",(rear_floor+upper_floor).all(func(id): return not known.has(id)))
+			check("a shared prototype grants nothing to another placement",not has_source(owner,"copy/floors"))
+			assembly.bodies["placed/wall"].collision_layer = 0; assembly.revision += 1
+			await physics_frame; await physics_frame
+			sweep(owner,view.value)
+			check("new sight earns the rear plane while the stacked floor stays hidden",known.has_all(rear_floor) and upper_floor.all(func(id): return not known.has(id)))
+		owner.retire("unit-scope")
+	assembly.free()
+
+func distant_floor_checks() -> void:
+	# A 10 cm parallel offset hits the very same floor almost a metre
+	# earlier at this grazing angle. All three rays must still reach it.
+	var assembly := Assembly.new(); root.add_child(assembly)
+	assembly.add_prototype("placed/distant",floor_prototype(),Vector3(0,0,-15))
+	await physics_frame; await physics_frame
+	var core := Core.new(); core.placement.assembly = assembly
+	var view := View.new()
+	var owner := Owner.new(core); owner._scope = "unit-scope"; owner._content = 1
+	owner.bind_view(view); owner._ticket = {"id":"unit-ticket"}
+	owner._policy = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/automap.json")).entries[0].value
+	owner.memory.visit("unit-player",core.world.context,owner._policy.retention)
+	var ready: Dictionary = owner.prepare_index(owner._ticket)
+	check("distant floor index ready",ready.ok)
+	if ready.ok:
+		var hit := {"found":true,"record":"floor","normal":Vector3.UP,"position":Vector3(0,0,-15)}
+		var witness := hit.duplicate()
+		witness.position = Vector3(0,0.5,-14)
+		check("another level of the same model cannot protect a grazing hit",not owner._same_scan_surface(witness,hit))
+		witness.position = Vector3(0,0,-14)
+		witness.record = "obstruction"
+		check("another model cannot protect a grazing hit",not owner._same_scan_surface(witness,hit))
+		sweep(owner,view.value)
+		check("grazing view discovers the visible distant floor",has_source(owner,"placed/distant"))
+	owner.retire("unit-scope")
+	assembly.free()
+
 func run() -> void:
 	var assembly = Assembly.new(); root.add_child(assembly)
 	assembly.add_source("placed/near-floor",Vector3(8,0.2,6),Vector3(0,-0.1,0))
@@ -144,6 +246,8 @@ func run() -> void:
 	check("discovery is useful knowledge rather than a scan receipt",owner.memory.current().discovery.size() > before.maps["unit-site"].discovery.size())
 	owner.retire("unit-scope"); check("retirement releases source index and knowledge scope",owner._index == null and owner.memory.state.maps.is_empty())
 	assembly.free()
+	await plane_checks()
+	await distant_floor_checks()
 	var ok: bool = checks.all(func(c): return c.ok)
 	print(JSON.stringify({"ok":ok,"count":checks.size(),"checks":checks}))
 	quit(0 if ok else 1)

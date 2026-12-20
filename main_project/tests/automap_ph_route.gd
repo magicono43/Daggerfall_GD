@@ -164,6 +164,52 @@ func run(harness: RefCounted) -> void:
 	# this course's actual saved journey, also independently selectable below.
 	await h.load_slot(identity)
 	if core.snapshot().ready: await bookshelf_from_save(h)
+# Compare earned subdivisions by placed model. The fixture can inspect the
+# actual assembly. No hidden record or bounds enter the player projection.
+static func model_coverage(harness: RefCounted) -> Array:
+	var owner: RefCounted = harness.core.automap
+	var known: Dictionary = owner.memory.current().discovery
+	var bindings: Dictionary = harness.shell.dungeon_assembly._view(owner._ticket).bindings
+	var rows := []
+	for key: String in owner._index.source_segments:
+		var record: Dictionary = bindings[key]
+		var leaves: Array = owner._index.source_segments[key]
+		var earned := 0
+		for id: String in leaves:
+			if known.has(id): earned += 1
+		if earned == 0 and not record.bounds.intersects(AABB(Vector3(5,12,-40),Vector3(22,13,25))): continue
+		rows.append([key,record.record.get("model_id",-1),record.bounds.get_center(),record.bounds.size,earned,leaves.size(),owner._index.sources[key].unit])
+	return rows
+
+func check_hall_discovery(map: Control) -> void:
+	var owner: RefCounted = h.core.automap
+	var known: Dictionary = owner.memory.current().discovery
+	h.check("hall picking matches earned surfaces",true,map._entries.size() == known.size() and map._entries.has_all(known.keys()))
+	for number in [43,244,44,245]:
+		var key := "placement-00001/record-%05d" % number
+		h.check("entire distinct column or plinth "+key,true,known.has_all(owner._index.source_segments[key]))
+	# ARCH3D 59007 has 32 risers and 31 treads. The upper passage and
+	# alcove in the adjacent 58050 wing share a record with a visible floor.
+	for sample: Array in [[378,"stairs",true],[335,"floor",true],[335,"passages",false]]:
+		var number: int = sample[0]
+		var key := "placement-00001/record-%05d" % number
+		var planes: PackedInt32Array = h.shell.dungeon_assembly._map_runtime.sources[key].prototype.triangle_planes
+		var inspected := 0
+		var visible := 0
+		for i in planes.size():
+			match sample[1]:
+				"stairs":
+					if planes[i] >= 63: continue
+				"floor":
+					if planes[i] != 50: continue
+				"passages":
+					if planes[i] not in [41,67]: continue
+			for id: String in owner._index.faces[key][i]:
+				inspected += 1
+				if known.has(id): visible += 1
+		h.observations.room[sample[1]] = [visible,inspected]
+		h.check("hall discovery of "+sample[1],true,inspected > 0 and visible == (inspected if sample[2] else 0))
+
 ## Additional visual witness for the supplied DFU pictures. Approach the
 ## lower pillar room on foot and turn the gameplay camera while the map is
 ## closed. No direct mutation of discovery, player pose or map projection.
@@ -208,6 +254,8 @@ func pillar_room() -> void:
 	h.check("map opens in the pillar room",true,map.active())
 	if not map.active(): return
 	h.observations.room = {"position":map.model.position,"forward":map.model.forward,"eye":map.model.eye,"segments":[before,count],"slice":map.slice_y}
+	h.observations.room.models = model_coverage(h)
+	check_hall_discovery(map)
 	if DisplayServer.get_name() != "headless":
 		h.host.get_window().size = Vector2i(1276,800)
 		await h.present_frames(6)

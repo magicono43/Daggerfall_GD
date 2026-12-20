@@ -43,8 +43,9 @@ static func _hex(value: Variant, digits: int) -> bool:
 
 func validate_record(id: String, v: Dictionary) -> String:
 	var fields = ["schema","view","scan","retention","notes","camera","controls","labels","help","keys","colors","art","background","mode_labels"]
-	for field in ["optional_controls","navigation","micromap","text","tooltip","shortcut_labels"]:
+	for field in ["optional_controls","navigation","micromap","text","tooltip","shortcut_labels","discovery"]:
 		if v.has(field): fields.append(field)
+	if v.get("discovery","triangles") not in ["classic-pieces","triangles"]: return "Unknown dungeon discovery granularity."
 	if id != "default" or not D.keys(v,fields) or v.schema != VERSION or not D.IDs.valid_id(v.view) or v.background not in ["stone","solid"]: return "Complete automap profile required."
 	var tip: Variant = v.get("tooltip",TOOLTIP)
 	if not D.keys(tip,TOOLTIP.keys()) or not _hex(tip.background,8) or not _hex(tip.ink,6) or not preload("res://scripts/data/casting_rules.gd").number(tip.delay_s,0,10):

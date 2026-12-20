@@ -433,7 +433,7 @@ func prior_style_preview() -> void:
 	map.rebuild_geometry(); map.recenter()
 	await present_frames(4)
 	check("controlled presentation includes prior and current geometry",true,map.model.entries.any(func(e): return e.current) and map.model.entries.any(func(e): return not e.current))
-	check("style preview does not edit owner facts",facts,core.automap.memory.state)
+	check("style preview does not edit owner facts",true,facts == core.automap.memory.state)
 	if DisplayServer.get_name() != "headless": await capture(host,"automap-prior-current-controlled")
 	map.model.entries = original; map.rebuild_geometry(); map.set_process(true)
 func automap_exploration() -> void:

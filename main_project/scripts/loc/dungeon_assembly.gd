@@ -1064,8 +1064,22 @@ func automap_sources(ticket: Dictionary) -> Dictionary:
 		if not is_instance_valid(node): return {"ok":false,"kind":"stale"}
 		var visuals: Array[Node] = node.find_children("*","MeshInstance3D",true,false)
 		var material: Material = visuals[0].get_active_material(0) if not visuals.is_empty() else null
-		sources[key] = {"identity":b.identity.duplicate(true),"transform":b.transform,"prototype":runtime.sources[key].prototype,"material":material}
+		var prototype: Dictionary = runtime.sources[key].prototype
+		sources[key] = {"identity":b.identity.duplicate(true),"transform":b.transform,"prototype":prototype,"material":material,
+			"discovery_unit":_discovery_unit(b,prototype)}
 	return {"ok":true,"sources":sources,"cells":runtime.cells,"version":current.layout_version}
+
+# DFU builds separate renderers for uncombined dungeon models. A classic
+# room kit can span multiple storeys, so its original planes stay distinct.
+static func _discovery_unit(binding: Dictionary, prototype: Dictionary) -> String:
+	var tags: Dictionary = binding.record.get("door_metadata",{})
+	if prototype.kind != "classic" or tags.get("classification") != "dfu-rdb-door-tags-v1" or binding.attack_handling != "static-impact" or binding.solidity != "solid":
+		return "triangles"
+	var size: Vector3 = prototype.bounds.size
+	var edge := preload("res://scripts/loc/automap_index.gd").EDGE_M
+	if maxf(size.x,size.z) <= edge and (size.y <= edge or tags.description == "CLM"):
+		return "model"
+	return "planes"
 
 ## A point read follows the actual moving node; no full projection per frame.
 func automap_transform(ticket: Dictionary, key: String) -> Dictionary:
