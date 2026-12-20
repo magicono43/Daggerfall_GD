@@ -17,6 +17,9 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 ## A single historical clue per pair isolates opening from detection.
 func population_gameplay() -> void:
 	play_doors = shell.dungeon_assembly.mechanism_owner(); play_doors.set_physics_process(false)
+	if stage == "door-crowd":
+		await exercise_crowd()
+		return
 	var scope: String = core.snapshot().session
 	var pairs := []
 	for source: Dictionary in core.world.population.state.sources.values():
@@ -94,3 +97,90 @@ func capture_pair(pair: Dictionary) -> void:
 	if previous.is_empty(): viewport.remove_meta(binding.KEY)
 	else: viewport.set_meta(binding.KEY,previous)
 	shell.view.camera.make_current(); camera.free()
+
+## Two abreast, one behind. Same live capsules, corridor and movement
+## scheduler as normal play. Start the leaf via LOC and set the initial
+## positions and clue once. Ordinary autonomous opening is tested above.
+func exercise_crowd() -> void:
+	var placement: Node = core.enemies.placement
+	var actors := []
+	for source: Dictionary in core.world.population.state.sources.values():
+		if source.get("archetype") != "dungeon-orc" or source.status != "assigned": continue
+		var key: String = source.identity.placement+"/"+source.identity.record
+		if key in ["placement-00001/record-00004","placement-00002/record-00027","placement-00005/record-00056"]:
+			actors.append(source.actor)
+	actors.sort()
+	check("three resident orcs",3,actors.size())
+	if actors.size() != 3: return
+	var door: Dictionary = play_doors._states["placement-00001/record-00199"]
+	var centre: Vector3 = door.frame.origin
+	var opened: bool = door.lock == 0 and not door.open and play_doors._begin(door).ok
+	check("unlocked source door begins opening",true,opened)
+	if not opened: return
+	var space: PhysicsDirectSpaceState3D = shell.dungeon_assembly.placement_space(core.world._ticket)
+	var starts := [Vector2(22,-3.65),Vector2(22,-2.75),Vector2(21.15,-3.2)]
+	var goal := Vector3(32,26.535,-3.2)
+	var surfaces := []
+	for i in actors.size():
+		var actor: String = actors[i]
+		var body: Dictionary = placement._bodies[actor]
+		var point := Vector3(starts[i].x,goal.y,starts[i].y)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(point,point-Vector3.UP*1.2,1))
+		var floor_ok: bool = not hit.is_empty() and hit.normal.y > 0.99 and absf(hit.position.y-25.6) < 0.01
+		check("level floor at start "+str(i),true,floor_ok)
+		if not floor_ok: return
+		point.y = hit.position.y+body.body.height*0.5+0.01
+		body.node.global_position = point; body.position = point
+		body.node.look_at(goal); body.node.force_update_transform()
+		placement._index_body(actor); placement._invalidate_pose(actor)
+		core.sensing.relevance.wake(actor)
+		surfaces.append(core.movement.profile(actor).value.surface)
+	await host.get_tree().physics_frame
+	for i in actors.size():
+		var body: Dictionary = placement._bodies[actors[i]]
+		var ready: bool = body.motor.contact_volume_clear(space,body.motor._shape.shape,body.position,surfaces[i])
+		check("clear start "+str(i),true,ready)
+		if not ready: return
+		remember(actors[i],goal)
+	var crossed := [0,0,0]
+	var path := []
+	var valid := true
+	var gap := INF
+	var searches := 0
+	var yielded := 0
+	core.movement.measure_updates = true
+	placement.measure_motion = true
+	for step in 180:
+		placement.motion_costs.clear()
+		await tick(1,1.0/60.0)
+		var row := []
+		for i in actors.size():
+			var actor: String = actors[i]
+			var body: Dictionary = placement._bodies[actor]
+			var p: Vector3 = body.node.global_position
+			var shape: CapsuleShape3D = body.motor._shape.shape
+			valid = valid and body.motor.contact_volume_clear(space,shape,p,surfaces[i])
+			for j in i:
+				var other: Dictionary = placement._bodies[actors[j]]
+				gap = minf(gap,Vector2(p.x-other.position.x,p.z-other.position.z).length()-shape.radius-other.motor._shape.shape.radius)
+			var cost: Dictionary = placement.motion_costs.get(actor,{})
+			var result: Dictionary = core.movement._states.get(actor,{}).get("result",{})
+			if crossed[i] == 0:
+				searches += cost.get("searches",0)
+				if result.get("kind") == "doorway_yield": yielded += 1
+			row.append([p.x,p.z,result.get("tactic",result.get("kind","")),cost.get("segments",0),cost.get("searches",0),core.movement.update_measurements.get(actor,{}).get("usec",0)])
+			# The narrow walls extend to X=27.2 beyond the leaf.
+			if crossed[i] == 0 and p.x-shape.radius > 27.2: crossed[i] = step+1
+		path.append(row)
+		if not crossed.has(0): break
+	core.movement.measure_updates = false
+	placement.measure_motion = false
+	observations.crowd = {"centre":str(centre),"actors":actors,"crossed":crossed,"gap":gap,"path":path,"searches":searches,"yields":yielded}
+	# A fast group can clear the entire passage before the leaf settles.
+	for i in 90:
+		if door.open and door.motion.is_empty(): break
+		await tick(1,1.0/60.0)
+	check("door finished opening",true,door.open and door.motion.is_empty())
+	check("full bodies stay clear",true,valid and gap >= -0.00001)
+	check("all three leave the narrow passage",false,crossed.has(0))
+	check("the group gives way without long detours",true,yielded > 0 and searches == 0)

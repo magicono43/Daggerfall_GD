@@ -78,6 +78,7 @@ func packet(ns := 16666667) -> void:
 func run() -> void:
 	root.add_child(scene)
 	box(scene,Vector3(0,-0.5,0),Vector3(40,1,40))
+	for side in [-1,1]: box(scene,Vector3(1.35,1.1,-11.0+side*2.025),Vector3(0.15,2.2,3.0))
 	box(scene,Vector3(1.4,1,-6),Vector3(0.2,2,4))
 	box(scene,Vector3(1.6,0.12,6),Vector3(2,0.24,4))
 	c._state.session = "course"; c._state.ready = true; c._state.status = "alive"; c._snapshot_view = {}
@@ -371,8 +372,120 @@ func exercise_opening() -> void:
 	check("closing removes all lookup entries",{},owner._openings)
 	door.motion = {}; door.open = false; door.pending = true; owner._target_layer(door)
 	check("pending closure offers no steering",{},facts.movement_opening("course",ticket,start))
+	box_shape.size.x = 1.05
+	door.pending = false; door.open = true; door.frame.origin = Vector3(1.35,1.1,-11)
+	owner._target_layer(door)
+	exercise_pursuers()
 	loc._live = null; layout.free()
 	exercise_frame_angles(p)
+
+## A separate 1.05 m gap, clear of the old native actor poses. MOVE's
+## live registry must keep bodies apart even within one physics frame.
+func arrange_pair(formation: String) -> void:
+	arrange_search(0.0)
+	pursue("two",9)
+	for id in ["one","two"]:
+		var body: Dictionary = physical._bodies[id]
+		c.sensing._tracks[id].goal.destination.position.z = -11.0
+		body.node.position.z = -11.0
+		if formation == "held":
+			body.node.position.x = 1.35 if id == "one" else 0.74
+		elif formation == "line":
+			if id == "one": body.node.position.x = 0.61
+		else:
+			body.node.position.z += -0.305 if id == "one" else 0.305
+			if formation == "jamb": body.node.position.x = 0.975
+		body.position = body.node.position
+		body.node.force_update_transform()
+		physical._index_body(id)
+
+func exercise_pursuers() -> void:
+	var ground: Dictionary = m._profiles.stock
+	var entries: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries
+	var flying: Dictionary = entries.filter(func(e): return e.id == "flying-melee")[0].value
+	# Keep the ordinary flight fallback available if steering regresses.
+	var fields := {}
+	for key in ["flight","detour_probes","detour_metres","retry_ns"]:
+		fields[key] = {"provider":"@shipped/"+preload("res://scripts/data/npc_movement.gd").VERSION}
+	c.actors.definitions._active.resources = {"npc.movement:profiles":{"records":{"stock":{"fields":fields}}}}
+	check("air pair profile","air",flying.mode)
+	for reverse: bool in [false,true]:
+		for formation: String in ["abreast","line","jamb","air"]:
+			m._profiles.stock = flying if formation == "air" else ground
+			for id in ["one","two"]: physical._bodies[id].body.locomotion = "flying" if formation == "air" else "ground"
+			arrange_pair(formation)
+			var order := ["two","one"] if reverse else ["one","two"]
+			var crossed := {}
+			var closest := INF
+			var searches := 0
+			for tick in 90:
+				packet()
+				for id in order:
+					var advance: Dictionary = m._advance_actor(id)
+					if not advance.ok:
+						check("pair step "+id,true,advance)
+						return
+					closest = minf(closest,physical._bodies.one.position.distance_to(physical._bodies.two.position))
+					if physical._bodies[id].position.x > 1.78 and not crossed.has(id): crossed[id] = tick+1
+				if crossed.size() == 2: break
+			for costs: Dictionary in physical.motion_costs.values(): searches += costs.searches
+			var label := "%s reverse=%s" % [formation,reverse]
+			print([label,crossed,closest,searches])
+			check("clear as a pair "+label,2,crossed.size())
+			check("stable right of way "+label,"one",crossed.keys().front() if not crossed.is_empty() else "")
+			check("separate capsules "+label,true,closest >= 0.60)
+			check("no lateral searches "+label,0,searches)
+	m._profiles.stock = ground
+	c.actors.definitions._active.erase("resources")
+	for id in ["one","two"]: physical._bodies[id].body.locomotion = "ground"
+	arrange_pair("line")
+	check("allow a leader's first turn","doorway_yield",m._advance_actor("two").kind)
+	var before: int = physical.motion_costs.two.segments
+	check("same packet keeps the yield","doorway_yield",m._advance_actor("two").kind)
+	check("retry cannot repeat the probe",before,physical.motion_costs.two.segments)
+	packet()
+	check("unscheduled body cannot keep priority","detour",m._advance_actor("two").get("tactic"))
+	arrange_pair("line")
+	c.actors._actors.one.record.current.fatigue = 0
+	check("incapacitated leader stays put","forced_state",m._advance_actor("one").kind)
+	check("stationary occupant keeps ordinary avoidance","detour",m._advance_actor("two").get("tactic"))
+	c.actors._actors.one.record.current.fatigue = 10
+	for hold: String in ["attack_hold","forced_state"]: exercise_held_blocker(hold)
+	arrange_search(10.0)
+
+## Control just the current restrictions read by the stock encounter.
+## A retry, a long wait or a new decision can never grant clearance.
+func exercise_held_blocker(hold: String) -> void:
+	arrange_pair("held")
+	var previous: Variant = c.combat._provider
+	if hold == "attack_hold":
+		c.combat._provider = weakref(facts)
+		c.combat._states.one = {"attack":{"phase":"active","profile":{"movement":"hold","movement_multiplier":0.0}}}
+	else:
+		c.timed_effects._live.one = {"status":{"paralyzed":true,"silenced":false,"free_action":false}}
+	var blocker: Vector3 = physical._bodies.one.position
+	var separate := true
+	var held := true
+	var retries := 0
+	for tick in 180:
+		packet()
+		var front: Dictionary = m._advance_actor("one")
+		var back: Dictionary = m._advance_actor("two")
+		held = held and front.get("kind") == hold and physical._bodies.one.position == blocker
+		var pos: Vector3 = physical._bodies.two.position
+		separate = separate and back.ok and pos.x < blocker.x and pos.distance_to(blocker) >= 0.60
+		if back.get("kind") == "blocked_wait": retries += 1
+	check("held at the threshold "+hold,true,held)
+	check("solid through repeated retries "+hold,true,separate and retries > 1)
+	c.combat._states.erase("one"); c.combat._provider = previous
+	c.timed_effects._live.erase("one")
+	for tick in 60:
+		packet()
+		for id in ["one","two"]:
+			var result: Dictionary = m._advance_actor(id)
+			separate = separate and result.ok and physical._bodies.one.position.distance_to(physical._bodies.two.position) >= 0.60
+		if physical._bodies.two.position.x > 1.78: break
+	check("release restores a clear route "+hold,true,separate and physical._bodies.two.position.x > 1.78)
 
 func exercise_frame_angles(p: Dictionary) -> void:
 	var rule := preload("res://scripts/rule/npc_doorway.gd")

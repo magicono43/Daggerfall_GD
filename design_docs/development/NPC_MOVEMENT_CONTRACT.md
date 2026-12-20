@@ -1,3 +1,17 @@
+**Shared doorway clearance, 2026-12-20.** If a dry stock approach
+through an eligible narrow opening is physically blocked by another
+active pursuer crossing the same way toward the same target, NPC
+may yield the current interval or try one speed-limited alternative.
+Prefer the body farther through, then the one closer to the centre,
+then stable actor ID. A leader can straighten its approach. A follower
+can give it room to turn at a jamb. Use current local MOVE occupancy
+and the actors' own clues. Keep the full clearance and support checks
+on every displacement, including a step back. No wait or expiry
+permits overlap. An attacking or immobilised body can continue to
+block the opening. Ordinary avoidance still applies if an alternative
+fails. No exclusive door claims, new clocks or saved queue.
+See [crowd tests and timing](evidence/PH-DOOR-CROWD-2026-12-20.md).
+
 **Open door steering, 2026-12-20.** [DFU comparison, timing and checks](evidence/PH-DOORWAY-STEERING-2026-12-20.md).
 On a stock dry approach with a nonzero detour budget, NPC may adjust
 the current horizontal step to clear a jamb. The clue, spacing, speed

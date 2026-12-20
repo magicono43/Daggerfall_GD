@@ -2,6 +2,7 @@ extends RefCounted
 ## NPC selects routes/tactics; MOVE alone writes body pose. Optional owner facts
 ## are supplied explicitly. Missing providers never imply permissive effects/media.
 const Data = preload("res://scripts/data/npc_movement.gd")
+const Doorway = preload("res://scripts/rule/npc_doorway.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 var _core: WeakRef
 var _door_request := {} # Only the synchronous current opening handoff.
@@ -647,6 +648,48 @@ func advance(packet: Dictionary) -> Dictionary:
 	_result = {"ok":true,"actors":results}
 	return _result.duplicate(true)
 
+## Only after a rejected dry step. Consult the same current MOVE poses as
+## collision, never the previous physics snapshot or a shared door queue.
+func _crowded_step(actor: String, a: Dictionary, intent: Dictionary, start: Vector3, destination: Vector3, motion: Vector3, opening: Dictionary, p: Dictionary, mode: String) -> Vector3:
+	var passage := Doorway.crossing(opening,start,destination,a.body,p,mode)
+	if passage.is_empty(): return motion
+	var core: RefCounted = _core.get_ref()
+	var margin: float = p.surface.motion_margin
+	var radius: float = a.body.radius
+	var extent := Vector3(radius,a.body.height*0.5,radius)+Vector3.ONE*margin
+	var bounds := AABB(start-extent,extent*2).merge(AABB(start+motion-extent,extent*2))
+	var nearest := {}
+	var neighbour := ""
+	var yielded: bool = _states[actor].get("result",{}).get("kind") == "doorway_yield"
+	for other: Dictionary in core.enemies.placement.source_occupants(_scope,a.layout_ticket,bounds):
+		if other.actor == actor or opening.size.x >= 2.0*(radius+other.radius+2.0*margin): continue
+		if not preload("res://scripts/move/actor_placement.gd").capsule_route_overlaps(start,start+motion,a.body.height,radius,other.position,other.height,other.radius,margin): continue
+		# Allow the first turn of a simultaneous arrival. An inactive
+		# neighbour must not hold the passage via a stale pursuit clue.
+		var prior: Dictionary = _states.get(other.actor,{})
+		if prior.is_empty():
+			if yielded: continue
+		else:
+			if prior.interval < _packet.interval-1 or prior.has_route or prior.retry > _elapsed: continue
+			var last: Dictionary = prior.get("result",{})
+			if last.get("kind") == "doorway_yield":
+				if yielded: continue # Mutual waiting must fall back to ordinary avoidance.
+			elif last.get("tactic") != "approach" or last.get("travel",Vector3.ZERO) == Vector3.ZERO: continue
+		var read: Dictionary = core.sensing.runtime_movement_read(_scope,other.actor)
+		var clue: Dictionary = read.intent
+		if not clue.ok or clue.target != intent.target or clue.track.get("remaining",0) <= 0: continue
+		var goal: Variant = clue.destination.get("position",clue.destination.get("centre"))
+		if not goal is Vector3: continue
+		var policy: Dictionary = _profiles.get(read.actor.movement,{})
+		if policy.is_empty() or policy.detour_probes == 0: continue
+		var peer := Doorway.crossing(opening,other.position,goal,other,policy,prior.get("mode",policy.mode),true)
+		if peer.is_empty() or passage.side != peer.side: continue
+		if nearest.is_empty() or Doorway.precedes(peer,other.actor,nearest,neighbour):
+			nearest = peer
+			neighbour = other.actor
+	if nearest.is_empty(): return motion
+	return Doorway.merge_step(opening.frame,passage,nearest,Doorway.precedes(passage,actor,nearest,neighbour),motion)
+
 func _advance_actor(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var sampled: Dictionary = core.sensing.runtime_movement_read(_scope,actor) if core.sensing.has_method("runtime_movement_read") else core.sensing.movement_read(_scope,actor)
@@ -786,16 +829,26 @@ func _advance_actor(actor: String) -> Dictionary:
 		elif tactic.kind == "approach": motion = motion.limit_length(maxf(0,pose.position.distance_to(destination)-float(p.spacing)))
 		# Correct only an ordinary approach. Keep the same speed, tactical
 		# clock and full MOVE admission, including on a failed correction.
+		var opening: Dictionary
 		if (stock_start and tactic.kind == "approach" and not fragment.media.is_empty()
 				and p.detour_probes > 0 and not provider.has_method("movement_route") and not motion.is_zero_approx()):
-			var opening: Dictionary = provider.movement_opening(_scope,a.layout_ticket,pose.position)
+			opening = provider.movement_opening(_scope,a.layout_ticket,pose.position)
 			if not opening.is_empty():
-				var adjusted := preload("res://scripts/rule/npc_doorway.gd").step(opening,pose.position,destination,motion,a.body,p,mode)
+				var adjusted := Doorway.step(opening,pose.position,destination,motion,a.body,p,mode)
 				if adjusted != motion:
 					motion = adjusted
 					tactic.forward = Vector3(motion.x,0,motion.z).normalized()
 		var attempt := _try_direct(actor,a,s,intent,fragment.media,p,mode,motion,ns,tactic.forward,pose,clean_intent)
 		if not attempt.ok: return attempt
+		if not opening.is_empty() and attempt.get("available",false) and not attempt.committed and attempt.checked.get("kind") in ["occupied","blocked"]:
+			var merge := _crowded_step(actor,a,intent,pose.position,destination,motion,opening,p,mode)
+			if merge.is_zero_approx(): return _finish(s,{"ok":true,"kind":"doorway_yield"})
+			if merge != motion:
+				motion = merge
+				if motion.dot(destination-pose.position) > 0.0:
+					tactic.forward = Vector3(motion.x,0,motion.z).normalized()
+				attempt = _try_direct(actor,a,s,intent,fragment.media,p,mode,motion,ns,tactic.forward,pose,true)
+				if not attempt.ok: return attempt
 		if (stock_start and attempt.get("available",false) and not attempt.committed
 				and mode == "ground" and tactic.kind in ["approach","detour"]
 				and not (_can_resize(a,p) or p.open_doors or p.bash_doors)):
