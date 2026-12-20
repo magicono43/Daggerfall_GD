@@ -671,3 +671,124 @@ modified. The Windows certificate-store warning occurred on both builds
 and was excluded by the existing harness. No new script or engine errors.
 The broader acceptance, comprehensive verification and Windows export
 gates recorded above remain deferred pending explicit authorization.
+
+## Geometry and population initialization
+
+On 2026-12-20 we timed the same short `room` walk before and after a
+second pass, starting at `e2aee271184a3d17779a62ac9ac741c285807f65`.
+Each mode ran independently on Windows with Godot 4.7.2 `ed1daf0bf`,
+a 60 FPS cap, the fixed zero seed, opening clock and locked PH sources.
+Rendered used Forward+ D3D12 on Intel UHD 630 at 1152 × 648. The baseline
+added the same three observer marks and post-return fingerprints. The
+fixture walks from the exit chamber, activates the real arch, walks outside
+and activates the return door. No full navigation course ran.
+
+One sample per build and mode, in milliseconds. Geometry spans prepare
+to collision ready. Population and treasure divide the synchronous reset.
+Map work overlaps qualification and reset. Playable includes the fade.
+
+| Room report | Checks | Geometry | Population | Treasure | Full reset | Map worker | Worst frame | Playable |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Headless before `8569b26a` | 821 | 764.2 | 796.3 | 61.2 | 866.4 | 1136.5 | 942.9 | 2565.3 |
+| Headless after `e163a67c` | 828 | 580.9 | 682.6 | 35.1 | 727.8 | 936.8 | 808.1 | 2252.3 |
+| Rendered before `587247ca` | 836 | 1009.8 | 828.3 | 53.0 | 890.3 | 1139.8 | 1004.7 | 2947.5 |
+| Rendered after `be1118ce` | 843 | 833.7 | 676.2 | 35.3 | 721.9 | 931.8 | 844.0 | 2616.4 |
+
+Rendered geometry fell 17.4%, population 18.4% and input wait 11.2%.
+Headless input wait fell 12.2%. Initial Explore took 2873 → 2714 ms
+headless and 5280 → 5041 ms rendered. First exit took 1732 → 1735 and
+3025 → 3008 ms respectively. Final map waits were about 0.5 ms. A visible
+pause remains. These are observations on this machine, with no timing gate.
+
+### What changed
+
+* Diagnostic `6756ea68` measured about 118 ms decoding model resources,
+  72 ms preparing materials and 147 ms instantiating geometry. [LOC](../../../main_project/scripts/loc/dungeon_assembly.gd)
+  now reuses 136 verified packed model inputs across the paired exterior.
+  They serialize to 639,320 bytes. Actual heap overhead was not measured.
+  The arch still decodes for source topology. The first development probe
+  `4d53ae74` failed both reuse checks because it omitted the M2 reader.
+  The corrected path recognizes the exact stock reader and excludes the
+  traversal model. Stale data falls back to source. See the
+  [lifetime and validation rules](../../../main_project/scripts/world/ARRIVALS.md#publication-and-release).
+* Materials use the prototype's ordered texture keys and direct atlas pixels.
+  AV indexes weak bindings by instance ID. The return restored 365 bindings
+  and rejected a duplicate. RDB hashing avoids a redundant tree copy.
+  The map worker shares exact vertex labels within one model, including
+  signed zeros, so faster actor construction does not stall on the map.
+* Enemy equipment and inventory accounted for much of population time.
+  Probe `aec6b271` measured 157 ms across 20 ITEM constructor bindings,
+  including 65 ms in repeated signature checks. ITEM now shares stock
+  method declarations and positive locked template checks within one
+  reset. It skips stack searches for non-stacking moves. CORE checks
+  pending work before validating the current ticket. The diagnostics were
+  removed. The three stage marks remain available to the opt-in observer.
+* All four room reports agreed on the full SHA-256 fingerprints of geometry,
+  43,675 segment IDs and compatibility values, 42 population sources,
+  possessions and eight treasure assignments. Pile artwork alone was
+  excluded from the treasure comparison because it uses cosmetic entropy.
+  The approach, covered black, outside, entrance and returned arch PNGs
+  matched byte for byte. Reviewed both returned views. Animated fire and
+  in-progress fade captures can vary. Both modes released the input gates
+  with one live root, 69 bodies and 134 targets.
+
+### Focused checks and retention
+
+Repeated the four commands in [the first pass](#nearby-room-return-performance).
+Headless `delay` (`6e05f163`, 133 checks) cancelled a qualified return,
+then invalidated one private provenance hash. The next return reused 135
+models, decoded the changed input and restored the correct hash. Headless
+`disposition` (`2f06d937`, 208) passed rollback after assignment, retry
+and repeated visits. These focused checks also passed.
+
+```powershell
+& ./main_project/tools/verify_ph_crossing.ps1 -Mode headless -Focus outside -ReadRun $copy
+& ./main_project/tools/verify_ph_crossing.ps1 -Mode headless -Focus loose
+& ./main_project/tools/verify_ph_lighting.ps1 -Mode headless -Stage selectors
+& ./main_project/tools/profile_launch.ps1 -Mode headless -Stage stock
+```
+
+* `6b27f55e` (50) used a new hash-verified copy of the same archived
+  exterior writer as above. Fresh-process return reused zero models and
+  zero images, decoded 760 images and took 3120.4 ms headless.
+* `020c38e2` (163) exercised the installed replacement doorway with the
+  loose landing and drop retention policy. `d5732680` (131) covered
+  lighting and live shader changes with the indexed material fixture.
+* The runtime lookup in `layout_inputs.gd` changed the generator source
+  fingerprint. Recomputed the old and new pins from normalized sources.
+  The stock guard passed 11 checks at 71 domains, 90 resources and 40,102
+  records. The reviewed inventory did not change. The launch tool removed
+  63,647,714 logical bytes and retained 6,573,565 under
+  `main_project/tests/.runs/launch-audit-headless-41c134c9eda8454b98b8dcfe82a87073`.
+
+The 15 crossing and lighting roots, including diagnostics and the failed
+probe, are indexed in `main_project/tests/.checks/ph21-init-e2aee27/`.
+See `roots.json`, `courses.json` and `retention.json` for exact paths,
+statuses, report hashes and source identities. Each room manifest covers
+683 inputs. All children exited. Verified 105 archived inputs, removed
+127 inactive files (6,741,104 logical bytes) after path and activity
+checks, then rechecked all 15 reports and manifests. Retained 7,647,262
+logical bytes plus 23,925 for the index and script. The existing Windows
+certificate-store warning occurred in both modes. Earlier navigation and
+restore evidence retains its original scope. Human acceptance, PH-25,
+comprehensive verification and Windows exports remain deferred pending
+explicit instruction and authorization.
+
+### Files changed in this pass
+
+Under `main_project/scripts/`, the changes are grouped by owner.
+
+* LOC covers `loc/dungeon_assembly.gd`, `loc/dungeon_geometry.gd`,
+  `loc/dungeon_materials.gd` and `loc/automap_index.gd`.
+* DATA covers `data/layout_inputs.gd`, `data/classic_model.gd` and
+  `data/shipped_cache.gd`. AV covers `av/classic_media_inspector.gd`
+  and `av/world_materials.gd`.
+* ITEM covers `item/visit_custody.gd`, `item/construction_owner.gd`,
+  `item/accounting.gd`, `item/collections.gd`, `item/equipment.gd`,
+  `item/loot_assignment.gd` and `item/money.gd`.
+* CORE and WORLD cover `session/session_lifecycle.gd`,
+  `world/dungeon_visit.gd` and `world/ARRIVALS.md`.
+
+The fixtures are `main_project/tests/ph_crossing_cases.gd` and
+`main_project/tests/lighting_reference_cases.gd`. This record and the
+[PH review](../PRIVATEERS_HOLD_RECREATION_REVIEW.md) track the results.

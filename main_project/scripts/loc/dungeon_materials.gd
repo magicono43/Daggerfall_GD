@@ -18,7 +18,7 @@ func image(archive: int, record: int) -> Dictionary:
 		_palette = colors.value
 	var decoded: Dictionary = classic.read_record("TEXTURE.%03d" % archive,{"record":record,"frame":0})
 	if not decoded.ok: return decoded
-	var result := Inspector.new().image_resource(decoded.value,_palette,-1)
+	var result := Inspector.new().image_pixels(decoded.value,_palette,-1)
 	if not result.ok: return result
 	reads += 1
 	var hash := HashingContext.new()
@@ -28,15 +28,13 @@ func image(archive: int, record: int) -> Dictionary:
 	_images[key] = {"ok":true,"image":result.image,"provenance":result.provenance.duplicate(true),"size":result.image.get_size(),"alpha":result.image.detect_alpha()}
 	return _images[key]
 
-func bindings(model: Dictionary, slots: Dictionary) -> Dictionary:
-	if not model.has("value"): return {"ok":true,"textures":{}}
+func bindings(prototype: Dictionary, slots: Dictionary) -> Dictionary:
+	if prototype.kind != "classic": return {"ok":true,"textures":{}}
 	var textures := {}
-	var source: Dictionary = model.value.projection()
-	for plane: Dictionary in source.planes:
-		var archive := int(plane.texture_archive)
-		var record := int(plane.texture_record)
-		var key := "%d/%d" % [archive,record]
-		if textures.has(key): continue
+	# Preparation already collected these in exact source-plane order.
+	for key: String in prototype.surface_keys:
+		var archive := key.get_slice("/",0).to_int()
+		var record := key.get_slice("/",1).to_int()
 		var original := image(archive,record)
 		if not original.ok: return original
 		var slot: Variant = slots.get(str(archive),archive)

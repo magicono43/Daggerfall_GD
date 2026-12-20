@@ -79,8 +79,8 @@ func enemy_random_source(owner: Object, scope: String) -> Dictionary:
 ## calculate/assign loot behind cover. This grants no early gameplay readiness.
 func item_initialization_current(scope: String) -> bool:
 	if items != null and items.fresh_inventory_current(scope): return true
-	if world != null and scope == _state.session and items._scope == scope and visit_entry_current(provider,world.treasure._entry) and not world.treasure._work.is_empty(): return true
-	if not _crossing.is_empty() and scope == _state.session and items._scope == scope and visit_entry_current(provider,_crossing) and enemies._busy and not enemies._operations.is_empty(): return true
+	if world != null and scope == _state.session and items._scope == scope and not world.treasure._work.is_empty() and visit_entry_current(provider,world.treasure._entry): return true
+	if not _crossing.is_empty() and scope == _state.session and items._scope == scope and enemies._busy and not enemies._operations.is_empty() and visit_entry_current(provider,_crossing): return true
 	return scope == _state.session and fresh_entry_current(provider,_fresh_enemy_ticket) and enemies._busy and not enemies._operations.is_empty() and items._scope == scope
 
 func item_random_source(owner: Object, scope: String) -> Dictionary:

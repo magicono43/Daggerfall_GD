@@ -127,8 +127,13 @@ func _reset(operation: Dictionary, keep_drop: bool) -> Dictionary:
 		var grant: Dictionary = c.provider.visit_requester(result.slots,true)
 		slots = c.stage_visit_slots(self,operation,[grant])
 		result = slots
-	if result.ok: result = w.population.initialize(c.provider,operation)
-	if result.ok: result = w.treasure.initialize(c.provider,operation)
+	if result.ok:
+		w.crossing._mark("population")
+		result = w.population.initialize(c.provider,operation)
+	if result.ok:
+		w.crossing._mark("treasure")
+		result = w.treasure.initialize(c.provider,operation)
+		w.crossing._mark("assigned")
 	if result.ok and faults.get("after_assignment",false): result = fail("Controlled return refusal after assignment.")
 	if result.ok and (not c.visit_entry_current(c.provider,operation) or not w._state.access.permitted or not w._state.claims.is_empty() or not w._state.ownership.claims.is_empty()): result = fail("Access changed during visit preparation.")
 	if not result.ok or not _reserved.is_empty():

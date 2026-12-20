@@ -246,7 +246,7 @@ func binding_valid(owner: Object, v: Variant) -> bool:
 	var methods := ["equipment_prepare","equipment_complete"]
 	if not v.get("power_providers",[]).is_empty(): methods.append_array(["equipment_powers_prepare","equipment_powers_complete"])
 	if v.has("property_provider"): methods.append("equipment_source_prepare")
-	var declarations := owner.get_method_list()
+	var declarations: Array[Dictionary] = _authority.get_ref().visit_custody._binding_methods(owner)
 	for method in methods:
 		if not owner.has_method(method): return false
 		var valid := false

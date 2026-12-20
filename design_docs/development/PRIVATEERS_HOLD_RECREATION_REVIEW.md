@@ -716,6 +716,8 @@ subset. Keep the composed PH-20 course, human review and PH-25 open.
 For a short exit and return check, use `verify_ph_crossing.ps1 -Focus room`.
 It starts the walk in the exit chamber. The [re-entry measurements](evidence/PH-21-CROSSING.md#nearby-room-return-performance)
 run from exterior door activation through the full fade to playable input.
+The [geometry and population follow-up](evidence/PH-21-CROSSING.md#geometry-and-population-initialization)
+uses the same room and separates actor construction from treasure assignment.
 
 | ID /work | Required result and review condition | Owners /existing task | PH dependencies |
 | --- | --- | --- | --- |

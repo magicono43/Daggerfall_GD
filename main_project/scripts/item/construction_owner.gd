@@ -360,9 +360,14 @@ func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, gea
 			if not required.coin.is_empty() and required.coin not in binding.coins: binding.coins.append(required.coin)
 		binding.operations.append("loot")
 		if not money.binding_valid(owner,binding): return fail("Required NPC money authority unavailable.")
+	# Loot pools overlap across actors. Only the locked stock query can
+	# share template-kind checks within the current return transaction.
+	var templates: Variant = visit_custody._template_checks()
 	for profile in pool:
+		if templates != null and templates.has(profile): continue
 		var read := definition(profile)
 		if not read.ok or read.record.value.kind != "template": return fail("Required enemy ITEM template unavailable.")
+		if templates != null: templates[profile] = true
 	var id := owner.get_instance_id()
 	var collection_binding := {"provider":"builtin.ordinary-v1","types":[]}
 	if not collections.binding_valid(owner,collection_binding): return fail("Required NPC collection participant unavailable.")

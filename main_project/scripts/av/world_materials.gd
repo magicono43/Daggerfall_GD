@@ -9,7 +9,7 @@ var classic: RefCounted
 var settings: RefCounted
 var selected := "classic"
 var notices: Array[String] = []
-var _bindings: Array = []
+var _bindings := {} # Mesh instance ID -> binding. The node reference stays weak.
 var _revision := 0
 var _definitions := {}
 var _images := {}
@@ -43,7 +43,7 @@ func set_fixed_lights_only(enabled: bool) -> void:
 	_fixed_only = enabled
 	# Entry and first/last spell light only. Live preset/context changes go
 	# through prepare() below and inherit the current lighting immediately.
-	for binding: Dictionary in _bindings:
+	for binding: Dictionary in _bindings.values():
 		var node: MeshInstance3D = binding.node.get_ref()
 		if not is_instance_valid(node) or not node.has_meta("world_palette"): continue
 		var material := node.get_surface_override_material(0) as ShaderMaterial
@@ -64,9 +64,10 @@ func _prune_bindings() -> void:
 	_prune_queued = false
 	# A reparent can exit/re-enter the tree. Wait until that synchronous operation
 	# ends; only dead weak references retire their independent source materials.
-	var retained: Array = []
-	for binding in _bindings:
-		if is_instance_valid(binding.node.get_ref()): retained.append(binding)
+	var retained := {}
+	for id: int in _bindings:
+		var binding: Dictionary = _bindings[id]
+		if is_instance_valid(binding.node.get_ref()): retained[id] = binding
 	if retained.size() != _bindings.size(): _images.clear()
 	_bindings = retained
 	_billboards = _billboards.filter(func(reference: WeakRef): return is_instance_valid(reference.get_ref()))
@@ -119,7 +120,7 @@ func context_update(root: Node, context: Dictionary, expected: Dictionary) -> Di
 	var preset := definition(selected,"preset")
 	if not preset.ok: return preset
 	var updates: Array = []
-	for binding in _bindings:
+	for binding: Dictionary in _bindings.values():
 		var node: MeshInstance3D = binding.node.get_ref()
 		if not is_instance_valid(node) or (node != root and not root.is_ancestor_of(node)): continue
 		var built := prepare(node,binding.originals,context,preset.value)
@@ -142,7 +143,7 @@ func apply_preset(id: String) -> Dictionary:
 	if not preset.ok: return preset
 	var before := token()
 	var updates: Array = []
-	var retained: Array = []
+	var retained := {}
 	var views: Array = []
 	var retained_views: Array = []
 	for reference in _billboards:
@@ -154,14 +155,14 @@ func apply_preset(id: String) -> Dictionary:
 			return built
 		views.append({"view":view,"candidate":built,"token":view.token()})
 		retained_views.append(reference)
-	for binding in _bindings:
+	for binding: Dictionary in _bindings.values():
 		var node: MeshInstance3D = binding.node.get_ref()
 		if not is_instance_valid(node): continue
 		var built := prepare(node,binding.originals,binding.context,preset.value)
 		if not built.ok:
 			for update in views: update.candidate.root.free()
 			return built
-		retained.append(binding)
+		retained[node.get_instance_id()] = binding
 		updates.append({"node":node,"mesh":node.mesh,"materials":built.materials})
 	if before != token():
 		for update in views: update.candidate.root.free()
@@ -194,8 +195,8 @@ func bind_root(root: Node, context: Dictionary = {}) -> Dictionary:
 	var nodes: Array = root.find_children("*","MeshInstance3D",true,false)
 	if root is MeshInstance3D: nodes.push_front(root)
 	for node: MeshInstance3D in nodes:
-		for binding in _bindings:
-			if binding.node.get_ref() == node: return {"ok":false,"kind":"already_bound","reason":"Use the scoped context update for an existing material binding."}
+		var existing: Dictionary = _bindings.get(node.get_instance_id(),{})
+		if not existing.is_empty() and existing.node.get_ref() == node: return {"ok":false,"kind":"already_bound","reason":"Use the scoped context update for an existing material binding."}
 		var originals: Array = []
 		for surface in node.mesh.get_surface_count():
 			var material: Material = node.get_surface_override_material(surface)
@@ -210,7 +211,8 @@ func bind_root(root: Node, context: Dictionary = {}) -> Dictionary:
 		# Surface overrides must not be hidden by a pre-existing global override.
 		node.material_override = null
 		for index in update.materials.size(): node.set_surface_override_material(index,update.materials[index])
-		update.erase("materials"); _bindings.append(update)
+		update.erase("materials")
+		_bindings[node.get_instance_id()] = update
 		if not node.tree_exited.is_connected(_queue_prune): node.tree_exited.connect(_queue_prune)
 	return {"ok":true}
 func prepare(node: MeshInstance3D, originals: Array, context: Dictionary, preset: Dictionary) -> Dictionary:

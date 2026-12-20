@@ -280,6 +280,9 @@ func _play() -> void:
 	observations.initial = _counts()
 	observations.entry_map = core.automap.measurements.duplicate()
 	observations.entry_usec = core.provider.timings.get("entry_usec")
+	if stage == "room":
+		observations.initial_bindings = shell.dungeon_assembly.presentation.resource_counts().bindings
+		check("no model reuse before first visit",0,shell.dungeon_assembly.measurements.reused_models)
 	if stage in ["trip","growth"]: await _observe_frames("idle")
 	check("qualified doorway",true,_door().ok)
 	if not _door().ok: return
@@ -306,6 +309,10 @@ func _play() -> void:
 		core.world.visit.faults.clear()
 	if not await _cross("exit"): return
 	if disposition != null: await disposition.check_outside(self)
+	if stage == "room":
+		var models: Dictionary = shell.dungeon_assembly._map_runtime.get("models",{}).get("buffers",{})
+		observations.outdoor_models = {"count":models.size(),"serialized_bytes":var_to_bytes(models).size()}
+		check("non-door model inputs outdoors",136,models.size())
 	if rendered: await capture(host,"outside")
 	if rendered and stage == "room": await _check_daylight()
 	if not await _walk_outside(): return
@@ -321,7 +328,31 @@ func _play() -> void:
 		if not disposition.check_retry(self): return
 	if not await _cross("enter"): return
 	if disposition != null: await disposition.check_return(self)
-	if stage == "room": geometry_checks()
+	if stage == "room":
+		geometry_checks()
+		check("verified classic model inputs reused",136,shell.dungeon_assembly.measurements.reused_models)
+		check("arch topology decoded from source",1,shell.dungeon_assembly.measurements.unique_resource_decodes)
+		check("no staged item validation left",true,core.items.visit_custody._staged.is_empty())
+		var loc: Node = shell.dungeon_assembly
+		check("only current material bindings",observations.initial_bindings,loc.presentation.resource_counts().bindings)
+		var placed: Node = loc._map_runtime.sources.values()[0].node.get_ref()
+		check("duplicate binding rejected","already_bound",loc.presentation.bind_root(placed).get("kind"))
+		# Compare the actual assignments offline, after the measured frame.
+		var treasure: Dictionary = core.world.treasure.records.duplicate(true)
+		# Pile artwork uses independent cosmetic entropy on a new visit.
+		for record: Dictionary in treasure.values(): record.erase("appearance")
+		var segments := PackedStringArray()
+		for id: String in core.automap._index.segments:
+			segments.append(id)
+			segments.append(core.automap._index.segments[id].compatibility)
+		var digest := preload("res://scripts/data/variant_resolution.gd")
+		observations.visit_results = {
+			"population":digest.digest(core.world.population.state.sources),
+			"treasure":digest.digest(treasure),
+			"items":digest.digest(core.items._possessions),
+			"segments":",".join(segments).sha256_text(),
+			"geometry":shell.dungeon_assembly._committed.geometry_version,
+		}
 	if rendered:
 		await capture(host,"returned")
 		if stage == "room":
@@ -645,6 +676,7 @@ func _reader() -> void:
 	if stage == "outside":
 		if rendered: await capture(host,"restored-exterior")
 		if not await _cross("enter"): return
+		check("native exterior loads rebuild model inputs",0,shell.dungeon_assembly.measurements.reused_models)
 		if case_mode in ["installed","loose"]:
 			var witness: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join(case_mode+"-result.json"))).observations.visit_setup
 			var w: RefCounted = core.world
@@ -825,4 +857,14 @@ func _delay() -> void:
 	check("qualified return cancelled",true,not cancel_qualified_return and outcomes.back().reason == "cancelled")
 	check("no map disclosed on cancelled return",true,core.automap._index == null and core.automap.memory.state.active.is_empty())
 	check("unpublished visit released on cancellation",true,core.world.visit.ticket().is_empty() and core.world.visit.dormant == departed)
-	await _cross("enter")
+	# Corrupt just one private reuse guard. DATA must read and decode that
+	# source again without losing the other models or modifying the archive.
+	var buffers: Dictionary = shell.dungeon_assembly._map_runtime.get("models",{}).get("buffers",{})
+	check("cancel preserved original model set",136,buffers.size())
+	if buffers.size() != 136: return
+	var key: String = buffers.keys()[0]
+	var expected_hash: String = buffers[key].provenance.sha256
+	buffers[key].provenance.sha256 = "stale"
+	if not await _cross("enter"): return
+	check("stale model decoded in isolation",135,shell.dungeon_assembly.measurements.reused_models)
+	check("actual source restored",expected_hash,shell.dungeon_assembly._map_runtime.models.buffers[key].provenance.sha256)

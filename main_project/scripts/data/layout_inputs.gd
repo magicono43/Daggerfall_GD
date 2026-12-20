@@ -631,8 +631,19 @@ func prepare_identity(registry: RefCounted, identity: Dictionary, resource_provi
 	if not resolved.ok: return resolved
 	return prepare_location(registry,identity.local,resource_provider,required)
 
+func _resource_current(request: Dictionary) -> bool:
+	return classic != null and _index.get("ok",false) and Common.equal_input(request.get("content_context"),{"ticket":_ticket,"profile":PROFILE_HASH})
+
+## A returning dungeon may reuse the conversion of a verified ARCH3D record.
+## Always read the actual archive. A miss takes the normal full decode path.
+func classic_model_matches(request: Dictionary, expected: Dictionary) -> bool:
+	if not _resource_current(request) or request.has("resource") or request.get("type") != "model" or not Common.integer(request.get("model_id"),0,4294967295): return false
+	if classic.get_script() != preload("res://scripts/data/classic_access.gd"): return false
+	var raw: Dictionary = classic.read_record("ARCH3D.BSA",int(request.model_id))
+	return raw.ok and raw.identity is int and preload("res://scripts/data/classic_model.gd").source_provenance(raw) == expected
+
 func classic_resource(request: Dictionary) -> Dictionary:
-	if classic == null or not _index.get("ok",false) or not Common.equal_input(request.get("content_context"),{"ticket":_ticket,"profile":PROFILE_HASH}): return F.fail("Exact active resource content context required.",DOMAIN,null,null,"stale")
+	if not _resource_current(request): return F.fail("Exact active resource content context required.",DOMAIN,null,null,"stale")
 	if request.has("resource"):
 		if media == null: return F.fail("Actual media export provider unavailable.",DOMAIN,request.get("id"),request.resource,"provider_unavailable")
 		var target: Dictionary = request.resource

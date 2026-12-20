@@ -72,7 +72,7 @@ func stage(owner: RefCounted, ticket: Dictionary, plan_: Dictionary) -> bool:
 	var a: RefCounted = _owner.get_ref()
 	var c: RefCounted = a._core.get_ref()
 	if owner != c.world.visit or not c.visit_entry_current(c.provider,ticket) or not settled() or not plan_.get("ok",false): return false
-	_staged = {"ticket":ticket.duplicate(),"tables":[]}
+	_staged = {"ticket":ticket.duplicate(),"tables":[],"methods":{}}
 	# All additions during construction use new monotonic identities. Existing
 	# custody/declarations may be removed from the candidate but never mutated.
 	_branch(a,["_possessions","_receipts","_generation","_contexts"])
@@ -114,6 +114,35 @@ func stage(owner: RefCounted, ticket: Dictionary, plan_: Dictionary) -> bool:
 	a._serial += 1
 	a._ordinary_proof.clear()
 	return true
+
+## Reflection allocates every declaration on each call. The same two stock
+## requesters bind every source in this synchronous branch. Only share their
+## method lists, never a provider decision, binding, grant or callback result.
+func _binding_methods(requester: Object) -> Array[Dictionary]:
+	if _staged.is_empty(): return requester.get_method_list()
+	var core: RefCounted = _owner.get_ref()._core.get_ref()
+	var script: Script = requester.get_script()
+	if script == null or not ((requester == core.enemies and script.resource_path == "res://scripts/npc/enemy_construction.gd") or (requester == core.world and script.resource_path == "res://scripts/world/local_session.gd")):
+		return requester.get_method_list()
+	var key := requester.get_instance_id()
+	var cached: Dictionary = _staged.methods.get(key,{})
+	if cached.get("script") != script:
+		cached = {"script":script,"list":requester.get_method_list()}
+		_staged.methods[key] = cached
+	return cached.list
+
+func _template_checks() -> Variant:
+	if _staged.is_empty(): return null
+	var authority: RefCounted = _owner.get_ref()
+	var registry: RefCounted = authority.definitions
+	if registry == null or authority.get_script().resource_path != "res://scripts/item/construction_owner.gd" or registry.get_script() != preload("res://scripts/data/definition_registry.gd"): return null
+	var content: int = registry.content_ticket()
+	if content < 0: return null
+	if _staged.get("registry") != registry or _staged.get("content") != content:
+		_staged.registry = registry
+		_staged.content = content
+		_staged.templates = {}
+	return _staged.templates
 
 func _branch(owner: RefCounted, fields: Array) -> void:
 	for field: String in fields:

@@ -265,6 +265,16 @@ func begin(request: Dictionary) -> Dictionary:
 	_stage.geometry_cache = {}
 	_stage.body_nodes = {}
 	_stage.map_runtime = {"sources":{},"cells":{}}
+	_stage.reused_models = 0
+	_stage.previous_models = {}
+	# Only the actual paired dungeon can seed or consume this single set.
+	# Keep custom assemblers, source adapters and all RMB reads on their
+	# ordinary path. The live and prepared runtimes already follow rollback.
+	if not request.has("area") and input.data.has("arrivals") and _supports_model_reuse():
+		_stage.map_runtime.models = {"layout":request.layout,"content":request.content_ticket,"buffers":{}}
+		var prior: Dictionary = _map_runtime.get("models",{})
+		if request.preparation == "world-arrival-v1" and _committed.get("activation_session") == request.session and prior.get("layout") == request.layout and prior.get("content") == request.content_ticket:
+			_stage.previous_models = prior.buffers
 	_stage.body_limit = mini(_boot_body_limit,int(ProjectSettings.get_setting(BODY_LIMIT_SETTING,0)))
 	_stage.palette = palette
 	_stage.environment = environment
@@ -347,6 +357,35 @@ static func environment_pose_matches(actual: Transform3D, expected: Transform3D,
 	var tolerance := Frame.POSITION_TOLERANCE/(4.0*radius)
 	return actual.basis.x.distance_to(expected.basis.x) <= tolerance and actual.basis.y.distance_to(expected.basis.y) <= tolerance and actual.basis.z.distance_to(expected.basis.z) <= tolerance
 
+func _supports_model_reuse() -> bool:
+	return (get_script().resource_path == "res://scripts/loc/location_assembly.gd"
+		and layouts.get_script() in [preload("res://scripts/data/layout_inputs.gd"),preload("res://scripts/data/m2_layout_inputs.gd")]
+		and layouts.classic != null and layouts.classic.get_script() == preload("res://scripts/data/classic_access.gd"))
+
+static func _model_key(record: Dictionary) -> String:
+	return Hash.digest(record.get("resource",{"model_id":record.get("model_id"),"door_model_index":record.get("door_model_index")}))
+
+func _prepare_model(key: String, request: Dictionary) -> Dictionary:
+	var compiled := {}
+	var resource: Dictionary = _stage.cache.get(key,{})
+	var previous: Dictionary = _stage.previous_models.get(key,{})
+	if resource.is_empty() and not previous.is_empty() and _supports_model_reuse() and layouts.classic_model_matches(request,previous.provenance):
+		compiled = previous
+		_stage.reused_models += 1
+	elif resource.is_empty():
+		resource = layouts.classic_resource(request)
+		if not resource.ok: return resource
+		_stage.resource_decodes += 1
+		if _stage.map_runtime.has("models") and resource.has("value") and not request.has("resource") and request.type == "model":
+			compiled = Geometry.compile_classic(resource.value)
+			if not compiled.ok: return compiled
+	var prototype := Geometry.prepare(resource,compiled)
+	if not prototype.ok: return prototype
+	if not compiled.is_empty(): _stage.map_runtime.models.buffers[key] = compiled
+	if not resource.is_empty(): _stage.cache[key] = resource
+	_stage.geometry_cache[key] = prototype
+	return {"ok":true}
+
 func step(ticket: Dictionary) -> Dictionary:
 	if not _valid(ticket):
 		if not _stage.is_empty() and ticket == _stage.ticket: return _discard("stale")
@@ -355,7 +394,11 @@ func step(ticket: Dictionary) -> Dictionary:
 	var p: Dictionary = _stage.placements[_stage.next]
 	if not _stage.blocks.has(p.block):
 		_stage.blocks[p.block] = _stage.variant.blocks[p.id] if _stage.variant.get("blocks",{}).has(p.id) else layouts.decode_block(registry,p.block)
-		if _stage.blocks[p.block].ok: _stage.block_versions[p.block] = Hash.digest(_stage.blocks[p.block].definition)
+		if _stage.blocks[p.block].ok:
+			# RDB declarations are string-keyed JSON data. The serializer
+			# sorts the same keys without allocating a second record tree.
+			var definition: Dictionary = _stage.blocks[p.block].definition
+			_stage.block_versions[p.block] = Hash.digest_plain(definition) if definition.format == "RDB" else Hash.digest(definition)
 	var block: Dictionary = _stage.blocks[p.block]
 	if not block.ok: return _discard(block.get("kind","failed"),block.get("reason","Required block failed."),p.id,block)
 	var checked_block := _stage_block(block,p)
@@ -398,25 +441,23 @@ func step(ticket: Dictionary) -> Dictionary:
 		if record.has("action") and not record.action.target.is_empty(): binding.action_target = record_key(p.id,record.action.target)
 		if record.get("action",{}).get("kind",0) != 0: _stage.pending_action_bindings.append(binding.identity.duplicate(true))
 		if _geometry_record(record):
-			var resource_key := Hash.digest(record.get("resource",{"model_id":record.get("model_id"),"door_model_index":record.get("door_model_index")}))
-			if not _stage.cache.has(resource_key):
+			var resource_key := _model_key(record)
+			if not _stage.geometry_cache.has(resource_key):
 				var resource_request := record.duplicate(true)
 				resource_request.definition_identity = block.identity.duplicate(true)
 				resource_request.content_context = block.content_context.duplicate(true)
-				var resource: Dictionary = layouts.classic_resource(resource_request)
+				var resource := _prepare_model(resource_key,resource_request)
 				if not resource.ok: return _discard(resource.get("kind","failed"),resource.get("reason","Required geometry unavailable."),binding.identity,resource)
-				_stage.cache[resource_key] = resource
-				_stage.resource_decodes += 1
 			if not _stage.palette.is_empty() and not _stage.material_bindings.has(resource_key):
-				var selected: Dictionary = _stage.materials.bindings(_stage.cache[resource_key],_stage.palette.material_slots)
+				var selected: Dictionary = _stage.materials.bindings(_stage.geometry_cache[resource_key],_stage.palette.material_slots)
 				if not selected.ok: return _discard(selected.get("kind","required_asset_failed"),selected.get("reason","Required material failed."),binding.identity,selected)
 				_stage.material_bindings[resource_key] = selected
-			var geometry := Geometry.model(_stage.cache[resource_key],_stage.geometry_cache.get(resource_key,{}),_stage.material_bindings.get(resource_key,{}),presentation,_presentation_context())
+			var source_model: Dictionary = _stage.cache.get(resource_key,{})
+			var geometry := Geometry.model(source_model,_stage.geometry_cache[resource_key],_stage.material_bindings.get(resource_key,{}),presentation,_presentation_context())
 			if not geometry.ok: return _discard(geometry.kind,geometry.reason,binding.identity)
-			_stage.geometry_cache[resource_key] = geometry.prototype
 			_stage.resource_versions[resource_key] = {"sha256":geometry.provenance.sha256,"converter":geometry.provenance.get("converter",""),"profile":geometry.provenance.get("profile","")}
 			binding.geometry_provenance = geometry.provenance.duplicate(true)
-			geometry.node.transform = _record_pose(record,block,p,_stage.cache[resource_key])
+			geometry.node.transform = _record_pose(record,block,p,source_model)
 			binding.transform = placed.transform * geometry.node.transform
 			var decoration := preload("res://scripts/data/geometry_solidity.gd").decoration(_stage.solidity,record,geometry.prototype,protected_targets.has(record.id))
 			binding.solidity = "decoration" if decoration else "solid"
@@ -472,7 +513,7 @@ func step(ticket: Dictionary) -> Dictionary:
 			_stage.triangles += geometry.triangles
 			_stage.geometry_instances += 1
 			if record.get("door_metadata",{}).get("candidate",false): _stage.doors[key] = true
-			var extra := _after_record(binding,_stage.cache[resource_key],p)
+			var extra := _after_record(binding,source_model,p)
 			if not extra.ok: return _discard(extra.get("kind","failed"),extra.get("reason","Required record metadata failed."),binding.identity,extra)
 		_stage.bindings[key] = binding
 		scoped.append(key)
@@ -635,6 +676,14 @@ func finish(ticket: Dictionary) -> Dictionary:
 	_stage.finishing = true
 	var doors := _doors()
 	if not doors.ok: return _discard(doors.kind,doors.reason)
+	if _stage.map_runtime.has("models"):
+		if not _stage.has("traversal"):
+			_stage.map_runtime.erase("models")
+		else:
+			# Traversal needs original source planes to requalify every exit.
+			# Leave those models on the full decode path on the next visit.
+			for key: String in _stage.traversal.surfaces:
+				_stage.map_runtime.models.buffers.erase(_model_key(_stage.bindings[key].record))
 	# Physics must consume staged changes before querying its isolated world.
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -697,7 +746,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 	candidate.pending_action_bindings = candidate.pending_action_bindings.filter(func(identity: Dictionary): return record_key(identity.placement,identity.record) not in mechanisms.registration_keys())
 	candidate.door_state_owner_ready = candidate.pending_door_bindings.is_empty()
 	candidate.mechanism_definition = mechanisms.definition
-	var geometry_input: Dictionary = _stage.input.data.duplicate(true)
+	var geometry_input: Dictionary = _stage.input.data.duplicate()
 	geometry_input.erase("context")
 	geometry_input.erase("arrivals")
 	candidate.ground_surface_version = _stage.connector_version
@@ -718,6 +767,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 	_candidate_extension(candidate)
 	measurements = {"assembly_usec":Time.get_ticks_usec()-_stage.started,"blocks":_stage.next,"unique_block_decodes":_stage.blocks.size(),"unique_resource_decodes":_stage.resource_decodes,"unique_geometry_builds":_stage.geometry_cache.size(),"geometry_instances":_stage.geometry_instances,"physics_bodies":_stage.body_nodes.size(),"physics_body_limit":_stage.body_limit,"triangles":_stage.triangles}
 	measurements.unique_image_resources = _stage.materials.reads
+	measurements.reused_models = _stage.reused_models
 	# Move coherent geometry out of the isolated staging world in one synchronous
 	# publication. No entry/simulation eligibility or gameplay event is emitted.
 	if not ticket.request.core_ticket.is_empty():
@@ -1304,6 +1354,8 @@ func finish_provisional(ticket: Dictionary, success: bool) -> Dictionary:
 	if _suspended.is_empty() or _committed.get("ticket") != ticket: return _result("stale")
 	if success:
 		if not _current(ticket.request) or core.layout_activation_session(ticket.request.core_ticket) != _committed.activation_session: return _result("stale")
+		if ticket.request.get("area",{}).get("kind") == "exterior" and _suspended.map.has("models"):
+			_map_runtime.models = _suspended.map.models
 		_release_receipt(_suspended.view.ticket)
 		Geometry.release(_suspended.root)
 		_suspended.clear()

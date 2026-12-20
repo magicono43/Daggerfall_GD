@@ -35,11 +35,16 @@ static func add_block(footprint: Dictionary, placement: Transform3D, source_name
 	var cell := Vector2i((Vector2(center.x,-center.z) / BLOCK_METRES).floor())
 	footprint[cell] = source_name.begins_with("B") and footprint.get(cell,true)
 
-static func canonical(points: PackedVector3Array) -> Array:
+static func canonical(points: PackedVector3Array, labels: Dictionary = {}) -> Array:
 	var keys: Array[String] = []
-	for p: Vector3 in points: keys.append("%.5f,%.5f,%.5f" % [p.x,p.y,p.z])
+	for p: Vector3 in points:
+		# Adjacent triangles share vertices. Exact bytes keep the sign of
+		# zero, which can affect the original five-decimal representation.
+		var key := var_to_bytes(p)
+		if not labels.has(key): labels[key] = "%.5f,%.5f,%.5f" % [p.x,p.y,p.z]
+		keys.append(labels[key])
 	keys.sort(); return keys
-static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, output: Array, limit: int = MAX_RESOURCE_PARTS, edges: int = 7) -> bool:
+static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: PackedVector2Array, output: Array, limit: int = MAX_RESOURCE_PARTS, edges: int = 7, labels: Dictionary = {}) -> bool:
 	if limit <= 0 or output.size() >= limit: return false
 	# A finished leaf needs no longest-edge tie break or vertex formatting.
 	if (points[0].distance_squared_to(points[1]) <= EDGE_M*EDGE_M
@@ -51,8 +56,8 @@ static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: Packe
 		var length_: float = points[i].distance_squared_to(points[(i+1)%3])
 		if length_ > longest+0.000001: edge = i; longest = length_; tie = ""
 		elif is_equal_approx(length_,longest):
-			if tie.is_empty(): tie = str(canonical(PackedVector3Array([points[edge],points[(edge+1)%3]])))
-			var edge_key: String = str(canonical(PackedVector3Array([points[i],points[(i+1)%3]])))
+			if tie.is_empty(): tie = str(canonical(PackedVector3Array([points[edge],points[(edge+1)%3]]),labels))
+			var edge_key: String = str(canonical(PackedVector3Array([points[i],points[(i+1)%3]]),labels))
 			if edge_key < tie: edge = i; longest = length_; tie = edge_key
 	if longest <= EDGE_M*EDGE_M:
 		output.append({"points":points,"uv":uv,"uv2":uv2,"edges":edges}); return true
@@ -63,8 +68,8 @@ static func split(points: PackedVector3Array, uv: PackedVector2Array, uv2: Packe
 	var split_edge: int = ((edges >> c) & 1) << 2
 	var first: int = split_edge | (((edges >> b) & 1) << 1)
 	var second: int = split_edge | ((edges >> a) & 1)
-	if not split(PackedVector3Array([points[a],midpoint,points[c]]),PackedVector2Array([uv[a],u,uv[c]]),PackedVector2Array([uv2[a],u2,uv2[c]]),output,limit,first): return false
-	return split(PackedVector3Array([midpoint,points[b],points[c]]),PackedVector2Array([u,uv[b],uv[c]]),PackedVector2Array([u2,uv2[b],uv2[c]]),output,limit,second)
+	if not split(PackedVector3Array([points[a],midpoint,points[c]]),PackedVector2Array([uv[a],u,uv[c]]),PackedVector2Array([uv2[a],u2,uv2[c]]),output,limit,first,labels): return false
+	return split(PackedVector3Array([midpoint,points[b],points[c]]),PackedVector2Array([u,uv[b],uv[c]]),PackedVector2Array([u2,uv2[b],uv2[c]]),output,limit,second,labels)
 
 # Mesh readback and collision provider access stay on the main thread. The
 # builder sees only values and read-only arrays from immutable LOC prototypes.
@@ -139,10 +144,11 @@ func build(input: Dictionary, interrupt: Semaphore = null) -> Dictionary:
 			var uv: PackedVector2Array = p.uv
 			var uv2: PackedVector2Array = p.uv2
 			var data := []
+			var labels := {} # One prototype only, released before the next.
 			var resource_parts := 0
 			for at in range(0,p.points.size(),3):
 				var leaves = []
-				if not split(p.points.slice(at,at+3),uv.slice(at,at+3),uv2.slice(at,at+3),leaves,MAX_RESOURCE_PARTS-resource_parts): return {"ok":false,"kind":"unsupported_automap_geometry","reason":"Model exceeds the supported three-metre map subdivision envelope."}
+				if not split(p.points.slice(at,at+3),uv.slice(at,at+3),uv2.slice(at,at+3),leaves,MAX_RESOURCE_PARTS-resource_parts,7,labels): return {"ok":false,"kind":"unsupported_automap_geometry","reason":"Model exceeds the supported three-metre map subdivision envelope."}
 				resource_parts += leaves.size()
 				data.append(leaves)
 			# The last field of both canonical JSON arrays is identical for all
@@ -150,7 +156,7 @@ func build(input: Dictionary, interrupt: Semaphore = null) -> Dictionary:
 			var encoded := PackedStringArray()
 			for leaves: Array in data:
 				for leaf: Dictionary in leaves:
-					encoded.append(","+JSON.stringify(canonical(leaf.points))+"]")
+					encoded.append(","+JSON.stringify(canonical(leaf.points,labels))+"]")
 			endings[cache_key] = encoded
 			cache[cache_key] = data
 			var trees := []

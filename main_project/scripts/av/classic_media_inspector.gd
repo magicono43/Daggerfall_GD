@@ -12,6 +12,12 @@ func video_frame_resource(value: RefCounted) -> Dictionary:
 	return {"ok":true,"image":pixels,"texture":ImageTexture.create_from_image(pixels)}
 
 func image_resource(value: RefCounted, palette: RefCounted, alpha_index: int) -> Dictionary:
+	var result := image_pixels(value,palette,alpha_index)
+	if result.ok: result.texture = ImageTexture.create_from_image(result.image)
+	return result
+
+## Atlas builders consume the pixels directly and upload the final atlas.
+func image_pixels(value: RefCounted, palette: RefCounted, alpha_index: int) -> Dictionary:
 	var image: Dictionary = value.projection()
 	var colors: Dictionary = palette.projection()
 	if image.domain != "image" or colors.domain != "palette": return {"ok":false,"reason":"Image and palette DATA values required."}
@@ -21,7 +27,7 @@ func image_resource(value: RefCounted, palette: RefCounted, alpha_index: int) ->
 	var result := Images.new().rgba(image,colors,alpha_index)
 	if not result.ok: return result
 	var pixels := Image.create_from_data(result.width,result.height,false,Image.FORMAT_RGBA8,result.rgba)
-	return {"ok":true,"image":pixels,"texture":ImageTexture.create_from_image(pixels),"provenance":image.provenance.duplicate(true)}
+	return {"ok":true,"image":pixels,"provenance":image.provenance.duplicate(true)}
 
 func sound_resource(value: RefCounted) -> Dictionary:
 	var sound: Dictionary = value.projection()

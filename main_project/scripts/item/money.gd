@@ -54,8 +54,10 @@ func binding_valid(owner: Object, value: Variant) -> bool:
 	if permits(value,"tender"): methods.append_array(["money_quote","money_complete","money_revision"])
 	if (permits(value,"intake") or permits(value,"loot")) and not adapter.supports(value.provider,"intake-v1"): return false
 	if permits(value,"tender") and not adapter.supports(value.provider,"quote-v1"): return false
-	for method in methods:
-		if not A.signature(owner,method,0 if method == "money_revision" else 1,TYPE_INT if method == "money_revision" else TYPE_DICTIONARY): return false
+	if not methods.is_empty():
+		var declarations: Array[Dictionary] = authority.visit_custody._binding_methods(owner)
+		for method in methods:
+			if not A.signature_in(declarations,method,0 if method == "money_revision" else 1,TYPE_INT if method == "money_revision" else TYPE_DICTIONARY): return false
 	for id in value.coins:
 		if not authority.capacity.policy(id,"denomination").ok: return false
 	for id in value.letters:

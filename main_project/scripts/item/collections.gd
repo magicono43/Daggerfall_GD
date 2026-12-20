@@ -48,7 +48,7 @@ func _provider_result(value: Variant) -> Dictionary:
 	return value.duplicate(true)
 func binding_valid(owner: Object, value: Variant) -> bool:
 	if not value is Dictionary or value.size() != 2 or not Policy.Paths.valid_id(value.get("provider","")) or not value.get("types") is Array: return false
-	var declarations := owner.get_method_list()
+	var declarations: Array[Dictionary] = _authority.get_ref().visit_custody._binding_methods(owner)
 	for method in ["collection_admit","collection_state","collection_intake","collection_now","collection_revision"]:
 		if not owner.has_method(method): return false
 		var signature_ok := false
@@ -484,11 +484,11 @@ func _move_plan(owner: Object, request: Dictionary, record: Dictionary, destinat
 	if quantity < record.quantity and not p.eligible: return failure("unsupported_split")
 	if p.cap != 0 and record.custody.has("container") and record.quantity > p.cap: return failure("requires_migration")
 	var remaining := quantity
-	var candidates := _records(destination.id,plan)
-	if mode == "target":
-		candidates = candidates.filter(func(r: Dictionary): return r.id == request.target)
-		if candidates.is_empty(): return failure("missing_target")
 	if mode != "no_stack":
+		var candidates := _records(destination.id,plan)
+		if mode == "target":
+			candidates = candidates.filter(func(r: Dictionary): return r.id == request.target)
+			if candidates.is_empty(): return failure("missing_target")
 		for candidate: Dictionary in candidates:
 			var match_result := _compatible(record,candidate)
 			if not match_result.ok: return match_result
@@ -508,13 +508,13 @@ func _move_plan(owner: Object, request: Dictionary, record: Dictionary, destinat
 			remaining -= fill
 			if remaining == 0: break
 	if mode == "target" and remaining > 0: return failure("incompatible")
-	var original: Dictionary = record.duplicate(true)
 	var full_move: bool = quantity == record.quantity
 	if not full_move:
+		var original: Dictionary = record.duplicate(true)
 		original.quantity -= quantity
 		original.revision += 1
 		plan[_key(original.id)] = original
-	else: plan[_key(original.id)] = {}
+	else: plan[_key(record.id)] = {}
 	var first := true
 	if p.cap > 0 and (remaining+int(p.cap)-1)/int(p.cap) > MAX_PLAN_ENTRIES: return failure("plan_too_large")
 	while remaining > 0:

@@ -116,7 +116,7 @@ static func _materials(t: RefCounted) -> void:
 		return
 	var material: ShaderMaterial = prepared.materials[0]
 	node.set_surface_override_material(0,material)
-	owner._bindings.append({"node":weakref(node)})
+	owner._bindings[node.get_instance_id()] = {"node":weakref(node)}
 	var variant := material.shader
 	var parameters := preload("res://tests/world_atlas_reference.gd").parameters(material)
 	t.check("specialization keeps authored shading",true,variant.code.contains("specular_disabled") and variant.code.contains("discard;") and parameters.has("normal_layers") and parameters.has("surface_emission") and parameters.has("albedo_layers"))

@@ -27,7 +27,9 @@ func definition(id: String, kind: String) -> Dictionary:
 	if not read.ok or read.record.value.kind != kind: return failure("missing_loot_definition",id)
 	return read
 func binding_valid(owner: Object, profiles: Variant) -> bool:
-	if not Data.ids(profiles) or not preload("res://scripts/item/accounting.gd").signature(owner,"loot_complete",1,TYPE_DICTIONARY): return false
+	if not Data.ids(profiles): return false
+	var declarations: Array[Dictionary] = _authority.get_ref().visit_custody._binding_methods(owner)
+	if not preload("res://scripts/item/accounting.gd").signature_in(declarations,"loot_complete",1,TYPE_DICTIONARY): return false
 	for id in profiles:
 		if not definition(id,"profile").ok: return false
 	return true

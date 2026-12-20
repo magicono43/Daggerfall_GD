@@ -13,7 +13,9 @@ static func signed_add(a: int, b: int) -> Dictionary:
 	if not integer(a,-MAX) or not integer(b,-MAX) or a+b < -MAX or a+b > MAX: return fail("overflow")
 	return {"ok":true,"value":a+b}
 static func signature(owner: Object, method: String, arguments: int, returns: int) -> bool:
-	for declaration: Dictionary in owner.get_method_list():
+	return signature_in(owner.get_method_list(),method,arguments,returns)
+static func signature_in(declarations: Array[Dictionary], method: String, arguments: int, returns: int) -> bool:
+	for declaration: Dictionary in declarations:
 		if declaration.name != method: continue
 		if declaration.args.size() != arguments or declaration["return"].type != returns or not declaration.default_args.is_empty() or (int(declaration.flags)&METHOD_FLAG_VARARG) != 0: return false
 		return arguments == 0 or declaration.args[0].type == TYPE_DICTIONARY

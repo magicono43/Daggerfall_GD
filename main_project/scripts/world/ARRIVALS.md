@@ -87,6 +87,15 @@ interrupted by that timer.
   its old handoff until the destination visit can publish. A refusal restores
   all three before dropping the operation. A successful activation retires
   the former geometry, projectile and spatial presentation obligations.
+* For a paired dungeon, [LOC](../loc/dungeon_assembly.gd) can keep one
+  set of packed model inputs with the active layout and its exterior.
+  A return must match the session, layout and content ticket. The stock
+  [DATA reader](../data/layout_inputs.gd) rereads each archive record and
+  checks its provenance, bytes and converter. A miss decodes normally.
+  Traversal models, replacement resources and custom readers use full
+  preparation. Each visit builds fresh meshes, materials, shapes and
+  bindings. A failed candidate drops its own set. Unrelated layout
+  replacement or retirement releases the old set. SAVE carries none of it.
 * [Dungeon visit](dungeon_visit.gd) prepares the visit without character
   creation. Departure retains inactive item claims, source outcomes,
   mechanism facts and map memory for disposition. Return protects claims
@@ -95,6 +104,12 @@ interrupted by that timer.
   while the same work is outstanding. The reservation prevents capture.
   A changed level or policy supersedes that work. Success and session
   retirement release it. Refer to the [native owner contract](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md).
+* Within this synchronous reset, [ITEM](../item/visit_custody.gd) shares
+  method declarations for the two stock requesters and successful template
+  type checks for the same locked registry and content ticket. It still
+  validates each binding and performs every assignment. Custom requesters
+  supply their own methods and custom registries receive each query.
+  Both commit and rollback discard this temporary state.
 * A return can start [LOC's automap builder](../loc/automap.gd) from the
   checked layout while the visit qualifies appearances and constructs actors.
   The worker reads a geometry snapshot and grants no discovery. WORLD joins

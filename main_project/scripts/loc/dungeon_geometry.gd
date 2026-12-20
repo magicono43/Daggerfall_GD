@@ -13,52 +13,66 @@ static func release(node: Node) -> void:
 	for visual: MeshInstance3D in node.find_children("*","MeshInstance3D",true,false): visual.mesh = null
 	node.free()
 
-static func prepare(result: Dictionary) -> Dictionary:
-	if not result.get("ok",false): return result
+## Only packed, model-local inputs can outlive an incarnation. No engine
+## resources, transforms, material selections or collision owners are shared.
+static func compile_classic(value: RefCounted) -> Dictionary:
+	var data: Dictionary = value.projection()
+	if data.get("domain") != "model": return fail("Required decoded model missing.")
+	var triangles := PackedVector3Array()
+	var surface_keys: Array[String] = []
+	var triangle_planes := PackedInt32Array()
+	var all_normals := PackedVector3Array()
+	var all_uv := PackedVector2Array()
+	var binding_indices := PackedVector2Array()
+	for plane: Dictionary in data.planes:
+		var surface_key := "%d/%d" % [plane.texture_archive,plane.texture_record]
+		var surface_index := surface_keys.find(surface_key)
+		if surface_index < 0:
+			surface_index = surface_keys.size()
+			surface_keys.append(surface_key)
+		var normal := Frame.normal(plane.normal_source)
+		if normal.length_squared() < 0.9: return fail("Required model plane has no usable normal.")
+		var binding := Vector2(surface_index,0)
+		# Frame has positive determinant. Source CCW becomes Godot clockwise.
+		for at in range(0,plane.triangles.size(),3):
+			triangle_planes.append(int(plane.source_plane))
+			for offset in [0,2,1]:
+				var index: int = plane.triangles[at+offset]
+				triangles.append(Frame.model_point(data.points_source[plane.point_indices[index]]))
+				all_normals.append(normal)
+				all_uv.append(plane.uv_sixteenths[index] / 16.0)
+				binding_indices.append(binding)
+	# One immutable surface, with an exact per-triangle source binding index.
+	# UV tuples and collision order are unchanged; AV supplies the atlas mapping.
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = triangles
+	arrays[Mesh.ARRAY_NORMAL] = all_normals
+	arrays[Mesh.ARRAY_TEX_UV] = all_uv
+	arrays[Mesh.ARRAY_TEX_UV2] = binding_indices
+	return {"ok":true,"arrays":arrays,"surface_keys":surface_keys,"triangle_planes":triangle_planes,"provenance":data.provenance}
+
+static func prepare(result: Dictionary, compiled: Dictionary = {}) -> Dictionary:
+	if compiled.is_empty() and not result.get("ok",false): return result
 	var triangles := PackedVector3Array()
 	var mesh: ArrayMesh
 	var provenance := {}
 	var kind := "classic"
 	var surface_keys: Array[String] = []
 	var triangle_planes := PackedInt32Array()
-	if result.has("value"):
-		var data: Dictionary = result.value.projection()
-		provenance = data.provenance.duplicate(true)
-		if data.get("domain") != "model": return fail("Required decoded model missing.")
+	if not compiled.is_empty() or result.has("value"):
+		if compiled.is_empty(): compiled = compile_classic(result.value)
+		if not compiled.ok: return compiled
+		# Placed collision and climb consumers can see their own copies.
+		triangles = compiled.arrays[Mesh.ARRAY_VERTEX].duplicate()
+		triangle_planes = compiled.triangle_planes.duplicate()
+		surface_keys = compiled.surface_keys.duplicate()
+		provenance = compiled.provenance.duplicate(true)
 		mesh = ArrayMesh.new()
 		var prototype_material := StandardMaterial3D.new()
 		prototype_material.albedo_color = Color(0.64,0.68,0.72)
 		prototype_material.roughness = 1.0
-		var all_normals := PackedVector3Array()
-		var all_uv := PackedVector2Array()
-		var binding_indices := PackedVector2Array()
-		for plane: Dictionary in data.planes:
-			var surface_key := "%d/%d" % [plane.texture_archive,plane.texture_record]
-			var surface_index := surface_keys.find(surface_key)
-			if surface_index < 0:
-				surface_index = surface_keys.size()
-				surface_keys.append(surface_key)
-			var normal := Frame.normal(plane.normal_source)
-			if normal.length_squared() < 0.9: return fail("Required model plane has no usable normal.")
-			var binding := Vector2(surface_index,0)
-			# Frame has positive determinant. Source CCW becomes Godot clockwise.
-			for at in range(0,plane.triangles.size(),3):
-				triangle_planes.append(int(plane.source_plane))
-				for offset in [0,2,1]:
-					var index: int = plane.triangles[at+offset]
-					triangles.append(Frame.model_point(data.points_source[plane.point_indices[index]]))
-					all_normals.append(normal)
-					all_uv.append(plane.uv_sixteenths[index] / 16.0)
-					binding_indices.append(binding)
-		# One immutable surface, with an exact per-triangle source binding index.
-		# UV tuples and collision order are unchanged; AV supplies the atlas mapping.
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = triangles
-		arrays[Mesh.ARRAY_NORMAL] = all_normals
-		arrays[Mesh.ARRAY_TEX_UV] = all_uv
-		arrays[Mesh.ARRAY_TEX_UV2] = binding_indices
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,compiled.arrays)
 		mesh.surface_set_material(0,prototype_material)
 	elif result.get("resource",{}).has("meshes"):
 		kind = "replacement"
