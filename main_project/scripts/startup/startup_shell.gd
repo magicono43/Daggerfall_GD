@@ -843,6 +843,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") in ["stairs-writer","stairs-reader"]: script = "res://tests/ph_stairs_death_cases.gd"
 			if fixture.get("stage") == "feedback-mod": script = "res://tests/enemy_slice_feedback_mod_cases.gd"
 			if fixture.get("stage") == "orc-doors": script = "res://tests/ph_orc_door_cases.gd"
+			if fixture.get("stage") == "bear-stairs": script = "res://tests/ph_bear_stairs.gd"
 			if fixture.get("stage") in ["back-rooms-writer","back-rooms-reader","back-rooms-lure","back-rooms-stealth","back-rooms","back-rooms-close","back-rooms-south"]: script = "res://tests/ph_back_room_cases.gd"
 			if fixture.get("stage") in ["back-rooms-mod","back-rooms-refusal","back-rooms-invalid"]: script = "res://tests/ph_back_room_mod.gd"
 			if fixture.get("stage") in ["performance","performance-active","performance-mod"]: script = "res://tests/ph_population_performance_cases.gd"

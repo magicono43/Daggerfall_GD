@@ -11,6 +11,7 @@ var _body_cells := {} # Current capsule cells only; no past positions or SAVE da
 var _cell_bodies := {}
 var _pose_revision := 0 # Current physical presentation generation; never SAVE/history.
 var _pose_versions := {} # Current body generation only; removed with that body.
+var _membership_revision := 0
 const BODY_CELL_METRES := 2.0
 var _receipts := {}
 var _busy := false
@@ -101,6 +102,11 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	var position: Vector3 = centre+Vector3.DOWN*float(policy.drop)*cast[0]
 	return {"ok":true,"position":[position.x,position.y,position.z],"sole":[position.x,position.y-float(policy.height)*0.5,position.z],"layout_ticket":ticket.duplicate(true),"content":s.source.content,"support":support_identity,"correction_metres":float(policy.drop)*cast[0],"shape":{"radius":policy.radius,"height":policy.height},"blocking":false,"targeting":"increment-3"}
 
+func _notification(what: int) -> void:
+	# Stock bodies are direct children. Reparenting invalidates AV's proof
+	# of world membership even if no movement was requested.
+	if what == NOTIFICATION_CHILD_ORDER_CHANGED: _membership_revision += 1
+
 func _exit_tree() -> void:
 	# Motors reuse a Node-based MOVE kernel without joining the scene tree. Live
 	# actor shutdown must dispose them as well as the owned CharacterBody children.
@@ -109,6 +115,7 @@ func _exit_tree() -> void:
 	_bodies.clear(); _combat_bodies.clear(); _receipts.clear()
 	_body_cells.clear(); _cell_bodies.clear()
 	_pose_revision += 1
+	_membership_revision += 1
 	_pose_versions.clear()
 
 func bind(core: RefCounted, locations: Node) -> void:
@@ -359,6 +366,7 @@ func remove(scope: String, actor: String) -> void:
 	_bodies[actor].motor.free()
 	_bodies.erase(actor)
 	_pose_revision += 1
+	_membership_revision += 1
 	_pose_versions.erase(actor)
 	if is_instance_valid(body): body.free()
 
@@ -417,7 +425,19 @@ func presentation_stamp(scope: String) -> Dictionary:
 	if not state.ready or state.session != scope or not core.gates.safe or core.busy(): return {}
 	var location: Dictionary = assembly.presentation_stamp(scope)
 	if location.is_empty(): return {}
-	return {"owner":get_instance_id(),"world":get_world_3d().get_instance_id(),"frame":global_transform,"session":scope,"state":state.version,"revision":_pose_revision,"location":location}
+	var stamp := {"owner":get_instance_id(),"world":get_world_3d().get_instance_id(),"frame":global_transform,"session":scope,"state":state.version,"revision":_pose_revision,"location":location}
+	if get_script().resource_path == "res://scripts/move/actor_placement.gd": stamp.membership = _membership_revision
+	return stamp
+
+## Only for an AV snapshot with the same binding and membership stamp.
+## Return IDs, never live bodies or authorization to read a previous pose.
+## One integer comparison per resident, no list of past changes.
+func presentation_changes(scope: String, after_revision: int) -> Array:
+	var changed := []
+	for actor: String in _pose_versions:
+		if _pose_versions[actor] > after_revision and _bodies[actor].session == scope:
+			changed.append(actor)
+	return changed
 
 func _invalidate_pose(actor: String) -> void:
 	_pose_revision += 1

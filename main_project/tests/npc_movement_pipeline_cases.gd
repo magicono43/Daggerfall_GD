@@ -98,7 +98,7 @@ func run() -> void:
 	m._provider = weakref(facts); m._scope = "course"; m._content = 1; m._timed_preparation = true
 	m._profiles.stock = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries[0].value
 	for id in ["one","two","goal"]:
-		c.actors._actors[id] = {"record":{"session":"course","content":1,"revision":1,"required_sources":{},"obligations":[],"current":{"health":10,"fatigue":10},"progression":{"actual_level":4}},"derived":{"limits":{},"units":{},"skills":{"stealth":{"live":20}}}}
+		c.actors._actors[id] = {"record":{"session":"course","content":1,"revision":1,"required_sources":{},"obligations":[],"current":{"health":10,"fatigue":10},"progression":{"actual_level":4}},"derived":{"attributes":{"speed":{"live":50,"permanent":50}},"limits":{},"units":{},"skills":{"stealth":{"live":20}}}}
 	resident("one",0); resident("two",0.78)
 	var grant: Dictionary = c._bind_enemy_requesters([{"owner":"NPC","lifetime":"session","ready":true,"provider":requester,"enemy_contexts":{"dungeon":["one","two"]}}])
 	await physics_frame; await physics_frame
@@ -357,6 +357,12 @@ func exercise_melee_start() -> void:
 	var p := {"reach":0.75,"metres_per_reference":2.0,"prediction_metres":0.0}
 	attacks._prepare_step_read()
 	check("distant player permits a pure miss",true,attacks._outside_start_reach("one",p))
+	check("distance check borrows a frozen ticket",true,m.player_melee_ticket("course","one",facts).is_read_only())
+	var track: Dictionary = c.sensing._tracks.one.goal
+	var destination: Dictionary = track.destination
+	track.destination = {}
+	check("no destination must keep no-intent handling",false,attacks._outside_start_reach("one",p))
+	track.destination = destination
 	p.prediction_metres = 0.2
 	check("tangent to predicted capsule needs full contact",false,attacks._outside_start_reach("one",p))
 	p.prediction_metres = 0.0
@@ -434,7 +440,7 @@ func exercise_flight_retry() -> void:
 	definitions._active = {"resources":{"npc.movement:profiles":{"records":{"flyer":{"fields":{"retry_ns":source}}}}}}
 	check("stock exhausted air search waits half a second",500000000,policy.blocked_flight_interval(profile,definitions,"flyer"))
 	var route := {}
-	m._flight_waypoint(route,profile,Vector3.UP,4.0)
+	m._flight_waypoint(route,profile,4.0,Vector3.UP,4.0)
 	check("successful one-second route keeps its original grace",1250000000,route.route_until-m._elapsed)
 	source.provider = "@loose"
 	check("explicit quarter-second override survives",250000000,policy.blocked_flight_interval(profile,definitions,"flyer"))

@@ -522,13 +522,17 @@ func _outside_start_reach(actor: String, profile_value: Dictionary) -> bool:
 
 func _advance_actor(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" and _states.has(actor):
+	var p: Dictionary
+	var stock: bool = get_script().resource_path == "res://scripts/combat/enemy_attacks.gd"
+	if stock and _states.has(actor):
 		var waiting := _advance_waiting(actor,_states[actor])
-		if not waiting.is_empty(): return waiting
+		if waiting.has("due_profile"): p = waiting.due_profile
+		elif not waiting.is_empty(): return waiting
 	if not (_waiting_read is WaitingRead and _waiting_read.restrictions.is_valid()): _waiting_read = null
-	var p_result := _profile(actor) if get_script().resource_path == "res://scripts/combat/enemy_attacks.gd" else profile(actor)
-	if not p_result.ok: return p_result
-	var p: Dictionary = p_result.value
+	if p.is_empty():
+		var p_result := _profile(actor) if stock else profile(actor)
+		if not p_result.ok: return p_result
+		p = p_result.value
 	var s := _cadence_state(actor,p,_packet.elapsed_ns)
 	if s.packet == _packet.interval: return {"ok":true,"kind":"retained"}
 	var character: RefCounted = core.actors.runtime_read(_scope,actor) if core.actors.has_method("runtime_read") else null
@@ -657,7 +661,12 @@ func _advance_waiting(actor: String, s: Dictionary) -> Dictionary:
 	var opportunity: int = _profiles[binding.movement.attack].opportunity_ns
 	var first: int = opportunity-int(s.phase_ns)
 	if first < int(s.remaining_ns): first += ceili(float(int(s.remaining_ns)-first)/float(opportunity))*opportunity
-	if first <= int(_packet.elapsed_ns): return {}
+	if first <= int(_packet.elapsed_ns):
+		# The stock port already checked live residency and content to read
+		# this exact opportunity period. No callback or clock write intervenes.
+		if _waiting_read is WaitingRead and _waiting_read.restrictions.is_valid() and _stock_step_provider():
+			return {"due_profile":_profiles[binding.movement.attack]}
+		return {}
 	if _waiting_read == null:
 		var provider: RefCounted = _provider.get_ref()
 		if not provider.has_method("attack_waiting_read"): return {}

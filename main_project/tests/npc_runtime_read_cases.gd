@@ -67,18 +67,25 @@ func run() -> void:
 	check("CHAR port sees current voluntary/living state",CharacterRead.LIVING|CharacterRead.VOLUNTARY,character.encounter_status())
 	check("narrow current attack facts equal public facts",c.actors.attack_capabilities("course",actor),character.attack_capabilities())
 	var record: Dictionary = c.actors._actors[actor].record
+	check("scheduler reads the current actor only",[true,false,false],[c.actors.scheduling_voluntary("course",actor),c.actors.scheduling_voluntary("stale",actor),c.actors.scheduling_voluntary("course","ghost")])
 	record.current.fatigue = 0
+	check("exhaustion forces scheduling",false,c.actors.scheduling_voluntary("course",actor))
 	check("fatigue changes are visible without rebuilding the port",[CharacterRead.LIVING,CharacterRead.LIVING],[character.encounter_status(),character.waiting_status()])
 	record.current.fatigue = 10; record.lethal = {"active":{"request":"unfinished"}}
+	check("unfinished lethal work forces scheduling",false,c.actors.scheduling_voluntary("course",actor))
 	check("unfinished lethal work prevents voluntary action",[CharacterRead.LIVING,CharacterRead.LIVING],[character.encounter_status(),character.waiting_status()])
 	record.lethal.clear(); record.current.health = 0
+	check("dead actor cannot pass the voluntary check",false,c.actors.scheduling_voluntary("course",actor))
 	check("current death is visible immediately",[0,0],[character.encounter_status(),character.waiting_status()])
 	record.current.health = 10; record.obligations.append({"owner":"unsupported"})
+	check("unsupported obligation forces scheduling",false,c.actors.scheduling_voluntary("course",actor))
 	check("unsupported source obligations cannot use a cached success",[CharacterRead.UNSUPPORTED,CharacterRead.UNSUPPORTED],[character.encounter_status(),character.waiting_status()])
 	record.obligations.clear()
 	record.vitals = {"pending_count":1}; record.activity = {"resolved_count":0}
+	check("pending activity forces scheduling",false,c.actors.scheduling_voluntary("course",actor))
 	check("unfinished depletion immediately freezes both reads",[CharacterRead.LIVING,CharacterRead.LIVING],[character.encounter_status(),character.waiting_status()])
 	record.activity.resolved_count = 1
+	check("recovery is immediately visible to scheduler",true,c.actors.scheduling_voluntary("course",actor))
 	check("resolved depletion restores current eligibility",[3,3],[character.encounter_status(),character.waiting_status()])
 	record.erase("vitals"); record.erase("activity")
 	var speed: Dictionary = c.actors._actors[actor].derived.attributes.speed

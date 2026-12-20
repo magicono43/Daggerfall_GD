@@ -61,8 +61,20 @@ func encounter_capabilities(scope: String, actor: String) -> Dictionary:
 	if not _current_actor(scope,actor): return fail("Unknown or retired actor.","stale")
 	var record: Dictionary = _actors[actor].record
 	if not qualified_magic_sources(record) or not record.get("obligations",[]).is_empty(): return fail("Encounter requires unsupported effect or external owner.")
-	var otherwise_ready: bool = record.current.health != 0 and Activity.unresolved(record) == 0 and record.get("lethal",{}).get("active",{}).is_empty()
+	var otherwise_ready := _encounter_ready(record)
 	return {"ok":true,"living":record.current.health != 0,"voluntary":otherwise_ready and record.current.fatigue != 0,"fatigue_only_disabled":otherwise_ready and record.current.fatigue == 0}
+
+static func _encounter_ready(record: Dictionary) -> bool:
+	return record.current.health != 0 and Activity.unresolved(record) == 0 and (not record.has("lethal") or not record.lethal.has("active") or record.lethal.active.is_empty())
+
+## NPC can defer work only for a currently voluntary actor. Missing or
+## unsupported state keeps the actor scheduled, just like a failed full read.
+## Resolve the live directory entry here instead of recovering a retained port.
+func scheduling_voluntary(scope: String, actor: String) -> bool:
+	if not _current_actor(scope,actor): return false
+	var record: Dictionary = _actors[actor].record
+	return qualified_magic_sources(record) and (not record.has("obligations") or record.obligations.is_empty()) and record.current.fatigue != 0 and _encounter_ready(record)
+
 var _bindings: Dictionary = {}
 var _operation: Dictionary = {}
 var _serial := 0

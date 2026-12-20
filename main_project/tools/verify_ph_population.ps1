@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','stairs-diagnose','stairs','feedback-mod','orc-doors','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','bear-stairs','stairs-diagnose','stairs','feedback-mod','orc-doors','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -46,7 +46,7 @@ $baselineHash=''
 $activityHash=''
 $playerStepsHash=''
 if($SchedulingOnly -and $Focus -notin @('performance-active','relevance-mod','relevance-writer','relevance-reader')){throw 'Scheduling isolation requires a fixed-step or relevance course.'}
-$traceName=if($Focus.StartsWith('kiting-')){'kiting-behavior-trace.json'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}
+$traceName=if($Focus -eq 'bear-stairs'){'stairs-trace.json'}elseif($Focus.StartsWith('kiting-')){'kiting-behavior-trace.json'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'combat-behavior-trace.json'}else{'behavior-trace.json'}
 if($RenderPaced -and ($Mode -ne 'rendered' -or $Focus -notin @('performance-combat','performance-combat-hidden'))){throw 'Render pacing is only for the focused rendered combat comparison.'}
 if($HideEnemySprites -and $Focus -notin @('frames-one','frames-two')){throw 'Sprite isolation is only for the natural-frame rat course.'}
 if($SkipWorldDraw -and $Focus -notin @('frames-one','frames-two','frames-crowd')){throw 'World drawing isolation is only for the natural-frame rat course.'}
@@ -55,7 +55,7 @@ if(($CrowdAIControl -ne 'all' -or $SetupOnly) -and ($Focus -ne 'frames-crowd' -o
 if($DiagnosticPhysicsHz -ne 0 -and ($Focus -ne 'frames-crowd' -or $CrowdTerrain -ne 'flat' -or $CrowdAIControl -ne 'all')){throw 'Physics-rate attribution requires the ordinary flat natural crowd fixture.'}
 if($InstantTurning -and $Focus -notin @('kiting-one','kiting-two','kiting-crowd','frames-one','frames-two')){throw 'Instant turning comparison is only for the focused rat courses.'}
 if($BaselineRun){
-    if($Focus -notin @('flight-ground','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
+    if($Focus -notin @('bear-stairs','flight-ground','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','relevance-mod')){throw 'A behavior baseline requires a focused performance course.'}
     $baseline=Assert-RunArtifactPath ([IO.Path]::GetFullPath($BaselineRun))
     if([IO.Path]::GetDirectoryName($baseline) -cne [IO.Path]::GetFullPath("$project/tests/.runs") -or [IO.Path]::GetFileName($baseline) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$'){throw 'Exact retained population baseline root required.'}
     $baselineTrace=Assert-RunArtifactPath (Join-Path $baseline $traceName)
@@ -140,6 +140,7 @@ $extra += @('tests/world_atlas_reference.gd','tests/fixtures/world_atlas_before_
 $extra += @('tests/world_shader_specialization_cases.gd')
 $extra += @('tests/npc_stair_settlement_cases.gd')
 $extra += @('tests/air_current_occupancy_cases.gd','tests/enemy_slice_feedback_cases.gd','tests/ph_stairs_death_cases.gd','tests/ph_corner_cases.gd','tests/enemy_slice_feedback_mod_cases.gd','tests/ph_orc_door_cases.gd','tests/enemy_audio_schedule_cases.gd')
+if($Focus -eq 'bear-stairs'){$extra+=@('tests/ph_bear_stairs.gd','tests/ph_back_room_cases.gd','tests/ph_border_slopes.gd','tests/ph_concealment_performance.gd')}
 if($Focus.StartsWith('back-rooms')){$extra+=@('tests/ph_back_room_cases.gd','tests/ph_back_room_mod.gd','tests/ph_border_slopes.gd')}
 if($Focus -eq 'recovery'){$extra+=@('tests/ph_recovery_cases.gd','tests/custody_delivery_cases.gd')}
 if($Focus -in @('human','shots','moving-shots','archer-pursuit','strafe','voices','combo')){$extra+='tests/ph_human_combat_cases.gd'}
@@ -190,6 +191,7 @@ try {
             $fixture.inputs.input_sequence=if($stage -eq 'shaman-pair-imp'){'Fixed Imp at 50 magicka beside weighted Shaman at zero'}elseif($stage.StartsWith('shaman-pair')){'Checked arrival, both resident Shamans placed in close combat'}else{'Checked room arrival, stationary facing Shaman'}
             $fixture.interactive=[bool]$Interactive
         }
+        if($stage -eq 'bear-stairs'){$fixture.inputs.input_sequence='Checked B0000006 arrival, walk up the slope and stairs toward door 51'}
         $fixture.render_paced=[bool]$RenderPaced
         if($CapturePerformance){$fixture.capture_performance=$true}
         $fixture.hide_enemy_sprites=[bool]$HideEnemySprites
@@ -210,7 +212,7 @@ try {
         $fixture.crowd_terrain=$CrowdTerrain
         $fixture.profile_functions=($ProfilePort -ne 0)
         $fixture.production_frame_pacing=([bool]$ProductionFramePacing -and $Mode -eq 'rendered' -and $stage.StartsWith('frames-'))
-        if($stage -in @('rate-walk-60','rate-walk-50')){$fixture.production_frame_pacing=($Mode -eq 'rendered')}
+        if($stage -in @('bear-stairs','rate-walk-60','rate-walk-50')){$fixture.production_frame_pacing=($Mode -eq 'rendered')}
 		$fixture.ai_details=[bool]$AIDetails
         $fixture.motion_stride=$MotionStride
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
@@ -252,7 +254,7 @@ try {
         if($baselineHash){
             if((Get-FileHash -LiteralPath $baselineTrace).Hash -cne $baselineHash){throw 'Behavior baseline changed during the run.'}
             $traceHash=(Get-FileHash -LiteralPath (Join-Path $run $traceName)).Hash
-            $traceScope=if($Focus.StartsWith('kiting-')){'720 normal fixed ticks: source-room running circles, pursuit, all poses, movement, combat and RNG'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'256 normal fixed ticks: running, sensing, movement, combat contacts, actual poses/vitals and RNG'}else{'32 fixed eligible ticks: sensing, movement, combat cadence, actual poses/vitals and RNG'}
+            $traceScope=if($Focus -eq 'bear-stairs'){'Per tick leg, player position, pursuit, scheduled actors, targets, movement results and positions'}elseif($Focus.StartsWith('kiting-')){'720 normal fixed ticks: source-room running circles, pursuit, all poses, movement, combat and RNG'}elseif($Focus -in @('performance-combat','performance-combat-hidden')){'256 normal fixed ticks: running, sensing, movement, combat contacts, actual poses/vitals and RNG'}else{'32 fixed eligible ticks: sensing, movement, combat cadence, actual poses/vitals and RNG'}
             $comparison=[ordered]@{baseline=$baseline;baseline_sha256=$baselineHash;actual_sha256=$traceHash;equal=($traceHash -ceq $baselineHash);scope=$traceScope}
             $comparison | ConvertTo-Json | Set-Content -LiteralPath "$run/trace-comparison.json"
             if(!$comparison.equal){throw "Gameplay trace differs from retained baseline: $run"}

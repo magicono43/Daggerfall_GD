@@ -4,6 +4,7 @@ const Data = preload("res://scripts/data/npc_relevance.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const CharacterRead = preload("res://scripts/char/runtime_actor_read.gd")
+const ActorState = preload("res://scripts/char/actor_state.gd")
 
 ## Rebuilt by prepare on membership or owner changes. Keep the hot fields
 ## typed for both resident scans. Only the next band boundary is mutable.
@@ -154,7 +155,9 @@ func prepare(roster: Array) -> Dictionary:
 		var binding := Binding.new()
 		binding.info = info
 		binding.sensory = sense._profiles[actor]
-		binding.character = core.actors.runtime_read(_scope,actor) if core.actors.has_method("runtime_read") else null
+		var stock_character: bool = core.get_script() == SessionLifecycle and core.actors.get_script() == ActorState
+		if not stock_character and core.actors.has_method("runtime_read"):
+			binding.character = core.actors.runtime_read(_scope,actor)
 		if selected.bound:
 			var policy: Dictionary = selected.value
 			var source := _source_band(info,policy)
@@ -257,6 +260,9 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 	var batch: bool = core.enemies.placement.has_method("sensory_poses")
 	var poses: Dictionary = core.enemies.placement.sensory_poses(_scope,requested) if batch else {}
 	var broad: bool = sense.infighting or not sense._bounded_candidates or sense._candidate_targets != [core.player_actor]
+	# Only the stock composition has the narrow CHAR contract. Check the
+	# current owner after intervening pose/ray calls and sample at each turn.
+	var stock: ActorState = core.actors if core.get_script() == SessionLifecycle and core.actors.get_script() == ActorState else null
 	for actor: String in roster:
 		var b: Binding = _bindings[actor]
 		# Unbound/legacy actors and broader relationships/senses stay conservative.
@@ -268,12 +274,15 @@ func advance(packet: Dictionary, roster: Array, elapsed: int) -> Dictionary:
 		# Otherwise a sleeping actor's first cooldown phase could skip a frozen
 		# period. Unknown capability extensions take the normal owner path.
 		if not required and not b.full_updates:
-			var flags: int = b.character.encounter_status() if b.character != null else CharacterRead.STALE
-			if flags >= 0:
-				if (flags&CharacterRead.VOLUNTARY) == 0: conservative = true
+			if stock != null and stock == core.actors and stock.get_script() == ActorState:
+				if not stock.scheduling_voluntary(_scope,actor): conservative = true
 			else:
-				var status: Dictionary = core.actors.encounter_capabilities(_scope,actor)
-				if not status.ok or not status.voluntary: conservative = true
+				var flags: int = b.character.encounter_status() if b.character != null else CharacterRead.STALE
+				if flags >= 0:
+					if (flags&CharacterRead.VOLUNTARY) == 0: conservative = true
+				else:
+					var status: Dictionary = core.actors.encounter_capabilities(_scope,actor)
+					if not status.ok or not status.voluntary: conservative = true
 		if not requested.has(actor):
 			if conservative or _near.has(actor): _scheduled.append(actor)
 			continue

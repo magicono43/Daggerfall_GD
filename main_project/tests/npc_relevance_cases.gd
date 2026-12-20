@@ -68,6 +68,8 @@ class Player extends Node:
 		return {"ok":true,"position":position,"eye":position+Vector3.UP,"forward":forward,"rid":RID()}
 class Enemies extends RefCounted:
 	var placement: Node
+	func encounter_language(_scope: String, _actor: String) -> Dictionary:
+		return {"ok":true,"eligible":false,"skill":"none"} # The controlled rat has no language.
 	func scheduling_actor(_scope: String, _actor: String) -> Dictionary:
 		return {"ok":true,"archetype":"slow" if _actor == "slow" else "dungeon-rat","context":"dungeon-population","slot":"source","layout_ticket":{"id":"course"},"attack":"stock"}
 	func sensory_roster(_scope: String) -> Array: return ["enemy"]

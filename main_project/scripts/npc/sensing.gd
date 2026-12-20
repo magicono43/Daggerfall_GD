@@ -726,6 +726,17 @@ func projection(scope: String, observer: String) -> Dictionary:
 func movement_intent(scope: String, observer: String) -> Dictionary:
 	return _projection(scope,observer,true)
 
+## Only the stock melee distance rejection needs this yes/no answer. The
+## prediction in _projection can replace a sight point but cannot supply a
+## missing destination. Keep the same live admission as runtime_movement_read.
+func pursuing_player(scope: String, observer: String) -> bool:
+	if scope != _scope or _provider == null or not is_instance_valid(_provider.get_ref()): return false
+	var core: RefCounted = _core.get_ref()
+	var target: String = _targets.get(observer,"")
+	if target.is_empty() or target != core.player_actor or _tracks.get(observer,{}).get(target,{}).get("destination",{}).is_empty(): return false
+	var vital: Dictionary = core.actors.movement_capabilities(scope,observer)
+	return vital.ok and vital.living
+
 ## Use the caster's own condition and current accepted sight. Pursuit
 ## memory and a readied spell cannot supply visible threat cues.
 func defensive_context(scope: String, observer: String, target: String, near_metres: float) -> Dictionary:

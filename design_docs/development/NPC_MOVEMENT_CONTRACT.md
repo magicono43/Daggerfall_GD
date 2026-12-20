@@ -1,3 +1,11 @@
+**2026-12-20.** For a [stock distant melee check](evidence/PH-BEAR-STAIRS-2026-12-20.md),
+NPC may answer whether a living, active observer pursues the player
+without copying or predicting the destination. This is sufficient only
+for a possible rejection. COMBAT still checks current reach and source.
+MOVE exposes changes since AV's last valid snapshot using each current
+body's generation. A direct-child membership change invalidates stock
+snapshot reuse. These reads add no native state.
+
 **2026-12-19.** [PH movement comparison](evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md).
 The optional `speed_per_point` adds metres per second per live CHAR
 Speed point to the profile's `speed`, clamped to 0.05–8 m/s. Flight route

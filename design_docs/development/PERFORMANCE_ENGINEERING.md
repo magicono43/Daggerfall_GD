@@ -122,6 +122,15 @@ architectural change compare designs first, then vary one relevant quantity.
 Use the existing evidence rules before repeating an expensive course.
 See [measured examples and limits](evidence/PERFORMANCE-TOOLING-2026-12-12.md).
 
+For the [PH bear closet climb](evidence/PH-BEAR-STAIRS-2026-12-20.md), run
+`& ./main_project/tools/verify_ph_population.ps1 -Mode rendered -Focus bear-stairs -AIDetails`.
+Use `-Mode headless` separately for controlled movement. Pass
+`-BaselineRun <exact prior population root>` to compare the per-tick trace.
+Read `stairs.json` for physics costs and `draws.json` for rendered intervals.
+Legs 3–5 cover the last stair, landing and wait at the door.
+The draw's `tick` counts completed steps. Use `tick - 1` for the last
+completed step and account for frames spanning several steps.
+
 ### Pick a comparison
 
 | Question | Hold fixed and compare |

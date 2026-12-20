@@ -92,10 +92,10 @@ func bash_unavailable(owner: RefCounted, scope: String, actor: String, door: Str
 func player_melee_ticket(scope: String, actor: String, provider: RefCounted) -> Dictionary:
 	if scope != _scope or not current() or _provider.get_ref() != provider or _bash_intents.has(actor): return {}
 	var core: RefCounted = _core.get_ref()
-	var read: Dictionary = core.sensing.runtime_movement_read(scope,actor)
-	if not read.intent.ok or read.intent.target != core.player_actor or read.intent.destination.is_empty(): return {}
-	if not _profile(actor,read.actor).ok: return {}
-	return read.actor.layout_ticket.duplicate(true)
+	if core.sensing.get_script() != preload("res://scripts/npc/sensing.gd") or not core.sensing.pursuing_player(scope,actor): return {}
+	var binding: RefCounted = core.enemies.runtime_actor(scope,actor)
+	if binding == null or not binding.movement.activated or not _profile(actor,binding.movement).ok: return {}
+	return binding.movement.layout_ticket # Recursively frozen by NPC. No intent escapes.
 
 ## NPC submits fresh intent, with controlled RULE source selection until IMP-019.
 ## Durable active target/source/timing belongs exclusively to COMBAT.

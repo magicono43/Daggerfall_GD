@@ -14,6 +14,7 @@ var _binding_epoch := 0 # Invalidates an in-progress scan after a consumer callb
 var _pose_stamp := {}
 var _pose_snapshot := {} # Borrowed internally, read-only; released on invalidation.
 var _pose_versions := {} # Matches only the current snapshot, never past poses.
+var _pose_revision := -1 # Complete stock snapshot of current, directly owned bodies.
 var _generation := 0
 var _packet := -1
 var _cue_provider: WeakRef
@@ -279,15 +280,38 @@ func _process(_delta: float) -> void:
 func _poses() -> Dictionary:
 	var placement: Node = core.enemies.placement
 	var stamp: Dictionary = placement.presentation_stamp(_scope) if placement.has_method("presentation_stamp") else {}
+	if not _pose_stamp.is_empty() and _pose_snapshot.size() != instances.size(): _clear_poses()
 	if not stamp.is_empty() and stamp == _pose_stamp: return _pose_snapshot
 	var previous := _pose_snapshot
 	var previous_versions := _pose_versions
+	var previous_revision := _pose_revision
 	var previous_context := _pose_stamp.duplicate(); previous_context.erase("revision")
 	_clear_poses()
 	var epoch := _binding_epoch
 	var generation := _generation
 	var result := {}; var versions := {}
-	if not stamp.is_empty() and placement.has_method("presentation_versions") and placement.has_method("sensory_poses"):
+	var revision := -1
+	var stock: bool = stamp.has("membership") and placement.get_script() == preload("res://scripts/move/actor_placement.gd")
+	if stock:
+		# Only MOVE's stock membership fence covers removal and reparenting.
+		# Binding and scope changes clear this snapshot before synchronization.
+		var context := stamp.duplicate(); context.erase("revision")
+		var requested := {}
+		if previous_revision >= 0 and previous_context == context:
+			result = previous.duplicate()
+			for actor: String in placement.presentation_changes(_scope,previous_revision):
+				if instances.has(actor): requested[actor] = instances[actor].binding.layout_ticket
+		else:
+			requested = _requested_poses()
+		revision = stamp.revision
+		if not requested.is_empty():
+			var current: Dictionary = placement.presentation_versions(_scope,requested)
+			result.merge(placement.sensory_poses(_scope,requested),true)
+			for actor: String in requested:
+				if current.get(actor,-1) < 0 or not result[actor].ok:
+					revision = -1
+					break
+	elif not stamp.is_empty() and placement.has_method("presentation_versions") and placement.has_method("sensory_poses"):
 		var requested := _requested_poses()
 		versions = placement.presentation_versions(_scope,requested)
 		var context := stamp.duplicate(); context.erase("revision")
@@ -300,11 +324,14 @@ func _poses() -> Dictionary:
 		if not changed.is_empty(): result.merge(placement.sensory_poses(_scope,changed))
 	else: result = _read_poses()
 	# Provider callbacks must not publish a snapshot from a replaced scope/binding.
-	if not stamp.is_empty() and epoch == _binding_epoch and generation == _generation and placement.presentation_stamp(_scope) == stamp:
-		_pose_snapshot = result; _pose_stamp = stamp; _pose_versions = versions
+	if (not stamp.is_empty() and (not stock or revision >= 0)
+			and epoch == _binding_epoch and generation == _generation
+			and is_instance_valid(placement) and placement.presentation_stamp(_scope) == stamp
+			and epoch == _binding_epoch and generation == _generation and core.enemies.placement == placement):
+		_pose_snapshot = result; _pose_stamp = stamp; _pose_versions = versions; _pose_revision = revision
 	return result
 func _clear_poses() -> void:
-	_pose_stamp = {}; _pose_snapshot = {}; _pose_versions = {}
+	_pose_stamp = {}; _pose_snapshot = {}; _pose_versions = {}; _pose_revision = -1
 func _read_poses() -> Dictionary:
 	var requested := _requested_poses()
 	if core.enemies.placement.has_method("sensory_poses"): return core.enemies.placement.sensory_poses(_scope,requested)

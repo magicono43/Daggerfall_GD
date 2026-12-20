@@ -19,12 +19,13 @@ func install_overrides(mods: RefCounted) -> void:
 			"entries":[{"id":"stock","value":{"stealth_requires_clear_path":true}}]}))
 func expected_actor(_marker: String) -> String: return "dungeon-orc"
 func invalid() -> void: pass
+func arrival_marker() -> Array: return [START,Vector3.BACK]
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	var mods: RefCounted = host.controller.mods
 	if stage != "back-rooms-reader":
-		preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"junction":[START,Vector3.BACK]})
+		preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"junction":arrival_marker()})
 		install_overrides(mods)
 		mods.rescan()
 		check("isolated marker profile saved",true,mods.save_profile().ok)
