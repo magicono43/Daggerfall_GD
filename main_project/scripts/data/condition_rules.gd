@@ -5,6 +5,29 @@ const DOMAIN := "magic.conditions"
 const VERSION := "magic-conditions-v1"
 const ATTRIBUTES := ["strength","intelligence","willpower","agility","endurance","personality","speed","luck"]
 const ACTIONS := ["poison","disease","cure-poison","cure-disease"]
+var classic: RefCounted
+
+# Read only the selected installation's requested plain health paragraph.
+# The existing reader checks the directory, record extent and control stream.
+func point_query(_ticket: int, context: Dictionary) -> Dictionary:
+	var unavailable := {"ok":false,"kind":"unavailable_condition_text"}
+	if classic == null or not D.N.integer(context.get("status_record"),0,65534): return unavailable
+	var read := preload("res://scripts/data/structured_text.gd").read(classic,int(context.status_record))
+	if not read.ok or read.variants.size() != 1: return unavailable
+	var lines := PackedStringArray()
+	var line := ""
+	for token: Dictionary in read.variants[0].tokens:
+		match token.kind:
+			"text": line += token.text
+			"justify_center","justify_left","line_break":
+				lines.append(line.strip_edges())
+				line = ""
+			_: return unavailable
+	if not line.is_empty(): lines.append(line.strip_edges())
+	var text := "\n".join(lines).strip_edges()
+	if text.is_empty() or text.length() > 1000: return unavailable
+	return {"ok":true,"text":text}
+
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["profiles"],"reference_domains":[DOMAIN,D.DOMAIN,"magic.casting"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "profiles" else "Condition profiles required."
@@ -30,7 +53,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	elif v.kind == "lifecycle":
 		if not D.keys(p,["family","label","actors","minimum_level","clock","simulated","unit_ms","alignment","onset","cadence","ticks","until_cured","reexposure","completion","cure_eligible","tick_roll","payloads","knowledge"]) or p.family not in ["poison","disease"] or not p.label is String or p.label.is_empty() or p.label.length() > 256 or not D.strings(p.actors,["player","npc"]) or p.actors.is_empty() or not D.N.integer(p.minimum_level,1,1000000) or p.clock not in ["calendar","gameplay"] or p.simulated not in ["advance","freeze"] or not D.N.integer(p.unit_ms,1,86400000) or p.alignment not in ["relative","next-boundary"] or not bounds(p.onset,0,1000000) or not D.N.integer(p.cadence,1,1000000) or not bounds(p.ticks,1,1000000) or typeof(p.until_cured) != TYPE_BOOL or p.reexposure not in ["redundant","independent","replace"] or p.completion not in ["residual","clear"] or typeof(p.cure_eligible) != TYPE_BOOL or not bounds(p.tick_roll,0,1000000) or not p.payloads is Array or p.payloads.is_empty() or p.payloads.size() > 32: return "Complete bounded ordinary condition lifecycle required."
 		if p.clock == "gameplay" and p.alignment != "relative": return "Gameplay condition time requires relative alignment."
-		if not D.keys(p.knowledge,["initial","symptoms","identify_on_tick"]) or p.knowledge.initial not in ["hidden","symptomatic","identified"] or not p.knowledge.symptoms is String or p.knowledge.symptoms.is_empty() or p.knowledge.symptoms.length() > 256 or typeof(p.knowledge.identify_on_tick) != TYPE_BOOL: return "Explicit knowledge-safe symptom policy required."
+		var fields := ["initial","symptoms","identify_on_tick"]
+		if p.knowledge is Dictionary and p.knowledge.has("status_record"):
+			if not D.N.integer(p.knowledge.status_record,0,65534): return "Condition Status requires a valid TEXT.RSC record number."
+			fields.append("status_record")
+		if not D.keys(p.knowledge,fields) or p.knowledge.initial not in ["hidden","symptomatic","identified"] or not p.knowledge.symptoms is String or p.knowledge.symptoms.is_empty() or p.knowledge.symptoms.length() > 256 or typeof(p.knowledge.identify_on_tick) != TYPE_BOOL: return "Explicit knowledge-safe symptom policy required."
 		for payload: Variant in p.payloads:
 			if not D.keys(payload,["kind","target","action","unit","roll","scale","healable"]) or payload.kind not in ["pool","attribute"] or not bounds(payload.roll,0,1000000) or not D.N.integer(payload.scale,1,64) or typeof(payload.healable) != TYPE_BOOL or int(p.tick_roll[1])*int(payload.roll[1])*int(payload.scale) > 1000000000: return "Bounded ordered typed condition payload required."
 			if payload.kind == "attribute" and (payload.target not in ATTRIBUTES or payload.action not in ["penalty","bonus"] or payload.unit != "points"): return "Source-owned attribute payload required."

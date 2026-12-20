@@ -605,12 +605,27 @@ phases. Independent instances and replacement are explicit alternatives; dose
 accumulation/refresh and coating delivery are unsupported. Knowledge declares
 hidden/symptomatic/identified initial state, symptom text and tick identification.
 Getters never roll progression or diagnose hidden incubation.
-Stock Status displays `knowledge.symptoms` for disclosed conditions. An unidentified
-condition retains the generic family caption; its exact `label` appears only when
-identified. `identify_on_tick:true` identifies an initially symptomatic condition
-as well as an initially hidden one. Hidden conditions disclose neither the text
-nor the name/countdown merely because Status opens. These strings are literal
-presentation data, not executable callbacks or recursive templates.
+Stock ordinary diseases identify on the first daily tick. A hidden condition
+discloses no name, description or countdown. The daily HUD uses
+`knowledge.symptoms` and the existing generic feedback localization.
+For an active identified condition, optional `knowledge.status_record` selects
+a classic TEXT.RSC description for Status and character sheet Health. Supply
+an integer 0–65534. The stock diseases use 100–116 in DFU order. Only plain
+single-variant text with centered, left or ordinary line breaks is supported.
+Missing or unsupported paragraphs fall back to the known label, symptoms and
+treatment message. Unidentified symptoms retain their generic family caption.
+
+To translate a diagnosis, add `condition.<profile-id>` in the `status`
+text catalog with no placeholders. For example, `condition.disease-plague`
+overrides the Plague paragraph. The catalog wins before classic text.
+When replacing a disease, update its description as well, or omit the
+selector to use your own label and symptoms. Keep each paragraph within
+1,000 characters. See [the comparison](../../../design_docs/development/evidence/DISEASE-STATUS-2026-12-19.md).
+
+The daily `tick_roll` is shared by all channels of one disease. Each
+payload multiplies it by its own inclusive `roll` and `scale`. Stock
+diseases use `[1,1]` and scale 1 throughout. For independent damage
+per target, use a fixed `[1,1]` tick and varying payload ranges.
 
 Replacement removes the matching old condition's sources before starting its new
 declared onset. Removing a masking drug bonus can expose real zero fatigue

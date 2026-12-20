@@ -940,7 +940,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 100
           },
           "simulated": "advance"
         },
@@ -1110,7 +1111,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 101
           },
           "simulated": "advance"
         },
@@ -1196,7 +1198,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 102
           },
           "simulated": "advance"
         },
@@ -1258,7 +1261,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 103
           },
           "simulated": "advance"
         },
@@ -1344,7 +1348,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 104
           },
           "simulated": "advance"
         },
@@ -1430,7 +1435,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 105
           },
           "simulated": "advance"
         },
@@ -1516,7 +1522,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 106
           },
           "simulated": "advance"
         },
@@ -1602,7 +1609,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 107
           },
           "simulated": "advance"
         },
@@ -1784,7 +1792,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 108
           },
           "simulated": "advance"
         },
@@ -1954,7 +1963,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 109
           },
           "simulated": "advance"
         },
@@ -2040,7 +2050,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 110
           },
           "simulated": "advance"
         },
@@ -2126,7 +2137,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 111
           },
           "simulated": "advance"
         },
@@ -2212,7 +2224,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 112
           },
           "simulated": "advance"
         },
@@ -2298,7 +2311,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 113
           },
           "simulated": "advance"
         },
@@ -2384,7 +2398,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 114
           },
           "simulated": "advance"
         },
@@ -2458,7 +2473,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 115
           },
           "simulated": "advance"
         },
@@ -2532,7 +2548,8 @@
           "knowledge": {
             "initial": "hidden",
             "symptoms": "You feel unwell.",
-            "identify_on_tick": false
+            "identify_on_tick": true,
+            "status_record": 116
           },
           "simulated": "advance"
         },

@@ -1,6 +1,7 @@
 extends "res://tests/magic_timed_cases.gd"
 ## DATA supplies short deterministic profiles; production casting, RULE17,
 ## conditions, TIME, attribute sources, CHAR and native SAVE remain authoritative.
+const Disease = preload("res://tests/condition_disease_cases.gd")
 var symptoms := []
 var physical_events := []
 var course_clock := CourseClock.new()
@@ -181,6 +182,7 @@ func install_conditions() -> void:
 		var contact_model: Dictionary = model_template.duplicate(true)
 		contact_model.value.action = "disease"; contact_model.value.save_type = "disease"; contact_model.value.candidates = [{"profile":"course-disease","weight":1}]; contact_model.value.save_modifier = -10000
 		write(root.path_join("contact-model.json"),JSON.stringify({"domain":"magic.conditions","path":"profiles","operation":"patch","entries":[{"id":"exposure-disease-rat-hit","value":contact_model}]}))
+	if stage.begins_with("disease"): Disease.install(self,root,package,models)
 	if stage == "mod-review": profiles.reverse(); models.reverse(); spells.reverse(); costs.reverse()
 	write(root.path_join("profiles.json"),JSON.stringify({"domain":"magic.conditions","path":"profiles","operation":"add","entries":profiles}))
 	write(root.path_join("models.json"),JSON.stringify({"domain":"magic.conditions","path":"profiles","operation":"add","entries":models}))
@@ -202,18 +204,31 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if stage == "invalid":
 		observations.publication = host.controller.prepared_content; invalid_condition_fields(input.classic_source); return result()
 	if not host.controller.prepared_content.ok: observations.publication = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("save" if stage in ["native","contact-native","actors","mod-review"] else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["native","contact-native","actors","mod-review","disease-writer","disease-reader"] else "run"); host.render(); shell.synchronize_startup()
 	var provider := ConditionEntry.new(shell); provider.course_clock = course_clock; core.provider = provider; core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved); core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
 	core.conditions.symptom.connect(symptom)
+	if stage == "disease-reader":
+		await Disease.read_save(self)
+		if hold: core.gates.release(hold,"casting-test"); hold = 0
+		if core.snapshot().ready: await return_title()
+		return result()
 	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
 	check("ordinary PH session enters",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry = {"state":core.snapshot(),"message":shell.message,"initialization":provider.initialization}; return result()
+	if stage in ["native","contact-native","actors","mod-review","disease-writer"]:
+		# This clock-controlled course disables physics processing, including
+		# the normal completion of the map owner's required visit index.
+		var map_ready: Dictionary = core.automap.ensure()
+		check("current automap visit prepared for native capture",true,map_ready.ok)
+		if not map_ready.ok: observations.map_failure = map_ready; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
 	if stage == "native": await native_conditions()
 	elif stage == "mod-review": await mod_review_conditions()
 	elif stage in ["replacement","completion"]: await replacement_conditions()
 	elif stage == "calendar": await calendar_conditions()
+	elif stage == "disease": await Disease.run(self)
+	elif stage == "disease-writer": await Disease.write_save(self)
 	elif stage == "scaling": await scaling_conditions()
 	elif stage == "actors": await actor_conditions()
 	elif stage == "benign": await benign_conditions()

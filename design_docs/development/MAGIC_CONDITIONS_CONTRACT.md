@@ -40,11 +40,28 @@ The baseline rat and giant bat phases use verified DFU ordinary disease candidat
 
 ## Knowledge and native SAVE
 
-Profiles declare initial hidden/symptomatic/identified knowledge, symptom text and whether a real tick identifies the illness. Baseline waiting illnesses reveal no name or countdown. Symptoms disclose a generic family and treatment information. Getters and Status consume no RNG. [Status](STATUS_INFO_CONTRACT.md) says “You are healthy.” when a known read has no disclosed symptoms, including silent incubation. Opening it never diagnoses or changes a condition. Actual player symptoms use the normal notice projection. Hidden UI never pauses progression.
+Profiles declare initial hidden, symptomatic or identified knowledge, symptom text
+and whether a real tick identifies the illness. Baseline waiting illnesses reveal
+no name or countdown. [Status](STATUS_INFO_CONTRACT.md) says “You are healthy.”
+when a known read has no disclosed symptoms, including silent incubation.
+Opening it consumes no RNG and never diagnoses or changes a condition.
+Hidden UI never pauses progression.
 
-Stock Status consumes the authored symptom text for disclosed conditions, retaining
-the generic family caption until identification. Tick identification also upgrades
-an initially symptomatic condition. Weighted NPC usefulness filters each candidate
+The [2026-12-19 disease comparison](evidence/DISEASE-STATUS-2026-12-19.md)
+qualifies the first daily tick as identification for all 17 stock ordinary
+diseases. The shared daily HUD notice remains generic. Status and character
+sheet Health resolve each active diagnosis at read time, in creation order.
+An identified profile with `knowledge.status_record` uses the selected locale's
+`status/condition.<profile-id>` catalog entry, then that classic TEXT.RSC
+record. An unavailable description falls back to the disclosed label, authored
+symptoms and treatment text. Symptomatic profiles keep the generic family
+caption. Residue keeps its repair message. The ordinary profile signature still
+guards active and waiting native records, including knowledge policy.
+
+Each stock disease rolls its inclusive `tick_roll` once per due day, shared
+across its nonzero attribute and resource channels. A separate illness rolls
+independently. Optional varying payload rolls remain available to mods.
+Weighted NPC usefulness filters each candidate
 through its own actor/level eligibility; an ineligible alternative cannot make an
 eligible redundant profile useful.
 

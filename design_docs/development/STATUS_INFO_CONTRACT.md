@@ -42,6 +42,12 @@ old view and snapshot. This informational snapshot has no native SAVE payload.
 | Region/legal standing | No delivered regional legal owner supplies this fact. Stock says legal standing is unknown, without inventing a jurisdiction or common-citizen reputation. |
 | Disease/poison | [MAGIC conditions](MAGIC_CONDITIONS_CONTRACT.md#knowledge-and-native-save) supplies player-visible symptoms. A known empty list selects `healthy` (“You are healthy.” in stock English), including when every condition is hidden. Any disclosed symptoms remain visible. A missing or invalid read selects `unknown_health` with available CHAR pools. Full HP never decides this. |
 
+Stock ordinary disease descriptions appear after the first progression day,
+using [the named TEXT.RSC paragraphs](evidence/DISEASE-STATUS-2026-12-19.md).
+Status page two and character sheet Health share this projection. MAGIC
+packs short paragraphs within the existing message bounds, preserving
+their authored line breaks. Waiting conditions remain undisclosed.
+
 The two-page model is one coherent opening snapshot. It is not a continuously
 running disease poll or a saved diagnostic record; reopening reads current facts.
 Future live/replacement views can request another scoped read without mutation.

@@ -311,6 +311,8 @@ func _advance(actor: String, id: String, operation: String) -> Dictionary:
 	if w.phase == "done": return {"ok":true,"actual":w.actual,"interrupted":w.interrupted}
 	var r: Dictionary = w.record; var p: Dictionary = r.model
 	if w.phase == "roll":
+		# One draw per illness per day for stock disease. Only authored
+		# nonconstant payload ranges below need additional draws.
 		var value := _roll(p.tick_roll)
 		if not value.ok: return value
 		w.roll = value.value; w.phase = "payload"
@@ -479,16 +481,36 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 		groups.append({"id":"condition/"+r.id,"label":r.model.label if identified else ("Poison symptoms" if r.model.family == "poison" else "Illness symptoms"),"icon":"","compact":true,"components":[{"id":r.id,"label":r.state.capitalize() if identified else "Symptoms","lifetime":"Repairable effects remain" if r.state == "residual" else "Treatment may be needed","effective":true,"suppressed":false,"warning":false}]})
 	return {"schema":"disclosed-effects-v1","revision":_revision,"groups":groups}
 func status_current(scope: String, version: int) -> bool: return version == 1 and scope == _scope and ready()
+func _status_message(r: Dictionary, locale: String) -> String:
+	var policy: Dictionary = r.model.knowledge
+	if r.knowledge == "identified" and r.state == "active" and policy.has("status_record"):
+		# The daily HUD cue stays generic. Resolve a diagnosis only when
+		# requested for a disclosed illness, in the current display language.
+		var definitions: RefCounted = _core.get_ref().magic.definitions
+		var translated := preload("res://scripts/save/presentation.gd").text(definitions,locale,"condition."+r.profile,"",{},"status")
+		if not translated.is_empty() and translated.length() <= 1000: return translated
+		var read: Dictionary = definitions.point_query(Rules.DOMAIN,{"status_record":int(policy.status_record)})
+		if read.ok: return read.text
+	var label: String = r.model.label if r.knowledge == "identified" else ("Poison symptoms" if r.model.family == "poison" else "Illness symptoms")
+	var treatment := "Repairable effects remain." if r.state == "residual" else "Treatment may be needed."
+	return label+": "+policy.symptoms+" "+treatment
+
 func status_read(packet: Dictionary) -> Dictionary:
 	if packet.get("session") != _scope or packet.get("actor") != _core.get_ref().player_actor or packet.get("section") != "conditions" or packet.get("version") != 1: return {"kind":"unknown"}
 	var messages := []
-	for r: Dictionary in _states.get(packet.actor,{}).values():
+	var rows: Array = _states.get(packet.actor,{}).values()
+	if rows.size() > 1: rows.sort_custom(func(a: Dictionary,b: Dictionary): return a.order < b.order)
+	for r: Dictionary in rows:
 		if r.knowledge == "hidden": continue
+		var message := _status_message(r,packet.get("locale","en"))
+		# DFU adds a blank line between complete paragraphs. Pack short
+		# messages within the existing v1 bounds, including all 17 diseases.
+		if not messages.is_empty() and messages[-1].length()+2+message.length() <= 1000:
+			messages[-1] += "\n\n"+message
+			continue
 		if messages.size() == 15:
 			messages.append("Other symptoms are also present."); break
-		var label: String = r.model.label if r.knowledge == "identified" else ("Poison symptoms" if r.model.family == "poison" else "Illness symptoms")
-		var treatment := "Repairable effects remain." if r.state == "residual" else "Treatment may be needed."
-		messages.append(label+": "+r.model.knowledge.symptoms+" "+treatment)
+		messages.append(message)
 	# Hidden incubation is not diagnosed by merely opening Status. This is a
 	# knowledge projection, so the absence of disclosed symptoms is intentional.
 	return {"kind":"known","revision":_revision+1,"healthy":messages.is_empty(),"messages":messages}

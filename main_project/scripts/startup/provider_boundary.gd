@@ -202,7 +202,9 @@ func enable_magic_selection() -> Dictionary:
 	if not registered.ok: return registered
 	registered = register_content_adapter(preload("res://scripts/data/attribute_effect_rules.gd").new(),"",[])
 	if not registered.ok: return registered
-	registered = register_content_adapter(preload("res://scripts/data/condition_rules.gd").new(),"",[])
+	var conditions := preload("res://scripts/data/condition_rules.gd").new()
+	conditions.classic = classic
+	registered = register_content_adapter(conditions,"",[])
 	if not registered.ok: return registered
 	registered = register_content_adapter(preload("res://scripts/data/resource_consequence_rules.gd").new(),"",[])
 	if not registered.ok: return registered
