@@ -10,6 +10,7 @@ static func cases() -> Dictionary:
 		"loc.automap": _automap,
 		"geography.inputs": _remove_geography,
 		"world.variants": _variant,
+		"world.arrivals": _remove_geography,
 		"rule.holidays": _holiday,
 		"npc.archetypes": _slot,
 		"session.scenarios": _scenario,

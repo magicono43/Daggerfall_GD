@@ -120,6 +120,15 @@ func rest_current(scope: String, version: int) -> bool:
 	return version == 1 and c.snapshot().session == scope and c.snapshot().ready and c.magic.definitions != null
 func rest_quiet() -> bool:
 	return not _busy and _casts.is_empty() and _flights.is_empty() and _work.is_empty() and _step.is_empty() and _immediate.is_empty() and _hold == 0
+func crossing_ready() -> bool:
+	return not _busy and _work.is_empty() and _step.is_empty() and _immediate.is_empty() and _hold == 0 and _flights.values().all(func(f: Dictionary): return not f.has("impact")) and not _casts.has(_core.get_ref().player_actor)
+func leave_geometry(owner: Object, ticket: Dictionary) -> bool:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.world.crossing or not core.crossing_current(ticket) or not crossing_ready(): return false
+	for id: String in _flights.keys():
+		if not _receive("delivery_cancel",[_flights[id].prepared.ticket]).ok: return false
+		_flights.erase(id)
+	return true
 func rest_query(_packet: Dictionary) -> Dictionary:
 	var quiet := rest_quiet()
 	return {"kind":"allowed" if quiet else "blocked","revision":maxi(1,_serial),"reason":"complete" if quiet else "restricted","cutoff":-1}

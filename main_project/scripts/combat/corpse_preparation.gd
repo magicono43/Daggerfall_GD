@@ -251,10 +251,18 @@ func save_status(scope: String) -> Dictionary:
 	for s: Dictionary in _deaths.values():
 		if s.session == scope: return failure("unsupported-corpse-NPC-equipment-multi-owner-restore")
 	return {"ok":true}
-func retire_scope(scope: String) -> void:
+func depart_visit(owner: RefCounted, scope: String) -> void:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.enemies or scope != c.snapshot().session or not c.crossing_current(c.world.visit.ticket()): return
+	_release_deaths(scope)
+func _release_deaths(scope: String) -> void:
 	for actor in _deaths.keys():
 		if _deaths[actor].session == scope: _deaths.erase(actor)
-	_contexts.clear(); _permit.clear(); _work_candidate = null; _work_provider = null; _work_scope = ""
+	_contexts.clear()
+	_permit.clear()
+func retire_scope(scope: String) -> void:
+	_release_deaths(scope)
+	_work_candidate = null; _work_provider = null; _work_scope = ""
 
 func read_context(scope: String, context: String) -> bool:
 	return _contexts.has(context) and current(scope,_contexts[context])

@@ -174,6 +174,25 @@ func _placed(state: Dictionary) -> void:
 	presentation_reset.emit(state.session,state.serial,feedback.cue_sequence)
 	if gait._scope != state.session: gait.reset(state.session)
 	gait.crouch_selected = state.get("desired_posture",state.physical.posture) == "crouched"
+
+func crossing_ready(session: String) -> bool:
+	return session == scope and reason.is_empty() and not _busy and _pending.is_empty() and _after_pending.is_empty() and _jump_debt.is_empty() and placement.air.pending.is_empty() and crush_pending.is_empty() and climbing.pending.is_empty() and not climbing.completion_pending and climbing.state.mode not in ["rappel","top-out"] and mechanisms.pending_commit.is_empty() and not mechanisms.reconstruction_required
+
+func crossed(owner: Object, ticket: Dictionary) -> void:
+	if owner != core.world.crossing or not core.crossing_current(ticket): return
+	var checks: int = climbing.state.check_sequence
+	var rappels: int = climbing.state.rappel_sequence
+	climbing.retire()
+	climbing.state.check_sequence = checks
+	climbing.state.rappel_sequence = rappels
+	_platform.clear()
+	_jump_edge.clear()
+	gait.reset(scope)
+	mechanisms.detach()
+	mechanisms.provider = null
+	mechanisms.previous.clear()
+	mechanisms.scope = ""
+
 ## Placement resets the legitimate eye origin, not an old transition history.
 func placement_view_position(state: Dictionary) -> Vector3:
 	if profile.is_empty() or state.session != scope: return state.position

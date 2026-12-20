@@ -1,5 +1,21 @@
 # Location doorway bindings — IMP-013 increments 2/3
 
+## PH-21 dungeon crossings
+
+[WORLD arrivals](../world/arrival_routes.gd) select a separately guarded RDB
+exit and RMB entrance at one stable site. [LOC](dungeon_traversal.gd)
+qualifies those original static planes against the actual staged bodies and
+indexes them by scoped record. MOVE supplies its nearest contact for a
+triangle test. A fresh scoped geometry ray repeats that test at commitment.
+The hit supplies only doorway, site, route version and distance. The matching
+arrival request yields a detached anchor under the current activation and
+policy. MOVE still checks both the prepared and the active capsule. A native
+pose restore needs the same qualified layout without a fresh arrival intent.
+Building links below remain independent and cannot share a selected plane
+with a dungeon crossing. See [the measured bindings and landing corrections](../../../design_docs/development/evidence/PH-21-DOORWAY-GEOMETRY-2026-12-20.md).
+
+## Building entrances
+
 Increment 3 supplies the composed [MOVE placement authority](../move/PLACEMENT.md)
 through this unchanged scoped consumer interface. Handoffs additionally capture
 the validated resolved DATA placement policy in their fingerprint. Queries

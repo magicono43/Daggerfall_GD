@@ -1,7 +1,12 @@
 extends RefCounted
 ## Validated replaceable assembly inputs; gameplay bindings remain later owners.
 static func reason(value: Variant) -> String:
-	if not value is Dictionary or value.size() != 4+int(value.has("doorways"))+int(value.has("placement_policy"))+int(value.has("actor_environment")) or value.get("schema") != "location-assembly-declarations-v1" or not preload("res://scripts/data/actor_input_formats.gd").integer(value.get("ground_archive"),0,511) or not value.get("required_bindings") is Array or not value.get("hit_rules") is Array: return "Complete location assembly declarations required."
+	if not value is Dictionary or value.size() != 4+int(value.has("doorways"))+int(value.has("placement_policy"))+int(value.has("actor_environment"))+int(value.has("nature_archive"))+int(value.has("nature_border")) or value.get("schema") != "location-assembly-declarations-v1" or not preload("res://scripts/data/actor_input_formats.gd").integer(value.get("ground_archive"),0,511) or not value.get("required_bindings") is Array or not value.get("hit_rules") is Array: return "Complete location assembly declarations required."
+	if value.has("nature_archive") and not preload("res://scripts/data/actor_input_formats.gd").integer(value.nature_archive,0,999): return "Invalid nature texture archive."
+	if value.has("nature_border"):
+		if not value.has("nature_archive") or not value.nature_border is Array or value.nature_border.is_empty(): return "An exterior border needs a nature archive and records."
+		for record: Variant in value.nature_border:
+			if not preload("res://scripts/data/actor_input_formats.gd").integer(record,0,4095): return "Invalid border texture record."
 	if value.has("actor_environment"):
 		var environment: Variant = value.actor_environment
 		if not environment is Dictionary or environment.size() != 4 or environment.get("schema") != "authored-actor-environment-v1" or environment.get("water") not in ["dry","water"] or not environment.get("provenance") is Dictionary or environment.provenance.is_empty(): return "Explicit authored actor environment required."

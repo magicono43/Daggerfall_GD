@@ -174,6 +174,10 @@ func visible_flights() -> Dictionary:
 	return result
 func requires_actor_boundary() -> bool: return not _flights.is_empty() or not _release.is_empty()
 func rest_quiet() -> bool: return _flights.is_empty() and _release.is_empty() and _step.is_empty()
+func crossing_ready() -> bool:
+	return _release.is_empty() and _step.is_empty() and _hold == 0 and _flights.values().all(func(f: Dictionary): return f.impact.is_empty())
+func leave_geometry(owner: Object, ticket: Dictionary) -> void:
+	if owner == core().world.crossing and core().crossing_current(ticket) and crossing_ready(): _flights.clear()
 func retire(scope: String) -> void:
 	if _scope != scope: return
 	if _hold != 0: core().gates.release(_hold,"physical-arrows"); _hold = 0

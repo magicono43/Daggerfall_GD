@@ -8,7 +8,7 @@
       "value": {
         "schema": "m2-scenario-v1",
         "label": "Explore Privateer's Hold",
-        "description": "Explore the five-block dungeon with a melee review kit, source-bound ground enemies and casters, nonmagical doors, physical locks, selected secret passages and ordinary dungeon treasure. Includes a carried spellbook with healing, offensive, timed and defense spells. Full population, special treasure, lifts and exterior exit operation remain deferred.",
+        "description": "Explore the five-block dungeon with a melee kit and spellbook. Find the exit arch to reach the wooded clearing outside. The clearing ends at the forest edge. Returning through the entrance renews enemies and treasure and removes items left on the dungeon floor.",
         "layout": "packs/ph#privateers-hold",
         "location": "packs/classic#place-04310",
         "route": "new-game-opening",

@@ -615,6 +615,44 @@
                 }
               },
               {
+                "id": "ordinary-start",
+                "placement": "placement-00001",
+                "record": "record-00118",
+                "purpose": "dungeon-start",
+                "frame": "classic-block-local-v1",
+                "forward": [0.70710678, 0, 0.70710678],
+                "guard": {
+                  "block": "packs/classic#block-1094",
+                  "transform": {
+                    "frame": "classic-block-local-v1",
+                    "position": [1135, -1559, 496],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 0, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d"
+                },
+                "provenance": {
+                  "source": "S0000999.RDB 199/10, facing away from the exit plane",
+                  "license": "External classic source, project-authored binding"
+                },
+                "placement_policy": {
+                  "id": "standing-arch-start-v1",
+                  "anchor_mode": "sole",
+                  "radius": 0.3,
+                  "height": 1.8,
+                  "margin": 0.005,
+                  "support_depth": 0.08,
+                  "max_slope_degrees": 45,
+                  "max_distance": 0.65,
+                  "offsets": [[0,0,-0.025],[0,0,-0.05],[0,0,-0.1],[0,0,-0.2],[0,0,-0.3],[0,0,-0.4],[0,0,-0.5],[0,0,-0.575],[0,0,-0.6]],
+                  "provenance": {
+                    "source": "199/10 Start is 23 source units above the arch floor on record-00206. Bounded downward correction 0.575 m after original nearer candidates."
+                  }
+                }
+              },
+              {
                 "id": "survey-1",
                 "placement": "placement-00001",
                 "record": "record-00274",
@@ -957,12 +995,29 @@
                 "return": {
                   "id": "exterior-new-game-opening",
                   "location": "packs/classic#place-04310",
-                  "layout": "packs/classic#place-04310",
+                  "layout": "packs/ph#exterior",
                   "placement": "placement-00000",
-                  "record": "",
+                  "record": "record-00000",
                   "provenance": {
-                    "policy": "verified-MAPS-exterior-placement-v1",
-                    "doorway_geometry": "IMP-025-pending"
+                    "source": "CUSTAA30.RMB exterior 50049, entrance model 43601"
+                  }
+                }
+              },
+              {
+                "id": "ordinary-return",
+                "kind": "doorway",
+                "doorway": "main-entrance",
+                "default": "ordinary-start",
+                "backups": [],
+                "selection": "authored-order",
+                "return": {
+                  "id": "main-entrance",
+                  "location": "packs/classic#place-04310",
+                  "layout": "packs/ph#exterior",
+                  "placement": "placement-00000",
+                  "record": "record-00000",
+                  "provenance": {
+                    "source": "CUSTAA30.RMB exterior 50049, entrance model 43601"
                   }
                 }
               },
@@ -3973,6 +4028,59 @@
           "status": "unverified",
           "remap": {}
         }
+      }
+    },
+    {
+      "id": "exterior",
+      "value": {
+        "schema": "layout-inputs-v1",
+        "kind": "layout",
+        "data": {
+          "mode": "authored",
+          "location": "packs/classic#place-04310",
+          "placements": [{
+            "id": "placement-00000",
+            "context": "exterior",
+            "block": "packs/classic#block-0578",
+            "transform": {
+              "frame": "classic-block-local-v1",
+              "position": [0, 0, 0],
+              "position_unit": "classic-layout-integer",
+              "rotation": [0, 0, 0],
+              "rotation_unit": "classic-angle-2048",
+              "scale": [1, 1, 1]
+            }
+          }],
+          "location_assembly": {
+            "schema": "location-assembly-declarations-v1",
+            "ground_archive": 302,
+            "nature_archive": 504,
+            "nature_border": [12, 17, 11, 18, 15, 25, 16, 17, 15, 12, 11, 25, 18],
+            "required_bindings": [],
+            "hit_rules": [],
+            "placement_policy": {
+              "id": "standing-exterior-entrance-v1",
+              "anchor_mode": "sole",
+              "radius": 0.3,
+              "height": 1.8,
+              "margin": 0.005,
+              "support_depth": 0.08,
+              "max_slope_degrees": 45,
+              "max_distance": 0.65,
+              "offsets": [[0,0,-0.025],[0,0,-0.05],[0,0,-0.1],[0,0,-0.2],[0,0,-0.3],[0,0,-0.4],[0,0,-0.5],[0,0,-0.6]],
+              "provenance": {"source": "Exterior doorway sole and standing MOVE capsule, offsets down towards RMB support"}
+            },
+            "actor_environment": {
+              "schema": "authored-actor-environment-v1",
+              "water": "dry",
+              "bounds": {"minimum": [0,-2,-102.4], "maximum": [102.4,32,0]},
+              "provenance": {
+                "source": "One CUSTAA30.RMB at MAPS exterior placement 0, local ground datum. Temporary dry extent, no terrain seams."
+              }
+            }
+          }
+        },
+        "compatibility": {"status": "unverified", "remap": {}}
       }
     }
   ]

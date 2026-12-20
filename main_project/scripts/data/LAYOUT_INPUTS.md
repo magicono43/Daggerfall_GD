@@ -1,5 +1,11 @@
 # Layout structural inputs — v1
 
+**PH-21, 2026-12-20.** The [named crossing contract](../../content/scenarios/DUNGEON_CROSSINGS.md)
+uses the existing authored RDB and RMB layouts with final references from
+`world.arrivals`. The PH exterior is a second layout in `packs/ph`.
+The effective actor environment supplies its temporary bounded extent.
+Guarded Start landings may declare their own validated sole policy.
+
 IMP-013 increment 3 permits optional complete
 `location_assembly.placement_policy`, validated by `placement_policy.gd` through
 the existing DATA/MOD/loose transaction. The default is project-authored

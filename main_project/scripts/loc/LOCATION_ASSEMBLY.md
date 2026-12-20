@@ -1,5 +1,17 @@
 # Location assembly — IMP-013 increments 1–3
 
+**PH-21 bounded exterior.** A [dungeon crossing](LOCATION_DOORWAYS.md#ph-21-dungeon-crossings)
+uses the normal isolated preparation and one reversible activation under
+CORE's hold. `activate_provisional` detaches the source before connecting
+the target. `finish_provisional` releases the target and reconnects the
+source on rejection, or retires the source on success. No suspended scene
+or pending LOC activation is saved. Exterior requests select the declared
+RMB area, dry environment, bounded floor, perimeter collision and daylight.
+Optional `nature_archive` maps ground slots to replaceable AV profiles.
+`nature_border` uses selected profiles as offstage scenery only. Native
+restore uses the settled area and pose. The [PH-21 geometry evidence](../../../design_docs/development/evidence/PH-21-DOORWAY-GEOMETRY-2026-12-20.md)
+describes the scope of this provider and its continuity limits.
+
 **M2 P2 integration, 2026-12-02:** P2 WORLD native dungeon reconstruction deliberately omits the optional `area` field, selecting the existing RDB path. Existing exterior requests retain their RMB `area` context. It rebuilds the saved layout/content/visit before MOVE's saved-pose placement; no opening marker/discovery/grant is replayed and unknown-action/exceptional-axis metadata remains non-executing. See the
 [P2 owner contract](../../../design_docs/development/M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
 This extends the accepted component scope without accepting IMP-024/M2 or

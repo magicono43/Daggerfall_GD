@@ -3,10 +3,14 @@ extends "res://scripts/loc/dungeon_assembly.gd"
 const RMB_SIDE = 4096
 const PROFILE = "rmb-assembly-metres-v1"
 const GROUND_UV_PROFILE = "rmb-ground-top-left-uv-v1"
+const Routes = preload("res://scripts/world/arrival_routes.gd")
+const Traversal = preload("res://scripts/loc/dungeon_traversal.gd")
 var _directories := {}
 
 func _has_arrivals(input: Dictionary, request: Dictionary) -> bool:
-	return input.data.get("location_assembly",{}).has("doorways") if request.has("area") else super._has_arrivals(input,request)
+	if not request.has("area"): return super._has_arrivals(input,request)
+	if input.data.get("location_assembly",{}).has("doorways"): return true
+	return request.area is Dictionary and request.area.get("kind") == "exterior" and not Routes.new(registry).for_layout(request.layout,"exterior").is_empty()
 
 func _request_extra(request: Dictionary) -> int:
 	return int(request.has("area"))
@@ -228,13 +232,22 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 	var key := record_key(p.id,"@ground")
 	collision.set_meta("scoped_record",key)
 	body.add_child(collision)
-	_stage.bindings[key] = {"identity":{"layout":_stage.input.identity.duplicate(true),"placement":p.id,"record":"@ground"},"record":{"type":"ground","source":ground.duplicate(true)},"transform":placed.transform,"probes":cached.probes.duplicate(true),"provenance":{"profile":PROFILE,"uv_profile":GROUND_UV_PROFILE,"ground_archive":archive}}
+	_stage.bindings[key] = {"identity":{"layout":_stage.input.identity.duplicate(true),"placement":p.id,"record":"@ground"},"record":{"type":"ground","source":ground.duplicate(true)},"transform":placed.transform,"probes":cached.probes.duplicate(true),"provenance":{"profile":PROFILE,"uv_profile":GROUND_UV_PROFILE,"ground_archive":archive},"attack_handling":"static-impact"}
 	_stage.triangles += 512
+	if presentation != null and _stage.input.data.location_assembly.has("nature_archive"):
+		return Traversal.nature(self,_stage,ground,placed,key)
 	return {"ok":true}
 
 func _doors() -> Dictionary:
 	# Static regions are selected against actual hit triangles. Ambiguity is a
 	# checked no-action result, never enumeration-order selection.
+	var request: Dictionary = _stage.ticket.request
+	var side: String = request.get("area",{}).get("kind","dungeon")
+	if side != "interior":
+		var routes := Routes.new(registry).for_layout(request.layout,side)
+		if not routes.is_empty():
+			var traversal := Traversal.prepare(self,_stage,routes,side)
+			if not traversal.ok: return traversal
 	if not _rmb(): return super._doors()
 	var started := Time.get_ticks_usec()
 	var prepared := _prepare_doorways()
@@ -270,6 +283,7 @@ func _hit_region_exists(id: String) -> bool:
 	return _link_door({"placement":p.id,"record":r.id,"plane":int(parts[2].trim_prefix("plane-")),"guard":guard},r.get("building_id",""),r.get("record_context","exterior"),placements).ok
 
 func _candidate_extension(candidate: Dictionary) -> void:
+	if _stage.has("traversal"): candidate.traversal = _stage.traversal
 	if not _rmb():
 		super._candidate_extension(candidate)
 		return
@@ -312,6 +326,19 @@ func _candidate_extension(candidate: Dictionary) -> void:
 	if candidate.area.kind == "exterior":
 		candidate.ground_uv_profile = GROUND_UV_PROFILE
 		candidate.geometry_version = Hash.digest([candidate.geometry_version,GROUND_UV_PROFILE])
+		if candidate.has("traversal"):
+			candidate.environment_version = Hash.digest([Traversal.PROFILE,candidate.actor_environment])
+			candidate.context_version = Hash.digest([candidate.context_version,candidate.environment_version])
+			candidate.marker_ready = true
+			candidate.marker_version = candidate.traversal.version
+			for door: Dictionary in candidate.traversal.doors.values():
+				candidate.doors[door.id].binding_ready = true
+				candidate.doors[door.id].link = door.doorway
+				candidate.pending_door_bindings.erase(door.id)
+				candidate.pending_static_door_bindings.erase(door.id)
+			candidate.binding_ready = candidate.pending_static_door_bindings.is_empty()
+			candidate.declared_bindings_ready = true
+			if candidate.binding_ready: candidate.pending_providers.erase("entrance-exit-bindings")
 	candidate.hit_rules = _stage.input.data.location_assembly.hit_rules.duplicate(true)
 	candidate.door_index = {}
 	for key: String in candidate.bindings:
@@ -398,8 +425,9 @@ static func _rmb_placement(p: Dictionary) -> Transform3D:
 func _prepare_doorways() -> Dictionary:
 	_stage.doorway_links = {}
 	var definition: Dictionary = _stage.input.data.location_assembly.get("doorways",{})
+	var crossing: bool = _stage.has("traversal") and _stage.ticket.request.get("arrival",{}).get("route","") in _stage.traversal.arrivals
 	if definition.is_empty():
-		return _result("missing_binding","Arrival requires explicit location doorway declarations.") if _stage.ticket.request.has("arrival") else {"ok":true}
+		return _result("missing_binding","Arrival requires explicit location doorway declarations.") if _stage.ticket.request.has("arrival") and not crossing else {"ok":true}
 	var placements := {}
 	for p: Dictionary in _stage.input.data.placements: placements[p.id] = p
 	var interiors := {}
@@ -496,7 +524,7 @@ func _prepare_doorways() -> Dictionary:
 				if candidates == coincident and rule.selected == selected.id: qualified = true
 			if not qualified: return _link_failure("ambiguous_binding",link.id,coincident,"Coincident doorway requires an exact validated hit selector.")
 	var request: Dictionary = _stage.ticket.request
-	if request.has("arrival"):
+	if request.has("arrival") and not crossing:
 		var intended: Dictionary = request.arrival
 		if intended.kind != "doorway" or intended.doorway != intended.route or not _stage.doorway_links.has(intended.route): return _link_failure("missing_binding",intended.route,intended.doorway,"Original selected entrance/exit is not bound.")
 		if request.area.kind == "exterior" and _stage.doorway_links[intended.route].has("entry_alias_of"): return _link_failure("entry_only",intended.route,intended.doorway,"Entry alias has no independent interior exit; select the canonical exit for return.")
@@ -507,6 +535,11 @@ func _prepare_doorways() -> Dictionary:
 func marker_candidate(ticket: Dictionary, route: String, index := 0) -> Dictionary:
 	var view := _view(ticket)
 	if view.is_empty(): return _result("stale")
+	if view.get("traversal",{}).get("arrivals",{}).has(route):
+		if index != 0: return _result("exhausted","A named doorway has no substitute landing.")
+		if ticket.request.has("arrival") and ticket.request.arrival.route != route: return _result("route_mismatch","Original doorway intent changed.")
+		var marker := {} if view.has("area") else super.marker_candidate(ticket,route,index)
+		return Traversal.candidate(view,route,marker)
 	if view.get("schema") != "location-assembly-v1": return super.marker_candidate(ticket,route,index)
 	if ticket.request.has("arrival") and route != ticket.request.arrival.route: return _result("route_mismatch","Original selected doorway cannot be retargeted.")
 	if index != 0: return _result("exhausted","Doorway links have one intended landing, no fallback.")
@@ -604,6 +637,7 @@ func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Arra
 	var hit := super.geometry_ray(ticket,from,to,excluded)
 	if not hit.get("found",false): return hit
 	var view := _view(ticket)
+	if view.has("traversal"): hit.distance = from.distance_to(hit.position)
 	if view.get("schema") != "location-assembly-v1": return hit
 	var candidates: Array = []
 	for id: String in view.door_index.get(record_key(hit.record.placement,hit.record.record),[]):
@@ -627,6 +661,49 @@ func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Arra
 	hit.layout_version = view.layout_version
 	hit.activation = view.get("activation_session","")
 	return hit
+
+## Reuse MOVE's nearest body contact without another physics query. The actual
+## traversal still requires a fresh scoped geometry_ray at commitment.
+func traversal_contact(ticket: Dictionary, origin: Vector3, hit: Dictionary) -> Dictionary:
+	var view := _view(ticket)
+	var body: Variant = hit.get("collider")
+	if not view.has("traversal") or not is_instance_valid(body) or not body is StaticBody3D or body.collision_layer == 0: return {"ok":false}
+	if typeof(hit.get("shape")) != TYPE_INT or hit.shape < 0 or hit.shape >= PhysicsServer3D.body_get_shape_count(body.get_rid()): return {"ok":false}
+	if not hit.get("position") is Vector3 or not hit.get("normal") is Vector3 or not Frame.bounded(origin) or not Frame.bounded(hit.position): return {"ok":false}
+	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
+	if root == null or not root.is_ancestor_of(body): return {"ok":false}
+	var key := _hit_record(body,hit.shape)
+	if not view.bindings.has(key): return {"ok":false}
+	return _traversal_surface(view.traversal,key,hit,origin.distance_to(hit.position))
+
+## Accept a first contact only on a bound, front-facing source triangle.
+func traversal_hit(ticket: Dictionary, hit: Dictionary) -> Dictionary:
+	if not hit.get("found",false) or hit.get("ticket") != ticket or not hit.has_all(["normal","record","position","distance"]):
+		return {"ok":false,"reason":"No scoped static hit."}
+	var view := _view(ticket)
+	var graph: Dictionary = view.get("traversal",{})
+	if graph.is_empty(): return {"ok":false,"reason":"No doorway declaration."}
+	var key := record_key(hit.record.placement,hit.record.record)
+	return _traversal_surface(graph,key,hit,hit.distance)
+
+static func _traversal_surface(graph: Dictionary, key: String, hit: Dictionary, distance: float) -> Dictionary:
+	var selected := ""
+	for name_: String in graph.surfaces.get(key,[]):
+		var door: Dictionary = graph.doors[name_]
+		if hit.normal.dot(door.normal) < 0.999: continue
+		var triangles: PackedVector3Array = door.triangles
+		for at in range(0,triangles.size(),3):
+			if _on_triangle(hit.position,triangles[at],triangles[at+1],triangles[at+2]):
+				if not selected.is_empty(): return {"ok":false,"reason":"Ambiguous doorway hit."}
+				selected = name_
+				break
+	if selected.is_empty(): return {"ok":false,"reason":"Outside the doorway aperture."}
+	var route: Dictionary = graph.doors[selected].route
+	return {"ok":true,"doorway":selected,"distance":distance,"route":{"site":route.site,"version":route.version}}
+
+func traversal_binding(ticket: Dictionary, doorway: String) -> Dictionary:
+	var door: Dictionary = _view(ticket).get("traversal",{}).get("doors",{}).get(doorway,{})
+	return door.duplicate(true) if not door.is_empty() else _result("missing_binding","No qualified doorway in the selected layout.")
 
 func binding(ticket: Dictionary, placement: String, record: String) -> Dictionary:
 	var result := super.binding(ticket,placement,record)

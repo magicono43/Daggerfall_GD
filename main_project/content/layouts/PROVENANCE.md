@@ -1,5 +1,13 @@
 # Layout metadata provenance — IMP-010 increment 2
 
+**PH-21, 2026-12-20.** The [bounded crossing](../scenarios/DUNGEON_CROSSINGS.md)
+uses original CUSTAA30.RMB and S0000999.RDB records. The
+[geometry evidence](../../../design_docs/development/evidence/PH-21-DOORWAY-GEOMETRY-2026-12-20.md)
+records source hashes, transforms and the replaceable Start policy. The
+temporary playable extent, authored site pairing and reset rules are project
+data. Exterior layout coordinates use DFU's 1×1 CUST block origin under
+the [DFU MIT license](DFU_LICENSE.txt). Original assets remain external.
+
 **PH texture correction, 2026-12-03:** PH's fixed raw-archive identity palette
 is replaced with the location-seeded table 119→23,120→22,122→19,123→22,124→20,
 168→368 and temperate mesh 74→374 through existing DATA context fields. Dungeon-header seed 50050 (exterior ID 50049),

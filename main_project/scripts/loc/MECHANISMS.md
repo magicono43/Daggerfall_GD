@@ -92,8 +92,14 @@ The dated D1 boundaries below describe that earlier delivery.
 
 Fresh ordinary Explore initializes the three source nodes at their authored
 lower/start poses with no outstanding dispatch. Visit retirement releases their
-runtime bindings; native load restores the saved current visit. This is the
-fresh-state contract for future PH-21 reset work, not exit/re-entry qualification.
+runtime bindings. Native load inside restores the saved current visit.
+[PH-21](../../../design_docs/development/evidence/PH-21-CROSSING.md)
+requires settled, stationary mechanisms before departure. LOC keeps the
+outgoing visit's native facts while dormant and releases the scene.
+Outside native validation checks the original definition and visit without
+starting an indoor scene or dispatch. Failed return preserves these facts.
+Successful return binds fresh doors, locks, failed-pick state, linked
+mechanisms and lift, then releases the dormant facts.
 
 LOC validates the entire required graph before admitting an activation. Paths
 are indexed once per layout incarnation, limited to 64 nodes, and reject missing
@@ -170,8 +176,7 @@ are saveable; uncertain commitments and compression recovery remain gated.
 
 Rest and explicit calendar activities reject while mechanism work is moving or
 waiting. Pause/focus/load holds freeze eligible motion without catch-up. A fresh
-visit starts from authored state and retires old cursors/bindings; this declares
-the future reset owner's boundary and does not implement PH-21 reset.
+visit starts from authored state and retires old cursors and bindings.
 
 | Current record | Owner and consumers | Release |
 | --- | --- | --- |

@@ -359,7 +359,7 @@ replacement for the full dependency graph.
 | PH-15 authored starting kit/equipment/combat integration | Real owned gear definitions and selected foe/material/capability facts | Does not require full 036. A caster kit adds 033/034/058; a bow adds the relevant 041 contribution. |
 | PH-18/19 existing AV-service integration | Full layout/source fixtures and current door/actor/light projections | Bind real local sources/visuals without pretending the whole 035/064 has been delivered. |
 | PH-20 full-dungeon native continuation | Each newly enabled feature's current-state native participant and restore order | Work alongside every stateful feature. Do not wait for unrelated full quest restore 038, or accept saves that omit required owners. |
-| PH-21 visit reset and exit association | Real exit/exterior placement (025 and actual selected geometry), source owner reset hooks | Current return annotations are context only. Native load inside preserves the visit; successful applicable reentry resets it. |
+| PH-21 visit reset and exit association | [Bounded 025 landing and owner reset](evidence/PH-21-CROSSING.md) | The actual exit and entrance share one WORLD lease. Native load preserves presence. Successful return commits the new visit. Real QUEST protections and wider streaming remain separate. |
 | PH-22/23 controls, readability and feel | Actual implemented feature being polished | Many improvements can start now; avoid polishing a fake door/spell/rest result as if its missing owner were complete. |
 
 The [PH-19 fixed fire contribution](evidence/PH-19-SCENERY-AUDIO-2026-12-13.md)

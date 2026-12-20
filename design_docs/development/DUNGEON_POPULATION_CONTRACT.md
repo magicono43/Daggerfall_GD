@@ -37,7 +37,9 @@ accepts the preference for fresh visits and rejects edits while population
 delivery is pending. Retiring a visit keeps the preference. Changing it
 does not modify residents or draw randomness. No new roll is due on
 inspection or restore. No choice is persisted in the save as a user option.
-Later visits, level scaling and water tables remain outside this opening.
+PH-21 reuses these selection tables on return, including above level 1.
+Current character level still feeds authored enemy scaling and loot quality.
+Higher-level replacements for this roster and water tables remain open.
 Ambient rest encounters retain their separate table.
 
 In `npc.archetypes:catalog`, a `population` record accepts one of two
@@ -233,11 +235,34 @@ or acquisition path. It restores original living/dead IDs, current poses/vitals,
 gear, and untouched/partial/depleted corpse contents. No old-save migration is
 provided. Loading inside and menu/title presentation do not reset a visit.
 
-LOC-013 full committed departure/reentry reset and QUEST persistence remain later
-work. That coordinator must stage a new visit, preserve acquired/protected items,
-and retire ordinary source associations, actors, corpse/drop custody and mechanisms
-through their owners only at successful reset commitment. Scene changes cannot
-perform that disposition implicitly.
+## Bounded departure and return
+
+[PH-21](evidence/PH-21-CROSSING.md) adds one inactive dungeon disposition
+for the current site. WORLD holds source selections and NPC's settled claims
+on current inventory, remains and absence. At committed departure NPC, CHAR,
+MOVE and encounter owners retire live actors, rest encounters and transient
+reads. ITEM retains actual contents. No actor can be interacted with or
+simulated outside. Loading outdoors restores the pending facts with no
+resident roster. A successful return replaces the disposition with fresh
+assignments using the current player level and resolved selection option.
+Operations are scoped to the visit and stable source. Actor and possession
+identities advance monotonically, including failed allocations. No crossing
+grants a kill, advancement, pickup or starting kit.
+
+The covered return isolates the three construction streams in synchronous
+branches. Advance live positions only on success. After partial assignment
+WORLD retains just the pending source choices, absence, initially empty
+facts and cosmetic variants. The retry has exclusive use of those stream
+positions. Refuse capture until the pending assignment settles. Validate
+the selections before committing, then release the reservation. A changed
+level or resolved policy starts different work. Session retirement releases
+every reservation. No generator state enters native SAVE. Before any selection
+a settled exterior remains saveable. Loading starts fresh streams under
+RULE-003-D04 while keeping committed dormant facts intact.
+
+Required claims without a real participant refuse the transition before
+disposition. The actual QUEST assignment, death and recoverable-item joint
+gate remains open. General multi-site residency and teleport are separate work.
 
 
 ## Review and definition example

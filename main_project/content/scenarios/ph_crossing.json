@@ -1,0 +1,78 @@
+{
+  "domain": "world.arrivals",
+  "path": "packs/ph",
+  "operation": "add",
+  "entries": [{
+    "id": "entrance",
+    "value": {
+      "schema": "dungeon-crossing-v1",
+      "site": "packs/classic#place-04310",
+      "dungeon": "packs/ph#privateers-hold",
+      "exterior": "packs/ph#exterior",
+      "doorway": "main-entrance",
+      "arrival": "ordinary-return",
+      "tile_origin": [72, 55],
+      "exit": {
+        "placement": "placement-00001",
+        "block": "packs/classic#block-1094",
+        "occurrence": {
+          "frame": "classic-block-local-v1",
+          "position": [0, 0, 0],
+          "position_unit": "classic-layout-integer",
+          "rotation": [0, 0, 0],
+          "rotation_unit": "classic-angle-2048",
+          "scale": [1, 1, 1]
+        },
+        "record": "record-00172",
+        "plane": 0,
+        "guard": {
+          "transform": {
+            "frame": "classic-block-local-v1",
+            "position": [1113, -1538, 457],
+            "position_unit": "classic-layout-integer",
+            "rotation": [0, -768, 0],
+            "rotation_unit": "classic-angle-2048",
+            "scale": [1, 1, 1]
+          },
+          "payload_sha256": "761f5118289b237842045f110bca2d0b9384af55339e3a89950b3c1cae75818d",
+          "model_sha256": "9205439a0025cf96c88df736329b1266e475eaa9aa8a949959ef6f309f6e89dd"
+        }
+      },
+      "entrance": {
+        "placement": "placement-00000",
+        "block": "packs/classic#block-0578",
+        "occurrence": {
+          "frame": "classic-block-local-v1",
+          "position": [0, 0, 0],
+          "position_unit": "classic-layout-integer",
+          "rotation": [0, 0, 0],
+          "rotation_unit": "classic-angle-2048",
+          "scale": [1, 1, 1]
+        },
+        "record": "record-00000",
+        "plane": 17,
+        "guard": {
+          "transform": {
+            "frame": "classic-block-local-v1",
+            "position": [2627, -35, -1249],
+            "position_unit": "classic-layout-integer",
+            "rotation": [0, 512, 0],
+            "rotation_unit": "classic-angle-2048",
+            "scale": [1, 1, 1]
+          },
+          "payload_sha256": "683faf5d645df45c250a99683d4ab3308a15256221612754a080c09939da8a5e",
+          "model_sha256": "1d6a3aac51bbe4bfc2a20ed61ec7c8079c0e2704d79e07dd62c9beb07b789dff"
+        }
+      },
+      "outside_offset": [-0.2828427, 0, 0.2828427],
+      "retention": {"keep_abandoned_drops": false},
+      "fade": {"first": 1.5, "exit": 0.7, "enter": 0.5},
+      "blocked": "The way is blocked.",
+      "provenance": {
+        "source": "MAPS.BSA exterior 50049 / dungeon 50050. CUSTAA30.RMB 43601 and S0000999.RDB 70300.",
+        "reference": "DFU 1.1.1 TerrainHelper.GetLocationTerrainTileOrigin, StreamingWorld.PositionPlayerToDungeonExit and PlayerEnterExit",
+        "license": "Classic source supplied externally. DFU MIT. Project-authored pairing, horizontal 0.40 metre offset, reset and refusal."
+      }
+    }
+  }]
+}

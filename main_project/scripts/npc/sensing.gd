@@ -1152,6 +1152,16 @@ func actor_unavailable(owner: Object, scope: String, actor: String, reason: Stri
 	return true
 func interval_retired(packet: Dictionary) -> bool:
 	return not packet.is_empty() and packet == _retired_interval and _last_packet.is_empty() and packet == _core.get_ref()._calendar_current and _core.get_ref().calendar.ordinary_interval_settled(packet)
+func depart_visit(owner: RefCounted, scope: String) -> void:
+	if owner != _core.get_ref().enemies or scope != _scope or not owner._actors.is_empty(): return
+	# Shared alert and language memory belong only to the departed roster.
+	_alerts.clear()
+	_retaliation.clear()
+	_language.clear()
+	_peace.clear()
+	_targets.clear()
+	_tracks.clear()
+	_next_reassessment.clear()
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_read_epoch += 1; _paired_perception = false; _batch_perception = false

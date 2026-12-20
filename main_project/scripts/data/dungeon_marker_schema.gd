@@ -12,7 +12,7 @@ static func reason(value: Variant) -> String:
 	var landings := {}
 	for landing in value.landings:
 		if not landing is Dictionary or landing.size() != 8+int(landing.has("placement_policy")) or not Paths.valid_id(landing.get("id")) or landings.has(landing.id) or not Paths.valid_id(landing.get("placement")) or not Paths.valid_id(landing.get("record")) or landing.get("purpose") not in ["dungeon-start","dungeon-entrance","geometry-review"] or landing.get("frame") not in ["classic-block-local-v1",Frame.FRAME] or not Assembly.native_triple(landing.get("forward")) or not landing.get("provenance") is Dictionary or landing.provenance.is_empty(): return "Distinct explicit scoped landing, role, facing and provenance required."
-		if landing.has("placement_policy") and (landing.purpose != "geometry-review" or not preload("res://scripts/data/placement_policy.gd").reason(landing.placement_policy).is_empty() or landing.placement_policy.anchor_mode != "sole"): return "Review-only checked sole-anchor policy required."
+		if landing.has("placement_policy") and (landing.purpose not in ["geometry-review","dungeon-start"] or not preload("res://scripts/data/placement_policy.gd").reason(landing.placement_policy).is_empty() or landing.placement_policy.anchor_mode != "sole"): return "Start and review overrides require a checked sole-anchor policy."
 		if absf(Frame.vector(landing.forward).length()-1.0) > 0.000001: return "Landing forward must be a finite unit vector in its declared local frame."
 		var guard: Variant = landing.get("guard")
 		if not guard is Dictionary or guard.size() not in [2,3] or not Geography.valid_ref(guard.get("block")) or not guard.get("transform") is Dictionary: return "Source-matched block and exact record-transform guard required."

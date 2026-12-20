@@ -27,7 +27,7 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "World presentation uses catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["world.json","classic_scenery.json","ph_geometry_scenery.json","dropped_loot.json"]:
+	for file in ["world.json","classic_scenery.json","ph_geometry_scenery.json","woodland_scenery.json","dropped_loot.json"]:
 		result.append({"root":"res://content/av","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/av/"+file)})
 	return result
 static func sources() -> Array:
@@ -38,6 +38,11 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: retur
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Versioned presentation and provenance required."
 	match v.get("kind"):
+		"daylight":
+			if not E.keys(v,["schema","kind","sky","horizon","ground","ambient","ambient_energy","sun","sun_energy","sun_degrees","mist","provenance"]): return "Complete bounded daylight presentation required."
+			for field: String in ["sky","horizon","ground","ambient","sun"]:
+				if not color(v[field]): return "Expected RGB components in 0..1."
+			if not E.number(v.ambient_energy,0,16) or not E.number(v.sun_energy,0,16) or not pair(v.sun_degrees,-360,360) or not E.number(v.mist,0,1): return "Invalid daylight energy, sun rotation or mist density."
 		"dropped-loot":
 			if not E.keys(v,["schema","kind","variants","provenance"]) or not v.variants is Array or v.variants.is_empty() or v.variants.size() > 64: return "Bounded dropped-loot billboard variants required."
 			var seen := {}
@@ -77,6 +82,7 @@ static func asset(v: Variant, optional: bool) -> bool:
 	return E.keys(v,["kind","archive","record","frame"]) and v.kind == "classic" and E.N.integer(v.archive,0,999) and E.N.integer(v.record,0,4095) and E.N.integer(v.frame,0,255)
 func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})
+	if records.get("exterior-daylight",{}).get("value",{}).get("kind") != "daylight": return [{"source":"exterior-daylight","reason":"Required daylight profile missing or wrong kind."}]
 	if records.get("dropped-loot",{}).get("value",{}).get("kind") != "dropped-loot": return [{"source":"dropped-loot","reason":"Required dropped-loot variants missing or wrong kind."}]
 	var issues: Array = []
 	var groups := {}

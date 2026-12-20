@@ -22,6 +22,9 @@ func bind(audio: Node3D, loc: Node) -> void:
 	set_process(false)
 
 func activate(ticket: Dictionary) -> void:
+	if ticket.request.has("area"):
+		retire(_scope)
+		return
 	var scenery: Dictionary = assembly.dungeon_scenery_sources(ticket)
 	if not scenery.ok or ticket == _ticket: return
 	retire(_scope)

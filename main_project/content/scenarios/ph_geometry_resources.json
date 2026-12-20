@@ -1,7 +1,12 @@
 {
   "schema": "geometry-review-resources-v1",
-  "models": 137,
+  "models": 138,
   "placements": [
+    {
+      "placement": "placement-00000",
+      "block": "CUSTAA30.RMB",
+      "sha256": "683faf5d645df45c250a99683d4ab3308a15256221612754a080c09939da8a5e"
+    },
     {
       "placement": "placement-00001",
       "block": "S0000999.RDB",
@@ -30,6 +35,9 @@
   ],
   "inventory_sha256": "a51ca4a7393a8dcfb05c04af377ca55196af408cc7609059763e214d7ca1c5f0",
   "texture_archives": [
+    302,
+    331,
+    504,
     22,
     19,
     20,
@@ -68,6 +76,9 @@
     450
   ],
   "resource_sources": [
+    {"file":"TEXTURE.302","format":"classic-texture-v1"},
+    {"file":"TEXTURE.331","format":"classic-texture-v1"},
+    {"file":"TEXTURE.504","format":"classic-texture-v1"},
     {"file":"TEXTURE.022","format":"classic-texture-v1"},
     {"file":"TEXTURE.019","format":"classic-texture-v1"},
     {"file":"TEXTURE.020","format":"classic-texture-v1"},
@@ -196,6 +207,9 @@
     }
   ],
   "sources": {
+    "TEXTURE.302": "c76dc081e99a68ebe7a0630e0fcb6a8c88c9c9da0130a06deee00982a7820aa1",
+    "TEXTURE.331": "ed06a83228d222f63c3b7733503009eaaf33cc8122c03b8a8a09c09b312e9e4b",
+    "TEXTURE.504": "3a711a6b7e83ad6d78a424fc2ec0d4e7f93ec04cc2dcbe9118e40287fec7fa9b",
     "TEXTURE.022": "49d7dda4cc1ff0147c2a10b77954e19dd81cab2ee8844af1b47b152a8f82a8d8",
     "CLIMATE.PAK": "6032403010707ed09394a9b72bf3418d3450ccc99f28e4c8451771f5d7e54cd0",
     "TEXTURE.019": "f0b0c1722317e2205224aec3096e4bbc4e431e272fb72b903d93eb2da7792893",
@@ -240,5 +254,5 @@
     "TEXTURE.449": "110af74fe800cde8f96ec480648c03c9f6200d4c7a08068dc3c7e7ce93e6834e",
     "TEXTURE.450": "f6074ea1758936c3bb2bee73517ade298ba674dccdb0c527db317e241a6b6a6c"
   },
-  "scope": "Five selected Privateers Hold placements only; model/flat selectors and fixed palette. No corpus qualification. External classic data license applies; no source bytes copied."
+  "scope": "Five selected Privateers Hold RDB placements and the CUSTAA30.RMB exterior. The inventory hash identifies the indoor observation. No corpus qualification. External classic data license applies. No source bytes copied."
 }

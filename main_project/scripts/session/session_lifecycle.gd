@@ -63,11 +63,14 @@ func initialize_enemy_entry(owner: Object, value: Dictionary, services: Array, a
 	return {"ok":true}
 
 func population_random_source(owner: Object, scope: String) -> Dictionary:
-	if owner != world.population or not fresh_entry_current(provider,world.population._entry) or scope != world._scope: return {"ok":false,"error":"unauthorized_population_source"}
-	return randomness.initialization_source(_operation.random_ticket,scope,owner,func(): return fresh_entry_current(provider,world.population._entry),"npc-population")
+	if owner != world.population or not visit_entry_current(provider,world.population._entry) or scope != world._scope: return {"ok":false,"error":"unauthorized_population_source"}
+	var admission: Dictionary = world.population._entry if _state.ready else _operation.random_ticket
+	return randomness.initialization_source(admission,scope,owner,func(): return visit_entry_current(provider,world.population._entry),"npc-population")
 
 func enemy_random_source(owner: Object, scope: String) -> Dictionary:
 	if owner != enemies: return {"ok":false,"error":"unauthorized_generation_source"}
+	if not _crossing.is_empty() and visit_entry_current(provider,_crossing) and enemies._busy and not enemies._operations.is_empty():
+		return randomness.initialization_source(_crossing,scope,owner,func(): return visit_entry_current(provider,_crossing) and enemies._busy)
 	if fresh_entry_current(provider,_fresh_enemy_ticket) and scope == _fresh_enemy_ticket.scope:
 		return randomness.initialization_source(_operation.random_ticket,scope,owner,func(): return fresh_entry_current(provider,_fresh_enemy_ticket))
 	return randomness.source(scope,owner,"npc-generation")
@@ -76,13 +79,14 @@ func enemy_random_source(owner: Object, scope: String) -> Dictionary:
 ## calculate/assign loot behind cover. This grants no early gameplay readiness.
 func item_initialization_current(scope: String) -> bool:
 	if items != null and items.fresh_inventory_current(scope): return true
-	if world != null and scope == _state.session and items._scope == scope and fresh_entry_current(provider,world.treasure._entry) and not world.treasure._work.is_empty(): return true
+	if world != null and scope == _state.session and items._scope == scope and visit_entry_current(provider,world.treasure._entry) and not world.treasure._work.is_empty(): return true
+	if not _crossing.is_empty() and scope == _state.session and items._scope == scope and visit_entry_current(provider,_crossing) and enemies._busy and not enemies._operations.is_empty(): return true
 	return scope == _state.session and fresh_entry_current(provider,_fresh_enemy_ticket) and enemies._busy and not enemies._operations.is_empty() and items._scope == scope
 
 func item_random_source(owner: Object, scope: String) -> Dictionary:
 	if owner != items: return {"ok":false,"error":"unauthorized_loot_source"}
 	if item_initialization_current(scope):
-		return randomness.initialization_source(_operation.random_ticket,scope,owner,func(): return item_initialization_current(scope),"loot")
+		return randomness.initialization_source(_crossing if _state.ready else _operation.random_ticket,scope,owner,func(): return item_initialization_current(scope),"loot")
 	return randomness.source(scope,owner,"loot")
 
 func enemy_operation_current(scope: String, operation: String, actor: String) -> bool:
@@ -116,6 +120,13 @@ func enemy_requester_context_slots(owner: Object, scope: String, context: String
 	return result
 
 func _bind_enemy_requesters(services: Array) -> Dictionary:
+	var checked := _enemy_bindings(services)
+	if not checked.ok: return checked
+	_enemy_requesters = checked.bindings
+	enemy_requesters_changed.emit()
+	return {"ok":true}
+
+func _enemy_bindings(services: Array) -> Dictionary:
 	var pending := {}
 	for service: Dictionary in services:
 		if not service.has("enemy_contexts"): continue
@@ -129,14 +140,56 @@ func _bind_enemy_requesters(services: Array) -> Dictionary:
 			for slot: String in service.enemy_contexts[context]: slots[slot] = true
 			contexts[context] = slots
 		pending[owner.get_instance_id()] = {"owner":weakref(owner),"contexts":contexts}
-	_enemy_requesters = pending
-	enemy_requesters_changed.emit()
-	return {"ok":true}
+	return {"ok":true,"bindings":pending}
+
+## Exchange only the authored requester. Ambient and other session grants
+## stay scoped; no observer is notified during provisional construction.
+func stage_visit_slots(owner: RefCounted, value: Dictionary, services: Array) -> Dictionary:
+	if owner != world.visit or not visit_entry_current(provider,value) or not crossing_current(value): return {"ok":false}
+	var checked := _enemy_bindings(services)
+	if not checked.ok: return checked
+	var id := provider.get_instance_id()
+	var old: Dictionary = _enemy_requesters.get(id,{})
+	if services.is_empty(): _enemy_requesters.erase(id)
+	elif checked.bindings.size() == 1 and checked.bindings.has(id):
+		_enemy_requesters[id] = checked.bindings[id]
+	else: return {"ok":false}
+	return {"ok":true,"old":old}
+
+func release_visit_slots(owner: RefCounted, previous: Dictionary) -> void:
+	if owner != world.visit or not previous.get("ok",false): return
+	var id := provider.get_instance_id()
+	if previous.old.is_empty(): _enemy_requesters.erase(id)
+	else: _enemy_requesters[id] = previous.old
+
+func visit_mechanism_bindings(owner: RefCounted, value: Dictionary, loc: Node) -> Dictionary:
+	if owner != world.visit or not crossing_current(value) or rest.participants._calling: return {"ok":false}
+	if loc == null: return {"ok":true,"service":{},"activity":{},"formulas":{}}
+	var service: Dictionary = loc.service_binding()
+	var services := [service]
+	if loc.motion_provider != null:
+		if not actors.definitions.query("move.mechanism","policy",loc.motion_provider.policy_id).ok: return {"ok":false}
+		services.append(loc.motion_provider.service_binding())
+	var activity := _validate_activity_bindings(services)
+	var hooks := _validate_formula_bindings(services)
+	var guards := preload("res://scripts/time/rest_participants.gd").new().bind(value.scope,services)
+	if not activity.ok or not hooks.ok or not guards.ok or service.get("random_purposes") != ["combat"]: return {"ok":false}
+	return {"ok":true,"service":service,"activity":activity.bindings,"formulas":hooks.bindings}
+
+func publish_visit_bindings(owner: RefCounted, value: Dictionary, previous_id: int, bindings: Dictionary) -> void:
+	if owner != world.visit or not crossing_current(value) or not bindings.ok: return
+	_activity_bindings.erase("source-mechanism-motion")
+	_activity_bindings.merge(bindings.activity)
+	_formula_bindings.erase(previous_id)
+	_formula_bindings.merge(bindings.formulas)
+	randomness.replace_mechanisms(self,value,previous_id,bindings.service)
+	rest.participants.switch_mechanisms(value.scope,bindings.service)
 var creation := preload("res://scripts/char/creation_draft.gd").new() # Runtime CHAR draft, separate from actors and UI instances.
 
 func require_placement(original: Dictionary, layout_ticket: Dictionary) -> bool:
 	if not layout_operation_owns(original): return false
 	if not _plain_data(layout_ticket,true) or not layout_ticket.get("request") is Dictionary or layout_ticket.request.get("core_ticket") != original: return false
+	if crossing_current(original): return world.crossing.owns_layout(layout_ticket)
 	if _operation.has("placement_ticket"): return _operation.placement_ticket == layout_ticket
 	_operation.placement_ticket = layout_ticket.duplicate(true)
 	return true
@@ -148,6 +201,33 @@ func preferences_boundary_current(value: Dictionary) -> bool:
 
 func fresh_entry_current(owner: Object, value: Dictionary) -> bool:
 	return owner == provider and preferences_boundary_current(value) and _operation.intent.mode == "new" and not _state.ready and not gates.simulation()
+
+## A live doorway changes residency within the same session. Keep this permit
+## separate from replacement, the character grant and native restore tickets.
+var _crossing := {}
+var _crossing_hold := 0
+
+func admit_crossing(owner: Object, scope: String) -> Dictionary:
+	if owner != world.crossing or not _crossing.is_empty() or busy() or _blocked or _publishing or _finishing or _save_capture or saves.pending() or saves.restore.busy() or rest.pending(): return {}
+	if not _state.ready or _state.session != scope or _state.status != "alive" or not gates.simulation() or not gates.gameplay_input() or gates.blocked("save"): return {}
+	_serial += 1
+	_crossing = {"id":"crossing-"+str(_serial),"scope":scope,"generation":_serial}
+	_crossing_hold = gates.acquire(_crossing.id,scope,["simulation","input","save","music"])
+	return _crossing.duplicate()
+
+func crossing_current(value: Dictionary) -> bool:
+	return not _crossing.is_empty() and value == _crossing and _state.ready and _state.status == "alive" and _state.session == _crossing.scope
+
+func visit_entry_current(owner: Object, value: Dictionary) -> bool:
+	return fresh_entry_current(owner,value) or (owner == provider and crossing_current(value) and world.crossing.publishing_visit(value))
+
+func finish_crossing(owner: Object, value: Dictionary) -> bool:
+	if owner != world.crossing or value.is_empty() or _crossing != value: return false
+	var token := _crossing_hold
+	_crossing = {}
+	_crossing_hold = 0
+	return gates.release(token,value.id)
+
 signal diagnostic(reason: String)
 const Gates = preload("res://scripts/session/session_gates.gd")
 var gates := Gates.new()
@@ -351,16 +431,19 @@ func end_save_capture(owner: Object, token: int) -> void:
 	_save_capture = false
 
 func layout_request_current(scope: String, original_ticket: Dictionary) -> bool:
+	if crossing_current(original_ticket): return scope == _state.session
 	if not original_ticket.is_empty():
 		return layout_operation_owns(original_ticket) and scope == original_ticket.scope and _state.phase in ["preflight","initializing","reconstruction"]
 	return not scope.is_empty() and scope == _state.session and _state.status == "alive" and not busy() and not _blocked
 
 func layout_operation_owns(original_ticket: Dictionary) -> bool:
+	if crossing_current(original_ticket): return true
 	# LOC preparation retains its admission scope across replacement. General
 	# complete_* callbacks still require their exact current phase ticket.
 	return busy() and original_ticket.size() == 3 and original_ticket.get("id") == _operation.intent.id and original_ticket.get("generation") == _operation.generation and original_ticket.get("scope") in [_operation.intent.get("origin",""),_operation.scope]
 
 func layout_activation_session(original_ticket: Dictionary) -> String:
+	if crossing_current(original_ticket) and world.crossing.activating(original_ticket): return _state.session
 	return str(_state.session) if layout_operation_owns(original_ticket) and _state.phase in ["initializing","reconstruction"] else ""
 
 func cleanup_blocked() -> bool:
@@ -381,6 +464,7 @@ func ticket() -> Dictionary:
 	return {} if not busy() else {"id": _operation.intent.id, "generation": _operation.generation, "scope": _operation.scope}
 
 func request(intent: Dictionary) -> Dictionary:
+	if not _crossing.is_empty(): return {"kind":"busy","reason":"A location transition is in progress."}
 	if rest.pending(): return {"kind":"busy","reason":"Finish rest and required settlement before replacing this session."}
 	if not _plain_data(intent):
 		return {"kind": "invalid", "reason": "Intent must contain immutable value data, not runtime objects."}
@@ -962,6 +1046,8 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_operation.native_runtime_ready = true
 		return true
 	items._fresh_inventory.clear() # Its only consumer was this covered initialization.
+	_fresh_enemy_ticket.clear()
+	_fresh_enemy_declaration.clear()
 	_commit({"status": "alive", "ready": true, "phase": "ready"}, "session ready", "session_restored" if _operation.intent.mode == "load" else "new_session_ready")
 	_finish("Succeeded", "Required readiness completed.")
 	return true

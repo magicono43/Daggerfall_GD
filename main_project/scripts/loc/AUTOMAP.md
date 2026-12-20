@@ -1,8 +1,8 @@
 # Dungeon automap owner and view contract
 
-Bounded IMP-026 / LOC-018 / dungeon LOC-019 and UI-019 contribution. This does
-not supply exterior/travel maps, full PH-21 departure/reset, QUEST marks or an
-authored teleport engine. Execution evidence and remaining gates belong in
+Bounded IMP-026 / LOC-018 / dungeon LOC-019 and UI-019 contribution. Exterior
+and travel maps, QUEST marks and authored teleport remain open.
+Execution evidence and remaining gates belong in
 [original delivery](../../../design_docs/development/evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md),
 [DFU fidelity follow-up](../../../design_docs/development/evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md)
 and [placed geometry discovery](../../../design_docs/development/evidence/PH-AUTOMAP-PIECES-2026-12-19.md).
@@ -37,6 +37,14 @@ Stock departure releases the outgoing visit's highlights; an explicit carryover
 policy can retain them. A learned route stores its definition compatibility and
 directed endpoints, not a completed traversal status/visit envelope. Presentation
 requires the current route binding as well as disclosed compatible endpoints.
+
+[PH-21](../../../design_docs/development/evidence/PH-21-CROSSING.md)
+deactivates the index, current arrival marker and scan work on committed
+departure. The dormant map keeps knowledge, notes, recency and its latest
+visit, with no active layout. Outside native saves validate that join against
+the pending dungeon. Failed re-entry leaves memory unchanged. On successful
+return LOC reconciles compatible geometry and anchors the new cue to MOVE's
+actual committed arrival support. The exterior runs no indoor disclosure.
 
 ## Geometry and scanning
 

@@ -136,6 +136,8 @@ func item_request_current(scope: String, request: Dictionary) -> bool:
 
 func resident_context_current(scope: String, value: Dictionary) -> bool:
 	var actor: String = value.get("id","")
+	var c: RefCounted = _core.get_ref()
+	if c.world != null and c.world._scope == scope and c.world._state.has("traversal") and c.world.visit.dormant_context(value): return true
 	var s: Dictionary = _residents.get(_actors.get(actor,""),{})
 	if s.is_empty() or s.request.session != scope or not s.has("inventory") or value.get("custody") != actor or value.get("pool") != [] or value.get("copy") != false: return false
 	if value.get("loot",[]) != ([s.loadout.loot.profile] if s.loadout.has("loot") else []): return false
@@ -451,6 +453,10 @@ func _publish(s: Dictionary) -> Dictionary:
 	_ordered_actors.clear()
 	_visual_revision += 1
 	_settle_resident(s)
+	# A covered live crossing publishes availability only after WORLD/MOVE
+	# have committed the entire visit and released the old incarnation.
+	if not core._crossing.is_empty() and core.visit_entry_current(core.provider,core._crossing):
+		return s.result.duplicate(true)
 	actor_available.emit(fact.duplicate(true))
 	if operation_current(r.session,r.operation,s.actor): encounter_activated.emit(fact.duplicate(true))
 	return s.result.duplicate(true)
@@ -573,6 +579,59 @@ func counts(scope: String, layout_ticket: Dictionary, include_pending: bool, tea
 		if s.available: available += 1
 		elif include_pending and s.phase not in ["cancelled","retired","rejected","exhausted"]: pending += 1
 	return {"ok":true,"session":scope,"layout_ticket":layout_ticket.duplicate(true),"available":available,"pending":pending,"pending_included":include_pending}
+
+func visit_actors(owner: RefCounted, scope: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.world.visit or scope != c.snapshot().session or _busy or not _operations.is_empty() or not _banishment.is_empty() or not ambient._pending.is_empty() or c.corpses._busy or not c.corpses.pending_preparations(scope).is_empty():
+		return failure("unsettled_visit","Finish actor and corpse work before crossing.")
+	var actors := {}
+	for resident: Dictionary in _residents.values():
+		var id: String = resident.actor
+		var corpse: Dictionary = c.corpses._deaths.get(id,{})
+		if resident.request.context not in ["dungeon-population",Ambient.CONTEXT] or resident.request.session != scope or not c.actors.enemy_construction_present(scope,id) or _defeated.has(id) != (not corpse.is_empty()) or (not corpse.is_empty() and (not corpse.ready or not corpse.late.is_empty())):
+			return failure("protected_actor","The required actor or corpse owner must settle before leaving.")
+		actors[id] = {"slot":resident.request.slot if resident.request.context == "dungeon-population" else "","inventory":resident.get("inventory",{}).duplicate(),"corpse":corpse.get("corpse",""),"container":corpse.get("container",{}).duplicate(),"banished":false,"loot":resident.get("loot_result",{}).get("profile","")}
+	for id: String in _banished:
+		var r: Dictionary = _banished[id].request
+		actors[id] = {"slot":r.slot if r.context == "dungeon-population" else "","inventory":{},"corpse":"","container":{},"banished":true,"loot":""}
+	return {"ok":true,"actors":actors}
+
+func depart_visit(owner: RefCounted, scope: String) -> void:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.world.visit or not c.crossing_current(owner.ticket()) or scope != c.snapshot().session: return
+	for s: Dictionary in _residents.values(): _close(s,"departed","Current visit left active residency.")
+	_retire_runtime_reads()
+	_banished.clear()
+	_banished_slots.clear()
+	_defeated.clear()
+	c.corpses.depart_visit(self,scope)
+	c.sensing.depart_visit(self,scope)
+
+func rollback_visit(owner: RefCounted, scope: String) -> void:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.world.visit or scope != c.snapshot().session: return
+	# No existing resident can coexist with this unpublished return candidate.
+	# No actor availability, combat, defeat or activation has been delivered.
+	for s: Dictionary in _operations.values()+_residents.values():
+		placement.remove(scope,s.actor)
+		placement.release_construction(s.request)
+		c.actors.remove_enemy(self,scope,s.actor)
+	_operations.clear()
+	_residents.clear()
+	_instances.clear()
+	_slots.clear()
+	_actors.clear()
+	_retire_runtime_reads()
+	_visual_revision += 1
+
+func announce_visit(owner: RefCounted, ticket: Dictionary) -> void:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.world.visit or not c.crossing_current(ticket): return
+	for s: Dictionary in _residents.values():
+		if not c.crossing_current(ticket) or not operation_current(ticket.scope,s.request.operation,s.actor): return
+		var fact := _availability(s,"authored-placement")
+		actor_available.emit(fact.duplicate(true))
+		if operation_current(ticket.scope,s.request.operation,s.actor): encounter_activated.emit(fact.duplicate(true))
 
 func retire_scope(scope: String) -> void:
 	ambient.retire()

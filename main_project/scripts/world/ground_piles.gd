@@ -72,6 +72,8 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 		# No callback between ITEM's owned commit and WORLD publication.
 		var support: Dictionary = placement.support.duplicate(true); support.erase("ticket")
 		records[id] = {"id":id,"container":container.duplicate(true),"layout":_world.get_ref()._state.layout,"visit":_world.get_ref()._state.visit.id,"placement":placement.position.duplicate(),"support":support,"appearance":appearance}
+		if _world.get_ref()._state.area.kind == "exterior" and _world.get_ref()._state.has("traversal"):
+			records[id]["dropped_at_ms"] = c.calendar.query().timestamp
 		c.items.collections.release_delivery(owner,transfer)
 		moved.pile = records[id].duplicate(true)
 	else: c.items.release_ground_pile(_world.get_ref(),scope,id,container)
@@ -79,7 +81,8 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	return moved
 func target_current(t: Dictionary) -> bool:
 	var r: Dictionary = records.get(t.get("id"),{})
-	return not r.is_empty() and t.get("category") == "ordinary" and t.get("container") == r.container and t.get("context") == r.id and t.get("position") == r.placement and t.get("ticket") == _world.get_ref().native_layout_ticket(r.layout)
+	if r.is_empty() or r.layout != _world.get_ref()._state.get("layout") or t.get("ticket",{}).is_empty(): return false
+	return t.get("category") == "ordinary" and t.get("container") == r.container and t.get("context") == r.id and t.get("position") == r.placement and t.ticket == _world.get_ref().native_layout_ticket(r.layout)
 func collect_empty() -> void:
 	var c: RefCounted = core()
 	if not _work.is_empty() or not c.interactions._moves.is_empty(): return
@@ -91,7 +94,11 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 	if not value is Dictionary or value.size() != 2 or not N.integer(value.get("serial"),0,9007199254740991) or not value.get("records") is Dictionary: return fail("Complete ground-pile owner state required.")
 	for id in value.records:
 		var r: Variant = value.records[id]
-		if not r is Dictionary or r.size() != 6+int(r.has("appearance")) or r.get("id") != id or not id.begins_with("pile-") or not IDs.valid(id.trim_prefix("pile-")) or id.trim_prefix("pile-").length() > str(int(value.serial)).length() or (id.trim_prefix("pile-").length() == str(int(value.serial)).length() and id.trim_prefix("pile-") > str(int(value.serial))) or r.get("layout") != world.get("layout") or r.get("visit") != world.get("visit",{}).get("id"): return fail("Stable pile identity and original visit required.")
+		if not r is Dictionary: return fail("Ground-pile record required.")
+		var traversal: Dictionary = world.get("traversal",{})
+		var outside: bool = traversal.has("exterior") and r.get("layout") == traversal.exterior
+		if outside and not N.integer(r.get("dropped_at_ms"),0,9007199254740991): return fail("Outdoor drop requires its original game timestamp.")
+		if r.size() != 6+int(r.has("appearance"))+int(outside) or r.get("id") != id or not id.begins_with("pile-") or not IDs.valid(id.trim_prefix("pile-")) or id.trim_prefix("pile-").length() > str(int(value.serial)).length() or (id.trim_prefix("pile-").length() == str(int(value.serial)).length() and id.trim_prefix("pile-") > str(int(value.serial))) or (not outside and r.get("layout") != traversal.get("dungeon",world.get("layout"))) or r.get("visit") != world.get("visit",{}).get("id"): return fail("Stable pile identity and original visit required.")
 		var display: Dictionary = core().items.definitions.query("av.world-presentation","catalog",appearance(r))
 		if not display.ok or display.record.value.kind != "billboard": return fail("Required saved pile billboard unavailable.")
 		var present: Dictionary = presentation_ready(appearance(r))

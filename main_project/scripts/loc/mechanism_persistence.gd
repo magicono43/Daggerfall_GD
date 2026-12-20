@@ -13,14 +13,33 @@ var prepared_input := ""
 var prepared_content := -1
 var _source_meshes := {} # Bounded source resources for one locked content ticket.
 var _mesh_content := -1
+# Settled VISIT state only. The original LOC object, colliders, links into
+# the scene and callbacks are released immediately upon committed departure.
+var _departed := {}
+var _departed_scope := ""
+func depart(owner: RefCounted, ticket: Dictionary, value: Dictionary) -> void:
+	var c: RefCounted = _assembly.get_ref().core
+	if owner != c.world.visit or not c.crossing_current(ticket): return
+	_departed_scope = ticket.scope
+	_departed = value.duplicate(true)
+func release_visit(owner: RefCounted) -> void:
+	if owner != _assembly.get_ref().core.world.visit: return
+	_departed.clear()
+	_departed_scope = ""
+func _outside(scope: String) -> bool:
+	var c: RefCounted = _assembly.get_ref().core
+	return c.world._scope == scope and c.world._state.get("area",{}).get("kind") == "exterior" and c.world._state.has("traversal")
 func _init(assembly: Node) -> void: _assembly = weakref(assembly)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_native_mechanisms","reason":reason}
 func save_revision(_scope: String) -> String:
+	if _scope == _departed_scope and not _departed.is_empty(): return Hash.digest(_departed)
 	var owner: Node = _assembly.get_ref().mechanism_owner()
 	if owner == null: return "absent"
 	return str(owner.revision)+"/"+str(owner.motion_provider.revision if owner.motion_provider != null else 0)
 func save_capture(request: Dictionary) -> Dictionary:
 	var a: Node = _assembly.get_ref(); var owner: Node = a.mechanism_owner()
+	if a.core._save_capture and not a.core.gates.simulation() and request.get("session") == _departed_scope and not _departed.is_empty() and _outside(_departed_scope):
+		return {"ok":true,"payload":_departed.duplicate(true),"labels":{}}
 	if not a.core._save_capture or a.core.gates.simulation() or owner == null or owner.scope() != request.get("session"): return fail("Actual gated current LOC capture required.")
 	var status: Dictionary = owner.save_status()
 	return {"ok":true,"payload":owner.snapshot(),"labels":{}} if status.ok else fail(status.reason)
@@ -175,7 +194,7 @@ func _motion_valid(state: Dictionary, spec: Dictionary) -> bool:
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
 	var state: Dictionary = payloads.get("base/mechanisms",{})
-	if world.get("layout") != state.get("layout") or world.get("visit",{}).get("id") != state.get("visit"): return fail("Saved WORLD/LOC layout or visit differs.")
+	if world.get("traversal",{}).get("dungeon",world.get("layout")) != state.get("layout") or world.get("visit",{}).get("id") != state.get("visit"): return fail("Saved WORLD/LOC layout or visit differs.")
 	if world.get("scenario",{}).get("capability") == "dungeon-doors-native-v1" and state.get("records",{}).is_empty(): return fail("Door capability requires actual door state.")
 	return {"ok":true}
 func save_restore_dependencies(_payload: Dictionary) -> Dictionary: return {"ok":true,"identities":[],"references":[],"later":[]}
@@ -183,6 +202,13 @@ func save_reconstruction_validate(packet: Dictionary) -> Dictionary: return {"ok
 func save_reconstruct(packet: Dictionary) -> Dictionary:
 	var a: Node = _assembly.get_ref()
 	if not a.core.reconstruction.participant_current(self,packet): return fail("Exact LOC reconstruction phase required.")
+	if _outside(packet.ticket.scope):
+		if packet.phase == "hydrate":
+			_departed = packet.payload.duplicate(true)
+			_departed_scope = packet.ticket.scope
+			return {"ok":true,"request":packet,"identities":[]}
+		prepared_geometry.clear(); prepared_definition = ""; prepared_input = ""; _source_meshes.clear(); _mesh_content = -1
+		return {"ok":true,"request":packet,"linked":_departed_scope == packet.ticket.scope and _departed == packet.payload}
 	var owner: Node = a.mechanism_owner()
 	if owner == null: return fail("Required reconstructed mechanism geometry absent.")
 	var result: Dictionary = owner.hydrate(self,packet) if packet.phase == "hydrate" else {"ok":owner.definition == packet.payload.definition,"linked":true}

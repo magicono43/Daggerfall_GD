@@ -22,6 +22,7 @@ var _clock_scope := ""
 var _clock_frame := -1
 var _elapsed := 0.0
 var _billboards: Array = []
+var _prune_queued := false
 var _applying := false
 func dispose() -> void:
 	_bindings.clear(); _billboards.clear(); _images.clear(); _definitions.clear(); _atlas_shaders.clear()
@@ -53,8 +54,14 @@ func set_fixed_lights_only(enabled: bool) -> void:
 			material.shader = _regular_shaders[material.shader]
 
 func resource_counts() -> Dictionary: return {"bindings":_bindings.size(),"images":_images.size()}
-func _queue_prune() -> void: _prune_bindings.call_deferred()
+func _queue_prune() -> void:
+	# A whole root may exit or reparent synchronously. One detached cleanup
+	# covers all its bindings, retaining any nodes that have re-entered.
+	if _prune_queued: return
+	_prune_queued = true
+	_prune_bindings.call_deferred()
 func _prune_bindings() -> void:
+	_prune_queued = false
 	# A reparent can exit/re-enter the tree. Wait until that synchronous operation
 	# ends; only dead weak references retire their independent source materials.
 	var retained: Array = []
@@ -62,10 +69,12 @@ func _prune_bindings() -> void:
 		if is_instance_valid(binding.node.get_ref()): retained.append(binding)
 	if retained.size() != _bindings.size(): _images.clear()
 	_bindings = retained
+	_billboards = _billboards.filter(func(reference: WeakRef): return is_instance_valid(reference.get_ref()))
 func track_billboards(view: Node) -> void:
 	for reference in _billboards:
 		if reference.get_ref() == view: return
 	_billboards.append(weakref(view))
+	if not view.tree_exited.is_connected(_queue_prune): view.tree_exited.connect(_queue_prune)
 func presentation_time(seconds: float, gates: RefCounted) -> float:
 	if gates == null: return _elapsed
 	if gates.session != _clock_scope:

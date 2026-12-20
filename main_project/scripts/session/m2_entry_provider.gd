@@ -60,21 +60,10 @@ func _prepare_m2(ticket: Dictionary) -> void:
 		lifecycle().complete_preflight(ticket,result); return
 	_entry.layout = result.ticket.duplicate(true)
 	_mark("collision")
-	result = lifecycle().world.treasure.preflight(_entry.layout)
-	_mark("treasure_check")
+	result = prepare_visit(_entry.layout,v,_mark)
 	if not result.ok:
 		lifecycle().complete_preflight(ticket,result); return
-	var appearance: RefCounted
-	if v.requirements.get("population",false) or not v.requirements.opponents.is_empty():
-		appearance = shell.enemy_visuals.resources.preparation()
-	if v.requirements.get("population",false):
-		result = lifecycle().world.population.preflight(_entry.layout)
-		_mark("population_check")
-		if not result.ok: lifecycle().complete_preflight(ticket,result); return
-		for id: String in result.archetypes:
-			var a: Dictionary = lifecycle().enemies._definition(id,"archetype")
-			var art: Dictionary = appearance.profile(a.record.value.visual)
-			if not art.ok: lifecycle().complete_preflight(ticket,unavailable("Required population appearance unavailable: "+id)); return
+	var appearance: RefCounted = result.appearance
 	for opponent: Dictionary in v.requirements.opponents:
 		var slot: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.slot)
 		var archetype: Dictionary = lifecycle().actors.definitions.query("npc.archetypes","catalog",opponent.archetype)
@@ -93,6 +82,37 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	_entry.layout_inputs = input.data.duplicate(true)
 	timings.merge({"preparation_usec":Time.get_ticks_usec()-int(_entry.started),"layout_serial":layout.serial,"content":request.content_ticket})
 	lifecycle().complete_preflight(ticket,{"ok":true,"scenario":v.duplicate(true),"layout":_entry.layout.duplicate(true),"appearance":appearance})
+
+## Identical LOC/ITEM/NPC/AV qualification on a gated fresh entry and on
+## a return. This read grants no actor, inventory, magic or visit authority.
+func prepare_visit(layout: Dictionary, scenario_value: Dictionary, mark := Callable()) -> Dictionary:
+	var c := lifecycle()
+	var result: Dictionary = c.world.treasure.preflight(layout)
+	if mark.is_valid(): mark.call("treasure_check")
+	if not result.ok: return result
+	var appearance: RefCounted
+	var requirements: Dictionary = scenario_value.requirements
+	if requirements.get("population",false) or not requirements.opponents.is_empty():
+		appearance = _shell.get_ref().enemy_visuals.resources.preparation()
+	if requirements.get("population",false):
+		result = c.world.population.preflight(layout)
+		if mark.is_valid(): mark.call("population_check")
+		if not result.ok: return result
+		for id: String in result.archetypes:
+			var a: Dictionary = c.enemies._definition(id,"archetype")
+			var art: Dictionary = appearance.profile(a.record.value.visual)
+			if not art.ok: return unavailable("Required population appearance unavailable: "+id)
+	return {"ok":true,"appearance":appearance}
+
+func visit_requester(slots: Array, population: bool) -> Dictionary:
+	return {"role":"m2-authored-opponents","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_contexts":{"dungeon-population" if population else "m2-opening":slots}}
+
+func announce_visit(ticket: Dictionary, appearance: RefCounted) -> void:
+	if not lifecycle().crossing_current(ticket): return
+	var shell: RefCounted = _shell.get_ref()
+	if is_instance_valid(shell.enemy_visuals):
+		shell.enemy_visuals.synchronize(ticket,appearance)
+		shell.enemy_visuals.render()
 
 func initialize_baseline(ticket: Dictionary) -> Dictionary:
 	if lifecycle().last_intent.get("selection",{}).get("schema") != "m2-scenario-selection-v1": return super.initialize_baseline(ticket)
@@ -128,7 +148,11 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		if not _current(ticket,"initializing"): return
 		var state := {"schema":core.world.FRESH_DUNGEON,"layout":v.layout,"location":v.location,"definition":_entry.definition,"area":{"kind":"dungeon"},"visit":{"id":"m2-visit-"+ticket.scope,"entered_ms":core.calendar.query().timestamp,"reset_due_after_departure":false,"reset_eligible_ms":0},"weather":{"schema":"local-static-weather-v1","id":"m2-interior","revision":1,"provenance":v.provenance.duplicate(true)},"access":{"revision":1,"permitted":true,"barriers":[]},"ownership":{"revision":1,"claims":[]},"knowledge":{"discovered":true,"label":"Privateer's Hold — M2 opening block","map_records":[]},"variants":[],"claims":[]}
 		state["scenario"] = Scenario.native_identity(scenario().record,_entry.outfit)
-		state.knowledge.label = "Privateer's Hold — geometry review / "+str(_entry.route)
+		# Preserve named survey legs. Real visits retain the published site
+		# label across both layouts, independent of opening and return markers.
+		var status: Dictionary = core.actors.definitions.query("ui.status","profiles","default")
+		var site_label: String = status.record.value.locations.get(v.location,{}).get("name",v.label) if status.ok else v.label
+		state.knowledge.label = site_label if _entry.route == v.route else site_label+" — geometry review / "+str(_entry.route)
 		result = core.world.initialize_fresh(self,ticket,state,_entry.layout)
 		_mark("world")
 	if result.ok:
@@ -168,7 +192,7 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 				result = core.world.population.begin(self,ticket,v.actor.actor)
 				_mark("population_begin")
 				if result.ok: slots = result.slots
-			var requester := {"role":"m2-authored-opponents","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"enemy_contexts":{"dungeon-population" if v.requirements.get("population",false) else "m2-opening":slots}}
+			var requester := visit_requester(slots,v.requirements.get("population",false))
 			if result.ok: result = core.initialize_enemy_entry(self,ticket,[requester],v.actor.actor)
 			_mark("enemies_begin")
 			if result.ok and v.requirements.get("population",false): result = core.world.population.initialize(self,ticket)
@@ -207,11 +231,33 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 			timings.entry_usec = Time.get_ticks_usec()-int(_entry.started)
 			_entry.clear() # Captured preparation has been delivered to its owners.
 			core.complete_readiness(ticket,{"ok":true,"services":_inventory_services+[actor,core.world.interaction_service(),shell.ground.service_binding(ticket.scope),motion.time_binding(),motion.trait_binding()]})
+			_inventory_services.clear()
 			_mark("readiness")
 			return
 	if _current(ticket,"initializing"):
 		timings.initialization_failure = result.duplicate(true)
 		core.complete_readiness(ticket,{"ok":false,"reason":str(result.get("kind","Required fresh readiness failed."))+": "+str(result.get("reason",""))})
+
+func arrival_lighting(scope: String, kind: String, layout: Dictionary) -> Dictionary:
+	if scope != lifecycle().snapshot().session or lifecycle().world.native_layout_ticket(layout.request.layout) != layout: return unavailable("Lighting requires the committed destination.")
+	if is_instance_valid(_lighting): _lighting.free()
+	if is_instance_valid(_light): _light.free()
+	if kind == "exterior":
+		_lighting = preload("res://scripts/av/exterior_lighting.gd").new()
+		var prepared: Dictionary = _lighting.prepare(lifecycle().actors.definitions)
+		if not prepared.ok:
+			_lighting.free()
+			return prepared
+		var host: Control = _shell.get_ref().host
+		host.add_child(_lighting)
+		var view: Node = host.controller.providers.get("view_composition")
+		if is_instance_valid(view):
+			view.set_procedural_sky(true)
+			_lighting.tree_exiting.connect(view.set_procedural_sky.bind(false),CONNECT_ONE_SHOT)
+		return {"ok":true}
+	var read: Dictionary = lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",lifecycle().world._state.scenario.key)
+	if not read.ok: return unavailable("Committed lighting definition unavailable.")
+	return _prepare_lighting(read.record.value.lighting,layout,scope)
 
 func _prepare_lighting(policy: Dictionary, layout: Dictionary, scope: String) -> Dictionary:
 	var shell: RefCounted = _shell.get_ref()
@@ -276,14 +322,10 @@ func save_complete(packet: Dictionary) -> Dictionary:
 	if not lifecycle().completion.participant_current(self,packet,packet.phase): return unavailable("Exact walking completion required.")
 	var state: Dictionary = lifecycle().world.projection(packet.ticket.scope).get("state",{})
 	if state.has("scenario") and packet.phase == "presentation":
-		var current: Dictionary = state.duplicate(true)
-		current["treasure"] = lifecycle().world.treasure.snapshot()
-		if not lifecycle().world.population.state.is_empty(): current["population"] = lifecycle().world.population.state.duplicate(true)
-		var checked: Dictionary = lifecycle().world.save_validate(current)
+		var checked: Dictionary = lifecycle().world.validate_presence(packet.ticket.scope)
 		if not checked.ok: return checked
-		var saved: Dictionary = lifecycle().actors.definitions.query(Scenario.DOMAIN,"catalog",state.scenario.key)
-		if not saved.ok: return unavailable("Saved scenario presentation unavailable.")
-		var lighting := _prepare_lighting(saved.record.value.lighting,lifecycle().world.native_layout_ticket(packet.geometry.layout),packet.ticket.scope)
+		var lighting := arrival_lighting(packet.ticket.scope,state.area.kind,lifecycle().world.native_layout_ticket(packet.geometry.layout))
 		if not lighting.ok: return lighting
+		lifecycle().world.crossing.restored_outside()
 		_m2_scope = packet.ticket.scope
 	return super.save_complete(packet)

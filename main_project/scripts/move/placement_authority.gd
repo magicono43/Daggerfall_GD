@@ -12,6 +12,7 @@ var _state := {}
 var _receipts := {}
 var _serial := 0
 var _committing := false
+var _provisional := {} # Current live crossing only, through the synchronous owner join.
 var _ground_owner: WeakRef
 ## LOC may change CHAR practice only after MOVE delivers performed activity.
 ## This never advances time, fabricates an interval or clears unfinished work.
@@ -1600,7 +1601,7 @@ func validate(value: Dictionary, physical: Dictionary, policy: Dictionary = {}) 
 	var failed := _result(value,"stale")
 	if not _current(value): return failed
 	if not value.ticket.request.core_ticket.is_empty() and not core.require_placement(value.ticket.request.core_ticket,value.ticket): return _result(value,"placement_operation_conflict")
-	var marker: bool = value.get("route_kind") in ["opening","general","named"] and value.get("pose_kind") == "source-marker-anchor" and value.get("desired_context",{}).get("doorway_side") == "marker"
+	var marker: bool = value.get("route_kind") in ["opening","general","named","doorway"] and value.get("pose_kind") == "source-marker-anchor" and value.get("desired_context",{}).get("doorway_side") == "marker"
 	if value.get("frame") != Frame.FRAME or not value.has("desired_context") or (not marker and not value.has("exit")): return _result(value,"unsupported_context")
 	if not value.forward.is_finite() or absf(value.forward.length()-1.0) > 0.000001 or absf(value.forward.y) > 0.000001: return _result(value,"unsupported_facing")
 	# Missing advanced owners never turn saved/falling/effect state into standing.
@@ -1661,14 +1662,47 @@ func validate(value: Dictionary, physical: Dictionary, policy: Dictionary = {}) 
 ## Commitment requires an activated receipt, fresh physics and a final access
 ## check. Validation-only callbacks are never allowed to publish physical state.
 func commit(value: Dictionary, checked: Dictionary, access: Callable) -> Dictionary:
-	if _committing: return _result(value,"commit_in_progress")
+	if _committing or not _provisional.is_empty() or (core != null and core.has_method("crossing_current") and core.crossing_current(value.get("ticket",{}).get("request",{}).get("core_ticket",{}))): return _result(value,"commit_in_progress")
 	_committing = true
 	var result := _commit(value,checked,access)
 	_committing = false
 	return result
 
+## Stage the actual player capsule for destination spawn tests. No signal may
+## escape until WORLD, the visit owners and LOC are ready together.
+func stage_crossing(owner: Object, value: Dictionary, checked: Dictionary) -> Dictionary:
+	var ticket: Dictionary = value.get("ticket",{})
+	if owner != core.world.crossing or not owner.activating(ticket.get("request",{}).get("core_ticket",{})) or not owner.owns_layout(ticket) or not _provisional.is_empty() or _committing or not is_instance_valid(_actor): return _result(value,"stale_crossing")
+	_provisional = {"ticket":ticket,"state":_state,"receipts":_receipts,"serial":_serial,"transform":_actor.transform,"velocity":_actor.velocity,"shape":_shape.shape,"air":air,"ground_sequence":_ground_sequence,"ground_last":_ground_last.duplicate(true),"takeoff_sequence":_takeoff_sequence,"takeoff_receipt":_takeoff_receipt.duplicate(true)}
+	_committing = true
+	var result := _commit(value,checked,core.world.entry_access)
+	_committing = false
+	if not result.get("placement_committed",false): _provisional = {}
+	return result
+
+func finish_crossing(owner: Object, ticket: Dictionary, success: bool) -> bool:
+	if owner != core.world.crossing or _provisional.get("ticket") != ticket or _committing: return false
+	var source := _provisional
+	_provisional = {}
+	if success:
+		_actor.reset_physics_interpolation()
+		pose_committed.emit(snapshot())
+	else:
+		_state = source.state
+		_receipts = source.receipts
+		_serial = source.serial
+		_actor.transform = source.transform
+		_actor.velocity = source.velocity
+		_shape.shape = source.shape
+		air = source.air
+		_ground_sequence = source.ground_sequence
+		_ground_last = source.ground_last
+		_takeoff_sequence = source.takeoff_sequence
+		_takeoff_receipt = source.takeoff_receipt
+	return true
+
 func _commit(value: Dictionary, checked: Dictionary, access: Callable) -> Dictionary:
-	if (air.airborne or not air.pending.is_empty()) and _actor_scope == value.get("activation_session"): return _result(value,"unresolved_air_requires_explicit_owner_transfer")
+	if ((air.airborne and _provisional.is_empty()) or not air.pending.is_empty()) and _actor_scope == value.get("activation_session"): return _result(value,"unresolved_air_requires_explicit_owner_transfer")
 	if not _current(value) or str(value.get("activation_session","")).is_empty(): return _result(value,"activation_pending_or_stale")
 	if not core.layout_operation_owns(value.ticket.request.core_ticket): return _result(value,"original_operation_required")
 	var key: String = value.handoff_id
@@ -1711,8 +1745,8 @@ func _commit(value: Dictionary, checked: Dictionary, access: Callable) -> Dictio
 	_state.route = value.route
 	fresh.placement_committed = true
 	fresh.commit_serial = _serial
-	_receipts[key] = fresh.duplicate(true)
-	pose_committed.emit(_state.duplicate(true))
+	_receipts = {key:fresh.duplicate(true)}
+	if _provisional.is_empty(): pose_committed.emit(_state.duplicate(true))
 	return fresh
 
 func retire_scope(scope: String) -> void:
@@ -1722,6 +1756,7 @@ func retire_scope(scope: String) -> void:
 	_actor = null
 	_shape = null
 	_actor_scope = ""
+	_provisional.clear()
 	_state.clear()
 	_receipts.clear()
 	_ground_sequence = 0

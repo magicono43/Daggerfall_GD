@@ -362,6 +362,7 @@ func enemy_properties(scope: String, actor: String) -> Dictionary:
 func remove_enemy(owner: RefCounted, scope: String, actor: String) -> bool:
 	var core: SessionLifecycle = _core.get_ref()
 	if core == null or owner != core.enemies or not _enemy_candidates.has(actor) or _enemy_candidates[actor].entry.record.session != scope: return false
+	_forget_runtime_actor(actor)
 	magic_modifiers._retire_actor(scope,actor)
 	_enemy_candidates.erase(actor)
 	_actors.erase(actor)

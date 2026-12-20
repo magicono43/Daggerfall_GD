@@ -1,0 +1,793 @@
+extends "res://tests/ph_lift_cases.gd"
+## Isolated current-workload stages. Only journey walks the entire route.
+## Short cases use a controlled same-layout Recall checkpoint for approach.
+const Mods = preload("res://tests/ph_crossing_mods.gd")
+const Context = preload("res://scripts/save/native_context.gd")
+var doorway := "main-entrance"
+var outcomes := []
+var boundaries := []
+var samples := []
+var current_sample := {}
+var disposition: RefCounted
+var expected := {}
+var player := ""
+var start_time := 0
+var case_mode := ""
+var diagnostics := []
+var rendered := false
+var last_frame := 0
+var measure_next := false
+var fade_read := false
+
+func run(h: Control, fixture: Dictionary) -> Dictionary:
+	host = h
+	shell = h.session_shell
+	core = shell.core
+	sandbox = fixture.sandbox
+	stage = fixture.stage
+	rendered = DisplayServer.get_name() != "headless"
+	case_mode = stage
+	if stage in ["reader","outside","returned","incompatible"]:
+		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
+		case_mode = "installed" if stage == "incompatible" else expected.mode
+	if case_mode in ["installed","loose"]:
+		doorway = "woodland-gate"
+		check("installed crossing plus selected overrides",true,Mods.install(host.controller.mods,case_mode))
+	if stage in ["growth","delay"]:
+		check("same-pixel neighbor definitions installed",true,Mods.install_neighbors(host.controller.mods,16 if stage == "growth" else 1))
+	core.diagnostic.connect(_diagnostic)
+	host.controller.select_folder(fixture.classic_source)
+	check("complete publication",true,host.controller.prepared_content.ok)
+	if not host.controller.prepared_content.ok:
+		observations.failure = host.controller.prepared_content.get("issues",[])
+		return result()
+	host.controller.continue_to_menu("save" if stage in ["writer","journey","installed","loose","reader","outside","returned","incompatible"] else "run")
+	host.render()
+	shell.synchronize_startup()
+	core.saves.terminal.connect(_record_save_terminal)
+	core.world.boundary_changed.connect(_boundary)
+	core.world.crossing.finished.connect(_finished)
+	core.world.crossing.observer = _mark
+	host.get_tree().process_frame.connect(_sample_frame)
+	if stage in ["reader","outside","returned"]:
+		await _reader()
+	else:
+		if select_control("Explore Privateer's Hold"):
+			await wait_entry()
+			await frames(6)
+			check("ordinary usable entry",true,core.snapshot().ready and core.gates.simulation())
+			if core.snapshot().ready:
+				player = core.saves.current_character()
+				check("opening cave",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
+				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
+				if stage == "incompatible": await _incompatible()
+				else: await _play()
+				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
+			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
+	core.world.crossing.observer = Callable()
+	host.get_tree().process_frame.disconnect(_sample_frame)
+	if core.snapshot().ready and not core.world.crossing.busy(): await return_title()
+	return result()
+
+func result() -> Dictionary:
+	var report := {"ok":not checks.is_empty() and checks.all(func(c: Dictionary): return c.expected == c.actual),"count":checks.size(),"checks":checks,"observations":observations,"engine":Engine.get_version_info(),"display":DisplayServer.get_name()}
+	report.fixture = "ph-crossing-v1"
+	report.stage = stage
+	observations.diagnostics = diagnostics
+	observations.boundaries = boundaries
+	observations.samples = samples
+	observations.outcomes = outcomes
+	return report
+
+func _diagnostic(message: String) -> void:
+	if diagnostics.size() < 16: diagnostics.append(message)
+
+func _boundary(previous: Dictionary, current: Dictionary) -> void:
+	boundaries.append({"from":previous,"to":current,"pose":shell.placement.snapshot().position,"time":core.calendar.query().timestamp})
+
+func _finished(value: Dictionary) -> void:
+	outcomes.append(value.merged({"time":core.calendar.query().timestamp}))
+	measure_next = value.ok
+	_progress("terminal "+str(value))
+	if not current_sample.is_empty(): samples.append(current_sample)
+	current_sample = {}
+
+func _mark(name: String, usec: int) -> void:
+	if name == "accepted":
+		start_time = usec
+		last_frame = usec
+		fade_read = false
+		current_sample = {"time":core.calendar.query().timestamp,"before":_counts()}
+	current_sample[name] = usec-start_time
+	if name == "collision": current_sample.peak = _counts()
+	if name == "playable": current_sample.after = _counts()
+	if stage in ["room","trip"] and rendered and name == "prepare" and samples.is_empty(): _read_frame("black")
+
+func _read_frame(label: String) -> void:
+	var shown: Image = host.get_viewport().get_texture().get_image()
+	check(label+" frame",true,not shown.is_empty() and shown.save_png(sandbox.path_join(label+".png")) == OK)
+	if label == "black": check("covered before geometry",true,shown.get_pixel(shown.get_width()/2,shown.get_height()/2).v < 0.01)
+
+func _sample_frame() -> void:
+	if current_sample.is_empty() and not measure_next: return
+	var now := Time.get_ticks_usec()
+	var sample: Dictionary = samples.back() if measure_next else current_sample
+	sample.worst_frame = maxi(sample.get("worst_frame",0),now-last_frame)
+	last_frame = now
+	if measure_next:
+		measure_next = false
+		sample.first_playable = now-start_time
+		sample.gates_released = core.gates.gameplay_input() and core.gates.simulation()
+		return
+	if not sample.has("released") or not is_instance_valid(shell._arrival_cover): return
+	var alpha: float = shell._arrival_cover.color.a
+	if alpha < 1.0 and not sample.has("fading"): sample.fading = now-start_time
+	if alpha > 0.0 and alpha < 0.55 and not fade_read:
+		fade_read = true
+		if stage in ["room","trip"] and rendered and samples.size() < 2: _read_frame("fade-"+str(samples.size()))
+
+func _observe_frames(label: String) -> void:
+	var first := Time.get_ticks_usec()
+	var last := first
+	var worst := 0
+	for tick in 30:
+		await host.get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		worst = maxi(worst,now-last)
+		last = now
+	observations[label] = {"frames":30,"elapsed":last-first,"worst":worst,"settled":_counts()}
+
+func _counts() -> Dictionary:
+	var loc: Node = shell.dungeon_assembly
+	var roots := 0
+	var bodies := 0
+	for root: Node in [loc._live,loc._prepared_root]:
+		if is_instance_valid(root):
+			roots += 1
+			bodies += root.find_children("*","PhysicsBody3D",true,false).size()
+	return {"roots":roots,"bodies":bodies,"actors":core.enemies.placement._bodies.size(),"targets":core.interactions._targets.size(),"move":shell.placement._receipts.size(),"loc":loc._receipts.size(),"callbacks":loc.geometry_committed.get_connections().size(),"visit_slots":core.world.population.state.get("sources",{}).size(),"piles":core.world.treasure.records.size()}
+
+func _progress(label: String) -> void:
+	write(sandbox.path_join("progress.json"),JSON.stringify({"stage":stage,"phase":label,"diagnostics":diagnostics,"position":shell.placement.snapshot().get("position"),"checks":checks.slice(-4)}))
+
+func _door() -> Dictionary:
+	return shell.dungeon_assembly.traversal_binding(core.world._ticket,doorway)
+
+func _approach() -> bool:
+	if stage == "journey": return await _journey()
+	var loc: Node = shell.dungeon_assembly
+	var scope: String = core.snapshot().session
+	var door := _door()
+	if not door.ok: return false
+	var point: Vector3 = door.position+door.normal*1.45
+	point.y = 39.32
+	if stage == "room": point = Vector3(26.17,39.32,-21.62)
+	if stage == "bend": point = Vector3(33.14,39.32,-3.42)
+	if stage == "upper": point = Vector3(46,32.92,-26.7)
+	if stage == "corridor": point = Vector3(47.76,7.32,-41.3)
+	# Controlled source pose for a short refusal, load or timing probe. MOVE
+	# still verifies the whole capsule. Never used for either destination.
+	if not shell.ground.retry_activity().ok: return false
+	var hold: int = core.gates.acquire("fixture-approach",scope,["simulation","input"])
+	var anchor := {"id":"anchor-1","actor":core.player_actor,"layout":core.world._state.layout,"frame":Frame.FRAME,"position":Context.vector(point),"facing":{"version":1,"yaw":0.0,"pitch":0.0},"effect":"recall","signature":"a".repeat(64)}
+	core.recall._anchor = anchor
+	core.recall._pending = {"phase":"arriving","token":{"session":scope}}
+	var arrived: Dictionary = shell.placement.recall_arrival(core.recall,anchor)
+	core.recall._pending = {}
+	core.recall._anchor = {}
+	core.gates.release(hold,"fixture-approach")
+	observations.controlled_approach = arrived
+	await frames(10)
+	if stage == "upper" and arrived.ok: return await _upper_path()
+	if stage == "room" and arrived.ok: return await _exit_room()
+	if stage == "bend" and arrived.ok: return await _bend()
+	if stage == "corridor" and arrived.ok: return await _journey(5)
+	return arrived.ok and is_instance_valid(loc)
+
+func _aim_door() -> bool:
+	var door := _door()
+	if not door.ok: return false
+	aim(door.position)
+	await frames(3)
+	var t: Dictionary = core.interactions.target()
+	observations.last_aim = {"target":t.get("target",{}).get("id"),"position":shell.placement.snapshot().position,"door":door.position,"mode":core.interactions.mode,"gates":core.gates._holds.duplicate(true),"ground":shell.ground.reason,"hit":t.get("target",{}).get("hit"),"current":t.ok and core.interactions.passage_current(t.target)}
+	return t.ok and t.target.id == doorway and core.interactions.passage_current(t.target)
+
+func _cross(intent: String, success := true) -> bool:
+	_progress("aim "+intent)
+	var ready := await _aim_door()
+	check("actual plane within reach "+intent,true,ready)
+	if not ready: return false
+	var count := outcomes.size()
+	var events := boundaries.size()
+	var original: Dictionary = core.world._state.visit.duplicate(true)
+	var when: int = core.calendar.query().timestamp
+	await activate_door()
+	for tick in 1200:
+		if outcomes.size() > count or core.world.crossing.phase() == "recovery": break
+		await host.get_tree().process_frame
+		if tick == 15 and not core.world.crossing.busy(): break
+		if tick == 2 and core.world.crossing.busy(): check("exclusive save and input suspension",true,core.gates.blocked("save") and not core.gates.gameplay_input() and not core.gates.simulation())
+	observations.last_interaction = core.interactions.last_result
+	observations.phase = core.world.crossing.phase()
+	check("one terminal result "+intent,count+1,outcomes.size())
+	if outcomes.size() != count+1: return false
+	check("expected crossing result "+intent,success,outcomes.back().ok)
+	check("one boundary on success only",events+int(success),boundaries.size())
+	if outcomes.back().ok != success: return false
+	if not success: check("failed transition retained visit",original,core.world._state.visit)
+	if success:
+		check("no calendar debt during preparation and fade",samples.back().time,outcomes.back().time)
+		var milliseconds := 500 if intent == "enter" else (1500 if events == 0 else 700)
+		var elapsed: int = samples.back().playable-samples.back().reveal
+		check("complete fade after covered join",true,elapsed >= milliseconds*1000 and samples.back().has("fading"))
+		check("current handoff only",1,shell.placement._receipts.size())
+		check("one assignment",1,shell.dungeon_assembly._receipts.size())
+		check("timestamp advances only on ordinary frames",true,when <= outcomes.back().time)
+		check("same character",player,core.saves.current_character())
+		check("reset only due outside",intent == "exit",core.world._state.visit.reset_due_after_departure)
+		check("geography valid",true,core.world.geography(core.gates.session).ok)
+		var door := _door()
+		check("destination plane available",true,door.ok)
+		if not door.ok: return false
+		check("faces away",true,shell.placement.snapshot().forward.dot(door.normal) > 0.999)
+		if intent == "exit":
+			check("retired hostile attacks released",true,core.combat._states.is_empty() and core.combat._outcomes.is_empty())
+			var expected_distance := 1.2 if case_mode == "loose" else (0.8 if case_mode == "installed" else 0.4)
+			check("actual offset from published entrance",true,absf((shell.placement.snapshot().position-door.position).dot(door.normal)-expected_distance) < 0.002)
+			check("departed actor bodies gone",0,core.enemies.placement._bodies.size())
+		else:
+			check("new visit",true,original.id != core.world._state.visit.id)
+			check("ordinary Start","record-00118",shell.placement.snapshot().marker.record)
+			check("full composition returned",[42,8],[core.world.population.state.sources.size(),core.world.treasure.records.size()])
+	await frames(8)
+	check("play resumed",true,core.gates.simulation() and shell.ground.reason.is_empty())
+	if success and stage in ["trip","growth","disposition"]:
+		var outside := intent == "exit"
+		var audio: Node = shell.local_audio
+		check("current music site","" if outside else core.world._state.location,core.world.music_site(core.gates.session))
+		if is_instance_valid(shell.dungeon_music):
+			check("actual music context",core.world.music_site(core.gates.session),shell.dungeon_music._site)
+		check("no indoor ambience outdoors",not outside,audio.get_node("DungeonAmbience").is_processing())
+		check("scenery audio belongs to current layout",{} if outside else core.world._ticket,audio.get_node("DungeonSceneryAudio")._ticket)
+		if outside:
+			check("outdoor rest has an honest reason","site",core.rest.query("timed").get("reason"))
+			check("no dormant map layer",true,not shell.open_automap().ok and not shell.automap_view.active() and shell.windows.top().is_empty())
+		check("first playable frame after hold",true,samples.back().gates_released)
+	return core.gates.simulation()
+
+func _play() -> void:
+	observations.initial = _counts()
+	if stage in ["trip","growth"]: await _observe_frames("idle")
+	check("qualified doorway",true,_door().ok)
+	if not _door().ok: return
+	if stage in ["disposition","loose","installed"]:
+		disposition = load("res://tests/ph_visit_checks.gd").new()
+		if not await disposition.setup(self): return
+		if not checks.all(func(row): return row.expected == row.actual): return
+	var approached := await _approach()
+	check("controlled or walked arch approach",true,approached)
+	if not approached:
+		observations.approach_stop = {"state":core.snapshot(),"holds":core.gates._holds.duplicate(true),"window":shell.windows.top().get("window",""),"pose":shell.placement.snapshot().get("position"),"nearby":_nearby()}
+		if core.snapshot().ready: observations.approach_stop.pools = core.actors.vital_projection(core.snapshot().session,core.player_actor).get("current",{})
+		return
+	if stage == "delay": await _delay(); return
+	if not await _aim_door(): check("actual arch at approach",true,false); return
+	if stage in ["trip","growth"]: await _observe_frames("approach")
+	if rendered: await capture(host,"approach")
+	if stage in ["smoke","bend","upper","corridor"]: return
+	if stage == "writer":
+		if not await _save("reader"): return
+	if stage == "disposition":
+		core.world.visit.faults.exit = true
+		if not await _cross("exit",false): return
+		core.world.visit.faults.clear()
+	if not await _cross("exit"): return
+	if disposition != null: await disposition.check_outside(self)
+	if rendered: await capture(host,"outside")
+	if rendered and stage == "room": await _check_daylight()
+	if not await _walk_outside(): return
+	if stage in ["writer","installed","loose"]:
+		if not await _save("outside"): return
+	if not await _aim_door(): check("return doorway",true,false); return
+	if rendered: await capture(host,"entrance")
+	if stage == "disposition":
+		disposition.before_retry(self)
+		core.world.visit.faults.after_assignment = true
+		if not await _cross("enter",false): return
+		core.world.visit.faults.clear()
+		if not disposition.check_retry(self): return
+	if not await _cross("enter"): return
+	if disposition != null: await disposition.check_return(self)
+	if rendered:
+		await capture(host,"returned")
+		if stage == "room":
+			check("indoor view released the outdoor sky",true,host.controller.providers.view_composition.world.transparent_bg)
+		if await _aim_door(): await capture(host,"returned-arch")
+	if stage in ["writer","installed","loose"]:
+		if not await _save("returned"): return
+	if stage in ["trip","disposition","growth"]:
+		if not await _cross("exit"): return
+		if not await _walk_outside(): return
+		if not await _cross("enter"): return
+		check("bounded repeated handoff",samples[-3].after,samples.back().after)
+		if stage == "disposition": await _lost_source()
+
+func _check_daylight() -> void:
+	# A clear patch above the treeline in the fixed stock landing view.
+	# The isolated physical probe cannot catch gameplay viewport alpha.
+	var view: Node = host.controller.providers.view_composition
+	var frame: Image = host.get_viewport().get_texture().get_image()
+	var point := Vector2i(frame.get_width()/8,frame.get_height()/12)
+	var sky := frame.get_pixelv(point)
+	observations.daylight = {"stock":sky}
+	check("stock gameplay sky visible",true,sky.b > 0.4 and sky.b > sky.r)
+	check("stock sky uses one world pass",SubViewport.UPDATE_DISABLED,view.sky.render_target_update_mode)
+	var stock: Dictionary = view.configuration.duplicate(true)
+	var filtered: Dictionary = stock.duplicate(true)
+	filtered.color = "posterization"
+	filtered.sky = false
+	check("geometry-only filter applied",true,view.apply_configuration(filtered).ok)
+	await frames(6)
+	var excluded: Color = host.get_viewport().get_texture().get_image().get_pixelv(point)
+	observations.daylight.excluded = excluded
+	check("unfiltered sky visible with geometry-only reduction",true,excluded.b > 0.4 and absf(excluded.b-sky.b) < 0.03)
+	check("stock view restored",true,view.apply_configuration(stock).ok)
+	await frames(3)
+
+func _walk_outside() -> bool:
+	var origin: Vector3 = shell.placement.snapshot().position
+	key(KEY_W,true)
+	await frames(21)
+	key(KEY_W,false)
+	await frames(3)
+	if stage in ["trip","growth","journey"]:
+		key(KEY_D,true)
+		await frames(11)
+		key(KEY_D,false)
+		await frames(3)
+		check("approach from off axis",true,absf((shell.placement.snapshot().position-origin).dot(_door().normal.cross(Vector3.UP))) > 0.4)
+	var moved: Vector3 = shell.placement.snapshot().position
+	observations.walked_metres = moved.distance_to(origin)
+	check("outdoor movement under normal input",true,moved.distance_to(origin) > 0.5 and shell.ground.reason.is_empty())
+	return moved.distance_to(origin) > 0.5
+
+func _journey(start_leg := 0) -> bool:
+	# Delivered ordinary cave and central stair legs, then the actual source
+	# lever and lift. This stage never installs a special spawn or Recall.
+	var leg := start_leg
+	var steps := [
+		Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(47.8,7.32,-10),
+		Vector3(47.9,7.32,-26.4),Vector3(47.9,7.32,-41.4),Vector3(35,7.32,-41.6),Vector3(23.5,7.32,-41.6),
+		Vector3(22,7.32,-22.7),Vector3(3.2,7.32,-21.0),Vector3(3.2,13.72,-11.7),
+		Vector3(25,13.72,-25.6),Vector3(38.8,26.52,-25.6),Vector3(43,26.52,-27.9)]
+	for point: Vector3 in steps.slice(start_leg):
+		_progress("ordinary stair approach "+str(point))
+		if leg in [2,7,10] and not await physical_course.cast(self,"starter-invisibility-true",160+leg): return false
+		# Cover the two exposed halls while concealment lasts. Run and
+		# casting use the same fatigue, spell points and timing as play.
+		var run_hall := leg in [7,8,10,11]
+		if run_hall: key(KEY_SHIFT,true)
+		var reached := await _straight_stair(point) if leg == 9 else await ordinary_approach(point)
+		if run_hall: key(KEY_SHIFT,false)
+		observations[str(point)] = {"plan":observations.get("route_plan",{}),"actual":shell.placement.snapshot().get("position"),"nearby":_nearby()}
+		check("walking "+str(point),true,reached)
+		if not reached: return false
+		observations[str(point)].pools = core.actors.vital_projection(core.snapshot().session,core.player_actor).current.duplicate()
+		if leg >= 10 and not await _heal_on_route(170+leg): return false
+		leg += 1
+	var boarded := await _board_lift()
+	check("walk onto current throne platform",true,boarded)
+	if not boarded: return false
+	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
+	var lever: Dictionary = mechanisms._states["placement-00001/record-00301"]
+	var plate: Dictionary = mechanisms._states["placement-00001/record-00304"]
+	await frames(33)
+	for attempt in 3:
+		if not core.snapshot().ready: return false
+		aim(lever.node.global_transform*lever.centre)
+		await frames(2)
+		await activate_door()
+		observations["lever-"+str(attempt)] = {"position":shell.placement.snapshot().position,"response":core.interactions.last_result,"nearby":_nearby()}
+		if not plate.motion.is_empty() or plate.open: break
+		await frames(20)
+	check("lever engages the actual platform",true,not plate.motion.is_empty() or plate.open)
+	if plate.motion.is_empty() and not plate.open: return false
+	_progress("on the throne lift")
+	# The platform waits for genuine clearance. If a flyer obstructs the
+	# west lip, sidestep on the deck as in the lift course. Continue to
+	# the actual endpoint even when a temporary stop extended the trip.
+	var blocked_frames := 0
+	for tick in 1200:
+		await host.get_tree().physics_frame
+		if not core.snapshot().ready or (plate.open and plate.motion.is_empty()): break
+		if plate.blocked:
+			blocked_frames += 1
+			if blocked_frames == 24:
+				var point: Vector3 = shell.placement.snapshot().position
+				await walk_path([Vector3(42.42,point.y,-26.77)],0.06)
+	await frames(6)
+	observations.lift = {"position":shell.placement.snapshot().get("position"),"blocked":plate.get("blocked"),"session":core.snapshot().phase,"blocked_frames":blocked_frames}
+	var raised: bool = core.snapshot().ready and plate.open and plate.motion.is_empty() and shell.placement.snapshot().position.y > 32.5
+	check("rider reached upper endpoint",true,raised)
+	if not raised: return false
+	var upper := [Vector3(42.2,33.01,-26.7),Vector3(43.2,33.01,-26.7),Vector3(44.1,33.01,-26.7),Vector3(45,32.92,-26.7),Vector3(46,32.92,-26.7)]
+	if not await walk_path(upper,0.08): return false
+	if not await _heal_on_route(210): return false
+	_progress("upper landing")
+	return await _upper_path()
+
+func _board_lift() -> bool:
+	# A bat can occupy the left side of the step. Approach from farther
+	# back, then steer toward the centre instead of walking into its flank.
+	for attempt in 3:
+		if not core.snapshot().ready or not core.gates.simulation(): return false
+		if attempt > 0: await walk_path([Vector3(42.85,26.52,-28.4)],0.09)
+		await walk_path([Vector3(42.25,26.52,-27.86)],0.06)
+		var pose: Vector3 = shell.placement.snapshot().position
+		aim(Vector3(42.18,pose.y+0.64,-26.5))
+		await frames(2)
+		key(KEY_W,true)
+		for tick in 150:
+			await host.get_tree().physics_frame
+			if not core.snapshot().ready: break
+			pose = shell.placement.snapshot().position
+			if pose.y > 27.3 and not shell.placement.air.airborne: break
+			if attempt == 2 and tick == 2: key(KEY_SPACE,true)
+			if attempt == 2 and tick == 4: key(KEY_SPACE,false)
+			if pose.z >= -26.65: key(KEY_W,false)
+		key(KEY_W,false)
+		key(KEY_SPACE,false)
+		await frames(4)
+		observations["board-"+str(attempt)] = {"position":shell.placement.snapshot().get("position"),"nearby":_nearby(),"phase":core.snapshot().phase}
+		if core.snapshot().ready and shell.placement.snapshot().position.y > 27.3 and not shell.placement.air.airborne: return true
+	return false
+
+func _heal_on_route(sequence: int) -> bool:
+	# Leave the last five points of the stock 25 for the exit chamber.
+	if not core.snapshot().ready: return false
+	var pools: Dictionary = core.actors.vital_projection(core.snapshot().session,core.player_actor).current
+	if pools.health >= 35 or pools.magicka < 10: return true
+	return await physical_course.cast(self,"starter-lesser-healing",sequence)
+
+func _straight_stair(point: Vector3) -> bool:
+	# Walk the actual steep flight continuously. A sparse path grid can
+	# sample both sides of one riser while skipping its intermediate support.
+	var start: Vector3 = shell.placement.snapshot().position
+	var heading := Vector3(point.x-start.x,0,point.z-start.z).normalized()
+	aim(start+heading*10+Vector3.UP*0.7)
+	await frames(2)
+	key(KEY_W,true)
+	for tick in 300:
+		await host.get_tree().physics_frame
+		if not core.snapshot().ready or not shell.ground.reason.is_empty(): break
+		if (shell.placement.snapshot().position-point).dot(heading) >= 0: break
+	key(KEY_W,false)
+	await frames(2)
+	return core.snapshot().ready and shell.placement.snapshot().position.distance_to(point) < 0.35
+
+func _nearby() -> Array:
+	var result := []
+	if not core.snapshot().ready: return result
+	for id: String in core.enemies.placement._bodies:
+		var node: Node3D = core.enemies.placement._bodies[id].node
+		if node.global_position.distance_to(shell.placement.snapshot().position) < 3.0: result.append([id,node.global_position])
+	return result
+
+func _upper_path() -> bool:
+	# Anchor the two stair flights, the westward turn, then follow the
+	# corridor into the exit chamber. Never push bodies or waive blockers.
+	var route := preload("res://tests/automap_ph_route.gd").new()
+	route.h = self
+	route.walking = self
+	for mark: Vector3 in [Vector3(48,32.92,-13.8),Vector3(48,36.12,-3.2),Vector3(33.2,39.32,-3.2)]:
+		_progress("upper approach "+str(mark))
+		var path: Array = route.focused_path(mark)
+		observations[str(mark)] = {"plan":observations.focused_route,"from":shell.placement.snapshot().position,"path":path,"nearby":_nearby()}
+		if path.is_empty():
+			path = plan(mark,0.23,0.15)
+			observations[str(mark)].backup = observations.route_plan
+			if path.is_empty():
+				var nearest: Array = route_nodes.values()
+				nearest.sort_custom(func(a: Vector3,b: Vector3): return a.distance_squared_to(mark) < b.distance_squared_to(mark))
+				observations.closest = nearest.slice(0,3)
+				return false
+		if not await walk_path(path,0.08):
+			observations.top = {"position":shell.placement.snapshot().get("position"),"nearby":_nearby()}
+			if not await ordinary_approach(mark): return false
+	return await _bend()
+
+func _bend() -> bool:
+	_progress("upper bend")
+	if not await physical_course.cast(self,"starter-invisibility-true",220): return false
+	# Approach the chamber along the upper hall. The moving creatures in
+	# the doorway can invalidate the route while the character walks it.
+	var route := preload("res://tests/automap_ph_route.gd").new()
+	route.h = self
+	route.walking = self
+	var end := Vector3(26.17,39.32,-21.62)
+	if not await _level_walk([Vector3(17.57,39.32,-19.02),Vector3(17.57,39.32,-19.42),Vector3(24.57,39.32,-26.42),Vector3(25.17,39.32,-26.42),Vector3(26.17,39.32,-25.22),end]):
+		observations.bend_attempts = []
+		for attempt in 4:
+			if not core.snapshot().ready or not core.gates.simulation(): return false
+			var detour: Array = route.focused_path(end)
+			observations.bend_attempts.append({"plan":observations.focused_route,"nearby":_nearby()})
+			if not detour.is_empty() and await walk_path(detour,0.08): break
+			if attempt == 3: return false
+			if detour.is_empty():
+				# Back away and let a pursuing enemy clear the door.
+				key(KEY_S,true)
+				await frames(19)
+				key(KEY_S,false)
+				await frames(4)
+	return await _exit_room()
+
+func _level_walk(corners: Array) -> bool:
+	var path := []
+	var origin: Vector3 = shell.placement.snapshot().position
+	for corner: Vector3 in corners:
+		var count := maxi(1,ceili(origin.distance_to(corner)/1.5))
+		for step in range(1,count+1): path.append(origin.lerp(corner,float(step)/count))
+		origin = corner
+	if await walk_path(path,0.1): return true
+	observations.room_block = {"position":shell.placement.snapshot().get("position"),"state":core.snapshot().phase,"nearby":_nearby()}
+	return false
+
+func _exit_room() -> bool:
+	_progress("exit chamber")
+	observations.room_entry = core.actors.vital_projection(core.snapshot().session,core.player_actor).current.duplicate()
+	var door := _door()
+	var target: Vector3 = door.position+door.normal*1.6
+	target.y = 39.32
+	var walked := await _level_walk([Vector3(26.17,39.32,-15.4),target])
+	if not walked and core.snapshot().ready and core.gates.simulation(): walked = await ordinary_approach(target)
+	return walked
+
+func _facts() -> Dictionary:
+	var scope: String = core.snapshot().session
+	var w: RefCounted = core.world
+	var map: Dictionary = core.automap.memory.state.maps.get(w._state.location,{})
+	var actor: Dictionary = core.actors.projection(scope,core.player_actor).record
+	return {"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
+		"visit":w._state.visit.duplicate(true),"area":w._state.area.kind,"layout":w._state.layout,
+		"route":w._state.get("traversal",{}).duplicate(true),"dormant":w.visit.dormant.size(),
+		"geography":w.geography(scope),"residents":core.enemies.placement._bodies.size(),
+		"population":w.population.state.sources.keys(),"loot":w.treasure.records.keys(),
+		"piles":w.piles.records.keys(),"current":actor.current.duplicate(true),"notes":map.get("notes",{}).size(),
+		"highlights":map.get("highlights",{}).size(),"equipment":core.interactions._context.inventory.duplicate(true)}
+
+func _save(label: String) -> bool:
+	_progress("save "+label)
+	terminals.clear()
+	var identity: Dictionary = await save_named("Crossing "+label)
+	check("settled save "+label,true,not identity.is_empty())
+	if identity.is_empty():
+		observations.world_failure = core.world.capture_records(core.provider,core.snapshot().session).get("reason","")
+		return false
+	expected.mode = case_mode
+	expected[label] = {"identity":identity,"state":_facts()}
+	var captured: Dictionary = core.world.capture_records(core.provider,core.snapshot().session)
+	check("captured current presence "+label,true,captured.ok)
+	if captured.ok:
+		var bad: Dictionary = captured.payload.duplicate(true)
+		bad.visit.reset_due_after_departure = label != "outside"
+		check("inconsistent reset refused "+label,false,core.world.save_validate(bad).ok)
+		bad = captured.payload.duplicate(true)
+		bad.routes.clear()
+		check("missing route versions refused "+label,false,core.world.save_validate(bad).ok)
+		if label == "outside":
+			bad = captured.payload.duplicate(true)
+			bad.geography.offset[0] += 1.0
+			var movement: Dictionary = shell.placement.persistence.capture_records(core.provider,core.snapshot().session)
+			check("changed subpixel position cannot replace actual MOVE",true,movement.ok and not core.world.save_validate_links({"base/world":bad,"base/movement":movement.payload}).ok)
+			bad = captured.payload.duplicate(true)
+			bad.dormant.actors.clear()
+			check("lost departed roster refused",false,core.world.visit.validate_population(bad,{"actors":{},"records":{},"banished":{},"defeated":{},"serial":100}).ok)
+	write(sandbox.path_join("crossing.json"),JSON.stringify(Plain.normalize(expected.duplicate(true)),"",true,true))
+	await resume_play()
+	return true
+
+func _reader() -> void:
+	check("writer generation present",true,expected.has(stage))
+	if not expected.has(stage): return
+	var before: Dictionary = expected[stage].state
+	var observed := []
+	var restored := func(_previous: Dictionary, state: Dictionary, _reason: String):
+		if state.ready and state.phase == "ready" and observed.is_empty(): observed.append(_facts())
+	core.state_changed.connect(restored)
+	await load_slot(expected[stage].identity)
+	core.state_changed.disconnect(restored)
+	check("separate process reconstructed",true,core.snapshot().ready and observed.size() == 1)
+	if observed.is_empty(): return
+	var after: Dictionary = observed[0]
+	# The ready signal precedes return to normal input and physics queries.
+	# Compare owner tables there, then resolve the current frame after handoff.
+	after.geography = core.world.geography(core.snapshot().session)
+	check("no replay of arrival",[0,0],[boundaries.size(),outcomes.size()])
+	for key: String in before:
+		if key in ["point","geography"]: continue
+		if key in ["population","loot","piles"]:
+			before[key].sort()
+			after[key].sort()
+		var same: bool = preload("res://scripts/data/actor_input_formats.gd").equal_input(before[key],after[key])
+		if not same: observations[key] = {"saved":before[key],"observed":after[key]}
+		check("restored "+key,true,same)
+	check("saved local capsule",true,Context.unpack(before.point).distance_to(Context.unpack(after.point)) < 0.002)
+	observations.geography = after.geography
+	check("same geographical pixel and subpixel",true,after.geography.ok and before.geography.pixel == after.geography.pixel and absf(before.geography.offset[0]-after.geography.offset[0]) < 0.002 and absf(before.geography.offset[1]-after.geography.offset[1]) < 0.002)
+	if shell.windows.top().get("window") == "pause": await resume_play()
+	await frames(5)
+	player = core.saves.current_character()
+	check("restored current capsule policy",1,shell.placement._receipts.size())
+	if stage == "outside":
+		if rendered: await capture(host,"restored-exterior")
+		if not await _cross("enter"): return
+		if case_mode in ["installed","loose"]:
+			var witness: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join(case_mode+"-result.json"))).observations.visit_setup
+			var w: RefCounted = core.world
+			check("effective retention applied once after load",case_mode == "loose",w.piles.records.has(witness.drop))
+			check("outdoor drop remains separate",true,w.piles.records.values().any(func(p): return p.has("dropped_at_ms") and p.layout == before.layout))
+			check("carried loot survives cold reset",true,core.items.inspect(core.snapshot().session,witness.carried).ok)
+			check("saved door reset after actual return",false,shell.dungeon_assembly.mechanism_owner().snapshot().records[witness.door].open)
+			check("saved note survives actual return",true,core.automap.ensure().ok and core.automap.memory.current().notes.has(witness.note))
+	else:
+		check("settled indoor presence has a working arch",true,await _aim_door())
+
+func _incompatible() -> void:
+	shell.pause()
+	await frames(3)
+	var scope: String = core.snapshot().session
+	var pose: Vector3 = shell.placement.snapshot().position
+	var root: Node = shell.dungeon_assembly._live
+	await load_slot(expected.outside.identity)
+	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
+	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
+	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	check("specific WORLD preflight refusal","invalid_local_world",observations.incompatible.get("result",{}).get("failure_kind"))
+
+class Held extends RefCounted:
+	var callback: Callable
+	var lease: Dictionary
+	var releases := 0
+	var loc: Node
+	var request: Dictionary
+	var local := preload("res://scripts/world/local_arrival.gd").new()
+	func begin(assembly: Node, assignment: Dictionary, original: Dictionary, complete: Callable) -> void:
+		loc = assembly
+		request = original
+		callback = complete
+		lease = assignment
+	func release(assignment: Dictionary, committed: bool) -> void:
+		releases += 1
+		local.release(assignment,committed)
+	func resume() -> void: local.begin(loc,lease,request,callback)
+	func decline() -> void:
+		local.begin(loc,lease,request,func(current: Dictionary, ready: Dictionary):
+			ready.ok = false
+			ready.reason = "Coverage wasn't ready."
+			callback.call(current,ready))
+
+var delayed: Held
+
+func _lost_source() -> void:
+	var crossing: RefCounted = core.world.crossing
+	var ready: bool = crossing.bind(shell,_held) and await _aim_door()
+	check("source-loss fixture ready",true,ready)
+	if not ready: return
+	await activate_door()
+	await frames(8)
+	check("awaiting destination before source loss","preparing",crossing.phase())
+	if crossing.phase() != "preparing": return
+	# Controlled loss of the original WORLD assignment. This isolated
+	# session must stay covered until the explicit discard handoff.
+	core.world._ticket = {}
+	crossing.cancel(delayed.lease.ticket)
+	check("failed source recovery retains hold",true,crossing.phase() == "recovery" and not core.gates.simulation() and core.gates.blocked("save"))
+	if crossing.phase() != "recovery": return
+	var choices: Array = shell._arrival_cover.find_children("*","Button",true,false)
+	check("only the explicit discard choice",1,choices.size())
+	if choices.size() != 1: return
+	choices[0].pressed.emit()
+	await frames(8)
+	await wait_entry()
+	check("explicit recovery closes the failed session",true,core.snapshot().session.is_empty() and not core.busy() and not crossing.busy() and delayed.releases == 1)
+
+func _held() -> RefCounted:
+	delayed = Held.new()
+	return delayed
+
+func _delay() -> void:
+	var crossing: RefCounted = core.world.crossing
+	var scope: String = core.snapshot().session
+	var access: Dictionary = core.world._state.access
+	var prior: Dictionary = core.world._state.visit.duplicate(true)
+	var pose: Vector3 = shell.placement.snapshot().position
+	var loc: Node = shell.dungeon_assembly
+	var live: Node = loc._live
+	var door := _door()
+	aim(door.position)
+	key(KEY_S,true)
+	await frames(33)
+	key(KEY_S,false)
+	await frames(3)
+	aim(door.position)
+	await activate_door()
+	observations.far = core.interactions.last_result
+	check("stock too-far feedback without traversal","too_far",core.interactions.last_result.get("notice_key"))
+	key(KEY_W,true)
+	for tick in 65:
+		await host.get_tree().physics_frame
+		if shell.placement.snapshot().position.distance_to(pose) < 0.12: break
+	key(KEY_W,false)
+	await frames(5)
+	pose = shell.placement.snapshot().position
+	var obstruction := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(0.25,0.8,0.25)
+	obstruction.add_child(shape)
+	obstruction.position = door.position+door.normal*0.68
+	host.add_child(obstruction)
+	aim(door.position)
+	await frames(3)
+	await activate_door()
+	check("nearer obstruction blocks activation",true,outcomes.is_empty() and not crossing.busy() and shell.ground.reason.is_empty() and core.gates.simulation())
+	obstruction.free()
+	await frames(2)
+	check("alternate readiness provider",true,crossing.bind(shell,_held))
+	var previous: Held
+	for failure: String in ["reassignment","frame","cancel","timeout","malformed","refusal","access","staged"]:
+		if not await _aim_door(): check("passage target "+failure,true,false); return
+		var target: Dictionary = core.interactions.target().target
+		await activate_door()
+		await frames(8)
+		check("delayed owner holds "+failure,true,crossing.phase() == "preparing" and delayed != null and delayed.callback.is_valid())
+		if delayed == null or not delayed.callback.is_valid(): return
+		check("second request refused",false,crossing.request(core.interactions,target).ok)
+		check("save fence active",false,core.begin_save_capture(core.saves,scope).ok)
+		if previous != null:
+			previous.callback.call(previous.lease,{"ok":false})
+			check("late completion cannot consume current lease",true,crossing.current(delayed.lease.ticket) and core.gates.blocked("save") and delayed.releases == 0)
+		var hold: int = core.gates.acquire("fixture-focus",scope,["input","simulation"])
+		match failure:
+			"reassignment","frame": check("invalidate "+failure,true,crossing.invalidate(delayed.lease,failure == "frame"))
+			"cancel": shell.capture_recovery(true); shell.capture_recovery(false)
+			"timeout": crossing._work.deadline.timeout.emit()
+			"malformed": delayed.callback.call(delayed.lease,{"ok":true,"collision_ready":true,"ticket":null,"frame":Frame.FRAME,"reason":[]})
+			"staged":
+				delayed.resume()
+				for tick in 200:
+					if crossing.phase() != "preparing": break
+					await host.get_tree().process_frame
+				check("late cancellation releases staged collision",true,crossing.phase() == "checking" and crossing.invalidate(delayed.lease,true))
+			"refusal","access":
+				if failure == "refusal": delayed.decline()
+				else:
+					access.permitted = false
+					delayed.resume()
+				for frame in 300:
+					if not crossing.busy(): break
+					await host.get_tree().process_frame
+				access.permitted = true
+		check("only this crossing released "+failure,true,not crossing.busy() and not core.gates.simulation() and delayed.releases == 1)
+		core.gates.release(hold,"fixture-focus")
+		check("same visit and still active",true,core.world._state.visit == prior and loc._live == live and pose == shell.placement.snapshot().position and core.gates.simulation())
+		check("no boundary or stale lease",true,boundaries.is_empty() and loc._prepared.is_empty() and loc._stage.is_empty() and core.world.visit.ticket().is_empty())
+		if crossing.busy(): return
+		previous = delayed
+		await frames(4)
+	check("eight terminal refusals",8,outcomes.size())
+	observations.hostile_attacks = core.combat._outcomes.size()
+	crossing.bind(shell)
+	if not await _cross("exit"): return
+	check("outside before cancelled return",true,core.world.outdoors())
+	if not await _walk_outside() or not await _aim_door(): return
+	var departed: Dictionary = core.world.visit.dormant.duplicate(true)
+	crossing.bind(shell,_held)
+	await activate_door()
+	await frames(7)
+	check("cancel outside return",true,crossing.cancel(delayed.lease.ticket))
+	check("disposition retained after cancelled reentry",true,core.world._state.visit.reset_due_after_departure and core.world.visit.dormant == departed)
+	crossing.bind(shell)
+	await frames(5)
+	await _cross("enter")

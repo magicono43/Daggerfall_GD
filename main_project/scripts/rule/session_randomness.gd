@@ -14,12 +14,33 @@ var _suspended := false
 var _disposed := false
 var _core: WeakRef
 
+## Return uses the same generators as the live session. One synchronous
+## candidate isolates only the three construction purposes from a failed
+## crossing. Ordinary active handles are suspended until decision.
+func begin_visit(owner: RefCounted, ticket: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.world.visit or _disposed or not _candidate.is_empty() or _active.get("scope") != ticket.get("scope") or not c.visit_entry_current(c.provider,ticket): return false
+	var sources := {}
+	for purpose: String in ["npc-generation","npc-population","loot"]:
+		var source: RefCounted = _active.sources[purpose]
+		if not source.has_method("branch"): return false
+		sources[purpose] = source.branch()
+	_candidate = {"ticket":ticket.duplicate(true),"mode":"visit","sources":sources,"suspended":_suspended}
+	_suspended = true
+	return true
+
+func finish_visit(owner: RefCounted, ticket: Dictionary, publish: bool) -> void:
+	if owner != _core.get_ref().world.visit or _candidate.get("mode") != "visit" or _candidate.get("ticket") != ticket: return
+	if publish: _active.sources.merge(_candidate.sources,true)
+	_suspended = _candidate.suspended
+	_candidate.clear()
+
 ## Same candidate npc-generation stream, guarded on every draw by CORE's exact
 ## initialization operation. Activation retains all draws; no reseeding occurs.
 func initialization_source(ticket: Dictionary, scope: String, consumer: Object, permit: Callable, purpose := "npc-generation") -> Dictionary:
 	if _core == null or _core.get_ref() == null or _disposed or _candidate.get("ticket",{}) != ticket or not _candidate.has("sources") or not is_instance_valid(consumer) or not permit.is_valid() or not permit.call(): return {"ok":false,"error":"stale_initialization_source"}
 	var core: RefCounted = _core.get_ref()
-	if not ((consumer == core.enemies and purpose == "npc-generation") or (consumer == core.world.population and purpose == "npc-population" and core.fresh_entry_current(core.provider,core.world.population._entry)) or (consumer == core.items and purpose == "loot" and core.item_initialization_current(scope))): return {"ok":false,"error":"unauthorized_initialization_purpose"}
+	if not ((consumer == core.enemies and purpose == "npc-generation") or (consumer == core.world.population and purpose == "npc-population" and core.visit_entry_current(core.provider,core.world.population._entry)) or (consumer == core.items and purpose == "loot" and core.item_initialization_current(scope))): return {"ok":false,"error":"unauthorized_initialization_purpose"}
 	return {"ok":true,"source":preload("res://scripts/rule/initialization_random_source.gd").new(self,ticket,scope,permit,purpose)}
 
 func initialization_draw(ticket: Dictionary, scope: String, permit: Callable, bounded: bool, bound: Variant = 0, purpose := "npc-generation") -> Dictionary:
@@ -92,6 +113,13 @@ func discard(ticket: Dictionary) -> void:
 func suspend_operation(value: bool) -> void:
 	_suspended = value
 
+func replace_mechanisms(owner: RefCounted, ticket: Dictionary, previous_id: int, service: Dictionary) -> void:
+	if owner != _core.get_ref() or not owner.crossing_current(ticket) or ticket.scope != _active.scope: return
+	_consumers.erase(previous_id)
+	if not service.is_empty():
+		var provider: Object = service.provider
+		_consumers[provider.get_instance_id()] = {"reference":weakref(provider),"purposes":service.random_purposes.duplicate()}
+
 func retire(scope: String) -> void:
 	if not _active.is_empty() and _active.scope == scope:
 		_epoch += 1
@@ -114,6 +142,8 @@ func _check(scope: String, consumer: Object, purpose: String, epoch: int) -> Dic
 	var binding: Dictionary = _consumers[consumer.get_instance_id()]
 	if binding.reference.get_ref() != consumer or purpose not in binding.purposes:
 		return {"ok": false, "error": "random_purpose_not_bound"}
+	if purpose in ["npc-generation","npc-population","loot"] and _core != null and _core.get_ref() != null and _core.get_ref().world.visit.reserving():
+		return {"ok":false,"error":"unfinished_dungeon_assignment"}
 	return {"ok": true}
 
 func draw(scope: String, consumer: Object, purpose: String, epoch: int, bounded: bool, bound: Variant = 0) -> Dictionary:

@@ -10,6 +10,17 @@ var _initialized := false
 var _state := [0, 0, 0, 0]
 var _increment := [0, 0, 0, 0]
 
+## A synchronous owner transaction can advance privately, then replace the
+## current stream or release its branch. No history or native RNG replay.
+func branch() -> RefCounted:
+	var value: RefCounted = get_script().new()
+	value._initialized = _initialized
+	value._state = _state.duplicate()
+	value._increment = _increment.duplicate()
+	value.raw_count = raw_count
+	value.logical_count = logical_count
+	return value
+
 static func create(initstate: Array, initseq: Array) -> RefCounted:
 	if initstate.size() != 4 or initseq.size() != 4:
 		return null

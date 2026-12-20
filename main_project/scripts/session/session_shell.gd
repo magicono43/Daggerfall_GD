@@ -325,6 +325,71 @@ var _native_reveal_scope := ""
 func m2_walking() -> bool:
 	return core.provider.has_method("fresh_active") and core.provider.fresh_active()
 
+var _arrival_layer: CanvasLayer
+var _arrival_cover: ColorRect
+
+func begin_crossing() -> void:
+	action_input.native_handoff()
+	player_combat_input.reset()
+	view.clear_pending()
+	_arrival_layer = CanvasLayer.new()
+	_arrival_layer.layer = 110
+	_arrival_cover = ColorRect.new()
+	_arrival_cover.color = Color.BLACK
+	_arrival_layer.add_child(_arrival_cover)
+	host.add_child(_arrival_layer)
+	_arrival_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+func present_arrival(ticket: Dictionary, kind: String, layout: Dictionary) -> Dictionary:
+	if not core.crossing_current(ticket): return {"ok":false}
+	var prepared: Dictionary = core.provider.arrival_lighting(ticket.scope,kind,layout)
+	if not prepared.ok: return prepared
+	prepared = _prepare_gameplay_view()
+	if not prepared.ok: return prepared
+	interaction_targets.synchronize()
+	corpse_visuals.synchronize()
+	# announce_visit already delivered the prepared appearance to enemy_visuals.
+	if kind == "dungeon": _prepare_combat_media(ticket.scope)
+	return {"ok":true}
+
+func reveal_arrival(seconds: float) -> void:
+	# Do not charge the first process delta (geometry and owner work) to
+	# the visible transition. Presentation uses its own unscaled clock.
+	var cover := _arrival_cover
+	var start := Time.get_ticks_usec()
+	while is_instance_valid(cover) and cover == _arrival_cover:
+		var elapsed := (Time.get_ticks_usec()-start)*0.000001
+		if elapsed >= seconds:
+			cover.color.a = 0.0
+			return
+		cover.color.a = 1.0-elapsed/seconds
+		await host.get_tree().process_frame
+
+func end_crossing(feedback: String) -> void:
+	if is_instance_valid(_arrival_layer): _arrival_layer.free()
+	_arrival_layer = null
+	_arrival_cover = null
+	action_input.native_handoff()
+	view.clear_pending()
+	if not feedback.is_empty(): recovery.notify(core.gates.session,"interaction.blocked","crossing",feedback)
+
+func crossing_recovery() -> void:
+	# Preserve the CORE hold. The only allowed handoff here is explicit
+	# replacement of this unusable session. Never resume partial owner state.
+	var panel := VBoxContainer.new()
+	var center := CenterContainer.new()
+	_arrival_cover.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	center.add_child(panel)
+	var text := Label.new()
+	text.text = recovery.label("arrival_failed","Location unavailable. Load a saved game from the title screen.")
+	panel.add_child(text)
+	var button := Button.new()
+	button.text = recovery.label("arrival_title","Discard unsaved progress and return to title")
+	button.pressed.connect(func(): core.world.crossing.return_to_title(),CONNECT_DEFERRED)
+	panel.add_child(button)
+	button.grab_focus()
+
 func start_m2(route := "") -> Dictionary:
 	if not core.provider.has_method("selection"): return {"kind":"unavailable","reason":"M2 entry provider unavailable."}
 	var selected: Dictionary = core.provider.selection(route,_m2_outfit,_advancement)
@@ -1256,6 +1321,7 @@ func synchronize_startup() -> void:
 		dungeon_assembly.variants = host.controller.providers.variants
 		dungeon_assembly.presentation = host.controller.providers.world_materials
 		dungeon_assembly.core = core
+		core.world.crossing.bind(self)
 		host.add_child(dungeon_assembly)
 		core.retiring.connect(dungeon_assembly.retire_scope)
 		core.terminal.connect(dungeon_assembly.operation_terminal)
@@ -1535,6 +1601,7 @@ func pause() -> void:
 
 func capture_recovery(pressed: bool, echo := false, identity := "escape") -> void:
 	if echo: return
+	if pressed and core.world.crossing.dismiss(): return
 	if not pressed:
 		_recovery_inputs.erase(identity)
 		if _recovery_inputs.is_empty(): windows.capture("options",false)

@@ -30,7 +30,7 @@ func mechanism_request_current(target: Dictionary, selected: String) -> bool:
 	return not _mechanism_request.is_empty() and target == _mechanism_request.target and selected == _mechanism_request.mode and _current(target,_mechanism_request.inspection)
 func _reach_key(target: Dictionary) -> String:
 	# Existing DATA defines the same reach for all placed mechanism targets.
-	return "door" if target.category == "mechanism" else target.category
+	return "door" if target.category in ["mechanism","passage"] else target.category
 
 func register_mechanism(owner: Node, key: String) -> bool:
 	var assembly: Node = _core.get_ref().placement.assembly
@@ -214,7 +214,10 @@ func target() -> Dictionary:
 	if s.is_empty():
 		var core: RefCounted = _core.get_ref()
 		var actor: Dictionary = core.enemies.placement.combat_actor(_scope,hit.collider)
-		if not actor.ok: return result("blocked") # A nearest wall is never skipped.
+		if not actor.ok:
+			# Never skip the nearest wall, a nearer target area or an NPC.
+			if not shell.view.ray_context_current(ray) or not hit.collider is StaticBody3D: return result("blocked")
+			return _passage(physics,ray.origin,query.to,hit.position,hit)
 		var npc: Dictionary = core.enemies.sensory_actor(_scope,actor.actor)
 		if not npc.ok or not npc.activated: return result("blocked")
 		s = {"session":_scope,"id":actor.actor,"actor":actor.actor,"category":"npc","ticket":npc.layout_ticket,"position":[hit.collider.global_position.x,hit.collider.global_position.y,hit.collider.global_position.z],"policy":"npc-visible","collider":hit.collider.get_instance_id()}
@@ -231,6 +234,52 @@ func target() -> Dictionary:
 	resolved.hit = [hit.position.x,hit.position.y,hit.position.z]
 	if physics.ticket != s.ticket or not shell.view.ray_context_current(ray): return result("blocked")
 	return {"ok":true,"target":resolved}
+
+func _passage(physics: Dictionary, origin: Vector3, end: Vector3, point: Vector3, contact: Dictionary = {}) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var assembly: Node = core.placement.assembly
+	if _provider == null or _provider.get_ref() != core.world or not assembly.has_method("traversal_contact"): return result("blocked")
+	var binding: Dictionary
+	if contact.is_empty():
+		var excluded: Array[RID] = []
+		excluded.assign(physics.exclude)
+		var hit: Dictionary = assembly.geometry_ray(physics.ticket,origin,end,excluded)
+		if not hit.get("found",false) or point.distance_to(hit.position) > 0.002: return result("blocked")
+		binding = assembly.traversal_hit(physics.ticket,hit)
+	else:
+		binding = assembly.traversal_contact(physics.ticket,origin,contact)
+	if not binding.ok: return result("blocked")
+	return {"ok":true,"target":{"category":"passage","session":_scope,"geometry_serial":physics.serial,
+		"ticket":physics.ticket,"policy":"ordinary","site":binding.route.site,"id":binding.doorway,
+		"version":binding.route.version,"hit":[point.x,point.y,point.z],"distance":origin.distance_to(point)}}
+
+func passage_current(t: Dictionary) -> bool:
+	var physics := _physics()
+	if not physics.ok or t.get("session") != _scope or t.get("ticket") != physics.ticket or t.get("geometry_serial") != physics.serial or t.get("category") != "passage": return false
+	var point := Vector3(t.hit[0],t.hit[1],t.hit[2])
+	var aim: Dictionary = _shell.get_ref().view.combat_aim(_scope)
+	var profile := policy(t.policy)
+	if not aim.ok or not profile.ok or aim.origin.distance_to(point) > float(profile.record.value.reach.door)+0.00001: return false
+	var end: Vector3 = point+aim.origin.direction_to(point)*0.025
+	var checked := _passage(physics,aim.origin,end,point)
+	if not checked.ok or checked.target.id != t.id or checked.target.version != t.version or checked.target.site != t.site: return false
+	var areas := PhysicsRayQueryParameters3D.create(aim.origin,point,TARGET_LAYER,physics.exclude)
+	areas.collide_with_bodies = false
+	areas.collide_with_areas = true
+	return physics.space.intersect_ray(areas).is_empty()
+
+func crossing_ready() -> bool:
+	return not _busy and not _following and _lease.is_empty() and pending.is_empty() and _moves.is_empty() and _permit.is_empty()
+
+func retire_geometry(ticket: Dictionary) -> void:
+	for id in _targets.keys():
+		var target: Dictionary = _targets[id]
+		if target.ticket != ticket: continue
+		if _bindings.get(target.id,{}).get("incarnation") == target.get("incarnation"):
+			_bindings.erase(target.id)
+			_containers.erase(target.id)
+		_targets.erase(id)
+	cancel_hold()
 ## Only the collision owner supplies this witness. Collapse repeated faces of
 ## one body, never choose among distinct hits or look through an unknown solid.
 func spell_contact(owner: RefCounted, context: Dictionary, contacts: Array, point: Vector3) -> Dictionary:
@@ -263,6 +312,7 @@ func spell_admission(t: Dictionary, action: String) -> String:
 	return _core.get_ref().placement.assembly.mechanism_owner().magic_admission(t,action,true)
 
 func _current(t: Dictionary, inspection := false) -> bool:
+	if t.get("category") == "passage": return passage_current(t)
 	var physics := _physics()
 	if not physics.ok or t.get("session") != _scope or t.get("ticket") != physics.ticket or t.get("geometry_serial") != physics.serial: return false
 	if t.category != "npc":
@@ -382,6 +432,11 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var reach: float = (v.info_reach if inspection else v.reach)[_reach_key(t)]
 	var core: RefCounted = _core.get_ref()
 	var world_target: bool = _provider != null and _provider.get_ref() == core.world
+	if t.category == "passage":
+		if t.distance > v.reach.door: return result("blocked",v.feedback.far,"too_far")
+		if not world_target or not _access(t).ok: return result("blocked",v.feedback.unavailable)
+		var crossing: Dictionary = core.world.crossing.request(self,t)
+		return result("handled") if crossing.ok else result("blocked",crossing.get("reason",v.feedback.unavailable))
 	var info_pile: bool = selected == "info" and t.category == "ordinary" and v.modes.info == "use_pile" and world_target and core.world.pile_target_current(t)
 	# A retired ordinary death should not generate a distance warning either.
 	# Leave participant spells and quest routes in control of their own hits.

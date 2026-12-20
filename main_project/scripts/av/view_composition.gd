@@ -37,6 +37,7 @@ var _first_person: Control
 var hud: Control
 var _placeholder: ImageTexture
 var _sky_reference := false # Only geometry-only colour reduction needs this pass.
+var _procedural_sky := false
 var effective_effects := {}
 var _failed_start := {}
 signal changed
@@ -362,6 +363,7 @@ func commit(receipt: Dictionary) -> Dictionary:
 	# Optional bypasses can leave requested colour preferences enabled without
 	# a committed shader that needs a separate sky reference.
 	_sky_reference = not configuration.sky and (int(color_material.get_shader_parameter("color_mode")) != 0 or bool(color_material.get_shader_parameter("dither_enabled")))
+	set_procedural_sky(_procedural_sky)
 	sky.render_target_update_mode = SubViewport.UPDATE_ALWAYS if _sky_reference else SubViewport.UPDATE_DISABLED
 	color_material.set_shader_parameter("sky_color",sky.get_texture() if _sky_reference else _placeholder)
 	if _sky_reference: _align_sky()
@@ -392,6 +394,15 @@ func _process(_seconds: float) -> void:
 				notice(effective_effects[bypassed].merged({"kind":status.kind}))
 				effective_effects.erase(bypassed)
 		if not status.ok: notice(status)
+
+## Forward+ skips a procedural sky on transparent targets. Keep the normal
+## single pass opaque outdoors. Only a geometry-only filter needs the
+## transparent foreground and the aligned, unfiltered sky separately.
+func set_procedural_sky(enabled: bool) -> void:
+	_procedural_sky = enabled
+	if not is_instance_valid(world): return
+	world.transparent_bg = not enabled or _sky_reference
+	color_material.set_shader_parameter("transparent_sky",enabled and _sky_reference)
 
 func _align_sky() -> void:
 	if not is_instance_valid(sky_camera) or not is_instance_valid(camera): return

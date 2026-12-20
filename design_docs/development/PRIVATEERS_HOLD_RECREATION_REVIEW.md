@@ -701,6 +701,18 @@ Player review and parent AV/IMP-035 gates remain open.
 
 ### Continuation, usability and acceptance
 
+**PH-21 handoff prepared, 2026-12-20.** The [exterior landing, exit,
+return and reset assignment](handoffs/PH-21-EXTERIOR-LANDING-EXIT-RETURN-AND-RESET-PROMPT.md)
+calls for a bounded playable entrance, a reusable WORLD arrival contract,
+performance measurements and a final mod review with repairs.
+
+**PH-21 implementation, 2026-12-20.** See the [round trip, controls,
+measurements and remaining gates](evidence/PH-21-CROSSING.md). The real
+exit at record 172 leads to the bounded wooded RMB entrance. Return uses
+Start record 118. Only a committed return consumes the dormant reset.
+PH-20 now includes settled outdoor and renewed indoor continuation for this
+subset. Keep the composed PH-20 course, human review and PH-25 open.
+
 | ID /work | Required result and review condition | Owners /existing task | PH dependencies |
 | --- | --- | --- | --- |
 | **PH-20 — Full-dungeon native continuation** | Extend each enabled owner's capture/restore as it is introduced: source assignments, living/dead actors, ground/corpse/dropped items and money, door locks/poses, mechanism state, discovery, rest/effects and current player state. Support settled boundaries and only explicitly supported unfinished work. Cold load must reconstruct the same visit and matching preview without reroll, respawn or replay. This is shared work in every stateful package, followed by one composed course, not a last-minute SAVE patch. | SAVE plus each domain; [IMP-023](tasks/IMP-023.md) foundation and relevant later native contracts | Start contract work with PH-01; compose after enabled providers |
@@ -721,7 +733,7 @@ system” or omit a playstyle the user expects. They are not dismissed work.
 | **PH-27 — Player magic and special item use** | Include a bounded playable caster kit/spellbook, healing/offensive spells and the actual item families selected by PH-14 if “full recreation” includes spellcaster/item-use play. Use IMP-033/034/058/064, including costs, effects, use/reading UI and persistence. Enemy casting remains required under PH-12 even if player spellcaster review is deferred. Do not label all magical loot usable while its handler is absent. |
 | **PH-28 — Climbing and alternate access** | User-selected climb/rappel/ledge scope: [IMP-040 C1 prompt](handoffs/IMP-040-C1-ADVANCED-CLIMBING-PROMPT.md), Advanced Climbing by default, with connected perpendicular-wall and real 3D pillar traversal as mandatory project extensions. Implementation/targeted qualification is recorded in the [C1 ledger](evidence/IMP-040-C1-2026-12-03.md); user feel review remains open. A functioning throne/lift and walking route must stand independently. Swimming, mounts, ships, general Recall and every traversal spell remain separate. |
 | **PH-29 — Full skill/level progression during the slice** | [Playable advancement and allocation](SKILL_ADVANCEMENT_CONTRACT.md) now connect ordinary practice, rest, optional live gains, N, and settled native continuation. Existing visit assignments survive claims. See [scope and evidence](evidence/PH-29-PROGRESSION.md). Human acceptance, travel, artifacts, training and parent gates remain open. |
-| **PH-30 — Full opening story and wider exterior** | Recommend deferring complete character-creator grants, shipwreck/opening quests, travel to Daggerfall, towns/services, politics and the campaign to M3 and their existing tasks. PH-21 still needs a real exit/landing boundary. Decide whether a bounded exterior is acceptable before PH-21 implementation; a temporary completion screen would be an explicit scope difference, not a full authentic exit. |
+| **PH-30 — Full opening story and wider exterior** | Defer complete character-creator grants, shipwreck/opening quests, travel to Daggerfall, towns/services, politics and the campaign to M3 and their existing tasks. The PH-21 assignment selected a bounded exterior. The wider world can use the same [WORLD readiness interface](../../main_project/scripts/world/ARRIVALS.md). |
 
 The physical spellbook in the ordinary PH opening kit supports Inventory Use.
 The [PH-27 physical spellbook ledger](evidence/PH-27-PHYSICAL-SPELLBOOK-2026-12-13.md)

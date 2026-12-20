@@ -119,8 +119,28 @@ func _cancel_scan() -> void:
 	_fan.clear()
 	_survey.clear()
 
+## Only a committed departure releases this visit. Character knowledge survives
+## outside without a live LOC index, fan, view, disclosure or arrival marker.
+func depart(owner: RefCounted, scope: String) -> void:
+	var c: RefCounted = _core.get_ref()
+	if scope != _scope or owner != c.world.visit or c.world._state.area.kind != "exterior": return
+	_cancel_scan()
+	memory.depart(_policy.retention)
+	_index = null
+	_ticket.clear()
+	_failed_ticket.clear()
+	_index_failure.clear()
+	_fresh.clear()
+	measurements.clear()
+	revision += 1
+
+func _dormant(scope: String) -> bool:
+	var c: RefCounted = _core.get_ref()
+	return scope == _scope and scope == c.snapshot().session and memory.state.active.is_empty() and c.world._state.get("area",{}).get("kind") == "exterior" and c.world._state.has("traversal")
+
 func advance(delta: float) -> void:
 	var c: RefCounted = _core.get_ref()
+	if memory.state.active.is_empty() and _dormant(_scope): return
 	if not c.snapshot().ready or c.busy() or c._save_capture:
 		_cancel_scan()
 		return
@@ -514,7 +534,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 	if memory.state.character.is_empty():
 		if c.world.automap_context(request.session).ok: return fail("Dungeon map visit/index is not ready.")
 		return {"ok":true,"payload":{"schema":Memory.VERSION,"disabled":true}}
-	if not current(request.session): return fail("Required map layout unavailable.")
+	if not current(request.session) and not _dormant(request.session): return fail("Required map layout unavailable.")
 	return {"ok":true,"payload":preload("res://scripts/save/bounded_json.gd").normalize(memory.state.duplicate(true))}
 func save_validate(p: Dictionary) -> Dictionary:
 	if p == {"schema":Memory.VERSION,"disabled":true}: return {"ok":true}
@@ -525,7 +545,13 @@ func save_validate(p: Dictionary) -> Dictionary:
 	return checked
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/automap",{}); var w: Dictionary = payloads.get("base/world",{})
-	if p.get("disabled",false): return {"ok":w.get("area",{}).get("kind") != "dungeon"}
+	if p.get("disabled",false): return {"ok":w.get("area",{}).get("kind") != "dungeon" and not w.has("traversal")}
+	if w.get("area",{}).get("kind") == "exterior" and w.has("traversal"):
+		var site: String = w.location
+		var m: Dictionary = p.get("maps",{}).get(site,{})
+		var resolved := profile()
+		if not resolved.ok or p.get("character") != payloads.get("base/character",{}).get("player") or p.get("active") != {} or p.recency.is_empty() or p.recency.back() != site or m.get("layout") != w.traversal.dungeon or m.get("visit") != w.visit.id or m.get("entrance") != {} or (not resolved.value.retention.highlight_carryover and not m.highlights.is_empty()): return fail("Dormant map must match the departed visit.")
+		return {"ok":true}
 	if p.get("character") != payloads.get("base/character",{}).get("player") or p.get("active") != {"site":w.get("location"),"layout":w.get("layout"),"visit":w.get("visit",{}).get("id")}: return fail("Required automap character/layout/visit join changed.")
 	return {"ok":true}
 func save_restore_dependencies(p: Dictionary) -> Dictionary:
@@ -543,10 +569,11 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		_scope = packet.ticket.scope; _policy = p.value; _content = int(p.content)
 		if not packet.payload.get("disabled",false):
 			memory.state = packet.payload.duplicate(true)
-			var indexed = prepare_index(c.world.native_layout_ticket(memory.state.active.layout))
-			if not indexed.ok: return indexed
+			if not memory.state.active.is_empty():
+				var indexed = prepare_index(c.world.native_layout_ticket(memory.state.active.layout))
+				if not indexed.ok: return indexed
 			memory.trim(_policy.retention) # Current cap, saved order; no new visit.
 		return {"ok":true,"request":packet,"identities":[]}
-	if packet.phase == "link": return {"ok":true,"request":packet,"linked":packet.payload.get("disabled",false) or current(_scope)}
+	if packet.phase == "link": return {"ok":true,"request":packet,"linked":packet.payload.get("disabled",false) or current(_scope) or _dormant(_scope)}
 	return fail("Unsupported automap phase.")
 

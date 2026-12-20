@@ -1,0 +1,160 @@
+# Modding a dungeon entrance
+
+PH-21 adds paired, named passages through the locked DATA domain
+`world.arrivals`. The stock record is [packs/ph#entrance](ph_crossing.json).
+It connects [two layouts](ph_geometry_layout.json) at
+`packs/classic#place-04310`. Original classic data remains read-only.
+DFU 1.1.1 supplies the reference interpretation under its
+[MIT license](../layouts/DFU_LICENSE.txt). Persistent state and
+the reset rules follow the [project decisions](../../../design_docs/design/systems/LOC/LOC-013.md).
+
+## Change the landing and abandoned drops
+
+An installed mod declares capability `data.dungeon-crossing-v1` and lists
+its JSON contribution in the manifest's `content` array. For example,
+put these files in a new package under the active storage root's `Mods/`
+and enable it before entering the main menu.
+
+`mod.json`
+
+```json
+{
+  "manifest_version": 1,
+  "id": "woodland.example",
+  "name": "Woodland approach",
+  "version": "1.0.0",
+  "capabilities": ["data.dungeon-crossing-v1"],
+  "content": ["entrance.json"]
+}
+```
+
+`entrance.json`
+
+```json
+{
+  "domain": "world.arrivals",
+  "path": "packs/ph",
+  "operation": "patch",
+  "entries": [{
+    "id": "entrance",
+    "value": {
+      "outside_offset": [-0.8485281, 0, 0.8485281],
+      "retention": {"keep_abandoned_drops": true}
+    }
+  }]
+}
+```
+
+The same contribution works as `Overrides/landing.json`. This loose
+override is used in the [maintained example](../../tests/ph_crossing_mods.gd).
+It places the player 1.2 m out along the PH door normal and keeps ordinary
+drops in the dungeon when the player returns. Stock uses 0.40 m and clears
+ordinary abandoned dungeon drops. Neither choice deletes protected items or
+changes the disposition of outdoor drops.
+
+`patch` replaces each supplied top-level field in full. A later loose
+file can replace only the offset while keeping the installed policy.
+`replace` supplies the whole resource and retains every existing ID.
+`add` uses `packs/<package-id>` or `packs/loose` for loose additions.
+The origin identity survives replacement. The registry records winners
+per field and locks one validated combination at menu publication.
+Restart to change sources. Keep the same required content when loading
+a save. Route versions include provider/file/version provenance, the full
+crossing value and the selected geographic, layout, Start and endpoint
+block identities and values. This conservative compatibility check also detects
+presentation-only edits to a crossing record.
+
+## Pair new doors
+
+Use [the stock JSON](ph_crossing.json) as a complete schema example.
+A new layout requires `data.layout-inputs-v1`. Add a new geographic
+location under `data.geography-inputs-v1` if needed. Sites can share a
+pixel, including the pixel already containing PH.
+
+1. Give the crossing a stable ID. Set `site`, `dungeon`, `exterior` to
+   exact path and ID references. Both layouts must have that site.
+   Choose a `doorway` unique within the site and the corresponding
+   `arrival` route ID. Keep the route ID unique within both layouts,
+   including any building entrances. A `doorway` is separate from the
+   crossing record ID. The current visit provider retains one dormant
+   visit. Connect as many doors as needed between the same pair of
+   layouts. Every other dungeon needs its own exterior layout. A shared
+   exterior with several independent dungeons would require WORLD and
+   SAVE to track multiple pending visits, including their separate item
+   dispositions, and a corresponding update to this DATA validation.
+2. In the dungeon's `arrivals`, name a route of kind `doorway` with that
+   exact arrival ID and doorway. Use an explicit `dungeon-start` landing,
+   `selection: "authored-order"` and no backups. Its return ID is the
+   doorway, and its site, layout, placement and record must match the
+   exterior. Multiple entrances can share one landing. A Start landing
+   can specify a validated sole-based MOVE placement policy, including
+   local corrections tried in order after the exact pose.
+3. Each `exit` and `entrance` declares a distinct static plane. Supply
+   occurrence transform, block, placement, local record, source plane
+   number and the guard for the effective record transform, payload and
+   model. Use lowercase SHA-256 and an empty payload digest for authored
+   blocks. Classic blocks use their exact payload hash. Inspect the
+   [source qualification](../../../design_docs/development/evidence/PH-21-DOORWAY-GEOMETRY-2026-12-20.md)
+   for PH. DATA checks declarations, site and return joins, placement,
+   source payload and ambiguity. LOC verifies the effective record, model
+   and actual static surface at preparation. A mismatch cannot silently
+   turn into a different door.
+4. Give the exterior a dry actor environment and placement policy. The
+   present provider supports a rectangular extent covered by an
+   axis-aligned RMB floor. The optional `nature_archive` and
+   `nature_border` select the scenery and distant border. Broader
+   layouts need their own qualified WORLD preparation provider.
+   Use `outside_offset` in horizontal layout metres, with zero Y,
+   length above 0.001 m through 2 m, on the outward side. MOVE checks
+   capsule support, sweep and clearance at the selected threshold.
+5. Specify `tile_origin` in east/north tile units from the pixel's
+   southwest corner. All passages into a shared exterior agree on this
+   value. All passages into a shared dungeon agree on ordinary drop
+   retention. Keep the bounded extent inside one prepared pixel.
+6. Set `fade.first`, `fade.exit` and `fade.enter` in seconds from 0 to
+   10, with a nonempty localized `blocked` refusal up to 512 characters.
+   Existing `move.interactions` policy `profiles#ordinary` supplies
+   `reach.door` and `feedback.far`. Include provenance for your values.
+7. Supply the associated mechanism admission and any required population,
+   treasure, resource and session bindings. A new arrival alone does
+   not grant a scenario, campaign entry, quest support or executable code.
+
+[The alternate site fixture](../../tests/ph_neighbor_crossing.gd) builds
+an actual installed package, including the layout pair, mechanism declaration
+and scenario replacement. It reuses the five original blocks, creates
+separate site and doorway identities and changes the RMB occurrence name
+and geographic origin. It uses the normal passage API with delayed readiness.
+The smaller [neighbor definitions](../../tests/ph_crossing_mods.gd) exercise
+two doors per site and lookup growth only. They do not claim playable
+multi-block exteriors.
+
+## Position and publication
+
+[WORLD](../../scripts/world/arrival_routes.gd) looks up
+`resolve(site, doorway, "enter"|"exit")` by exact site and doorway.
+Only assembly and preflight need the side-specific `for_layout` list,
+sorted by stable doorway ID. [DATA](../../scripts/data/dungeon_crossings.gd)
+prepares the two indexes once for a valid final candidate, discards them on
+failure or replacement and exposes detached results through the active
+content ticket. No visit, operation, player or collision handle is cached.
+
+The conversion `world-rmb-pixel-metres-v1` uses the
+[layout frame](../../scripts/data/layout_geometry_frame.gd) scale of 0.025 m
+per classic layout unit. DFU `RMBLayout` uses 256 units per tile. There are
+128 tiles per pixel, so its width is 819.2 m. DFU `TerrainHelper` and
+`DFLocation.HasCustomLocationPosition()` supply the [72,55] tile origin
+for a one-block CUST location. The initial pixel is the effective
+[geographic definition](../../scripts/data/GEOGRAPHY_INPUTS.md).
+Subtract the active translation from MOVE's local pose. Add local X to
+6.4 times the tile X to get east metres. Add local Z to 819.2 minus
+6.4 times the tile Y to get south metres. Use floor division by the
+pixel width to derive pixel changes and retain the remainder as the
+continuous offset from the northwest corner. Height is relative to the
+prepared datum. Indoors, report the geographic site origin regardless of
+MOVE's pose. Native exterior restore verifies the inverse and placement
+against ready geometry. A change of origin alone has zero geographic
+effect. Full terrain seams and the world-scale shift policy remain open.
+
+See [the DATA checks](../../../design_docs/development/evidence/PH-21-ARRIVAL-DATA-2026-12-20.md)
+and [the PH-21 delivery record](../../../design_docs/development/evidence/PH-21-CROSSING.md)
+for the crossing lifecycle, verification and remaining gates.

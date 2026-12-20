@@ -20,6 +20,7 @@ func synchronize() -> void:
 			if registered: _mechanisms = weakref(owner)
 	var seen := {}
 	for pile_owner: RefCounted in [core.world.piles,core.world.treasure]:
+		if pile_owner == core.world.treasure and core.world.outdoors(): continue
 		for r: Dictionary in pile_owner.records.values():
 			if r.get("status","assigned") != "assigned": continue
 			if pile_owner == core.world.treasure and not core.world.treasure.visible(r.id): continue

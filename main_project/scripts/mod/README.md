@@ -1,5 +1,10 @@
 # MOD package, profile and dependency contracts — IMP-005
 
+PH-21 adds [named dungeon crossings and a mod example](../../content/scenarios/DUNGEON_CROSSINGS.md)
+under `data.dungeon-crossing-v1`. Packages can change landing offsets, door
+bindings, ordinary drop retention and presentation. Replacing an arrival
+also requires the matching `data.layout-inputs-v1` declarations.
+
 IMP-009 increment 2 adds [item/spell input contributions](../data/ITEM_SPELL_INPUTS.md)
 under capability `data.item-spell-inputs-v1`. The existing checked folder/ZIP/loose
 intake, add/replace/patch, required-reference recovery and menu lock apply. It

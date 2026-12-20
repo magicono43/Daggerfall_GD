@@ -1,3 +1,15 @@
+**PH-21 settled presence, 2026-12-20.** [Routed WORLD state](SAVE_NATIVE_OWNER_CONTRACT.md)
+validates the original scenario, both route directions, content versions,
+inactive associations, reset eligibility and MOVE position before replacing
+the outgoing session. Early restore installs the current site and obligations.
+LOC builds only the saved active RDB or RMB. MOVE reconstructs against that
+collision. Inactive mechanisms, claims and sources are linked as dormant
+data without creating gameplay objects. After owner links, require current
+presence and bind the corresponding presentation. Never invoke the
+crossing, issue a boundary event, reroll sources or consume a reset on load.
+The [separate-process readers](evidence/PH-21-CROSSING.md) cover this
+bounded provider. Multi-site restoration and real quest state remain open.
+
 **NPC relevance follow-up, 2026-12-06:** [Sensing native v3](NPC_RELEVANCE_CONTRACT.md) adds current policy origins, hysteresis, probe deadlines, pending wake and unassigned phase references. Hydration preserves facts before provider binding; actual resident/archetype and COMBAT-phase joins validate before readiness. Supported sensing v2 remains readable. No old history migration or new unsupported save phase is added. See [targeted evidence](evidence/PH-NPC-RELEVANCE-2026-12-06.md).
 
 # Native reconstruction — IMP-023 Increment 2

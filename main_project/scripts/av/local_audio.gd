@@ -214,6 +214,10 @@ func stop_source(id: String) -> void:
 			if index > 0: AudioServer.remove_bus(index)
 		voices.erase(id)
 	diagnostics.erase(id)
+func leave_geometry(session: String) -> void:
+	if scope != session: return
+	for id: String in voices.keys(): stop_source(id)
+
 func retire(session: String) -> void:
 	if scope != session: return
 	for id: String in voices.keys(): stop_source(id)

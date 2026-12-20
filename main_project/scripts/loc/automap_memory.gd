@@ -38,6 +38,12 @@ func trim(policy: Dictionary) -> void:
 		m.visit = ""
 		if m.notes.is_empty(): state.maps.erase(site)
 func current() -> Dictionary: return state.maps.get(state.active.get("site",""),{})
+func depart(policy: Dictionary) -> void:
+	var m := current()
+	if not m.is_empty():
+		if not policy.highlight_carryover: m.highlights.clear()
+		m.entrance.clear()
+	state.active = {}
 func reconcile(index: RefCounted) -> void:
 	var m = current()
 	if m.is_empty(): return
@@ -79,7 +85,7 @@ func routes(bindings: Dictionary = {}) -> Array:
 		if bindings.get(route.authored_route) == route.route_compatibility and disclosed(route.source.segment,route.source.compatibility) and disclosed(route.destination.segment,route.destination.compatibility): result.append(route.duplicate(true))
 	return result
 func validate(p: Dictionary) -> Dictionary:
-	if not Plain.plain(p) or not D.keys(p,["schema","character","active","maps","recency","serial"]) or p.schema != VERSION or not D.IDs.valid_id(p.character) or not D.N.integer(p.serial,0,9007199254740990) or not p.maps is Dictionary or not p.recency is Array or not D.keys(p.active,["site","layout","visit"]): return fail("Complete current native automap state required.")
+	if not Plain.plain(p) or not D.keys(p,["schema","character","active","maps","recency","serial"]) or p.schema != VERSION or not D.IDs.valid_id(p.character) or not D.N.integer(p.serial,0,9007199254740990) or not p.maps is Dictionary or not p.recency is Array or (p.active != {} and not D.keys(p.active,["site","layout","visit"])): return fail("Complete current native automap state required.")
 	var seen = {}; var note_ids = {}
 	for site in p.recency:
 		if not site is String or not p.maps.has(site) or seen.has(site): return fail("Unique remembered-map ordering required.")
@@ -108,6 +114,7 @@ func validate(p: Dictionary) -> Dictionary:
 			for e in [route.source,route.destination]:
 				if not D.keys(e,["segment","compatibility","anchor"]) or not e.segment is String or not e.compatibility is String or e.compatibility.length() != 64 or not C.finite_vector(e.anchor): return fail("Invalid directed endpoint.")
 			if key != route.authored_route+":"+route.source.segment+":"+route.destination.segment: return fail("Directed route identity changed.")
+	if p.active.is_empty(): return {"ok":not p.recency.is_empty()}
 	if not p.maps.has(p.active.site) or p.maps[p.active.site].layout != p.active.layout or p.maps[p.active.site].visit != p.active.visit or p.recency.is_empty() or p.recency.back() != p.active.site: return fail("Active dungeon/visit must join current remembered order.")
 	return {"ok":true}
 

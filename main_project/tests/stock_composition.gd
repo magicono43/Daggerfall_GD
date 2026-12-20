@@ -14,7 +14,7 @@ const EXPECTED := {
 	"av.local-audio":{"dungeon-ambience":15,"dungeon-scenery":8,"profiles":9},
 	"av.spells":{"profiles":6},
 	"av.view":{"catalog":12},
-	"av.world-presentation":{"catalog":91},
+	"av.world-presentation":{"catalog":126},
 	"char.biography":{"books":90,"policy":1,"texts":250},
 	"char.career":{"policy":1,"sources":1},
 	"char.creation":{"flows":1},
@@ -33,7 +33,7 @@ const EXPECTED := {
 	"item.construction":{"profiles":119},
 	"item.equipment":{"profiles":222},
 	"item.loot":{"catalog":75},
-	"layout.inputs":{"packs/classic":16546,"packs/m2":1,"packs/ph":1},
+	"layout.inputs":{"packs/classic":16546,"packs/m2":1,"packs/ph":2},
 	"loc.automap":{"profiles":1},
 	"loc.mechanisms":{"layouts":1,"profiles":1},
 	"loc.solidity":{"policy":1},
@@ -72,6 +72,7 @@ const EXPECTED := {
 	"ui.spell-icons":{},
 	"ui.spellbook":{"profiles":1},
 	"ui.status":{"profiles":1},
+	"world.arrivals":{"packs/ph":1},
 	"world.variants":{"packs/project":1},
 }
 

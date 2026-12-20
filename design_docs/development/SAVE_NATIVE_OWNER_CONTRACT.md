@@ -1,3 +1,24 @@
+**PH-21 crossing, 2026-12-20.** [WORLD](../../main_project/scripts/world/ARRIVALS.md)
+extends `world-local-native-v1` with the complete effective two-way route
+version map for a routed scenario. After first departure it also records
+the current layout pair, doorway, effective version, serial, visit,
+area and versioned geographic position. An exterior visit additionally
+requires `dungeon-disposition-v1` with the original actor, spawn, remains
+and container associations. No live dungeon actors, bodies or active death
+operations accompany it. ITEM retains actual contents and assignments.
+LOC retains the matching mechanism state until disposition. MOVE owns
+the current capsule and may have no connection to a dormant platform.
+WORLD retains outdoor pile timestamps independently. Automap memory
+keeps compatible knowledge and notes. Current highlights end at departure.
+
+Permit settled captures on both sides. Hold capture during staging,
+unresolved deliveries or reserved retry decisions. Never serialize a scene
+ticket, pending callback, past crossing or roster creation journal.
+Changing a required layout, route set or guarded input invalidates the
+candidate before replacement. Older unrouted PH saves have no automatic
+migration. Other local scenarios continue to use their required fields.
+See [scope and evidence](evidence/PH-21-CROSSING.md).
+
 **Physical archery extension, 2026-12-10:** The qualified local profile now requires base/arrows (physical-arrows-native-v1): current flight pose/lifetime, captured offense, original source, spent ITEM payload and scalar identity cursor. Player attack state is player-attacks-native-v3 with current cooldown/displaced-item preparation. Settled flights are saveable; unfinished technical release/impact gates capture. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md). No old-save migration or parent acceptance is added.
 
 **C1 feedback compatibility, 2026-12-04:** Current native MOVE remains v4 with the same10-field climb state. New published entry/top-out tuning and `loc.solidity` decoration qualification change current content/geometry compatibility. LOC reconstructs the qualified collision before MOVE's actual saved-volume/support check; completed checks/practice are not replayed. Original failure probabilities were reinstated only in isolated native verification and both secure/slip cold restores passed. See [feedback evidence](evidence/IMP-040-C1-FEEDBACK-2026-12-04.md) and [solidity owner contract](../../main_project/scripts/loc/SOLIDITY.md). No older-save migration or comprehensive/export qualification is added.

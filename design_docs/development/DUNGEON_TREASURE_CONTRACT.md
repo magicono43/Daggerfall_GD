@@ -112,10 +112,21 @@ incarnations only for nonempty piles. It calls no assignment, grant or transfer.
 saves predating the required source definitions fail the existing layout/content
 compatibility fences. No migration or acceptance widening is provided.
 
-LOC-013 departure/reentry/reset remains unimplemented. Its later coordinator must
-retire the outgoing visit's ordinary source links/assigned facts and containers
-through WORLD/ITEM after preserving acquired possessions and any genuinely
-protected custody. It must stage a new visit and publish fresh source facts only
-with successful reset/reentry. A scene refresh, inventory close or native load
-does not perform that handoff. Quest/shared/fixed-source semantics, special ITEM
-providers, parent PH-14/20/22/24 and milestone acceptance remain separate gates.
+[PH-21](evidence/PH-21-CROSSING.md) covers this site's paired departure and
+return. Settled source and container facts stay dormant outside, without
+interactive targets. WORLD and ITEM stage the new visit in private tables.
+Only successful return replaces ordinary source assignments and containers.
+Acquired possessions retain identity, provenance and custody. The fresh
+source uses the new visit for its generation even when its stable ID repeats.
+See [selection and retry](DUNGEON_POPULATION_CONTRACT.md#bounded-departure-and-return).
+
+ITEM evaluates protection per possession. In an abandoned dungeon pile,
+ordinary items retire under stock policy. A route may keep ordinary drops.
+Current qualified utility items remain under their provider. A retained
+mixed pile loses only disposable members and advances its content revision.
+An unresolved required item, owner or quest claim blocks disposition.
+Outdoor drops remain on their original layout with game timestamps,
+independent of dungeon reset. WORLD-007 expiry policy remains open.
+Scene refresh, inventory close and native load cannot trigger a reset.
+General quest/shared/fixed sources, special ITEM providers and parent
+PH-14/20/22/24 and milestone acceptance remain separate gates.

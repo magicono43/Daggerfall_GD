@@ -88,6 +88,7 @@ var condition: RefCounted
 var loot: RefCounted
 var equipment: RefCounted
 var utility: RefCounted
+var visit_custody := preload("res://scripts/item/visit_custody.gd").new(self)
 var ammunition: RefCounted
 var bow_restore: RefCounted
 
@@ -307,7 +308,7 @@ func bind_ground_pile(owner: Object, scope: String, value: Dictionary) -> Dictio
 ## Fresh source admission is bounded by WORLD's exact CORE new-visit work.
 func bind_dungeon_treasure(owner: Object, scope: String, value: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if owner != core.world or scope != _scope or not core.fresh_entry_current(core.provider,core.world.treasure._entry) or not core.world.treasure.context_current(value) or not collections.binding_valid(owner,value.collections) or not money.binding_valid(owner,value.money) or not loot.binding_valid(owner,value.loot): return fail("Actual fresh dungeon source admission required.")
+	if owner != core.world or scope != _scope or not core.visit_entry_current(core.provider,core.world.treasure._entry) or not core.world.treasure.context_current(value) or not collections.binding_valid(owner,value.collections) or not money.binding_valid(owner,value.money) or not loot.binding_valid(owner,value.loot): return fail("Actual fresh dungeon source admission required.")
 	var id: int = owner.get_instance_id()
 	if not _contexts.has(id): _contexts[id] = {"owner":weakref(owner),"contexts":{}}
 	if _contexts[id].contexts.has(value.id): return fail("Source already admitted.")
@@ -316,7 +317,7 @@ func bind_dungeon_treasure(owner: Object, scope: String, value: Dictionary) -> D
 
 func settle_dungeon_treasure(owner: Object, scope: String, value: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if owner != core.world or scope != _scope or not core.fresh_entry_current(core.provider,core.world.treasure._entry) or not core.world.treasure.context_valid(value) or not _contexts.get(owner.get_instance_id(),{}).get("contexts",{}).has(value.id): return fail("Exact dungeon publication required.")
+	if owner != core.world or scope != _scope or not core.visit_entry_current(core.provider,core.world.treasure._entry) or not core.world.treasure.context_valid(value) or not _contexts.get(owner.get_instance_id(),{}).get("contexts",{}).has(value.id): return fail("Exact dungeon publication required.")
 	var work: Dictionary = core.world.treasure._work
 	if work.is_empty() or value != core.world.treasure.context(work.record.id,work.record.profile) or not loot._assigned.has(value.id+":"+value.id+":"+value.id+":"+work.request.generation): return fail("Complete ITEM assignment required before custody.")
 	_contexts[owner.get_instance_id()].contexts[value.id] = value.duplicate(true)

@@ -39,7 +39,7 @@ func preflight(ticket: Dictionary) -> Dictionary:
 	return {"ok":true,"archetypes":seen.keys()}
 func begin(owner: Object, ticket: Dictionary, actor: String) -> Dictionary:
 	var c := core(); var w: RefCounted = _world.get_ref()
-	if not c.fresh_entry_current(owner,ticket) or ticket.scope != w._scope or not w._state.claims.is_empty() or not w._state.ownership.claims.is_empty(): return fail("Exact authorized ordinary visit required; claimed sources require QUEST integration.")
+	if not c.visit_entry_current(owner,ticket) or ticket.scope != w._scope or not w._state.claims.is_empty() or not w._state.ownership.claims.is_empty(): return fail("Exact authorized ordinary visit required; claimed sources require QUEST integration.")
 	if not _entry.is_empty() and _entry != ticket: return fail("Another entry owns population work.")
 	var sources: Dictionary = c.placement.assembly.enemy_sources(w._ticket)
 	if not sources.ok: return sources
@@ -56,7 +56,7 @@ func begin(owner: Object, ticket: Dictionary, actor: String) -> Dictionary:
 	return {"ok":true,"slots":slots}
 func initialize(owner: Object, ticket: Dictionary) -> Dictionary:
 	var c := core(); var w: RefCounted = _world.get_ref()
-	if not c.fresh_entry_current(owner,ticket) or _entry != ticket: return fail("Exact population ticket required; inspection/rebinding cannot start a visit.")
+	if not c.visit_entry_current(owner,ticket) or _entry != ticket: return fail("Exact population ticket required; inspection/rebinding cannot start a visit.")
 	var read: Dictionary = c.placement.assembly.enemy_sources(w._ticket)
 	if not read.ok: return read
 	for source: Dictionary in read.sources.values():
@@ -69,7 +69,7 @@ func initialize(owner: Object, ticket: Dictionary) -> Dictionary:
 		if _work.id != source.id: return fail("Pending source order changed.")
 		var selected := _select(source)
 		if not selected.ok: return selected
-		var request := {"session":ticket.scope,"operation":"population-"+Hash.digest(source.identity),"context":"dungeon-population","slot":source.id,"archetype":_work.archetype,"layout_ticket":w._ticket.duplicate(true)}
+		var request := {"session":ticket.scope,"operation":"population-"+Hash.digest([w._state.visit.id,source.identity]),"context":"dungeon-population","slot":source.id,"archetype":_work.archetype,"layout_ticket":w._ticket.duplicate(true)}
 		var made: Dictionary = c.enemies.request(owner,request)
 		if not made.get("activated",false):
 			if made.get("kind") != "exhausted" or s.required: return made
@@ -129,10 +129,10 @@ func _select(source: Dictionary) -> Dictionary:
 	_work._selected = true
 	return {"ok":true}
 func construction_permitted(owner: Object, request: Dictionary) -> bool:
-	return core().fresh_entry_current(owner,_entry) and request.get("session") == _entry.get("scope") and not _work.is_empty() and request.get("slot") == _work.id and request.get("archetype") == _work.archetype and request.get("context") == "dungeon-population" and request.get("layout_ticket") == _world.get_ref()._ticket
+	return core().visit_entry_current(owner,_entry) and request.get("session") == _entry.get("scope") and not _work.is_empty() and request.get("slot") == _work.id and request.get("archetype") == _work.archetype and request.get("context") == "dungeon-population" and request.get("layout_ticket") == _world.get_ref()._ticket
 func validate(value: Variant, world: Dictionary) -> Dictionary:
 	var c := core(); var a: Node = c.placement.assembly
-	var input: Dictionary = a.layouts.location_inputs(c.actors.definitions,world.layout)
+	var input: Dictionary = a.layouts.location_inputs(c.actors.definitions,world.get("traversal",{}).get("dungeon",world.layout))
 	if not input.ok: return input
 	if not input.data.has("population"): return {"ok":value is Dictionary and value.is_empty()}
 	if not value is Dictionary or value.size() != 4 or value.get("schema") != "dungeon-population-state-v1" or value.get("visit") != world.visit.id or not value.get("sources") is Dictionary or not value.get("context") is Dictionary or value.context.size() != 4 or not N.integer(value.context.get("level"),1,4096) or value.context.get("location") != world.location or value.context.get("dungeon_type") != input.data.population.dungeon_type or value.context.get("claims") != "ordinary-unclaimed-only-v1": return fail("Complete original captured population context required.")
@@ -173,6 +173,8 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 		elif r.profile != "" or r.profile_guard != "" or r.slot_index != -1: return fail("Fixed source acquired a random context.")
 	return {"ok":true}
 func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
+	if world.get("area",{}).get("kind") == "exterior" and world.has("traversal"):
+		return _world.get_ref().visit.validate_population(world,npc)
 	if not world.has("population"):
 		for record: Dictionary in npc.get("records",{}).values()+npc.get("banished",{}).values():
 			if record.get("request",{}).get("context") == "dungeon-rest": return fail("Ambient actor requires a dungeon visit.")

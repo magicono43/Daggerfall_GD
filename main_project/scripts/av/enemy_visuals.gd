@@ -131,7 +131,7 @@ func resident_cues(scope: String) -> Dictionary:
 
 func synchronize(native_packet: Dictionary = {}, prepared: RefCounted = null) -> void:
 	if core == null or (not core.snapshot().ready and not core.fresh_entry_current(core.provider,native_packet) and not core.completion.participant_current(core.provider,native_packet,"presentation")): return
-	if prepared != null and not core.fresh_entry_current(core.provider,native_packet): return
+	if prepared != null and not core.fresh_entry_current(core.provider,native_packet) and not (core.crossing_current(native_packet) and core.world.visit.delivering(native_packet,prepared)): return
 	var scope: String = core.snapshot().session
 	if _scope != scope:
 		retire_scope(_scope); _scope = scope; _generation += 1

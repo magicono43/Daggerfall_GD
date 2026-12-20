@@ -30,6 +30,9 @@ var _acoustic_doors := {} # Scope/ticket-qualified explicit LOC classification.
 var mechanism_persistence: RefCounted
 var _map_runtime := {} # Private immutable resources + weak current-node poses.
 var _prepared_map_runtime := {}
+## Held only for the synchronous, CORE-gated placement/visit commit. The
+## detached source has no active Jolt bodies or processing while suspended.
+var _suspended := {}
 
 ## Implementation capability, not a gameplay setting. Existing subclasses may
 ## override individual query methods; keep their dispatch unless they explicitly
@@ -186,6 +189,7 @@ func _result(kind: String, reason := "") -> Dictionary:
 	return {"ok":kind == "assembled","kind":kind,"reason":reason,"assembly_ready":false,"geometry_ready":false,"collision_ready":false,"destination_ready":false,"owner_state_ready":false,"placement_committed":false,"save_compatible":false}
 
 func begin(request: Dictionary) -> Dictionary:
+	if not _suspended.is_empty(): return _result("busy","Destination commitment is in progress.")
 	_purge_obsolete_preparation()
 	if not _stage.is_empty(): return _result("busy")
 	if request.size() != 7+int(request.has("presentation"))+int(request.has("variants"))+int(request.has("arrival"))+_request_extra(request) or not request.get("id") is String or request.id.is_empty() or not request.get("requester") is String or request.requester.is_empty() or not request.get("layout") is String or not request.get("preparation") is String or request.preparation.is_empty() or not request.get("session") is String or not request.get("core_ticket") is Dictionary or not request.get("content_ticket") is int: return _result("invalid","Complete original requester/session/content/preparation identity required.")
@@ -706,7 +710,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 	candidate.variant_version = Hash.digest(candidate.compatibility_receipts.map(func(receipt: Dictionary): return {"variant":receipt.variant,"scope":receipt.scope,"source":receipt.source_sha256,"target":receipt.target_sha256,"mapping":receipt.mapping}))
 	candidate.variant_geometry_applied = not candidate.variant_proposals.is_empty()
 	candidate.structural_migration_accepted = false
-	if candidate.context_ready:
+	if candidate.context_ready and _stage.input.data.has("context"):
 		var definition: Dictionary = _stage.input.data.context
 		candidate.environment_version = Hash.digest({"geometry":candidate.geometry_version,"profile":preload("res://scripts/loc/dungeon_environment.gd").PROFILE,"water":definition.water,"areas":definition.areas,"classic_environment":definition.get("classic_environment",{})})
 		candidate.context_version = Hash.digest({"layout":candidate.layout_version,"definition":definition,"palette":_stage.palette.version,"assets":_stage.materials.asset_version(),"material_profile":preload("res://scripts/av/replacement_instances.gd").DUNGEON_SURFACE_PROFILE,"variant":candidate.variant_version,"environment":candidate.environment_version})
@@ -1249,12 +1253,27 @@ func environment_projection(ticket: Dictionary) -> Dictionary:
 	return result
 
 func activate(ticket: Dictionary) -> Dictionary:
+	if not _suspended.is_empty(): return _result("busy")
+	return _activate(ticket,false)
+
+func activate_provisional(ticket: Dictionary) -> Dictionary:
+	if not _suspended.is_empty(): return _result("busy")
+	if _live == null or _prepared.get("ticket") != ticket or ticket.request.core_ticket.is_empty() or _committed.activation_session != ticket.request.session:
+		return _result("stale","Live same-session source and prepared destination required.")
+	return _activate(ticket,true)
+
+func _activate(ticket: Dictionary, provisional: bool) -> Dictionary:
 	if not _committed.is_empty() and ticket == _committed.ticket and not _view(ticket).is_empty(): return readiness(ticket)
 	if _prepared.is_empty() or ticket != _prepared.ticket or not _current(ticket.request): return _result("stale")
 	var scope: String = core.layout_activation_session(ticket.request.core_ticket)
 	if scope.is_empty(): return _result("pending","CORE destination initialization has not begun.")
 	var prior := _live
-	_release_receipt(_committed.get("ticket",{}))
+	if provisional:
+		if scope != _committed.activation_session: return _result("stale")
+		_suspended = {"root":prior,"view":_committed,"map":_map_runtime,"environment":_environment,"markers":_markers,"doors":_acoustic_doors}
+		_acoustic_doors = {}
+	else:
+		_release_receipt(_committed.get("ticket",{}))
 	if prior != null: remove_child(prior)
 	_live = _prepared_root
 	_prepared_viewport.remove_child(_live)
@@ -1276,9 +1295,31 @@ func activate(ticket: Dictionary) -> Dictionary:
 	var mechanisms := mechanism_owner()
 	if mechanisms != null:
 		for body: StaticBody3D in mechanisms.acoustic_bodies(): register_acoustic_door(ticket,body)
-	if prior != null: Geometry.release(prior)
-	geometry_committed.emit(ticket.duplicate(true))
+	if not provisional:
+		if prior != null: Geometry.release(prior)
+		geometry_committed.emit(ticket.duplicate(true))
 	return readiness(ticket)
+
+func finish_provisional(ticket: Dictionary, success: bool) -> Dictionary:
+	if _suspended.is_empty() or _committed.get("ticket") != ticket: return _result("stale")
+	if success:
+		if not _current(ticket.request) or core.layout_activation_session(ticket.request.core_ticket) != _committed.activation_session: return _result("stale")
+		_release_receipt(_suspended.view.ticket)
+		Geometry.release(_suspended.root)
+		_suspended.clear()
+		geometry_committed.emit(ticket.duplicate(true))
+	else:
+		_release_receipt(ticket)
+		Geometry.release(_live)
+		_live = _suspended.root
+		_committed = _suspended.view
+		_environment = _suspended.environment
+		_markers = _suspended.markers
+		_map_runtime = _suspended.map
+		_acoustic_doors = _suspended.doors
+		_suspended.clear()
+		add_child(_live)
+	return {"ok":true}
 
 func _release_receipt(ticket: Dictionary) -> void:
 	if ticket.is_empty(): return
@@ -1296,10 +1337,12 @@ func _drop_prepared() -> void:
 	_prepared_map_runtime.clear()
 
 func operation_terminal(result: Dictionary) -> void:
+	if not _suspended.is_empty() and _committed.ticket.request.core_ticket.get("id","") == result.id: finish_provisional(_committed.ticket,false)
 	if not _stage.is_empty() and _stage.ticket.request.core_ticket.get("id","") == result.id: _discard("cancelled")
 	if not _prepared.is_empty() and _prepared.ticket.request.core_ticket.get("id","") == result.id: _drop_prepared()
 
 func retire_scope(scope: String) -> void:
+	if not _suspended.is_empty() and _committed.activation_session == scope: finish_provisional(_committed.ticket,false)
 	_enemy_slot_catalog.clear()
 	if not _stage.is_empty() and _stage.ticket.request.session == scope and not core.layout_operation_owns(_stage.ticket.request.core_ticket): _discard("cancelled")
 	if not _prepared.is_empty() and _prepared.ticket.request.session == scope and not core.layout_operation_owns(_prepared.ticket.request.core_ticket): _drop_prepared()
@@ -1314,6 +1357,7 @@ func retire_scope(scope: String) -> void:
 		_markers = null
 
 func dispose() -> void:
+	if not _suspended.is_empty(): finish_provisional(_committed.ticket,false)
 	if not _stage.is_empty(): _discard("cancelled")
 	_drop_prepared()
 	if _live != null: Geometry.release(_live)

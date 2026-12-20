@@ -1,0 +1,103 @@
+# Same-session dungeon crossings
+
+## Contract
+
+A release on a static doorway reaches [MOVE](../move/world_interaction.gd).
+It distinguishes the nearest qualified triangle from walls, other targets
+and animated doors. A passage target carries site, doorway, effective
+version, session, geometry ticket and serial, contact and reach. WORLD
+derives enter or exit from current membership. A requester cannot supply
+a pose, destination, replacement character or reset result.
+
+[WORLD](arrival_crossing.gd) accepts `request(core.interactions, target)`.
+It checks the hit, distance, visibility, owner and access, then asks CORE
+for one exclusive live operation. `ok` with `kind = pending` means admitted.
+Only `finished(result)` ends a successful or rolled-back crossing. Observe
+`local_session.boundary_changed(previous, current)` for committed membership.
+One emission includes both sides and the new MOVE pose is already readable.
+Neither a native reconstruction nor a change in scene origin emits it.
+
+[Route data](../../content/scenarios/DUNGEON_CROSSINGS.md) binds a named
+door at a site to a layout pair, occurrences, planes, landing policy, Start,
+return route, presentation and retention. Distinct sites can share a pixel.
+This provider supports multiple individually guarded doors on the same pair
+and one outstanding dungeon disposition. More simultaneous inactive sites
+require a wider WORLD residency and disposition owner.
+
+[Arrival routes](arrival_routes.gd) project east/south metres within the map
+pixel and local height using `world-rmb-pixel-metres-v1`. The exterior tile
+origin is measured from the southwest. The indoor geographic point stays
+anchored to the site. A floating origin provider supplies the same shift to
+the projection and its inverse. Do not move the player or advance game time
+to rebase. The local provider uses zero shift. Its frame generation scopes
+outstanding preparation only. Actual streamed rebase, neighbor rings, seams
+and distant weather remain open.
+
+## Destination readiness
+
+Configure `core.world.crossing.bind(shell, factory)` while idle. The factory
+returns one provider per admitted operation. The default
+[local implementation](local_arrival.gd) begins the actual LOC request and
+advances its bounded steps. A future coverage provider can delay the start.
+
+```gdscript
+extends "res://scripts/world/local_arrival.gd"
+
+var active := {}
+var coverage  # Injected by the factory.
+
+func begin(assembly: Node, lease: Dictionary, request: Dictionary, complete: Callable) -> void:
+    active = lease.duplicate(true)
+    var ready: Dictionary = await coverage.prepare(request.layout, lease)
+    if active != lease: return
+    if not ready.ok:
+        complete.call(lease, ready)
+        return
+    super.begin(assembly, lease, request, complete)
+
+func release(lease: Dictionary, committed: bool) -> void:
+    if active != lease: return
+    active = {}
+    coverage.finish(lease, committed)
+    super.release(lease, committed)
+```
+
+The coverage API above illustrates the new provider's responsibility.
+[The six-frame provider](../../tests/ph_neighbor_crossing.gd) runs through
+the actual interface. Do not activate a root in a readiness callback.
+Return the exact lease plus LOC's ready result, including the original
+request, collision proof and geometry frame. A failed result may include
+a reason. Call `invalidate(lease, changed_frame)` before reassigning cells
+or changing frame. WORLD rejects a stale lease, content, frame, operation,
+session, assignment, source access revision, target, route or pose. Escape
+calls `dismiss()` during black or preparation. A 30 second real-time timer
+bounds stalled readiness. The timer is disconnected and freed on completion,
+cancellation or retirement. A synchronous blocked main thread cannot be
+interrupted by that timer.
+
+## Publication and release
+
+* CORE owns suspension, input, SAVE and music holds until terminal delivery.
+  Other holds retain their own tokens. UI clears held edges and interpolation.
+  Black is drawn before preparation. Loading and the reveal do not accrue
+  calendar time. Recovery keeps the scope suspended until explicit discard.
+* LOC owns the staged root, actual shapes and source bindings. MOVE validates
+  the full capsule in staged collision and again during the synchronous join.
+  WORLD retains the old context, LOC retains the old root and MOVE retains
+  its old handoff until the destination visit can publish. A refusal restores
+  all three before dropping the operation. A successful activation retires
+  the former geometry, projectile and spatial presentation obligations.
+* [Dungeon visit](dungeon_visit.gd) prepares the visit without character
+  creation. Departure retains inactive item claims, source outcomes,
+  mechanism facts and map memory for disposition. Return protects claims
+  first, uses current level and selection policy, then commits or restores
+  candidate owner tables and RNG. Failed selections stay reserved only
+  while the same work is outstanding. The reservation prevents capture.
+  A changed level or policy supersedes that work. Success and session
+  retirement release it. Refer to the [native owner contract](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md).
+* On success the provider relinquishes its lease to active residency.
+  On cancellation or rollback it discards only its own preparation. The one
+  committed MOVE receipt supplies the active capsule policy. No callback
+  list, operation log, earlier assignment or previous placement history is
+  needed. The session's exterior-initialization bit selects the next reveal.
+  The optional observer receives timestamps only when explicitly installed.

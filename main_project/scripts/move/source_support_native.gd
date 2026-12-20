@@ -48,6 +48,12 @@ static func validate_links(a: Node, payloads: Dictionary) -> Dictionary:
 	var movement: Dictionary = payloads["base/movement"]
 	var loc: Dictionary = payloads.get("base/mechanisms",{})
 	var value: Dictionary = movement.ground.get("source_mechanism",{})
+	# LOC keeps the departed dungeon's lift until disposition. No attachment
+	# or motion driver may link it to the outdoor player.
+	var world: Dictionary = payloads.get("base/world",{})
+	if world.has("dormant"):
+		if not value.is_empty() or world.traversal.dungeon != loc.get("layout") or movement.layout != world.traversal.exterior: return fail("Exterior pose cannot attach to a dormant mechanism.")
+		return {"ok":true}
 	var has_source: bool = loc.get("records",{}).values().any(func(r: Dictionary): return r.has("motion"))
 	if value.is_empty(): return fail("Required source mechanism native state missing.") if has_source else {"ok":true}
 	if not has_source or value.definition != loc.definition or value.sequence != loc.motion.sequence: return fail("MOVE/LOC source motion incarnation or sequence differs.")

@@ -1,5 +1,18 @@
 # Dungeon marker handoff — IMP-061 increment 3
 
+**PH-21, 2026-12-20.** In the [authored PH layouts](../../content/scenarios/ph_geometry_layout.json)
+the special opening still uses the north-facing cave. The named
+`ordinary-return` route selects guard-matched 199/10 on record-00118,
+facing into the dungeon. A Start landing may now supply the same validated,
+sole-based MOVE policy used by review markers. PH's added downward candidate
+is 23 classic units (0.575 m) to the arch floor. Only the selected Start gets
+this policy. Exact placement and nearer candidates still precede it.
+Opening and ordinary return both name the real RMB record. The earlier
+context-only return notes apply to the standalone source projection.
+The [WORLD link](../../content/scenarios/DUNGEON_CROSSINGS.md) and
+[LOC surface qualification](../../../design_docs/development/evidence/PH-21-DOORWAY-GEOMETRY-2026-12-20.md)
+supply the missing playable association separately.
+
 **PH-01 review extension, 2026-12-03:** An explicit `geometry-review` landing may
 reference a guarded source flat without changing its original gameplay purpose.
 Block identity, record/frame/pose and classic payload guards still match exactly.

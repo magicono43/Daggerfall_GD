@@ -702,6 +702,14 @@ func retire_scope(scope: String) -> void:
 	_states.clear(); _profiles.clear(); _packet.clear(); _result.clear(); _outcomes.clear(); _scope = ""; _provider = null
 	faults.clear()
 
+## actor_unavailable cancels a resident's wind-up or recovery. A marker
+## already handed to another owner must settle before that actor can go.
+func departure_ready(scope: String) -> bool:
+	if _busy or scope != _scope: return false
+	for s: Dictionary in _states.values():
+		if s.has("admission") or not s.draws.is_empty() or not s.attack.get("pending",{}).is_empty(): return false
+	return true
+
 func native_capture() -> Dictionary:
 	if _busy: return failure("unsettled_native_enemy_attack")
 	var states := {}

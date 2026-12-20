@@ -1,5 +1,12 @@
 # Geographic inputs and coordinate handoff — v1
 
+**PH-21 bounded consumer, 2026-12-20.** [WORLD's named crossings](../../content/scenarios/DUNGEON_CROSSINGS.md)
+join the effective geographic site to the prepared RMB origin and MOVE pose.
+The geographic adapter still supplies pixels, never a nearby door. WORLD's
+`world-rmb-pixel-metres-v1` projection includes east and south subpixel metres
+and height above the local datum. This path handles the bounded location and
+does not qualify streaming, global terrain height or world-scale rebasing.
+
 IMP-010 increment 1 / DATA-004/006. Godot 4.7.2, Windows first. This contract
 implements GAD-01/07/10, DATA-001/002/003 and PROJECT-DATA-D01. WORLD-006-D04
 supersedes all older single-location occupancy wording. Layouts and variants are

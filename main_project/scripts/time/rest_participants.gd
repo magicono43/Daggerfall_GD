@@ -108,6 +108,17 @@ func observe(event: String, projection: Dictionary) -> void:
 func retire(session: String) -> void:
 	if scope == session: entries.clear(); inventory.clear(); scope = ""; _epoch += 1
 
+## Rebind only LOC's validated guard. No unrelated rest provider or pending
+## checkpoint can be displaced by loading another location.
+func switch_mechanisms(session: String, service: Dictionary) -> void:
+	if _calling or session != scope: return
+	entries.erase("loc-mechanisms")
+	inventory = inventory.filter(func(e): return e.rest.get("id") != "loc-mechanisms")
+	if not service.is_empty():
+		entries["loc-mechanisms"] = {"provider":weakref(service.provider),"declaration":service.rest_participant.duplicate(true)}
+		inventory.append({"role":service.role,"owner":service.owner,"due_work":false,"rest":service.rest_participant.duplicate(true)})
+	_epoch += 1
+
 func remove(owner: Object, session: String, id: String) -> bool:
 	if _calling or session != scope or not entries.has(id) or entries[id].provider.get_ref() != owner: return false
 	_missing_required = _missing_required or entries[id].declaration.required

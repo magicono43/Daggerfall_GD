@@ -35,13 +35,13 @@ func request_current(request: Dictionary) -> bool:
 	if request.has("source") or request.has("generation"):
 		var exact := request.duplicate(true)
 		if exact.get("action") == "loot-assignment": exact.erase("action")
-		return not _work.is_empty() and exact == _work.get("request",{}) and core().fresh_entry_current(core().provider,_entry)
+		return not _work.is_empty() and exact == _work.get("request",{}) and core().visit_entry_current(core().provider,_entry)
 	# No post-assignment mint, constructor or bare generation requests.
 	if request.has("profile") or not request.has("action"):
 		# Validate only the request shape here. money_intake independently checks
 		# the exact retained coin selection; calling it from context would recurse.
-		return not _work.is_empty() and core().fresh_entry_current(core().provider,_entry) and preload("res://scripts/data/loot.gd").fields(request,["session","context","request","profile","quantity"]) and request.session == _work.request.get("session") and request.context == _work.record.id and request.request == _work.request.get("request") and N.integer(request.quantity,1,2147483647)
-	return request.get("action") != "create" or (not _work.is_empty() and request.get("context") == _work.record.id and core().fresh_entry_current(core().provider,_entry))
+		return not _work.is_empty() and core().visit_entry_current(core().provider,_entry) and preload("res://scripts/data/loot.gd").fields(request,["session","context","request","profile","quantity"]) and request.session == _work.request.get("session") and request.context == _work.record.id and request.request == _work.request.get("request") and N.integer(request.quantity,1,2147483647)
+	return request.get("action") != "create" or (not _work.is_empty() and request.get("context") == _work.record.id and core().visit_entry_current(core().provider,_entry))
 func preflight(geometry: Dictionary) -> Dictionary:
 	var sources: Dictionary = core().placement.assembly.treasure_sources(geometry)
 	if not sources.ok: return sources
@@ -61,7 +61,7 @@ func preflight(geometry: Dictionary) -> Dictionary:
 func initialize(owner: Object, ticket: Dictionary) -> Dictionary:
 	var c: RefCounted = core()
 	var w: RefCounted = _world.get_ref()
-	if not c.fresh_entry_current(owner,ticket) or ticket.scope != w._scope: return fail("Exact authorized new visit required.")
+	if not c.visit_entry_current(owner,ticket) or ticket.scope != w._scope: return fail("Exact authorized new visit required.")
 	if not _entry.is_empty() and _entry != ticket: return fail("Another visit cannot replace source work.")
 	_entry = ticket.duplicate(true)
 	var read: Dictionary = c.placement.assembly.treasure_sources(w._ticket)
@@ -78,9 +78,12 @@ func initialize(owner: Object, ticket: Dictionary) -> Dictionary:
 			var variants: Dictionary = c.items.definitions.query("av.world-presentation","catalog",s.appearances)
 			if not variants.ok or variants.record.value.kind != "dropped-loot": return fail("Required appearance set unavailable.")
 			# Separate cosmetic entropy. Choose once before ITEM draws and retain it.
-			var entropy: PackedByteArray = OS.get_entropy(4)
-			if entropy.size() != 4: return fail("Cosmetic entropy unavailable.")
-			var appearance: String = variants.record.value.variants[int(entropy.decode_u32(0))%variants.record.value.variants.size()]
+			var appearance: String = w.visit.reserved_appearance(source.id)
+			if appearance.is_empty():
+				var entropy: PackedByteArray = OS.get_entropy(4)
+				if entropy.size() != 4: return fail("Cosmetic entropy unavailable.")
+				appearance = variants.record.value.variants[int(entropy.decode_u32(0))%variants.record.value.variants.size()]
+			elif appearance not in variants.record.value.variants: return fail("Reserved treasure appearance unavailable.")
 			var visual: Dictionary = w.piles.presentation_ready(appearance)
 			if not visual.ok: return visual
 			var level: int = int(s.level)
@@ -112,17 +115,18 @@ func initialize(owner: Object, ticket: Dictionary) -> Dictionary:
 	_entry.clear()
 	return {"ok":true}
 func loot_complete(event: Dictionary) -> Dictionary:
-	if _work.is_empty() or not core().fresh_entry_current(core().provider,_entry): return fail("Source delivery is obsolete.")
+	if _work.is_empty() or not core().visit_entry_current(core().provider,_entry): return fail("Source delivery is obsolete.")
 	var r: Dictionary = _work.request
 	for field in ["session","context","request","source","generation"]:
 		if event.get(field) != r.get(field): return fail("Source delivery identity differs.")
 	return {"ok":true}
 func target_current(t: Dictionary) -> bool:
 	var r: Dictionary = records.get(t.get("id"),{})
+	if r.get("layout") != _world.get_ref()._state.get("layout") or t.get("ticket",{}).is_empty(): return false
 	return r.get("status") == "assigned" and visible(r.id) and t.get("category") == "ordinary" and t.get("container") == r.container and t.get("context") == r.id and t.get("position") == r.placement and t.get("ticket") == _world.get_ref().native_layout_ticket(r.layout)
 func visible(id: String) -> bool:
 	var r: Dictionary = records.get(id,{})
-	if r.get("status") != "assigned": return false
+	if r.get("status") != "assigned" or r.layout != _world.get_ref()._state.get("layout"): return false
 	# Keep the active remote intact through its last transfer and possible
 	# deposit. Closing it removes an empty target, just like a player drop.
 	if core().interactions._lease.get("target",{}).get("id") == id: return true
@@ -134,7 +138,8 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 	if not value is Dictionary or value.size() > 1024: return fail("Current dungeon source map required.")
 	var c: RefCounted = core()
 	var a: Node = c.placement.assembly
-	var input: Dictionary = a.layouts.location_inputs(a.registry,world.get("layout",""))
+	var layout: String = world.get("traversal",{}).get("dungeon",world.get("layout",""))
+	var input: Dictionary = a.layouts.location_inputs(a.registry,layout)
 	if not input.ok: return input
 	var expected := {}
 	var blocks := {}
@@ -155,7 +160,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 		var id := "treasure-"+Hash.digest(identity)
 		expected[id] = true
 		var r: Variant = value.get(id)
-		if not r is Dictionary or r.get("id") != id or r.get("identity") != identity or r.get("definition") != Hash.digest(s) or r.get("layout") != world.layout or r.get("visit") != world.visit.id or r.get("status") not in ["assigned","absent"]: return fail("Saved source/visit/definition is missing or incompatible.")
+		if not r is Dictionary or r.get("id") != id or r.get("identity") != identity or r.get("definition") != Hash.digest(s) or r.get("layout") != layout or r.get("visit") != world.visit.id or r.get("status") not in ["assigned","absent"]: return fail("Saved source/visit/definition is missing or incompatible.")
 		if r.status == "absent":
 			if s.required or r.size() != 6: return fail("Required treasure cannot be absent.")
 			continue
@@ -168,6 +173,9 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 	if value.size() != expected.size(): return fail("Orphan dungeon treasure source.")
 	return {"ok":true}
 func validate_links(world: Dictionary, item: Dictionary) -> Dictionary:
+	if world.has("dormant"):
+		var disposition: Dictionary = _world.get_ref().visit.validate_custody(world,item)
+		if not disposition.ok: return disposition
 	var claims := {}
 	var facts := {}
 	for r: Dictionary in world.get("treasure",{}).values():

@@ -87,7 +87,7 @@ func query(mode: String) -> Dictionary:
 	if c.snapshot().status != "alive": return {"ok":true,"kind":"blocked","reason":"dead"}
 	if not policy.modes[mode].enabled: return {"ok":true,"kind":"blocked","reason":"restricted"}
 	var site: Dictionary = c.world.nonmagical_context(scope)
-	if not site.ok: return {"ok":true,"kind":"blocked","reason":"site"}
+	if not site.ok or c.world.outdoors(): return {"ok":true,"kind":"blocked","reason":"site"}
 	var vital: Dictionary = c.actors.vital_projection(scope,c.player_actor)
 	if not vital.ok: return fail()
 	if vital.zero_health: return {"ok":true,"kind":"blocked","reason":"dead"}

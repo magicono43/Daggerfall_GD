@@ -77,8 +77,18 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var characters: Dictionary = payloads.get("base/character",{}).get("records",{})
 	var npc: Dictionary = payloads.get("base/npc",{}).get("defeated",{})
 	var items: Dictionary = payloads.get("base/item",{})
+	var world: Dictionary = payloads.get("base/world",{})
+	# A departed visit retains the inventory/remains claim, with no live
+	# death or NPC record. Require the entire owner association before
+	# accepting an otherwise orphaned no-grant context.
+	if world.has("dormant"):
+		if not payload.deaths.is_empty() or not payload.contexts.is_empty() or not npc.is_empty(): return fail("Dormant remains cannot claim live deaths.")
+		var visit: RefCounted = _owner.get_ref()._core.get_ref().world.visit
+		var custody: Dictionary = visit.validate_custody(world,items)
+		if not custody.ok: return custody
 	for key in items.get("contexts",{}):
 		var context: Dictionary = items.contexts[key]
+		if world.has("dormant") and items.native.requesters.get(key) == "npc": continue
 		var empty_inventory: bool = payloads.get("base/world",{}).has("scenario") and items.get("native",{}).get("requesters",{}).get(key) == "entry" and _owner.get_ref()._core.get_ref().items.empty_inventory_context(context)
 		var pile: bool = items.get("native",{}).get("requesters",{}).get(key) == "world" and (payloads.get("base/world",{}).get("piles",{}).get("records",{}).has(context.id) or payloads.get("base/world",{}).get("treasure",{}).get(context.id,{}).get("status") == "assigned")
 		var source: bool = items.get("native",{}).get("requesters",{}).get(key) == "npc" and payloads.get("base/npc",{}).get("records",{}).values().any(func(s: Dictionary): return s.get("actor") == context.id and s.get("inventory",{}) != {})
