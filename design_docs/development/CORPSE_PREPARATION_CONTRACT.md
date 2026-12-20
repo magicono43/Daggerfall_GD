@@ -15,6 +15,22 @@ post-defeat custody continuation. See the
 
 # Corpse preparation — IMP-021 Increment 2
 
+## Physical target follow-up, 2026-12-20
+
+The optional `combat.corpses:profiles` field `target_center_height` is
+the query sphere centre in metres above the captured placement position
+(0–1 m). It requires `target_radius` between the support radius and
+0.6 m. For example, the Thief, Archer and Rogue use height 0.45 and radius
+0.6 with the existing 0.9 m human billboard. A full replacement without the
+field retains the floor box and its original maximum target radius of
+0.5 m. Cosmetic art replacement alone cannot change targeting. MOVE uses
+the same locked dimensions on rebind. See the [access checks](WORLD_RETRIEVAL_CONTRACT.md#dungeon-corpse-targeting-and-visible-loot-2026-12-20).
+
+The original support sweep still uses the support radius, height and drop.
+Confirmed death still moves the actor's current possessions exactly once.
+No reward, retry record, permanent receipt or additional SAVE field is
+created by acquiring a target.
+
 **2026-12-08 audio refinement:** NPC's confirmed-defeat notification stops active
 enemy cues before remains readiness. Pending/rebuilt death visuals cannot attach
 a new creature scheduler. Body fall keeps its separate live ready-remains cue,

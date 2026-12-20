@@ -53,6 +53,12 @@ it does not adopt universal additive MAGIC protection or damage reduction.
   values and empty coverage. Unreachable category/material cross-pairs are zero;
   construction still rejects those pairs before equipment.
 
+The [stock footwear conflict](ITEM_EQUIPMENT_CONTRACT.md#requester-and-request-contract)
+keeps armor boots and all clothing footwear mutually exclusive, including
+zero-protection sandals. Equipping shoes in place of boots removes the
+boot source and leaves the shoes' own −15. A placement override allowing
+both retains their separate contributions under the same composition policy.
+
 Evidence: pinned `Assets/Scripts/Game/Items/DaggerfallUnityItem.cs`
 (`GetMaterialArmorValue`, shield methods and `SetItem`), `ItemEnums.cs`,
 `ItemBuilder.cs` clothing constructors, `Game/Entities/DaggerfallEntity.cs`

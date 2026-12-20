@@ -118,7 +118,7 @@ func open() -> Dictionary:
 	var opened: Dictionary = shell.windows.open("inventory",context.session,{"screen":"inventory.stock-v1"})
 	if opened.kind != "applied": return opened.merged({"ok":false})
 	layer = opened.id
-	mode = "info"
+	mode = _presentation.get("carried_mode","info") if not context.has("remote") else "info"
 	category = inventory_options().default_category
 	hovered.clear()
 	feedback = ""
@@ -136,7 +136,9 @@ func close() -> void:
 	if not feedback.is_empty(): dismiss_feedback(); return
 	_release_quantity_surface()
 	quantity_draft.clear()
-	shell.windows.close(layer)
+	var closed: Dictionary = shell.windows.close(layer)
+	if closed.kind == "applied" and is_instance_valid(shell.gameplay_hud):
+		shell.gameplay_hud.inventory_closed(requester.get_ref(),context)
 	world_transfer_notice = ""
 	layer = ""
 	if context.has("world_access"):
@@ -196,14 +198,24 @@ func refresh() -> void:
 	for key in _scrollers:
 		if is_instance_valid(_scrollers[key]): _scroll[key] = _scrollers[key].scroll_vertical
 	if active(): shell.schedule_render()
-func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionary:
+func alternate_loot_action(target: Dictionary, kind: String) -> bool:
+	return _current(target) and mode in ["equip","remove"] and target.remote and target.quantity == 1 and context.has("world_access") and shell.core.interactions.loot_right_click(requester.get_ref(),context.world_access,kind)
+
+func activate(target: Dictionary, quantity := -1, fitting := false, alternate := false) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
+	# The alternate gesture never changes the selected button. Each action
+	# still goes through the regular equipment or transfer admission.
+	var action := mode
+	if alternate and (target.remote or not target.slot.is_empty()):
+		if mode == "equip": action = "remove"
+		elif mode == "remove": action = "equip"
 	var owner: Object = requester.get_ref()
 	var result := {}
-	if mode == "drop":
+	var equip_record := {}
+	if action == "drop":
 		if target.remote: return {"ok":false,"kind":"take_before_drop","reason":"Take these coins before dropping them."}
 		return open_quantity(target)
-	if mode == "info":
+	if action == "info":
 		var read: Dictionary = shell.core.items.inspect(context.session,target.id)
 		if not read.ok or read.record.revision != target.item_revision: result = {"ok":false,"kind":"stale_item"}
 		else:
@@ -218,28 +230,38 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 			notice = preload("res://scripts/ui/inventory_info.gd").describe(self,read.record)
 			feedback_message(notice)
 			result = {"ok":true,"kind":"inspected"}
-	elif mode == "equip":
-		if context.has("world_access") and target.remote:
-			notice = "Take this item before equipping it."; feedback_message(notice); refresh()
-			return {"ok":false,"kind":"retrieve_before_equip","reason":notice}
+	elif action == "equip":
+		var world_pickup: bool = context.has("world_access") and target.remote
 		var sound_read: Dictionary = shell.core.items.inspect(context.session,target.id)
 		if not sound_read.ok: result = sound_read
 		else:
 			var r: Dictionary = context.duplicate(true)
 			r.erase("remote")
+			r.erase("world_access") # Only MOVE receives the world lease.
 			r.merge({"request":target.request,"action":"unequip" if not target.remote and not target.slot.is_empty() and sound_read.record.state.equipped else "equip","id":target.id,"item_revision":target.item_revision,"equipment_revision":target.equipment_revision,"slot":target.slot,"displace":true},true)
 			if target.remote: r.source = {"context":target.context,"inventory":target.inventory.duplicate(true)}
-			result = shell.core.items.equipment.execute(owner,r)
-			if result.ok: shell.core.items.equipment.release_delivery(owner,r)
+			if world_pickup:
+				result = shell.core.interactions.equip_loot(owner,context.world_access,r)
+				if result.ok and result.has("equip_refusal"):
+					# Custody committed, but the item was not worn. Refresh both
+					# grids behind the normal refusal dialog without an equip cue.
+					var refusal: Dictionary = result.equip_refusal
+					notice = preload("res://scripts/ui/inventory_info.gd").equip_refusal(self,sound_read.record,refusal.kind,refusal.reason)
+					feedback_message(notice)
+					return result
+			else:
+				result = shell.core.items.equipment.execute(owner,r)
+				if result.ok: shell.core.items.equipment.release_delivery(owner,r)
+			if not result.ok and r.action == "equip": equip_record = sound_read.record
 			if r.action == "equip" and sound_read.ok and result.ok and result.get("committed",false) and result.get("kind") != "unchanged" and result.get("equipment_revision",-1) > target.equipment_revision:
 				var sound_id: String = context.session+"/"+context.actor
 				if result.equipment_revision > _sounded.get(sound_id,0):
 					_sounded[sound_id] = result.equipment_revision
 					shell.host.controller.providers.inventory_art.play_equip(shell.host,sound_read.record,context.layout,shell.local_audio,context.session)
-	elif mode in ["remove","transfer"]:
+	elif action in ["remove","transfer"]:
 		# Paper-doll targets only unequip in Equip mode. Remove acts on grids.
-		result = {"ok":true,"kind":"unchanged"} if mode == "remove" and not target.slot.is_empty() else _transfer(target,quantity,fitting)
-	elif mode == "use":
+		result = {"ok":true,"kind":"unchanged"} if action == "remove" and not target.slot.is_empty() else _transfer(target,quantity,fitting)
+	elif action == "use":
 		if not feedback.is_empty(): return {"ok":false,"kind":"busy"}
 		refresh() # Capture the current pane scroll before yielding.
 		result = shell.use_inventory_item(owner,target)
@@ -249,12 +271,17 @@ func activate(target: Dictionary, quantity := -1, fitting := false) -> Dictionar
 		if not active():
 			_generation += 1
 			return result
-	if mode != "info" or not result.ok:
+	if action != "info" or not result.ok:
 		notice = ("Committed: "+str(result.kind)) if result.ok else str(result.get("reason",""))
 		if notice.is_empty(): notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
+		if not equip_record.is_empty():
+			notice = preload("res://scripts/ui/inventory_info.gd").equip_refusal(self,equip_record,result.kind,notice)
+			if notice.is_empty(): return result
 		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
-		if context.has("world_access") and mode in ["remove","transfer","equip"]: notice = _world_notice(result,target)
-	if (_classic or mode == "use") and not result.ok and result.get("kind") != "required_followup_pending":
+		if context.has("world_access") and action in ["remove","transfer"]: notice = _world_notice(result,target)
+		if context.has("world_access") and action == "equip" and target.remote and result.kind in ["admission_rejected","stale_world_access","stale_session","unauthorized","stale_item","required_followup_pending"]:
+			notice = shell.core.interactions.transfer_feedback(owner,context.world_access,result,target.quantity,true)
+	if (_classic or action == "use") and not result.ok and result.get("kind") != "required_followup_pending":
 		feedback_message(notice)
 		if mode == "use": notice = "" # The customized layout also has an inline status line.
 	refresh()
@@ -457,6 +484,9 @@ func inventory_options() -> Dictionary:
 	# their prior display behavior. The shipped stock definition opts in explicitly.
 	return _presentation.get("inventory",{"hide_equipped":false,"show_all":true,"default_category":"all"})
 func grid_visible(record: Dictionary, carried := true) -> bool:
+	# DFU's backpack tabs filter local items only. A world lease already
+	# selects the complete, accessible remote inventory.
+	if not carried and context.has("world_access"): return true
 	var currency := currency_policy()
 	if currency.get("mode") == "balance" and record.get("money",{}).get("form") == "coin" and record.profile == currency.primary: return not carried
 	return not (inventory_options().hide_equipped and record.state.equipped) and _matches_category(record)

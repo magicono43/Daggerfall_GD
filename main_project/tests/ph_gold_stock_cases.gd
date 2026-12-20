@@ -4,7 +4,8 @@ func result() -> Dictionary:
 	var value := super.result(); value.fixture = "ph-gold-stock-v1"; return value
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage; classic_root = fixture.classic_source
-	if stage not in ["kit-focus","loot-polish"]: preload("res://tests/starting_coins_fixture.gd").source_only(host)
+	if stage.begins_with("equip-"): preload("res://tests/ph_inventory_equip.gd").install(self)
+	elif stage not in ["kit-focus","loot-polish"]: preload("res://tests/starting_coins_fixture.gd").source_only(host)
 	if stage == "mod-writer": install_stock_mod()
 	if stage in ["mod-writer","mod-reader","rows-reader"]: coin_profile = "silver"
 	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
@@ -59,6 +60,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("Stock Explore PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts; return result()
 	check("Stock requested primary denomination",coin_profile,shell.inventory_view.currency_policy().primary)
+	if stage.begins_with("equip-"):
+		await preload("res://tests/ph_inventory_equip.gd").run(self)
+		return finish_course()
 	if stage == "loot-polish":
 		await loot_mode_and_details()
 		return finish_course()
@@ -87,7 +91,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 func loot_mode_and_details() -> void:
 	var view: RefCounted = shell.inventory_view
 	key(KEY_B,true); await frames(2); key(KEY_B,false); shell.render(); await frames(2)
-	check("Loot standalone inventory retains Info default","info",view.mode)
+	check("Standalone inventory starts in Equip","equip",view.mode)
 	await pointer_button("gold")
 	var dropped: Dictionary = view.submit_quantity(4)
 	check("Loot review creates real four-coin pile",true,dropped.ok)
@@ -121,6 +125,20 @@ func loot_mode_and_details() -> void:
 	await stock_capture("loot-item-info-after-take")
 	await pointer_button("item-remote-stack-"+remaining.id.number)
 	check("Loot Remove takes remaining gold in one click",150,preload("res://scripts/ui/inventory_currency.gd").snapshot(view).quantity)
+	# Return the weapon to the still-open pile and equip its last item.
+	var carried: Dictionary = core.items.inspect(view.context.session,gear.id).record
+	var deposited: Dictionary = view.activate(view._capture(carried,view.context))
+	check("Weapon returns to current ground pile",true,deposited.ok)
+	if not deposited.ok: return
+	shell.render(); await frames(2)
+	await pointer_button("mode-equip")
+	var remote: String = "item-remote-item-"+gear.id.number
+	check("Deposited weapon is visible",true,view.buttons.has(remote))
+	if not view.buttons.has(remote): return
+	await pointer_button(remote)
+	var equipped: Dictionary = core.items.inspect(view.context.session,gear.id).record
+	check("Equip takes the last item without closing the pile",[true,view.context.inventory,true,[]],
+		[equipped.state.equipped,equipped.custody.container,view.active(),core.items.collections._records(pile.container)])
 	await close_inventory_gold()
 	check("Loot empty pile releases normally",true,core.world.piles.records.is_empty())
 func hover_loot_button(id: String) -> void:

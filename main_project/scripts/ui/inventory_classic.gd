@@ -205,10 +205,12 @@ func paperdoll() -> bool:
 		var entry: Dictionary = pose.entries[index]
 		var read: Dictionary = view.shell.core.items.inspect(view.context.session,entry.id)
 		return view._capture(read.record,view.context,entry.slot) if read.ok else {}
-	doll.item_activated.connect(func(index):
+	var activate := func(index: int, alternate: bool):
 		var captured: Dictionary = target.call(index)
 		if captured.is_empty(): return
-		view.click(); view.select(captured); view.activate(captured))
+		view.click(); view.select(captured); view.activate(captured,-1,false,alternate)
+	doll.item_activated.connect(activate.bind(false))
+	if view._presentation.get("doll_right_click",false): doll.item_right_clicked.connect(activate.bind(true))
 	doll.item_hovered.connect(func(index):
 		var captured: Dictionary = target.call(index)
 		if captured.is_empty(): doll.tooltip_text = ""; return
@@ -247,13 +249,13 @@ func placeholder_body() -> void:
 	view._scrollers.equipment = scroll; scroll.scroll_vertical = view._scroll.get("equipment",0)
 	for index in slots.size(): slot_button(content,slots[index],Rect2(0,index*10,99,9),false)
 
-func icon(parent: Control, record: Dictionary, available: Vector2) -> void:
+func icon(parent: Control, record: Dictionary, available: Vector2, margin := 1.5) -> void:
 	var result: Dictionary = art.item_icon(record)
 	if not result.ok:
 		text(parent,view._name(record),Rect2(Vector2(1,1),available-Vector2(2,2)),true); return
 	var texture: Texture2D = result.texture
 	var node := TextureRect.new(); node.texture = texture
-	var factor := minf(1.0,minf((available.x-3)/texture.get_width(),(available.y-3)/texture.get_height()))
+	var factor := minf(1.0,minf((available.x-2*margin)/texture.get_width(),(available.y-2*margin)/texture.get_height()))
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	node.size = texture.get_size()*factor; node.position = (available-node.size)/2
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -289,6 +291,9 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 				if view.currency_policy().get("mode") == "stacks":
 					var balance := text(root,view.coin_balance_text(),Rect2(165,36,56,10),true)
 					view._pane_nodes["coin-balance"] = balance
+	# DFU's enhanced list centers equipment in a 25×19 cell with one pixel
+	# on each edge. Older complete view replacements retain their prior inset.
+	var equipment_margin := float(view._presentation.get("equipment_icon_margin",1.5))
 	for index in maxi(16,ceili(entries.size()/2.0)*2):
 		var cell := Control.new(); cell.custom_minimum_size = Vector2(25,19); rows.add_child(cell)
 		image(cell,"frame",Rect2(0,0,25,19),CUTOUTS[index%16])
@@ -301,12 +306,16 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 			if view.mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
 			else: view.activate(target),false)
 		for child in control.get_children(): child.queue_free()
-		icon(control,record,Vector2(25,19))
+		var equipment: bool = record.kind in ["weapon","ammo","armor","clothing"]
+		icon(control,record,Vector2(25,19),equipment_margin if equipment else 1.5)
 		control.focus_entered.connect(func(): view.select(target); show_item(record))
 		control.mouse_entered.connect(show_item.bind(record,true))
 		control.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-				view.click(); view.select(target); view.open_quantity(target); control.accept_event())
+				view.click(); view.select(target)
+				if not event.ctrl_pressed and view.alternate_loot_action(target,record.kind): view.activate(target,-1,false,true)
+				else: view.open_quantity(target)
+				control.accept_event())
 		if record.quantity > 1:
 			var font: Font = art.popup_font(ThemeDB.fallback_font)
 			var count_scale: float = minf(0.75,23.0/maxf(1,font.get_string_size(str(record.quantity),HORIZONTAL_ALIGNMENT_LEFT,-1,7).x))

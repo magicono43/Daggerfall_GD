@@ -9,6 +9,10 @@ visual-signature cache while preserving mechanics and equipment.
 
 # Stock inventory paper doll — native presentation v1
 
+The [equipped image comparison](evidence/PH-EQUIPPED-IMAGES-2026-12-20.md)
+covers shared inventory and Character Sheet art, clothing trim, guarded
+image selection, native sizing and mod precedence.
+
 **2026-11-28 IMP-018 Increment 3:** Increment 3 breaks publish whole-source binding removal through ITEM/CHAR coordination; the doll continues to render authoritative bindings and qualified protection only. Stock condition disclosure and once-only notices are read-only UI observers. No layering, hit precedence, slot artwork or accepted presentation layout was redesigned. See [condition lifecycle](ITEM_CONDITION_CONTRACT.md).
 
 **2026-11-28 hand layer extension:** Optional `hand_order` lists up to two unique
@@ -47,6 +51,7 @@ record. The schema retains `item-equipment-v1`, kind `paperdoll`, provenance and
 | `upper_cover`, `lower_cover` | Bound slots suppressing baked clothes on each body half |
 | `focus_regions` | Per-slot keyboard/controller focus rectangles in native canvas pixels |
 | `offset_corrections` | Archive/record sets with exact expected and replacement native positions |
+| `equipped_records` | Optional construction profile map for equipped images and dye targets |
 
 Schema checks numeric bounds, complete fields, distinct slot lists, focus
 containment and correction structure. Reference checks resolve layout/slots and
@@ -60,7 +65,9 @@ and existing stable slot controls; incompatible art does not erase possessions.
 `AV.paperdoll_compositor` paints a native RGBA surface and parallel item-index hit
 map. It uses the encoded source offsets minus the configured origin:
 
-1. Interior of the first occupied slot in `cloaks` (stock: second cloak, then first).
+1. Interior of the first occupied slot in `cloaks` (stock outer `cloak-second`,
+   then inner `cloak-first`). ITEM's [automatic placement](ITEM_EQUIPMENT_CONTRACT.md#requester-and-request-contract)
+   independently chooses which slot is occupied.
 2. Body, clothed source halves only where uncovered, then the selected head.
 3. Equipped body images sorted by resolved item-template `drawOrderOrEffect`;
    equal orders use stable slot-name ordering. Each committed item is drawn once,
@@ -79,6 +86,22 @@ Those packaged corrections do not rewrite later mod overrides. Palette dye swaps
 reuse the existing inventory art path. Index zero is transparent; index 0xff
 erases underlying character pixels and hit ownership, revealing the background.
 Ordinary transparency leaves lower layers intact; partial alpha blends with them.
+
+The layout's `equipped_records` applies after wearer, hand and cloak
+selection. It uses the [same guarded format](WEAPON_MATERIAL_PRESENTATION_CONTRACT.md#inventory-images)
+as inventory icons. Only an exact construction profile, archive and
+expected record match selects an override. The record then selects the
+image, mask and offset. Existing position corrections compare the effective
+record and encoded source coordinates. The item and the inventory list keep
+their own source records. The default map is empty. A full replacement
+without this field is valid. Each patch replaces the complete field.
+
+Clothing uses the 96–111 palette range, including cloak interiors.
+For a supported dye outside 0–9 the clothing ramp is unchanged. The
+`metal` target explicitly opts into the 112–127 ramp on a matching image.
+Active dye target, adapter, archive and effective record identify a cached
+image. The same texture can serve both views when those inputs agree.
+See the [package and loose examples](../../main_project/content/items/LOOT_PROVENANCE.md#equipped-images).
 
 Body/head/background targets use `inventory.doll.<lowercase filename>.<record>`
 through the existing replacement-aware media registry. The bounded classic

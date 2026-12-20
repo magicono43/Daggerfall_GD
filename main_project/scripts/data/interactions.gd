@@ -38,6 +38,23 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: retur
 func validate_record(id: String, v: Dictionary) -> String:
 	var fields := ["schema","kind","reach","info_reach","modes","mode_labels","description","private_prompt","feedback","arrow_shortcut","access","provenance"]
 	var npc := id == "npc-visible"
+	if v.has("loot_right_click"):
+		fields.append("loot_right_click")
+		if npc or typeof(v.loot_right_click) != TYPE_BOOL: return "Container right-click policy must be boolean."
+	if v.has("equip_from_loot"):
+		fields.append("equip_from_loot")
+		if npc or not v.equip_from_loot is Array: return "Only container policies can list direct equipment kinds."
+		var seen := {}
+		for item_kind: Variant in v.equip_from_loot:
+			if item_kind not in ["weapon","armor","clothing"] or seen.has(item_kind): return "Expected unique weapon, armor or clothing kinds."
+			seen[item_kind] = true
+	if v.has("take_on_equip_refusal"):
+		fields.append("take_on_equip_refusal")
+		if npc or not v.take_on_equip_refusal is Array: return "Only container policies can list equipment refusals."
+		var reasons := {}
+		for reason: Variant in v.take_on_equip_refusal:
+			if reason not in ["broken","career_restriction"] or reasons.has(reason): return "Expected unique broken or career_restriction reasons."
+			reasons[reason] = true
 	if v.has("sight"):
 		fields.append("sight")
 		if not E.keys(v.sight,["a","an"] if npc else ["dead","person"]): return "Complete subject descriptions required."
@@ -60,6 +77,9 @@ func validate_record(id: String, v: Dictionary) -> String:
 	if typeof(v.arrow_shortcut) != TYPE_BOOL or v.access not in ["ordinary-nonprivate-nonquest","participant"]: return "Explicit access and shortcut policy required."
 	var feedback := ["unavailable","far","empty","stale","full","partial","taken"]
 	if v.feedback is Dictionary and v.feedback.has("empty_body"): feedback.append("empty_body")
+	if v.feedback is Dictionary and v.feedback.has("arrows"): feedback.append("arrows")
+	if v.feedback is Dictionary and v.feedback.has("equip_full"): feedback.append("equip_full")
+	if v.feedback is Dictionary and v.feedback.has("take_first"): feedback.append("take_first")
 	if not E.keys(v.feedback,feedback): return "Complete feedback required."
 	if not v.description is Dictionary or not E.keys(v.description,["ordinary","corpse","npc","door"]): return "Explicit permitted category descriptions required."
 	if not v.mode_labels is Dictionary or not E.keys(v.mode_labels,["steal","grab","info","talk"]): return "Four mode labels required."

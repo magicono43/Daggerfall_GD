@@ -386,7 +386,7 @@ func validate_references(resources: Dictionary) -> Array:
 		if d.has("population"): issues.append_array(preload("res://scripts/data/dungeon_population.gd").references(d.population,resources))
 		for source: Dictionary in d.get("population",{}).get("sources",[]):
 			if not declared_occurrence_keys(d,"placement").has(source.placement) or (d.mode == "authored" and not d.placements.any(func(p: Dictionary): return p.id == source.placement and p.context == "dungeon" and p.block == source.guard.block)): issues.append({"source":key,"reason":"Enemy requires its declared dungeon block occurrence."})
-		issues.append_array(preload("res://scripts/data/dungeon_treasure.gd").references(d.get("treasure",[]),resources))
+		issues.append_array(preload("res://scripts/data/dungeon_treasure.gd").references(d.get("treasure",[]),resources,r))
 		for source: Dictionary in d.get("treasure",[]):
 			if not source.enabled: continue
 			if not declared_occurrence_keys(d,"placement").has(source.placement) or (d.mode == "authored" and not d.placements.any(func(p: Dictionary): return p.id == source.placement and p.context == "dungeon" and p.block == source.guard.block)): issues.append({"source":key,"reason":"Treasure requires its declared dungeon block occurrence."})

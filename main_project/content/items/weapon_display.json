@@ -70,9 +70,17 @@
           "dfu-item-129": "ordinary-material",
           "dfu-item-130": "ordinary-material"
         },
+        "inventory_records": {
+          "dfu-item-121": {
+            "archives": [233, 234],
+            "expected": 9,
+            "record": 10
+          }
+        },
         "provenance": {
           "disclosure": "PH-15 C2: explicit ordinary physical material only, independent of magical identity, effects and curses; no knowledge write.",
           "source": "DFU 1.1.1 TextProvider.GetWeaponMaterialName, ItemHelper.ResolveItemLongName, Internal_Strings.csv (MIT; DFU_LICENSE.txt)",
+          "inventory_records": "DFU 1.1.1 ItemHelper.GetItemImage uses the right-hand Katana image for inventory. Match only the original weapon archives and base record (MIT, DFU_LICENSE.txt).",
           "armor": "PH-15 A1 ordinary construction disclosure includes helms/shields, intentionally differing from classic default omission. No magical identification."
         },
         "kind": "weapon-display",

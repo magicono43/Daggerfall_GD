@@ -307,7 +307,9 @@ func validate_references(resources: Dictionary) -> Array:
 				var loadout: Dictionary = records.get(v.loadout,{}).get("value",{})
 				if not loadout.get("entries",[]).any(func(e): return e.get("required",false) and e.profile in bow.get("bows",[])) or not loadout.get("entries",[]).any(func(e): return e.get("required",false) and bow.get("ammo",{}).has(e.profile)): issues.append({"source":id,"target":v.loadout,"reason":"Finite archery requires compatible own bow and ammunition in the fresh loadout."})
 		if v.kind == "loadout":
-			if v.has("loot") and resources.get("item.loot:catalog",{}).get("records",{}).get(v.loot.profile,{}).get("value",{}).get("kind") != "profile": issues.append({"source":id,"reason":"Required loot profile absent."})
+			if v.has("loot"):
+				var binding := preload("res://scripts/data/loot.gd").binding_issue(resources,records[id],"loot",v.loot,["player","enemy","fixed"])
+				if not binding.is_empty(): issues.append(binding)
 			if v.equipment_layout != "none" and resources.get("item.equipment:profiles",{}).get("records",{}).get(v.equipment_layout,{}).get("value",{}).get("kind") != "layout": issues.append({"source":id,"target":v.equipment_layout,"reason":"Required equipment layout absent."})
 			for entry in v.entries:
 				if entry.mode == "outfit":
@@ -400,6 +402,8 @@ static func population_archetype_reason(resources: Dictionary, id: String) -> St
 		for stage: Dictionary in profile.stages: pools.append(stage.pool)
 		for pool_id: String in pools:
 			var pool: Dictionary = loot.get(pool_id,{}).get("value",{})
+			# Loot DATA checks every mapped form for ordinary items of its declared type.
+			if pool.get("provider") in preload("res://scripts/data/loot.gd").PLAYER_POOL_TYPES: continue
 			if pool.get("kind") != "pool" or pool.get("provider") != "item.generated-v1": return "Population candidate requires ordinary loot providers throughout its closure."
 			for template_id: String in pool.candidates:
 				if construction.get(template_id,{}).get("value",{}).get("type") not in ["weapon","armor","clothing","ammo"]: return "Population loot closure requires ordinary ITEM templates."

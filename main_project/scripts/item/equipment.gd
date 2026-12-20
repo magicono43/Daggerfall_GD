@@ -636,13 +636,31 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 	_receipts[key]["gate_owner"] = gate_owner
 	_pending[r.actor] = key
 	var gate: int = a._core.get_ref().gates.acquire(gate_owner,r.session,["simulation","input"])
-	if not a.context(owner,r).ok: return failure("stale_session")
+	if not a.context(owner,_delivery_context(r)).ok: return failure("stale_session")
 	_receipts[key]["gate"] = gate
 	return _deliver(owner,key)
 func _noop(key: String, r: Dictionary, state: Dictionary) -> Dictionary:
 	var outcome := {"ok":true,"committed":true,"kind":"unchanged","items":state.items.duplicate(true),"equipment_revision":state.revision,"changes":[]}
 	_receipts[key] = {"input":r.duplicate(true),"outcome":outcome.duplicate(true),"delivered":true}
 	return outcome
+
+## After custody commits the source can disappear. Delivery belongs to the
+## actor. Keep the exact original request for matching and never re-equip.
+func _delivery_context(request: Dictionary) -> Dictionary:
+	if not request.has("source"): return request
+	var actor := request.duplicate()
+	actor.erase("source")
+	return actor
+
+func resume_delivery(owner: Object, request: Dictionary) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	var actor := _delivery_context(request)
+	var auth := _context(owner,actor)
+	if not auth.ok: return auth
+	var key: String = a.operation_key(owner,actor)
+	if not _receipts.has(key) or _receipts[key].input != request: return failure("missing_equipment_delivery")
+	if not a._begin(actor): return failure("busy")
+	return a._end(_deliver(owner,key))
 
 func release_delivery(owner: Object, request: Dictionary) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
@@ -657,9 +675,10 @@ func _deliver(owner: Object, key: String) -> Dictionary:
 	var receipt: Dictionary = _receipts[key]
 	if receipt.delivered: return receipt.outcome.duplicate(true)
 	var a: RefCounted = _authority.get_ref()
+	var actor := _delivery_context(receipt.input)
 	if not receipt.powers_delivered:
 		var powers: Dictionary = a.collections._provider_result(owner.equipment_powers_reconstruct(receipt.transition.duplicate(true)) if receipt.transition.has("restoration") else owner.equipment_powers_complete(receipt.transition.duplicate(true)))
-		if not a.context(owner,receipt.input).ok: return failure("stale_session")
+		if not a.context(owner,actor).ok: return failure("stale_session")
 		if not powers.ok: return {"ok":false,"committed":true,"kind":"recovery_required","obligations":["MAGIC-source-powers"],"outcome":receipt.outcome.duplicate(true)}
 		receipt.powers_delivered = true
 	if not receipt.protection_delivered:
@@ -667,7 +686,7 @@ func _deliver(owner: Object, key: String) -> Dictionary:
 		_protection_permit = {"session":receipt.input.session,"actor":receipt.input.actor,"revision":receipt.outcome.equipment_revision,"sources":receipt.transition.protection.sources,"policy":receipt.transition.protection.policy}
 		var protection: Dictionary = a._core.get_ref().actors.protection.commit(_protection_permit.session,_protection_permit.actor,_protection_permit.revision,_protection_permit.sources,_protection_permit.policy)
 		_protection_permit.clear()
-		if not a.context(owner,receipt.input).ok: return failure("stale_session")
+		if not a.context(owner,actor).ok: return failure("stale_session")
 		if not protection.ok: return {"ok":false,"committed":true,"kind":"recovery_required","obligations":["CHAR-protection"],"outcome":receipt.outcome.duplicate(true)}
 		receipt.protection_delivered = true
 	var player: RefCounted = a._core.get_ref().player_combat
@@ -675,13 +694,13 @@ func _deliver(owner: Object, key: String) -> Dictionary:
 		var player_ack: Dictionary = player.equipment_complete(receipt.transition.duplicate(true))
 		if not player_ack.ok: return {"ok":false,"committed":true,"kind":"recovery_required","obligations":["COMBAT-player-equipment"],"outcome":receipt.outcome.duplicate(true)}
 	var result: Dictionary = {"ok":true} if receipt.transition.action == "reconcile" else a.collections._provider_result(owner.equipment_complete(receipt.transition.duplicate(true)))
-	if not a.context(owner,receipt.input).ok: return failure("stale_session")
+	if not a.context(owner,actor).ok: return failure("stale_session")
 	if not result.ok: return {"ok":false,"committed":true,"kind":"recovery_required","outcome":receipt.outcome.duplicate(true),"obligations":["equipment-participant-acknowledgment"]}
 	receipt.delivered = true
 	player.release_equipment_transition(self,key)
 	_pending.erase(receipt.input.actor)
 	a._core.get_ref().gates.release(receipt.gate,receipt.gate_owner)
-	if not a.context(owner,receipt.input).ok: return failure("stale_session")
+	if not a.context(owner,actor).ok: return failure("stale_session")
 	return receipt.outcome.duplicate(true)
 
 func protection_commit_current(scope: String, actor: String, revision: int, sources: Dictionary, policy: Dictionary) -> bool:

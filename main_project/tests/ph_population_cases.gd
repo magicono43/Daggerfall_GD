@@ -33,7 +33,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage in ["motion-writer","motion-reader"]:
 		await motion_restore()
 		return finish_population()
-	if stage in ["reader","retrieve","relevance-reader","flight-mod-reader","stairs-reader"]:
+	if stage in ["reader","retrieve","loot-reader","loot-mod-reader","relevance-reader","flight-mod-reader","stairs-reader"]:
 		await population_reader()
 		return finish_population()
 	before_population_entry()

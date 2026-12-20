@@ -58,6 +58,17 @@ finishes. No other draw, hand, spell, attack, delay or restore semantics change.
 
 ## ITEM preparation boundary
 
+**Inventory notifications, 2026-12-20.** A successful inventory close
+reads the current player's two preparation values and looks up occupied
+anchors only for hands with time remaining. The HUD presents the base
+template name per occupied hand. Both combat advance paths signal the
+live transition from a positive delay to zero, once per hand. The HUD
+receives the originating scope and hand after both values are current.
+Neither restore nor a repaint emits that transition. The existing HUD
+queue owns expiry. No SAVE additions, attack gates or new time source.
+See [message and route overrides](../../main_project/content/items/LOOT_PROVENANCE.md#inventory-actions-and-equipment-feedback)
+and [focused evidence](evidence/PH-EQUIP-ACTIONS-2026-12-20.md).
+
 ITEM remains the custody and equipment writer. Its validated
 `equipment-transition-v1` boundary includes COMBAT as an independent narrow
 participant for the declared player. ITEM builds the outgoing/incoming hand and

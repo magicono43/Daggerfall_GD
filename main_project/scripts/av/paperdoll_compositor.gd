@@ -58,6 +58,7 @@ func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: 
 	var read: Dictionary = definitions.query("item.equipment","profiles","paperdoll-"+str(context.layout))
 	if not read.ok: return failure("Paper-doll layout unavailable.")
 	var policy: Dictionary = read.record.value
+	var overrides: Dictionary = policy.get("equipped_records",{})
 	read = definitions.query("char.career","policy","stock")
 	if not read.ok: return failure("Character appearance definitions unavailable.")
 	var appearance: Dictionary = read.record.value.races.get(actor.race,{}).get("appearance",{}).get(actor.gender,{})
@@ -100,13 +101,17 @@ func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: 
 		# One-handed weapons have a second source record for the right hand.
 		if item.hand_role == "weapon" and equipment.slots[item.slot].hand == "right": visual.record = int(visual.record)+1
 		var drawn_record: Dictionary = record.duplicate(true); drawn_record.visual = visual
-		var image: Dictionary = art.item_icon(drawn_record)
+		var image: Dictionary = art.paperdoll_icon(drawn_record,overrides)
 		if not image.ok:
 			diagnostics.append({"id":record.id.duplicate(),"reason":"Equipped image unavailable; use its slot or carried target."})
 			continue
+		# Record the effective source on our detached layer, never on ITEM.
+		visual.record = image.record
 		image = image.duplicate()
 		for correction in policy.offset_corrections:
-			if int(visual.archive) == int(correction.archive) and int(visual.record) in correction.records and image.offset == Vector2i(correction.expected[0],correction.expected[1]): image.offset = Vector2i(correction.position[0],correction.position[1])
+			if int(visual.archive) != int(correction.archive) or image.offset != Vector2i(correction.expected[0],correction.expected[1]): continue
+			if visual.record == correction.records[0] or visual.record == correction.records[1]:
+				image.offset = Vector2i(correction.position[0],correction.position[1])
 		var index := _entries.size()
 		_entries.append({"id":record.id.duplicate(),"slot":item.slot,"profile":record.profile,"archive":int(visual.archive),"record":int(visual.record)})
 		_layers.append({"image":image,"index":index,"order":int(base.record.value.data.drawOrderOrEffect),"slot":item.slot,"base":base.record.value.data,"drawn":drawn_record})
@@ -118,7 +123,7 @@ func build(core: RefCounted, context: Dictionary, equipment: Dictionary, actor: 
 			if layer.slot != slot: continue
 			var interior_record: Dictionary = layer.drawn.duplicate(true)
 			interior_record.visual.record = int(layer.base.playerTextureRecord)
-			var interior: Dictionary = art.item_icon(interior_record)
+			var interior: Dictionary = art.paperdoll_icon(interior_record,overrides)
 			if interior.ok: blit(interior,layer.index)
 			interior_slot = slot
 			found = true; break

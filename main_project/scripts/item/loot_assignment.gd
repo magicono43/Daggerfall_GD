@@ -31,7 +31,18 @@ func binding_valid(owner: Object, profiles: Variant) -> bool:
 	for id in profiles:
 		if not definition(id,"profile").ok: return false
 	return true
-func required_templates(profile_id: String) -> Dictionary:
+func _player_appearance(scope: String) -> Dictionary:
+	var core: RefCounted = _authority.get_ref()._core.get_ref()
+	var view: Dictionary = core.actors.appearance_projection(scope,core.player_actor)
+	return {"race":view.race,"gender":view.gender} if view.ok else {}
+
+func _player_form(pool: Dictionary, appearance: Variant) -> Dictionary:
+	if not appearance is Dictionary or not Data.fields(appearance,["race","gender"]): return {}
+	return pool.forms.get(appearance.race,{}).get(appearance.gender,{})
+
+## Layout preflight precedes CHAR and checks all forms. A live construction
+## grant only needs the form for the current player.
+func required_templates(profile_id: String, scope := "") -> Dictionary:
 	var profile := definition(profile_id,"profile")
 	if not profile.ok: return profile
 	if not profile.record.value.gold.is_empty():
@@ -41,14 +52,29 @@ func required_templates(profile_id: String) -> Dictionary:
 		if not money.ok or not coin.ok or profile.record.value.gold not in money.value.order or coin.value.unit != money.value.unit: return failure("unsupported_loot_money","Selected coin requires the explicit supported accounting/custody mapping.")
 	var pools: Array = profile.record.value.pools.values()
 	for stage in profile.record.value.stages: pools.append(stage.pool)
-	var result: Array = []
+	var result := {}
+	var leaves := {}
+	var appearance := {}
 	for id in pools:
 		var pool := definition(id,"pool")
 		if not pool.ok: return pool
-		if pool.record.value.provider != "item.generated-v1": continue
-		for candidate in pool.record.value.candidates:
-			if candidate not in result: result.append(candidate)
-	return {"ok":true,"pool":result,"coin":profile.record.value.gold}
+		var value: Dictionary = pool.record.value
+		if value.provider in Data.PLAYER_POOL_TYPES:
+			if scope.is_empty():
+				for pair: Dictionary in value.forms.values():
+					for form: Dictionary in pair.values(): leaves[form.pool] = true
+			else:
+				if appearance.is_empty(): appearance = _player_appearance(scope)
+				var selected := _player_form(value,appearance)
+				if selected.is_empty(): return failure("invalid_loot_appearance",id)
+				leaves[selected.pool] = true
+		elif value.provider == "item.generated-v1":
+			for candidate in value.candidates: result[candidate] = true
+	for id in leaves:
+		var leaf := definition(id,"pool")
+		if not leaf.ok: return leaf
+		for candidate in leaf.record.value.candidates: result[candidate] = true
+	return {"ok":true,"pool":result.keys(),"coin":profile.record.value.gold}
 
 ## Only an unfinished assignment may authorize its selected denomination/count.
 ## Inspection, committed NPCs and native hydration have no issuance grant.
@@ -157,10 +183,30 @@ func _resolve(s: Dictionary, request: Dictionary, source: RefCounted) -> Diction
 func _pick(s: Dictionary, key: String, pool_id: String, source: RefCounted) -> Dictionary:
 	var pool := definition(pool_id,"pool")
 	if not pool.ok: return pool
+	var body := ""
+	var mapping: Dictionary = pool.record.value
+	if mapping.provider in Data.PLAYER_POOL_TYPES:
+		# Pin the player's form before the first template draw. Repeats and
+		# retries share it until publication. Diagnostics supply a detached pair.
+		if not s.has("appearance"): s.appearance = _player_appearance(s.input.session)
+		var form := _player_form(mapping,s.appearance)
+		if form.is_empty(): return failure("invalid_loot_appearance",pool_id)
+		body = form.body
+		pool_id = form.pool
+		pool = definition(pool_id,"pool")
+		if not pool.ok: return pool
 	var p: Dictionary = pool.record.value
 	var draw := _draw(s,"pool-"+key,p.candidates.size(),source)
 	if not draw.ok: return draw
-	return {"ok":true,"value":{"provider":p.provider,"profile":p.candidates[int(draw.value)],"pool":pool_id,"pool_identity":pool.record.identity.duplicate(true)}}
+	var pick := {"provider":p.provider,"profile":p.candidates[int(draw.value)],"pool":pool_id,"pool_identity":pool.record.identity.duplicate(true)}
+	if mapping.provider == Data.PLAYER_WEAPON:
+		# Resolve the drawn template's type, including modded ammunition.
+		var template: Dictionary = _authority.get_ref().definition(pick.profile)
+		if not template.ok: return template
+		body = Data.player_item_body(mapping,body,template.record.value.type)
+		if body.is_empty(): return failure("invalid_loot_appearance",pool_id)
+	if not body.is_empty(): pick.body = body
+	return {"ok":true,"value":pick}
 
 func _advance(owner: Object, request: Dictionary, auth: Dictionary, s: Dictionary) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()
@@ -182,7 +228,7 @@ func _advance(owner: Object, request: Dictionary, auth: Dictionary, s: Dictionar
 				if selected.profile not in auth.pool: return failure("unauthorized_loot_pool")
 				var subset := auth.duplicate(true)
 				subset.pool = [selected.profile]
-				prepared = a.prepare_generated({"session":request.session,"context":request.context,"request":request.request,"level":request.level,"body":request.body},subset,item)
+				prepared = a.prepare_generated({"session":request.session,"context":request.context,"request":request.request,"level":request.level,"body":selected.get("body",request.body)},subset,item)
 			elif selected.provider == "item.coin-v1":
 				prepared = a.money.prepare_loot_coin(owner,{"session":request.session,"context":request.context,"request":request.request,"profile":selected.profile,"quantity":selected.quantity},auth)
 			else: return failure("required_loot_provider",selected.provider+"; resolved selection retained, including authored additions.")
@@ -249,7 +295,7 @@ func diagnose(owner: Object, request: Dictionary, seed: int) -> Dictionary:
 	if not table.ok: return table
 	var u = preload("res://scripts/rule/unsigned64.gd")
 	var source := preload("res://scripts/rule/pcg32.gd").create(u.from_int(seed),u.from_int(54))
-	var state := {"profile":profile.record,"table":table.record,"draws":{},"selected":[],"resolved":false}
+	var state := {"profile":profile.record,"table":table.record,"draws":{},"selected":[],"resolved":false,"appearance":request.get("appearance",{})}
 	var result := _resolve(state,request,source)
 	return {"ok":result.ok,"result":result,"selected":state.selected,"draws":state.draws,"mode":"isolated-loot-diagnostic-v1"}
 

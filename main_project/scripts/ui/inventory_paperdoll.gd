@@ -1,6 +1,7 @@
 extends Control
 ## Pixel hit testing uses the same native coordinate surface as the visible art.
 signal item_activated(index: int)
+signal item_right_clicked(index: int)
 signal item_hovered(index: int)
 var pose := {}
 func configure(value: Dictionary) -> void:
@@ -14,9 +15,11 @@ func hit(point: Vector2) -> int:
 	if x < 0 or y < 0 or x >= int(size.x) or y >= int(size.y): return -1
 	return pose.hits[y*int(size.x)+x]
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT] and event.pressed:
 		var index := hit(event.position)
-		if index >= 0: item_activated.emit(index)
+		if index >= 0:
+			if event.button_index == MOUSE_BUTTON_RIGHT: item_right_clicked.emit(index)
+			else: item_activated.emit(index)
 		accept_event()
 	elif event is InputEventMouseMotion: item_hovered.emit(hit(event.position))
 func _draw() -> void:

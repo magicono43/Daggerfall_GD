@@ -14,7 +14,7 @@ func context(id: String, profile: String, generating := false) -> Dictionary:
 	var c: RefCounted = core()
 	var value := {"id":id,"custody":id,"pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"money":c.items.money.custody_binding(c.items.definitions),"loot":[profile]}
 	if generating:
-		var required: Dictionary = c.items.loot.required_templates(profile)
+		var required: Dictionary = c.items.loot.required_templates(profile,_world.get_ref()._scope)
 		if not required.ok: return {}
 		value.pool = required.pool
 		value.money.operations.append("loot")

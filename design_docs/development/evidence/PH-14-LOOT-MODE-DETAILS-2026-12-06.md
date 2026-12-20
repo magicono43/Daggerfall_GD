@@ -1,5 +1,8 @@
 # Loot entry mode and extra-info polish
 
+The [2026-12-20 equipment follow-up](PH-EQUIP-ACTIONS-2026-12-20.md)
+changes the standalone default to Equip. Loot still opens in Remove.
+
 User request: select/highlight Remove when entering inventory from loot, and
 stop gold/ordinary-item transfers replacing extra-info text with status messages.
 Started **2026-12-06 09:50:39 EST**, clean HEAD

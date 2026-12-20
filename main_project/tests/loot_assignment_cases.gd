@@ -67,6 +67,8 @@ func request(id: String, profile_id := "course", mode := "fixed", level := 2) ->
 	var container: Dictionary = items.collections.execute(requester,{"session":scope,"context":"source","request":"container-"+id,"action":"create","name":id})
 	return {"session":scope,"context":"source","request":id,"source":id,"generation":"spawn","profile":profile_id,"level_mode":mode,"level":level,"body":"male-human","destination":container.collection.id}
 func run(shell: Control, fixture: Dictionary) -> Dictionary:
+	if fixture.get("stage") in ["ph-samples","ph-clothing","ph-armor","ph-weapons"]:
+		return await load("res://tests/ph_loot_samples.gd").new().run(shell,fixture)
 	sandbox = fixture.sandbox
 	var controller: RefCounted = shell.controller
 	check("money source declared",true,controller.providers.declare_item_money_provider("controlled.loot-money",["intake-v1","quote-v1"]).ok)

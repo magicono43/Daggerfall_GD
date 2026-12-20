@@ -8,9 +8,11 @@
     "mode_labels":{"steal":"steal","grab":"grab","info":"info","talk":"dialogue"},
     "sight":{"dead":"You see a dead {name}.","person":"You see a dead person."},
     "description":{"ordinary":"A container.","corpse":"Remains.","npc":"A person or creature.","door":"A door."}, "private_prompt":"Inspect this private container?",
-    "feedback":{"unavailable":"This is temporarily unavailable.","far":"You are too far away...","empty":"There is nothing to take.","empty_body":"The body has no treasure.","stale":"The original target is no longer accessible. Interact again.","full":"You cannot carry any more.","partial":"Took {quantity}; {remainder} remain.","taken":"You pluck your arrows out of the corpse."},
+    "feedback":{"unavailable":"This is temporarily unavailable.","far":"You are too far away...","empty":"There is nothing to take.","empty_body":"The body has no treasure.","stale":"The original target is no longer accessible. Interact again.","full":"You cannot carry any more.","partial":"Took {quantity}; {remainder} remain.","taken":"Took {quantity}.","arrows":"You pluck your arrows out of the corpse.","equip_full":"You cannot carry anymore stuff.","take_first":"Take this item before equipping it."},
     "arrow_shortcut":true, "access":"ordinary-nonprivate-nonquest",
-    "provenance":{"source":"DFU 1.1.1 PlayerActivate.ActivateLootContainer and Internal_Strings.csv. Corpse Info uses RayDistance (3072 x 0.025 m). Public dungeon loot only, with ITEM capacity checks.","license":"DFU MIT and project-authored"}
+    "equip_from_loot":["weapon","armor","clothing"], "loot_right_click":true,
+    "take_on_equip_refusal":["broken","career_restriction"],
+    "provenance":{"source":"DFU 1.1.1 PlayerActivate.ActivateLootContainer, DaggerfallInventoryWindow.RemoteItemListScroller_OnItemClick, DoTransferItem, EquipItem and Internal_Strings.csv. Corpse Info uses RayDistance (3072 x 0.025 m). Checked pickup of broken or class-prohibited loot.","license":"DFU MIT and project-authored"}
   }}, {"id":"npc-visible", "value":{
     "schema":"world-interaction-v1", "kind":"interaction",
     "reach":{"ordinary":3.2,"corpse":3.75,"npc":6.4,"door":3.2},

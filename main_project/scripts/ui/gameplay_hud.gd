@@ -34,6 +34,7 @@ func _ready() -> void:
 	shell.core.retiring.connect(retire)
 	shell.core.interactions.routine_notice.connect(notify)
 	shell.player_combat_input.routine_notice.connect(notify)
+	shell.core.player_combat.hand_equipped.connect(_hand_equipped)
 	shell.core.casting.routine_notice.connect(notify)
 	shell.core.casting.ready_cleared.connect(_clear_aim)
 	shell.core.object_spells.door_result.connect(_door_result)
@@ -44,6 +45,42 @@ func _ready() -> void:
 	shell.core.conditions.symptom.connect(_condition_symptom)
 	shell.core.actors.advancement.increased.connect(_skill_gains)
 	set_process(true)
+
+## DFU checks both current hand anchors on inventory exit, even when this
+## visit changed nothing. A two-handed reservation has just one anchor.
+func inventory_closed(requester: Object, context: Dictionary) -> void:
+	if scope.is_empty() or context.get("session") != scope or not is_instance_valid(requester): return
+	if profile.notices.routes.get("combat.equipping") == "off": return
+	var delay: Dictionary = shell.core.player_combat.hand_preparation(scope,context.actor)
+	if delay.is_empty() or (delay.right == 0 and delay.left == 0): return
+	var items: RefCounted = shell.core.items
+	var equipment: Dictionary = items.equipment.projection(requester,context)
+	if not equipment.ok or equipment.pending: return
+	var presentation: RefCounted = shell.host.controller.providers.presentation
+	var locale: String = presentation.locale if presentation != null else "en"
+	for hand: String in ["right","left"]:
+		if delay[hand] == 0: continue
+		for entry: Dictionary in equipment.items.values():
+			if equipment.slots[entry.slot].hand != hand: continue
+			var item: Dictionary = items.inspect(scope,entry.id)
+			if not item.ok: break
+			# DFU uses the equipped item's base template, independent of
+			# material disclosure. A mod profile can reuse another template.
+			var template: String = item.record.get("definition",{}).get("record",item.record.profile)
+			var base: Dictionary = items.definitions.query("item-spell.inputs","catalog",template)
+			if not base.ok: break
+			var line := Text.text(items.definitions,locale,"combat.equipping","Equipping {item:string:plain}",{"item":base.record.value.data.name},"hud")
+			notify(scope,{"key":"combat.equipping","context":hand,"text":line})
+			break
+
+func _hand_equipped(session: String, hand: String) -> void:
+	if session != scope or scope.is_empty() or profile.notices.routes.get("combat.equipped") == "off": return
+	var presentation: RefCounted = shell.host.controller.providers.presentation
+	var locale: String = presentation.locale if presentation != null else "en"
+	var fallback := "Right hand equipped." if hand == "right" else "Left hand equipped."
+	var line := Text.text(shell.core.items.definitions,locale,"combat.equipped."+hand,fallback,{},"hud")
+	notify(session,{"key":"combat.equipped","context":hand,"text":line})
+
 func _skill_gains(session: String, gains: Dictionary, mastery: Array, _pending: int) -> void:
 	if session != scope or scope.is_empty() or profile.notices.routes.get("character.skills") == "off": return
 	# Rest draws vitals only and automatic allocation hides the HUD. Start
@@ -194,7 +231,7 @@ func notify(session: String, descriptor: Dictionary) -> String:
 	if session != scope or scope.is_empty(): return "stale"
 	if not descriptor.get("key") is String: return "invalid"
 	var fallback := "off"
-	if descriptor.key == "character.skills": fallback = "routine"
+	if descriptor.key in ["character.skills","combat.equipping","combat.equipped"]: fallback = "routine"
 	elif descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected"]: fallback = "announcement"
 	var route: String = profile.notices.routes.get(descriptor.key,fallback)
 	if route == "off": return "filtered"
@@ -216,6 +253,8 @@ func notify(session: String, descriptor: Dictionary) -> String:
 		descriptor.supersedes = "door-cast"
 	elif descriptor.key == "character.skills":
 		descriptor.group = "skills"
+	elif descriptor.key in ["combat.equipping","combat.equipped"]:
+		descriptor.group = "equipment"
 	elif descriptor.key == "magic.choice":
 		descriptor.group = "magic-choice"
 	elif route == "announcement":

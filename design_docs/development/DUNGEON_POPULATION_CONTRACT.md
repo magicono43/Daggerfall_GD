@@ -1,5 +1,24 @@
 # Reusable dungeon population — PH-07/08
 
+**2026-12-20 loot follow-up.** Resolved loadouts declare an explicit
+construction body and use player, enemy or fixed quality. Direct candidates,
+including ordered additions, must fit that body before publication.
+For [player armor and clothing pools](LOOT_ASSIGNMENT_CONTRACT.md#player-armor-and-clothing-selection-2026-12-20)
+each candidate must fit its mapped player body. All seven stock dungeon
+loot profiles use the armor mapping for AM, including Skeleton and Imp
+with zero AM chance. Orc and Skeleton use the clothing mapping for CL.
+The seven profiles also bind the [player weapon pool](LOOT_ASSIGNMENT_CONTRACT.md#player-weapon-selection-2026-12-20)
+for WP. Random bows and melee weapons use the player's gender for
+stock artwork. The authored iron bow and ammunition supplies keep
+their separate loadout settings. The Imp still has zero WP chance.
+Corpse preparation transfers the items generated at spawn.
+The [ordinary profiles](../../main_project/content/items/LOOT_PROVENANCE.md)
+retain all equipment, ammunition and separate coin rules. Orc A and Skeleton H
+now include CL at 4% and 2% respectively. The WP pool includes arrows.
+Population selection, actor setup and combat policy remain unchanged.
+The [human retrieval fixture](evidence/PH-HUMAN-RETRIEVAL-2026-12-20.md)
+compares the living inventory at death to the actual ready corpse.
+
 ## Opening assignments, 2026-12-19
 
 The [selection preference](evidence/PH-ENEMY-SELECTION-SETTING-2026-12-19.md)

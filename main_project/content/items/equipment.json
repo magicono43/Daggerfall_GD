@@ -2411,7 +2411,9 @@
               "shoes"
             ],
             "slot": "shoes",
-            "conflicts": []
+            "conflicts": [
+              "feet"
+            ]
           }
         ],
         "durability": "durable",
@@ -2445,7 +2447,9 @@
               "shoes"
             ],
             "slot": "shoes",
-            "conflicts": []
+            "conflicts": [
+              "feet"
+            ]
           }
         ],
         "durability": "durable",
@@ -2479,7 +2483,9 @@
               "shoes"
             ],
             "slot": "shoes",
-            "conflicts": []
+            "conflicts": [
+              "feet"
+            ]
           }
         ],
         "durability": "durable",
@@ -2513,7 +2519,9 @@
               "shoes"
             ],
             "slot": "shoes",
-            "conflicts": []
+            "conflicts": [
+              "feet"
+            ]
           }
         ],
         "durability": "durable",
@@ -2646,16 +2654,16 @@
         "placements": [
           {
             "reserves": [
-              "cloak-first"
+              "cloak-second"
             ],
-            "slot": "cloak-first",
+            "slot": "cloak-second",
             "conflicts": []
           },
           {
             "reserves": [
-              "cloak-second"
+              "cloak-first"
             ],
-            "slot": "cloak-second",
+            "slot": "cloak-first",
             "conflicts": []
           }
         ],
@@ -2687,16 +2695,16 @@
         "placements": [
           {
             "reserves": [
-              "cloak-first"
+              "cloak-second"
             ],
-            "slot": "cloak-first",
+            "slot": "cloak-second",
             "conflicts": []
           },
           {
             "reserves": [
-              "cloak-second"
+              "cloak-first"
             ],
-            "slot": "cloak-second",
+            "slot": "cloak-first",
             "conflicts": []
           }
         ],
@@ -3751,7 +3759,9 @@
               "shoes"
             ],
             "slot": "shoes",
-            "conflicts": []
+            "conflicts": [
+              "feet"
+            ]
           }
         ],
         "durability": "durable",
@@ -3785,7 +3795,9 @@
               "shoes"
             ],
             "slot": "shoes",
-            "conflicts": []
+            "conflicts": [
+              "feet"
+            ]
           }
         ],
         "durability": "durable",
@@ -3819,7 +3831,9 @@
               "shoes"
             ],
             "slot": "shoes",
-            "conflicts": []
+            "conflicts": [
+              "feet"
+            ]
           }
         ],
         "durability": "durable",
@@ -3853,7 +3867,9 @@
               "shoes"
             ],
             "slot": "shoes",
-            "conflicts": []
+            "conflicts": [
+              "feet"
+            ]
           }
         ],
         "durability": "durable",
@@ -3918,16 +3934,16 @@
         "placements": [
           {
             "reserves": [
-              "cloak-first"
+              "cloak-second"
             ],
-            "slot": "cloak-first",
+            "slot": "cloak-second",
             "conflicts": []
           },
           {
             "reserves": [
-              "cloak-second"
+              "cloak-first"
             ],
-            "slot": "cloak-second",
+            "slot": "cloak-first",
             "conflicts": []
           }
         ],
@@ -3959,16 +3975,16 @@
         "placements": [
           {
             "reserves": [
-              "cloak-first"
+              "cloak-second"
             ],
-            "slot": "cloak-first",
+            "slot": "cloak-second",
             "conflicts": []
           },
           {
             "reserves": [
-              "cloak-second"
+              "cloak-first"
             ],
-            "slot": "cloak-second",
+            "slot": "cloak-first",
             "conflicts": []
           }
         ],
@@ -4809,6 +4825,14 @@
           "exit": "Exit"
         },
         "provider": "stock.inventory-v1",
+        "equipment_icon_margin": 1,
+        "carried_mode": "equip",
+        "doll_right_click": true,
+        "equip_messages": {
+          "broken": 29,
+          "career_restriction": 1068,
+          "unmapped_ammo": ""
+        },
         "inventory": {
           "hide_equipped": true,
           "show_all": false,
@@ -4816,6 +4840,8 @@
         },
         "provenance": {
           "replacement": "Versioned data edits; executable replacement remains MOD trust/runtime gated",
+          "equipment_icon_margin": "DFU 1.1.1 ItemListScroller enhanced lists, one native pixel per edge (MIT, DFU_LICENSE.txt).",
+          "equip": "DFU 1.1.1 DaggerfallInventoryWindow (MIT), carried Equip, alternate doll click and external TEXT.RSC rejection records. World retrieval and quantity controls retain project rules.",
           "source": "Project-authored UI-001 through UI-005 and UI-013"
         },
         "categories": {

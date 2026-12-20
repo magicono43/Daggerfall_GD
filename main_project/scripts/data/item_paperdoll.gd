@@ -16,7 +16,10 @@ static func validate(id: String, v: Dictionary) -> String:
 		var previous: Dictionary = v.duplicate(true)
 		previous.erase("protection_labels")
 		return validate(id,previous)
-	if v.size() != (15 if v.has("hand_order") else 14) or id != "paperdoll-"+str(v.get("layout")) or not Paths.valid_id(v.get("layout","")): return "Explicit paper-doll layout required."
+	var field_count := 14+int(v.has("hand_order"))+int(v.has("equipped_records"))
+	if v.size() != field_count or id != "paperdoll-"+str(v.get("layout")) or not Paths.valid_id(v.get("layout","")): return "Explicit paper-doll layout required."
+	var reason := preload("res://scripts/data/weapon_display.gd").validate_images(v.get("equipped_records",{}))
+	if not reason.is_empty(): return reason
 	if not vector(v.get("origin"),2,-512,512) or not vector(v.get("size"),2,1,256) or not vector(v.get("background_crop"),4,0,512) or not N.integer(v.get("waist"),1,256): return "Bounded paper-doll coordinates required."
 	if v["size"][0]*v["size"][1] > 65536 or v.background_crop[2] != v["size"][0] or v.background_crop[3] != v["size"][1]: return "Matching bounded background crop required."
 	if not v.get("morphologies") is Dictionary or v.morphologies.is_empty() or v.morphologies.size() > 256: return "Explicit race morphology mapping required."

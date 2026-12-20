@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('inventory','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','bear-stairs','stairs-diagnose','stairs','feedback-mod','orc-doors','door-crowd','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
+    [ValidateSet('inventory','loot','loot-native','loot-archer','loot-rogue','loot-orc','loot-rat','loot-mod','loot-mod-reader','loot-clothing','loot-armor','loot-weapon','loot-equip','stronghold','nightblade','nightblade-spell','validation','validation-rule','writer','reader','native','motion','mod','boundaries','retry','definitions','reuse','required','optional','cancel','play-writer','retrieve','doors','types','opening','flight','flight-doors','flight-writer','flight-mod','flight-mod-reader','flight-definitions','flight-play','flight-play-loot','flight-death','flight-large','flight-required','flight-ground','fall-ledge','fall-player','fall-run','fall-gallery','fall-gallery-player','fall-rappel','fall-death-bat','fall-death','fall-death-mod','fall-death-unknown','fall-effects','fall-changed','fall-airborne','fall-air-push','fall-level','fall-force','fall-lethal','fall-controls','fall-flight','fall-reader','fall-mod','fall-definitions','corner','corner-ready','recovery','human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo','shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp','bear-stairs','stairs-diagnose','stairs','feedback-mod','orc-doors','door-crowd','back-rooms','back-rooms-writer','back-rooms-reader','back-rooms-stealth','back-rooms-lure','back-rooms-close','back-rooms-south','back-rooms-invalid','back-rooms-mod','back-rooms-refusal','flight-mixed','performance','performance-active','performance-mod','performance-combat','performance-combat-hidden','kiting-one','kiting-two','kiting-crowd','frames-one','frames-two','frames-crowd','rate-walk-60','rate-walk-50','turning-mod','relevance-writer','relevance-reader','relevance-mod','relevance-definitions')][string]$Focus='inventory',
     [string]$SourceRun='',
     [string]$BaselineRun='',
     [switch]$RenderPaced,
@@ -72,7 +72,7 @@ if($BaselineRun){
 }
 $run=Join-Path $project ('tests/.runs/ph-population-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
-if($Focus -in @('reader','retrieve','back-rooms-reader','relevance-reader','flight-mod-reader','fall-reader','fall-changed')){
+if($Focus -in @('reader','retrieve','loot-mod-reader','back-rooms-reader','relevance-reader','flight-mod-reader','fall-reader','fall-changed')){
     $source=[IO.Path]::GetFullPath($SourceRun)
     $parents=@([IO.Path]::GetFullPath("$project/tests/.checks"),[IO.Path]::GetFullPath("$project/tests/.runs"))
     if([IO.Path]::GetDirectoryName($source) -notin $parents -or [IO.Path]::GetFileName($source) -notmatch '^ph-population-(headless|rendered)-[a-f0-9]{32}$' -or !(Test-Path -LiteralPath "$source/population-expected.json")){throw 'Exact inactive population writer root required.'}
@@ -144,6 +144,7 @@ if($Focus -eq 'bear-stairs'){$extra+=@('tests/ph_bear_stairs.gd','tests/ph_back_
 if($Focus.StartsWith('back-rooms')){$extra+=@('tests/ph_back_room_cases.gd','tests/ph_back_room_mod.gd','tests/ph_border_slopes.gd')}
 if($Focus -eq 'recovery'){$extra+=@('tests/ph_recovery_cases.gd','tests/custody_delivery_cases.gd')}
 if($Focus -in @('human','rear-hit','shots','moving-shots','archer-pursuit','strafe','voices','combo')){$extra+='tests/ph_human_combat_cases.gd'}
+if($Focus.StartsWith('loot')){$extra+='tests/ph_population_loot_cases.gd'}
 if($Focus -eq 'voices'){$extra+='tests/ph_enemy_voice_cases.gd'}
 if($Focus -eq 'combo'){$extra+='tests/ph_combo_cases.gd'}
 $extra += @('tests/ph_turning_mod_cases.gd')
@@ -181,7 +182,7 @@ try {
         if((Get-FileHash -LiteralPath $source).Hash -ine $classicHashes[$name]){throw "PH population source changed: $name"}
     }
     $classicHashes | ConvertTo-Json | Set-Content -LiteralPath "$run/classic-sources.json"
-    $stages=@(if($Focus -eq 'native'){'writer';'reader'}elseif($Focus -eq 'motion'){'motion-writer';'motion-reader'}elseif($Focus -eq 'stairs'){'stairs-writer';'stairs-reader'}else{$Focus})
+    $stages=@(if($Focus -eq 'native'){'writer';'reader'}elseif($Focus -eq 'loot-native'){'loot-writer';'loot-reader'}elseif($Focus -eq 'loot-mod'){'loot-mod';'loot-mod-reader'}elseif($Focus -eq 'motion'){'motion-writer';'motion-reader'}elseif($Focus -eq 'stairs'){'stairs-writer';'stairs-reader'}else{$Focus})
     foreach($stage in $stages){
         $stageRoot=$run
         $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage.StartsWith('fall-')){'0c hex followed by 31 zero bytes'}elseif($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -in @('types','stronghold')){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
@@ -191,6 +192,8 @@ try {
             $fixture.inputs.input_sequence=if($stage -eq 'shaman-pair-imp'){'Fixed Imp at 50 magicka beside weighted Shaman at zero'}elseif($stage.StartsWith('shaman-pair')){'Checked arrival, both resident Shamans placed in close combat'}else{'Checked room arrival, stationary facing Shaman'}
             $fixture.interactive=[bool]$Interactive
         }
+        if($stage.StartsWith('loot')){$fixture.inputs.input_sequence='Explore PH; controlled lane; walk; stock dagger gesture; Grab; Remove; reopen; optional separate native continuation'}
+        if($stage -eq 'loot-equip'){$fixture.inputs.input_sequence='Explore PH; controlled lane; walk; stock dagger gesture; Grab Thief remains; Equip remote weapon; Remove remaining loot; close'}
         if($stage -eq 'rear-hit'){$fixture.inputs.input_sequence='Stationary rear weapon contact on an unaware Skeletal Warrior in the upper hall'}
         if($stage -eq 'door-crowd'){$fixture.inputs.input_sequence='Three orcs pursue one historical point through placement 1 door 199 at 60 Hz'}
         if($stage -eq 'bear-stairs'){$fixture.inputs.input_sequence='Checked B0000006 arrival, walk up the slope and stairs toward door 51'}

@@ -360,13 +360,7 @@ func _advance(s: Dictionary) -> Dictionary:
 				s.gear[entry.id] = {"skipped":"optional_template_unavailable"}
 				continue
 			if entry.profile not in pool: pool.append(entry.profile)
-		var loot_profiles: Array = []
-		if s.loadout.has("loot"):
-			var required: Dictionary = core.items.loot.required_templates(s.loadout.loot.profile)
-			if not required.ok: return required
-			for template in required.pool:
-				if template not in pool: pool.append(template)
-			loot_profiles.append(s.loadout.loot.profile)
+		var loot_profiles: Array = [s.loadout.loot.profile] if s.loadout.has("loot") else []
 		var layout: String = "" if s.loadout.equipment_layout == "none" else s.loadout.equipment_layout
 		if not pool.is_empty() or not loot_profiles.is_empty():
 			var bound: Dictionary = core.items.bind_enemy_constructor(self,r.session,s.actor,pool,layout,loot_profiles)

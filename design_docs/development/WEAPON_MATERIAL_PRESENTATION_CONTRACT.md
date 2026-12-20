@@ -27,6 +27,24 @@ ITEM-003/019, AV-007 and current DATA/ITEM/COMBAT ownership. This contributes to
 PH-15/22; it accepts no parent or milestone. Focused execution evidence belongs in
 [the C2 ledger](evidence/PH-15-C2-2026-12-05.md).
 
+## Inventory images
+
+The optional `inventory_records` field on `item.equipment:profiles#weapon-display`
+maps up to 256 weapon, ammo, armor or clothing construction profiles to
+source `archives`, an `expected` record and a replacement `record`.
+An optional `dye_target` selects `metal` or `clothing`. Only the matching
+profile, archive and base record use that selection. Omission on replacement
+or an empty map restores the item images. Installed and loose patches replace
+the whole field. See [source measurements and mod example](../../main_project/content/items/LOOT_PROVENANCE.md#katana-inventory-image).
+
+AV reads the map once per active DATA ticket on demand. Both lists use
+the selected record. The paper doll resolves its own hand and interior
+records. The shared decoder keys images by effective archive, record, dye target
+and dye adapter. Disposal releases the map and textures. ITEM appearance,
+mechanics, naming and SAVE fields stay unchanged. See the
+[Katana checks](evidence/PH-KATANA-ICON-2026-12-20.md) and the later
+[equipment icon comparison](evidence/PH-EQUIPMENT-ICONS-2026-12-20.md).
+
 ## Definitions and disclosure
 
 `item.equipment:profiles#weapon-display` has kind `weapon-display`, existing

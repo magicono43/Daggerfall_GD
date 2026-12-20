@@ -21,6 +21,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if v.origin not in ["sole","actor-centre"]: return "Explicit supported death sweep origin required."
 	if v.has("target_radius"):
 		fields.append("target_radius")
+	if v.has("target_center_height"):
+		fields.append("target_center_height")
+		if not v.has("target_radius") or not E.number(v.target_center_height,0,1): return "Spherical remains require a radius and a bounded centre height in metres."
 	if v.has("interaction"):
 		fields.append("interaction")
 		if not E.IDs.valid_id(v.interaction): return "Typed interaction profile required."
@@ -31,7 +34,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	for key in v.variants:
 		if not E.IDs.valid_id(key): return "Stable body variant required."
 	if not E.number(v.radius,0.05,0.5) or not E.number(v.height,0.02,0.25) or not E.number(v.drop,0.02,16) or not E.number(v.slope,0,55): return "Bounded metre shape/drop and degree slope required."
-	if v.has("target_radius") and not E.number(v.target_radius,v.radius,0.5): return "Bounded query-only target radius required."
+	if v.has("target_radius") and not E.number(v.target_radius,v.radius,0.6 if v.has("target_center_height") else 0.5): return "Bounded query-only target radius required."
 	if not E.ids(v.work) or v.work.size() > 8: return "Bounded explicit ordered death obligations required; empty declares ordinary non-quest work."
 	if "first-injury" in v.work and "killed" in v.work and v.work.find("first-injury") > v.work.find("killed"): return "First injury precedes killed."
 	return ""

@@ -5,10 +5,35 @@ var branches := []
 var play_doors: Node
 var contact_observer: Callable
 var environment_observer: Callable
+var death_contents := {}
+
+## Observe actor custody synchronously, before deferred corpse preparation.
+## A broken transfer must never be its own oracle, including in a new process.
+func possessions(rows: Array) -> Dictionary:
+	var items := {}
+	for item: Dictionary in rows:
+		items[item.id.category+"/"+item.id.number] = [item.profile,item.quantity,item.condition,item.material,item.get("body",""),item.get("style",""),item.get("dye","")]
+	return items
+
+func observe_death(fact: Dictionary) -> void:
+	if fact.state != "death-confirmed": return
+	var actor: Dictionary = core.enemies._residents[core.enemies._actors[fact.actor]]
+	death_contents[fact.actor] = possessions(core.items.collections._records(actor.inventory)) if actor.has("inventory") else {}
+
+func visible_remote(ui: RefCounted, entries: Array) -> Array:
+	var visible := []
+	for item: Dictionary in entries:
+		var control: Button = ui.buttons.get("item-remote-"+item.id.category+"-"+item.id.number)
+		if control == null or control.disabled or not control.is_visible_in_tree(): continue
+		if not ui._scrollers.remote.get_global_rect().has_point(control.get_global_rect().get_center()): continue
+		visible.append(item)
+	return visible
+
 func desired_population_kills() -> int: return 2
 func population_target_supported(archetype: String) -> bool: return archetype in ["dungeon-orc","dungeon-thief"]
 func population_combat_complete(defeated: Array) -> void: await retrieve_population(defeated)
 func finish_population() -> Dictionary:
+	if core.corpses.changed.is_connected(observe_death): core.corpses.changed.disconnect(observe_death)
 	if contact_observer.is_valid() and core.physical.component_settled.is_connected(contact_observer): core.physical.component_settled.disconnect(contact_observer)
 	if environment_observer.is_valid() and core.physical.environment_struck.is_connected(environment_observer): core.physical.environment_struck.disconnect(environment_observer)
 	contact_observer = Callable(); environment_observer = Callable()
@@ -18,6 +43,7 @@ func population_reader() -> void:
 	if stage != "retrieve": await super.population_reader(); return
 	var decoded: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("population-expected.json")))
 	var first: Dictionary = decoded.get("value",{}).get("branches",[{}])[0]
+	death_contents = decoded.get("value",{}).get("death_contents",{})
 	check("real mixed native fixture available","mixed",first.get("label"))
 	if first.is_empty(): return
 	await load_slot(first.identity)
@@ -77,6 +103,7 @@ class PopulationRoutes extends "res://tests/ph_door_cases.gd":
 		var q := PhysicsShapeQueryParameters3D.new(); q.shape = shell.placement._shape.shape; q.transform.origin = centre; q.collision_mask = 1; q.exclude = excluded
 		return centre if space.intersect_shape(q,1).is_empty() else Vector3.INF
 func population_gameplay() -> void:
+	core.corpses.changed.connect(observe_death)
 	play_doors = shell.dungeon_assembly.mechanism_owner(); play_doors.set_physics_process(false)
 	observations.play_contacts = []
 	contact_observer = func(e: Dictionary): observations.play_contacts.append(e.duplicate(true))
@@ -141,7 +168,10 @@ func retrieve_population(defeated: Array) -> void:
 		var point := Vector3(corpse.placement.position[0],corpse.placement.position[1]+0.9,corpse.placement.position[2])
 		var path: Array = routes.plan(point,1.7)
 		if not path.is_empty(): await walk_population_path(path)
-		if corpse_contents(actor).entries.is_empty():
+		var contents := corpse_contents(actor)
+		check("actual ready corpse matches actor custody "+actor,true,death_contents.has(actor) and contents.ok and Equal.equal_input(death_contents[actor],possessions(contents.entries)))
+		if not checks.back().actual: return
+		if death_contents[actor].is_empty():
 			aim_remains(actor); activate_edge(true); activate_edge(false); shell.render(); await tick(2)
 			check("empty actual remains reports nothing to take","The body has no treasure.",core.interactions.last_result.get("reason"))
 			continue
@@ -149,8 +179,8 @@ func retrieve_population(defeated: Array) -> void:
 		if not shell.inventory_view.active(): return
 		var ui: RefCounted = shell.inventory_view
 		check("stock loot targets requested corpse custody "+actor,core.corpses.access(scope,actor).container,ui.context.remote.inventory)
-		ui.buttons["mode-remove"].pressed.emit(); shell.render(); await frames(2)
 		var entries: Array = corpse_contents(actor).entries
+		check("first pane opens in Remove with actual possessions",["remove",mini(16,entries.size())],[ui.mode,visible_remote(ui,entries).size()])
 		if not partial_saved and entries.size() > 1:
 			var item: Dictionary = entries[0]
 			ui.open_quantity(ui._capture(item,ui.context.remote)); shell.render(); await frames(2)
@@ -160,7 +190,7 @@ func retrieve_population(defeated: Array) -> void:
 			await close_inventory(); await save_branch("partial")
 			partial_saved = true
 			if not await open_population_remains(actor): return
-			ui.buttons["mode-remove"].pressed.emit(); shell.render(); await frames(2)
+			check("reopened loot defaults to Remove","remove",ui.mode)
 		for attempt in 20:
 			entries = corpse_contents(actor).entries
 			if entries.is_empty(): break
@@ -178,7 +208,7 @@ func retrieve_population(defeated: Array) -> void:
 	check("traversal and retrieval preserve every source assignment",true,Equal.equal_input(assignments,core.world.population.state))
 	check("eight dungeon treasure assignments remain unchanged",true,Equal.equal_input(treasure,core.world.treasure.records))
 	await save_branch("depleted")
-	write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"branches":branches}).get_string_from_utf8())
+	write(sandbox.path_join("population-expected.json"),Bundle.json_bytes({"branches":branches,"death_contents":death_contents}).get_string_from_utf8())
 func drop_unused_review_kit() -> void:
 	# Step away before dropping, so the newly created ordinary pile does not
 	# cover the current corpse's short physical activation ray.

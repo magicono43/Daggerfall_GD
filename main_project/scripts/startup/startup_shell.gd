@@ -824,6 +824,7 @@ func run_fixture() -> void:
 			if fixture.get("stage") in ["mod","definitions","reuse"]: script = "res://tests/ph_population_mod_cases.gd"
 			if fixture.get("stage") in ["required","optional","cancel","flight-required"]: script = "res://tests/ph_population_failure_cases.gd"
 			if fixture.get("stage") in ["play-writer","retrieve"]: script = "res://tests/ph_population_play_cases.gd"
+			if str(fixture.get("stage","")).begins_with("loot"): script = "res://tests/ph_population_loot_cases.gd"
 			if fixture.get("stage") == "types": script = "res://tests/ph_population_type_cases.gd"
 			if fixture.get("stage") == "opening": script = "res://tests/ph_population_opening_cases.gd"
 			if fixture.get("stage") in ["corner","corner-ready"]: script = "res://tests/ph_corner_cases.gd"

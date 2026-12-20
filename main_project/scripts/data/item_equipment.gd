@@ -73,7 +73,23 @@ func validate_record(id: String, v: Dictionary) -> String:
 			if not N.integer(v.records.get(family),0,65534): return "Explicit TEXT.RSC item record required."
 		return ""
 	if v.get("kind") == "view":
-		if id != "stock-view" or v.size() != (10 if v.has("inventory") else 9) or not v.get("provider") is String or (v.provider != "stock.inventory-v1" and (views == null or not views.available(v.provider))): return "Declared inventory view contract required; executable replacements require the MOD runtime/trust gate."
+		var field_count := 9+int(v.has("inventory"))+int(v.has("equipment_icon_margin"))
+		field_count += int(v.has("carried_mode"))+int(v.has("doll_right_click"))+int(v.has("equip_messages"))
+		if v.get("carried_mode","info") not in ["info","equip","remove","use"] or typeof(v.get("doll_right_click",false)) != TYPE_BOOL:
+			return "Supported carried action and boolean paper-doll right click required."
+		if v.has("equip_messages"):
+			var messages: Variant = v.equip_messages
+			if not messages is Dictionary or messages.size() != 3 or not messages.has_all(["broken","career_restriction","unmapped_ammo"]):
+				return "Complete equipment feedback mapping required."
+			for reason in messages:
+				var message: Variant = messages[reason]
+				if N.integer(message,0,65534): continue
+				if not message is String or message.length() > 512 or (message.strip_edges().is_empty() and not (reason == "unmapped_ammo" and message.is_empty())):
+					return "Expected a TEXT.RSC record or bounded equipment message. Only unmapped ammo may be silent."
+		if id != "stock-view" or v.size() != field_count or not v.get("provider") is String or (v.provider != "stock.inventory-v1" and (views == null or not views.available(v.provider))): return "Declared inventory view contract required; executable replacements require the MOD runtime/trust gate."
+		var margin: Variant = v.get("equipment_icon_margin",1.5)
+		if not (margin is int or margin is float) or not is_finite(float(margin)) or margin < 0 or margin > 9:
+			return "Equipment icon margin must leave at least one pixel inside the 19-pixel cell."
 		if v.has("inventory"):
 			var options: Variant = v.inventory
 			if not options is Dictionary or options.size() != 3 or typeof(options.get("hide_equipped")) != TYPE_BOOL or typeof(options.get("show_all")) != TYPE_BOOL or options.get("default_category") not in ["all","equipment","magic","misc","ingredients"] or (options.default_category == "all" and not options.show_all): return "Complete coherent inventory presentation options required."
@@ -173,6 +189,7 @@ func validate_references(resources: Dictionary) -> Array:
 			for profile in v.plate_profiles:
 				if construction.get(profile,{}).get("value",{}).get("type") != "armor": issues.append({"source":id,"reason":"Equipment sound armor missing: "+profile})
 		if v.kind == "paperdoll":
+			issues.append_array(preload("res://scripts/data/weapon_display.gd").image_references(construction,id,v.get("equipped_records",{})))
 			for race in v.morphologies:
 				if not races.has(race): issues.append({"source":id,"reason":"Paper-doll race missing: "+race})
 			var layout: Dictionary = records.get(v.layout,{}).get("value",{})

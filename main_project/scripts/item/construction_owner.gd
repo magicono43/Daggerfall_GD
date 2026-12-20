@@ -340,10 +340,25 @@ func release_ground_pile(owner: Object, scope: String, id: String, container: Di
 ## Narrow dynamic construction custody for an admitted NPC operation. Existing
 ## requester, collection and equipment bindings are preserved. This does not
 ## authorize arbitrary equipment participants or pretend to be an inventory.
-func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, pool: Array, layout := "", loot_profiles: Array = []) -> Dictionary:
+func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, gear: Array, layout := "", loot_profiles: Array = []) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
-	if core == null or owner != core.enemies or scope != _scope or not core.formula_owner_valid(scope,self,"item.value") or not Data.Paths.valid_id(actor) or (pool.is_empty() and loot_profiles.is_empty()): return fail("Current composed NPC/ITEM custody required.","unauthorized")
+	if core == null or owner != core.enemies or scope != _scope or not core.formula_owner_valid(scope,self,"item.value") or not Data.Paths.valid_id(actor) or (gear.is_empty() and loot_profiles.is_empty()): return fail("Current composed NPC/ITEM custody required.","unauthorized")
 	if not core.enemies.construction_current(scope,actor): return fail("Admitted NPC actor required.","unauthorized")
+	# Resolve player-specific templates and the coin grant together before
+	# publishing the context. NPC supplies only its independently chosen gear.
+	var pool := gear.duplicate()
+	var binding := {}
+	if not loot_profiles.is_empty():
+		if not loot.binding_valid(owner,loot_profiles): return fail("Invalid enemy loot policy.")
+		binding = money.custody_binding(definitions)
+		for profile: String in loot_profiles:
+			var required: Dictionary = loot.required_templates(profile,scope)
+			if not required.ok: return required
+			for template: String in required.pool:
+				if template not in pool: pool.append(template)
+			if not required.coin.is_empty() and required.coin not in binding.coins: binding.coins.append(required.coin)
+		binding.operations.append("loot")
+		if not money.binding_valid(owner,binding): return fail("Required NPC money authority unavailable.")
 	for profile in pool:
 		var read := definition(profile)
 		if not read.ok or read.record.value.kind != "template": return fail("Required enemy ITEM template unavailable.")
@@ -358,18 +373,10 @@ func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, poo
 		for profile in pool:
 			if profile not in contexts[actor].pool: contexts[actor].pool.append(profile)
 	else:
-		contexts[actor] = {"id":actor,"custody":actor,"pool":pool.duplicate(),"worn":not layout.is_empty(),"copy":false,"collections":collection_binding}
+		contexts[actor] = {"id":actor,"custody":actor,"pool":pool,"worn":not layout.is_empty(),"copy":false,"collections":collection_binding}
 		if not layout.is_empty(): contexts[actor].equipment = equipment_binding
 	if not loot_profiles.is_empty():
-		if not loot.binding_valid(owner,loot_profiles): return fail("Invalid enemy loot policy.")
 		contexts[actor].loot = loot_profiles.duplicate()
-		var binding: Dictionary = money.custody_binding(definitions)
-		for profile: String in loot_profiles:
-			var required: Dictionary = loot.required_templates(profile)
-			if not required.ok: return required
-			if not required.coin.is_empty() and required.coin not in binding.coins: binding.coins.append(required.coin)
-		binding.operations.append("loot")
-		if not money.binding_valid(owner,binding): return fail("Required NPC money authority unavailable.")
 		contexts[actor].money = binding
 	return {"ok":true}
 

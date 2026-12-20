@@ -4,6 +4,8 @@ class RetrySources extends "res://scripts/world/dungeon_treasure.gd":
 	var review: WeakRef
 	func initialize(owner: Object, ticket: Dictionary) -> Dictionary:
 		var last_rng := {}; var last_items := {}; var phase := ""
+		var pinned := {}
+		var pools := {"WP":"review-weapons","AM":"ph-ordinary-armor","CL":"ph-ordinary-clothing-female","ammunition":"ph-ordinary-ammo"}
 		for attempt in 5:
 			var result: Dictionary = super.initialize(owner,ticket)
 			if result.ok:
@@ -11,6 +13,15 @@ class RetrySources extends "res://scripts/world/dungeon_treasure.gd":
 				return result
 			var current_phase: String = result.get("kind","")
 			review.get_ref().check("Treasure real failure retains assignment",true,result.get("recovery") == "retained-loot-v1" and not core().items.loot._states.is_empty())
+			if core().items.loot._states.is_empty(): return result
+			var pending: Dictionary = core().items.loot._states.values()[0]
+			for category: String in pools:
+				var chosen: Array = pending.selected.filter(func(pick): return pick.stage == category)
+				var body := "male-elf" if category == "ammunition" else "female-human"
+				review.get_ref().check("Retry pins selected body and pool "+category,true,chosen.size() == 1 and chosen[0].get("body") == body and chosen[0].pool == pools[category])
+				if chosen.size() != 1: return result
+				if not pinned.has(category): pinned[category] = chosen[0].duplicate(true)
+				review.get_ref().check("Retry keeps exact "+category+" choice",pinned[category],chosen[0])
 			if phase == current_phase:
 				review.get_ref().check("Treasure retry preserves assigned RNG "+phase,last_rng,core().randomness.snapshot())
 				review.get_ref().check("Treasure retry preserves exact allocated items "+phase,last_items,core().items._possessions)

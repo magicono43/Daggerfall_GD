@@ -12,7 +12,7 @@ class Requester:
 	var items: RefCounted
 	func bindings() -> Array:
 		var contexts := []
-		for pair in [["weapon","dfu-item-113"],["armor","dfu-item-102"],["clothing","dfu-item-141"],["ammo","dfu-item-131"]]:
+		for pair in [["weapon","dfu-item-113"],["armor","dfu-item-102"],["clothing","dfu-item-141"],["ammo","dfu-item-131"],["bronze-weapon","course-dagger"],["custom-armor","course-armor"]]:
 			contexts.append({"id":pair[0],"custody":"inspection-owner","pool":[pair[1]],"worn":true,"copy":true})
 		contexts.append({"id":"new-only","custody":"inspection-owner","pool":["dfu-item-113"],"worn":false,"copy":false})
 		contexts.append({"id":"weapons-pool","custody":"inspection-owner","pool":["dfu-item-113","dfu-item-114"],"worn":false,"copy":false})
@@ -64,21 +64,33 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	material.coefficients = {"value":9,"weight":4,"condition":8}
 	material.dye = "steel"
 	var package := manifest("construction.test")
-	package.content = ["profiles.json","compatibility.json","policy.json"]
-	package.capabilities = ["data."+Construction.VERSION]
+	package.content = ["additions.json","compatibility.json","loot.json","policy.json"]
+	package.capabilities = ["data."+Construction.VERSION,"data.loot-v1"]
 	write(mods.root.path_join("Mods/construction/mod.json"),JSON.stringify(package))
-	write(mods.root.path_join("Mods/construction/profiles.json"),JSON.stringify(envelope("add",[{"id":"bronze","value":material}])))
+	# Extend construction on independent profiles. Stock weapons also have
+	# combat and display bindings outside this constructor course.
+	var course_dagger: Dictionary = original.entries.filter(func(e: Dictionary): return e.id == "dfu-item-113")[0].value.duplicate(true)
+	var course_armor: Dictionary = original.entries.filter(func(e: Dictionary): return e.id == "dfu-item-102")[0].value.duplicate(true)
+	write(mods.root.path_join("Mods/construction/additions.json"),JSON.stringify(envelope("add",[{"id":"bronze","value":material},{"id":"course-dagger","value":course_dagger},{"id":"course-armor","value":course_armor}])))
 	var supported_materials: Array = original.entries[0].value.selector.materials.duplicate()
 	supported_materials.append("bronze")
-	write(mods.root.path_join("Mods/construction/compatibility.json"),JSON.stringify(envelope("patch",[{"id":"dfu-item-113","value":{"materials":supported_materials,"styles":{"weapon":{"0":0,"ceremonial":0}}}}])))
+	write(mods.root.path_join("Mods/construction/compatibility.json"),JSON.stringify(envelope("patch",[
+		{"id":"course-dagger","value":{"materials":supported_materials,"styles":{"weapon":{"0":0,"ceremonial":0}}}},
+		{"id":"course-armor","value":{"materials":supported_materials}}])))
+	# A published loot pool must support the full selector. Keep the stock
+	# cuirass out of these pools for the direct unsupported level-778 request.
+	write(mods.root.path_join("Mods/construction/loot.json"),JSON.stringify({"domain":"item.loot","path":"catalog","operation":"patch","entries":[
+		{"id":"m2-scavenged-blade","value":{"candidates":["course-dagger"]}},
+		{"id":"ph-ordinary-weapons","value":{"candidates":["course-dagger","dfu-item-131"]}},
+		{"id":"ph-ordinary-armor","value":{"candidates":["course-armor"]}}]}))
 	var selector: Dictionary = original.entries[0].value.selector.duplicate(true)
 	selector.materials.append("bronze")
 	selector.entries.append(0)
 	var categories: Dictionary = original.entries[0].value.categories.duplicate(true)
 	categories["custom-plate"] = {"mode":"material","dye":"steel"}
-	var armor_styles: Dictionary = original.entries.filter(func(e: Dictionary): return e.id == "dfu-item-102")[0].value.styles.duplicate(true)
+	var armor_styles: Dictionary = course_armor.styles.duplicate(true)
 	armor_styles["custom-plate"] = armor_styles.plate.duplicate(true)
-	var valid_policy := envelope("patch",[{"id":"policy","value":{"selector":selector,"categories":categories}},{"id":"dfu-item-102","value":{"styles":armor_styles}}])
+	var valid_policy := envelope("patch",[{"id":"policy","value":{"selector":selector,"categories":categories}},{"id":"course-armor","value":{"styles":armor_styles}}])
 	var invalid_policy: Dictionary = valid_policy.duplicate(true)
 	invalid_policy.entries[0].value.categories.semantic = {"mode":"material","dye":"steel"}
 	write(mods.root.path_join("Mods/construction/policy.json"),JSON.stringify(invalid_policy))
@@ -104,7 +116,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		return terminal(fixture)
 	observations.preparation = registry.timings.duplicate(true)
 	var profiles: Dictionary = candidate.resources[Construction.DOMAIN+":profiles"].records
-	check("baseline semantic profile inventory",106,profiles.values().filter(func(r: Dictionary): return r.value.kind == "template").size())
+	check("baseline semantic profile inventory",106,profiles.values().filter(func(r: Dictionary): return r.value.kind == "template" and r.identity.package != "construction.test").size())
 	check("accepted structural inventory remains",436,candidate.resources["item-spell.inputs:catalog"].records.size())
 	check("added material originating identity","construction.test",profiles.bronze.identity.package)
 	check("loose material override winner","@loose",profiles.bronze.fields.coefficients.provider)
@@ -202,7 +214,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		failures.append(item_owner.construct(requester,request.merged(invalid,true).merged({"request":"invalid-"+str(failures.size())},true)).ok)
 	check("invalid complete requests all reject",[false,false,false,false,false,false,false,false,false,false],failures)
 	check("failures preserve all facts",before,item_owner.counters())
-	var custom_request := explicit("custom-category","armor").merged({"category":"custom-plate"},true)
+	var custom_request := explicit("custom-category","armor").merged({"context":"custom-armor","profile":"course-armor","category":"custom-plate"},true)
 	var custom: Dictionary = item_owner.construct(requester,custom_request)
 	check("published custom category constructs",true,custom.ok)
 	if not custom.ok: return terminal(fixture)
@@ -221,11 +233,11 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var after_retirement: Dictionary = item_owner.construct(requester,explicit("after-retirement"))
 	check("retirement never reuses identity",false,after_retirement.record.id == retired.record.id)
 	property_checks(profiles)
-	var bronze: Dictionary = item_owner.construct(requester,explicit("bronze").merged({"material":"bronze"},true))
+	var bronze: Dictionary = item_owner.construct(requester,explicit("bronze").merged({"context":"bronze-weapon","profile":"course-dagger","material":"bronze"},true))
 	var dagger: Dictionary = candidate.resources["item-spell.inputs:catalog"].records["dfu-item-113"].value.data
 	check("added material DATA and RULE override",[int(dagger.basePrice)*9+7,0.5,100],[bronze.record.value,bronze.record.weight_kg,bronze.record.maximum_condition])
 	check("later consumer readiness stays pending",["combat","equipment","save"],bronze.record.pending_consumers)
-	check("added named style mapping",0,item_owner.preview(requester,explicit("named-style").merged({"style":"ceremonial"},true)).record.visual.variant)
+	check("added named style mapping",0,item_owner.preview(requester,explicit("named-style").merged({"context":"bronze-weapon","profile":"course-dagger","style":"ceremonial"},true)).record.visual.variant)
 	var ammo_request := explicit("arrows","ammo").merged({"quantity":37},true)
 	var ammo: Dictionary = item_owner.construct(requester,ammo_request)
 	check("explicit ammo count identity material",[37,"stack",""],[ammo.record.quantity,ammo.record.id.category,ammo.record.material])
@@ -244,7 +256,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var alternative: Dictionary = item_owner.distribution(requester,request,777)
 	check("selected mod material distribution",{"bronze":256},alternative.materials)
 	check("mod distribution also draws nothing",source_before,core.randomness.snapshot())
-	var generated_bronze: Dictionary = item_owner.generate(requester,{"session":scope,"context":"weapon","request":"mod-generated-bronze","level":777,"body":"male-human"})
+	var generated_bronze: Dictionary = item_owner.generate(requester,{"session":scope,"context":"bronze-weapon","request":"mod-generated-bronze","level":777,"body":"male-human"})
 	check("complete added material generation through published hook","bronze",generated_bronze.record.material)
 	var unsupported_request := {"session":scope,"context":"armor","request":"unsupported-generated-material","level":778,"body":"male-human"}
 	var count_before: int = item_owner.counters().possessions

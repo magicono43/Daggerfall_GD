@@ -1395,14 +1395,14 @@
           "M1": 0,
           "M2": 0,
           "MI": 0,
-          "CL": 0,
+          "CL": 20,
           "BK": 0,
           "RL": 0
         },
         "provenance": {
           "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
           "license": "MIT; DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+          "difference": "Partial N, gold and WP/AM/CL. Ingredients, magic, books, religious items and supplements await their providers."
         }
       }
     },
@@ -1430,12 +1430,109 @@
           "dfu-item-127",
           "dfu-item-128",
           "dfu-item-129",
-          "dfu-item-130"
+          "dfu-item-130",
+          "dfu-item-131"
         ],
         "provenance": {
-          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
-          "license": "MIT; DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+          "source": "DFU 1.1.1 ItemBuilder.CreateRandomWeapon and ItemEnums.Weapons",
+          "license": "DFU MIT, DFU_LICENSE.txt",
+          "difference": "Finite uniform WP pool including arrows (index 18). Random arrows use native neutral stacks of 1–20 at full condition."
+        }
+      }
+    },
+    {
+      "id": "ph-player-weapons",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.player-weapon-v1",
+        "forms": {
+          "breton": {
+            "male": {
+              "body": "male-human",
+              "pool": "ph-ordinary-weapons"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "ph-ordinary-weapons"
+            }
+          },
+          "nord": {
+            "male": {
+              "body": "male-human",
+              "pool": "ph-ordinary-weapons"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "ph-ordinary-weapons"
+            }
+          },
+          "high-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "ph-ordinary-weapons"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "ph-ordinary-weapons"
+            }
+          },
+          "dark-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "ph-ordinary-weapons"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "ph-ordinary-weapons"
+            }
+          },
+          "wood-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "ph-ordinary-weapons"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "ph-ordinary-weapons"
+            }
+          },
+          "redguard": {
+            "male": {
+              "body": "male-human",
+              "pool": "ph-ordinary-weapons"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "ph-ordinary-weapons"
+            }
+          },
+          "khajiit": {
+            "male": {
+              "body": "male-khajiit",
+              "pool": "ph-ordinary-weapons"
+            },
+            "female": {
+              "body": "female-khajiit",
+              "pool": "ph-ordinary-weapons"
+            }
+          },
+          "argonian": {
+            "male": {
+              "body": "male-argonian",
+              "pool": "ph-ordinary-weapons"
+            },
+            "female": {
+              "body": "female-argonian",
+              "pool": "ph-ordinary-weapons"
+            }
+          }
+        },
+        "ammo_body": "male-human",
+        "provenance": {
+          "source": "DFU 1.1.1 LootTables.GenerateRandomLoot and ItemBuilder.CreateRandomWeapon, ApplyWeaponMaterial",
+          "license": "DFU MIT, DFU_LICENSE.txt",
+          "difference": "Weapon archives depend on player gender only. Explicit race and gender mappings share one finite WP pool. A separate fixed body keeps arrow stacks independent of player appearance."
         }
       }
     },
@@ -1459,9 +1556,104 @@
           "dfu-item-112"
         ],
         "provenance": {
-          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
-          "license": "MIT; DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+          "source": "DFU 1.1.1 ItemBuilder.CreateRandomArmor and ItemEnums.Armor",
+          "license": "DFU MIT, DFU_LICENSE.txt",
+          "difference": "Finite uniform AM pool. Uniform supported styles within each material category per ITEM-003."
+        }
+      }
+    },
+    {
+      "id": "ph-player-armor",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.player-armor-v1",
+        "forms": {
+          "breton": {
+            "male": {
+              "body": "male-human",
+              "pool": "ph-ordinary-armor"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "ph-ordinary-armor"
+            }
+          },
+          "nord": {
+            "male": {
+              "body": "male-human",
+              "pool": "ph-ordinary-armor"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "ph-ordinary-armor"
+            }
+          },
+          "high-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "ph-ordinary-armor"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "ph-ordinary-armor"
+            }
+          },
+          "dark-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "ph-ordinary-armor"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "ph-ordinary-armor"
+            }
+          },
+          "wood-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "ph-ordinary-armor"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "ph-ordinary-armor"
+            }
+          },
+          "redguard": {
+            "male": {
+              "body": "male-human",
+              "pool": "ph-ordinary-armor"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "ph-ordinary-armor"
+            }
+          },
+          "khajiit": {
+            "male": {
+              "body": "male-khajiit",
+              "pool": "ph-ordinary-armor"
+            },
+            "female": {
+              "body": "female-khajiit",
+              "pool": "ph-ordinary-armor"
+            }
+          },
+          "argonian": {
+            "male": {
+              "body": "male-argonian",
+              "pool": "ph-ordinary-armor"
+            },
+            "female": {
+              "body": "female-argonian",
+              "pool": "ph-ordinary-armor"
+            }
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 LootTables.GenerateRandomLoot and ItemBuilder.CreateRandomArmor, ApplyArmorSettings, SetRace, GetBodyMorphology",
+          "license": "DFU MIT, DFU_LICENSE.txt",
+          "difference": "Explicit player race and gender mappings share the ordinary armor pool. Mods may replace each body and pool pair."
         }
       }
     },
@@ -1475,9 +1667,210 @@
           "dfu-item-131"
         ],
         "provenance": {
-          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
-          "license": "MIT; DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+          "source": "DFU 1.1.1 ItemBuilder.CreateRandomWeapon, group index 18",
+          "license": "DFU MIT, DFU_LICENSE.txt",
+          "difference": "Available for explicit mod stages. Stock arrows belong to WP only."
+        }
+      }
+    },
+    {
+      "id": "ph-ordinary-clothing",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-141",
+          "dfu-item-142",
+          "dfu-item-143",
+          "dfu-item-144",
+          "dfu-item-145",
+          "dfu-item-146",
+          "dfu-item-147",
+          "dfu-item-148",
+          "dfu-item-149",
+          "dfu-item-150",
+          "dfu-item-151",
+          "dfu-item-152",
+          "dfu-item-153",
+          "dfu-item-154",
+          "dfu-item-155",
+          "dfu-item-156",
+          "dfu-item-157",
+          "dfu-item-158",
+          "dfu-item-159",
+          "dfu-item-160",
+          "dfu-item-161",
+          "dfu-item-162",
+          "dfu-item-163",
+          "dfu-item-164",
+          "dfu-item-165",
+          "dfu-item-166",
+          "dfu-item-167",
+          "dfu-item-168",
+          "dfu-item-169",
+          "dfu-item-170",
+          "dfu-item-171",
+          "dfu-item-172",
+          "dfu-item-173",
+          "dfu-item-174",
+          "dfu-item-175",
+          "dfu-item-176",
+          "dfu-item-177",
+          "dfu-item-178",
+          "dfu-item-179",
+          "dfu-item-180",
+          "dfu-item-181"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRandomClothing and ItemEnums.MensClothing",
+          "license": "DFU MIT, DFU_LICENSE.txt",
+          "difference": "Finite uniform CL pool for declared male bodies. Styles and ten dyes use the existing ITEM construction policy."
+        }
+      }
+    },
+    {
+      "id": "ph-ordinary-clothing-female",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-182",
+          "dfu-item-183",
+          "dfu-item-184",
+          "dfu-item-185",
+          "dfu-item-186",
+          "dfu-item-187",
+          "dfu-item-188",
+          "dfu-item-189",
+          "dfu-item-190",
+          "dfu-item-191",
+          "dfu-item-192",
+          "dfu-item-193",
+          "dfu-item-194",
+          "dfu-item-195",
+          "dfu-item-196",
+          "dfu-item-197",
+          "dfu-item-198",
+          "dfu-item-199",
+          "dfu-item-200",
+          "dfu-item-201",
+          "dfu-item-202",
+          "dfu-item-203",
+          "dfu-item-204",
+          "dfu-item-205",
+          "dfu-item-206",
+          "dfu-item-207",
+          "dfu-item-208",
+          "dfu-item-209",
+          "dfu-item-210",
+          "dfu-item-211",
+          "dfu-item-212",
+          "dfu-item-213",
+          "dfu-item-214",
+          "dfu-item-215",
+          "dfu-item-216"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRandomClothing and ItemEnums.WomensClothing",
+          "license": "DFU MIT, DFU_LICENSE.txt",
+          "difference": "Finite uniform CL pool for declared female bodies. Styles and ten dyes use the existing ITEM construction policy."
+        }
+      }
+    },
+    {
+      "id": "ph-player-clothing",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.player-clothing-v1",
+        "forms": {
+          "breton": {
+            "male": {
+              "body": "male-human",
+              "pool": "ph-ordinary-clothing"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "ph-ordinary-clothing-female"
+            }
+          },
+          "nord": {
+            "male": {
+              "body": "male-human",
+              "pool": "ph-ordinary-clothing"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "ph-ordinary-clothing-female"
+            }
+          },
+          "high-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "ph-ordinary-clothing"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "ph-ordinary-clothing-female"
+            }
+          },
+          "dark-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "ph-ordinary-clothing"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "ph-ordinary-clothing-female"
+            }
+          },
+          "wood-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "ph-ordinary-clothing"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "ph-ordinary-clothing-female"
+            }
+          },
+          "redguard": {
+            "male": {
+              "body": "male-human",
+              "pool": "ph-ordinary-clothing"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "ph-ordinary-clothing-female"
+            }
+          },
+          "khajiit": {
+            "male": {
+              "body": "male-khajiit",
+              "pool": "ph-ordinary-clothing"
+            },
+            "female": {
+              "body": "female-khajiit",
+              "pool": "ph-ordinary-clothing-female"
+            }
+          },
+          "argonian": {
+            "male": {
+              "body": "male-argonian",
+              "pool": "ph-ordinary-clothing"
+            },
+            "female": {
+              "body": "female-argonian",
+              "pool": "ph-ordinary-clothing-female"
+            }
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 LootTables.GenerateRandomLoot and ItemBuilder.CreateRandomClothing, SetRace, GetBodyMorphology",
+          "license": "DFU MIT, DFU_LICENSE.txt",
+          "difference": "Explicit player race and gender mappings to replaceable ITEM bodies and finite clothing pools."
         }
       }
     },
@@ -1491,29 +1884,17 @@
         "scaling": "baseline-level",
         "probability": "repeat-truncate-v1",
         "pools": {
-          "WP": "ph-ordinary-weapons",
-          "AM": "ph-ordinary-armor"
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "CL": "ph-player-clothing"
         },
         "gold": "gold",
         "limit": 128,
-        "stages": [
-          {
-            "id": "ammunition",
-            "mode": "chance",
-            "chance": 5,
-            "count": 1,
-            "pool": "ph-ordinary-ammo",
-            "provenance": {
-              "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
-              "license": "MIT; DFU_LICENSE.txt",
-              "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
-            }
-          }
-        ],
+        "stages": [],
         "provenance": {
           "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
           "license": "MIT; DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset baseline: N gold and WP/AM chances only; separate ammo stage 5%. C/P/M/MI/CL/BK/RL and N map/potion/recipe supplements remain unavailable in full-table profiles. No filtering of selected results."
+          "difference": "Partial N, gold and WP/AM/CL. Ingredients, magic, books, religious items and supplements await their providers."
         }
       }
     },
@@ -1538,12 +1919,12 @@
           "M1": 0,
           "M2": 0,
           "MI": 0,
-          "CL": 0,
+          "CL": 4,
           "BK": 0,
           "RL": 0
         },
         "provenance": {
-          "source": "DFU LootTables.cs A gold and WP/AM; original dfu-a retained",
+          "source": "DFU LootTables.cs A gold and WP/AM/CL; original dfu-a retained",
           "license": "DFU MIT, content/items/DFU_LICENSE.txt",
           "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
         }
@@ -1559,14 +1940,15 @@
         "scaling": "baseline-level",
         "probability": "repeat-truncate-v1",
         "pools": {
-          "WP": "ph-ordinary-weapons",
-          "AM": "ph-ordinary-armor"
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "CL": "ph-player-clothing"
         },
         "gold": "gold",
         "limit": 128,
         "stages": [],
         "provenance": {
-          "source": "DFU LootTables.cs A gold and WP/AM; original dfu-a retained",
+          "source": "DFU LootTables.cs A gold and WP/AM/CL; original dfu-a retained",
           "license": "DFU MIT, content/items/DFU_LICENSE.txt",
           "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
         }
@@ -1593,12 +1975,12 @@
           "M1": 0,
           "M2": 0,
           "MI": 0,
-          "CL": 0,
+          "CL": 2,
           "BK": 0,
           "RL": 0
         },
         "provenance": {
-          "source": "DFU LootTables.cs H gold and WP/AM; original dfu-h retained",
+          "source": "DFU LootTables.cs H gold and WP/AM/CL; original dfu-h retained",
           "license": "DFU MIT, content/items/DFU_LICENSE.txt",
           "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
         }
@@ -1614,14 +1996,15 @@
         "scaling": "baseline-level",
         "probability": "repeat-truncate-v1",
         "pools": {
-          "WP": "ph-ordinary-weapons",
-          "AM": "ph-ordinary-armor"
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "CL": "ph-player-clothing"
         },
         "gold": "gold",
         "limit": 128,
         "stages": [],
         "provenance": {
-          "source": "DFU LootTables.cs H gold and WP/AM; original dfu-h retained",
+          "source": "DFU LootTables.cs H gold and WP/AM/CL; original dfu-h retained",
           "license": "DFU MIT, content/items/DFU_LICENSE.txt",
           "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
         }
@@ -1669,8 +2052,8 @@
         "scaling": "baseline-level",
         "probability": "repeat-truncate-v1",
         "pools": {
-          "WP": "ph-ordinary-weapons",
-          "AM": "ph-ordinary-armor"
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor"
         },
         "gold": "gold",
         "limit": 128,
@@ -1724,8 +2107,8 @@
         "scaling": "baseline-level",
         "probability": "repeat-truncate-v1",
         "pools": {
-          "WP": "ph-ordinary-weapons",
-          "AM": "ph-ordinary-armor"
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor"
         },
         "gold": "gold",
         "limit": 128,
@@ -1779,8 +2162,8 @@
         "scaling": "baseline-level",
         "probability": "repeat-truncate-v1",
         "pools": {
-          "WP": "ph-ordinary-weapons",
-          "AM": "ph-ordinary-armor"
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor"
         },
         "gold": "gold",
         "limit": 128,
@@ -1834,8 +2217,8 @@
         "scaling": "baseline-level",
         "probability": "repeat-truncate-v1",
         "pools": {
-          "WP": "ph-ordinary-weapons",
-          "AM": "ph-ordinary-armor"
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor"
         },
         "gold": "gold",
         "limit": 128,
@@ -1889,8 +2272,8 @@
         "scaling": "baseline-level",
         "probability": "repeat-truncate-v1",
         "pools": {
-          "WP": "ph-ordinary-weapons",
-          "AM": "ph-ordinary-armor"
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor"
         },
         "gold": "gold",
         "limit": 128,

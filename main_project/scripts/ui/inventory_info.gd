@@ -1,5 +1,33 @@
 extends RefCounted
 ## Read-only physical disclosure. No generic macro execution or hidden state.
+static func classic_text(classic: RefCounted, id: int, fallback: String) -> String:
+	var decoded: Dictionary = preload("res://scripts/data/structured_text.gd").read(classic,id)
+	if not decoded.ok: return fallback
+	var text := ""
+	for token: Dictionary in decoded.variants[0].tokens:
+		if token.kind == "text": text += token.text
+		elif token.kind in ["line_break","justify_left","justify_center","page_break"]: text += "\n"
+	return text
+
+static func equip_refusal(view: RefCounted, record: Dictionary, kind: String, fallback: String) -> String:
+	var messages: Dictionary = view._presentation.get("equip_messages",{})
+	if kind == "missing_equipment_definition" and record.kind == "ammo": kind = "unmapped_ammo"
+	if kind not in ["broken","career_restriction","unmapped_ammo"] or not messages.has(kind): return fallback
+	var source: Variant = messages[kind]
+	var message := ""
+	if source is String:
+		message = source
+	else:
+		var art: RefCounted = view.shell.host.controller.providers.inventory_art
+		if art == null or art.classic == null: return fallback
+		# Centered records have per-line padding and a final justification token.
+		var lines := classic_text(art.classic,int(source),"").strip_edges().split("\n")
+		for i in lines.size(): lines[i] = lines[i].strip_edges()
+		message = "\n".join(lines)
+		if message.is_empty(): return fallback
+	# %it uses DFU's short template name. Never rescan inserted text for macros.
+	return message.replace("%it",view._name_facts(record).base) if "%it" in message else message
+
 static func describe(view: RefCounted, record: Dictionary, compact := false) -> String:
 	var utility: Dictionary = view.shell.core.items.utility.disclosure(record)
 	if utility.ok and utility.get("applicable",false): return utility.info
@@ -18,13 +46,7 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 	var family: String = record.kind if record.kind in ["weapon","armor","ammo"] else "misc"
 	var mapping: Dictionary = view.shell.core.items.definitions.query("item.equipment","profiles",view.context.layout+"-"+record.profile)
 	var classic: RefCounted = view.shell.host.controller.providers.inventory_art.classic
-	var decoded: Dictionary = preload("res://scripts/data/structured_text.gd").read(classic,int(policy.records[family]))
-	var authored: String = policy.fallback
-	if decoded.ok:
-		authored = ""
-		for token: Dictionary in decoded.variants[0].tokens:
-			if token.kind == "text": authored += token.text
-			elif token.kind in ["line_break","justify_left","justify_center","page_break"]: authored += "\n"
+	var authored := classic_text(classic,int(policy.records[family]),policy.fallback)
 	var names: Dictionary = view._name_facts(record)
 	var material: String = names.material
 	var durable: bool = mapping.ok and mapping.record.value.durability == "durable"

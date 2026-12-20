@@ -192,6 +192,17 @@ occupancy; existing valid automatic requests remain explicit no-ops.
 The plan resolves direct conflicts, reverse conflicts and complete outgoing
 multi-slot items. Forbid-displacement protects every other affected item.
 
+**Stock cloak and footwear placements, 2026-12-20.** Under
+[ITEM-010-D03/D04](../design/systems/ITEM/ITEM-010.md), both cloak styles
+in both clothing groups declare `cloak-second` (outer), then `cloak-first`
+(inner). With no opening the outer cloak is displaced if permitted.
+Removing either cloak leaves the other binding untouched. Footwear reserves
+`shoes` and excludes `feet`, the armor boot anchor. Either equip direction
+therefore replaces the incumbent under the same permission and protection
+transition. The separate stable anchors remain available for explicit
+requests and custom layouts. See [mod examples](../../main_project/content/items/LOOT_PROVENANCE.md#cloak-order-and-footwear-conflicts)
+and [targeted evidence](evidence/PH-CLOAK-FOOTWEAR-2026-12-20.md).
+
 Equip separates exactly one supported homogeneous per-unit unit when necessary,
 using IMP-017's state validation, admission, allocator and owned collection commit.
 The original remainder keeps its identity; the singleton gets a fresh identity
@@ -264,8 +275,15 @@ inventory input action opens the same view used by the disposable review.
 Rebinding while either inventory layer exists rejects. Fresh opening resets
 mode/filter/selection; returning from a child preserves valid focus and scroll.
 
-`stock-view` exposes named action labels, category labels, pane order, accent and
-bounded minimum row height. Required Info/Equip/Remove/Transfer/Use/Quantity/Exit
+`stock-view` exposes named action labels, category labels, pane order, accent,
+bounded minimum row height and optional `equipment_icon_margin`. This last
+field is a finite 0–9 native pixels per edge in the classic carried and
+remote grids for weapons, ammo, armor and clothing. Shipped margin 1 matches
+DFU enhanced lists. Legacy view replacements without this option keep 1.5.
+The icon remains centered with its aspect ratio and native size ceiling.
+See [mod examples](../../main_project/content/items/LOOT_PROVENANCE.md#equipment-icon-sizing-and-colors)
+and [focused checks](evidence/PH-EQUIPMENT-ICONS-2026-12-20.md).
+Required Info/Equip/Remove/Transfer/Use/Quantity/Exit
 actions and all five panes remain reachable. Slot targets come from the selected
 layout. Stable control keys are `mode-<action>`, `filter-<category>`, `slot-<slot>`,
 `item-<pane>-<category>-<number>`, `quantity` and `exit`. Presentation edits cannot
@@ -309,6 +327,32 @@ or binding failure follows SAVE cleanup/recovery. See the
 [native completion contract](SAVE_COMPLETION_CONTRACT.md). This is trusted factory
 qualification, not executable-package activation or a general ITEM mutation grant.
 
+**Inventory controls, 2026-12-20.** Optional `stock-view.carried_mode` selects
+the standalone action (stock Equip). World loot selects Remove through the
+existing interaction owner. Optional `doll_right_click` applies DFU's
+Equip/Remove swap to the current occupied paper-doll hit only. It leaves
+the chosen mode, quantity controls and captured identity checks intact.
+Optional `equip_messages` supplies broken, class prohibition and unmapped
+ammunition feedback after an ITEM rejection. The silent ammo default
+applies only to a missing mapping for ammunition. An explicit mapping
+still receives the usual checks. Complete older view replacements retain
+Info, left-click only and previous owner feedback when fields are omitted.
+See [examples](../../main_project/content/items/LOOT_PROVENANCE.md#inventory-actions-and-equipment-feedback)
+and [focused checks](evidence/PH-EQUIP-ACTIONS-2026-12-20.md).
+
+**World loot, 2026-12-20.** [Direct equipment](evidence/PH-LOOT-EQUIP-2026-12-20.md)
+extends the remote source request to a [checked world lease](WORLD_RETRIEVAL_CONTRACT.md#direct-equipment-from-loot-2026-12-20).
+The same placement, conflicts, displacement, capacity, preparation and
+protection checks apply to the complete plan. Rejected equipment admission
+changes no gear. The [loot refusal follow-up](evidence/PH-LOOT-REFUSALS-2026-12-20.md)
+allows MOVE to request a checked one-unit pickup for broken or
+class-prohibited items. This uses ordinary collection delivery, with
+no displacement, power change, equip cue or preparation. Other failures
+leave custody unchanged. Committed equipment delivery can resume by
+exact receipt under the player context after the source pane closes.
+No equip action is resubmitted. Settled custody and equipped references
+use existing native snapshots.
+
 Selection/focus/filter/mode/refresh are pure. Committed `[E]` markers and complete
 equipment targets use stable item identity. Selecting a carried row and then an
 empty equipment target in Equip mode requests that explicit slot. Old control
@@ -323,7 +367,9 @@ constructing fresh UI scopes; that participant is not delivered here.
 Transfer requests the whole captured stack atomically; classic Remove supplies
 that action. Quantity is a separate explicit action, reached in the classic skin
 by item right-click, Ctrl-click in Remove mode, Shift+F10/Menu or spare controller
-X. Native customized views retain Transfer/Quantity buttons. Exact/All are
+X. For an eligible single loot item with the shortcut enabled, right-click
+swaps Remove and Equip for one click. Ctrl-right-click retains Quantity.
+Native customized views retain Transfer/Quantity buttons. Exact/All are
 atomic; fitting is explicit and reports the moved count and remainder. Outside
 a move context, Quantity requests the supported collection split operation.
 Prompts retain original identity/revision/source/destination/scope and action;

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('entry','writer','reader','mod-writer','mod-reader','definitions','pool-definitions','empty','gold-only','pending','bounded','authored','retry','incompatible','native-provider','native-source','optional','blocked')][string]$Focus='writer',
+    [ValidateSet('entry','writer','reader','mod-writer','mod-reader','clothing-writer','clothing-reader','armor-writer','armor-reader','weapon-writer','weapon-reader','katana','katana-installed','katana-mod','outfit','outfit-installed','outfit-loose','outfit-writer','outfit-reader','direct-writer','direct-reader','direct-mod','direct-loose','direct-recovery','direct-refusal-writer','direct-refusal-reader','direct-refusal-mod','direct-refusal-loose','direct-refusal-retry','definitions','pool-definitions','empty','gold-only','pending','bounded','authored','retry','incompatible','native-provider','native-source','optional','blocked')][string]$Focus='writer',
     [string]$SourceRun='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -37,10 +37,11 @@ $files=@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Wh
 foreach($entry in $files){$identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash}
 $identity|ConvertTo-Json -Depth 6|Set-Content -LiteralPath "$run/source-identity.json"
 $stages=@($Focus)
-if($Focus -in @('writer','mod-writer')){$stages+=$Focus.Replace('writer','reader')}
+if($Focus -eq 'writer' -or $Focus.EndsWith('-writer')){$stages+=$Focus.Replace('writer','reader')}
 if($Focus -in @('empty','gold-only','authored','optional')){$stages+='reader'}
 foreach($stage in $stages){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='dungeon-treasure-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='controlled fixture';input_sequence='actual source placement and stock Grab/Remove/native continuation'}}
+    if($stage.StartsWith('direct-')){$fixture.inputs.input_sequence='Dungeon treasure, Grab, Equip from remote grid, policy, recovery or native continuation'}
     $fixturePath=Join-Path $run ($stage+'-fixture.json');$fixture|ConvertTo-Json -Depth 6|Set-Content -LiteralPath $fixturePath
     $start=[Diagnostics.ProcessStartInfo]::new();$start.FileName=$Godot;$start.UseShellExecute=$false;$start.CreateNoWindow=$true;$start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden
     $start.RedirectStandardOutput=$true;$start.RedirectStandardError=$true

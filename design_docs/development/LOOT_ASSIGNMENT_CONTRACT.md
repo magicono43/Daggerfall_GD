@@ -6,6 +6,80 @@
 
 # Assigned loot — IMP-021 Increment 1
 
+## Player weapon selection, 2026-12-20
+
+`item.player-weapon-v1` uses the same complete player forms, live grants
+and assignment lifetime as armor and clothing. Stock WP links to
+`ph-player-weapons`. Every form selects the same 19 ordered candidates.
+Melee weapons and both bows use the mapped body. Stock construction
+selects archive 233 for women and 234 for men across all races. A mod
+can redirect any race and gender pair independently.
+
+The provider also requires a separate `ammo_body` construction ID. After
+one candidate draw, ITEM checks the selected construction template's type.
+An `ammo` candidate uses `ammo_body` regardless of position or template
+ID. Stock arrows retain `male-human` and the shared 207/16 artwork.
+DATA checks weapon candidates against the form body and ammunition
+against the declared ammunition body. Other types reject. A direct
+`item.generated-v1` pool continues to use the source body for every
+candidate. See [mod examples](../../main_project/content/items/LOOT_PROVENANCE.md#fixed-overrides)
+and [weapon checks](evidence/PH-PLAYER-WEAPONS-2026-12-20.md).
+
+## Player armor and clothing selection, 2026-12-20
+
+The optional `item.player-armor-v1` and `item.player-clothing-v1` providers
+use separate `item.loot` pools with `forms[race][gender] = {body,pool}`.
+Each playable race requires both genders. Each pair must resolve directly
+to an `item.generated-v1` pool. Every template must match the provider's
+item type and support the mapped construction body. Armor includes shields.
+Missing, recursive, special-provider and incompatible links reject during
+DATA preparation even if the form is never drawn. Mapping two player
+forms to the same compatible body and pool is allowed. See [stock bindings
+and fixed overrides](../../main_project/content/items/LOOT_PROVENANCE.md#player-armor-and-clothing).
+
+Preflight before CHAR entry can inspect the full candidate set. Fresh
+WORLD and NPC construction grants use only the applicable form's candidates
+alongside other required pools and gear. NPC supplies selected gear and
+loot profile IDs. ITEM resolves each profile once per NPC grant for both
+templates and coin authority, sharing one CHAR lookup across mapped pools.
+On the first mapped selection ITEM reads the current CHAR appearance
+projection. It pins the race and gender for all selections in this
+assignment and carries each chosen body, pool and template
+through construction and retry. The map consumes no entropy. Probability,
+repeat rules and the independent authored source body and level stay
+unchanged. Ordinary direct pools still use the request body. This is an
+explicit profile choice, never a fallback for missing appearance.
+
+`loot.assign` takes no caller-supplied player appearance. The detached
+`diagnose` path takes an explicit `appearance` with `race` and `gender`
+for player-mapped selections. It never reads the live actor. No new
+completed receipt or save field is added. Transfer, equip, death and
+restore use the constructed item's own body, dye, style and identity.
+See the [armor checks](evidence/PH-PLAYER-ARMOR-2026-12-20.md) and
+[clothing checks](evidence/PH-PLAYER-CLOTHING-2026-12-20.md).
+
+## Ordinary dungeon pools, 2026-12-20
+
+See the [source comparison and mod example](../../main_project/content/items/LOOT_PROVENANCE.md)
+and [play evidence](evidence/PH-LOOT-2026-12-20.md). The partial profiles
+use independent WP, AM and eligible CL rolls. WP includes arrow stacks
+as one of 19 choices. The explicit ammunition pool remains available to
+authored stages. The stock pile no longer adds a second arrow chance.
+
+During DATA publication, every generated candidate must admit the possible
+constructor outcomes, including the configured armor categories/materials,
+neutral ammunition and clothing dyes. Explicit-only construction may be
+narrower. Each referenced category and stage must support its declared
+level context and the applicable source or mapped body, including undrawn
+ones. Population still requires ordinary providers. A declared pending
+treasure provider retains the selected result and blocks publication if
+drawn. Table, pool and stage links are independently typed.
+
+These checks run on the candidate, before ITEM rolls. Selection, issuance,
+acknowledgement and current facts retain their existing release conditions.
+An incompatible content lock rejects restore. No reroll or migration is
+introduced.
+
 ## PH-14 G1 physical-coin source extension
 
 The [G1 delivery](evidence/PH-14-G1-2026-12-05.md) enables actual NPC mixed,

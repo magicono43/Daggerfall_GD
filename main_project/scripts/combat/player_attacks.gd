@@ -43,6 +43,8 @@ signal changed
 ## Live successful draw transition only. Not emitted by restore, passive
 ## visibility changes, equipment reconciliation, hand switching or sheathing.
 signal weapon_readied(event: Dictionary)
+## Live countdown completion only, including a hand emptied by unequipping.
+signal hand_equipped(session: String, hand: String)
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func failure(kind: String) -> Dictionary: return {"ok":false,"kind":kind}
@@ -84,6 +86,8 @@ func current() -> bool:
 	return available() and core.snapshot().session == _scope and core.snapshot().ready and core.player_actor == _actor and not core.busy()
 ## Scalar presentation check; do not copy an attack/contact tree for this fact.
 func drawn_intent() -> bool: return current() and _drawn
+func hand_preparation(scope: String, actor: String) -> Dictionary:
+	return _delay.duplicate() if participates(scope,actor) else {}
 func spell_transition_busy(scope: String, actor: String) -> bool:
 	if scope != _scope or actor != _actor or not _unfinished(): return false
 	# Both weapons can yield between settled intervals. Bow cooldown
@@ -289,10 +293,20 @@ func configure_bow_mode(mode: String) -> void:
 		bow_mode = mode
 func bow_release_current(request: Dictionary) -> bool:
 	return current() and _active.get("bow",false) and not _active.pending.is_empty() and _active.pending == request
+func _advance_preparation(elapsed_ns: int) -> void:
+	_advance_displaced(elapsed_ns)
+	var right: int = _delay.right
+	var left: int = _delay.left
+	if right == 0 and left == 0: return
+	_delay.right = maxi(0,right-elapsed_ns)
+	_delay.left = maxi(0,left-elapsed_ns)
+	# Both countdowns are current before presentation receives either edge.
+	var session := _scope
+	if right > 0 and _delay.right == 0: hand_equipped.emit(session,"right")
+	if left > 0 and _delay.left == 0: hand_equipped.emit(session,"left")
 func _advance_bow(packet: Dictionary, paused: bool) -> Dictionary:
 	if not _progressed:
-		_advance_displaced(int(packet.elapsed_ns))
-		for hand in _delay: _delay[hand] = maxi(0,int(_delay[hand])-int(packet.elapsed_ns))
+		_advance_preparation(int(packet.elapsed_ns))
 		var state: Dictionary = _bow.projection()
 		if not state.is_empty():
 			var elapsed: Dictionary = _bow.advance(_scope,int(packet.interval),packet.elapsed_ns)
@@ -575,8 +589,7 @@ func _advance(packet: Dictionary) -> Dictionary:
 	var finished := _finish_settlement()
 	if not finished.ok: return finished
 	if not _progressed:
-		_advance_displaced(int(packet.elapsed_ns))
-		for hand in _delay: _delay[hand] = maxi(0,int(_delay[hand])-int(packet.elapsed_ns))
+		_advance_preparation(int(packet.elapsed_ns))
 		if not _bow.projection().is_empty():
 			var recovery: Dictionary = _bow.advance(_scope,int(packet.interval),packet.elapsed_ns)
 			if not recovery.ok: return recovery

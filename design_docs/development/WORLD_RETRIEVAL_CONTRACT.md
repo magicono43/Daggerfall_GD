@@ -4,6 +4,54 @@
 
 # World targeting and retrieval — IMP-021 Increment 3
 
+## Dungeon corpse targeting and visible loot, 2026-12-20
+
+The [PH follow-up](evidence/PH-LOOT-2026-12-20.md) separates a corpse's
+nonblocking query shape from its support check. The stock dungeon policies
+declare a 0.6 m radius sphere at the authored billboard centre. MOVE creates
+the Area once per binding, including native reattachment. Hit distance still
+governs reach. A solid between the eye and either the contact or the bound
+centre blocks access, even if part of the sphere protrudes through it.
+Placement, readiness and actor identity remain mandatory. No frame polling
+of art or new save component is required.
+
+The first pane opens in Remove. Backpack category tabs and the carried
+balance display never filter an authorized world collection. Eligible
+equipment can be worn directly. Local equip requests while the pane
+is open carry only the original actor equipment context. Closing the pane
+releases the lease and invalidates its controls. A full ordinary take uses
+`feedback.taken`. A complete arrow shortcut uses `feedback.arrows` when
+present, otherwise the existing `taken` text. Partial, full-capacity,
+recovery and stale feedback keep their own paths.
+
+### Direct equipment from loot, 2026-12-20
+
+The [equipment follow-up](evidence/PH-LOOT-EQUIP-2026-12-20.md) supersedes
+the earlier Take first rule for listed gear. The original lease's
+`move.interactions` policy supplies optional `equip_from_loot` and
+`loot_right_click`. See [mod examples](../../main_project/content/items/LOOT_PROVENANCE.md#equipping-directly-from-loot).
+MOVE checks the issuing player, session, lease, exact remote, inventory,
+actor and layout. It checks the current item's revision, custody and kind.
+The scoped permit is valid only during this request. The final guard also
+requires the original lease ID. A lost lease cannot become unguarded access.
+
+For a successful Equip, ITEM commits one incoming unit and the full
+equipment change together. On a broken or class-prohibited item the
+[refusal pickup rule](evidence/PH-LOOT-REFUSALS-2026-12-20.md) permits
+one ordinary Take under the same lease, original record and final guard.
+Only the reasons listed in `take_on_equip_refusal` qualify. A successful
+Take returns its normal custody result plus `equip_refusal` for Inventory.
+A failed Take returns its own error. A committed move awaiting delivery
+keeps the recovery route. MOVE matches retries to the original click and
+releases the exact collection request after required acquisition work.
+
+After commitment only the player context is needed for equipment delivery.
+MOVE updates corpse emptiness and completes any required acquisition
+phases with the moved unit's changes, excluding displaced gear. Retry
+finishes outstanding equipment delivery, then remaining acquisition phases,
+then releases the matching ITEM delivery. The request is discarded after
+release. Existing SAVE gates still require a closed pane and settled work.
+
 ## Current stock dropped-inventory follow-up
 
 **2026-12-06 loot presentation:** [Focused evidence](evidence/PH-14-LOOT-MODE-DETAILS-2026-12-06.md)
@@ -209,8 +257,8 @@ deposit routes through the coordinator and ITEM's existing full-plan stack,
 state, capacity and identity validation. ITEM context authorization checks the
 world lease again after callbacks and before allocation/commit. The NPC's
 construction and death-time permits remain unchanged. There is no player grant
-pool for corpse custody. Remote equipment must first be retrieved; direct remote
-Equip is unavailable in a world-loot pane rather than bypassing acquisition work.
+pool for corpse custody. Direct Equip uses the same coordinator and
+[checked acquisition](#direct-equipment-from-loot-2026-12-20).
 
 The final ITEM fence checks original complete item revision/state, geometry,
 corpse readiness and the participant's pure access revision after every capacity

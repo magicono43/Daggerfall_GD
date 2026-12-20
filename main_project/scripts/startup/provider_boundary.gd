@@ -352,6 +352,7 @@ func register_bundled_text() -> Dictionary:
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
 	if creation_art != null: catalog.extra_bundled.append("status.csv")
 	if item_equipment != null: catalog.extra_bundled.append("weapon_materials.csv")
+	if item_equipment != null: catalog.extra_bundled.append("hud.csv")
 	if item_capacity_tender != null: catalog.extra_bundled.append("currency.csv")
 	if save_publication_text:
 		catalog.extra_bundled.append("save_publication.csv")

@@ -32,6 +32,10 @@ No original pixels are bundled. Current race/gender/head/equipment use the exact
 existing Inventory art/compositor and `inventory.doll.*` media replacement targets;
 the same actor appearance/layout/equipment revision selects the same pose. The
 sheet omits Inventory's armor-value overlays and equipment hit actions.
+The default `doll` rectangle is [200, 8, 110, 184] in native pixels.
+This displays the shared texture at its native aspect ratio. A package
+or loose `ui.character` patch may supply another bounded rectangle.
+See the [equipped image comparison](evidence/PH-EQUIPPED-IMAGES-2026-12-20.md).
 
 CHAR `sheet_projection(session, actor)` returns bounded current identity,
 permanent/live attributes and skills, current pools/limits, career/group labels,

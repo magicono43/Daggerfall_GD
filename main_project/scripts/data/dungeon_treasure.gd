@@ -22,22 +22,13 @@ static func reason(sources: Variant) -> String:
 		if not s.provenance is Dictionary or s.provenance.is_empty(): return "Treasure provenance required."
 	return ""
 
-static func references(sources: Array, resources: Dictionary) -> Array:
+static func references(sources: Array, resources: Dictionary, layout: Dictionary) -> Array:
 	var issues := []
 	for s: Dictionary in sources:
 		# Disabled declarations retain their stable address but require no providers.
 		if not s.enabled: continue
-		var p: Dictionary = resources.get("item.loot:catalog",{}).get("records",{}).get(s.profile,{}).get("value",{})
+		var binding := L.binding_issue(resources,layout,"data",s,[s.level_mode])
+		if not binding.is_empty(): issues.append(binding)
 		var a: Dictionary = resources.get("av.world-presentation:catalog",{}).get("records",{}).get(s.appearances,{}).get("value",{})
-		if p.get("kind") != "profile" or p.get("level_mode") != s.level_mode or a.get("kind") != "dropped-loot": issues.append({"source":s.placement+"/"+s.record,"reason":"Required typed treasure profile/level/appearance reference missing or incompatible."})
-		var construction: Dictionary = resources.get("item.construction:profiles",{}).get("records",{})
-		if s.body not in construction.get("policy",{}).get("value",{}).get("bodies",[]): issues.append({"source":s.record,"reason":"Required treasure body context unavailable."})
-		var pools: Array = p.get("pools",{}).values()
-		for stage: Dictionary in p.get("stages",[]): pools.append(stage.pool)
-		for pool_id: String in pools:
-			var pool: Dictionary = resources.get("item.loot:catalog",{}).get("records",{}).get(pool_id,{}).get("value",{})
-			if pool.get("provider") != "item.generated-v1": continue
-			for candidate: String in pool.candidates:
-				var template: Dictionary = construction.get(candidate,{}).get("value",{})
-				if template.get("kind") != "template" or s.body not in template.get("bodies",[]): issues.append({"source":s.record,"reason":"Treasure candidate pool is not closed over the declared body: "+candidate})
+		if a.get("kind") != "dropped-loot": issues.append(L.issue(layout,"data",s.appearances,"Required treasure appearance missing or incompatible."))
 	return issues

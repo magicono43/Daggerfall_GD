@@ -1,8 +1,9 @@
 extends RefCounted
-## Narrow ordinary-material disclosure, not identification or magical naming.
+## Ordinary material names and guarded equipment images.
 const Catalog = preload("res://scripts/data/text_catalog.gd")
 const Tokens = preload("res://scripts/data/text_tokens.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
+const N = preload("res://scripts/data/actor_input_formats.gd")
 const FORMAT := ["material:string:plain","weapon:string:plain"]
 const ARMOR_FORMAT := ["armor:string:plain","material:string:plain"]
 
@@ -10,7 +11,10 @@ static func text_reference(v: Variant) -> bool:
 	return v is Dictionary and v.size() == 2 and v.get("collection") is String and Paths.valid_id(v.collection) and v.get("key") is String and Tokens.identifier(v.key)
 
 static func validate(v: Dictionary) -> String:
-	if v.size() != 6+int(v.has("armor")) or not text_reference(v.get("format")) or not v.get("profiles") is Dictionary or v.profiles.size() > 256 or not v.get("materials") is Dictionary or v.materials.size() > 256: return "Bounded weapon display profiles, material text and format required."
+	var field_count := 6+int(v.has("armor"))+int(v.has("inventory_records"))
+	if v.size() != field_count or not text_reference(v.get("format")) or not v.get("profiles") is Dictionary or v.profiles.size() > 256 or not v.get("materials") is Dictionary or v.materials.size() > 256: return "Bounded weapon display profiles, material text and format required."
+	var reason := validate_images(v.get("inventory_records",{}))
+	if not reason.is_empty(): return reason
 	if not v.has("armor") and (v.profiles.is_empty() or v.materials.is_empty()): return "Weapon-only display requires explicit profiles and material text."
 	for profile in v.profiles:
 		if not Paths.valid_id(profile) or v.profiles[profile] not in ["ordinary-material","hidden-material"]: return "Explicit supported material disclosure required."
@@ -25,6 +29,22 @@ static func validate(v: Dictionary) -> String:
 			if not Paths.valid_id(category) or not text_reference(armor.categories[category]): return "Explicit armor category text required."
 	return ""
 
+static func validate_images(icons: Variant) -> String:
+	if not icons is Dictionary or icons.size() > 256: return "Bounded equipment image mappings required."
+	for profile in icons:
+		var mapping: Variant = icons[profile]
+		if not profile is String or not Paths.valid_id(profile) or not mapping is Dictionary or mapping.size() != 3+int(mapping.has("dye_target")) or not N.integer(mapping.get("expected"),0,127) or not N.integer(mapping.get("record"),0,127):
+			return "Equipment image requires a profile and bounded source and replacement records."
+		if mapping.has("dye_target") and mapping.dye_target not in ["clothing","metal"]:
+			return "Equipment dye target must be clothing or metal."
+		var archives: Variant = mapping.get("archives")
+		if not archives is Array or archives.is_empty() or archives.size() > 512: return "Equipment image requires source archives."
+		var seen := {}
+		for archive in archives:
+			if not N.integer(archive,0,511) or seen.has(int(archive)): return "Equipment image requires unique bounded source archives."
+			seen[int(archive)] = true
+	return ""
+
 static func text_reason(resources: Dictionary, ref: Dictionary, required: Array) -> String:
 	var v: Dictionary = resources.get(Catalog.DOMAIN+":"+ref.collection,{}).get("records",{}).get(ref.key,{}).get("value",{})
 	if v.is_empty() or v.get("optional",true) or v.get("required") != required: return "Required weapon display text/signature missing."
@@ -37,9 +57,17 @@ static func text_reason(resources: Dictionary, ref: Dictionary, required: Array)
 		if literal.strip_edges().is_empty(): return "Required display label must contain visible literal text."
 	return ""
 
-static func references(resources: Dictionary, v: Dictionary) -> Array:
+static func image_references(construction: Dictionary, source: String, images: Dictionary) -> Array:
 	var issues: Array = []
+	for profile in images:
+		var template: Dictionary = construction.get(profile,{}).get("value",{})
+		if template.get("kind") != "template" or template.get("type") not in ["weapon","ammo","armor","clothing"]:
+			issues.append({"source":source,"target":profile,"reason":"Image requires an equipment construction template."})
+	return issues
+
+static func references(resources: Dictionary, v: Dictionary) -> Array:
 	var construction: Dictionary = resources.get("item.construction:profiles",{}).get("records",{})
+	var issues := image_references(construction,"weapon-display",v.get("inventory_records",{}))
 	var reason := text_reason(resources,v.format,FORMAT) if not v.profiles.is_empty() else ""
 	if not reason.is_empty(): issues.append({"source":"weapon-display","reason":reason})
 	for material in v.materials:

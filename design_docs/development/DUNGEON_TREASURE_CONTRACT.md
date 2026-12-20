@@ -7,6 +7,18 @@ Execution and qualification are recorded separately in the
 
 ## Definitions and binding
 
+**2026-12-20.** The eight stock PH declarations keep their placement,
+guard, body, captured player level and profile. The partial Human Stronghold
+N profile uses inclusive 1–80 gold multiplied by level, 5% WP, 5% AM and
+20% CL. At first assignment stock WP uses the [player weapon pool](LOOT_ASSIGNMENT_CONTRACT.md#player-weapon-selection-2026-12-20)
+and AM and CL use separate [player armor and clothing pools](LOOT_ASSIGNMENT_CONTRACT.md#player-armor-and-clothing-selection-2026-12-20).
+The original source body remains on the WORLD record for direct pools.
+Arrows are one WP selection with a fixed ammunition body. See the [ordinary pools and source
+mapping](../../main_project/content/items/LOOT_PROVENANCE.md) and the
+[assignment checks](LOOT_ASSIGNMENT_CONTRACT.md#ordinary-dungeon-pools-2026-12-20).
+The stock inventory shows the full authorized remote independently of
+the backpack filter. No new visit, interaction or restore authority is added.
+
 The existing `layout.inputs` layout's optional `data.treasure` array supplies
 placed-record declarations. Standard installed add/replace/patch publication and
 captured loose precedence apply to that layout; a patch replaces its complete

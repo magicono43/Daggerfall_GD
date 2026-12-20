@@ -1,10 +1,16 @@
 extends "res://tests/ph_gold_stock_cases.gd"
 ## Focused real-source course. Additional review routes share these owner helpers.
+const PLAYER_WRITERS := {"armor-writer":"armor","clothing-writer":"clothing","weapon-writer":"weapon"}
+const Outfit = preload("res://tests/dungeon_treasure_outfit.gd")
+const Direct = preload("res://tests/dungeon_treasure_equip.gd")
+
 func result() -> Dictionary:
 	var value := super.result(); value.fixture = "dungeon-treasure-v1"; return value
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage; classic_root = fixture.classic_source
-	if stage in ["mod-writer","empty","gold-only","pending","bounded","authored","retry","optional","blocked"]: preload("res://tests/dungeon_treasure_mods.gd").install(self,stage)
+	if stage.begins_with("outfit") and stage != "outfit-reader": Outfit.install(self)
+	if stage.begins_with("direct-") and not stage.ends_with("-reader"): Direct.install(self)
+	if stage in PLAYER_WRITERS or stage.begins_with("katana") or stage in ["mod-writer","empty","gold-only","pending","bounded","authored","retry","optional","blocked"]: preload("res://tests/dungeon_treasure_mods.gd").install(self,stage)
 	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
 	var started := Time.get_ticks_usec()
 	host.controller.select_folder(classic_root)
@@ -32,6 +38,15 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	check("Treasure ordinary entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts; observations.initialization = core.provider.timings; return result()
+	if stage.begins_with("katana"):
+		await check_katana()
+		return finish_course()
+	if stage.begins_with("outfit"):
+		await Outfit.run(self)
+		return finish_course()
+	if stage.begins_with("direct-"):
+		await Direct.run(self)
+		return finish_course()
 	var records: Dictionary = core.world.treasure.records
 	var count: int = 7 if stage == "mod-writer" else 9 if stage == "authored" else 8
 	check("Treasure effective source facts",count,records.size())
@@ -41,10 +56,33 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	observations.sources = records.duplicate(true)
 	observations.entry_timings = core.provider.timings.duplicate(true)
 	await source_checks()
-	if stage == "mod-writer":
+	if stage in PLAYER_WRITERS or stage == "retry":
+		var player: Dictionary = core.actors.appearance_projection(core.snapshot().session,core.player_actor)
+		check("Actual Explorer identity",["breton","female"],[player.race,player.gender])
+		var archives := {"weapon":233,"armor":247,"clothing":237}
+		var kinds: Array = archives.keys() if stage == "retry" else [PLAYER_WRITERS[stage]]
 		for r: Dictionary in records.values():
-			check("Treasure installed finite ordinary categories "+r.identity.record,["ammo","armor","money","weapon"],sorted_kinds(core.items.collections._records(r.container)))
-			check("Treasure loose table reaches real coins "+r.identity.record,17,coin_entries(r.container)[0].quantity)
+			var items: Array = core.items.collections._records(r.container)
+			check("Source body unchanged "+r.identity.record,"male-human",r.body)
+			check("Only planned equipment "+r.identity.record,true,items.all(func(item):
+				return item.kind in kinds or item.kind == "money" or (stage == "retry" and item.kind == "ammo")))
+			if stage == "retry":
+				var ammo := items.filter(func(item): return item.kind == "ammo")
+				check("Fixed ammo independent of player and source "+r.identity.record,[["male-elf",207,16]],
+					ammo.map(func(item): return [item.body,item.visual.archive,item.visual.record]))
+			for kind: String in kinds:
+				var drops := items.filter(func(item): return item.kind == kind)
+				check("Player "+kind+" on "+r.identity.record,[["female-human",archives[kind]]],
+					drops.map(func(item): return [item.body,item.visual.archive]))
+	if stage == "mod-writer":
+		check("Treasure runtime publication remains locked","locked",core.items.definitions.preparation_gate().get("kind"))
+		for r: Dictionary in records.values():
+			var contents: Array = core.items.collections._records(r.container)
+			check("Treasure installed finite ordinary categories "+r.identity.record,["ammo","armor","clothing","money","weapon"],sorted_kinds(contents))
+			if coin_entries(r.container).size() != 1: return result()
+			check("Treasure loose table at fixed level "+r.identity.record,[2,34],[r.level,coin_entries(r.container)[0].quantity])
+			check("Treasure installed body and ammunition quantity "+r.identity.record,true,contents.all(func(item):
+				return item.kind == "money" or (item.body == "male-elf" and item.quantity == (7 if item.kind == "ammo" else 1))))
 			check("Treasure loose appearance reaches real source "+r.identity.record,"dropped-loot-216-37",r.appearance)
 		check("Treasure loose winner attribution","@loose",core.items.definitions.query("item.loot","catalog","review-ordinary-table").record.fields.gold.provider)
 	if stage in ["empty","gold-only"]:
@@ -73,7 +111,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var branch_value := await treasure_branch("optional")
 		write(sandbox.path_join("treasure-expected.json"),Bundle.json_bytes({"branches":{"optional":branch_value}}).get_string_from_utf8())
 	if DisplayServer.get_name() != "headless" and stage == "entry": await source_previews()
-	if stage in ["writer","mod-writer"]: await treasure_gameplay()
+	if stage in PLAYER_WRITERS or stage in ["writer","mod-writer"]: await treasure_gameplay()
 	return finish_course()
 
 func source_previews() -> void:
@@ -115,6 +153,16 @@ func source_checks() -> void:
 	var expected: Array = input.data.treasure.filter(func(s: Dictionary): return s.enabled).map(func(s: Dictionary): return s.placement+"/"+s.record)
 	var actual: Array = core.world.treasure.records.values().map(func(r: Dictionary): return r.identity.placement+"/"+r.identity.record)
 	expected.sort(); actual.sort(); check("Treasure effective placed source inventory",expected,actual)
+	if stage in ["entry","writer"]:
+		var markers := ["00007","00105","00119","00215","00218","00228","00229","00294"]
+		check("Treasure pinned archive 199/19 placements",markers.map(func(id): return "placement-00001/record-"+id),actual)
+		var context: Dictionary = core.actors.enemy_generation_context(core.snapshot().session,core.player_actor)
+		var matrix: Dictionary = core.items.loot.definition("dfu-n","table").record.value
+		var profile: Dictionary = core.items.loot.definition("ph-ordinary-treasure","profile").record.value
+		var subset: Dictionary = core.items.loot.definition(profile.table,"table").record.value
+		check("Treasure N inclusive coin interval and supported chances",[matrix.gold,matrix.chances.WP,matrix.chances.AM,matrix.chances.CL,[]],[subset.gold,subset.chances.WP,subset.chances.AM,subset.chances.CL,profile.stages])
+		check("Treasure stock assignment captured actual player level",true,context.ok and core.world.treasure.records.values().all(func(r):
+			return r.profile == "ph-ordinary-treasure" and r.level_mode == "player" and r.level == context.level and r.body == "male-human"))
 	var rng: Dictionary = core.randomness.snapshot()
 	for r: Dictionary in core.world.treasure.records.values():
 		if r.status == "absent":
@@ -166,6 +214,167 @@ func focus_record() -> Dictionary:
 		if r.identity.record == "record-00218": return r.duplicate(true)
 	return {}
 
+func equipment_cell(button_id: String, expected: Vector2) -> Texture2D:
+	var button: Button = shell.inventory_view.buttons.get(button_id)
+	check(button_id+" available",true,is_instance_valid(button))
+	if not is_instance_valid(button): return null
+	var icons := button.get_children().filter(func(node): return node is TextureRect)
+	check(button_id+" single thumbnail",1,icons.size())
+	if icons.size() != 1: return null
+	var icon: TextureRect = icons[0]
+	check(button_id+" source",expected,icon.texture.get_size())
+	var interior := Vector2(19,13) if stage == "katana-installed" else Vector2(22,16) if stage == "katana-mod" else Vector2(23,17)
+	var scaled := expected*minf(1.0,minf(interior.x/expected.x,interior.y/expected.y))
+	check(button_id+" centered and fitted",true,icon.size.is_equal_approx(scaled) and icon.position.is_equal_approx((Vector2(25,19)-scaled)/2))
+	return icon.texture
+
+func check_other_equipment(art: RefCounted, container: Dictionary) -> bool:
+	var contents: Array = core.items.collections._records(container)
+	var installed := stage == "katana-installed"
+	for spec in [["dfu-item-112",247,36],["dfu-item-196",237,39]]:
+		var matches := contents.filter(func(v): return v.profile == spec[0])
+		check(spec[0]+" forced item",1,matches.size())
+		if matches.size() != 1: return false
+		var item: Dictionary = matches[0]
+		check(spec[0]+" retained base",[spec[1],spec[2]],[item.visual.archive,item.visual.record])
+		var reference := item.duplicate(true)
+		if item.kind == "armor":
+			if installed: reference.visual.record = 35
+		else:
+			check("Gown has explicit Unchanged dye",true,item.dye == "unchanged" and item.visual.dye_adapter.code == 18)
+			# Independently sample the metal or original blue ramp.
+			if installed: reference.kind = "armor"
+			else: reference.visual.dye_adapter.code = 0
+		var source: Dictionary = art.paperdoll_icon(reference)
+		check(spec[0]+" reference available",true,source.ok)
+		if not source.ok: return false
+		var texture := equipment_cell("item-remote-item-"+item.id.number,source.texture.get_size())
+		if texture == null: return false
+		var displayed: Dictionary = art.item_icon(item)
+		check(spec[0]+" displayed pixels",true,displayed.ok and displayed.texture == texture and displayed.image.get_data() == source.image.get_data())
+		if not displayed.ok: return false
+		if item.kind == "clothing":
+			var expected := Color8(122,122,137) if installed else Color8(67,67,67)
+			check("Day gown trim at 54,14",expected,displayed.image.get_pixel(54,14))
+		check(spec[0]+" item unchanged",item.visual,core.items.inspect(shell.inventory_view.context.session,item.id).record.visual)
+	return true
+
+func check_katana() -> void:
+	var r := focus_record()
+	check("Katana source found",false,r.is_empty())
+	if r.is_empty(): return
+	var drops: Array = core.items.collections._records(r.container).filter(func(v): return v.profile == "dfu-item-121")
+	check("Forced Katana",1,drops.size())
+	if drops.size() != 1: return
+	var item: Dictionary = drops[0]
+	check("Katana source appearance",[233,9],[item.visual.archive,item.visual.record])
+	if stage == "katana-mod":
+		var display: Dictionary = core.items.definitions.query("item.equipment","profiles","weapon-display").record
+		check("Loose override clears installed image",["@loose",{}],[display.fields.inventory_records.provider,display.value.inventory_records])
+	key(KEY_S,true); await frames(16); key(KEY_S,false); await frames(3)
+	if not await open_target(Vector3(r.placement[0],r.placement[1]+0.12,r.placement[2])): return
+	var ui: RefCounted = shell.inventory_view
+	var art: RefCounted = host.controller.providers.inventory_art
+	var expected := Vector2(93,7) if stage == "katana-mod" else Vector2(37,30)
+	if stage == "katana-installed":
+		var display: Dictionary = core.items.definitions.query("item.equipment","profiles","weapon-display").record
+		check("Installed image provider","katana.icons",display.fields.inventory_records.provider)
+		var authored := item.duplicate(true)
+		authored.visual.record = 5
+		var reference: Dictionary = art.paperdoll_icon(authored)
+		check("Installed image available",true,reference.ok)
+		if not reference.ok: return
+		expected = reference.texture.get_size()
+		check("Installed image matches record five",true,art.item_icon(item).texture == reference.texture)
+	var remote: String = "item-remote-item-"+item.id.number
+	var carried: String = "item-carried-item-"+item.id.number
+	var texture := equipment_cell(remote,expected)
+	if texture == null: return
+	if not check_other_equipment(art,r.container): return
+	var before: int = art._icons.size()
+	var started := Time.get_ticks_usec()
+	for i in 1000: art.item_icon(item)
+	observations.katana = {"warm_1000_usec":Time.get_ticks_usec()-started,"cache_growth":art._icons.size()-before,"visual":item.visual}
+	check("Warm Katana cache stable",0,observations.katana.cache_growth)
+	await stock_capture("katana-remote")
+	await pointer_button(remote)
+	var moved := equipment_cell(carried,expected)
+	if moved == null: return
+	check("Same icon after pickup",true,moved == texture)
+	ui.buttons[carried].grab_focus(); await frames(3)
+	await stock_capture("katana-carried")
+	await pointer_button("mode-equip"); await pointer_button(carried)
+	var worn: Dictionary = core.items.inspect(ui.context.session,item.id).record
+	check("Equipped Katana retains base record",[true,item.visual],[worn.state.equipped,worn.visual])
+	var doll: Dictionary = art.paperdoll(core,ui.context,ui._equipment)
+	var entries: Array = doll.get("entries",[]).filter(func(v): return v.id == item.id)
+	check("Equipped right hand image",[[233,6 if stage == "katana-installed" else 10]],entries.map(func(v): return [v.archive,v.record]))
+	await stock_capture("katana-equipped")
+	await check_worn_images(art,r.container)
+
+func check_worn_images(art: RefCounted, container: Dictionary) -> void:
+	var ui: RefCounted = shell.inventory_view
+	var gear: Array = core.items.collections._records(container).filter(func(v): return v.kind in ["clothing","armor"])
+	check("Shield and gown available",2,gear.size())
+	if gear.size() != 2: return
+	await pointer_button("mode-remove")
+	for item: Dictionary in gear:
+		var remote: String = "item-remote-item-"+item.id.number
+		check("Take "+item.kind,true,ui.buttons.has(remote))
+		if not ui.buttons.has(remote): return
+		await pointer_button(remote)
+	await pointer_button("mode-equip")
+	for item: Dictionary in gear:
+		await pointer_button("filter-misc" if item.kind == "clothing" else "filter-equipment")
+		var carried: String = "item-carried-item-"+item.id.number
+		check("Carried "+item.kind,true,ui.buttons.has(carried))
+		if not ui.buttons.has(carried): return
+		ui.buttons[carried].grab_focus(); await frames(3)
+		await pointer_button(carried)
+		var worn: Dictionary = core.items.inspect(ui.context.session,item.id).record
+		check("Equip retains "+item.kind+" appearance",[true,item.visual],[worn.state.equipped,worn.visual])
+		if not worn.state.equipped: return
+	var doll: Control = ui._pane_nodes.paperdoll
+	var pose: Dictionary = doll.pose
+	var installed := stage == "katana-installed"
+	check("Native inventory doll",Vector2(110,184),doll.size)
+	check("Equipped layer order",["shirt","right-hand","left-hand"],pose.draw_order)
+	var sources := {}
+	for entry: Dictionary in pose.entries: sources[entry.slot] = [entry.archive,entry.record]
+	check("Worn images exclude thumbnail choices",{"shirt":[237,39],"right-hand":[233,6 if installed else 10],"left-hand":[247,33 if installed else 36]},sources)
+	if stage != "katana":
+		var display: Dictionary = core.items.definitions.query("item.equipment","profiles","paperdoll-stock").record
+		check("Effective equipped override provider","katana.icons" if installed else "@loose",display.fields.equipped_records.provider)
+	var trim := Vector2i(79,59)
+	var owner: int = doll.hit(trim)
+	check("Gown trim belongs to shirt",true,owner >= 0 and pose.entries[owner].slot == "shirt")
+	check("Visible gown trim",Color8(122,122,137) if installed else Color8(67,67,67),pose.image.get_pixelv(trim))
+	if installed:
+		var shield: Dictionary = art.doll_compositor._layers.back().image
+		check("Matching offset applies after record selection",Vector2i(271,70),shield.offset)
+		var center: int = doll.hit(Vector2(89,83))
+		check("Replacement shield owns its visible pixels",true,center >= 0 and pose.entries[center].slot == "left-hand")
+	else:
+		var overlap: int = doll.hit(Vector2(60,119))
+		check("Off-hand shield owns overlap",true,overlap >= 0 and pose.entries[overlap].slot == "left-hand")
+	var builds: int = art.doll_compositor.builds
+	var started := Time.get_ticks_usec()
+	for i in 32: art.paperdoll(core,ui.context,ui._equipment)
+	observations.equipped = {"warm_32_usec":Time.get_ticks_usec()-started,"build_usec":pose.build_usec,"entries":pose.entries,"trim":pose.image.get_pixelv(trim).to_html()}
+	check("Stable pose avoids rebuilds",builds,art.doll_compositor.builds)
+	await stock_capture("equipped-inventory")
+	await close_inventory_gold()
+	key(KEY_N,true); await frames(2); key(KEY_N,false); await frames(2)
+	var sheet: Control = shell.character_view
+	check("Character Sheet opens with equipment",true,sheet.active())
+	if not sheet.active(): return
+	var portrait: TextureRect = sheet._canvas.get_node_or_null("PaperDoll")
+	check("Sheet shows equipped art",true,portrait != null and portrait.texture == pose.texture)
+	if portrait != null:
+		check("Character Sheet native geometry",Rect2(200,8,112 if installed else 110,184),portrait.get_rect())
+		await stock_capture("equipped-sheet")
+	sheet.close(); await frames(2)
+
 func treasure_gameplay() -> void:
 	var r := focus_record()
 	var point := Vector3(r.placement[0],r.placement[1]+0.12,r.placement[2])
@@ -180,6 +389,7 @@ func treasure_gameplay() -> void:
 	var ui: RefCounted = shell.inventory_view
 	check("Treasure stock loot starts Remove","remove",ui.mode)
 	check("Treasure remote is actual source",r.container,ui.context.remote.inventory)
+	if not await check_remote_grid(r): return
 	var coins := coin_entries(r.container)
 	check("Treasure ordinary source has actual random gold",true,not coins.is_empty() and coins[0].quantity > 1)
 	if coins.is_empty(): return
@@ -243,13 +453,16 @@ func treasure_gameplay() -> void:
 	check("Treasure rebind never rerolls",rng,core.randomness.snapshot())
 	var branches := {"partial":await treasure_branch("partial")}
 	if not await open_target(point): return
-	ui.category = "all"; shell.render(); await frames(2)
+	if not await check_remote_grid(r): return
+	var wearable := {}
+	var kind: String = PLAYER_WRITERS.get(stage,"clothing")
 	for entry: Dictionary in core.items.collections._records(r.container):
 		var control: String = "item-remote-"+entry.id.category+"-"+entry.id.number
 		check("Treasure actual Remove control "+entry.kind,true,ui.buttons.has(control))
 		if not ui.buttons.has(control): return
 		await pointer_button(control)
 		check("Treasure full stock take "+entry.kind,false,core.items.collections._records(r.container).any(func(v): return v.id == entry.id))
+		if entry.kind == kind: wearable = entry
 		shell.render(); await frames(2)
 	check("Treasure depleted actual contents",[],core.items.collections._records(r.container))
 	check("Treasure empty active remote remains valid until close",true,core.world.treasure.visible(r.id))
@@ -260,6 +473,25 @@ func treasure_gameplay() -> void:
 	check("Treasure deposited item retrieves through stock handler",true,ui.activate(ui._capture(deposited,ui.context.remote)).ok)
 	check("Treasure deposit and retrieval restore empty fact",[],core.items.collections._records(r.container))
 	await stock_capture("dungeon-treasure-empty")
+	if stage in PLAYER_WRITERS or stage == "mod-writer":
+		check("Treasure "+kind+" present",false,wearable.is_empty())
+		if wearable.is_empty(): return
+		if stage == "mod-writer": check("Fixed shirt ignores player form",["dfu-item-165","male-elf"],[wearable.profile,wearable.body])
+		if stage == "weapon-writer": check("Loose long bow choice","dfu-item-130",wearable.profile)
+		if kind == "clothing": await pointer_button("filter-misc")
+		await pointer_button("mode-equip")
+		var key: String = "item-carried-item-"+wearable.id.number
+		check("Treasure retrieved "+kind+" appears under its carried tab",true,ui.buttons.has(key))
+		if not ui.buttons.has(key): return
+		ui.buttons[key].grab_focus(); await frames(3)
+		await pointer_button(key)
+		var worn: Dictionary = core.items.inspect(ui.context.session,wearable.id).record
+		observations["shirt" if kind == "clothing" else kind] = {"entry":wearable,"equipped":worn,"notice":ui.notice,"feedback":ui.feedback}
+		check("Treasure equip retains selected appearance",[true,wearable.body,wearable.style,wearable.dye,wearable.visual],[worn.state.equipped,worn.body,worn.style,worn.dye,worn.visual])
+		if kind in ["armor","weapon"]:
+			check("Treasure equip retains "+kind+" properties",[wearable.category,wearable.material,wearable.condition],[worn.category,worn.material,worn.condition])
+		if not worn.state.equipped: return
+		await stock_capture("dungeon-treasure-worn-shirt" if stage == "mod-writer" else "dungeon-treasure-player-"+kind)
 	await close_inventory_gold(); shell.interaction_targets.synchronize(); await frames(2)
 	check("Treasure depletion preserves original visit/source fact",true,core.world.treasure.records.has(r.id))
 	check("Treasure emptied pile disappears",false,shell.interaction_targets.instances.has(r.id))
@@ -270,6 +502,7 @@ func treasure_gameplay() -> void:
 	check("Treasure depletion never rerolls",after_depletion,core.randomness.snapshot())
 	check("Treasure complete work released",true,core.items.loot._states.is_empty() and core.items.loot._source_keys.is_empty() and core.items.collections._receipts.is_empty() and core.interactions._moves.is_empty())
 	branches.depleted = await treasure_branch("depleted")
+	if stage in ["armor-writer","weapon-writer"] and not branches.depleted.is_empty(): branches.depleted[kind+"_id"] = wearable.id
 	write(sandbox.path_join("treasure-expected.json"),Bundle.json_bytes({"branches":branches}).get_string_from_utf8())
 	if not branches.partial.is_empty():
 		var hold: int = core.gates.acquire("treasure-stale-native","",["simulation","input"])
@@ -277,6 +510,21 @@ func treasure_gameplay() -> void:
 		check("Treasure same-process native ready",true,core.snapshot().ready)
 		check("Treasure native rejects obsolete UI selection","stale_ui",ui.activate(old_draft).get("kind"))
 		core.gates.release(hold,"treasure-stale-native")
+
+func check_remote_grid(r: Dictionary) -> bool:
+	var ui: RefCounted = shell.inventory_view
+	check("Treasure opens on unforced backpack filter","equipment",ui.category)
+	var rows: Array = core.items.collections._records(r.container)
+	for category: String in ["equipment","magic","equipment"]:
+		if ui.category != category: await pointer_button("filter-"+category)
+		check("Treasure stock tab selected "+category,category,ui.category)
+		var visible := []
+		for entry: Dictionary in rows:
+			var control: Button = ui.buttons.get("item-remote-"+entry.id.category+"-"+entry.id.number)
+			if is_instance_valid(control) and control.is_visible_in_tree(): visible.append(entry.profile)
+		check("Treasure remote independent of carried "+category,rows.map(func(row): return row.profile),visible)
+		if visible.size() != rows.size(): return false
+	return true
 
 func preserved_stock_paths() -> void:
 	var view: RefCounted = shell.inventory_view
@@ -352,6 +600,17 @@ func treasure_reader() -> void:
 		if not core.snapshot().ready: observations.load_failure = core._receipts; core.gates.release(hold,"treasure-cold-observation"); return
 		shell.pause(); shell.render()
 		var actual := gold_state()
+		if stage == "outfit-reader":
+			check("Restored footwear protection",saved.feet,Outfit.feet(self))
+		if stage in ["direct-reader","direct-refusal-reader"]:
+			Direct.restored(self,saved)
+		if stage in ["mod-reader","clothing-reader","armor-reader","weapon-reader"] and name_ == "depleted":
+			var kind: String = PLAYER_WRITERS.get(stage.replace("-reader","-writer"),"clothing")
+			var worn: Array = core.items.collections._records(shell.inventory_view.context.inventory).filter(func(row):
+				if stage == "mod-reader": return row.profile == "dfu-item-165" and row.body == "male-elf" and row.state.equipped
+				if kind != "clothing" and row.id != saved[kind+"_id"]: return false
+				return row.kind == kind and row.body == "female-human" and row.state.equipped)
+			check("Treasure cold equipped generated "+kind,1,worn.size())
 		for owner: String in actual:
 			var wanted: Dictionary = saved.state[owner].duplicate(true); var current: Dictionary = actual[owner].duplicate(true)
 			wanted.erase("revision"); current.erase("revision")

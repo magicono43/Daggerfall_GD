@@ -32,6 +32,8 @@ func declare(providers: RefCounted) -> Dictionary:
 	return {"ok":true}
 
 var _icons := {}
+var _icon_ticket := -1
+var _inventory_records := {}
 func _coin_baseline() -> Dictionary:
 	var source: Dictionary = classic.inventory_icon_source(216,1)
 	if not source.ok: return source
@@ -111,26 +113,57 @@ func item_icon(record: Dictionary) -> Dictionary:
 	if record.get("money",{}).get("form") == "coin":
 		var display: Dictionary = definitions.query("item.capacity-tender","profiles","display-"+record.profile)
 		return resolve(display.record.value.icon) if display.ok else {"ok":false}
+	return _classic_icon(record,_inventory_images())
+
+# The compositor has already selected the wearer's archive and hand or
+# cloak interior. Only its layout's overrides apply to that exact source.
+func paperdoll_icon(record: Dictionary, overrides: Dictionary = {}) -> Dictionary:
+	return _classic_icon(record,overrides)
+
+func _inventory_images() -> Dictionary:
+	if definitions == null: return {}
+	var ticket: int = definitions.content_ticket()
+	if ticket != _icon_ticket:
+		var display: Dictionary = definitions.query("item.equipment","profiles","weapon-display")
+		_inventory_records = display.record.value.get("inventory_records",{}) if display.ok else {}
+		_icon_ticket = ticket
+	return _inventory_records
+
+func _classic_icon(record: Dictionary, overrides: Dictionary) -> Dictionary:
 	var visual: Dictionary = record.get("visual",{})
 	if visual.get("provider") != "classic-item-appearance-v1": return {"ok":false}
-	var key := str(visual)+str(record.get("kind"))
+	var archive := int(visual.archive)
+	var texture_record := int(visual.record)
+	var adapter: Dictionary = visual.get("dye_adapter",{})
+	var code := int(adapter.get("code",-1))
+	var clothing: bool = record.get("kind") == "clothing"
+	var mapping: Dictionary = overrides.get(record.get("profile",""),{})
+	if not mapping.is_empty() and texture_record == int(mapping.expected):
+		# JSON numbers may be integral floats. Array membership is type-sensitive.
+		for candidate in mapping.archives:
+			if archive != int(candidate): continue
+			texture_record = int(mapping.record)
+			if mapping.has("dye_target"): clothing = mapping.dye_target == "clothing"
+			break
+	# Cache the actual source and dye. Identical base visuals may resolve to
+	# different records, and the same record can be shared across views.
+	var key := str([archive,texture_record,clothing,adapter])
 	if _icons.has(key): return _icons[key]
-	var source: Dictionary = classic.inventory_icon_source(int(visual.archive),int(visual.record))
+	var source: Dictionary = classic.inventory_icon_source(archive,texture_record)
 	if not source.ok: _icons[key] = source; return source
 	var pixels: Dictionary = source.pixels
 	var mask: PackedByteArray = pixels.indices.duplicate()
 	for index in mask.size(): mask[index] = 1 if mask[index] == 255 else 0
 	# DFU ImageProcessing.ChangeDye: palette-index swaps, never RGB tinting.
-	var adapter: Dictionary = visual.get("dye_adapter",{})
-	var code := int(adapter.get("code",-1))
-	if adapter.get("provider") != "classic-dye-v1" or preload("res://scripts/data/classic_dye.gd").weapon_remap(code).is_empty(): return {"ok":false,"kind":"unsupported_inventory_dye"}
-	var swaps: Array = []
+	var swaps: Array = preload("res://scripts/data/classic_dye.gd").weapon_remap(code)
+	if adapter.get("provider") != "classic-dye-v1" or swaps.is_empty(): return {"ok":false,"kind":"unsupported_inventory_dye"}
 	var start := 112
-	if record.get("kind") == "clothing" and code in range(10):
+	if clothing:
+		# DFU defaults an unrecognized clothing color to the original 96–111
+		# ramp. In particular, Unchanged (18) must not recolor metal trim.
 		start = 96
-		var first: int = [96,80,239,32,48,64,112,128,144,160][code]
-		for index in 16: swaps.append(first+index)
-	else: swaps = preload("res://scripts/data/classic_dye.gd").weapon_remap(code)
+		var first: int = [96,80,239,32,48,64,112,128,144,160][code] if code < 10 else 96
+		swaps = range(first,first+16)
 	var indices: PackedByteArray = pixels.indices.duplicate()
 	for index in indices.size():
 		# Inventory thumbnails remove the paper-doll occlusion mask (DFU 0xff).
@@ -141,7 +174,7 @@ func item_icon(record: Dictionary) -> Dictionary:
 	var rgba: Dictionary = preload("res://scripts/data/classic_image.gd").new().rgba(pixels,source.colors,0)
 	if not rgba.ok: _icons[key] = rgba; return rgba
 	var image := Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba)
-	_icons[key] = {"ok":true,"texture":ImageTexture.create_from_image(image),"image":image,"mask":mask,"offset":Vector2i(pixels.offset_x,pixels.offset_y)}
+	_icons[key] = {"ok":true,"record":texture_record,"texture":ImageTexture.create_from_image(image),"image":image,"mask":mask,"offset":Vector2i(pixels.offset_x,pixels.offset_y)}
 	return _icons[key]
 
 func dispose() -> void:
@@ -154,4 +187,6 @@ func dispose() -> void:
 	doll_compositor = null
 	_doll_sources.clear()
 	_icons.clear()
+	_inventory_records.clear()
+	_icon_ticket = -1
 	super.dispose()
