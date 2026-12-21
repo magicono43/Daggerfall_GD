@@ -190,11 +190,17 @@ authorization.
 
 # Privateer's Hold — unfinished implementation dependencies
 
+**PH-07 / PH-21, 2026-12-21.** The [dry return checks](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md)
+connect IMP-061 sources, IMP-039 progression, IMP-020 construction,
+IMP-041 ranged choices and IMP-023 continuation to the bounded IMP-025
+arch. The current visit survives preference changes. New selection waits
+for successful entry. No parent readiness or approval changes.
+
 **PH-16, 2026-12-20.** The [rest roster expansion](evidence/PH-16-REST-ROSTER-2026-12-20.md)
 joins the delivered IMP-020 residents, IMP-039 dungeon rest and IMP-049
 opportunities to the existing five-block visit. This supplies a focused
 PH-07/08, PH-14, PH-20 and PH-24 check. The [seven additional residents](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
-fill the last eight dry ambient slots. Higher-level marker selection, water,
+fill the last eight dry ambient slots. Water,
 mixed Vampire infection and combined continuation remain separate.
 
 **PH-16 R1 bounded contribution, 2026-12-08:** Ordinary PH Rest now has the DFU

@@ -1,8 +1,19 @@
 extends RefCounted
-## Independent DFU level-one oracle. Read the selected MAPS record and effective
+## Independent DFU opening and return oracle. Read the selected MAPS record and effective
 ## RDB objects. Never take expected types or coordinates from the PH profile.
 const Maps = preload("res://scripts/data/layout_placements.gd")
-const Random = preload("res://scripts/rule/classic_random.gd")
+const Marker = preload("res://scripts/rule/dungeon_marker.gd")
+const TABLE := [
+	"dungeon-warrior", "dungeon-rogue", "dungeon-rat", "dungeon-grizzly-bear", "dungeon-archer",
+	"dungeon-nightblade", "dungeon-bat", "dungeon-spellsword", "dungeon-centaur", "dungeon-knight",
+	"dungeon-warrior", "dungeon-rogue", "dungeon-barbarian", "dungeon-orc-warlord", "dungeon-archer",
+	"dungeon-wraith", "dungeon-spellsword", "dungeon-orc-shaman", "dungeon-warrior", "dungeon-vampire"
+]
+const VECTORS := {
+	1:[[1,2,1,4,2,3],0,5], 2:[[1,2,1,4,2,3],0,6], 5:[[5,5,8,3,5,3],1,9],
+	6:[[6,6,9,4,6,4],2,10], 16:[[16,14,19,14,16,14],12,19], 17:[[15,11,15,18,16,17],13,19],
+	19:[[15,16,15,18,16,17],15,19], 20:[[15,16,15,18,16,17],16,19], 4096:[[15,16,15,18,16,17],16,19]
+}
 const Seeds = preload("res://scripts/rule/seed_derivation.gd")
 const Fixed := {0:"rat",1:"imp",3:"bat",7:"orc",15:"skeleton",138:"thief",141:"archer"}
 const HumanStronghold := ["warrior","rogue","rat","grizzly-bear","archer","nightblade"]
@@ -12,7 +23,7 @@ static func install(t: RefCounted) -> bool:
 	var mods: RefCounted = t.host.controller.mods
 	for file: String in ["mod.json","population.json"]:
 		t.write(mods.root.path_join("Mods/StrongholdNightblade/"+file),FileAccess.get_file_as_string("res://tests/fixtures/StrongholdNightblade/"+file))
-	if t.stage == "nightblade-spell":
+	if t.stage in ["nightblade-spell","high-mapped"]:
 		# Exercise the opt-in spell lane separately. DFU gives a usable bow
 		# priority even when the actor knows ranged magic (EnemyMotor).
 		var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/spellcasting.json")).entries[0].value
@@ -26,15 +37,113 @@ static func install(t: RefCounted) -> bool:
 	t.check("optional Nightblade package enabled in disposable profile",true,enabled)
 	return enabled
 
-static func opening_slots(seed: int) -> Array:
-	# RDBLayout.ChooseRandomEnemyType at level 1, including unused slot zero.
-	var rng := Random.create(seed)
-	var dry := []
+# Independent low 31 bits, inclusive modulus and band arithmetic.
+static func columns(seed: int, level: int) -> Array:
+	var result := []
 	for i in 256:
-		var roll: int = rng.range_value(1,100,true).value
-		var upper := 3 if roll > 95 else 2 if roll > 80 else 5
-		dry.append(HumanStronghold[rng.range_value(0,upper,true).value])
-	return dry.slice(0,7)
+		seed = (1103515245*seed+12345)%2147483648
+		var r := 1+(seed >> 16)%100
+		var first := 0
+		var last := level+1
+		if r > 95 and level <= 5: last = level+2
+		elif r <= 80:
+			first = maxi(0,level-3)
+			last = 5 if level < 3 else level+3
+		if last >= 20:
+			first = 14
+			last = 19
+		seed = (1103515245*seed+12345)%2147483648
+		result.append(first+(seed >> 16)%(last-first+1))
+	return result
+
+static func opening_slots(seed: int) -> Array:
+	return columns(seed,1).slice(0,7).map(func(i): return TABLE[i].trim_prefix("dungeon-"))
+
+class Choice extends RefCounted:
+	var index := 0
+	var bounds := []
+	func bounded(bound: int) -> Dictionary:
+		bounds.append(bound)
+		return {"ok":true,"value":index}
+
+# No stock PH source has flag 0 or 255. Use the live locked definitions
+# with an isolated WORLD assignment and an observable bounded source.
+class EdgeFlags extends "res://scripts/world/dungeon_population.gd":
+	var draw := Choice.new()
+	var actors: RefCounted
+	func core() -> RefCounted: return self
+	func population_random_source(owner: Object, scope: String) -> Dictionary:
+		return {"ok":owner == self and scope == "edge","source":draw}
+	func select_flag(flag: int, alternate: bool) -> Array:
+		state = {"context":{"level":16},"sources":{}}
+		_entry = {"scope":"edge"}
+		_work = {}
+		draw.bounds.clear()
+		alternate_random_enemy_selection = alternate
+		var source := {"declaration":{"selection":{"kind":"profile","id":"ground-melee-baseline"},"guard":{"parameters":{"flags":flag}}}}
+		var result := _select(source,{})
+		if not result.ok: return [result]
+		var first: Dictionary = _work.duplicate(true)
+		var retry := _select(source,{})
+		return [_work.slot_index,_work.archetype,draw.bounds.duplicate(),retry.ok and first == _work]
+
+static func rules(t: RefCounted, profile: Dictionary) -> void:
+	t.check("stock ordered marker table",TABLE,profile.candidates)
+	t.check("stock rest shares IDs only",TABLE,t.core.actors.definitions.query("time.rest","policies","dungeon").record.value.encounters.tables["2"])
+	t.check("guarded MAPDITEM.017 header seed",50050,int(profile.classic_candidates.location_id))
+	for level: int in VECTORS:
+		var expected := columns(50050,level)
+		t.check("independent source columns L%d" % level,VECTORS[level][0],expected.slice(1,7))
+		var actual := Marker.classic_columns(50050,level)
+		t.check("all 256 slots including 0 and 255 L%d" % level,true,expected == Array(actual))
+		t.check("alternate L%d" % level,Vector2i(VECTORS[level][1],VECTORS[level][2]),Marker.alternate_range(level))
+	var ranges := {
+		1:[[0,5],[0,2],[0,2],[0,3]],5:[[2,8],[0,6],[0,6],[0,7]],
+		6:[[3,9],[0,7],[0,7],[0,7]],16:[[13,19],[0,17],[0,17],[0,17]],
+		18:[[14,19],[0,19],[0,19],[0,19]],19:[[14,19],[14,19],[14,19],[14,19]]
+	}
+	for level: int in ranges:
+		for i in 4:
+			var r: int = [80,81,95,96][i]
+			var span := Marker.classic_range(level,r)
+			t.check("classic L%d percentile %d" % [level,r],ranges[level][i],[span.x,span.y])
+	t.check("rest still uses its own L6 exception",TABLE,preload("res://scripts/rule/dungeon_encounter.gd").candidates(TABLE,6,96))
+	for index in 6:
+		var source := Choice.new()
+		source.index = index
+		t.check("zero flag maps once to dry slot",index+1,Marker.fallback_slot(source).value)
+		t.check("zero flag bound",[6],source.bounds)
+	var adapter := preload("res://scripts/data/enemy_archetypes.gd").new()
+	var policy := adapter.population_policy(profile,false,16)
+	t.check("maximum classic flag",[TABLE[columns(50050,16)[255]]],adapter.population_choices(policy,255))
+	t.check("outside dry table refused",[],adapter.population_choices(policy,256))
+	var probe := EdgeFlags.new(t.core.world)
+	probe.actors = t.core.actors
+	probe.draw.index = 5
+	t.check("WORLD classic fallback and retry",[6,TABLE[14],[6],true],probe.select_flag(0,false))
+	t.check("WORLD final positive flag",[255,TABLE[columns(50050,16)[255]],[],true],probe.select_flag(255,false))
+	for flag in [0,255]:
+		t.check("WORLD alternate ignores flag %d" % flag,[-1,TABLE[17],[8],true],probe.select_flag(flag,true))
+	var tiers := [[15,19],[20,21,29],[5,6,20,23,29],[7,46],[7,9,13,57,62],[7,9,13,32,57],[7,9,13,27,29,32,57]]
+	var night: Dictionary = t.core.actors.definitions.query("npc.archetypes","catalog","dungeon-nightblade").record.value
+	for level in range(1,23):
+		t.check("Nightblade spell book L%d" % level,tiers[mini(6,level/3)].map(func(n): return "classic-spell-%03d" % n),adapter.spells_at(night,level))
+
+## After the unchanged room timing window, compare every returned actor to
+## the raw object at its own placement and record.
+static func check_classic_return(t: RefCounted) -> void:
+	var c: RefCounted = t.core
+	var dry := columns(50050,1)
+	var raw: Dictionary = t.shell.dungeon_assembly._committed.bindings
+	for s: Dictionary in c.world.population.state.sources.values():
+		var key: String = s.identity.placement+"/"+s.identity.record
+		var record: Dictionary = raw[key].record
+		var fixed: bool = record.texture.record == 16
+		var index := -1 if fixed else int(record.flags)
+		var id: String = "dungeon-"+Fixed[int(record.magnitude)&255] if fixed else TABLE[dry[index]]
+		var live: Dictionary = c.enemies._residents.get(c.enemies._actors.get(s.actor,""),{}).get("request",{})
+		t.check("L1 return "+key,["assigned",index,id,s.id,id],[s.status,s.slot_index,s.archetype,live.get("slot"),live.get("archetype")])
+	t.check("classic opening and return type draws",0,c.randomness.snapshot().sources["npc-population"].logical_count)
 
 static func independent_choices(t: RefCounted, records: Dictionary) -> Dictionary:
 	# DFU AlternateRandomEnemySelection uses one fresh choice per dry marker.
@@ -84,7 +193,10 @@ static func verify(t: RefCounted, inventory: Array, careers: Dictionary) -> void
 	var mapped: bool = package or t.stage == "inventory"
 	t.check("population preference at entry",t.stage != "inventory",t.core.world.population.alternate_random_enemy_selection)
 	var profile: Dictionary = t.core.actors.definitions.query("npc.archetypes","catalog","ground-melee-baseline").record
-	if t.stage == "inventory": verify_bindings(t,profile.value)
+	if t.stage == "inventory":
+		rules(t,profile.value)
+		verify_bindings(t,profile.value)
+		preload("res://tests/ph_marker_placement.gd").verify(t)
 	var dry := []
 	var choices := {}
 	var expected := {"rat":11,"imp":3,"bat":6,"orc":1,"skeleton":3,"thief":3,"archer":4,"rogue":1,"grizzly-bear":2,"warrior":3,"nightblade":5}
@@ -102,7 +214,7 @@ static func verify(t: RefCounted, inventory: Array, careers: Dictionary) -> void
 		t.check("positive flag bindings draw nothing",0,t.core.randomness.snapshot().sources["npc-population"].logical_count)
 	else:
 		t.check("independent source profile","source",profile.value.correlation)
-		t.check("six equal HumanStronghold candidates",HumanStronghold.map(func(id): return ["dungeon-"+id,1]),profile.value.candidates.map(func(c): return [c.archetype,int(c.get("weight",0))]))
+		t.check("six equal HumanStronghold opening positions",TABLE.slice(0,6),preload("res://scripts/data/enemy_archetypes.gd").population_policy(profile.value,true,1).candidates)
 		choices = independent_choices(t,records)
 		if t.stage == "stronghold":
 			expected.merge({"rat":10,"rogue":3,"warrior":5,"nightblade":2},true)
@@ -154,12 +266,14 @@ static func verify(t: RefCounted, inventory: Array, careers: Dictionary) -> void
 
 static func verify_bindings(t: RefCounted, profile: Dictionary) -> void:
 	var adapter := preload("res://scripts/data/enemy_archetypes.gd").new()
-	var custom := profile.classic_candidates.duplicate(true) as Array
+	var custom := []
+	for flag in range(1,7):
+		custom.append({"flag":flag,"archetype":"dungeon-"+opening_slots(50050)[flag]})
 	custom[2].archetype = "dungeon-nightblade"
 	var patched := adapter.patch_record(profile,{"classic_candidates":custom})
 	t.check("valid mod replaces only classic bindings","",adapter.validate_record("custom",patched.value))
-	t.check("mod default binding",custom,adapter.population_policy(patched.value,false).candidates)
-	t.check("mod retains independent choices",profile.candidates,adapter.population_policy(patched.value,true).candidates)
+	t.check("mod default binding",custom,adapter.population_policy(patched.value,false,16).candidates)
+	t.check("mod retains independent choices",TABLE.slice(12,20),adapter.population_policy(patched.value,true,16).candidates)
 	var invalid: Dictionary = patched.value.duplicate(true)
 	invalid.classic_candidates[2].archetype = "dungeon-orc"
 	t.check("mod binding outside pool rejected",false,adapter.validate_record("custom",invalid).is_empty())
@@ -269,7 +383,9 @@ static func ranged_attack(t: RefCounted, actor: String, kind: String, player: Ve
 	t.observations.nightblade_releases = releases
 	t.observations.nightblade_sight = t.core.sensing.spell_observation(t.core.snapshot().session,actor,t.core.player_actor)
 	t.check("Nightblade grants reached MAGIC",true,t.core.magic.initialized(t.core.snapshot().session,actor))
-	if t.stage == "nightblade-spell":
+	if t.stage == "tier-spell":
+		t.check("spell-first override releases paid tier five magic",true,releases.any(func(r): return r[0] in ["classic-spell-007","classic-spell-009","classic-spell-013","classic-spell-032","classic-spell-057"] and r[1] > 0))
+	elif t.stage == "nightblade-spell":
 		t.check("loose priority releases paid cold spell",true,releases.any(func(r): return r[0] in ["classic-spell-015","classic-spell-019"] and r[1] > 0))
 	else:
 		t.check("Nightblade uses bow before cold magic",[["arrow",0]],releases)

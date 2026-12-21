@@ -9,6 +9,8 @@ var boundaries := []
 var samples := []
 var current_sample := {}
 var disposition: RefCounted
+var elevated: RefCounted
+const MarkerMods = preload("res://tests/ph_return_mods.gd")
 var expected := {}
 var player := ""
 var start_time := 0
@@ -27,9 +29,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	stage = fixture.stage
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
-	if stage in ["reader","outside","returned","incompatible","missing-items"]:
+	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
-		case_mode = "installed" if stage == "incompatible" else ("stock" if stage == "missing-items" else expected.mode)
+		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed"] else expected.mode)
 	if case_mode in ["special","special-mod","special-items","special-powers"]:
 		disposition = load("res://tests/special_loot_visit.gd").new()
 		var installed: bool = disposition.install(host.controller.mods,case_mode)
@@ -40,8 +42,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("installed crossing plus selected overrides",true,Mods.install(host.controller.mods,case_mode))
 	if stage in ["growth","delay"]:
 		check("same-pixel neighbor definitions installed",true,Mods.install_neighbors(host.controller.mods,16 if stage == "growth" else 1))
+	if stage == "high-validation":
+		MarkerMods.validation(self,fixture.classic_source)
+		return result()
+	if case_mode.begins_with("high-"):
+		elevated = load("res://tests/ph_return_cases.gd").new()
+		if case_mode == "high-blocked": elevated.blocked_sources(self)
+		if case_mode in MarkerMods.MODES and not MarkerMods.install(self,elevated): return result()
 	core.diagnostic.connect(_diagnostic)
+	var publication := Time.get_ticks_usec()
 	var selected: Dictionary = host.controller.select_folder(fixture.classic_source)
+	observations.prepare_usec = Time.get_ticks_usec()-publication
 	if not host.controller.prepared_content.has("ok"):
 		check("classic sources and setup ready",true,false)
 		observations.failure = selected
@@ -50,16 +61,19 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[])
 		return result()
-	host.controller.continue_to_menu("save" if stage in ["writer","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items"] else "run")
+	host.controller.continue_to_menu("save" if elevated != null or stage in ["writer","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
+	if elevated != null and not await elevated.configure(self): return result()
 	core.saves.terminal.connect(_record_save_terminal)
 	core.world.boundary_changed.connect(_boundary)
 	core.world.crossing.finished.connect(_finished)
 	core.world.crossing.observer = _mark
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage in ["reader","outside","returned"]:
+		var restore_started := Time.get_ticks_usec()
 		await _reader()
+		observations.reader_usec = Time.get_ticks_usec()-restore_started
 	else:
 		if select_control("Explore Privateer's Hold"):
 			await wait_entry()
@@ -69,7 +83,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage in ["incompatible","missing-items"]: await _incompatible()
+				if stage in ["incompatible","missing-items","high-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -113,7 +127,7 @@ func _mark(name: String, usec: int) -> void:
 		var art: RefCounted = core.world.visit._pending.get("appearance")
 		if art != null:
 			current_sample.art = {"decoded":art.decodes,"reused":art.reused,"live":shell.enemy_visuals.resources._textures.size()}
-			if stage == "delay" and cancel_qualified_return:
+			if cancel_qualified_return:
 				cancel_qualified_return = false
 				if observations.entry_map.has("join_usec"):
 					check("map worker belongs to this return",core.world.visit.ticket(),core.automap._fresh.get("operation"))
@@ -268,7 +282,7 @@ func _cross(intent: String, success := true) -> bool:
 				if observations.entry_map.has("join_usec"):
 					check("returned map adopted from worker",true,sample.map.has("join_usec"))
 				check("warm classic images reused",true,sample.art.reused > 0 and sample.art.reused <= sample.art.live)
-				check("all stock images qualified",760,sample.art.reused+sample.art.decoded)
+				check("all stock opening images qualified",760,sample.art.reused+sample.art.decoded)
 	await frames(8)
 	check("play resumed",true,core.gates.simulation() and shell.ground.reason.is_empty())
 	if success and stage in ["trip","growth","disposition"]:
@@ -295,6 +309,9 @@ func _play() -> void:
 	if stage in ["trip","growth"]: await _observe_frames("idle")
 	check("qualified doorway",true,_door().ok)
 	if not _door().ok: return
+	if elevated != null:
+		await elevated.play(self)
+		return
 	if stage == "special-stock":
 		var stock := preload("res://tests/special_loot_visit.gd").new()
 		check("actual ordinary entry stock course",true,await stock.stock(self))
@@ -370,6 +387,7 @@ func _play() -> void:
 			"segments":",".join(segments).sha256_text(),
 			"geometry":shell.dungeon_assembly._committed.geometry_version,
 		}
+		preload("res://tests/ph_stronghold_cases.gd").check_classic_return(self)
 	if rendered:
 		await capture(host,"returned")
 		if stage == "room":
@@ -624,7 +642,7 @@ func _facts() -> Dictionary:
 		for r: Dictionary in core.items._possessions.values():
 			if r.state.enchanted or r.kind in core.items.Data.SPECIAL_TYPES:
 				special[core.items._id_key(r.id)] = [r.profile,r.quantity,r.condition,r.state.duplicate(true),r.custody.duplicate(true)]
-	return {"special":special,"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
+	return {"markers":elevated.facts(self) if elevated != null else {},"special":special,"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
 		"visit":w._state.visit.duplicate(true),"area":w._state.area.kind,"layout":w._state.layout,
 		"route":w._state.get("traversal",{}).duplicate(true),"dormant":w.visit.dormant.size(),
 		"geography":w.geography(scope),"residents":core.enemies.placement._bodies.size(),
@@ -645,6 +663,7 @@ func _save(label: String) -> bool:
 	var captured: Dictionary = core.world.capture_records(core.provider,core.snapshot().session)
 	check("captured current presence "+label,true,captured.ok)
 	if captured.ok:
+		if elevated != null: elevated.validate(self,captured.payload)
 		var bad: Dictionary = captured.payload.duplicate(true)
 		bad.visit.reset_due_after_departure = label != "outside"
 		check("inconsistent reset refused "+label,false,core.world.save_validate(bad).ok)
@@ -671,7 +690,9 @@ func _reader() -> void:
 	var restored := func(_previous: Dictionary, state: Dictionary, _reason: String):
 		if state.ready and state.phase == "ready" and observed.is_empty(): observed.append(_facts())
 	core.state_changed.connect(restored)
+	var started := Time.get_ticks_usec()
 	await load_slot(expected[stage].identity)
+	observations.load_usec = Time.get_ticks_usec()-started
 	core.state_changed.disconnect(restored)
 	check("separate process reconstructed",true,core.snapshot().ready and observed.size() == 1)
 	if observed.is_empty(): return
@@ -701,13 +722,18 @@ func _reader() -> void:
 	check("saved local capsule",true,Context.unpack(before.point).distance_to(Context.unpack(after.point)) < 0.002)
 	observations.geography = after.geography
 	check("same geographical pixel and subpixel",true,after.geography.ok and before.geography.pixel == after.geography.pixel and absf(before.geography.offset[0]-after.geography.offset[0]) < 0.002 and absf(before.geography.offset[1]-after.geography.offset[1]) < 0.002)
+	if elevated != null:
+		elevated.restored(self)
+		if not result().ok: return
 	if shell.windows.top().get("window") == "pause": await resume_play()
 	await frames(5)
 	player = core.saves.current_character()
 	check("restored current capsule policy",1,shell.placement._receipts.size())
 	if stage == "outside":
 		if rendered: await capture(host,"restored-exterior")
-		if not await _cross("enter"): return
+		if elevated != null:
+			if not await elevated.enter(self): return
+		elif not await _cross("enter"): return
 		if case_mode in ["special","special-mod"]: disposition.check_return(self)
 		check("native exterior loads rebuild model inputs",0,shell.dungeon_assembly.measurements.reused_models)
 		if case_mode in ["installed","loose"]:
@@ -720,6 +746,8 @@ func _reader() -> void:
 			check("saved note survives actual return",true,core.automap.ensure().ok and core.automap.memory.current().notes.has(witness.note))
 	else:
 		check("settled indoor presence has a working arch",true,await _aim_door())
+		if stage == "returned" and case_mode == "high-classic" and result().ok: await elevated.battle(self)
+		if stage == "returned" and case_mode in ["high-installed","high-loose"] and result().ok: await elevated.after_restore(self)
 
 func _incompatible() -> void:
 	shell.pause()
@@ -729,10 +757,22 @@ func _incompatible() -> void:
 	var root: Node = shell.dungeon_assembly._live
 	var before := _facts()
 	var random: Dictionary = core.randomness.snapshot().sources
-	await load_slot(expected.outside.identity)
+	await load_slot(expected.returned.identity if stage == "high-changed" else expected.outside.identity)
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	if stage == "high-changed":
+		check("unchanged live facts on changed marker content",true,before == _facts())
+		check("no stream advances on incompatible load",random,core.randomness.snapshot().sources)
+		# Removing the sixteenth type changes NPC's saved slot closure.
+		# Check WORLD independently even though NPC already rejects the load.
+		check("changed slot rejected at NPC preflight","invalid_npc_native",observations.incompatible.get("result",{}).get("failure_kind"))
+		var population: Dictionary = expected.returned.state.markers.population
+		var world: Dictionary = core.world._state.duplicate(true)
+		world.visit.id = population.visit
+		var refused: Dictionary = core.world.population.validate(population,world)
+		check("changed profile refused independently by WORLD","Required saved random profile changed.",refused.get("reason",""))
+		return
 	if stage == "missing-items":
 		check("identical live facts despite missing mod",before,_facts())
 		check("failed load leaves draws alone",random,core.randomness.snapshot().sources)

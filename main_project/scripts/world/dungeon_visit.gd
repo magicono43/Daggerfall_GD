@@ -46,6 +46,12 @@ func preflight(operation: Dictionary, target_kind: String) -> Dictionary:
 func preparing_return(operation: Dictionary, layout: Dictionary) -> bool:
 	return _pending.get("kind") == "dungeon" and _pending.ticket == operation and _pending.get("layout") == layout and core().world.crossing.owns_layout(layout)
 
+# Only the gated return can consume this generation context. Release with
+# _pending on cancellation or delivery. The settled population owns its copy.
+func prepared_level(operation: Dictionary) -> int:
+	if _pending.get("kind") != "dungeon" or _pending.ticket != operation: return 0
+	return _pending.get("level",0)
+
 func prepare(operation: Dictionary, target_kind: String, layout: Dictionary) -> Dictionary:
 	var c := core()
 	if not c.crossing_current(operation) or ticket() != operation or _pending.kind != target_kind or layout.get("request",{}).get("core_ticket") != operation: return fail("The visit request changed.")
@@ -55,6 +61,9 @@ func prepare(operation: Dictionary, target_kind: String, layout: Dictionary) -> 
 		if not scenario.ok or not scenario.record.value.requirements.get("population",false): return fail("Required dungeon population unavailable.")
 		# Snapshot staged geometry while covered. Only immutable model data
 		# overlaps resource qualification and construction of the new visit.
+		var context: Dictionary = c.actors.enemy_generation_context(operation.scope,c.player_actor)
+		if not context.ok: return context
+		_pending.level = context.level
 		c.automap.begin_fresh_index(self,operation,layout)
 		var prepared: Dictionary = c.provider.prepare_visit(layout,scenario.record.value)
 		if not prepared.ok: return prepared

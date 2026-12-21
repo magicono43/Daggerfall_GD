@@ -1470,7 +1470,12 @@ func verify_resident(r: Dictionary, pose: Dictionary) -> void:
 	check("MAGIC grants",spells,facts.grants.map(func(g): return g[1]))
 	if not spells.is_empty():
 		check("newly assigned spell cadence has not advanced",0,core.enemy_spells.native_capture().payload.states.get(r.actor,{}).get("phase_ns",-1))
-	check("single tier remains clamped",spells,preload("res://scripts/data/enemy_archetypes.gd").spells_at(r.archetype,25))
+	if kind == "nightblade":
+		const Adapter = preload("res://scripts/data/enemy_archetypes.gd")
+		check("Nightblade shares all seven DFU tiers",Roster.grants("spellsword",25),Adapter.spells_at(r.archetype,25))
+		var short := Adapter.new().patch_record(r.archetype,{"spells":{"mode":"class-tiers","entries":[],"tiers":[spells]}})
+		check("short Nightblade override supported","",Adapter.new().validate_record(id,short.value))
+		check("short override clamps to its last tier",spells,Adapter.spells_at(short.value,25))
 
 func submit_loiter() -> void:
 	var view: Control = shell.rest_view

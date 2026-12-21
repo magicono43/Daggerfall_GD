@@ -3,11 +3,10 @@ extends "res://tests/ph_population_flight_cases.gd"
 ## level-one pool no longer rolls orcs. Bind just the needed marker flags
 ## in this disposable profile. Leave all geometry, locks and AI untouched.
 func before_population_prepare(_fixture: Dictionary) -> bool:
-	var stock: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/caster_population.json"))
-	var profile: Dictionary = stock.entries.filter(func(e: Dictionary): return e.id == "ground-melee-baseline")[0].value
-	var slots: Array = profile.classic_candidates
-	for slot: Dictionary in slots:
-		if int(slot.flag) in [4,6]: slot.archetype = "dungeon-orc"
+	var slots := []
+	var opening := Stronghold.opening_slots(50050)
+	for flag in range(1,7):
+		slots.append({"flag":flag,"archetype":"dungeon-orc" if flag in [4,6] else "dungeon-"+opening[flag]})
 	var patch := {"candidates":slots,"correlation":"classic-flags","provenance":{"source":"Door fixture with orcs at flags 4 and 6"}}
 	write(host.controller.mods.root.path_join("Overrides/orc-doors.json"),JSON.stringify({
 		"domain":"npc.archetypes","path":"catalog","operation":"patch",

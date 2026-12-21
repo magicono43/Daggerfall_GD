@@ -188,8 +188,13 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 		if not is_instance_valid(placement): return failure("move_unavailable")
 		var ready: Dictionary = placement.assembly.readiness(raw.layout_ticket)
 		if not ready.get("ok",false) or not ready.get("activated",false) or raw.layout_ticket.get("request",{}).get("layout") != slot.record.value.layout or (not dynamic and not placement.assembly.binding(raw.layout_ticket,slot.record.value.placement,slot.record.value.record).get("ok",false)): return failure("layout_or_slot_unavailable")
-		if slot.record.value.has("support") and not core.world.population.construction_permitted(owner,raw): return failure("unauthorized_population")
-		var player: Dictionary = core.actors.enemy_generation_context(raw.session,core.player_actor)
+		# Authored enemies share the level captured at the admitted visit.
+		var player: Dictionary
+		if slot.record.value.has("support"):
+			player = core.world.population.construction_context(owner,raw)
+			if not player.ok: return failure("unauthorized_population")
+		else:
+			player = core.actors.enemy_generation_context(raw.session,core.player_actor)
 		if not player.ok: return failure("progression_context_unavailable")
 		var player_level: int = player.level
 		var v: Dictionary = archetype.record.value
@@ -613,6 +618,7 @@ func rollback_visit(owner: RefCounted, scope: String) -> void:
 	# No existing resident can coexist with this unpublished return candidate.
 	# No actor availability, combat, defeat or activation has been delivered.
 	for s: Dictionary in _operations.values()+_residents.values():
+		c.enemy_spells.actor_unavailable(scope,s.actor)
 		placement.remove(scope,s.actor)
 		placement.release_construction(s.request)
 		c.actors.remove_enemy(self,scope,s.actor)

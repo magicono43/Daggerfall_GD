@@ -102,6 +102,18 @@ func prepare_ambient(owner: Object, actor: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if owner != c.enemies.ambient or owner._pending.get("actor") != actor or not c.rest.encounter_current(owner,owner._pending.batch):
 		return fail("stale_ambient_grant")
+	return _prepare_grant(actor)
+
+## Only the unpublished candidate for this covered return. NPC rolls back
+## the book and cadence with its resident if a later assignment fails.
+func prepare_return(owner: Object, ticket: Dictionary, actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.world.population or not c.crossing_current(ticket) or not c.visit_entry_current(c.provider,ticket) or owner._entry != ticket or owner._work.get("actor") != actor:
+		return fail("stale_population_grant")
+	return _prepare_grant(actor)
+
+func _prepare_grant(actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
 	var read: Dictionary = c.enemies.spell_assignment(_scope,actor)
 	if not read.ok: return read
 	if read.spells.is_empty() or read.policy == "none": return {"ok":true}

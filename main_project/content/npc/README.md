@@ -1,6 +1,6 @@
 # Bounded NPC course baseline
 
-## Privateer's Hold level 1 opening, 2026-12-19
+## Privateer's Hold openings and returns, 2026-12-21
 
 The 25 [fixed actors](../../../design_docs/development/evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)
 keep their original markers. The 17 random markers use
@@ -10,20 +10,55 @@ slots for LocationId 50050 then give flags 1–6 Rogue, Rat, Rogue,
 Archer, Rat and Grizzly Bear. Enable the option for an independent 1 in 6
 chance of Warrior, Rogue, Rat, Grizzly Bear, Archer or Nightblade at each
 marker. See the [setting and mod checks](../../../design_docs/development/evidence/PH-ENEMY-SELECTION-SETTING-2026-12-19.md).
-New games get a fresh seed. Loading restores the chosen occupants. Keep
-the same content and enabled packages when continuing a save.
-Rest encounters use their own table.
+Leveling, changing the setting and loading a save preserve the current
+assignment. Leave through the exit arch and return to use the earned level.
+Keep the same resolved content when continuing a save. The
+[marker rules](../../../design_docs/development/DUNGEON_POPULATION_CONTRACT.md#new-dry-visits-2026-12-21)
+and [rest table](../time/rest.json) are independent.
 
-Patch `npc.archetypes:catalog` with the `data.npc-archetypes-v1` capability.
-To keep both modes, pair a weighted `source` pool with
-`classic_candidates` as shown in the shipped profile. It takes six
-`{flag, archetype}` entries, exactly one per flag 1–6, all drawn from
-the weighted pool. A type may appear in several slots. Patch just
-`classic_candidates` to replace the default bindings. Replacing
-`candidates` or `correlation` without supplying `classic_candidates`
-clears the inherited bindings, as does an explicit empty array. Your
-replacement policy then applies with either checkbox value. A
-provenance-only patch leaves selection intact.
+### Ordered level table
+
+Use `data.npc-archetypes-v1` for a package and list the patch file in
+`content`. Or put this JSON in a new file under `Overrides/` and restart.
+The following [tested example](../../../design_docs/development/evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md)
+adds Thief at position 10, moves Vampire to 18 and puts Nightblade at 19.
+With the stock seed and the option off, the flag 3 marker becomes a
+Nightblade on a level 16 return. The opening stays the same.
+
+```json
+{"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[
+  {"id":"ground-melee-baseline","value":{
+    "candidates":[
+      "dungeon-warrior", "dungeon-rogue", "dungeon-rat", "dungeon-grizzly-bear", "dungeon-archer",
+      "dungeon-nightblade", "dungeon-bat", "dungeon-spellsword", "dungeon-centaur", "dungeon-knight",
+      "dungeon-thief", "dungeon-rogue", "dungeon-barbarian", "dungeon-orc-warlord", "dungeon-archer",
+      "dungeon-wraith", "dungeon-spellsword", "dungeon-orc-shaman", "dungeon-vampire", "dungeon-nightblade"
+    ]
+  }}
+]}
+```
+
+* Give exactly 20 IDs in zero-based order with `correlation` set to
+  `source` or inherited from stock. Repeats are positional weights.
+  Replace the whole array. A later loose array wins over a package.
+* The shipped `classic_candidates` value `{"location_id":50050}` binds
+  the classic branch. A columns-only edit preserves that seed. Change
+  the unsigned 16-bit ID to reseed only the default branch. A seed
+  requires an ordered pool. Never supply hand-authored level ranges.
+* To replace just the default branch with fixed flags, set
+  `classic_candidates` to six `{"flag":1,"archetype":"dungeon-rogue"}`
+  style entries. Bind 1–6 once each using members of the pool. This
+  also works on weighted independent pools. Supplying `[]` removes the
+  default branch, so either checkbox state uses the primary policy.
+* Legacy candidates replace both branches at every level unless the
+  same patch supplies classic bindings. A correlation-only patch on the
+  ordered form uses its first six positions as the old level-independent
+  weighted pool. Column edits clear an inherited six-flag map. Resupply
+  that map if needed. A provenance-only patch preserves both branches.
+  All 20 positions require compatible ordinary dry actors even if a
+  player is still at level 1. A blocked required placement refuses entry.
+
+### Legacy weighted pools and flag maps
 
 Replace the whole `candidates` array. A weighted pool takes 1–32 distinct
 archetypes with integer weights from 1 through 1,000,000. This example makes
@@ -57,12 +92,14 @@ For a new package, state the desired policy explicitly.
 Nightblade and the [seven higher-level ambient types](../../../design_docs/development/evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md).
 The Warrior uses a separate [male profile](warrior_visuals.json),
 [attack sequences](../combat/enemy_attacks.json) and [ordinary loot](../items/loot.json).
-The Nightblade knows the opening class tier of Ice Bolt and Ice Storm.
+Nightblade and Spellsword start with Ice Bolt and Ice Storm and use
+all seven class tiers. At assigned level L the zero-based tier is
+min(6, floor(L / 3)).
 As in DFU, an eligible bow takes precedence. A mod can put `ranged`
 ahead of `bow` in tactics to favor magic. Patching `stock-caster`
 affects all of its users. Add a named tactics record and point only
-the Nightblade at it for individual changes. The supplied tier remains
-the last available tier at higher levels.
+the Nightblade at it for individual changes. Shorter tier arrays clamp
+to their final tier.
 
 Patch `time.rest:policies#dungeon` at `encounters.tables.2` for a weighted
 list. Slots 7 and 16 both select `dungeon-spellsword`. Patch its full
@@ -101,8 +138,8 @@ lists the eight DFU recipes, source indices and cost schedules.
 023, 029 in source order. These suffixes belong to the stable
 `classic-spell-NNN` IDs. They are not the classic index field.
 Neither caster knows a heal. The old demonstration spells are still
-available for custom grants. The Orc Shaman remains available to
-mods and separate rest encounters.
+available for custom grants. The Orc Shaman appears at column 17 in
+both dry tables. Mods can replace those positions independently.
 
 A package with `data.npc-archetypes-v1` can give just the Shaman the
 reusable heal and Shock Touch with the following patch.

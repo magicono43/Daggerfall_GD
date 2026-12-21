@@ -30,12 +30,6 @@ static func reason(v: Variant) -> String:
 			if not offset is Array or offset.size() != 3 or offset.any(func(n): return not E.number(n,-2,2)): return "Alternatives are explicit marker-local metre offsets within two metres."
 		if not s.provenance is Dictionary or s.provenance.is_empty(): return "Source provenance required."
 	return ""
-static func closure(s: Dictionary, records: Dictionary) -> Array:
-	if s.selection.kind == "fixed": return [s.selection.id]
-	if s.selection.kind == "profile":
-		var profile: Dictionary = records.get(s.selection.id,{}).get("value",{})
-		if profile.get("kind") == "population": return E.population_choices(profile,int(s.guard.parameters.flags))
-	return []
 static func references(v: Dictionary, resources: Dictionary) -> Array:
 	var issues := []
 	var records: Dictionary = resources.get("npc.archetypes:catalog",{}).get("records",{})
@@ -46,13 +40,19 @@ static func references(v: Dictionary, resources: Dictionary) -> Array:
 			if p.get("kind") != "population" or p.get("dungeon_type") != v.dungeon_type:
 				issues.append({"source":s.record,"reason":"Required typed population profile/context missing."})
 				continue
-			p = E.population_policy(p,false)
-			if p.candidates[0].has("flag"):
-				var flag := int(s.guard.parameters.flags)
+			# The NPC adapter validates the complete distinct pool, even for
+			# unreferenced profiles. LOC adds the per-marker binding constraint.
+			var flag := int(s.guard.parameters.flags)
+			var classic: Variant = p.get("classic_candidates",[])
+			if classic is Dictionary:
+				if flag >= E.Marker.SLOTS:
+					issues.append({"source":s.record,"reason":"Classic dry marker flag exceeds the 256-slot table."})
+			elif not classic.is_empty() or (not E.ordered(p) and p.candidates[0].has("flag")):
+				var bindings := {"candidates":classic} if not classic.is_empty() else p
 				for index: int in (range(1,7) if flag == 0 else [flag]):
-					if E.population_choices(p,index).is_empty():
+					if E.population_choices(bindings,index).is_empty():
 						issues.append({"source":s.record,"reason":"Missing population binding for marker flag "+str(index)+"."})
-		for id: String in closure(s,records):
-			var boundary := E.population_archetype_reason(resources,id)
-			if not boundary.is_empty(): issues.append({"source":s.record,"reason":boundary})
+			continue
+		var boundary := E.population_archetype_reason(resources,s.selection.id)
+		if not boundary.is_empty(): issues.append({"source":s.record,"reason":boundary})
 	return issues

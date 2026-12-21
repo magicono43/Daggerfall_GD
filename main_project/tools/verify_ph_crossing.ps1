@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('smoke','special','special-mod','special-items','special-stock','special-powers','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth')][string]$Focus='smoke',
+    [ValidateSet('smoke','special','special-mod','special-items','special-stock','special-powers','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth','high-setup','high-classic','high-alternate','high-retry','high-blocked','high-validation','high-installed','high-loose','high-mapped','high-weighted','high-changed')][string]$Focus='smoke',
     [string]$ReadRun='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -16,7 +16,7 @@ if($Focus -in @('reader','outside','returned')){
     if(!$run.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $run 'crossing.json'))){throw 'Reader requires an existing owned PH crossing run with committed expected facts.'}
 }
 if(!(Test-Path -LiteralPath $run)){New-Item -ItemType Directory -Path $run | Out-Null}
-if($Focus -in @('incompatible','missing-items')){
+if($Focus -in @('incompatible','missing-items','high-changed')){
     $sourceRun=[IO.Path]::GetFullPath($ReadRun)
     $allowed=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))+[IO.Path]::DirectorySeparatorChar
     if(!$sourceRun.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $sourceRun 'crossing.json'))){throw 'Incompatible course requires a prior owned crossing generation.'}
@@ -27,6 +27,7 @@ if($Focus -in @('incompatible','missing-items')){
 }
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $extra=@('tests/ph_geometry_cases.gd','tests/ph_movement_cases.gd','tests/ph_door_cases.gd','tests/ph_lift_cases.gd','tests/ph_crossing_cases.gd','tests/ph_crossing_mods.gd','tests/ph_lift_physics_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/dungeon_opening_geometry_observation.json','tools/verify_ph_geometry.ps1','tools/verify_ph_crossing.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
+$extra+=@('tests/ph_return_cases.gd','tests/ph_return_mods.gd','tests/fixtures/StrongholdNightblade/mod.json','tests/fixtures/StrongholdNightblade/population.json','tests/ph_stronghold_cases.gd','tests/ph_marker_placement.gd','tests/ph_population_setting_cases.gd','tests/ph_ambient_roster_cases.gd','tests/ph_rest_cases.gd','tests/ph_ambient_effect_cases.gd','tests/magic_casting_cases.gd','tools/build_enemy_visual_catalog.gd')
 $extra+=@('tests/special_loot_visit.gd','tests/reading_inventory_cases.gd','tests/ph_visit_checks.gd','tests/automap_ph_route.gd','scripts/av/view_color.gdshader','scripts/av/view_color_passthrough.gdshader')
 if($Focus -in @('special','special-mod','special-powers','outside','returned','reader') -and (Test-Path "$project/tests/enchanted_inventory_cases.gd")){$extra+='tests/enchanted_inventory_cases.gd'}
 if($Focus -in @('trip','growth','installed','loose')){$extra+='tests/ph_arrival_data.gd'}

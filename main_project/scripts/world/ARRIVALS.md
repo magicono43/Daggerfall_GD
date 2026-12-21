@@ -119,7 +119,11 @@ interrupted by that timer.
   first use. The synchronous path remains available. No worker or prepared
   index enters SAVE.
 * [Appearance preparation](../session/m2_entry_provider.gd) is private to
-  the visit. A matching return may borrow already realized classic textures
+  the visit. WORLD captures the CHAR level under the pending return ticket.
+  [Dry marker preparation](../../../design_docs/development/DUNGEON_POPULATION_CONTRACT.md#new-dry-visits-2026-12-21)
+  covers every reachable body and requests art for both settings at that
+  level. WORLD hands the level to assignment and releases the pending copy
+  on cancellation or delivery. A matching return may borrow already realized classic textures
   from the current session. [AV](../av/enemy_visual_resources.gd) resolves
   each image again and checks the content ticket, pinned reader and frame.
   Other providers still supply their own pixels. New sessions and native loads

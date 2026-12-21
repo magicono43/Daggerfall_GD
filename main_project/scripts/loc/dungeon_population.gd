@@ -3,17 +3,32 @@ extends RefCounted
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
+const E = preload("res://scripts/data/enemy_archetypes.gd")
 static func source_id(input: Dictionary, s: Dictionary) -> String:
 	return "enemy-"+Hash.digest({"layout":input.identity,"placement":s.placement,"record":s.record,"role":s.role})
 static func declarations(input: Dictionary, registry: RefCounted) -> Dictionary:
 	var result := {}
-	for s: Dictionary in input.data.get("population",{}).get("sources",[]):
+	var profiles := {}
+	var pools := {}
+	var declarations: Array = input.data.get("population",{}).get("sources",[]).duplicate()
+	declarations.sort_custom(func(a: Dictionary, b: Dictionary):
+		return a.record < b.record if a.placement == b.placement else a.placement < b.placement)
+	for s: Dictionary in declarations:
 		var archetypes := []
 		if s.enabled and s.selection.kind == "fixed": archetypes = [s.selection.id]
 		if s.enabled and s.selection.kind == "profile":
-			var read: Dictionary = registry.query("npc.archetypes","catalog",s.selection.id)
-			if not read.ok or read.record.value.kind != "population": return {"ok":false,"kind":"population_profile_unavailable"}
-			archetypes = preload("res://scripts/data/enemy_archetypes.gd").population_choices(read.record.value,int(s.guard.parameters.flags))
+			var profile: String = s.selection.id
+			if not profiles.has(profile):
+				var read: Dictionary = registry.query("npc.archetypes","catalog",profile)
+				if not read.ok or read.record.value.kind != "population": return {"ok":false,"kind":"population_profile_unavailable"}
+				profiles[profile] = read.record.value
+			var value: Dictionary = profiles[profile]
+			var flag := int(s.guard.parameters.flags)
+			if not E.ordered(value) and value.candidates[0].has("flag"):
+				archetypes = E.population_choices(value,flag)
+			else:
+				if not pools.has(profile): pools[profile] = E.population_choices(value,flag)
+				archetypes = pools[profile].duplicate()
 		var placed: Array = input.data.placements.filter(func(p: Dictionary): return p.id == s.placement and p.block == s.guard.block)
 		if placed.size() != 1: return {"ok":false,"kind":"population_placement_changed"}
 		var t: Transform3D = Frame.placement(placed[0])*Frame.pose(s.guard.transform)

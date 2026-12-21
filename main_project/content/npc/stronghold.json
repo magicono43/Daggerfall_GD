@@ -396,13 +396,24 @@
         "public_name": "Nightblade",
         "spells": {
           "mode": "class-tiers",
-          "entries": [],
           "tiers": [
+            ["classic-spell-015","classic-spell-019"],
+            ["classic-spell-020","classic-spell-021","classic-spell-029"],
+            ["classic-spell-005","classic-spell-006","classic-spell-020","classic-spell-023","classic-spell-029"],
+            ["classic-spell-007","classic-spell-046"],
+            ["classic-spell-007","classic-spell-009","classic-spell-013","classic-spell-057","classic-spell-062"],
+            ["classic-spell-007","classic-spell-009","classic-spell-013","classic-spell-032","classic-spell-057"],
             [
-              "classic-spell-015",
-              "classic-spell-019"
+              "classic-spell-007",
+              "classic-spell-009",
+              "classic-spell-013",
+              "classic-spell-027",
+              "classic-spell-029",
+              "classic-spell-032",
+              "classic-spell-057"
             ]
-          ]
+          ],
+          "entries": []
         },
         "reaction": "hostile",
         "sensing": "stock",
@@ -417,7 +428,7 @@
           "source": "DFU 1.1.1 EnemyBasics mobile 133, EnemyEntity and CLASS05.CFG",
           "career_sha256": "05def9f51313766880dbf92b4fe75559357df78fb65edeb5932cafb1bf4ec188",
           "license": "DFU MIT, external Bethesda career and art",
-          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. Optional selection, opening spell tier only."
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. EnemyEntity.EnemyClassSpells by assigned level, through tier 6."
         },
         "body": "dungeon-nightblade-body",
         "kind": "archetype",
@@ -477,7 +488,7 @@
           "source": "DFU 1.1.1 EnemyBasics mobile 133, EnemyEntity and CLASS05.CFG",
           "career_sha256": "05def9f51313766880dbf92b4fe75559357df78fb65edeb5932cafb1bf4ec188",
           "license": "DFU MIT, external Bethesda career and art",
-          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. Optional selection, opening spell tier only."
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. EnemyEntity.EnemyClassSpells by assigned level, through tier 6."
         },
         "base_weight_classic": 350
       }
@@ -491,7 +502,7 @@
           "source": "DFU 1.1.1 EnemyBasics mobile 133, EnemyEntity and CLASS05.CFG",
           "career_sha256": "05def9f51313766880dbf92b4fe75559357df78fb65edeb5932cafb1bf4ec188",
           "license": "DFU MIT, external Bethesda career and art",
-          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. Optional selection, opening spell tier only."
+          "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. EnemyEntity.EnemyClassSpells by assigned level, through tier 6."
         },
         "entries": [
           {

@@ -178,7 +178,7 @@ static func advance(t: RefCounted, level: int) -> void:
 	t.shell.ground.retry_activity()
 	var opened: Dictionary = sheet.open()
 	if not opened.ok: t.check("level sheet opens",true,opened); return
-	for next in range(2,level+1):
+	for next in range(int(a._actors[player].record.progression.actual_level)+1,level+1):
 		var record: Dictionary = a._actors[player].record
 		for i in 5:
 			if not record.progression.pending.is_empty(): break

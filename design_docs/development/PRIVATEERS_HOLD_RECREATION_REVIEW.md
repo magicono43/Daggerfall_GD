@@ -647,6 +647,12 @@ they do not waive approved IMP dependency edges.
 
 ### Population and combat
 
+**PH-07 / PH-21, 2026-12-21.** The [higher-level return](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md)
+uses all 20 dry positions in both selection modes. Each new visit keeps
+25 fixed types and resolves 17 random markers. Earned levels affect
+the next visit. Nightblade has the seven class spell tiers.
+Human review and PH-25 remain open.
+
 | ID /work | Required result and review condition | Owners /existing task | PH dependencies |
 | --- | --- | --- | --- |
 | **PH-07 — Real source population and visit assignment** | Replace the single sentinel with fixed slots and the applicable HumanStronghold random slots. Resolve types once for the authorized population using approved RNG/policy; qualify each actual body/slot and required versus optional failure. Preserve assigned types and deaths on native load, with no reroll from inspection/retry. Declare supported entry-level candidate closure, including extra random species/classes. | LOC/NPC/DATA/RNG; LOC-013, [IMP-020](tasks/IMP-020.md), IMP-061 | PH-01/02/08 |
@@ -662,7 +668,7 @@ they do not waive approved IMP dependency edges.
 **PH-08 / PH-16, 2026-12-20.** The [dry ambient roster](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
 uses all 20 Human Stronghold slots. Spellsword, Centaur, Knight, Barbarian,
 Orc Warlord, Wraith and Vampire enter through the existing alert and placement
-rules at eligible levels. Human review, higher-level markers, the mixed Vampire
+rules at eligible levels. Human review, the mixed Vampire
 infection, weapon coatings, water and combined PH-20 continuation remain open.
 
 **PH-16, 2026-12-20.** Warrior, Rogue, Grizzly Bear and Nightblade can
@@ -719,6 +725,10 @@ removes the stock cap and facing priority, retaining optional mod caps.
 Player review and parent AV/IMP-035 gates remain open.
 
 ### Continuation, usability and acceptance
+
+**PH-21 / PH-24, 2026-12-21.** [Separate-process checks](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md)
+cover level 16 before departure, in the clearing and after return with
+the other setting selected at load. Combined PH-20 continuation remains open.
 
 **PH-21 handoff prepared, 2026-12-20.** The [exterior landing, exit,
 return and reset assignment](handoffs/PH-21-EXTERIOR-LANDING-EXIT-RETURN-AND-RESET-PROMPT.md)

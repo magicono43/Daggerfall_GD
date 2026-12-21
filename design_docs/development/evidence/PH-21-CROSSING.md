@@ -47,6 +47,11 @@ discard of excess 20 ms step time.
 
 ## Delivered boundary
 
+**2026-12-21 update.** [PH-07 / PH-21](./PH-07-21-RETURN-SELECTION-2026-12-21.md) extends the
+earlier level-two fixture to earned level 16, both marker policies, an
+earned level 17 retry, caster delivery and cold continuation. The older
+measurements below retain their original inputs and limits.
+
 See [the production interface and delayed provider](../../../main_project/scripts/world/ARRIVALS.md),
 [plane and capsule qualification](PH-21-DOORWAY-GEOMETRY-2026-12-20.md),
 [DATA and geographic checks](PH-21-ARRIVAL-DATA-2026-12-20.md) and

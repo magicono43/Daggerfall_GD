@@ -44,9 +44,8 @@ accepts the preference for fresh visits and rejects edits while population
 delivery is pending. Retiring a visit keeps the preference. Changing it
 does not modify residents or draw randomness. No new roll is due on
 inspection or restore. No choice is persisted in the save as a user option.
-PH-21 reuses these selection tables on return, including above level 1.
-Current character level still feeds authored enemy scaling and loot quality.
-Higher-level replacements for this marker roster and water tables remain open.
+[PH-07 / PH-21 returns](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md) now use
+the earned level on the next successful entry. Water remains open.
 The [ambient table](REST_ACTIVITY_CONTRACT.md#modding-encounters) now covers
 all 20 dry positions independently. An ambient actor retains its visit,
 layout, stable identity, assigned level, MOVE pose and surviving possessions.
@@ -55,8 +54,51 @@ redraw the current player's window to validate an earlier arrival.
 The [cold checks](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md) cover equipped
 Spellsword and airborne Wraith. The same PH-21 visit retirement rules apply.
 
-In `npc.archetypes:catalog`, a `population` record accepts one of two
-forms for its entire `candidates` array, with 1–32 entries.
+## New dry visits, 2026-12-21
+
+The 25 fixed bindings remain unchanged. The 17 dry markers use a separate
+copy of the 20 ordered HumanStronghold positions, including repetitions.
+At covered return preparation WORLD captures the current CHAR level for
+both appearance qualification and assignment. The pending level ends with
+cancellation or handoff. Fresh Explore uses the approved level-one scenario
+and captures the actual CHAR context on entry. LOC retains the complete
+distinct reachable set for each source. WORLD checks every archetype and
+body and requests AV textures for the union of possible positions at this
+level across both settings. Legacy profiles still prepare their full pool.
+
+* Classic starts a local DFRandom sequence from the DATA dungeon LocationId.
+  Generate slots 0 through 255 including unused zero. For each slot draw
+  1–100 then a position, both inclusive. Above 95 through level 5 use
+  [0,L+2]. Otherwise above 80 use [0,L+1]. Otherwise use [L−3,L+3].
+  A negative lower endpoint replaces both endpoints with [0,5]. An upper
+  endpoint above 19 replaces both with [14,19]. Reuse the result across
+  blocks, indexed by the actual positive marker flag. Only a zero flag
+  spends a bounded session draw for index 1–6.
+* Alternate draws once per source in placement ID then record ID order.
+  B truncates 20 × clamp(L / 20.0, 0, 1). Use positions max(0,B−4)
+  through min(19,B+4) inclusive. Keep repeated positions and ignore every
+  flag. Use the current `npc-population` stream shared with ambient work.
+  No table draw or preparation occurs during ordinary frames.
+* WORLD's resolved profile cache and local columns live only for one
+  initialize or validate call. NPC uses the captured generation level,
+  with authored monster levels preserved. On return the NPC spell owner
+  installs actual grants and zero-phase cadence before announcement.
+  A failed candidate releases both along with the unpublished residents.
+  The existing reservation, including any selected but undelivered type,
+  is the only outstanding decision holder. A different accepted preference
+  or level supersedes it. Never serialize a column, random state or receipt.
+  Both active and departed profiles bind the durable winner, original
+  generation level and branch. Validate each seeded slot locally and each
+  independent choice by membership, without using today's level or option.
+
+In `npc.archetypes:catalog`, a `population` record accepts one of three
+forms for its entire `candidates` array.
+
+* Exactly 20 archetype IDs in order require `source`. This gives the
+  independent level window. `classic_candidates: {"location_id":50050}`
+  supplies the classic branch with an unsigned 16-bit dungeon ID.
+  Only ordered profiles support a seed. An explicit six-flag array can
+  instead replace the default branch. Legacy arrays take 1–32 entries.
 
 * Existing `{archetype, weight}` candidates retain positive weights,
   unique types and `source` or `classic-flags` correlation. The first
@@ -74,17 +116,21 @@ forms for its entire `candidates` array, with 1–32 entries.
   `source` plus flag array is invalid. Weights alone inherit the current
   correlation. All candidates require compatible references even when unused.
 
-An optional `classic_candidates` array on a weighted `source` pool enables
-the switch. It maps all six flags exactly once to members of that pool.
-Absent or empty means the primary policy always applies. A patch replacing
-`candidates` or `correlation` clears inherited classic bindings unless
-it also supplies them. Patching provenance alone preserves both modes.
+An optional `classic_candidates` array on a weighted or ordered `source`
+pool maps six flags exactly once to members of the full pool. Absent or
+empty means the primary policy always applies. An ordered replacement
+inherits a seed only. Replacing the legacy candidates or correlation
+clears inherited classic bindings unless explicitly supplied. A correlation
+patch alone against an ordered profile restores the level-independent
+opening pool, combining repeats among the first six positions as weights.
+Patching provenance alone preserves both modes. See the
+[author examples](../../main_project/content/npc/README.md).
 
 DATA validates the profile and enabled layout coverage. LOC prepares
 reachable types per source. WORLD binds the resolved index before NPC
 construction and retains the current assignment for visit and restore.
 Transient choice work ends on delivery. For a switchable pool the profile
-guard binds the resolved record and selected correlation. Restore infers
+guard binds the resolved record, captured level and selected correlation. Restore infers
 the policy from index −1 or the positive flag and verifies the guard,
 consistent policy across the visit, allowed type, flag binding and actor.
 The current preference never enters validation or LOC closure. There is no durable
@@ -159,14 +205,14 @@ separate. Repeated blocks and different layouts therefore remain distinct.
 Compatibility guards cover the source declaration and composed placement.
 
 The existing `npc.archetypes:catalog` owns `population` profiles, with explicit
-positive weighted candidates, dungeon type and source/classic-flags correlation.
-The complete selected candidate closure must publish ordinary ground/melee
+ordered, weighted or flag-mapped candidates, dungeon type and correlation.
+The complete selected candidate closure must publish supported dry
 archetypes with real body, physical, art, corpse and ITEM references. Unsupported
 providers cannot cause filtering, substitution or selection retry.
 
 The historical P1 baseline used **15 fixed ground/melee sources**, **10 explicit capability
 exclusions**, and **17 random sources**. These are pinned inventory observations,
-not owner constants. `ground-melee-baseline` uses rat/thief/orc weights **4/3/2**.
+not owner constants. `ground-melee-baseline` then used rat/thief/orc weights **4/3/2**.
 All four enabled species, including fixed skeletal warriors, use their own
 definitions. This is an intentional project profile; it does not implement the
 full source HumanStronghold table. Thief ranged attacks, rat disease and special
@@ -180,19 +226,21 @@ their complete nested `data` object under the existing adapter contract.
 ## Visit, construction and current state
 
 WORLD owns the original authorized visit and its population assignment component.
-Only the current CORE fresh-entry ticket admits population. Arbitrary generation
+Only a current CORE ticket for fresh entry or covered return admits population.
+Arbitrary generation
 strings, queries, frames, level changes, block/scene rebinding and native load do
 not authorize a new visit. Nonempty quest/ownership claims reject this bounded
 ordinary composition; there is no successful empty QUEST claims provider.
 
-`npc-population` is a new independent RNG purpose. Health setup uses existing
-`npc-generation`; ordinary possessions use ITEM's `loot`. Existing derivation and
+`npc-population` is the stream for marker selection and ambient encounters.
+Health setup uses `npc-generation`. Ordinary possessions use ITEM's `loot`.
+Existing derivation and
 purpose vectors remain unchanged. Capture player level, location, dungeon type,
 original flags and environmental/source binding before setup. Only `classic-flags`
 shares assigned types by positive index and draws a fallback index in
 1..6 for zero. Stock PH has positive flags only. Default selection spends
-zero logical draws and alternate selection spends 17 before any eligible
-ambient rest encounters use that same stream.
+zero logical draws and alternate selection spends 17 starting at the current
+position, including any earlier rest encounters.
 
 NPC receives exact scoped source grants from CORE, constructs each selected actor
 through CHAR/ITEM/MOVE, and publishes availability only after commitment. MOVE

@@ -11,61 +11,16 @@
         "dungeon_type": 2,
         "correlation": "source",
         "candidates": [
-          {
-            "archetype": "dungeon-warrior",
-            "weight": 1
-          },
-          {
-            "archetype": "dungeon-rogue",
-            "weight": 1
-          },
-          {
-            "archetype": "dungeon-rat",
-            "weight": 1
-          },
-          {
-            "archetype": "dungeon-grizzly-bear",
-            "weight": 1
-          },
-          {
-            "archetype": "dungeon-archer",
-            "weight": 1
-          },
-          {
-            "archetype": "dungeon-nightblade",
-            "weight": 1
-          }
+          "dungeon-warrior", "dungeon-rogue", "dungeon-rat", "dungeon-grizzly-bear", "dungeon-archer",
+          "dungeon-nightblade", "dungeon-bat", "dungeon-spellsword", "dungeon-centaur", "dungeon-knight",
+          "dungeon-warrior", "dungeon-rogue", "dungeon-barbarian", "dungeon-orc-warlord", "dungeon-archer",
+          "dungeon-wraith", "dungeon-spellsword", "dungeon-orc-shaman", "dungeon-warrior", "dungeon-vampire"
         ],
-        "classic_candidates": [
-          {
-            "flag": 1,
-            "archetype": "dungeon-rogue"
-          },
-          {
-            "flag": 2,
-            "archetype": "dungeon-rat"
-          },
-          {
-            "flag": 3,
-            "archetype": "dungeon-rogue"
-          },
-          {
-            "flag": 4,
-            "archetype": "dungeon-archer"
-          },
-          {
-            "flag": 5,
-            "archetype": "dungeon-rat"
-          },
-          {
-            "flag": 6,
-            "archetype": "dungeon-grizzly-bear"
-          }
-        ],
+        "classic_candidates": {"location_id": 50050},
         "provenance": {
-          "source": "DFU 1.1.1 RDBLayout.AddRandomEnemies and AddRandomRDBEnemy, HumanStronghold, level 1 dry. MAPDITEM.017 dungeon LocationId 50050 yields flags 1 through 6. Alternate selection uses indices 0 through 5 (base 1, variance 4).",
+          "source": "DFU 1.1.1 RandomEncounters.HumanStronghold, RDBLayout.AddRandomEnemies and DaggerfallDungeon. MAPDITEM.017 directory key 50049 resolves to dungeon header LocationId 50050.",
           "license": "DFU MIT, external Bethesda MAPS.BSA and BLOCKS.BSA",
-          "scope": "Fresh Privateer's Hold opening. Default repeats by marker flag across blocks. Alternate draws independently per random marker. Fixed markers and ambient encounters are separate."
+          "scope": "Dry authored random markers only. Preserve all 20 positions. Default repeats by flag across blocks. Alternate draws independently from the level window on the project session stream. Fixed and ambient selections are separate."
         }
       }
     }

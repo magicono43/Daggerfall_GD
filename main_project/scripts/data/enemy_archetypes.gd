@@ -6,6 +6,7 @@ const N = preload("res://scripts/data/actor_input_formats.gd")
 const IDs = preload("res://scripts/mod/package_library.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Health = preload("res://scripts/rule/enemy_health.gd")
+const Marker = preload("res://scripts/rule/dungeon_marker.gd")
 var include_m2 := false
 
 func declaration() -> Dictionary:
@@ -25,10 +26,18 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	var candidates: Variant = fields.get("candidates")
 	if previous.get("kind") == "population" and not fields.has("correlation") and candidates is Array and not candidates.is_empty() and keys(candidates[0],["archetype","flag"]):
 		fields = fields.merged({"correlation":"classic-flags"})
-	# A replacement pool owns selection in both modes unless the patch also
-	# supplies its own classic bindings. Never mix in stale stock encounters.
+	# Existing v1 correlation-only patches change the former opening pool to
+	# a level-independent policy. Fold repeated opening positions into weights.
+	if previous.get("kind") == "population" and ordered(previous) and fields.has("correlation") and not fields.has("candidates"):
+		var weights := {}
+		for id: String in previous.candidates.slice(0,6):
+			weights[id] = weights.get(id,0)+1
+		fields = fields.merged({"candidates":weights.keys().map(func(id): return {"archetype":id,"weight":weights[id]})})
+	# A legacy pool replaces both branches. A column edit retains only an
+	# existing seed, never a stale flag map. Explicit branch edits always win.
 	if previous.has("classic_candidates") and (fields.has("candidates") or fields.has("correlation")) and not fields.has("classic_candidates"):
-		fields = fields.merged({"classic_candidates":[]})
+		if not (ordered(fields) and previous.classic_candidates is Dictionary):
+			fields = fields.merged({"classic_candidates":[]})
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true),"field_paths":fields.keys()}
 static func keys(value: Variant, fields: Array) -> bool:
 	if not value is Dictionary or value.size() != fields.size(): return false
@@ -49,15 +58,48 @@ static func spells_at(v: Dictionary, level: int) -> Array:
 	if v.spells.mode == "explicit": return v.spells.entries.duplicate()
 	return v.spells.tiers[mini(v.spells.tiers.size()-1,level/int(v.setup.spell_tier_divisor))].duplicate()
 
-# The full pool stays published for LOC and SAVE regardless of preferences.
-static func population_policy(profile: Dictionary, alternate: bool) -> Dictionary:
-	if not alternate and not profile.get("classic_candidates",[]).is_empty():
-		return {"correlation":"classic-flags","candidates":profile.classic_candidates}
+static func ordered(profile: Dictionary) -> bool:
+	var pool: Variant = profile.get("candidates")
+	return pool is Array and not pool.is_empty() and pool[0] is String
+
+## Conservative preparation across both settings at this level. This path
+## never selects a type. Full references and LOC slots stay level-independent.
+static func level_visuals(profile: Dictionary, level: int) -> Array:
+	var ids_at_level := {}
+	var bounds := Marker.alternate_range(level)
+	for i in range(bounds.x,bounds.y+1): ids_at_level[profile.candidates[i]] = true
+	var classic: Variant = profile.get("classic_candidates",[])
+	if classic is Dictionary:
+		for percentile in [80,95,100]:
+			bounds = Marker.classic_range(level,percentile)
+			for i in range(bounds.x,bounds.y+1): ids_at_level[profile.candidates[i]] = true
+	else:
+		for candidate: Dictionary in classic: ids_at_level[candidate.archetype] = true
+	return ids_at_level.keys()
+
+## Compile once per distinct profile in a single assignment or validation.
+## Never use the narrowed result to prepare slots, bodies or presentation.
+static func population_policy(profile: Dictionary, alternate: bool, level: int) -> Dictionary:
+	var classic: Variant = profile.get("classic_candidates",[])
+	if not alternate and not classic.is_empty():
+		if classic is Dictionary:
+			return {"correlation":"classic-flags","candidates":profile.candidates,"columns":Marker.classic_columns(int(classic.location_id),level)}
+		return {"correlation":"classic-flags","candidates":classic}
+	if ordered(profile):
+		var bounds := Marker.alternate_range(level)
+		return {"correlation":"source","candidates":profile.candidates.slice(bounds.x,bounds.y+1)}
 	return profile
 
-# A mapped profile binds each positive marker flag to one archetype. Flag zero
-# is resolved by WORLD to 1..6. Keep the entire reachable set for preflight.
+# An unresolved ordered profile exposes all reachable types. A resolved
+# policy exposes just its active window or the exact chosen flag.
 static func population_choices(profile: Dictionary, flag: int) -> Array:
+	if profile.has("columns"):
+		if flag < 1 or flag >= Marker.SLOTS: return []
+		return [profile.candidates[profile.columns[flag]]]
+	if ordered(profile):
+		var unique := {}
+		for id: String in profile.candidates: unique[id] = true
+		return unique.keys()
 	var choices := []
 	for candidate: Dictionary in profile.candidates:
 		if candidate.has("flag"):
@@ -81,7 +123,13 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			var seen := {}
 			var total := 0
 			var mapped := keys(v.candidates[0],["archetype","flag"])
+			var table := ordered(v)
+			if table and (v.candidates.size() != Marker.COLUMNS or v.correlation != "source"): return "Ordered dry tables require 20 positions and source correlation."
 			for c: Variant in v.candidates:
+				if table:
+					if not IDs.valid_id(c): return "Each position requires an archetype ID."
+					seen[c] = true
+					continue
 				if mapped:
 					if v.correlation != "classic-flags" or not keys(c,["archetype","flag"]) or not IDs.valid_id(c.archetype) or not N.integer(c.flag,1,255) or seen.has(int(c.flag)): return "Distinct positive marker flags and one archetype per flag required."
 					seen[int(c.flag)] = true
@@ -90,8 +138,10 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				seen[c.archetype] = true; total += int(c.weight)
 			if total > 2147483647: return "Population weight sum exceeds the random domain."
 			var classic: Variant = v.get("classic_candidates",[])
-			if not classic is Array: return "Classic bindings must be an array."
-			if not classic.is_empty():
+			if classic is Dictionary:
+				if not table or not keys(classic,["location_id"]) or not N.integer(classic.location_id,0,65535): return "Classic dry selection requires an ordered table and a dungeon LocationId."
+			elif not classic is Array: return "Expected a dungeon seed or classic bindings."
+			elif not classic.is_empty():
 				if v.correlation != "source" or classic.size() != 6: return "Classic bindings require a source pool and six dry slots."
 				var flags := {}
 				for c: Variant in classic:
@@ -232,13 +282,30 @@ func validate_references(resources: Dictionary) -> Array:
 	for id in records:
 		var v: Dictionary = records[id].value
 		if v.kind == "population":
-			for candidate: Dictionary in v.candidates:
-				var target: String = candidate.archetype
+			var targets := {}
+			for candidate: Variant in v.candidates:
+				var target: String = candidate if candidate is String else candidate.archetype
+				if targets.has(target): continue
+				targets[target] = true
 				if records.get(target,{}).get("value",{}).get("kind") != "archetype":
 					issues.append(_reference_issue(records[id],"candidates",target,"Required population candidate absent or wrong kind."))
 					continue
 				var boundary := population_archetype_reason(resources,target)
-				if not boundary.is_empty(): issues.append({"source":id,"target":target,"reason":boundary})
+				if not boundary.is_empty():
+					var actor: Dictionary = records[target]
+					var body_row: Dictionary = records.get(actor.value.body,{})
+					var body: Dictionary = body_row.get("value",{})
+					var motion: Dictionary = resources.get("npc.movement:profiles",{}).get("records",{}).get(actor.value.get("movement","stock"),{}).get("value",{})
+					# The direct actor join below owns these failures and knows
+					# which movement, body or field contribution to omit.
+					if body.get("kind") != "body" or motion.is_empty() or _flight_mismatch(body,motion): continue
+					var issue := _reference_issue(records[id],"candidates",target,boundary)
+					if body.water != "dry" or body.locomotion not in ["ground","flying"]:
+						var field := "water" if body.water != "dry" else "locomotion"
+						var invalid := _reference_issue(body_row,field,target,boundary)
+						if not invalid.omittable: invalid = _reference_issue(actor,"body",target,boundary)
+						if invalid.omittable: issue = invalid
+					issues.append(issue)
 		if v.kind == "slot":
 			for archetype in v.archetypes:
 				if records.get(archetype,{}).get("value",{}).get("kind") != "archetype": issues.append({"source":id,"target":archetype,"reason":"Required slot archetype absent."})
@@ -299,15 +366,14 @@ func validate_references(resources: Dictionary) -> Array:
 				if not issue.omittable: issue = _reference_issue(records[id],"body",v.body,reason)
 				if not issue.omittable: issue = _reference_issue(motion_row,"knockback",v.body,reason)
 				issues.append(issue)
-			if selected_body.get("locomotion") == "flying" or selected_motion.get("mode") == "air":
-				if selected_body.get("locomotion") != "flying" or selected_body.get("water") != "dry" or selected_motion.get("mode") != "air" or not selected_motion.has("flight"):
-					var reason := "Flying body, dry medium and qualified air policy must agree."
-					var issue := _reference_issue(records[id],"movement",profile,reason)
-					if not issue.omittable: issue = _reference_issue(records[id],"body",v.body,reason)
-					if not issue.omittable and selected_body.get("water") != "dry": issue = _reference_issue(body_row,"water",profile,reason)
-					if not issue.omittable: issue = _reference_issue(body_row,"locomotion",profile,reason)
-					if not issue.omittable: issue = _reference_issue(motion_row,"mode",v.body,reason)
-					issues.append(issue)
+			if _flight_mismatch(selected_body,selected_motion):
+				var reason := "Flying body, dry medium and qualified air policy must agree."
+				var issue := _reference_issue(records[id],"movement",profile,reason)
+				if not issue.omittable: issue = _reference_issue(records[id],"body",v.body,reason)
+				if not issue.omittable and selected_body.get("water") != "dry": issue = _reference_issue(body_row,"water",profile,reason)
+				if not issue.omittable: issue = _reference_issue(body_row,"locomotion",profile,reason)
+				if not issue.omittable: issue = _reference_issue(motion_row,"mode",v.body,reason)
+				issues.append(issue)
 			for field in ["body","loadout"]:
 				if records.get(v[field],{}).get("value",{}).get("kind") != field: issues.append({"source":id,"target":v[field],"reason":"Required typed "+field+" reference absent."})
 			var spell_refs: Array = v.spells.entries.duplicate()
@@ -384,6 +450,11 @@ static func _reference_issue(row: Dictionary, field: String, target: String, rea
 	var token: String = source.get("token","")
 	return {"source":identity.get("record",DOMAIN),"referring":identity,"target":target,"reason":reason,
 		"provider":source,"token":token,"omittable":not token.is_empty() and not str(source.get("provider","")).begins_with("@shipped/")}
+
+static func _flight_mismatch(body: Dictionary, motion: Dictionary) -> bool:
+	var flying: bool = body.get("locomotion") == "flying"
+	var air: bool = motion.get("mode") == "air"
+	return flying != air or (flying and (body.get("water") != "dry" or not motion.has("flight")))
 
 static func population_archetype_reason(resources: Dictionary, id: String) -> String:
 	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})

@@ -1,3 +1,13 @@
+**PH-07 / PH-21, 2026-12-21.** A [fresh marker visit](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md)
+uses WORLD's authorized generation level for the exact slot and type.
+Classes use the player level within their approved envelope. Monsters
+retain their authored level. Equipment and treasure keep the player
+context. Nightblade and Spellsword use tier min(6, floor(assigned level / 3))
+with the stock seven tiers. Shorter definitions clamp at their last tier.
+On return NPC binds assigned spells, MAGIC grants and zero-phase cadence
+under the current candidate ticket before activation delivery. Rollback
+releases those grants and cadence. Settled restore consumes current facts.
+
 **PH-08 / PH-16, 2026-12-20.** [Seven additional ambient types](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
 use the existing character, outfit, loot and equipment pipeline. Centaur
 uses variant 1 and Orc Warlord uses variant 2. Spellsword, Knight and

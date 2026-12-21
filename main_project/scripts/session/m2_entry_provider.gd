@@ -102,13 +102,13 @@ func prepare_visit(layout: Dictionary, scenario_value: Dictionary, mark := Calla
 		if c.crossing_current(operation) and c.world.visit.preparing_return(operation,layout):
 			resident = resources
 	if requirements.get("population",false):
-		result = c.world.population.preflight(layout)
+		var level: int = c.world.visit.prepared_level(layout.request.core_ticket) if resident != null else int(scenario_value.actor.level)
+		result = c.world.population.preflight(layout,level)
 		if mark.is_valid(): mark.call("population_check")
 		if not result.ok: return result
-		for id: String in result.archetypes:
-			var a: Dictionary = c.enemies._definition(id,"archetype")
-			var art: Dictionary = appearance.profile(a.record.value.visual,resident)
-			if not art.ok: return unavailable("Required population appearance unavailable: "+id)
+		for visual: String in result.visuals:
+			var art: Dictionary = appearance.profile(visual,resident)
+			if not art.ok: return unavailable("Required population appearance unavailable: "+visual)
 	return {"ok":true,"appearance":appearance}
 
 func visit_requester(slots: Array, population: bool) -> Dictionary:

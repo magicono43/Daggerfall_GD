@@ -11,7 +11,7 @@ static func reverse_for_reader(t: RefCounted) -> bool:
 	# choice must still restore the writer's residents without selecting again.
 	return await _select(t,true,false)
 
-static func change_during_visit(t: RefCounted) -> void:
+static func change_during_visit(t: RefCounted, enabled := true) -> void:
 	t.shell.pause()
 	t.shell.render()
 	if not t.select_control("Settings"): return
@@ -27,14 +27,14 @@ static func change_during_visit(t: RefCounted) -> void:
 	var population: RefCounted = t.core.world.population
 	var original: Dictionary = population.state.duplicate(true)
 	var randomness: Dictionary = t.core.randomness.snapshot()
-	toggle.button_pressed = true
-	_check_choice(t,"in-game preference",toggle,true,true)
-	t.check("current classic occupants remain valid with alternate enabled",true,population.validate(original,t.core.world._state).ok)
+	toggle.button_pressed = enabled
+	_check_choice(t,"in-game preference",toggle,enabled,enabled)
+	t.check("current occupants remain valid with changed preference",true,population.validate(original,t.core.world._state).ok)
 	t.check("preference preserves current actors",true,original == population.state)
 	t.check("preference consumes no randomness",true,randomness == t.core.randomness.snapshot())
 	t.select_control("Cancel / Back")
-	toggle.button_pressed = false
-	t.check("dismissed control cannot change selection",true,population.alternate_random_enemy_selection)
+	toggle.button_pressed = not enabled
+	t.check("dismissed control cannot change selection",enabled,population.alternate_random_enemy_selection)
 
 static func _select(t: RefCounted, initial: bool, enabled: bool) -> bool:
 	if not t.select_control("Settings / Setup"): return false
