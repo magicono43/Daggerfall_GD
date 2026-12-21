@@ -5,7 +5,7 @@ const VERSION := "item-construction-v1"
 const ALCHEMY = preload("res://scripts/data/alchemy.gd")
 const READABLES = preload("res://scripts/data/readables.gd")
 const LIGHT = preload("res://scripts/item/portable_light.gd")
-const SPECIAL_TYPES := ["ingredient","potion","recipe","book","map","religious","accessory"]
+const SPECIAL_TYPES := ["ingredient","potion","recipe","book","map","religious","accessory","light","oil"]
 const OPEN_SPELLBOOK := "open-spellbook"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
@@ -15,7 +15,7 @@ static func sources() -> Array:
 	# Explicit supported appearance inventory. Added providers/archives must declare
 	# their own early reader support; runtime coordinate guessing is unavailable.
 	var result: Array = []
-	for archive in [202,204,205,206,207,208,209,210,211,216,254,233,234,235,236,237,238,239,240,241,242,245,246,247,248,249,250,251,252]:
+	for archive in [200,202,204,205,206,207,208,209,210,211,216,254,233,234,235,236,237,238,239,240,241,242,245,246,247,248,249,250,251,252]:
 		result.append({"file":"TEXTURE.%03d" % archive,"format":"classic-texture-v1"})
 	return result
 func declaration() -> Dictionary:
@@ -24,10 +24,18 @@ func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Construction uses profiles."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["construction.json","object_supplies.json","religious.json","accessories.json","alchemy.json","readables.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	for file in ["construction.json","object_supplies.json","religious.json","portable_lights.json","accessories.json","alchemy.json","readables.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
-	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
+	var value := previous.merged(fields,true).duplicate(true)
+	# Permit single-property edits without erasing independent profile choices.
+	if previous.get("type") in ["light","oil","religious"] and previous.get("special") is Dictionary and fields.get("special") is Dictionary:
+		value.special = previous.special.merged(fields.special,true).duplicate(true)
+		var paths := fields.keys()
+		paths.erase("special")
+		for key: String in fields.special: paths.append("special."+key)
+		return {"ok":true,"value":value,"field_paths":paths}
+	return {"ok":true,"value":value}
 static func keys(v: Variant) -> bool:
 	if not v is Array or v.is_empty() or v.size() > 1024: return false
 	var seen := {}
@@ -101,11 +109,12 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if v.type == "ammo" and (v.identity != "stack" or v.styles.keys() != ["neutral"]): return "Ordinary arrows are neutral stacks."
 	if v.type in SPECIAL_TYPES:
 		if not v.materials.is_empty() or v.styles.keys() != ["neutral"]: return "Special possessions require neutral construction."
-		if v.identity != ("stack" if v.type in ["ingredient","potion","book"] else "item"): return "Unsupported special possession identity."
+		if v.type == "light": return LIGHT.reason(v)
+		if v.identity != ("stack" if v.type in ["ingredient","potion","book","oil"] else "item"): return "Unsupported special possession identity."
 		match v.type:
 			"ingredient","potion","recipe": return ALCHEMY.reason(v)
 			"book","map": return READABLES.reason(v)
-			"religious": return LIGHT.reason(v)
+			"religious","oil": return LIGHT.reason(v)
 	elif v.type != "ammo" and v.identity != "item": return "Equipment has individual identity."
 	if v.has("special"): return "Unexpected special item policy."
 	return ""
@@ -126,6 +135,15 @@ func validate_references(resources: Dictionary) -> Array:
 			continue
 		if v.kind == "material" and v.dye not in policy.dyes: issues.append({"source":id,"reason":"Material dye missing."})
 		if v.kind != "template": continue
+		if v.type == "light" and not v.special.refuel.is_empty():
+			var bottle: Dictionary = records.get(v.special.refuel,{}).get("value",{})
+			if bottle.get("kind") != "template" or bottle.get("type") != "oil":
+				var fields: Dictionary = records[id].get("fields",{})
+				var source: Dictionary = fields.get("special.refuel",fields.get("special",{}))
+				var token: String = source.get("token","")
+				issues.append({"source":id,"referring":records[id].get("identity",{}),"target":v.special.refuel,"provider":source,
+					"token":token,"omittable":not token.is_empty() and not str(source.get("provider","")).begins_with("@shipped/"),
+					"reason":"A refillable light requires a resolved oil profile: "+v.special.refuel})
 		var base: Dictionary = resources.get("item-spell.inputs:catalog",{}).get("records",{}).get(v.template,{})
 		if base.get("value",{}).get("kind") != "item" or base.value.has("behavior") or not N.integer(base.value.data.get("basePrice"),0,1000000000) or not N.integer(base.value.data.get("hitPoints"),0,1000000000) or not N.integer(float(base.value.data.get("baseWeight",-1))*500000,0,500000000):
 			issues.append({"source":id,"reason":"Unsupported base definition/properties/provider."})

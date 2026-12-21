@@ -1,0 +1,248 @@
+{
+  "domain": "item.construction",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dfu-item-247",
+      "value": {
+        "type": "light",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-247",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 6,
+          "archives": {
+            "male-human": 210,
+            "male-elf": 210,
+            "male-argonian": 210,
+            "male-khajiit": 210,
+            "female-human": 210,
+            "female-elf": 210,
+            "female-argonian": 210,
+            "female-khajiit": 210
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates.txt index 247",
+          "authority": "ITEM-018-A01 / PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged",
+        "special": {
+          "fuel": 50,
+          "interval_ms": 20000,
+          "range": 14,
+          "energy": 1.25,
+          "color": "ffdc98",
+          "waterproof": false,
+          "warning": 3,
+          "depleted": "Your %it flickers and dies.",
+          "refuel": "",
+          "exhaustion": "consume"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-248",
+      "value": {
+        "type": "light",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-248",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 10,
+          "archives": {
+            "male-human": 200,
+            "male-elf": 200,
+            "male-argonian": 200,
+            "male-khajiit": 200,
+            "female-human": 200,
+            "female-elf": 200,
+            "female-argonian": 200,
+            "female-khajiit": 200
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates.txt index 248",
+          "authority": "ITEM-018-A01 / PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged",
+        "special": {
+          "fuel": 100,
+          "interval_ms": 20000,
+          "range": 16,
+          "energy": 1.25,
+          "color": "ffdc98",
+          "waterproof": false,
+          "warning": 3,
+          "depleted": "Your %it flickers and dies.",
+          "refuel": "dfu-item-252",
+          "exhaustion": "retain"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-252",
+      "value": {
+        "type": "oil",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-252",
+        "identity": "stack",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 3,
+          "archives": {
+            "male-human": 205,
+            "male-elf": 205,
+            "male-argonian": 205,
+            "male-khajiit": 205,
+            "female-human": 205,
+            "female-elf": 205,
+            "female-argonian": 205,
+            "female-khajiit": 205
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates.txt index 252",
+          "authority": "ITEM-018-A01 / PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged",
+        "special": {
+          "substance": "lamp-oil",
+          "volume": 25,
+          "empty": "consume"
+        }
+      }
+    },
+    {
+      "id": "dfu-item-253",
+      "value": {
+        "type": "light",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-253",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 3,
+          "archives": {
+            "male-human": 210,
+            "male-elf": 210,
+            "male-argonian": 210,
+            "male-khajiit": 210,
+            "female-human": 210,
+            "female-elf": 210,
+            "female-argonian": 210,
+            "female-khajiit": 210
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemTemplates.txt index 253",
+          "authority": "ITEM-018-A01 / PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged",
+        "special": {
+          "fuel": 16,
+          "interval_ms": 20000,
+          "range": 8,
+          "energy": 1.25,
+          "color": "ffdc98",
+          "waterproof": false,
+          "warning": 3,
+          "depleted": "Your %it flickers and dies.",
+          "refuel": "",
+          "exhaustion": "consume"
+        }
+      }
+    }
+  ]
+}

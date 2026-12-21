@@ -30,6 +30,7 @@ var _presentation := {}
 var _pane_nodes := {}
 var feedback := ""
 var _feedback_focus := ""
+var _portable_feedback := false
 var _recipe_detail := ""
 var _classic := false
 var _mode_context := []
@@ -143,6 +144,7 @@ func open() -> Dictionary:
 	return {"ok":true,"kind":"opened"}
 func close() -> void:
 	if not active(): return
+	if shell.lantern_picker.active(): shell.lantern_picker.close(); return
 	if not feedback.is_empty(): dismiss_feedback(); return
 	_mode_context.clear()
 	_release_quantity_surface()
@@ -161,8 +163,16 @@ func _request_id() -> String:
 func _capture(record: Dictionary, pane: Dictionary, slot := "") -> Dictionary:
 	var remote: bool = pane.inventory != context.inventory
 	var destination: Dictionary = context.inventory if remote else context.get("remote",{}).get("inventory",{})
-	return {"session":context.session,"context":pane.context,"inventory":pane.inventory.duplicate(true),"destination":destination.duplicate(true),"id":record.id.duplicate(true),"item_revision":record.revision,"quantity":record.quantity,"equipment_revision":_equipment.revision,"actor":context.actor,"layout":context.layout,"slot":slot,"request":_request_id(),"generation":_generation,"layer":layer,"remote":remote,
+	var captured := {"session":context.session,"context":pane.context,"inventory":pane.inventory.duplicate(true),"destination":destination.duplicate(true),"id":record.id.duplicate(true),"item_revision":record.revision,"quantity":record.quantity,"equipment_revision":_equipment.revision,"actor":context.actor,"layout":context.layout,"slot":slot,"request":_request_id(),"generation":_generation,"layer":layer,"remote":remote,
+		"binding":shell.core.interactions.player_inventory_binding(),"content":shell.core.items.definitions.content_ticket(),
 		"world_access":context.get("world_access",""),"render_generation":shell.host.render_generation,"window_generation":shell.windows.context_generation}
+	if record.kind == "oil" or record.state.resources.has("fuel"):
+		captured.portable = "oil" if record.kind == "oil" else "light"
+		captured.label = _name(record)
+		captured.burn_revision = shell.core.items.quick_revision()
+		captured.burn_serial = shell.core.items.inventory_revision()
+	return captured
+
 func _current(target: Dictionary) -> bool:
 	return active() and target.get("generation") == _generation and target.get("session") == context.get("session") and target.get("layer") == layer
 func select(target: Dictionary) -> void:
@@ -236,12 +246,20 @@ func alternate_loot_action(target: Dictionary, kind: String) -> bool:
 
 func activate(target: Dictionary, quantity := -1, fitting := false, alternate := false) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
+	if shell.lantern_picker.active() or not feedback.is_empty(): return {"ok":false,"kind":"busy"}
+	if target.has("burn_revision"):
+		var live: Dictionary = shell.core.items.quick_target(target,target.burn_revision,target.burn_serial)
+		if live.is_empty():
+			feedback_message(preload("res://scripts/ui/portable_light_text.gd").feedback(shell,{"kind":"stale_item"}))
+			return {"ok":false,"kind":"stale_item"}
+		target = live
 	# The alternate gesture never changes the selected button. Each action
 	# still goes through the regular equipment or transfer admission.
 	var action := mode
 	if alternate and (target.remote or not target.slot.is_empty()):
 		if mode == "equip": action = "remove"
 		elif mode == "remove": action = "equip"
+	if action == "equip" and not target.remote and target.get("portable") == "light": action = "use"
 	var owner: Object = requester.get_ref()
 	var result := {}
 	var equip_record := {}
@@ -264,7 +282,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			var instructions := ""
 			if read.record.kind == "recipe":
 				instructions = preload("res://scripts/data/alchemy.gd").recipe_text(read.record.state.contents,shell.core.items.definitions)
-			feedback_message(notice,instructions)
+			feedback_message(notice,instructions,target.has("portable"))
 			result = {"ok":true,"kind":"inspected"}
 	elif action == "equip":
 		var world_pickup: bool = context.has("world_access") and target.remote
@@ -297,12 +315,14 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 	elif action in ["remove","transfer"]:
 		# Paper-doll targets only unequip in Equip mode. Remove acts on grids.
 		result = {"ok":true,"kind":"unchanged"} if action == "remove" and not target.slot.is_empty() else _transfer(target,quantity,fitting)
+		if result.ok and target.get("portable") == "light": shell.sync_carried_light()
 	elif action == "use":
 		if not feedback.is_empty(): return {"ok":false,"kind":"busy"}
-		refresh() # Capture the current pane scroll before yielding.
+		# A lantern choice is modal on the existing, unmodified grid.
+		if target.get("portable") != "oil": refresh()
 		result = shell.use_inventory_item(owner,target)
-		if result.ok and not result.get("message","").is_empty(): feedback_message(result.message)
-		if result.ok and result.get("kind") in ["lit","doused"]: shell.sync_carried_light()
+		if result.get("kind") == "choosing": return result
+		if result.ok and not result.get("message","").is_empty(): feedback_message(result.message,"",target.has("portable"))
 		if result.get("kind") == "opening": return result # The outer activation owns feedback.
 		# A yielded window owns input and any recovery. Keep the inventory's
 		# selection, scroll and focus for Back, but retire old control callbacks.
@@ -324,7 +344,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 		if context.has("world_access") and action == "equip" and target.remote and result.kind in ["admission_rejected","stale_world_access","stale_session","unauthorized","stale_item","required_followup_pending"]:
 			notice = shell.core.interactions.transfer_feedback(owner,context.world_access,result,target.quantity,true)
 	if (_classic or action == "use") and not result.ok and result.get("kind") != "required_followup_pending":
-		feedback_message(notice)
+		feedback_message(notice,"",action == "use" and target.has("portable"))
 		if mode == "use": notice = "" # The customized layout also has an inline status line.
 	refresh()
 	return result
@@ -503,19 +523,20 @@ func _button(parent: Node, key: String, text: String, callback: Callable) -> But
 	register_focus(button,button.get_theme_stylebox("focus"))
 	return button
 
-func _bind_button(button: Button, key: String, callback: Callable, cell: Classic.GridCell = null) -> Callable:
+func _bind_button(button: Button, key: String, callback: Callable, cell: Classic.GridCell = null, portable := false) -> Callable:
 	var generation := _generation
 	var binding: String = button.get_meta("inventory_binding") if cell != null else ""
 	var window: String = shell.windows.top().get("id","")
 	var current := func() -> bool:
-		if shell == null or generation != _generation or shell.windows.top().get("id") != window: return false
+		if shell == null or generation != _generation or shell.windows.top().get("id") != window or shell.lantern_picker.active(): return false
 		# The same key and button can be mounted again within one render.
 		var source: Button = buttons.get(key)
 		if not is_instance_valid(source) or not source.is_inside_tree() or source.disabled: return false
 		return binding.is_empty() or source.get_meta("inventory_binding","") == binding
 	var press := func():
 		if not current.call(): return
-		click()
+		# DFU ItemListScroller dispatches the item without a button sound.
+		if not portable or mode not in ["info","use","equip"]: click()
 		callback.call()
 	var focus := func():
 		if window == layer and current.call(): _focus = key
@@ -584,13 +605,18 @@ func _panel(parent: Node, title: String, key: String) -> VBoxContainer:
 func click() -> void:
 	shell.host.controller.providers.creation_art.play_dialog_click(shell.host)
 
-func feedback_message(value: String, instructions := "") -> void:
+func portable_feedback(value: String) -> void:
+	feedback_message(value,"",true)
+
+func feedback_message(value: String, instructions := "", portable := false) -> void:
+	_portable_feedback = portable
 	feedback = value
 	_recipe_detail = instructions
 	_feedback_focus = _focus
 	refresh()
 
 func dismiss_feedback() -> void:
+	_portable_feedback = false
 	feedback = _recipe_detail
 	_recipe_detail = ""
 	if feedback.is_empty(): _focus = _feedback_focus

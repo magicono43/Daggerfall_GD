@@ -127,6 +127,8 @@ func _policy(record: Dictionary) -> Dictionary:
 	var reason := Policy.state_reason(record.get("state"),type,record)
 	if not reason.is_empty(): return failure("unsupported_state",reason)
 	var s: Dictionary = record.state
+	if record.kind == "light" and (record.identity_category != "stack" or s.resources.get("lit",0) == 1):
+		return {"ok":true,"eligible":false,"reason":"individual-light","cap":1,"contract":type.duplicate(true),"provenance":resolved.provenance.duplicate(true),"provider":type.provider}
 	if s.has("coating"):
 		return {"ok":true,"eligible":false,"reason":"individual-weapon","cap":1,"contract":type.duplicate(true),"provenance":resolved.provenance.duplicate(true),"provider":"builtin.ordinary-v1"}
 	var result: Dictionary = owner._formula("item.eligible",{"default":type.eligible,"template":resolved.override,"restrictions":type.restrictions,"state":{"equipped":s.equipped,"quest":s.quest,"enchanted":s.enchanted,"summoned_nonarrow":s.summoned and record.stack_type != "arrow"}})
@@ -560,7 +562,7 @@ func _move_plan(owner: Object, request: Dictionary, record: Dictionary, destinat
 			categories.append(record.id.category)
 			entry.revision = 1
 		else: entry.revision += 1
-		if entry.kind == "religious" and entry.state.resources.get("lit",0) == 1:
+		if entry.kind in ["religious","light"] and entry.state.resources.get("lit",0) == 1:
 			entry.state.resources.lit = 0
 		entry.custody = {"owner":destination.owner,"context":destination.context,"container":destination.id.duplicate(true)}
 		plan[_key(entry.id)] = entry

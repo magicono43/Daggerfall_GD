@@ -128,7 +128,13 @@ Read `observations.inventory_modes` in `result.json`. Compare the eight
 button-to-draw intervals separately from the five explicit rebuilds. The
 callback itself can return before a deferred redraw. Headless reports work
 counts and synchronous costs. Use `-Focus special-items` for the same
-interaction with additional loot.
+interaction with additional loot. Its two
+`light_100_intervals_us_false` and `light_100_intervals_us_true` observations
+measure idle and active ITEM burn for the same 100 one-ms packets.
+For [portable lights](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md), compare `picker_us` on
+`-Focus lights-play` and `-Focus lights-mod` in the same mode. Keep
+synchronous open and page refresh separate from frame presentation.
+The second run also includes translation and replacement views.
 
 For a [controlled 1,000-item Inventory](evidence/IMP-018-INVENTORY-STRESS-2026-12-21.md),
 run `& ./main_project/tools/verify_inventory_stress.ps1 -Mode rendered -Items 1000`

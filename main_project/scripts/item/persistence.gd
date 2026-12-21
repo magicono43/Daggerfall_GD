@@ -303,6 +303,8 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 		var profile: Dictionary = authority._profile(r.profile)
 		if not profile.ok or r.get("definition") != profile.key: return failure("missing_definition","Required original definition identity is unavailable: "+r.profile)
 		if r.category == "semantic":
+			if r.kind in ["light","oil"] or profile.profile.get("type") in ["light","oil"]:
+				return failure("invalid_state","Lights and oil require constructed per-unit contents.")
 			# The category sentinel alone is not a representation contract. Match the
 			# actual semantic intake shape before omitting construction references.
 			if r.kind != r.stack_type or r.identity_category != "stack" or r.has("body") or r.has("visual"): return failure("invalid_record","Conflicting semantic kind/type/identity or construction appearance.")
@@ -328,6 +330,11 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 		if not policy.ok or policy.record.value.kind != "type": return failure("missing_provider","Required stack/state type provider unavailable.")
 		var reason := State.state_reason(r.state,policy.record.value,r)
 		if not reason.is_empty(): return failure("invalid_state",reason)
+		if r.kind in ["light","oil"] and r.custody.has("container") and r.quantity > 1:
+			var override: Dictionary = authority.definitions.query(State.DOMAIN,"policies","template-"+r.profile)
+			var stack: Dictionary = override.record.value if override.ok else policy.record.value
+			if stack.get("type",r.kind) != r.kind or (stack.cap > 0 and r.quantity > stack.cap):
+				return failure("invalid_state","Portable stack exceeds its resolved collection policy.")
 		if r.state.has("coating") and not authority.coatings.compatible(r): return failure("invalid_state","Required weapon poison binding or possession changed.")
 		if r.category != "semantic" and (r.kind in authority.Data.SPECIAL_TYPES or r.state.enchanted) and not authority.special_record(r):
 			return failure("invalid_state","Possession contents, powers or resources do not match the resolved definition.")
@@ -387,7 +394,9 @@ func _validate(p: Variant) -> Dictionary:
 		var key: String = authority._id_key(r.id)
 		if possessions.has(key): return failure("duplicate_identity","Duplicate possession claim: "+key)
 		possessions[key] = r
-		if r.kind == "religious" and r.state.resources.get("lit",0) == 1:
+		if r.state.resources.get("lit",0) != 0:
+			if r.kind not in ["religious","light"] or not authority.special_record(r):
+				return failure("invalid_state","Only a qualified light can be active.")
 			var carried: Dictionary = p.contexts.get(r.custody.owner+":"+r.custody.context,{}).get("capacity",{})
 			if lit or not r.custody.has("container") or carried.get("kind") != "carried":
 				return failure("invalid_state","Active light requires one carried unit.")

@@ -58,6 +58,7 @@ var status_view: Control
 var character_view: Control
 var spellbook_view: Control
 var quick_use: Control
+var lantern_picker: Control
 var automap_view: Control
 var player_magic_input: RefCounted
 const STOCK_MAP := "stock.automap-v1"
@@ -127,6 +128,9 @@ func _recover_automap(id: String) -> void:
 var _opening_spellbook := false
 var _carried_light: OmniLight3D
 
+func _retire_light(_scope: String) -> void:
+	if is_instance_valid(_carried_light): _carried_light.free()
+
 func sync_carried_light() -> void:
 	if core.items.light.active.is_empty():
 		if is_instance_valid(_carried_light): _carried_light.free()
@@ -141,7 +145,7 @@ func sync_carried_light() -> void:
 		view_camera.add_child(_carried_light)
 	_carried_light.light_color = Color.from_string(light.color,Color.WHITE)
 	_carried_light.omni_range = light.range
-	_carried_light.light_energy = light.energy*(0.8+0.2*sin(Time.get_ticks_msec()*0.017) if light.low else 1.0)
+	_carried_light.light_energy = light.energy*((0.85+0.2*cos(Time.get_ticks_msec()*0.0012))/1.25 if light.low else 1.0)
 const STOCK_BOOK := "stock.spellbook-v1"
 const SpellbookView = preload("res://scripts/ui/spellbook_view.gd")
 
@@ -150,19 +154,53 @@ func open_spellbook(stock_fallback := false) -> Dictionary:
 
 ## Shared stock/mod inventory entry. ITEM resolves the declared action and
 ## MAGIC validates the selected source before UI opens the existing selector.
+func inventory_use_current(target: Dictionary) -> bool:
+	var top := windows.top()
+	return not target.is_empty() and top.get("window") == "inventory" and top.id == target.get("layer") and top.scope == target.get("session") and target.get("render_generation") == host.render_generation and target.get("window_generation") == windows.context_generation
+
 func use_inventory_item(owner: Object, target: Dictionary, stock_fallback := false) -> Dictionary:
 	if _opening_spellbook: return {"ok":false,"kind":"opening"}
-	var top := windows.top()
-	if target.is_empty() or top.get("window") != "inventory" or top.id != target.get("layer") or top.scope != target.get("session") or target.get("render_generation") != host.render_generation or target.get("window_generation") != windows.context_generation:
+	if target.has("lantern") or lantern_picker.active() or not inventory_use_current(target):
 		return {"ok":false,"kind":"stale_ui","reason":"Select a current Inventory item."}
 	_opening_spellbook = true
 	var result: Dictionary = core.items.use_item(owner,target,target.get("use_action",""),self)
-	if result.ok and result.get("window") == "spellbook":
+	if result.ok and result.get("kind") == "choose_lantern":
+		if lantern_picker.choose(owner,target,result):
+			result = {"ok":true,"kind":"choosing"}
+		else: result = {"ok":false,"kind":"unavailable"}
+	elif result.ok and result.get("window") == "spellbook":
 		result = _open_spellbook(stock_fallback,owner,target)
 	elif result.ok:
 		_finish_item_use(target,result,false)
+	if target.get("portable","") != "" and not target.has("use_action") and result.get("kind") != "choosing":
+		var line := preload("res://scripts/ui/portable_light_text.gd").feedback(self,result,target.get("label",""))
+		if result.ok:
+			result.message = line
+			sync_carried_light()
+		else: result.reason = line
 	_opening_spellbook = false
 	return result
+
+func confirm_lantern(sender: Control, epoch: int) -> Dictionary:
+	var stale := {"ok":false,"kind":"stale_ui"}
+	if sender != lantern_picker or _opening_spellbook: return stale
+	var choice: Dictionary = lantern_picker.take_assignment(epoch)
+	if choice.is_empty() or not inventory_use_current(choice.target): return stale
+	_opening_spellbook = true
+	host.controller.providers.creation_art.play_dialog_click(host)
+	var result: Dictionary = stale
+	if inventory_use_current(choice.target) and lantern_picker.active():
+		result = core.items.use_item(choice.owner.get_ref(),choice.target,"refuel",self)
+	_opening_spellbook = false
+	if result.ok: sync_carried_light()
+	return result
+
+func lantern_feedback(result: Dictionary, label := "") -> void:
+	if inventory_view == null or not inventory_view.active(): return
+	var line := preload("res://scripts/ui/portable_light_text.gd").feedback(self,result,label)
+	if inventory_view.has_method("portable_feedback"): inventory_view.portable_feedback(line)
+	elif inventory_view.has_method("feedback_message"): inventory_view.feedback_message(line)
+	else: message = line
 
 ## This entry accepts only the live selector's single current assignment.
 ## ITEM repeats admission at the mutation boundary, including exact action.
@@ -995,8 +1033,13 @@ func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 	if is_instance_valid(combat_feedback): combat_feedback.advance(packet)
 	if is_instance_valid(spell_presentation): spell_presentation.advance(packet)
 	if not core.items.light.active.is_empty():
-		var light_notice: String = core.items.light.advance(packet)
-		if not light_notice.is_empty() and is_instance_valid(gameplay_hud): gameplay_hud.notify(original_scope,{"key":"mechanism.status","context":"light","text":light_notice})
+		var light_notice: Dictionary = core.items.light.advance(packet)
+		if core.items.light.active.is_empty():
+			sync_carried_light()
+			if windows.top().get("window") == "inventory": schedule_render()
+		if not light_notice.is_empty() and is_instance_valid(gameplay_hud):
+			var line := preload("res://scripts/ui/portable_light_text.gd").depletion(core.items.definitions,host.controller.providers.presentation.locale,light_notice)
+			gameplay_hud.notify(original_scope,{"key":"mechanism.status","context":"light","text":line})
 	core.enemy_spells.finish_interval(self,packet)
 	update_costs.presentation_usec = Time.get_ticks_usec()-phase_started
 	return true
@@ -1289,6 +1332,10 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	quick_use = preload("res://scripts/ui/quick_use_picker.gd").new()
 	quick_use.shell = self
 	host.add_child(quick_use)
+	lantern_picker = preload("res://scripts/ui/lantern_picker.gd").new()
+	lantern_picker.shell = self
+	host.add_child(lantern_picker)
+	core.retiring.connect(_retire_light)
 	automap_view = preload("res://scripts/ui/automap_view.gd").new()
 	automap_view.bind(self); automap_view.set_meta("provider","stock.automap-v1"); host.add_child(automap_view)
 	core.casting.world = preload("res://scripts/combat/magic_contact_world.gd").new(self)
@@ -1616,6 +1663,7 @@ func dispose() -> void:
 	if is_instance_valid(character_view): character_view.free()
 	if is_instance_valid(spellbook_view): spellbook_view.free()
 	if is_instance_valid(quick_use): quick_use.free()
+	if is_instance_valid(lantern_picker): lantern_picker.free()
 	if is_instance_valid(automap_view): automap_view.free()
 	gameplay_hud.free()
 	vitals_view.free()
@@ -1653,6 +1701,7 @@ func controller_connection_changed(device: int, connected: bool) -> void:
 func focus_changed(focused: bool) -> void:
 	if not focused and _focus_hold == 0:
 		if is_instance_valid(quick_use): quick_use.interrupt()
+		if is_instance_valid(lantern_picker): lantern_picker.interrupt()
 		if binding_editor != null and not binding_editor.capture.is_empty():
 			host.controller.controls.status = "Capture cancelled on focus loss; slot unchanged."
 			binding_editor.stop_capture()
@@ -1766,6 +1815,7 @@ func options() -> void:
 		inventory_view.cancel_quantity()
 		return
 	if top.get("window") == "inventory" and inventory_view != null:
+		if lantern_picker.active(): lantern_picker.close(); return
 		inventory_view.close()
 		return
 	if top.get("window") == "creation" and creation_view != null:

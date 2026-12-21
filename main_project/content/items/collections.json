@@ -125,12 +125,31 @@
           "volume": "integer"
         },
         "restrictions": [],
-        "provider": "pending.oil-v1",
+        "provider": "builtin.ordinary-v1",
         "state_rule": "exact-per-unit-v1",
         "provenance": {
           "source": "RULE-025-A01; ITEM-005/006/007",
           "license": "project-authored",
-          "note": "Explicit defaults; special contents require semantic owner intake, not structural records."
+          "note": "Exact liquid and volume per bottle, including partial contents."
+        }
+      }
+    },
+    {
+      "id": "light",
+      "value": {
+        "schema": "item-collections-v1",
+        "kind": "type",
+        "eligible": false,
+        "cap": 0,
+        "representation": "homogeneous-per-unit-v1",
+        "contents": {},
+        "restrictions": [],
+        "provider": "builtin.ordinary-v1",
+        "state_rule": "exact-per-unit-v1",
+        "provenance": {
+          "source": "RULE-025-A01; ITEM-005/006/007",
+          "license": "project-authored",
+          "note": "Individual stock lights. Per-unit fuel, progress and active status must match for eligible stacks."
         }
       }
     },

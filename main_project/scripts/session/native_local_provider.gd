@@ -111,6 +111,9 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	_rules = {} if disabled else {"physical":{"definitions":rules.physical.definitions.duplicate(true),"configuration":rules.physical.configuration.duplicate(true)},"player":{"configuration":rules.player.configuration.duplicate(true)}}
 	_inventory = item.native.equipment.actors.get(_player,{}).duplicate(true)
 	if _inventory.is_empty(): return unavailable("A supported player inventory binding is required.")
+	for unit: Dictionary in item.possessions:
+		if unit.state.resources.get("lit",0) == 1 and (unit.custody.get("container") != _inventory.inventory or unit.custody.context != _inventory.context):
+			return unavailable("An active light must belong to this player's inventory.")
 	_bow_adjustment = lifecycle().items.bow_restore.plan(item,p["base/rules"].owners.player,_player)
 	if not _bow_adjustment.ok: return _bow_adjustment
 	var ui: Dictionary = _shell.get_ref().validate_native_ui()
@@ -193,6 +196,7 @@ func save_complete(packet: Dictionary) -> Dictionary:
 		"derived":
 			result = core.items.bow_restore.apply(self,packet,_bow_adjustment)
 			if result.ok: result = core.items.equipment.restore_protection(self,packet)
+			if result.ok: result = core.items.light.check_environment()
 		"ui": result = shell.prepare_native_ui(self,packet,{"session":packet.ticket.scope,"context":_inventory.context,"actor":_player,"layout":_inventory.layout,"inventory":_inventory.inventory})
 		"input": result = shell.prepare_native_input(self,packet)
 		"presentation":

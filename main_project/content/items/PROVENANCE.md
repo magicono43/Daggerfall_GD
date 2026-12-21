@@ -1,5 +1,45 @@
 # Item baseline provenance — v1
 
+## Portable supplies, 2026-12-21
+
+[Portable lights](portable_lights.json) and the **Portable lights** choice in
+[Explore](../scenarios/ph_geometry.json) use the five matching entries in
+[the published templates](dfu-item-templates.json). Compared against pinned
+DFU 1.1.1 `Assets/Resources/ItemTemplates.txt`, `ItemEnums.cs` and
+`DaggerfallUnityItem.cs`. The data and six short stock messages in
+[portable-lights](../text/portable_lights.csv) follow that distribution's
+[MIT notice](DFU_LICENSE.txt). The messages come from `Internal_Strings.csv`
+rows 832–837. The external player's TEXTURE archives, PICK00I0.IMG, fonts
+and click sound remain read-only. No art is bundled by this change.
+
+| Template | Name | kg per unit | Base price | Initial fuel or oil | Range | World archive / record |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| 247 | Torch | 0.5 | 10 | 50 | 14 | 210 / 6 |
+| 248 | Lantern | 1 | 40 | 100 | 16 | 200 / 10 |
+| 252 | Oil | 0.25 | 5 | 25 | — | 205 / 3 |
+| 253 | Candle | 0.1 | 1 | 16 | 8 | 210 / 3 |
+| 269 | [Holy Candle](religious.json) | 0.25 | 5 | 20 | 10 | 210 / 4 |
+
+No numeric correction was necessary. Copy `hitPoints` once into the profile's
+fuel capacity or bottle volume and `capacityOrTarget` into OmniLight range
+in project world units. Neutral style 0 uses the base record, including the
+two-variant ordinary candle. ITEM still calculates physical condition, price
+and exact nanokilograms through the selected formulas. A surviving bottle
+keeps its complete unit weight and value regardless of liquid level. This
+also applies to retained empty mod bottles. No separate liquid or tare mass
+is defined in these inputs. Consumption removes exactly one unit of load.
+
+The authored PH review kit and two separate lanterns are opt-in. DFU's
+optional starter supply quantities and gold grant would change existing
+outfits. The project retains those outfits and their default selection.
+Individual lights and stackable full oil follow the DFU distinction.
+[ITEM-018](../../../design_docs/design/systems/ITEM/ITEM-018.md) governs
+separate per-unit progress, 1:1 partial pours, deliberate target choice
+and exhaustion. The profiles use the existing Holy Candle's warm
+`ffdc98`, 1.25 energy, warning below three and 20,000 active milliseconds.
+These are replaceable inputs. See the
+[implementation, sources and mod review](../../../design_docs/development/evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
+
 ## Special possessions, 2026-12-20
 
 The [source and eligibility table](LOOT_PROVENANCE.md#special-loot-and-use--2026-12-20)

@@ -178,8 +178,7 @@ func _burning_source(h: RefCounted) -> bool:
 	var row := record("regular-030")
 	var lit: Dictionary = inv.activate(inv._capture(row,inv.context))
 	h.check("Normal Use lights just the physical candle","lit",lit.get("kind"))
-	if not lit.ok: return false
-	await h.frames(2)
+	if not lit.ok or not await h.dismiss_light_notice(): return false
 	var source := record("regular-030")
 	h.check("No power cost on ignition",row.condition,source.condition)
 	var target: Dictionary = inv._capture(source,inv.context)
@@ -205,15 +204,14 @@ func _burning_source(h: RefCounted) -> bool:
 	await h.frames(2)
 	var off: Dictionary = inv.activate(inv._capture(record("regular-030"),inv.context))
 	h.check("Ordinary douse after release","doused",off.get("kind"))
-	if not off.ok: return false
-	await h.frames(2)
+	if not off.ok or not await h.dismiss_light_notice(): return false
 	if _error(h,"Relight to test exhaustion",inv.activate(inv._capture(record("regular-030"),inv.context))): return false
-	await h.frames(2)
+	if not await h.dismiss_light_notice(): return false
 	var another: Dictionary = inv._capture(record("regular-030"),inv.context)
 	another["use_action"] = "enchantment"
 	if _error(h,"Aim before exhaustion",inv.activate(another)): return false
 	await h.frames(2)
-	var notice: String = c.items.light.advance(c.calendar_interval(h.shell,400000000000))
+	var notice: Dictionary = c.items.light.advance(c.calendar_interval(h.shell,400000000000))
 	h.check("Exhaustion clears only unpaid readiness",true,not notice.is_empty() and record("regular-030").is_empty() and not c.casting.readied(actor) and c.items.light.active.is_empty())
 	await h.frames(2)
 	return true

@@ -479,6 +479,9 @@ func _navigate(step: int) -> void:
 	if _focus == "list" and (selected < offset or selected >= offset+ROWS): _select(offset)
 	else: _grab()
 
+func _toggle_action() -> String:
+	return "magic_item"
+
 func route(event: InputEvent) -> bool:
 	if not active(): return false
 	# The shell owns controller continuation, operation and quit prompts.
@@ -500,9 +503,9 @@ func route(event: InputEvent) -> bool:
 	if v.echo or _down.has(id) or not _closing.is_empty(): return true
 	if not wheel: _down[id] = true
 	var action: String = v.action
-	if v.kind in ["button","trigger"] and action != "magic_item":
+	if v.kind in ["button","trigger"] and action != _toggle_action():
 		action = shell.host.controller.controls.resolve_ui(v.kind,v.code)
-	if action in ["ui_back","magic_item"] or (v.kind == "key" and v.code == KEY_ESCAPE) or (v.kind == "button" and v.code == JOY_BUTTON_START):
+	if action in ["ui_back",_toggle_action()] or (v.kind == "key" and v.code == KEY_ESCAPE) or (v.kind == "button" and v.code == JOY_BUTTON_START):
 		if wheel: close()
 		else: _closing = id
 		return true

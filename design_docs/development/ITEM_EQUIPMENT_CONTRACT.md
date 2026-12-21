@@ -282,6 +282,16 @@ silently bypasses a voluntary veto or removes part of a multi-slot arrangement.
 
 ## Stock UI and supported customization
 
+**PH-14 / PH-18, 2026-12-21.** [Carried lights](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md)
+use no hand slot. Local Equip and Use share the physical toggle. Oil uses
+Use only. Capture the usual current target plus the player inventory binding
+and DATA content ticket. The selector consumes a disclosed page through
+the selected quick-use surface. Only the shell can redeem its current
+one-shot assignment. The underlying Inventory remains mounted. Coverage
+or replacement cancels the choice. The existing optional feedback method
+remains supported and the stock view implements portable feedback timing.
+Right-click in Use mode and G keep the separate Used power path.
+
 The stable screen is `inventory`, with `inventory-quantity` as its child.
 `session_shell.bind_inventory(requester, context)` accepts actual
 `{session, context, actor, layout, inventory}` and optional

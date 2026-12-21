@@ -1,3 +1,10 @@
+**PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
+IMP-064's portable action uses IMP-017 for custody, IMP-018 for the
+Inventory handoff, IMP-012 for the water point, IMP-014 and CORE for active
+intervals, IMP-024 for presentation and IMP-023 for continuation. The
+focused courses exercise dry PH entry, departure and return, controlled
+immersion and cold native load. No whole-owner or milestone gate changes.
+
 **PH-27 / PH-14, 2026-12-21.** The [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md) connects
 IMP-011 input and IMP-002 layers to IMP-033 selection, IMP-064 item action,
 IMP-018/047 powers, IMP-034 effects and IMP-023 supported continuation.

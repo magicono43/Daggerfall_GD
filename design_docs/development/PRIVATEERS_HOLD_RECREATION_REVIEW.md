@@ -1,3 +1,9 @@
+**PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
+Explore now offers the **Portable lights** outfit. Inspect the carried
+flame, pour into a selected lantern, keep the remainder, drop and retrieve
+the bottle and resume from a native save. This is a bounded item and lighting
+contribution for human review. PH-25 and parent acceptance remain open.
+
 **PH-27 / PH-14, 2026-12-21.** The [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md) covers
 ordinary G, Inventory and unidentified item use for focused review.
 Human comparison, the broader PH scope, parents and PH-25 remain open.

@@ -208,7 +208,7 @@ func validate(owner: Object, request: Dictionary, plan: Dictionary, include_plan
 			positive_intake = positive_intake or weight.value > 0
 		# A same-storage split changes references, not physical intake. External
 		# swaps/tender still inspect each incoming positive contribution separately.
-		if request.get("action") == "split" and after.value == before.load: positive_intake = false
+		if request.get("action") in ["split","light","refuel"] and after.value == before.load: positive_intake = false
 		if positive_intake and (before.load > before.capacity or after.value > before.capacity): return A.fail("admission_rejected")
 		if include_planned_load: before.planned_load = after.value
 		facts[key] = before

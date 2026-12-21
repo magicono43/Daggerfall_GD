@@ -1,3 +1,10 @@
+**PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
+Each bottle keeps its calculated unit load and price at every volume
+including a retained empty. Isolating a unit for light or refill is an
+internal redistribution with the same admission rule as a split. Deleting a
+unit removes exactly its own weight. Split, disposal and exhaustion publish
+or invalidate the container load via its revision. Burn ticks preserve load.
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** The resolved
 `weight-dfu-item-287` policy follows the explicit mapping in packaged
 ItemTemplates.txt. Map 287 retains its physical quarter kilogram and has

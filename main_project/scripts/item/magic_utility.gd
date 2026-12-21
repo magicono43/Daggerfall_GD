@@ -223,9 +223,15 @@ func disclosure(record: Dictionary, locale := "en") -> Dictionary:
 		if not read.ok: return read
 		if record.kind in ["book","map"]: return preload("res://scripts/data/readables.gd").disclosure(record,read.record.value,authority().definitions,locale)
 		return preload("res://scripts/data/alchemy.gd").disclosure(record,read.record.value,authority().definitions,locale)
-	if record.kind == "religious" and record.state.resources.has("fuel"):
-		var label: String = authority()._profile(record.profile).base.name
-		return {"ok":true,"applicable":true,"name":label,"info":label+"\nFuel: "+str(record.state.resources.fuel)}
+	if record.kind == "oil" or (record.kind in ["light","religious"] and record.state.resources.has("fuel")):
+		var profile: Dictionary = authority()._profile(record.profile)
+		if not profile.ok: return profile
+		var policy: Dictionary = profile.profile.special
+		var bottle: bool = record.kind == "oil"
+		var remaining: int = record.state.contents.volume if bottle else record.state.resources.fuel
+		return {"ok":true,"applicable":true,"name":profile.base.name,"info":profile.base.name,
+			"remaining":remaining,"capacity":int(policy.volume if bottle else policy.fuel),
+			"low":not bottle and remaining > 0 and remaining < policy.warning}
 	# Resolve only explicitly known fields. Neither names nor Info may leak the
 	# contained soul through a source-template label or a presentation cache.
 	if record.kind != "soul-container": return {"ok":true,"applicable":false}

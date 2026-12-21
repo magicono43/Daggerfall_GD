@@ -1,3 +1,13 @@
+**PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
+Oil now uses the built-in ordinary provider with exact substance
+and volume per unit. A light is individual unless its construction
+identity and the selected eligibility policy allow stacking. Refillable
+or lit lights remain individual. The complete plan admits both endpoints,
+the prior flame if switching and any split remainder before ID allocation.
+Checked movement extinguishes the outgoing unit in that commit. Exposure,
+formula and capacity checks still apply. Equal quantities alone cannot merge
+different contents, fractions or physical state.
+
 **PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 A weapon's optional `state.coating` follows its typed possession through
 corpse, Take, drop, pickup, direct Equip and visit disposition. An unspent

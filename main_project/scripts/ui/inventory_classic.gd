@@ -343,8 +343,8 @@ func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, ind
 	var current: Callable = view._bind_button(control,grid_key(key,record),func():
 		view.select(target)
 		if view.mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
-		else: view.activate(target),cell if cell.reusable else null)
-	if record.kind == "religious" and record.state.resources.get("lit",0) == 1:
+		else: view.activate(target),cell if cell.reusable else null,target.has("portable") and not target.remote)
+	if record.kind in ["light","religious"] and record.state.resources.get("lit",0) == 1:
 		var glow := ColorRect.new()
 		glow.color = Color(0.6,0.5,0,0.5)
 		glow.size = Vector2(25,19)

@@ -1,3 +1,12 @@
+**PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
+Keep per-unit fuel, progress in milliseconds plus residual nanoseconds
+and a lit bit in resources. Oil carries substance and current volume.
+Validate locked type, disposition, membership, cap, identity and bounds.
+Only one carried quantity-one source may be lit. Rebuild the index from
+those possessions. SAVE excludes the input cursor, picker and settled operations.
+The checked mutation is synchronous. Neither a split nor a pour can be saved
+partly complete.
+
 **PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 The optional unspent dose is part of the quantity-one weapon in
 `item-state-v2`. Validate exact shape, original typed ID, template,

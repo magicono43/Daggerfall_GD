@@ -8,14 +8,14 @@ static func reason(v: Variant) -> String:
 	if v is Dictionary and v.has("coins"): kit_fields.append("coins")
 	if v is Dictionary and v.has("supplies"): kit_fields.append("supplies")
 	if not E.keys(v,kit_fields) or v.schema != VERSION or not E.IDs.valid_id(v.id) or not v.provenance is Dictionary or v.provenance.is_empty(): return "Explicit versioned pre-M3 kit and provenance required."
-	if not v.entries is Array or v.entries.is_empty() or v.entries.size() > MAX_ENTRIES: return "A slice kit requires one to sixteen ordinary equipment entries."
+	if not v.entries is Array or v.entries.is_empty() or v.entries.size() > MAX_ENTRIES: return "A slice kit requires one to sixteen supported equipment or portable supply entries."
 	var seen := {}
 	for entry: Variant in v.entries:
 		var fields := ["id","profile","material","body"] if entry is Dictionary and not entry.has("category") else ["id","profile","category","body","style"]
 		if entry is Dictionary and entry.has("category") and entry.has("material"): fields.append("material")
 		if entry is Dictionary and entry.has("quantity"):
 			fields.append("quantity")
-			if not E.N.integer(entry.quantity,1,1000000): return "Positive bounded starting ammunition quantity required."
+			if not E.N.integer(entry.quantity,1,1000000): return "Positive bounded starting stack quantity required."
 		if not E.keys(entry,fields) or not E.IDs.valid_id(entry.id) or seen.has(entry.id): return "Unique stable kit entry with explicit construction facts required."
 		for field in fields:
 			if field == "quantity": continue
@@ -54,7 +54,12 @@ static func reference_reason(resources: Dictionary, v: Dictionary) -> String:
 		var mode: String = "material" if category == "weapon" else resources.get("item.construction:profiles",{}).get("records",{}).get("policy",{}).get("value",{}).get("categories",{}).get(category,{}).get("mode","")
 		var material: Dictionary = resources.get("item.construction:profiles",{}).get("records",{}).get(entry.get("material",""),{}).get("value",{})
 		var equip: Dictionary = resources.get("item.equipment:profiles",{}).get("records",{}).get("stock-"+entry.profile,{}).get("value",{})
-		if p.get("kind") == "template" and p.get("type") == "ammo":
+		if p.get("kind") == "template" and p.get("type") in ["light","oil","ammo"]:
+			if p.type != "ammo":
+				if entry.has("material") or category != "neutral" or entry.body not in p.bodies or not p.styles.neutral.has(entry.get("style","")):
+					return "Portable lights and oil require a supported neutral appearance."
+				if entry.get("quantity",1) > 1 and p.identity != "stack": return "Individual light entries require quantity one."
+				continue
 			if category != "neutral" or entry.body not in p.get("bodies",[]) or not p.get("styles",{}).get("neutral",{}).has(entry.get("style","")): return "Compatible ordinary ammo kit entry required."
 			if (p.materials.is_empty() and entry.has("material")) or (not p.materials.is_empty() and (entry.get("material","") not in p.materials or material.get("kind") != "material")): return "Explicit compatible ammo material required."
 			continue

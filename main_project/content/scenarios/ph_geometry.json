@@ -215,6 +215,26 @@
   }
 },
           {
+            "id": "ph-portable-lights",
+            "label": "Portable lights",
+            "kit": {
+              "schema": "pre-m3-melee-kit-v1",
+              "id": "ph-portable-lights",
+              "supplies": [{"id":"spellbook","profile":"starter-spellbook"},{"id":"soul-container","profile":"ordinary-soul-container"}],
+              "coins": [{"id":"starting-gold","profile":"gold","quantity":150}],
+              "entries": [
+                {"id":"dagger","profile":"dfu-item-113","material":"steel","body":"female-human"},
+                {"id":"torch","profile":"dfu-item-247","category":"neutral","body":"female-human","style":"0"},
+                {"id":"candle","profile":"dfu-item-253","category":"neutral","body":"female-human","style":"0"},
+                {"id":"first-lantern","profile":"dfu-item-248","category":"neutral","body":"female-human","style":"0"},
+                {"id":"second-lantern","profile":"dfu-item-248","category":"neutral","body":"female-human","style":"0"},
+                {"id":"first-oil","profile":"dfu-item-252","category":"neutral","body":"female-human","style":"0"},
+                {"id":"second-oil","profile":"dfu-item-252","category":"neutral","body":"female-human","style":"0"}
+              ],
+              "provenance": {"source":"Project-authored PH review outfit. Fresh entry only. No automatic ignition."}
+            }
+          },
+          {
             "id": "ph-armor-leather",
             "label": "Leather outfit",
             "kit": {

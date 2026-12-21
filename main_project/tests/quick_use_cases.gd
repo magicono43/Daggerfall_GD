@@ -742,7 +742,7 @@ func _candle(strict: bool) -> bool:
 	var inv: RefCounted = h.shell.inventory_view
 	var primary := await _inventory(id)
 	h.check("unknown primary action lights only","lit",primary.get("kind"))
-	if not primary.ok: return false
+	if not primary.ok or not await h.dismiss_light_notice(): return false
 	var before := _record(id)
 	var right := await _inventory(id,true)
 	h.check("right-click Use follows policy",not strict,right.ok)
@@ -769,6 +769,7 @@ func _candle(strict: bool) -> bool:
 		await h.frames(2)
 	var douse := await _inventory(id)
 	h.check("normal douse after secondary",true,douse.get("kind") == "doused" and _record(id).condition == before.condition)
+	if not _ok() or not await h.dismiss_light_notice(): return false
 	inv.close()
 	await h.frames(2)
 	return _ok()

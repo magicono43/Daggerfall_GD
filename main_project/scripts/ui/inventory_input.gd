@@ -6,7 +6,13 @@ func bind(view: RefCounted) -> void:
 func _input(event: InputEvent) -> void:
 	var view: RefCounted = _view.get_ref() if _view != null else null
 	if view == null or view.shell == null or view.context.is_empty(): return
+	if is_instance_valid(view.shell.lantern_picker) and view.shell.lantern_picker.active(): return
 	if view.shell.windows.top().get("window") not in ["inventory","inventory-quantity"]: return
+	if event is InputEventMouseButton and event.pressed and not view.feedback.is_empty():
+		var dismiss: Button = view.buttons.get("notice/dismiss")
+		if is_instance_valid(dismiss) and Time.get_ticks_usec() < dismiss.get_meta("accept_pointer_after",0):
+			get_viewport().set_input_as_handled()
+			return
 	# LineEdit consumes ui_cancel before the shell's unhandled recovery route.
 	# Give the active quantity modal its Back action before GUI text handling.
 	if view.shell.windows.top().get("window") == "inventory-quantity" and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:

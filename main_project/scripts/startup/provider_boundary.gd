@@ -363,7 +363,7 @@ func register_bundled_text() -> Dictionary:
 	var catalog := preload("res://scripts/data/text_catalog.gd").new()
 	if rest_art != null: catalog.extra_bundled.append("rest.csv")
 	if character_art != null: catalog.extra_bundled.append("character.csv")
-	if magic_data != null: catalog.extra_bundled.append_array(["spellbook.csv","quick_use.csv"])
+	if magic_data != null: catalog.extra_bundled.append_array(["spellbook.csv","quick_use.csv","portable_lights.csv"])
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
 	if creation_art != null: catalog.extra_bundled.append("status.csv")
 	if item_equipment != null: catalog.extra_bundled.append("weapon_materials.csv")

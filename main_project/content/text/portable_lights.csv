@@ -1,0 +1,30 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,portable-lights,en,lightDouse,add,en,false,false,item:string:plain,false,You douse the {item:string:plain}.
+text-catalog-v1,text-token-v1,portable-lights,en,lightLight,add,en,false,false,item:string:plain,false,You light the {item:string:plain}.
+text-catalog-v1,text-token-v1,portable-lights,en,lightDies,add,en,false,false,item:string:plain,false,Your {item:string:plain} flickers and dies.
+text-catalog-v1,text-token-v1,portable-lights,en,lightEmpty,add,en,false,false,item:string:plain,false,Your {item:string:plain} has no fuel left.
+text-catalog-v1,text-token-v1,portable-lights,en,lightRefuel,add,en,false,false,item:string:plain,false,You refuel your {item:string:plain} with a bottle of oil.
+text-catalog-v1,text-token-v1,portable-lights,en,lightFull,add,en,false,false,item:string:plain,false,Your {item:string:plain} is full.
+text-catalog-v1,text-token-v1,portable-lights,en,partial,add,en,false,false,amount:string:plain|item:string:plain|remaining:string:plain,false,You add {amount:string:plain} to your {item:string:plain}. The bottle holds {remaining:string:plain}.
+text-catalog-v1,text-token-v1,portable-lights,en,retained,add,en,false,false,amount:string:plain|item:string:plain,false,You add {amount:string:plain} to your {item:string:plain}. You keep the empty bottle.
+text-catalog-v1,text-token-v1,portable-lights,en,empty_bottle,add,en,false,false,,false,The bottle is empty.
+text-catalog-v1,text-token-v1,portable-lights,en,no_lantern,add,en,false,false,,false,You are not carrying a lantern.
+text-catalog-v1,text-token-v1,portable-lights,en,inaccessible,add,en,false,false,,false,You cannot reach that lantern.
+text-catalog-v1,text-token-v1,portable-lights,en,incompatible_oil,add,en,false,false,,false,That lantern cannot use this oil.
+text-catalog-v1,text-token-v1,portable-lights,en,submerged,add,en,false,false,,false,You cannot light that here.
+text-catalog-v1,text-token-v1,portable-lights,en,changed,add,en,false,false,,false,The item changed. Select it again.
+text-catalog-v1,text-token-v1,portable-lights,en,unavailable,add,en,false,false,,false,You cannot do that now.
+text-catalog-v1,text-token-v1,portable-lights,en,retrieve_before_use,add,en,false,false,,false,Take this item before using it.
+text-catalog-v1,text-token-v1,portable-lights,en,oil,add,en,false,false,current:string:plain|maximum:string:plain,false,Oil per bottle: {current:string:plain} / {maximum:string:plain}
+text-catalog-v1,text-token-v1,portable-lights,en,fuel,add,en,false,false,current:string:plain|maximum:string:plain,false,Fuel: {current:string:plain} / {maximum:string:plain}
+text-catalog-v1,text-token-v1,portable-lights,en,warning,add,en,false,false,,false,Low fuel
+text-catalog-v1,text-token-v1,portable-lights,en,list,add,en,false,false,,false,Choose a lantern
+text-catalog-v1,text-token-v1,portable-lights,en,use,add,en,false,false,,false,Refuel
+text-catalog-v1,text-token-v1,portable-lights,en,back,add,en,false,false,,false,Back
+text-catalog-v1,text-token-v1,portable-lights,en,previous,add,en,false,false,,false,Previous lantern
+text-catalog-v1,text-token-v1,portable-lights,en,next,add,en,false,false,,false,Next lantern
+text-catalog-v1,text-token-v1,portable-lights,en,row,add,en,false,false,number:string:plain|name:string:plain|current:string:plain|maximum:string:plain,false,{number:string:plain}. {name:string:plain}  {current:string:plain}/{maximum:string:plain}
+text-catalog-v1,text-token-v1,portable-lights,en,active,add,en,false,false,,false,Lit
+text-catalog-v1,text-token-v1,portable-lights,en,detail,add,en,false,false,name:string:plain|volume:string:plain,false,{name:string:plain}   Oil: {volume:string:plain}
+text-catalog-v1,text-token-v1,portable-lights,en,amount,add,en,false,false,amount:string:plain|item:string:plain,false,You add {amount:string:plain} to your {item:string:plain}.
+text-catalog-v1,text-token-v1,portable-lights,en,incompatible,add,en,false,false,,false,Incompatible oil

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('smoke','inventory','special','special-mod','special-items','special-stock','special-powers','quick-smoke','quick-play','quick-writer','quick-strict','quick-loose','quick-changed','quick-review','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth','high-inputs','poison-inputs','poison-play','poison-immediate','poison-review','high-poison','high-poison-loose','high-setup','high-classic','high-alternate','high-retry','high-blocked','high-validation','high-installed','high-loose','high-mapped','high-weighted','high-changed','poison-changed')][string]$Focus='smoke',
+    [ValidateSet('smoke','lights-smoke','lights-owner','lights-play','lights-writer','lights-mod','lights-changed','lights-review','inventory','special','special-mod','special-items','special-stock','special-powers','quick-smoke','quick-play','quick-writer','quick-strict','quick-loose','quick-changed','quick-review','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth','high-inputs','poison-inputs','poison-play','poison-immediate','poison-review','high-poison','high-poison-loose','high-setup','high-classic','high-alternate','high-retry','high-blocked','high-validation','high-installed','high-loose','high-mapped','high-weighted','high-changed','poison-changed')][string]$Focus='smoke',
     [string]$ReadRun='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -16,7 +16,7 @@ if($Focus -in @('reader','outside','returned')){
     if(!$run.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $run 'crossing.json'))){throw 'Reader requires an existing owned PH crossing run with committed expected facts.'}
 }
 if(!(Test-Path -LiteralPath $run)){New-Item -ItemType Directory -Path $run | Out-Null}
-if($Focus -in @('incompatible','missing-items','high-changed','poison-changed','quick-changed')){
+if($Focus -in @('incompatible','missing-items','high-changed','poison-changed','quick-changed','lights-changed')){
     $sourceRun=[IO.Path]::GetFullPath($ReadRun)
     $allowed=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))+[IO.Path]::DirectorySeparatorChar
     if(!$sourceRun.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $sourceRun 'crossing.json'))){throw 'Incompatible course requires a prior owned crossing generation.'}
@@ -30,8 +30,10 @@ $extra=@('tests/ph_geometry_cases.gd','tests/ph_movement_cases.gd','tests/ph_doo
 $extra+=@('tests/ph_return_cases.gd','tests/ph_return_inputs.gd','tests/ph_weapon_poison.gd','tests/ph_weapon_duels.gd','tests/ph_weapon_review.gd','tests/ph_return_mods.gd','tests/fixtures/StrongholdNightblade/mod.json','tests/fixtures/StrongholdNightblade/population.json','tests/ph_stronghold_cases.gd','tests/ph_marker_placement.gd','tests/ph_population_setting_cases.gd','tests/ph_ambient_roster_cases.gd','tests/ph_rest_cases.gd','tests/ph_ambient_effect_cases.gd','tests/magic_casting_cases.gd','tools/build_enemy_visual_catalog.gd')
 $extra+=@('tests/special_loot_visit.gd','tests/reading_inventory_cases.gd','tests/ph_visit_checks.gd','tests/automap_ph_route.gd','scripts/av/view_color.gdshader','scripts/av/view_color_passthrough.gdshader')
 if($Focus -in @('special','special-mod','special-powers','outside','returned','reader') -and (Test-Path "$project/tests/enchanted_inventory_cases.gd")){$extra+='tests/enchanted_inventory_cases.gd'}
+$extra+=@('content/text/portable_lights.csv','content/text/quick_use.csv')
+if($Focus -like 'lights-*' -or $Focus -eq 'reader'){$extra+=@('tests/portable_light_cases.gd','tests/portable_light_mods.gd')}
 if($Focus -like 'quick-*' -or $Focus -eq 'reader'){
-    $extra+=@('tests/quick_use_cases.gd','tests/quick_use_mods.gd','tests/replacement_fixture.gd','content/text/quick_use.csv')
+    $extra+=@('tests/quick_use_cases.gd','tests/quick_use_mods.gd','tests/replacement_fixture.gd')
     $extra+=@('tests/fixtures/IdentifyFirst/mod.json','tests/fixtures/IdentifyFirst/powers.json')
     if($Focus -ne 'reader'){$extra+='tests/enchanted_inventory_cases.gd'}
 }
@@ -53,6 +55,10 @@ try {
     $stages=@($Focus)
     foreach($stage in $stages){
         $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-crossing-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='Explore Privateer''s Hold, selected crossing and native owner assertions'}}
+        if($stage -eq 'reader'){
+            $saved=Get-Content -LiteralPath (Join-Path $run 'crossing.json') -Raw | ConvertFrom-Json -AsHashtable
+            if($saved.mode -eq 'lights-mod'){$fixture.portable_views=$true}
+        }
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()

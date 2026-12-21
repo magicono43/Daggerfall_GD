@@ -1,3 +1,10 @@
+**PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
+The native join checks the lit ITEM unit against the player's actual
+inventory and MOVE's restored breathing point before readiness. Restore
+can douse a submerged ordinary source and cannot ignite an inactive one.
+Profile incompatibility fails before live replacement. There is no
+migration, offline debit, new grant, operation replay or restored selector.
+
 **PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 An unspent dose follows the typed possession in base/item. The current
 illness in base/conditions records its original weapon source separately.

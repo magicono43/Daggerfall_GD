@@ -238,6 +238,10 @@ func register_providers() -> bool:
 		if not controller.providers.enable_structured_text():
 			label("Required structured text reader registration failed.")
 			return false
+	# An isolated cold reader can discover an installed package on startup.
+	# Its trusted factories must be staged before that first preparation.
+	if fixture.get("fixture") == "ph-crossing-v1" and fixture.get("portable_views",false):
+		if not load("res://tests/portable_light_mods.gd").new().stage(controller.providers): return false
 	if fixture.get("mode") in ["publication", "publication_reload"]:
 		load("res://tests/publication_fixture.gd").configure(self, fixture)
 	if fixture.get("mode") in ["replacements","replacements_reload"]:
@@ -655,7 +659,7 @@ func _input(event: InputEvent) -> void:
 	# Observe releases even when a GUI control/IME consumes the event. Only
 	# unhandled eligible presses can become gameplay intent.
 	session_shell.action_input.observe(event)
-	if session_shell.quick_use != null and session_shell.quick_use.route(event):
+	if (session_shell.lantern_picker != null and session_shell.lantern_picker.route(event)) or (session_shell.quick_use != null and session_shell.quick_use.route(event)):
 		session_shell.action_input.finish_consumed(event)
 		get_viewport().set_input_as_handled()
 		return

@@ -7,6 +7,13 @@ parent or milestone. Execution results belong in the [A1 ledger](evidence/PH-15-
 
 ## Authored definitions and fresh selection
 
+**PH-14 / PH-18, 2026-12-21.** [Portable lights](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md)
+is the fourteenth named alternative, separate from the default. Its seven
+entries include a steel dagger and neutral portable templates. The two
+lanterns have individual identities. Identical oil entries can join under
+the selected collection policy. Spellbook, soul container and 150 gold
+use existing supplies and coins. No selection grants anything on load.
+
 The existing PH scenario may declare `outfits`: at most sixteen distinct
 `{id,label,kit}` choices. The existing `requirements.possessions` remains the
 default weapon-material kit. Each outfit uses the existing sixteen-entry maximum;

@@ -64,9 +64,15 @@ opening input and preserve the existing Back and controller bindings.
 The [reading surface](evidence/PH-SPECIAL-READING-2026-12-20.md) is distinct
 from the quest log and travel map.
 
-**PH portable light controls, 2026-12-20.** In Use mode, select a carried
-Holy Candle to light or douse it. For an identified candle with a Cast When
-Used power, right-click the item in Use mode to select the power separately.
+**PH portable light controls, 2026-12-21.** In **B → Clothing & Misc**,
+choose Use or Equip and select a carried light to light, switch or douse it.
+Use on Oil opens the lantern list. Navigate with the arrows, Home / End,
+Page Up / Down, wheel, pointer or controller. Confirm with Refuel, Enter,
+double-click or controller Confirm. Back, Escape or B cancels the choice.
+Info gives fuel or volume. Click a message or press Confirm to dismiss.
+Right-click a Holy Candle in Use mode or press G for a separate eligible
+Cast When Used power. Unknown powers remain usable unless their published
+policy requires identification. See [the route and checks](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
 
 **Status implementation, 2026-12-08:** H now opens the DFU-style summary/health
 message chain, retaining the approved default and remapping. Exact vitals/effect

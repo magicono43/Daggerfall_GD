@@ -42,7 +42,8 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 			if expanded.ok: details.append(expanded.text.strip_edges())
 		return "\n".join(details) if not details.is_empty() else utility.name
 	var enchanted: bool = record.get("state",{}).get("enchanted",false)
-	if not enchanted and utility.ok and utility.get("applicable",false): return utility.info
+	var portable: bool = record.kind == "oil" or record.state.resources.has("fuel")
+	if not portable and not enchanted and utility.ok and utility.get("applicable",false): return utility.info
 	if record.get("money",{}).get("form") == "coin":
 		var display: Dictionary = view.shell.core.items.definitions.query("item.capacity-tender","profiles","display-"+record.profile)
 		var unit: Dictionary = view.shell.host.controller.providers.presentation.phrase(display.record.value.unit_label) if display.ok else {"ok":false}
@@ -83,9 +84,23 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 	if enchanted:
 		if lines.is_empty(): lines.append(view._name(record))
 		if not "\n".join(lines).contains(condition): lines.append("Condition: "+condition)
-		if record.state.resources.has("fuel"): lines.append("Fuel: "+str(record.state.resources.fuel))
+
 		if utility.ok:
 			for detail: String in utility.get("details",[]): lines.append(detail)
+	if portable and utility.ok:
+		var bottle: bool = record.kind == "oil"
+		var policy_read: Dictionary = view.shell.core.items.definition(record.profile)
+		if not policy_read.ok: return names.name
+		var spec: Dictionary = policy_read.record.value.special
+		var remaining: int = record.state.contents.volume if bottle else record.state.resources.fuel
+		var locale: String = view.shell.host.controller.providers.presentation.locale
+		var value := preload("res://scripts/ui/portable_light_text.gd").describe(view.shell.core.items.definitions,locale,bottle,remaining,int(spec.volume if bottle else spec.fuel),not bottle and remaining > 0 and remaining < spec.warning)
+		if compact: return names.name+"\n"+value
+		if lines.is_empty(): lines.append(names.name)
+		if record.quantity > 1:
+			var quantity := preload("res://scripts/data/text_catalog.gd").lookup(view.shell.core.items.definitions,"quick-use","quantity",locale)
+			if quantity.ok: lines.append(preload("res://scripts/save/presentation.gd").literal(quantity.tokens,{"count":str(record.quantity)}))
+		lines.append(value)
 	return "\n".join(lines) if not lines.is_empty() else view._name(record)
 
 static func coin_weight(nanokg: int, quantity: int) -> String:

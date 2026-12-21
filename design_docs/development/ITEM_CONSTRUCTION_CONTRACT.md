@@ -1,3 +1,12 @@
+**PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
+The neutral template types `light` and `oil` use exact appearance
+mappings and the existing calculated value, mass and condition. Construction
+initializes full per-unit resources once. Kit and pool authorize the grant.
+The evolving special state has no equipment-only slice-entry metadata.
+Exact grant and insertion deliveries are accepted on fresh entry and
+are absent from SAVE. Profile patches merge individual `special` fields
+and retain field provenance, including `special.refuel`.
+
 **Individual inventory grants, 2026-12-21.** When a requester accepts both
 an ordinary construction and its completed full-quantity insertion, it may
 call `accept_inventory_grant(owner, request, insertion)`. ITEM checks the

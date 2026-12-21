@@ -30,9 +30,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	stage = fixture.stage
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
-	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed","poison-changed","quick-changed"]:
+	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
+	if case_mode.begins_with("lights-"):
+		disposition = load("res://tests/portable_light_cases.gd").new()
+		if not disposition.install(self,fixture): return result()
 	if case_mode.begins_with("quick-"):
 		disposition = load("res://tests/quick_use_cases.gd").new()
 		if not disposition.install_course(self): return result()
@@ -80,11 +83,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("classic sources and setup ready",true,false)
 		observations.failure = selected
 		return result()
+	if stage == "lights-review" and not disposition.mods.recover(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
-		observations.failure = host.controller.prepared_content.get("issues",[])
+		observations.failure = host.controller.prepared_content.get("issues",[host.controller.prepared_content.get("kind","unavailable")])
 		return result()
-	host.controller.continue_to_menu("save" if elevated != null or stage in ["writer","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
+	host.controller.continue_to_menu("save" if elevated != null or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
 	if case_mode in Poison.MODES and not Poison.published(self): return result()
@@ -99,6 +103,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
 	else:
+		if case_mode.begins_with("lights-") and not disposition.choose(self,"Portable lights"): return result()
 		if select_control("Explore Privateer's Hold"):
 			await wait_entry()
 			await frames(6)
@@ -107,7 +112,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed"]: await _incompatible()
+				if stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -359,6 +364,14 @@ func _play() -> void:
 	observations.initial = _counts()
 	observations.entry_map = core.automap.measurements.duplicate()
 	observations.entry_usec = core.provider.timings.get("entry_usec")
+	if case_mode.begins_with("lights-"):
+		check("portable lights stage settled",true,await disposition.play(self))
+		disposition = null
+		if shell.lantern_picker.active(): shell.lantern_picker.close()
+		if shell.inventory_view.active():
+			if not shell.inventory_view.feedback.is_empty(): shell.inventory_view.dismiss_feedback()
+			shell.inventory_view.close()
+		return
 	if stage == "inventory":
 		check("stock Inventory refresh",true,await load("res://tests/inventory_refresh_cases.gd").new().run(self))
 		return
@@ -708,7 +721,7 @@ func _facts() -> Dictionary:
 			if r.state.enchanted or r.kind in core.items.Data.SPECIAL_TYPES:
 				special[core.items._id_key(r.id)] = [r.profile,r.quantity,r.condition,r.state.duplicate(true),r.custody.duplicate(true)]
 	if case_mode in Poison.MODES: special = Poison.facts(core)
-	if case_mode == "quick-writer": special = disposition.facts(core)
+	if case_mode in ["quick-writer","lights-writer","lights-mod","lights-changed"]: special = disposition.facts(core)
 	return {"markers":elevated.facts(self) if elevated != null else {},"special":special,"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
 		"visit":w._state.visit.duplicate(true),"area":w._state.area.kind,"layout":w._state.layout,
 		"route":w._state.get("traversal",{}).duplicate(true),"dormant":w.visit.dormant.size(),
@@ -765,8 +778,9 @@ func _reader() -> void:
 	if observed.is_empty(): return
 	var after: Dictionary = observed[0]
 	if case_mode in ["special","special-mod"]: disposition.verify_restored(self)
-	if case_mode == "quick-writer":
+	if case_mode in ["quick-writer","lights-writer","lights-mod","lights-changed"]:
 		disposition.check_reader(self,before.special,after.special)
+		disposition = null
 		return
 	# The ready signal precedes return to normal input and physics queries.
 	# Compare owner tables there, then resolve the current frame after handoff.
@@ -831,12 +845,12 @@ func _incompatible() -> void:
 	var root: Node = shell.dungeon_assembly._live
 	var before := _facts()
 	var random: Dictionary = core.randomness.snapshot().sources
-	if stage == "quick-changed": await load_slot(expected.reader.identity)
+	if stage in ["quick-changed","lights-changed"]: await load_slot(expected.reader.identity)
 	else: await load_slot(expected.returned.identity if stage in ["high-changed","poison-changed"] else expected.outside.identity)
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
-	if stage == "quick-changed":
+	if stage in ["quick-changed","lights-changed"]:
 		check("changed policy leaves running session intact",true,before == _facts() and random == core.randomness.snapshot().sources)
 		check("changed item policy rejected at content preflight","unavailable_content",observations.incompatible.get("result",{}).get("failure_kind"))
 		return
@@ -1031,3 +1045,14 @@ func _delay() -> void:
 	if not await _cross("enter"): return
 	check("stale model decoded in isolation",135,shell.dungeon_assembly.measurements.reused_models)
 	check("actual source restored",expected_hash,shell.dungeon_assembly._map_runtime.models.buffers[key].provenance.sha256)
+
+func dismiss_light_notice() -> bool:
+	await frames(2)
+	var view: RefCounted = shell.inventory_view
+	check("Inventory feedback ready to dismiss",true,view.active() and not view.feedback.is_empty() and view.buttons.has("notice/dismiss"))
+	if view.feedback.is_empty() or not view.buttons.has("notice/dismiss"): return false
+	key(KEY_ENTER,true)
+	key(KEY_ENTER,false)
+	await frames(2)
+	check("dismissed through Confirm",true,view.active() and view.feedback.is_empty())
+	return view.active() and view.feedback.is_empty()

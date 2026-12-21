@@ -99,8 +99,8 @@ func use_item(owner: Object, target: Dictionary, action := "", shell: RefCounted
 				resolved = c.world.readables.use(shell,owner,target,resolved) if shell != null and c._calendar_owner != null and c._calendar_owner.get_ref() == shell else fail("Reading is unavailable.")
 			"potion":
 				resolved = preload("res://scripts/magic/potion_use.gd").drink(c,owner,target,r)
-			"light":
-				resolved = light.toggle(r,definition(r.profile).record.value.special)
+			"light","refuel":
+				resolved = light.use(owner,target,r,shell)
 			"enchantment":
 				resolved = enchantments.use(target.actor,r)
 			_: resolved = fail("This item action is unavailable.","unsupported_use")
@@ -124,6 +124,7 @@ func consume_use(owner: Object, target: Dictionary) -> Dictionary:
 	return {"ok":true,"committed":true,"kind":"consumed"}
 
 func retire_used_unit(key: String) -> void:
+	if key == light.active: light.retire()
 	var r: Dictionary = _possessions[key]
 	var container := _id_key(r.custody.container)
 	if r.quantity > 1:
@@ -178,6 +179,7 @@ func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
 			if item.kind not in ["book","recipe"]: return fail("Take this item before using it.","retrieve_before_use")
 			if not core.interactions.read_lease_current(owner,target): return fail("This item is no longer accessible.","stale_world_access")
 		var window: String = {"book":"reader","recipe":"recipe","map":"map","potion":"potion"}.get(item.kind,"")
+		if item.kind == "oil": window = "refuel"
 		if item.state.resources.has("fuel"): window = "light"
 		if item.state.enchanted and (window.is_empty() or action == "enchantment") and enchantments.can_use(item): window = "enchantment"
 		if window.is_empty() or (not action.is_empty() and action != window): return fail("This item has no available use action.","unsupported_use")
@@ -200,7 +202,8 @@ static func initialize_contents(record: Dictionary, v: Dictionary) -> void:
 	match record.kind:
 		"ingredient","potion","recipe": Data.ALCHEMY.apply(record,v)
 		"book","map": Data.READABLES.apply(record,v)
-		"religious":
+		"oil": record.state.contents = {"substance":v.special.substance,"volume":int(v.special.volume)}
+		"light","religious":
 			if v.has("special"): record.state.resources = Data.LIGHT.initial(v.special)
 
 ## Only constructor-backed states, never arbitrary semantic records. This
@@ -212,15 +215,20 @@ func special_record(r: Dictionary) -> bool:
 	var read := _profile(r.profile)
 	if not read.ok or read.profile.get("type") != r.kind or read.key != r.definition: return false
 	if r.quantity != 1 and read.profile.identity != "stack": return false
-	if r.kind == "religious":
+	if r.kind in ["light","religious"]:
 		if read.profile.has("special"):
 			if not Data.LIGHT.valid(r,read.profile.special): return false
 		elif s.resources.keys().any(func(k): return k in ["lit","progress_ms","progress_ns","fuel"]): return false
+	if r.kind == "oil":
+		var bottle: Dictionary = read.profile.special
+		if not N.integer(s.contents.get("volume"),0 if bottle.empty == "retain" else 1,int(bottle.volume)): return false
+	if r.kind in ["light","oil"] and s.enchanted: return false
 	if s.enchanted: return enchantments.validate(r)
 	if s.equipped or not s.provenance.is_empty(): return false
 	var expected := r.duplicate(true)
 	expected.state = preload("res://scripts/data/item_collections.gd").ordinary_state()
 	initialize_contents(expected,read.profile)
+	if r.kind == "oil": expected.state.contents.volume = s.contents.volume
 	if r.kind == "potion" and s.knowledge.get("identity") == true: expected.state.knowledge.identity = true
 	if expected.state.resources.has("fuel"):
 		for field in expected.state.resources: expected.state.resources[field] = s.resources[field]
@@ -363,7 +371,10 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 			var request: Dictionary = Kit.construction(entry).merged({"session":ticket.scope,"context":declaration.id,"request":"slice-kit-"+kit.id+"-"+entry.id})
 			var item := construct(owner,request)
 			if not item.ok: return item
-			_possessions[_id_key(item.record.id)].state.provenance.merge({"slice-kit":kit.id,"slice-entry":entry.id})
+			# The admitted kit and construction definition prove the grant.
+			# A disposable entry name is not a property of the liquid.
+			if item.record.kind not in ["light","oil"]:
+				_possessions[_id_key(item.record.id)].state.provenance.merge({"slice-kit":kit.id,"slice-entry":entry.id})
 			var insertion := {"session":ticket.scope,"context":declaration.id,"request":"slice-insert-"+entry.id,"action":"insert","id":item.record.id,"quantity":item.record.quantity,"destination":view.inventory,"mode":"automatic"}
 			var inserted: Dictionary = collections.execute(owner,insertion)
 			if not inserted.ok: return inserted

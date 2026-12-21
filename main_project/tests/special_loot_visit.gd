@@ -140,14 +140,15 @@ func _fuel(h, id: Dictionary) -> bool:
 	c.placement.assembly = wet
 	light.advance(c.calendar_interval(h.shell,1))
 	var extinguished: bool = light.active.is_empty()
-	var underwater: Dictionary = {} if policy.waterproof else light.toggle(a.inspect(scope,id).record,policy)
+	var inv: RefCounted = h.shell.inventory_view
+	var underwater: Dictionary = {} if policy.waterproof else a.use_item(inv.requester.get_ref(),inv._capture(a.inspect(scope,id).record,inv.context))
 	c.placement.assembly = assembly
 	wet.free()
 	h.check("resolved immersion rule",not policy.waterproof,extinguished)
 	if not policy.waterproof:
 		h.check("underwater relighting refused","submerged",underwater.get("kind"))
-		if not light.toggle(a.inspect(scope,id).record,policy).ok: return false
-	var notice: String = light.advance(c.calendar_interval(h.shell,period*int(policy.fuel)))
+		if not a.use_item(inv.requester.get_ref(),inv._capture(a.inspect(scope,id).record,inv.context)).ok: return false
+	var notice: Dictionary = light.advance(c.calendar_interval(h.shell,period*int(policy.fuel)))
 	h.check("exhaust retires only spent unit",true,not notice.is_empty() and light.active.is_empty() and not a.inspect(scope,id).ok)
 	return light.active.is_empty()
 
@@ -160,6 +161,7 @@ func _mixed_drop(h, second: Dictionary, other: Dictionary) -> bool:
 	await h.frames(2)
 	var lamp: Dictionary = a.inspect(c.gates.session,second.id).record
 	if not inv.activate(inv._capture(lamp,inv.context)).ok: return false
+	if not await h.dismiss_light_notice(): return false
 	inv.set_mode("remove")
 	await h.frames(2)
 	lamp = a.inspect(c.gates.session,second.id).record
@@ -215,8 +217,7 @@ func _lights(h, candles: Array, other: Dictionary) -> bool:
 		var target: Dictionary = inv._capture(item,inv.context)
 		var used: Dictionary = inv.activate(target)
 		h.check("one active source "+r.id.number,"lit",used.get("kind"))
-		if not used.ok: return false
-		await h.frames(2)
+		if not used.ok or not await h.dismiss_light_notice(): return false
 		h.check("paused source uses no fuel",0,a.inspect(c.gates.session,r.id).record.state.resources.progress_ms)
 		h.check("no occupied hand",slots,a.equipment._actors[actor].items)
 		h.check("exact active source",a._id_key(r.id),a.light.active)
@@ -232,6 +233,7 @@ func _lights(h, candles: Array, other: Dictionary) -> bool:
 	await h.frames(2)
 	var first: Dictionary = a.inspect(c.gates.session,candle).record
 	if not inv.activate(inv._capture(first,inv.context)).ok: return false
+	if not await h.dismiss_light_notice(): return false
 	inv.close()
 	await h.frames(5)
 	var current: Dictionary = a.inspect(c.gates.session,candle).record
@@ -242,10 +244,12 @@ func _lights(h, candles: Array, other: Dictionary) -> bool:
 	current = a.inspect(c.gates.session,candle).record
 	var doused: Dictionary = inv.activate(inv._capture(current,inv.context))
 	h.check("douse retains fraction","doused",doused.get("kind"))
+	if not await h.dismiss_light_notice(): return false
 	var off: Dictionary = a.inspect(c.gates.session,candle).record
 	h.check("no reset on douse",current.state.resources.progress_ms,off.state.resources.progress_ms)
 	var lit: Dictionary = inv.activate(inv._capture(off,inv.context))
 	h.check("relight exact unit","lit",lit.get("kind"))
+	if not await h.dismiss_light_notice(): return false
 	inv.close()
 	await h.frames(3)
 	return lit.ok
