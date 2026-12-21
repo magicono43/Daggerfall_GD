@@ -158,7 +158,7 @@ func _capture(owner: Object, scope: String, references: Array, component: Dictio
 	for binding: Dictionary in authority._contexts.values():
 		for context: Dictionary in binding.contexts.values():
 			if component.is_empty() and context.has("equipment"): return failure("unsupported_equipment_restore","Equipment requester compatibility requires its versioned restore participant.")
-	if _busy or not authority._using.is_empty() or not authority._operation.is_empty() or authority.collections._busy: return failure("busy","Capture requires a settled ITEM boundary.")
+	if _busy or not authority.coatings.pending.is_empty() or not authority._using.is_empty() or not authority._operation.is_empty() or authority.collections._busy: return failure("busy","Capture requires a settled ITEM boundary.")
 	if not _plain(references,0,[],[0],true): return failure("invalid_reference","Bounded plain reference records required.")
 	_busy = true
 	authority._begin({"session":scope,"request":"item-capture"})
@@ -326,8 +326,9 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 			if not preload("res://scripts/data/actor_input_formats.gd").equal_input(r.visual,visual): return failure("invalid_reference","Visual projection differs from authoritative body/style/dye definitions.")
 		var policy: Dictionary = authority.definitions.query(State.DOMAIN,"policies",r.stack_type)
 		if not policy.ok or policy.record.value.kind != "type": return failure("missing_provider","Required stack/state type provider unavailable.")
-		var reason := State.state_reason(r.state,policy.record.value)
+		var reason := State.state_reason(r.state,policy.record.value,r)
 		if not reason.is_empty(): return failure("invalid_state",reason)
+		if r.state.has("coating") and not authority.coatings.compatible(r): return failure("invalid_state","Required weapon poison binding or possession changed.")
 		if r.category != "semantic" and (r.kind in authority.Data.SPECIAL_TYPES or r.state.enchanted) and not authority.special_record(r):
 			return failure("invalid_state","Possession contents, powers or resources do not match the resolved definition.")
 	return {"ok":true}

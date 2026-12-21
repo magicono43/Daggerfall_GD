@@ -1,5 +1,72 @@
 # Bounded NPC course baseline
 
+## One-use weapon poison, 2026-12-21
+
+[Outfits](outfits.json) includes a loadout map and reusable policies.
+`starting-weapon-coatings.loadouts` associates a **loadout ID** with
+a policy ID. Only a successfully equipped right-hand melee weapon
+(including a two-handed weapon) from the initial grants qualifies. This
+happens once after setup for fixed, random and ambient actors. A shared
+outfit alone grants nothing. For example, Orc qualifies and Shaman does
+not. A later equip, replacement, bow or arrow never receives a roll.
+
+For a guaranteed test at player level two or higher, put this manifest in
+`Mods/Coatings/mod.json` under the configured mod root.
+
+```json
+{"manifest_version":1,"id":"poison.review","name":"Fixture poison.review",
+ "version":"1.0.0","capabilities":["data.npc-archetypes-v1"],"content":["weapons.json"]}
+```
+
+Save this alongside it as `weapons.json`, enable the package before
+publication and enter a fresh visit.
+
+```json
+{"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[
+  {"id":"ordinary-weapon-poison","value":{"chance":100,"pool":["inflict-poison-nux-vomica"]}}
+]}
+```
+
+For a different winner put the next file at `Overrides/weapons.json`.
+The later loose patch keeps the package's chance. Restart to republish.
+
+```json
+{"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[
+  {"id":"ordinary-weapon-poison","value":{
+    "trigger":"critical-melee","consume":"admission",
+    "pool":["inflict-poison-sursum","inflict-poison-somnalius","inflict-poison-moonseed",
+            "inflict-poison-sursum","inflict-poison-moonseed","inflict-poison-somnalius",
+            "inflict-poison-sursum","inflict-poison-sursum","inflict-poison-sursum"]}}
+]}
+```
+
+* `minimum_level` is an inclusive integer from 1 to 1,000,000 using the
+  captured player level. `chance` is an integer from 0 to 100. Zero
+  disables both draws. Stock uses 2 and 5. A successful roll selects one
+  of 1–256 ordered positions uniformly. Duplicates give extra weight.
+  The shipped eight are the specific exposures for IDs 128–135. The
+  expanded example includes Sursum outside that range.
+* `positive-melee` uses positive final weapon damage before health limits.
+  `critical-melee` also requires a critical. `attempt` spends on any
+  settled attempt, including resistance, immunity and redundancy.
+  `admission` spends on actual admission only. Neither spends on
+  technical failure. NPC fatigue depletion remains unsupported.
+* A patch replaces the whole named field, including a pool or loadout
+  map. To remove individual routes copy the map and omit those keys.
+  An empty map disables all. To give one loadout different rules add a
+  complete `coating` record under a new ID using the shipped schema,
+  then route that loadout to it. Use an equipped layout and stable
+  [MAGIC model IDs](../magic/condition_models.json) with one poison profile,
+  poison save and living-any or living-others recipients. No script,
+  arbitrary per-unit metadata or changes to shared spell definitions are
+  required. Normal DATA validation, diagnostics and content locks apply.
+* A recovery or load keeps an existing dose on that exact possession.
+  Retain its policy, selected pool member, trigger, consumption rule and
+  effective model with its profile. Reordering or changing the chance
+  never rerolls an existing weapon. Removing required bindings may block
+  a save from loading. A delivered illness separately needs its original
+  effect and profile. See the [focused review](../../../design_docs/development/evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+
 ## Privateer's Hold openings and returns, 2026-12-21
 
 The 25 [fixed actors](../../../design_docs/development/evidence/PH-LEVEL-ONE-POPULATION-2026-12-19.md)

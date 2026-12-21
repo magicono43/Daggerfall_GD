@@ -78,9 +78,13 @@ an iron short bow and eight arrows for the other bow users, including the
 supplies are fixed `male-human` entries. Changing the WP pool has no
 effect on them. To change them, edit the relevant loadout's `entries`.
 Random WP arrows are ordinary ammunition too. Only remaining possessions transfer.
-Spellsword has no bow. Weapon poison needs a separate coating owner
-(DFU 5% above level 1 for these classes, Orc and Centaur, outside the
-Shaman branch).
+Spellsword has no bow. The [starting coating map](../npc/outfits.json)
+selects these eight classes, Orc and Centaur. DFU ItemHelper.cs 1471–1489
+gives 5% above player level 1 on the actual right-hand melee weapon.
+Shaman shares a variant with Orc and remains excluded. The two draws
+(chance, then type only on success) use npc-generation independently
+of the loot tables. An unused dose stays on the possession through death
+and retrieval. See [the delivery and source notes](../../../design_docs/development/evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 
 The [ambient additions](../../../design_docs/development/evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
 reuse C for Centaur and T for Knight, Barbarian and Orc Warlord. Their

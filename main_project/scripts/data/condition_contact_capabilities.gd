@@ -1,6 +1,13 @@
 extends RefCounted
 ## Shared DATA capability boundary for the qualified ordinary contact adapter.
 ## All lookup inputs are the current candidate, never a live/stale publication.
+## A weapon chooses a specific poison at construction. A random spell or a
+## creature phase cannot stand in for that exposure.
+static func weapon_model(model: Dictionary) -> bool:
+	if model.get("action") != "poison" or model.get("save_type") != "poison": return false
+	if model.get("recipients") not in ["living-any","living-others"]: return false
+	return model.get("candidates") is Array and model.candidates.size() == 1
+
 static func physical_model(resources: Dictionary, model: Dictionary) -> bool:
 	if model.get("kind") != "model" or model.get("payload") != "none" or model.get("reaction") != "none": return false
 	var id: String = model.get("strike","")

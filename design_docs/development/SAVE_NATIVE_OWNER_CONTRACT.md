@@ -1,3 +1,10 @@
+**PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+An unspent dose follows the typed possession in base/item. The current
+illness in base/conditions records its original weapon source separately.
+The source may have died, changed hands or retired. Preserve ordinary
+recipient and signature checks. A mid-exposure handoff blocks capture
+until its actual consumers finish. No new participant or legacy migration.
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** ITEM retains
 actual units, knowledge, custody, charges, condition and per-unit fraction.
 WORLD retains exact marks and their notebook text, plus one current passage

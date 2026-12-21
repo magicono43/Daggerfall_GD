@@ -1,3 +1,9 @@
+**PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+Only the current enemy constructor can deliver a selected poison to its
+own live equipped starting grant. ITEM validates the actual slot, quantity
+one, custody and revisions. Repeated delivery requires the same weapon
+and dose. No generic intake, modification or equip can mint a coating.
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** Ordinary neutral
 construction now supports ingredients, potions, recipe papers, actual
 book copies, maps, religious items and accessories alongside equipment.

@@ -1,3 +1,9 @@
+**PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+Eligible equipped melee weapons now carry one-use poison through combat,
+loot and continuation. The starting level-one player cannot generate one
+under stock rules. Human review remains open along with the broader
+PH-08/13/14/16/20/21 and parent gates.
+
 **PH-12 release serialization and touch, 2026-12-19.** The
 [room measurement and mod review](evidence/PH-SHAMAN-RELEASE-CONTACT-2026-12-19.md)
 compare two paid releases on one tick, with separate checks for a new
@@ -668,8 +674,10 @@ Human review and PH-25 remain open.
 **PH-08 / PH-16, 2026-12-20.** The [dry ambient roster](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
 uses all 20 Human Stronghold slots. Spellsword, Centaur, Knight, Barbarian,
 Orc Warlord, Wraith and Vampire enter through the existing alert and placement
-rules at eligible levels. Human review, the mixed Vampire
-infection, weapon coatings, water and combined PH-20 continuation remain open.
+rules at eligible levels. [Weapon coatings](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md)
+follow the equipped starting melee weapon through loot, combat and SAVE.
+Human review, mixed Vampire infection, water and combined PH-20 continuation
+remain open.
 
 **PH-16, 2026-12-20.** Warrior, Rogue, Grizzly Bear and Nightblade can
 interrupt sleep or loitering in the dry dungeon. See the

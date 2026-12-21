@@ -145,6 +145,9 @@ func combat_sources(scope: String, actor: String, source: Dictionary, part := ""
 		var facts := {"id":record.id.duplicate(true),"revision":record.revision,"actor":actor,"condition":record.condition,"profile":record.profile,"material":record.material,"enchanted":record.state.enchanted,"equipment_revision":state.revision}
 		if source.get("kind") == "weapon" and source.get("id") == record.id:
 			if slot.hand_role not in ["weapon","two-handed","bow"] or record.condition <= 0: return failure("combat_source_unusable")
+			if record.state.has("coating") and slot.hand_role in ["weapon","two-handed"]:
+				facts.coating = record.state.coating.duplicate(true)
+				facts.slot = slot.slot
 			weapon = facts
 		if part.is_empty(): continue
 		var mapping := _mapping({"layout":state.layout,"actor":actor},record)

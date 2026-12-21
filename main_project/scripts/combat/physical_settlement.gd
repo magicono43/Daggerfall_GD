@@ -279,6 +279,9 @@ func source_valid(actor: String, source: Dictionary) -> Dictionary:
 		if actual.get("kind") in ["captured_weapon_absent","combat_source_unusable"]: return {"ok":true,"valid":false}
 		return actual
 	if source.get("kind") == "natural": return {"ok":true,"valid":true}
+	# Re-equipping a still-coated weapon invalidates the captured hand. Wear
+	# can legitimately change the item revision between targets of one swing.
+	if actual.weapon.has("coating") and source.get("equipment_revision") != actual.weapon.equipment_revision: return {"ok":true,"valid":false}
 	return {"ok":true,"valid":actual.weapon.profile == source.get("profile") and actual.weapon.material == source.get("material") and actual.weapon.condition > 0}
 ## COMBAT-009's explicit captured-offense exception. No target/roll is captured.
 func capture_arrow(owner: Object, actor: String, source: Dictionary, policy: Dictionary) -> Dictionary:
@@ -570,6 +573,9 @@ func _numeric_context(s: Dictionary, slot: Dictionary) -> Dictionary:
 		if not weapon.ok: return weapon
 		if not _policy.ranks.has(source.weapon.material) or not weapon.value.material_damage.has(source.weapon.material) or not weapon.value.material_accuracy.has(source.weapon.material): return fail("physical_material_mapping_unavailable")
 		s["weapon_power"] = source.weapon.enchanted
+		if not airborne and source.weapon.has("coating"):
+			var item: Dictionary = source.weapon
+			s.coated_weapon = {"id":item.id,"revision":item.revision,"equipment_revision":item.equipment_revision,"slot":item.slot,"coating":item.coating}
 		skill = weapon.value.skill; damage_range = weapon.value.range
 		rank = _policy.ranks[source.weapon.material]
 		material_damage = weapon.value.material_damage[source.weapon.material]; material_accuracy = weapon.value.material_accuracy[source.weapon.material]
@@ -655,7 +661,8 @@ func _component(s: Dictionary, c: Dictionary) -> Dictionary:
 			var skip_check := adjacent_valid
 			adjacent_valid = false
 			if not issued and not skip_check:
-				var empty_effect: bool = phase in ["payload","strike"] and s.attacker.value.get(phase) == "none" and not (phase == "strike" and s.get("weapon_power",false))
+				var weapon_effect: bool = (phase == "strike" and s.get("weapon_power",false)) or (phase == "payload" and s.has("coated_weapon"))
+				var empty_effect: bool = phase in ["payload","strike"] and s.attacker.value.get(phase) == "none" and not weapon_effect
 				var valid := _valid(s,c.source_broken,empty_effect)
 				adjacent_valid = valid.get("adjacent",false)
 				if not valid.ok: return valid
@@ -776,8 +783,48 @@ func condition_phase(event: Dictionary) -> Dictionary:
 	var request: Dictionary = _wear_issued.get(event.get("request",{}).get("request"),{})
 	if request.is_empty() or not wear_current(request) or event.get("delivery") != "feedback" or event.get("phase") != "physical-wear": return fail("required_condition_phase_provider")
 	return {"ok":true}
+## The dose was selected during creation. Use the exact physical dispatch
+## and release proofs, without a creature activation counter or chance draw.
+func _weapon_payload(s: Dictionary, c: Dictionary) -> Dictionary:
+	var weapon: Dictionary = s.coated_weapon
+	if weapon.coating.trigger == "critical-melee" and not c.numeric.result.critical: return {"ok":true,"kind":"trigger-ineligible"}
+	var core: RefCounted = _core.get_ref()
+	var provider := "magic.condition-contact-v1"
+	var binding: WeakRef = _effects.get(provider)
+	if binding == null or binding.get_ref() == null or binding.get_ref() != core.conditions: return fail("required_weapon_poison_provider")
+	if not c.requests.has("payload"):
+		c.requests.payload = {"session":_scope,"operation":child([s.id,c.id,"payload",weapon.id,weapon.coating.signature]),
+			"attack":s.request.attack,"actor":s.request.actor,"target":s.request.target,"component":c.id,"phase":"payload",
+			"source":s.request.source.duplicate(true),"weapon":weapon,"D0":c.numeric.result.D0,"Dp":c.Dp}
+	var r: Dictionary = c.requests.payload
+	_effect_dispatch = {"owner":core.conditions,"request":r}
+	var result := _settle_dose(core,s,c,r)
+	_effect_dispatch.clear()
+	if result.ok:
+		if not s.has("effect_requests"): s.effect_requests = []
+		s.effect_requests.append({"provider":provider,"request":r})
+	return result
+
+func _settle_dose(core: RefCounted, s: Dictionary, c: Dictionary, r: Dictionary) -> Dictionary:
+	var items: RefCounted = core.items.coatings
+	var reserved: Dictionary = items.reserve(self,r)
+	if not reserved.ok: return reserved
+	if not c.has("exposure"):
+		var outcome := _callback(core.conditions,"physical_phase",r)
+		if not outcome.get("ok",false): return outcome
+		if not core.conditions.contacts.admitted(r,outcome) or outcome.kind not in ["applied","resisted"] or outcome.pending_physical != r.Dp: return fail("invalid_weapon_exposure")
+		if _fault(s,"after_payload_commit"): return fail("physical_effect_ack_lost")
+		c.exposure = outcome
+	var settled: Dictionary = items.settle(self,r,c.exposure)
+	if not settled.ok: return settled
+	if _fault(s,"after_coating_spend"): return fail("coating_ack_lost")
+	if not items.acknowledge(self,r): return fail("coating_release_pending")
+	return c.exposure.merged({"spent":settled.spent})
+
 func _effect(s: Dictionary, c: Dictionary, phase: String) -> Dictionary:
 	if c.numeric.result.D0 <= 0: return {"ok":true,"kind":"no-positive-D0"}
+	if phase == "payload" and s.has("coated_weapon") and c.numeric.input.route == "weapon":
+		return _weapon_payload(s,c)
 	if phase == "strike" and c.source_broken: return {"ok":true,"kind":"broken-live-source"}
 	if phase == "strike" and s.get("weapon_power",false):
 		var result: Dictionary = _core.get_ref().items.enchantments.strike(self,s,c)

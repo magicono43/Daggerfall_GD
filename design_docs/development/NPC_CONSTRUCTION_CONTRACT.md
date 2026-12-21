@@ -1,3 +1,11 @@
+**PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+NPC checks the [resolved map and policy](../../main_project/content/npc/README.md)
+after actual starting equipment, before ITEM settlement or registration.
+Only an equipped right-hand melee grant from this construction and an
+eligible captured player level use npc-generation. One 0–99 draw, one
+pool index only on success. Keep the weapon, revisions and outcome only
+during assignment and retries. Resident state carries no chance or dose.
+
 **PH-07 / PH-21, 2026-12-21.** A [fresh marker visit](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md)
 uses WORLD's authorized generation level for the exact slot and type.
 Classes use the player level within their approved envelope. Monsters

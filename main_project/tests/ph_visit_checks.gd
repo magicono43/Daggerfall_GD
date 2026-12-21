@@ -127,7 +127,7 @@ func _protected_custody(h) -> void:
 	h.check("required claim blocks whole disposition",false,unsupported.ok)
 	h.check("claim refusal preserves source",true,c.world.piles.records[abandoned.id].container == abandoned.container and a.inspect(c.gates.session,abandoned.item).record == current[key])
 
-func _activate(h, id: String, point: Vector3, row: Dictionary = {}, action := "") -> bool:
+func _activate(h, id: String, point: Vector3, row: Dictionary = {}, action := "", keep_view := false) -> bool:
 	var c: RefCounted = h.core
 	var v: RefCounted = h.shell.view
 	var scope: String = c.snapshot().session
@@ -144,6 +144,7 @@ func _activate(h, id: String, point: Vector3, row: Dictionary = {}, action := ""
 		if t.get("id") != id or not c.interactions._current(t): continue
 		var outcome: Dictionary = c.interactions.activate()
 		success = outcome.get("ok",false) and outcome.kind != "blocked"
+		if success and keep_view: return true # The interactive caller restores both eye and facing after closing.
 		if not row.is_empty():
 			var ui: RefCounted = h.shell.inventory_view
 			success = success and ui.active()

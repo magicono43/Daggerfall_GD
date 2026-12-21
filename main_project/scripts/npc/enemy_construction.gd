@@ -272,6 +272,52 @@ func _outfit(s: Dictionary, source: Object) -> Dictionary:
 	work.complete = true
 	return {"ok":true,"entries":work.entries}
 
+## Called only at the end of the actual constructor. A later equip cannot
+## use this permission, even for the same actor and weapon template.
+func coating_current(s: Dictionary) -> bool:
+	return _busy and is_same(_operations.get(s.request.operation),s) and s.phase == "recovery" and not s.has("closing") and operation_current(s.request.session,s.request.operation,s.actor)
+
+static func choose_coating(policy: Dictionary, level: int, weapon: Dictionary, source: RefCounted, work: Dictionary) -> bool:
+	if weapon.is_empty() or level < policy.minimum_level or policy.chance == 0: return true
+	if not work.has("chance"):
+		var chance: Dictionary = source.bounded(100)
+		if not chance.ok: return false
+		work.chance = chance.value
+		work.weapon = weapon.duplicate(true)
+	if work.weapon != weapon: return false
+	if work.chance < policy.chance and not work.has("effect"):
+		var choice: Dictionary = source.bounded(policy.pool.size())
+		if not choice.ok: return false
+		work.effect = policy.pool[choice.value]
+	return true
+
+func _coat(s: Dictionary, source: RefCounted) -> Dictionary:
+	if not s.has("inventory") or s.loadout.equipment_layout == "none": return {"ok":true}
+	var bindings := _definition(Data.COATINGS,"coating-map")
+	# A complete legacy catalog or a smaller owner composition may have
+	# no map. Failure to read a published definition is still a failure.
+	if not bindings.ok: return {"ok":true} if bindings.get("kind") == "missing" else bindings
+	var id: String = bindings.record.value.loadouts.get(s.archetype.loadout,"")
+	if id.is_empty(): return {"ok":true}
+	var policy := _definition(id,"coating")
+	if not policy.ok: return policy
+	if s.player_level < policy.record.value.minimum_level or policy.record.value.chance == 0: return {"ok":true}
+	var coatings: RefCounted = _core.get_ref().items.coatings
+	if not s.has("coating"):
+		var current: Dictionary = coatings.starting_weapon(self,s)
+		if not current.ok: return current
+		s.coating = {"policy":id,"weapon":current.weapon}
+	var work: Dictionary = s.coating
+	if not choose_coating(policy.record.value,s.player_level,work.weapon,source,work): return failure("generation_pending")
+	var core: RefCounted = _core.get_ref()
+	if work.has("chance") and s.request.context == "dungeon-population" and not core._crossing.is_empty():
+		if not core.world.visit.confirm_coating(self,s): return failure("stale_coating")
+	if work.has("effect"):
+		var attached: Dictionary = coatings.attach(self,s)
+		if not attached.ok: return attached
+		if faults.erase("coating_ack"): return failure("coating_ack_lost")
+	return {"ok":true}
+
 func _advance(s: Dictionary) -> Dictionary:
 	if s.registered: return _publish(s)
 	var core: RefCounted = _core.get_ref()
@@ -424,6 +470,8 @@ func _advance(s: Dictionary) -> Dictionary:
 		if not operation_current(r.session,r.operation,s.actor): return failure("stale")
 	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
 	if dynamic and not ambient.permitted(s.owner.get_ref(),r): return _close(s,"cancelled","stale_ambient")
+	var coated := _coat(s,lease.source)
+	if not coated.ok: return coated
 	if r.context == "dungeon-population" and not core._crossing.is_empty():
 		if not core.visit_entry_current(core.provider,core._crossing) or not core.world.population.construction_permitted(s.owner.get_ref(),r): return failure("stale")
 		# Finish ITEM deliveries now. The actor remains a private CHAR candidate

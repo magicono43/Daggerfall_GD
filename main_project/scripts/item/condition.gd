@@ -145,7 +145,12 @@ func execute(owner: Object, r: Dictionary) -> Dictionary:
 	var result := _execute(owner,r,auth.value,key)
 	a.equipment._permit.clear()
 	_permit.clear()
-	return a._end(result)
+	# A successful nonbreaking physical wear edits only condition and
+	# revisions. No equipment, ownership, resource or power transition.
+	var ordinary_wear: bool = (result.ok and _combat_active == r.request and
+		r.provider == "combat.physical-v1" and not result.new_break and
+		a.ordinary_encounter_record(a._possessions.get(a._id_key(r.id),{})))
+	return a._end(result,ordinary_wear)
 
 func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Dictionary:
 	var a: RefCounted = _authority.get_ref()

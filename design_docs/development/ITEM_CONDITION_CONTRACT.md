@@ -1,3 +1,11 @@
+**PH-08 / PH-14, 2026-12-21.** [Weapon poison and wear](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md)
+settle on the same typed possession. Wear reads the post-consumption
+revision. An ordinary positive-condition physical wear can renew ITEM's
+existing encounter proof if only that operation advanced the serial.
+Keep all custody, admission, durability, feedback and freshness checks.
+A break, power payment, failed operation or intervening mutation still
+invalidates the proof.
+
 **Current lifetime authority, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [current combat/impact interfaces](COMBAT_IMPACT_STATE_CONTRACT.md). Retain only current gameplay facts and genuinely unfinished delivery/recovery. Completed action/roll/receipt histories and old save/course compatibility are not standing requirements. Original increment evidence below records its delivered version; do not restore its obsolete bookkeeping to satisfy a historical test.
 
 # ITEM condition and recoverable break lifecycle — IMP-018 Increment 3

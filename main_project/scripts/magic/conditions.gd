@@ -213,7 +213,9 @@ func _apply() -> Dictionary:
 				if not removed.ok: return removed
 				w.interrupted = w.get("interrupted",false) or removed.get("interrupted",false) or removed.get("terminal",false)
 				if _core.get_ref().snapshot().status == "dead": return _result("session-terminal")
-		if _states.get(actor,{}).size() >= 128 or _serial >= 9007199254740990: return _result("condition-capacity")
+		if _states.get(actor,{}).size() >= 128 or _serial >= 9007199254740990:
+			if w.source.kind == "weapon": return fail("Weapon exposure awaits condition capacity.")
+			return _result("condition-capacity")
 		w.phase = "onset"
 	if w.phase == "onset":
 		var onset := _roll(w.profile_model.onset)
@@ -224,7 +226,9 @@ func _apply() -> Dictionary:
 		if not ticks.ok: return ticks
 		w.remaining = ticks.value; w.phase = "create"
 	if w.phase == "create":
-		if _states.get(actor,{}).size() >= 128 or _serial >= 9007199254740990: return _result("condition-capacity")
+		if _states.get(actor,{}).size() >= 128 or _serial >= 9007199254740990:
+			if w.source.kind == "weapon": return fail("Weapon exposure awaits condition capacity.")
+			return _result("condition-capacity")
 		var clock: Dictionary = _core.get_ref().calendar.query(); var life: Dictionary = w.profile_model
 		var span := _span(int(w.onset),life)
 		if not span.ok: return span
@@ -336,7 +340,18 @@ func _advance(actor: String, id: String, operation: String) -> Dictionary:
 				if not vital.ok or vital.zero_health: w.interrupted = actor == c.player_actor; w.phase = "finish"; break
 				w.vital = {"schema":"vital-intake-v1","session":_scope,"actor":actor,"caller":"magic-condition","operation":child,"content":vital.content,"revision":vital.revision,"pool":payload.target,"unit":"internal-64" if payload.target == "fatigue" else payload.unit,"action":payload.action,"amount":int(w.amount),"attribution":{"source":r.source.caster,"cause":p.family,"component":r.profile}}
 			var admitted: Dictionary = c.resource_consequences.admit(self,w.vital)
-			if not admitted.ok or not admitted.get("allowed",false): return admitted if not admitted.ok else fail(admitted.get("reason","Required condition resource consequence is unsupported."))
+			if not admitted.ok: return admitted
+			if not admitted.get("allowed",false):
+				var reason: String = admitted.get("reason","Required condition resource consequence is unsupported.")
+				if r.source.kind != "weapon" or reason != "unsupported-npc-fatigue-depletion": return fail(reason)
+				# CHAR-022-D07 declines this fatigue operation before intake.
+				# The exposure is already admitted. Finish this payload once
+				# so neither COMBAT nor a later calendar tick waits forever.
+				w.erase("vital")
+				w.index += 1
+				w.phase = "payload"
+				c.diagnostic.emit(reason)
+				continue
 			var result: Dictionary = c.actors.vital_intake(self,w.vital)
 			if not result.ok: return result
 			w.result = result; w.phase = "consequence"

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('progress-stock','progress-skills','progress-interrupt','progress-stop','progress-safe','progress-live-interrupt','progress-sheet','progress-cost','progress-live','progress-rules','progress-writer','progress-reader','progress-mod','progress-hook','progress-deferred','progress-invalid','preview','polish','followup','ui','behavior','threat','encounter-rules','encounter-sources','encounter-effects','encounter-roster-invalid','encounter-roster-package','encounter-knight','encounter-barbarian','encounter-centaur','encounter-warlord','encounter-spellsword','encounter-wraith','encounter-vampire','encounter-warrior','encounter-bear','encounter-rogue','encounter-package','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
+    [ValidateSet('progress-stock','progress-skills','progress-interrupt','progress-stop','progress-safe','progress-live-interrupt','progress-sheet','progress-cost','progress-live','progress-rules','progress-writer','progress-reader','progress-mod','progress-hook','progress-deferred','progress-invalid','preview','polish','followup','ui','behavior','threat','encounter-rules','encounter-sources','encounter-effects','encounter-roster-invalid','encounter-roster-package','encounter-knight','encounter-barbarian','encounter-centaur','encounter-poison','encounter-warlord','encounter-spellsword','encounter-wraith','encounter-vampire','encounter-warrior','encounter-bear','encounter-rogue','encounter-package','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
     [switch]$Interactive,
     [switch]$Nightblade,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
@@ -10,8 +10,8 @@ param(
 $ErrorActionPreference='Stop'
 if($Nightblade -and $Stage -ne 'encounter-writer'){throw '-Nightblade requires encounter-writer.'}
 $seeds=@{'encounter'='0c'; 'encounter-writer'='0c'; 'encounter-warrior'='25'; 'encounter-rogue'='03'; 'encounter-bear'='19'}
-$levels=@{'encounter-effects'=18; 'encounter-knight'=9; 'encounter-barbarian'=12; 'encounter-centaur'=8; 'encounter-warlord'=13; 'encounter-spellsword'=6; 'encounter-wraith'=15; 'encounter-vampire'=16}
-$seeds+=@{'encounter-effects'='10'; 'encounter-knight'='19'; 'encounter-barbarian'='b7'; 'encounter-centaur'='ba'; 'encounter-warlord'='19'; 'encounter-spellsword'='25'; 'encounter-wraith'='70'; 'encounter-vampire'='1a'}
+$levels=@{'encounter-effects'=18; 'encounter-knight'=9; 'encounter-barbarian'=12; 'encounter-centaur'=8; 'encounter-poison'=8; 'encounter-warlord'=13; 'encounter-spellsword'=6; 'encounter-wraith'=15; 'encounter-vampire'=16}
+$seeds+=@{'encounter-effects'='10'; 'encounter-knight'='19'; 'encounter-barbarian'='b7'; 'encounter-centaur'='ba'; 'encounter-poison'='ba'; 'encounter-warlord'='19'; 'encounter-spellsword'='25'; 'encounter-wraith'='70'; 'encounter-vampire'='1a'}
 if($Nightblade){$seeds['encounter-writer']='46'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.runs/ph-rest-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))

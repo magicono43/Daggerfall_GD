@@ -67,8 +67,23 @@ func validate_references(resources: Dictionary) -> Array:
 		templates[v.template] = id
 	return issues
 
-static func state_reason(state: Variant, contract: Dictionary) -> String:
-	if not state is Dictionary or state.size() != 11: return "Complete explicit per-unit state required."
+## Only an existing, individual weapon may carry this owner extension.
+## Intake calls state_reason without a possession and cannot mint a dose.
+static func coating_shape(record: Dictionary) -> bool:
+	if not record.get("state") is Dictionary or not record.get("id") is Dictionary: return false
+	var state: Dictionary = record.state
+	var dose: Variant = state.get("coating")
+	if not dose is Dictionary or dose.size() != 5: return false
+	if record.get("kind") != "weapon" or record.get("stack_type") != "weapon" or record.get("quantity") != 1 or record.id.get("category") != "item" or record.get("category") == "semantic": return false
+	if not preload("res://scripts/item/identity_allocator.gd").valid(record.id.get("number")): return false
+	if state.get("quest",true) or state.get("summoned",true) or state.get("expiry") != 0: return false
+	if not Paths.valid_id(dose.get("policy")) or not Paths.valid_id(dose.get("effect")): return false
+	if dose.get("trigger") not in ["positive-melee","critical-melee"] or dose.get("consume") not in ["attempt","admission"]: return false
+	return dose.get("signature") is String and dose.signature.length() == 64 and dose.signature.is_valid_hex_number()
+
+static func state_reason(state: Variant, contract: Dictionary, record: Dictionary = {}) -> String:
+	if not state is Dictionary or state.size() != 11+int(state.has("coating")): return "Complete explicit per-unit state required."
+	if state.has("coating") and (not coating_shape(record) or contract.provider != "builtin.ordinary-v1"): return "Invalid or unsupported individual weapon coating."
 	for flag in ["equipped","quest","enchanted","summoned"]:
 		if typeof(state.get(flag)) != TYPE_BOOL: return "Explicit state flags required."
 	if not N.integer(state.get("expiry"),0,9007199254740991) or (state.summoned and state.expiry == 0): return "Expiry is absolute native game milliseconds; summoned expiry required."

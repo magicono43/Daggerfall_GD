@@ -6,6 +6,8 @@ const N = preload("res://scripts/data/actor_input_formats.gd")
 const IDs = preload("res://scripts/mod/package_library.gd")
 const Actor = preload("res://scripts/data/actor_baseline.gd")
 const Health = preload("res://scripts/rule/enemy_health.gd")
+const COATINGS := "starting-weapon-coatings"
+const Contacts = preload("res://scripts/data/condition_contact_capabilities.gd")
 const Marker = preload("res://scripts/rule/dungeon_marker.gd")
 var include_m2 := false
 
@@ -115,7 +117,19 @@ static func sensing_id(v: Dictionary) -> String:
 
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION: return "Versioned enemy definition required."
+	if _id == COATINGS and v.get("kind") != "coating-map": return "Starting weapon loadout bindings required."
 	match v.get("kind"):
+		"coating-map":
+			if _id != COATINGS or not keys(v,["schema","kind","loadouts","provenance"]) or not v.loadouts is Dictionary: return "One explicit loadout coating map required."
+			for key in v.loadouts:
+				if not IDs.valid_id(key) or not IDs.valid_id(v.loadouts[key]): return "Stable loadout and coating IDs required."
+		"coating":
+			if not keys(v,["schema","kind","minimum_level","chance","pool","trigger","consume","provenance"]): return "Complete weapon coating policy required."
+			if not N.integer(v.minimum_level,1,1000000) or not N.integer(v.chance,0,100): return "Invalid coating level or percentage."
+			if v.trigger not in ["positive-melee","critical-melee"] or v.consume not in ["attempt","admission"]: return "Unsupported weapon poison trigger or consumption."
+			if not v.pool is Array or v.pool.is_empty() or v.pool.size() > 256: return "One to 256 ordered exposure positions required."
+			for effect in v.pool:
+				if not IDs.valid_id(effect): return "Stable weapon exposure IDs required."
 		"population":
 			var fields := ["schema","kind","dungeon_type","correlation","candidates","provenance"]
 			if v.has("classic_candidates"): fields.append("classic_candidates")
@@ -281,6 +295,28 @@ func validate_references(resources: Dictionary) -> Array:
 	var issues: Array = []
 	for id in records:
 		var v: Dictionary = records[id].value
+		if v.kind == "coating-map":
+			for key: String in v.loadouts:
+				var loadout: Dictionary = records.get(key,{}).get("value",{})
+				if loadout.get("kind") != "loadout" or loadout.equipment_layout == "none":
+					var issue := _reference_issue(records[id],"loadouts",key,"Coatings require a loadout with equipment.")
+					if not issue.omittable and records.has(key):
+						var target := _reference_issue(records[key],"equipment_layout",key,issue.reason)
+						if target.omittable: issue = target
+					issues.append(issue)
+				if records.get(v.loadouts[key],{}).get("value",{}).get("kind") != "coating":
+					issues.append(_reference_issue(records[id],"loadouts",v.loadouts[key],"Unknown weapon coating policy."))
+		if v.kind == "coating":
+			var models: Dictionary = resources.get("magic.conditions:profiles",{}).get("records",{})
+			for effect: String in v.pool:
+				var row: Dictionary = models.get(effect,{})
+				var model: Dictionary = row.get("value",{})
+				if model.get("kind") != "model" or not Contacts.weapon_model(model.value):
+					var issue := _reference_issue(records[id],"pool",effect,"Weapon requires a single poison exposure for living opponents.")
+					if not issue.omittable and not row.is_empty():
+						var target := _reference_issue(row,"value",effect,issue.reason)
+						if target.omittable: issue = target
+					issues.append(issue)
 		if v.kind == "population":
 			var targets := {}
 			for candidate: Variant in v.candidates:

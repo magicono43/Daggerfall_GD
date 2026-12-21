@@ -217,8 +217,17 @@ MAGIC services with a unique `physical_phase_provider` ID and `physical_phase`.
 Requests capture session/attack/component/source, stable operation, D0/Dp,
 definition, frequency key, elapsed milliseconds and `origin:primary,chain_depth:0`.
 While delivery is outstanding, receipts must echo exact scope/operation/phase and declare applied/resisted,
-pending physical and an owner receipt. Only strike may alter Dp. This is not an
-arbitrary effect interpreter or delivery of poison/disease/artifact families.
+pending physical and an owner receipt. Only strike may alter Dp.
+
+PH-08 / PH-14, 2026-12-21. A separately authorized ITEM dose on the
+selected live melee weapon provides the payload even on a model whose
+own payload is empty. Positive D0 qualifies before health saturation.
+Check the captured trigger, reserve the exact weapon and call the
+condition provider directly with the physical dispatch proof. No frequency
+work is applicable to this payload. On retry resume the outstanding owner
+step. Preserve the original Dp, check eligibility again and continue with
+wear, any valid enchantment strike, intake and reaction. Release with
+the live target. See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 
 Supported frequency policy is
 `positive-component/every-then-cooldown-then-chance/settled-including-resisted/session`:

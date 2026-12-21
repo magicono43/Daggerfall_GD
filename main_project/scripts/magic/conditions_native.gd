@@ -28,9 +28,11 @@ func save_validate(p: Dictionary) -> Dictionary:
 		for id: Variant in p.states[actor]:
 			var r: Variant = p.states[actor][id]
 			if not D.keys(r,["id","order","profile","model","signature","source","state","next_ms","next_fraction","remaining","sequence","knowledge"]) or id != r.id or seen.has(id) or not D.N.integer(r.order,1,p.serial) or id != "condition-"+str(int(r.order)) or not D.IDs.valid_id(r.profile) or not r.signature is String or r.signature.length() != 64 or r.state not in ["waiting","active","residual"] or not TimedNative.timestamp(r.next_ms) or not D.N.integer(r.next_fraction,0,999999999999) or not D.N.integer(r.remaining,-1,1000000) or not D.N.integer(r.sequence,0,9007199254740990) or r.knowledge not in ["hidden","symptomatic","identified"]: return fail("Invalid current illness identity, phase or knowledge.")
-			if not r.source is Dictionary or r.source.get("kind") not in ["spell","physical"] or not D.IDs.valid_id(r.source.get("caster")) or not D.IDs.valid_id(r.source.get("effect")): return fail("Stable original exposure attribution required.")
+			if not r.source is Dictionary or r.source.get("kind") not in ["spell","physical","weapon"] or not D.IDs.valid_id(r.source.get("caster")) or not D.IDs.valid_id(r.source.get("effect")): return fail("Stable original exposure attribution required.")
 			if r.source.kind == "spell":
 				if not D.keys(r.source,["kind","caster","spell","cast","effect"]) or not D.IDs.valid_id(r.source.spell) or not D.IDs.valid_id(r.source.cast): return fail("Stable original spell exposure required.")
+			elif r.source.kind == "weapon":
+				if not D.keys(r.source,["kind","caster","attack","component","effect","item","signature"]) or not D.IDs.valid_id(r.source.attack) or r.source.component != "weapon" or not preload("res://scripts/item/identity_allocator.gd").valid(r.source.item): return fail("Stable original weapon exposure required.")
 			else:
 				if not D.keys(r.source,["kind","caster","attack","component","effect","contact","contact_signature"]) or not D.IDs.valid_id(r.source.attack) or not D.IDs.valid_id(r.source.component) or not D.IDs.valid_id(r.source.contact) or not r.source.contact_signature is String: return fail("Stable original physical exposure required.")
 				var bound: Dictionary = a.contacts.binding(r.source.contact)
@@ -39,6 +41,8 @@ func save_validate(p: Dictionary) -> Dictionary:
 			if not profile.ok or profile.value != r.model or profile.signature != r.signature: return fail("Required current condition profile is absent or changed.")
 			var model: Dictionary = a.model(r.source.effect)
 			if not model.ok or not model.value.profiles.has(r.profile): return fail("Required original exposure provider no longer supports this condition.")
+			if r.source.kind == "weapon":
+				if not preload("res://scripts/data/condition_contact_capabilities.gd").weapon_model(model.value) or r.source.signature != a.contacts.weapon_signature(r.source,model.value): return fail("Original weapon exposure is incompatible.")
 			if bool(r.model.until_cured) != (int(r.remaining) == -1) or (r.state == "waiting" and int(r.sequence) != 0) or (r.state != "waiting" and int(r.sequence) == 0) or (r.state == "residual" and (r.model.completion != "residual" or int(r.remaining) != 0 or int(r.next_ms) != Calendar.MAX or int(r.next_fraction) != 0)) or (r.state != "residual" and int(r.remaining) == 0): return fail("Condition lifetime and phase disagree.")
 			if not r.model.until_cured and (int(r.sequence)+int(r.remaining) < int(r.model.ticks[0]) or int(r.sequence)+int(r.remaining) > int(r.model.ticks[1])): return fail("Current finite progression disagrees with its retained lifetime.")
 			if r.model.clock == "gameplay":

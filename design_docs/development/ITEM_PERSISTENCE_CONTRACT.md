@@ -1,3 +1,11 @@
+**PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+The optional unspent dose is part of the quantity-one weapon in
+`item-state-v2`. Validate exact shape, original typed ID, template,
+resolved policy, effect, compatible model and signature. The ordinary
+native identity, equipment, custody and reconstruction validators still
+apply. A pending dose blocks capture. Spending removes the field.
+Uncoated items retain their previous shape.
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** The existing
 native owner captures the actual contents of current possessions. Validate
 book and recipe links, dose settings, knowledge, light bounds and unique

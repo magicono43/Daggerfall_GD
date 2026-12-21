@@ -1,3 +1,10 @@
+**PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+IMP-020 and IMP-021 supply equipped starting grants to IMP-017/018.
+IMP-019 orders a reserved hit with IMP-034 and ITEM. IMP-023 coordinates
+settled possession and current illness continuation. PH-16 arrivals and
+PH-21 resets share the same construction path. No change to milestone,
+whole-slice, PH-25 or export readiness.
+
 **Bounded PH dungeon automap implemented, 2026-12-10:** The delivered
 IMP-012/013/023 and real five-block PH/door/lift providers now compose dungeon
 discovery, map UI, notes, retention and native knowledge. See the

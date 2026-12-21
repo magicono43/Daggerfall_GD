@@ -10,6 +10,7 @@ var samples := []
 var current_sample := {}
 var disposition: RefCounted
 var elevated: RefCounted
+const Poison = preload("res://tests/ph_weapon_poison.gd")
 const MarkerMods = preload("res://tests/ph_return_mods.gd")
 var expected := {}
 var player := ""
@@ -29,9 +30,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	stage = fixture.stage
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
-	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed"]:
+	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
-		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed"] else expected.mode)
+		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if case_mode in ["special","special-mod","special-items","special-powers"]:
 		disposition = load("res://tests/special_loot_visit.gd").new()
 		var installed: bool = disposition.install(host.controller.mods,case_mode)
@@ -42,6 +43,16 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("installed crossing plus selected overrides",true,Mods.install(host.controller.mods,case_mode))
 	if stage in ["growth","delay"]:
 		check("same-pixel neighbor definitions installed",true,Mods.install_neighbors(host.controller.mods,16 if stage == "growth" else 1))
+	if stage == "poison-changed":
+		MarkerMods.patch(self,"Overrides/incompatible.json",[{"id":Poison.POLICY,"value":{"pool":[Poison.EXTRA]}}])
+		host.controller.mods.rescan()
+	if stage == "poison-review":
+		preload("res://tests/ph_weapon_review.gd").review(self,fixture.classic_source)
+		return result()
+	if stage == "poison-inputs":
+		Poison.inputs(self)
+		return result()
+	if case_mode in Poison.MODES and not Poison.install(self): return result()
 	if stage == "high-inputs":
 		var inputs := load("res://tests/ph_return_inputs.gd")
 		inputs.check_inputs(self)
@@ -67,9 +78,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[])
 		return result()
-	host.controller.continue_to_menu("save" if elevated != null or stage in ["writer","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed"] else "run")
+	host.controller.continue_to_menu("save" if elevated != null or stage in ["writer","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
+	if case_mode in Poison.MODES and not Poison.published(self): return result()
 	if elevated != null and not await elevated.configure(self): return result()
 	core.saves.terminal.connect(_record_save_terminal)
 	core.world.boundary_changed.connect(_boundary)
@@ -89,7 +101,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage in ["incompatible","missing-items","high-changed"]: await _incompatible()
+				if stage in ["incompatible","missing-items","high-changed","poison-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -145,6 +157,7 @@ func _mark(name: String, usec: int) -> void:
 		if next >= 8 and elevated != null and not elevated.pause_action.is_empty():
 			elevated.interrupt_return.call_deferred(self,core.world.visit.ticket())
 	if name == "treasure" and elevated != null:
+		current_sample.coating_decisions = core.world.visit._pending.reset.coatings.duplicate(true)
 		var inputs: Dictionary = core.items.visit_custody._staged.get("inputs",{})
 		if not inputs.is_empty():
 			current_sample.construction = {"templates":inputs.templates.size(),"profiles":inputs.profiles.size(),"modifiers":inputs.modifiers.size()}
@@ -340,6 +353,9 @@ func _play() -> void:
 	observations.initial = _counts()
 	observations.entry_map = core.automap.measurements.duplicate()
 	observations.entry_usec = core.provider.timings.get("entry_usec")
+	if stage in ["poison-play","poison-immediate"]:
+		Poison.quick(self)
+		return
 	if stage == "room":
 		observations.initial_bindings = shell.dungeon_assembly.presentation.resource_counts().bindings
 		check("no model reuse before first visit",0,shell.dungeon_assembly.measurements.reused_models)
@@ -679,6 +695,7 @@ func _facts() -> Dictionary:
 		for r: Dictionary in core.items._possessions.values():
 			if r.state.enchanted or r.kind in core.items.Data.SPECIAL_TYPES:
 				special[core.items._id_key(r.id)] = [r.profile,r.quantity,r.condition,r.state.duplicate(true),r.custody.duplicate(true)]
+	if case_mode in Poison.MODES: special = Poison.facts(core)
 	return {"markers":elevated.facts(self) if elevated != null else {},"special":special,"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
 		"visit":w._state.visit.duplicate(true),"area":w._state.area.kind,"layout":w._state.layout,
 		"route":w._state.get("traversal",{}).duplicate(true),"dormant":w.visit.dormant.size(),
@@ -741,7 +758,7 @@ func _reader() -> void:
 	check("no replay of arrival",[0,0],[boundaries.size(),outcomes.size()])
 	for key: String in before:
 		if key in ["point","geography"]: continue
-		if key == "residents" and stage == "reader" and case_mode in ["special","special-mod"]:
+		if key == "residents" and stage == "reader" and case_mode in ["special","special-mod"]+Poison.MODES:
 			# The controlled death leaves one zero-layer pose in MOVE's live
 			# table. Native reconstruction restores its corpse, never a capsule.
 			var defeated: Array = core.enemies._defeated.keys()
@@ -768,7 +785,9 @@ func _reader() -> void:
 	check("restored current capsule policy",1,shell.placement._receipts.size())
 	if stage == "outside":
 		if rendered: await capture(host,"restored-exterior")
-		if elevated != null:
+		if case_mode == "high-poison":
+			if not await Poison.reenter(self): return
+		elif elevated != null:
 			if not await elevated.enter(self): return
 		elif not await _cross("enter"): return
 		if case_mode in ["special","special-mod"]: disposition.check_return(self)
@@ -783,6 +802,8 @@ func _reader() -> void:
 			check("saved note survives actual return",true,core.automap.ensure().ok and core.automap.memory.current().notes.has(witness.note))
 	else:
 		check("settled indoor presence has a working arch",true,await _aim_door())
+		if stage == "reader" and case_mode == "high-poison" and result().ok:
+			await preload("res://tests/ph_weapon_duels.gd").new().run(self)
 		if stage == "returned" and case_mode == "high-classic" and result().ok: await elevated.battle(self)
 		if stage == "returned" and case_mode in ["high-installed","high-loose"] and result().ok: await elevated.after_restore(self)
 
@@ -794,10 +815,14 @@ func _incompatible() -> void:
 	var root: Node = shell.dungeon_assembly._live
 	var before := _facts()
 	var random: Dictionary = core.randomness.snapshot().sources
-	await load_slot(expected.returned.identity if stage == "high-changed" else expected.outside.identity)
+	await load_slot(expected.returned.identity if stage in ["high-changed","poison-changed"] else expected.outside.identity)
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	if stage == "poison-changed":
+		check("changed dose leaves session, facts and streams intact",true,before == _facts() and random == core.randomness.snapshot().sources)
+		check("binding rejected by ITEM","invalid_state",observations.incompatible.get("result",{}).get("failure_kind"))
+		return
 	if stage == "high-changed":
 		check("unchanged live facts on changed marker content",true,before == _facts())
 		check("no stream advances on incompatible load",random,core.randomness.snapshot().sources)

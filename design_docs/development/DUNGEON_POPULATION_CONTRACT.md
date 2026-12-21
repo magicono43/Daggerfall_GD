@@ -324,7 +324,10 @@ native hydration do not use the cursor.
 The covered return isolates the three construction streams in private
 branches. Advance live positions only on success. After partial assignment
 WORLD retains just the pending source choices, absence, initially empty
-facts and cosmetic variants. The retry has exclusive use of those stream
+facts, cosmetic variants and [coating decisions](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+The latter bind policy and effect or miss by marker. They never retain
+provisional possession IDs. NPC finishes delivery before each source pause.
+The retry has exclusive use of those stream
 positions. Refuse capture until the pending assignment settles. Validate
 the selections before committing, then release the reservation. A changed
 level or resolved policy starts different work. Session retirement releases

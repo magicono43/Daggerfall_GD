@@ -182,6 +182,7 @@ func ordinary_encounter_state(scope: String) -> Dictionary:
 
 static func ordinary_encounter_record(record: Dictionary) -> bool:
 	var s: Dictionary = record.get("state",{})
+	if s.has("coating") and not preload("res://scripts/data/item_collections.gd").coating_shape(record): return false
 	var supported: bool = record.get("kind") in ["weapon","armor","clothing","ammo","spellbook"] or (record.get("kind") == "money" and record.get("money",{}).get("form") == "coin")
 	return supported and s.get("quest") == false and s.get("enchanted") == false and s.get("summoned") == false and s.get("expiry") == 0 and s.get("bindings",{}).is_empty() and s.get("contents",{}).is_empty() and s.get("resources",{}).is_empty()
 var collections: RefCounted
@@ -193,6 +194,7 @@ var loot: RefCounted
 var equipment: RefCounted
 var utility: RefCounted
 var light := Data.LIGHT.new(self)
+var coatings := preload("res://scripts/item/weapon_coatings.gd").new(self)
 var enchantments := preload("res://scripts/item/enchantments.gd").new(self)
 var visit_custody := preload("res://scripts/item/visit_custody.gd").new(self)
 var ammunition: RefCounted
@@ -560,12 +562,18 @@ func formula_operation_current(value: Dictionary) -> bool:
 
 func _begin(request: Dictionary) -> bool:
 	if not _operation.is_empty() or visit_custody.paused(): return false
+	if not coatings.pending.is_empty() and (request.get("actor") == coatings.pending.request.actor or coatings.locked(request.get("id"))): return false
 	_serial += 1
 	_operation = {"session":_scope,"serial":_serial,"request":request.get("request","")}
 	return true
 
-func _end(result: Dictionary) -> Dictionary:
-	_ordinary_proof.clear() # A commit can follow an admission-time proof in this operation.
+func _end(result: Dictionary, ordinary_wear := false) -> Dictionary:
+	# Only a condition-only wear may renew a current encounter proof.
+	# A missing proof, other writer, break or failed delivery invalidates it.
+	if ordinary_wear and _operation.get("serial") == _serial and _ordinary_proof.get("revision") == _serial-1:
+		_ordinary_proof.revision = _serial
+	else:
+		_ordinary_proof.clear() # A commit can follow an admission-time proof.
 	_operation.clear()
 	return result
 
@@ -688,6 +696,7 @@ func inspect(scope: String, id: Dictionary) -> Dictionary:
 	return {"ok":true,"record":_possessions[_id_key(id)].duplicate(true)} if _possessions.has(_id_key(id)) else fail("Missing or retired possession.","missing_or_retired")
 
 func modify(owner: Object, request: Dictionary, id: Dictionary, changes: Dictionary) -> Dictionary:
+	if coatings.locked(id): return fail("Pending weapon exposure.","busy")
 	if not _operation.is_empty(): return fail("Operation busy.","busy")
 	var auth := context(owner,request)
 	if not auth.ok: return auth
@@ -790,6 +799,7 @@ func retire_scope(scope: String) -> void:
 	_generation.clear()
 	loot.retire()
 	light.retire()
+	coatings.pending.clear()
 	enchantments.retire()
 	collections.retire()
 	capacity.retire()

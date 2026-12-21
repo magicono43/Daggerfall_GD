@@ -421,6 +421,10 @@ static func fight(t: RefCounted, actor: String) -> void:
 			t.check("actual debit "+e[1],true,begins.size() == 1 and e[2] > 0 and e[3] == e[2] and begins[0][4]-e[4] == e[3])
 			t.check("release cue "+e[1],true,events.cues.any(func(row): return row == [e[0],"release",e[1]]))
 	else: t.check("live physical settlement",true,not events.contacts.is_empty())
+	if t.stage == "encounter-poison":
+		var coated: Array = t.possessions_of(r).filter(func(i): return i.state.has("coating"))
+		t.check("Centaur preferred natural contact",true,t.observations.preference.back() == "natural" and events.contacts.any(func(e): return e[1] == "first" and e[2] == "positive"))
+		t.check("natural attack leaves equipped poison intact",true,coated.size() == 1 and coated[0].state.equipped and coated[0].state.coating.effect == "inflict-poison-moonseed" and not c.conditions._states.has(c.player_actor))
 	if kind == "vampire" and t.result().ok: await materials(t,actor,player)
 	t.host.set_physics_process(true)
 	if t.result().ok:

@@ -4,6 +4,56 @@
   "operation": "add",
   "entries": [
     {
+      "id": "starting-weapon-coatings",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "coating-map",
+        "loadouts": {
+          "dungeon-archer-loadout": "ordinary-weapon-poison",
+          "dungeon-thief-loadout": "ordinary-weapon-poison",
+          "dungeon-warrior-loadout": "ordinary-weapon-poison",
+          "dungeon-rogue-loadout": "ordinary-weapon-poison",
+          "dungeon-nightblade-loadout": "ordinary-weapon-poison",
+          "dungeon-spellsword-loadout": "ordinary-weapon-poison",
+          "dungeon-knight-loadout": "ordinary-weapon-poison",
+          "dungeon-barbarian-loadout": "ordinary-weapon-poison",
+          "dungeon-orc-loadout": "ordinary-weapon-poison",
+          "dungeon-centaur-loadout": "ordinary-weapon-poison"
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemyCareer and ItemHelper.AssignEnemyStartingEquipment",
+          "license": "DFU MIT behavioral reference",
+          "scope": "Dry PH loadouts. Orc Sergeant and Assassin absent."
+        }
+      }
+    },
+    {
+      "id": "ordinary-weapon-poison",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "coating",
+        "minimum_level": 2,
+        "chance": 5,
+        "pool": [
+          "inflict-poison-nux-vomica",
+          "inflict-poison-arsenic",
+          "inflict-poison-moonseed",
+          "inflict-poison-drothweed",
+          "inflict-poison-somnalius",
+          "inflict-poison-pyrrhic-acid",
+          "inflict-poison-magebane",
+          "inflict-poison-thyrwort"
+        ],
+        "trigger": "positive-melee",
+        "consume": "attempt",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemHelper.cs 1471–1489, Dice100.SuccessRoll, Poisons 128–135",
+          "license": "DFU MIT behavioral reference",
+          "rules": "RULE-016-D01–D03, MAGIC-020"
+        }
+      }
+    },
+    {
       "id": "dungeon-variant-0",
       "value": {
         "kind": "outfit",

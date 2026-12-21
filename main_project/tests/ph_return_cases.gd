@@ -5,6 +5,7 @@ const Oracle = preload("res://tests/ph_stronghold_cases.gd")
 const Review = preload("res://tests/ph_return_mods.gd")
 const Roster = preload("res://tests/ph_ambient_roster_cases.gd")
 const Settings = preload("res://tests/ph_population_setting_cases.gd")
+const Poison = preload("res://tests/ph_weapon_poison.gd")
 const Rest = preload("res://tests/ph_rest_cases.gd")
 const Gate = preload("res://scripts/rule/dungeon_encounter.gd")
 const Equal = preload("res://scripts/data/actor_input_formats.gd")
@@ -87,6 +88,7 @@ func play(h) -> void:
 		await h.capture(h.host,"returned")
 		await preview(h)
 	if writer: await h._save("returned")
+	if mode in Poison.MODES: await Poison.play(h)
 
 func enter(h) -> bool:
 	var c: RefCounted = h.core
@@ -177,6 +179,7 @@ func verify(h) -> void:
 			var bow := "dfu-item-130" if kind == "archer" else "dfu-item-129"
 			var arrows := 12 if kind == "archer" else 8
 			h.check("issued bow and supply "+key,true,items.any(func(i): return i.profile == bow) and items.any(func(i): return i.profile == "dfu-item-131" and i.quantity >= arrows))
+	Poison.verify(h,mode)
 	h.check("17 ordered dry markers",17,outcomes.size())
 	h.check("equal flags share only under a correlated policy",independent,distinct)
 	h.check("level-aware treasure",true,c.world.treasure.records.values().all(func(r): return r.get("level_mode") != "player" or r.level == level))
@@ -201,7 +204,7 @@ func facts(h) -> Dictionary:
 		"dormant":c.world.visit.dormant.duplicate(true),"cadence":c.enemy_spells.native_capture().payload.states}
 
 func validate(h, w: Dictionary) -> void:
-	if mode in Review.MODES:
+	if mode in Review.MODES+Poison.MODES:
 		h.check("modded current population validates",true,h.core.world.population.validate(w.population,w).ok)
 		return
 	var c: RefCounted = h.core
@@ -261,7 +264,8 @@ func restored(h) -> void:
 		h.check("fresh session without replay "+purpose,0,current[purpose].logical_count)
 	h.check("no construction or selection on load",true,c.enemies._operations.is_empty() and c.world.population._work.is_empty() and c.world.population._entry.is_empty())
 	h.check("earned player level retained",level,c.actors.enemy_generation_context(c.gates.session,c.player_actor).level)
-	h.check("saved visit keeps original level",level if h.stage == "returned" else 1,c.world.population.state.context.level)
+	h.check("saved visit keeps original level",level if h.stage == "returned" or mode in Poison.MODES else 1,c.world.population.state.context.level)
+	if mode in Poison.MODES: Poison.restored(h)
 	h.check("preference changed before load",h.observations.preparation.alternate,c.world.population.alternate_random_enemy_selection)
 
 func review(h) -> void:
@@ -369,6 +373,17 @@ func interrupt_return(h, operation: Dictionary) -> void:
 	h.check("suspended after completed sources "+action,true,w.crossing.phase() == "constructing" and w.visit.ticket() == operation and h.current_sample.slices.frames > 0)
 	if w.crossing.phase() != "constructing" or w.visit.ticket() != operation: return
 	var pending: Array = c.enemies._operations.values()
+	if mode == "high-poison":
+		h.observations.parked = []
+		h.check("no finished assignment retained",true,pending.all(func(s): return not s.has("coating")))
+		var actors := pending.map(func(s): return s.actor)
+		for table: Array in c.items.visit_custody._staged.tables:
+			if table[0] != c.items or table[1] != "_possessions": continue
+			for item: Dictionary in table.back().values():
+				if item.custody.get("context") not in actors or not item.state.has("coating"): continue
+				h.observations.parked.append(item.id)
+				h.check("parked dose invisible "+item.id.number,false,c.items.inspect(c.gates.session,item.id).ok)
+		h.check("cancellation includes actual doses",true,not h.observations.parked.is_empty())
 	h.check("private CHAR and MOVE candidates "+action,true,not pending.is_empty() and pending.size() == c.actors._enemy_candidates.size() and pending.size() == c.enemies.placement._bodies.size() and pending.all(func(s): return s.phase == "prepared-return" and not s.available and not s.activated))
 	h.check("only prior custody and landing visible "+action,true,c.items._possessions == outside_items and c.placement.snapshot().ticket == w._ticket and w.outdoors())
 	h.check("parked grant withdrawn "+action,true,requester_read != null and not requester_read.current() and c.enemy_requester_context_slots(c.provider,operation.scope,"dungeon-population").is_empty())
@@ -462,8 +477,10 @@ func retry(h) -> bool:
 	h.check("replacement branch leased",true,c.world.visit._reserved.alternate)
 	c.world.visit.faults.clear()
 	var decisions: Dictionary = c.world.visit._reserved.decisions.duplicate(true)
+	var coatings: Dictionary = c.world.visit._reserved.coatings.duplicate(true)
 	var appearances: Dictionary = c.world.visit._reserved.appearances.duplicate()
 	if not await enter(h): return false
+	h.check("same eligible rolls and specific outcomes",true,not coatings.is_empty() and h.samples.back().coating_decisions == coatings)
 	for s: Dictionary in c.world.population.state.sources.values():
 		h.check("retried presence and type "+s.id,decisions[s.id].slice(0,3),[s.archetype,s.slot_index,s.status])
 	for r: Dictionary in c.world.treasure.records.values():

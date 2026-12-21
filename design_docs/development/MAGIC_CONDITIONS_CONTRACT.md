@@ -45,6 +45,29 @@ Declared poison/disease contact save types first use the common DiseaseOrPoison 
 
 The baseline rat and giant bat phases use verified DFU ordinary disease candidate lists and activation chances. Zombie/mummy candidate metadata is present for future archetypes; no new body/attack adapter is implied. Vampire's branch mixes ordinary disease with unsupported transformation infection and is intentionally excluded. Contact-source native state is explicitly physical and retains original actor, attack, component and mapping signature even if the attacker later leaves.
 
+## Weapon exposures
+
+PH-08 / PH-14, 2026-12-21. See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+A weapon uses the contact service through a separate positive-D0 melee
+payload. Require both physical dispatch and the ITEM reservation. DATA
+allows a specific single-candidate poison model, poison save and living
+opponents. Susceptibility and early immunity precede compound ward and one
+applicable binary save. Positive retention admits the full profile.
+Redundancy uses ordinary matching before any onset or lifetime rolls.
+Capacity or technical failure remains unresolved. Once MAGIC admits a
+weapon poison, CHAR-022-D07 may refuse a particular NPC fatigue change
+before intake. Surface `unsupported-npc-fatigue-depletion` as a diagnostic,
+complete that payload with no loss and advance the condition normally.
+This also applies to later ticks. It grants no NPC exhaustion behavior.
+The dose follows the exposure decision. Physical damage and any other
+valid changes keep their own ordering.
+
+MAGIC holds the decision until COMBAT releases that component's target.
+Native `weapon` attribution binds the original actor, attack, component,
+item number, effect and model signature. Validate this independently
+of current possession and caster presence. Recipient, source damage,
+clock, disclosure and cure keep the ordinary rules below.
+
 ## Knowledge and native SAVE
 
 Profiles declare initial hidden, symptomatic or identified knowledge, symptom text

@@ -1,3 +1,9 @@
+**PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+An ordinary weapon transfers with its current optional coating. Death
+neither assigns nor spends poison. ITEM blocks conflicting mutations
+during exposure delivery. An already spent weapon stays uncoated. MAGIC
+can retain caster attribution independently of the corpse.
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** The same
 assigned units pass from equipped or carried NPC inventory to corpse,
 then through checked remote Grab, Read or direct Equip. A death never

@@ -110,9 +110,11 @@ func _policy(record: Dictionary) -> Dictionary:
 		_policies[cache_key] = {"contract":type_value.duplicate(true),"override":template_value,"cap":cap_value,"provenance":type_value.provenance.duplicate(true)}
 	var resolved: Dictionary = _policies[cache_key]
 	var type: Dictionary = resolved.contract
-	var reason := Policy.state_reason(record.get("state"),type)
+	var reason := Policy.state_reason(record.get("state"),type,record)
 	if not reason.is_empty(): return failure("unsupported_state",reason)
 	var s: Dictionary = record.state
+	if s.has("coating"):
+		return {"ok":true,"eligible":false,"reason":"individual-weapon","cap":1,"contract":type.duplicate(true),"provenance":resolved.provenance.duplicate(true),"provider":"builtin.ordinary-v1"}
 	var result: Dictionary = owner._formula("item.eligible",{"default":type.eligible,"template":resolved.override,"restrictions":type.restrictions,"state":{"equipped":s.equipped,"quest":s.quest,"enchanted":s.enchanted,"summoned_nonarrow":s.summoned and record.stack_type != "arrow"}})
 	if not result.ok: return result
 	return {"ok":true,"eligible":result.value == 1,"reason":"eligible" if result.value == 1 else "policy_or_instance_denied","layers":{"default":type.eligible,"template":resolved.override,"instance":result.value,"restriction_overrides":type.restrictions.duplicate()},"cap":resolved.cap,"contract":type.duplicate(true),"provenance":resolved.provenance.duplicate(true),"provider":result.provider}
@@ -146,6 +148,7 @@ func _state_check(owner: Object, request: Dictionary, record: Dictionary, action
 	if not clock.ok: return clock
 	if record.state.expiry != 0 and record.state.expiry <= clock.value: return failure("expired")
 	if action == "reference": return p
+	if _authority.get_ref().coatings.locked(record.id): return failure("required_followup_pending")
 	var condition_status: Dictionary = _authority.get_ref().condition.mutation_status(request,record)
 	if not condition_status.ok: return condition_status
 	if record.state.equipped and not _authority.get_ref().equipment.authorizes(request,record): return failure("required_equipment_transition","Remove equipment through its owner before transferring it.")

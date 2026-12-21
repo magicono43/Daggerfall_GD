@@ -123,7 +123,7 @@ func _start_reset(operation: Dictionary, keep_drop: bool, loc: Node) -> Dictiona
 		c.randomness.finish_visit(self,operation,false)
 		return fail("Dungeon item disposition could not be staged.")
 	_pending.reset = {"population":w.population.state,"treasure":w.treasure.records,
-		"targets":plan.targets,"slots":{},"mechanisms":loc.get_instance_id(),"revision":loc.revision,
+		"targets":plan.targets,"coatings":{},"slots":{},"mechanisms":loc.get_instance_id(),"revision":loc.revision,
 		"alternate":w.population.alternate_random_enemy_selection,"provider":weakref(c.provider),"items":c.items.definitions}
 	w.population.state = {}
 	w.treasure.records = {}
@@ -239,10 +239,22 @@ func reserving() -> bool:
 func reserved_appearance(source: String) -> String:
 	return _reserved.get("appearances",{}).get(source,"")
 
+## The covered branch reuses the reserved stream positions. Verify the
+## selected exposure (including a miss) by source, never by disposable IDs.
+func confirm_coating(owner: RefCounted, work: Dictionary) -> bool:
+	if owner != core().enemies or not owner.coating_current(work) or not _pending.has("reset"): return false
+	var slot: String = work.request.slot
+	var choice: Array = [work.coating.policy,work.coating.get("effect","")]
+	var prior: Dictionary = _reserved.get("coatings",{})
+	if prior.has(slot) and prior[slot] != choice: return false
+	_pending.reset.coatings[slot] = choice
+	return true
+
 func _guard_selections(complete: bool) -> bool:
 	var c := core()
 	var pop: RefCounted = c.world.population
 	var loot: RefCounted = c.world.treasure
+	var coatings: Dictionary = _pending.reset.coatings
 	var decisions := {}
 	var appearances := {}
 	var owners := {}
@@ -266,6 +278,9 @@ func _guard_selections(complete: bool) -> bool:
 	if loot._work.has("record"):
 		appearances[loot._work.record.id] = loot._work.record.appearance
 	if not _reserved.is_empty():
+		for id: String in _reserved.coatings:
+			if not coatings.has(id): return not complete
+			if coatings[id] != _reserved.coatings[id]: return false
 		for id: String in _reserved.selected:
 			if decisions.has(id) and decisions[id].slice(0,2) != _reserved.selected[id]: return false
 			if selected.has(id) and selected[id] != _reserved.selected[id]: return false
@@ -278,7 +293,7 @@ func _guard_selections(complete: bool) -> bool:
 			if decisions.get(id) != _reserved.decisions[id]: return false
 		if _reserved.decisions.size() > decisions.size(): return true
 	if not complete and (not decisions.is_empty() or not selected.is_empty() or not appearances.is_empty()):
-		_reserved = {"level":pop.state.context.level,"alternate":pop.alternate_random_enemy_selection,"decisions":decisions,"appearances":appearances,"selected":selected}
+		_reserved = {"level":pop.state.context.level,"alternate":pop.alternate_random_enemy_selection,"decisions":decisions,"coatings":coatings,"appearances":appearances,"selected":selected}
 	return true
 
 func delivering(operation: Dictionary, appearance: RefCounted) -> bool:

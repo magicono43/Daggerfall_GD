@@ -1,3 +1,11 @@
+**PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
+The equipped melee weapon projection includes a detached coating and
+actual slot only when present. The right-hand restriction is for starting
+gear. Either legal attack hand can use a recovered dose. ITEM checks the
+current link and revisions on reservation and settlement. Mutation changes
+the possession and container revisions. Subsequent wear, breakage and
+power payments keep their own checks and revisions.
+
 **Current weapon reads, 2026-12-17.** An attack requesting only its captured
 weapon may look up that equipped possession directly. Validate scope,
 availability, pending work, original identity, current role and condition

@@ -10,7 +10,7 @@ func _init(owner: RefCounted) -> void:
 
 func settled() -> bool:
 	var a: RefCounted = _owner.get_ref()
-	return _staged.is_empty() and a._operation.is_empty() and a.loot._states.is_empty() and not a.collections._busy and a.equipment._pending.is_empty() and a.condition._pending.is_empty() and a.condition._combat_active.is_empty() and a.utility.capture_ready()
+	return _staged.is_empty() and a.coatings.pending.is_empty() and a._operation.is_empty() and a.loot._states.is_empty() and not a.collections._busy and a.equipment._pending.is_empty() and a.condition._pending.is_empty() and a.condition._combat_active.is_empty() and a.utility.capture_ready()
 
 ## The controlled claim input cannot downgrade an intrinsic protection.
 ## A mixed pile is retained only for items with a qualified ongoing owner.

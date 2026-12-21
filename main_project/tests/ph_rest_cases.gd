@@ -88,6 +88,7 @@ const STOCK_ROUTES := {
 	"encounter-knight":["19",54,73,9,"loiter",9],
 	"encounter-barbarian":["b7",54,7,12,"healed",12],
 	"encounter-centaur":["ba",60,33,8,"timed",8],
+	"encounter-poison":["ba",60,33,8,"timed",8],
 	"encounter-warlord":["19",54,73,13,"loiter",13],
 	"encounter-spellsword":["25",58,4,7,"timed",6],
 	"encounter-wraith":["70",60,8,15,"timed",15],
@@ -109,6 +110,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		# stream. Control only initialization, leaving every real roll intact.
 		core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
 			return preload("res://scripts/rule/seed_derivation.gd").validate_material(fixture.inputs.seed.hex_decode())
+	if stage == "encounter-poison":
+		var fields := {"chance":100,"pool":["inflict-poison-moonseed"]}
+		write(host.controller.mods.root.path_join("Overrides/coat.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"ordinary-weapon-poison","value":fields}]}))
+		host.controller.mods.rescan()
 	if stage in ["mod","invalid"]: install_rest_mod(stage == "invalid")
 	if stage in ["encounter-mod","encounter-invalid","encounter-edges","encounter-uncapped","encounter-package","encounter-roster-invalid","encounter-roster-package"]: install_encounter_mod()
 	var started := Time.get_ticks_usec()
@@ -845,7 +850,10 @@ func install_encounter_mod() -> void:
 	if stage in ["encounter-roster-invalid","encounter-roster-package"]: Roster.overrides(self,root,package,stage == "encounter-roster-invalid")
 	write(root.path_join("Mods/Encounter/mod.json"),JSON.stringify(package))
 	var policy := {"period_minutes":1,"window_minutes":1,"tables":{"2":["dungeon-thief"]},"living_limit":1,"numerator":0}
-	if stage == "encounter-mod": policy.alert_mode = "contributors"
+	if stage == "encounter-mod":
+		policy.alert_mode = "contributors"
+		var fields := {"chance":100,"minimum_level":1,"pool":["inflict-poison-arsenic"]}
+		write(root.path_join("Overrides/coating.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"ordinary-weapon-poison","value":fields}]}))
 	if stage in ["encounter-package","encounter-roster-package"]: policy.tables = {"2":CUSTOM_TABLE if modded_roster else PACKAGE_TABLE,"3":["dungeon-rat"]}
 	if stage == "encounter-uncapped": policy = {"period_minutes":1,"window_minutes":1,"numerator":0}
 	var patch := {"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"encounters":policy}}]}
@@ -1346,7 +1354,20 @@ func encounter_checks() -> void:
 		check("pending body is not a living encounter",0,enemies.ambient.living(core.world._ticket))
 		check("no notification before registration",0,activations.size())
 		check("SAVE rejects held construction",false,core.begin_save_capture(core.saves,scope).ok)
-		if stage in ["encounter-package","encounter-roster-package"]: retry_equipment(pending_id)
+		if stage == "encounter-mod":
+			enemies.faults.coating_ack = true
+			check("resume through initial poison",true,rest.retry().ok)
+			drive()
+			var held: Dictionary = enemies._operations.get(pending_id,{}).get("coating",{})
+			check("assignment acknowledgement lost",true,rest.projection().phase == "failed" and held.get("effect") == "inflict-poison-arsenic" and activations.is_empty())
+			if not result().ok: return
+			var issued: Dictionary = core.items.inspect(scope,held.weapon.id).record
+			var rng: Dictionary = core.randomness.snapshot()
+			check("pending dose blocks capture",true,core.gates.blocked("save") and issued.state.coating.effect == held.effect)
+			check("finish coat delivery",true,rest.retry().ok)
+			drive()
+			check("no new assignment or mutation",true,core.randomness.snapshot() == rng and core.items.inspect(scope,held.weapon.id).record == issued)
+		elif stage in ["encounter-package","encounter-roster-package"]: retry_equipment(pending_id)
 		else:
 			check("retry acknowledged",true,rest.retry().ok)
 			drive()
@@ -1368,6 +1389,9 @@ func encounter_checks() -> void:
 	var pose: Dictionary = enemies.placement.sensory_pose(scope,actor,core.world._ticket)
 	var distance := Vector2(centre.x,centre.z).distance_to(Vector2(pose.position.x,pose.position.z))
 	observations.encounter.merge({"actor":actor,"archetype":resident.request.archetype,"distance":distance,"position":str(pose.position)})
+	var doses: Array = possessions_of(resident).filter(func(i): return i.state.has("coating"))
+	observations.encounter.coated = doses.map(func(i): return [i.id,i.profile,i.state.coating])
+	if stage == "encounter-mod": check("one live ambient coating",1,doses.size())
 	if vanilla:
 		var original_seed: bool = stock_route[0] == "0c"
 		check("accepted minute matches independent gate",stock_route[1],observations.selection.actual_minute)
