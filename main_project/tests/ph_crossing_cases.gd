@@ -30,9 +30,15 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	stage = fixture.stage
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
-	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"]:
+	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed","poison-changed","quick-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
+	if case_mode.begins_with("quick-"):
+		disposition = load("res://tests/quick_use_cases.gd").new()
+		if not disposition.install_course(self): return result()
+		if stage == "quick-review":
+			disposition.mods.review(self,fixture.classic_source)
+			return result()
 	if case_mode in ["special","special-mod","special-items","special-powers"]:
 		disposition = load("res://tests/special_loot_visit.gd").new()
 		var installed: bool = disposition.install(host.controller.mods,case_mode)
@@ -78,7 +84,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[])
 		return result()
-	host.controller.continue_to_menu("save" if elevated != null or stage in ["writer","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
+	host.controller.continue_to_menu("save" if elevated != null or stage in ["writer","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
 	if case_mode in Poison.MODES and not Poison.published(self): return result()
@@ -101,7 +107,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage in ["incompatible","missing-items","high-changed","poison-changed"]: await _incompatible()
+				if stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -353,6 +359,9 @@ func _play() -> void:
 	observations.initial = _counts()
 	observations.entry_map = core.automap.measurements.duplicate()
 	observations.entry_usec = core.provider.timings.get("entry_usec")
+	if case_mode.begins_with("quick-"):
+		check("quick-use stage settled",true,await disposition.play(self))
+		return
 	if stage in ["poison-play","poison-immediate"]:
 		Poison.quick(self)
 		return
@@ -696,6 +705,7 @@ func _facts() -> Dictionary:
 			if r.state.enchanted or r.kind in core.items.Data.SPECIAL_TYPES:
 				special[core.items._id_key(r.id)] = [r.profile,r.quantity,r.condition,r.state.duplicate(true),r.custody.duplicate(true)]
 	if case_mode in Poison.MODES: special = Poison.facts(core)
+	if case_mode == "quick-writer": special = disposition.facts(core)
 	return {"markers":elevated.facts(self) if elevated != null else {},"special":special,"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
 		"visit":w._state.visit.duplicate(true),"area":w._state.area.kind,"layout":w._state.layout,
 		"route":w._state.get("traversal",{}).duplicate(true),"dormant":w.visit.dormant.size(),
@@ -752,6 +762,9 @@ func _reader() -> void:
 	if observed.is_empty(): return
 	var after: Dictionary = observed[0]
 	if case_mode in ["special","special-mod"]: disposition.verify_restored(self)
+	if case_mode == "quick-writer":
+		disposition.check_reader(self,before.special,after.special)
+		return
 	# The ready signal precedes return to normal input and physics queries.
 	# Compare owner tables there, then resolve the current frame after handoff.
 	after.geography = core.world.geography(core.snapshot().session)
@@ -815,10 +828,15 @@ func _incompatible() -> void:
 	var root: Node = shell.dungeon_assembly._live
 	var before := _facts()
 	var random: Dictionary = core.randomness.snapshot().sources
-	await load_slot(expected.returned.identity if stage in ["high-changed","poison-changed"] else expected.outside.identity)
+	if stage == "quick-changed": await load_slot(expected.reader.identity)
+	else: await load_slot(expected.returned.identity if stage in ["high-changed","poison-changed"] else expected.outside.identity)
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	if stage == "quick-changed":
+		check("changed policy leaves running session intact",true,before == _facts() and random == core.randomness.snapshot().sources)
+		check("changed item policy rejected at content preflight","unavailable_content",observations.incompatible.get("result",{}).get("failure_kind"))
+		return
 	if stage == "poison-changed":
 		check("changed dose leaves session, facts and streams intact",true,before == _facts() and random == core.randomness.snapshot().sources)
 		check("binding rejected by ITEM","invalid_state",observations.incompatible.get("result",{}).get("failure_kind"))

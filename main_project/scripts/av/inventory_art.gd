@@ -145,6 +145,9 @@ func _classic_icon(record: Dictionary, overrides: Dictionary) -> Dictionary:
 	var archive := int(visual.archive)
 	var texture_record := int(visual.record)
 	var adapter: Dictionary = visual.get("dye_adapter",{})
+	if record.get("kind") in ["weapon","armor"] and record.get("state",{}).get("enchanted",false) and not record.state.knowledge.get("identity",false):
+		# Do not disclose a hidden metal through its palette or the icon cache.
+		adapter = {"provider":"classic-dye-v1","code":16}
 	var code := int(adapter.get("code",-1))
 	var clothing: bool = record.get("kind") == "clothing"
 	var mapping: Dictionary = overrides.get(record.get("profile",""),{})

@@ -164,12 +164,23 @@ ingredient lists overlap intentionally. Companions to the original
 
 Stock religious items have no invented devotional effects. The Holy Candle
 uses one fuel every 20 active seconds. It can be lit with both hands in use.
-A normal Use lights or douses a dual-purpose candle. An identified Used
-enchantment on that candle is selected separately by right-click in Use.
-An unenchanted or unidentifiable item never falls through to an alternate
-style. The map requires a deliberate Use and one new authorized mark with
+A normal Use lights or douses a dual-purpose candle. Right-click in Inventory
+Use mode or select it in G to request its Used power. Refusal never changes
+the light. The map requires a deliberate Use and one new authorized mark with
 a note. Reading a recipe is repeatable and never consumes it or teaches
 a permanent recipe. These choices follow the approved ITEM rules.
+
+**2026-12-21 user clarification.** The pinned DFU player list and Inventory
+admit an unidentified Cast When Used unit under its base label. This
+supersedes the PH Identify prerequisite, including the Holy Candle.
+All 22 Used profiles declare `require_identification: false` on the
+`item.loot` magic-power record. Omission also allows the attempt. Only
+the boolean true requires prior identification. The field is project
+policy, independent of the original MAGIC.DEF bytes. Its resolved value
+participates in source compatibility. Use and wear leave knowledge intact.
+Potions keep their separate eligibility. For a tested installed example,
+loose precedence and source notes see [Identify first](../../tests/fixtures/IdentifyFirst/mod.json)
+and the [quick-use review](../../../design_docs/development/evidence/PH-27-QUICK-USE-2026-12-21.md).
 
 Regular magic bases are weighted lists. Group 0 normally selects armor,
 weapon, clothing, religious, clothing, gem or jewelry. Group 1 selects

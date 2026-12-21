@@ -1,0 +1,20 @@
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,quick-use,en,use,add,en,false,false,,false,Use
+text-catalog-v1,text-token-v1,quick-use,en,back,add,en,false,false,,false,Back
+text-catalog-v1,text-token-v1,quick-use,en,previous,add,en,false,false,,false,Previous item
+text-catalog-v1,text-token-v1,quick-use,en,next,add,en,false,false,,false,Next item
+text-catalog-v1,text-token-v1,quick-use,en,list,add,en,false,false,,false,Magic items and potions
+text-catalog-v1,text-token-v1,quick-use,en,empty,add,en,false,false,,false,You have no usable magic item
+text-catalog-v1,text-token-v1,quick-use,en,select,add,en,false,false,,false,Select an item.
+text-catalog-v1,text-token-v1,quick-use,en,changed,add,en,false,false,,false,The item changed. Select it again.
+text-catalog-v1,text-token-v1,quick-use,en,unavailable,add,en,false,false,,false,This item cannot be used now.
+text-catalog-v1,text-token-v1,quick-use,en,silenced,add,en,false,false,,false,Silence prevents casting.
+text-catalog-v1,text-token-v1,quick-use,en,casting_busy,add,en,false,false,,false,Finish casting first.
+text-catalog-v1,text-token-v1,quick-use,en,restricted,add,en,false,false,,false,You cannot cast right now.
+text-catalog-v1,text-token-v1,quick-use,en,insufficient_condition,add,en,false,false,,false,The item is too worn to use.
+text-catalog-v1,text-token-v1,quick-use,en,required_followup_pending,add,en,false,false,,false,Finish identifying this item first.
+text-catalog-v1,text-token-v1,quick-use,en,drink_pending,add,en,false,false,,false,Use the same potion to finish drinking.
+text-catalog-v1,text-token-v1,quick-use,en,recover,add,en,false,false,,false,The selected view is unavailable.
+text-catalog-v1,text-token-v1,quick-use,en,builtin,add,en,false,false,,false,Use built-in view
+text-catalog-v1,text-token-v1,quick-use,en,condition,add,en,false,false,current:string:plain|maximum:string:plain,false,Condition {current:string:plain} / {maximum:string:plain}
+text-catalog-v1,text-token-v1,quick-use,en,quantity,add,en,false,false,count:string:plain,false,Quantity {count:string:plain}

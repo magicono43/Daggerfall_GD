@@ -655,6 +655,10 @@ func _input(event: InputEvent) -> void:
 	# Observe releases even when a GUI control/IME consumes the event. Only
 	# unhandled eligible presses can become gameplay intent.
 	session_shell.action_input.observe(event)
+	if session_shell.quick_use != null and session_shell.quick_use.route(event):
+		session_shell.action_input.finish_consumed(event)
+		get_viewport().set_input_as_handled()
+		return
 	if session_shell.core.world.readables.route(event):
 		session_shell.action_input.finish_consumed(event)
 		get_viewport().set_input_as_handled()

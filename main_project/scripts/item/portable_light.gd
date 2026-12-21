@@ -6,6 +6,9 @@ var _owner: WeakRef
 var active := ""
 var _policy := {}
 var _last_interval := -1
+## Subtract only continuous progress from ITEM's presentation revision.
+## Start, douse and exhaustion still invalidate the complete projection.
+var progress_steps := 0
 
 func _init(owner: RefCounted) -> void:
 	_owner = weakref(owner)
@@ -29,6 +32,7 @@ static func valid(r: Dictionary, policy: Dictionary) -> bool:
 	return r.quantity == 1 and N.integer(s.get("fuel"),1,policy.fuel) and N.integer(s.get("lit"),0,1) and N.integer(s.get("progress_ms"),0,int(policy.interval_ms)-1) and N.integer(s.get("progress_ns"),0,999999)
 
 func retire() -> void:
+	progress_steps = 0
 	active = ""
 	_policy = {}
 	_last_interval = -1
@@ -107,6 +111,7 @@ func advance(packet: Dictionary) -> String:
 	# Carry forward a current proof only, avoiding a full inventory scan.
 	if a._ordinary_proof.get("revision") == a._serial: a._ordinary_proof.revision += 1
 	a._serial += 1
+	progress_steps += 1
 	if r.state.enchanted: core.casting.light_burned(self,r,false)
 	return ""
 

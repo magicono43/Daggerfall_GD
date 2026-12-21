@@ -1,0 +1,10 @@
+{
+  "domain":"ui.quick-use", "path":"profiles", "operation":"add",
+  "entries":[{"id":"default","value":{
+    "schema":"quick-use-profile-v1", "view":"stock.quick-use-v1", "sort":"carried",
+    "list":[26,27,138,72], "previous":[179,10,9,9], "next":[179,108,9,9],
+    "track":[181,23,5,82], "detail":[12,130,176,18],
+    "use":[31,114,52,11], "back":[103,114,52,11],
+    "normal":"f3ef2c", "hover":"ff8228", "selected":"a2240c", "selected_hover":"fe3812"
+  }}]
+}

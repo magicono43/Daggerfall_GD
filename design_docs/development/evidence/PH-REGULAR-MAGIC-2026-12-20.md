@@ -1,5 +1,9 @@
 # PH-14 and PH-27 regular item powers, 2026-12-20
 
+**Historical scope.** The [2026-12-21 user clarification and delivery](PH-27-QUICK-USE-2026-12-21.md)
+supersede this report's Identify prerequisite for deliberate Used actions,
+including the secondary candle power. Earlier results describe their original build.
+
 This is supporting evidence for the [special loot handoff](../handoffs/PH-14-PH-27-SPECIAL-LOOT-AND-ITEM-USE-PROMPT.md). It covers the regular subset of [MAGIC-016](../../design/systems/MAGIC/MAGIC-016.md), [COMBAT-011](../../design/systems/COMBAT/COMBAT-011.md) and [ITEM condition](../ITEM_CONDITION_CONTRACT.md). Artifacts, crafting and general enchanting remain outside this increment.
 
 ## Source comparison

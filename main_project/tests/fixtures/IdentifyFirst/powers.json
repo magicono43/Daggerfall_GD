@@ -1,0 +1,10 @@
+{
+  "domain": "item.loot",
+  "path": "catalog",
+  "operation": "patch",
+  "entries": [
+    {"id": "regular-014", "value": {"require_identification": true}},
+    {"id": "regular-013", "value": {"require_identification": true}},
+    {"id": "regular-030", "value": {"require_identification": true}}
+  ]
+}

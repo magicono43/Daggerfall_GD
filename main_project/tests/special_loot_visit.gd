@@ -31,13 +31,19 @@ func install(mods: RefCounted, mode: String) -> bool:
 		pools.append(_pool("sample-"+name,BASES[name]))
 		if name != "dose": stages.append(_stage("sample-"+name,3 if name == "candle" else 1))
 	if mode == "special-powers": forced.merge({"regular-022":133,"regular-029":136,"regular-013":140,"regular-030":269})
+	if mode.begins_with("quick-"):
+		forced.merge({"regular-013":140,"regular-030":269})
+		if mode == "quick-play": forced["regular-015"] = 135
+		pools.append(_pool("sample-ward","potion-221117"))
+		stages.append(_stage("sample-dose",7))
+		stages.append(_stage("sample-ward"))
 	for id: String in forced:
 		var pool := "fixed-"+id
 		var base := "base-"+id
 		pools.append(_pool(base,"dfu-item-"+str(forced[id])))
 		pools.append({"id":pool,"value":{"kind":"pool","schema":"loot-v1","provider":"item.magic-v1","candidates":[id],
 			"groups":{"0":[base],"1":[base if forced[id] != 269 else "magic-player-weapons"],"2":[base if forced[id] < 132 else "magic-player-weapons"]},"provenance":PROVENANCE}})
-		stages.append(_stage(pool))
+		stages.append(_stage(pool,7 if mode.begins_with("quick-") and id == "regular-014" else 1))
 	var patch := [{"id":"ph-ordinary-treasure","value":{"stages":stages}},
 		{"id":"dungeon-thief-loot","value":{"stages":[_stage("sample-dose",2)]}}]
 	if not Mods._put(root.path_join("mod.json"),manifest): return false

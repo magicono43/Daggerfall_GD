@@ -201,6 +201,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-010",
         "price": 1530,
         "powers": [
@@ -242,6 +243,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-012",
         "price": 1020,
         "powers": [
@@ -262,6 +264,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-013",
         "price": 3030,
         "powers": [
@@ -282,6 +285,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-014",
         "price": 250,
         "powers": [
@@ -302,6 +306,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-015",
         "price": 1740,
         "powers": [
@@ -322,6 +327,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-016",
         "price": 900,
         "powers": [
@@ -342,6 +348,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-017",
         "price": 1020,
         "powers": [
@@ -382,6 +389,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-019",
         "price": 480,
         "powers": [
@@ -402,6 +410,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-020",
         "price": 330,
         "powers": [
@@ -463,6 +472,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-023",
         "price": 130,
         "powers": [
@@ -483,6 +493,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-024",
         "price": 240,
         "powers": [
@@ -503,6 +514,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-025",
         "price": 1040,
         "powers": [
@@ -523,6 +535,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-026",
         "price": 380,
         "powers": [
@@ -563,6 +576,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-028",
         "price": 2290,
         "powers": [
@@ -603,6 +617,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-030",
         "price": 470,
         "powers": [
@@ -623,6 +638,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-031",
         "price": 1420,
         "powers": [
@@ -643,6 +659,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-032",
         "price": 760,
         "powers": [
@@ -663,6 +680,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-033",
         "price": 840,
         "powers": [
@@ -683,6 +701,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-034",
         "price": 360,
         "powers": [
@@ -724,6 +743,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-036",
         "price": 1650,
         "powers": [
@@ -890,6 +910,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-044",
         "price": 1020,
         "powers": [
@@ -910,6 +931,7 @@
       "value": {
         "schema": "loot-v1",
         "kind": "magic-power",
+        "require_identification": false,
         "source": "classic-magic-045",
         "price": 2140,
         "powers": [

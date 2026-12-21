@@ -1,5 +1,14 @@
 # Gameplay and feature decisions
 
+**2026-12-21 user clarification to UI-014-D02 and ITEM-019.**
+The player may try an unidentified Cast When Used item in G or Inventory
+under its ordinary base name. This includes the secondary Holy Candle
+action. Use does not Identify the item. Continue to conceal material,
+true name, power, value and payload until authorized. Permit an installed
+or loose profile to require identification. Preserve potion and light rules.
+This supersedes the earlier PH implementation prerequisite.
+See [PH-27 / PH-14](../development/evidence/PH-27-QUICK-USE-2026-12-21.md).
+
 **CHAR-006-AEAF-D01 — 2026-11-26 (IMP-015 increment 3):** After explanation
 that DFU logs AE/AF as unimplemented and applies no effect, the user instructed,
 “Go by what DFU says in this case, please.” Adopt that no-effect baseline while

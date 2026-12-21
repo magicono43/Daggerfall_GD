@@ -12,6 +12,8 @@ static func resolve(definitions: RefCounted, text: RefCounted, record: Dictionar
 	var base_read: Dictionary = definitions.query("item-spell.inputs","catalog",template)
 	if not base_read.ok: return {"ok":false,"base":record.profile,"name":"<Missing item name>","material":""}
 	var base: String = base_read.record.value.data.name
+	if record.get("state",{}).get("enchanted",false) and not record.state.knowledge.get("identity",false):
+		return {"ok":true,"base":base,"name":base,"material":"","disclosure":"hidden-material"}
 	if not disclosed_name.is_empty(): base = disclosed_name
 	var result := {"ok":true,"base":base,"name":base,"material":"","disclosure":"hidden-material"}
 	if record.kind not in ["weapon","armor"]: return result

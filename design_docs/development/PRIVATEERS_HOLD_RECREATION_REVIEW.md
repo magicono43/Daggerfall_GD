@@ -1,3 +1,7 @@
+**PH-27 / PH-14, 2026-12-21.** The [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md) covers
+ordinary G, Inventory and unidentified item use for focused review.
+Human comparison, the broader PH scope, parents and PH-25 remain open.
+
 **PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 Eligible equipped melee weapons now carry one-use poison through combat,
 loot and continuation. The starting level-one player cannot generate one

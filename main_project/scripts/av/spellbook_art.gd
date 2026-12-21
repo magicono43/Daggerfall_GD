@@ -2,7 +2,7 @@ extends "res://scripts/av/creation_art.gd"
 var _voices := {}
 var _pack_textures := {} # Realized immutable exports, released at AV disposal.
 var preferences: RefCounted
-var submissions := {"open":0,"edit":0,"close":0}
+var submissions := {"open":0,"edit":0,"close":0,"confirm":0}
 # Text already painted in SPBK00I0.IMG, in its 259x164 logical image space.
 # This describes the baseline pixels, never the selected layout or mod artwork.
 const FRAME_CAPTIONS := {
@@ -24,6 +24,14 @@ func declare(providers: RefCounted) -> Dictionary:
 		var target: String = "spellbook."+entry[0]
 		var r: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.creation_image.bind(entry[1])))
 		if not r.ok: return r
+	# Dedicated targets let a package reskin quick use independently of
+	# creation's list picker and the learned spellbook.
+	var frame: Dictionary = media.register_target("quick-use.frame","image",[],_decode_once.bind("quick-use.frame",classic.creation_image.bind("PICK00I0.IMG")))
+	if not frame.ok: return frame
+	var thumb: Dictionary = media.register_target("quick-use.thumb","image",[],_scrollbar_thumb_baseline)
+	if not thumb.ok: return thumb
+	var click: Dictionary = media.register_target("quick-use.confirm","audio",[],_sound_baseline.bind({"ordinal":360}))
+	if not click.ok: return click
 	for entry in [["open",384],["edit",362],["close",362]]:
 		var r: Dictionary = media.register_target("spellbook."+entry[0],"audio",[],_sound_baseline.bind({"ordinal":entry[1]}))
 		if not r.ok: return r
@@ -31,7 +39,8 @@ func declare(providers: RefCounted) -> Dictionary:
 func play(host: Node, kind: String) -> void:
 	if kind not in submissions: return
 	if not is_instance_valid(_voices.get(kind)):
-		var made: Dictionary = preload("res://scripts/av/replacement_instances.gd").audio(media.resolve("spellbook."+kind,"audio"))
+		var target := "quick-use.confirm" if kind == "confirm" else "spellbook."+kind
+		var made: Dictionary = preload("res://scripts/av/replacement_instances.gd").audio(media.resolve(target,"audio"))
 		if not made.ok: return
 		_voices[kind] = made.player; host.add_child(made.player)
 	var voice: AudioStreamPlayer = _voices[kind]

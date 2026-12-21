@@ -54,7 +54,7 @@ func _error(h: RefCounted, label: String, result: Dictionary) -> bool:
 		return true
 	return false
 
-func _identify(h: RefCounted) -> bool:
+func _identify(h: RefCounted, dose := {}) -> bool:
 	var book: Dictionary = c.magic.browse(scope,actor)
 	if _error(h,"Current player spell list",book): return false
 	var entries: Array = book.entries.filter(func(row): return row.spell == "starter-identify")
@@ -76,6 +76,11 @@ func _identify(h: RefCounted) -> bool:
 	h.check("Wand appears once",1,choices.size())
 	if choices.size() != 1: return false
 	var selected := [choices[0].id]
+	if not dose.is_empty():
+		var potion: Array = top.data.choices.filter(func(row): return row.item == dose)
+		h.check("Exact remaining potion offered",1,potion.size())
+		if potion.size() != 1: return false
+		selected.append(potion[0].id)
 	if h.stage == "special-powers":
 		var other: Array = top.data.choices.filter(func(row): return row.item == ids.get("regular-013"))
 		h.check("Both identical wand bases have separate Identify keys",true,other.size() == 1 and not selected.has(other[0].id))
@@ -99,7 +104,7 @@ func _use(h: RefCounted) -> bool:
 	var powers: RefCounted = c.items.enchantments
 	var wand := record("regular-014")
 	h.check("Unknown item hides power",false,powers.disclosure(wand).get("info","").contains("Light"))
-	h.check("Unknown power cannot be deliberately readied",false,powers.can_use(wand))
+	h.check("Stock allows trying the still unidentified power",true,powers.can_use(wand) and not wand.state.knowledge.identity)
 	if h.stage == "special-powers":
 		var carried: RefCounted = h.shell.inventory_view
 		if _error(h,"Inspect unrecognized wand",h.shell.open_inventory()): return false

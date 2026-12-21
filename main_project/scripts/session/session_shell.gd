@@ -57,6 +57,7 @@ var rest_view: Control
 var status_view: Control
 var character_view: Control
 var spellbook_view: Control
+var quick_use: Control
 var automap_view: Control
 var player_magic_input: RefCounted
 const STOCK_MAP := "stock.automap-v1"
@@ -158,16 +159,47 @@ func use_inventory_item(owner: Object, target: Dictionary, stock_fallback := fal
 	var result: Dictionary = core.items.use_item(owner,target,target.get("use_action",""),self)
 	if result.ok and result.get("window") == "spellbook":
 		result = _open_spellbook(stock_fallback,owner,target)
-	elif result.ok and result.get("kind") == "readied":
-		inventory_view.close()
-		if character_view.active(): character_view.close()
-		action_input.native_handoff()
-		if result.automatic: core.casting.automatic_handoff.call_deferred(result.handoff.duplicate(true))
-		else: core.casting.feedback(target.actor,result,result.handoff.session)
-	elif result.ok and result.has("cue") and is_instance_valid(local_audio):
-		local_audio.play(target.session,"inventory-use-"+target.request,{"classic_id":result.cue},"interface",view_camera.global_position,Callable(),false,1.0,true)
+	elif result.ok:
+		_finish_item_use(target,result,false)
 	_opening_spellbook = false
 	return result
+
+## This entry accepts only the live selector's single current assignment.
+## ITEM repeats admission at the mutation boundary, including exact action.
+func use_quick_item(sender: Control, epoch: int) -> Dictionary:
+	var stale := {"ok":false,"kind":"stale_ui"}
+	if sender != quick_use or _opening_spellbook: return stale
+	var assignment: Dictionary = quick_use.take_assignment(epoch)
+	if assignment.is_empty(): return stale
+	var target: Dictionary = assignment.target
+	var owner: Object = assignment.owner.get_ref()
+	var top := windows.top()
+	if not is_instance_valid(owner) or top.get("window") != "magic_item" or top.id != target.layer or top.scope != target.session or target.render_generation != host.render_generation or target.window_generation != windows.context_generation or target.content != core.items.definitions.content_ticket(): return stale
+	if target.use_action not in ["enchantment","potion"]: return stale
+	_opening_spellbook = true
+	var result: Dictionary = core.items.resolve_use(owner,target,target.use_action)
+	if result.ok and result.action == target.use_action:
+		host.controller.providers.spellbook_art.play(host,"confirm")
+		if quick_use.active() and windows.context_generation == target.window_generation and host.render_generation == target.render_generation:
+			result = core.items.use_item(owner,target,target.use_action,self)
+			if result.ok: _finish_item_use(target,result,true)
+		else: result = stale
+	elif result.ok: result = stale
+	_opening_spellbook = false
+	return result
+
+func _finish_item_use(target: Dictionary, result: Dictionary, quick: bool) -> void:
+	if target.session != core.gates.session: return
+	if quick and quick_use.layer == target.layer: quick_use.close()
+	if result.get("kind") == "readied":
+		if not quick:
+			inventory_view.close()
+			if character_view.active(): character_view.close()
+			action_input.native_handoff()
+		if result.automatic: core.casting.automatic_handoff.call_deferred(result.handoff.duplicate(true))
+		else: core.casting.feedback(target.actor,result,result.handoff.session)
+	elif result.has("cue") and is_instance_valid(local_audio):
+		local_audio.play(target.session,"inventory-use-"+target.request,{"classic_id":result.cue},"interface",view_camera.global_position,Callable(),false,1.0,true)
 
 func _begin_spellbook(stock: bool, owner: Object, target: Dictionary) -> Dictionary:
 	if _opening_spellbook: return {"ok":false,"kind":"opening"}
@@ -1254,6 +1286,9 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	character_view.bind(self); character_view.set_meta("provider","stock.character-v1"); host.add_child(character_view)
 	spellbook_view = SpellbookView.new()
 	spellbook_view.bind(self); spellbook_view.set_meta("provider",STOCK_BOOK); host.add_child(spellbook_view)
+	quick_use = preload("res://scripts/ui/quick_use_picker.gd").new()
+	quick_use.shell = self
+	host.add_child(quick_use)
 	automap_view = preload("res://scripts/ui/automap_view.gd").new()
 	automap_view.bind(self); automap_view.set_meta("provider","stock.automap-v1"); host.add_child(automap_view)
 	core.casting.world = preload("res://scripts/combat/magic_contact_world.gd").new(self)
@@ -1580,6 +1615,7 @@ func dispose() -> void:
 	if is_instance_valid(status_view): status_view.free()
 	if is_instance_valid(character_view): character_view.free()
 	if is_instance_valid(spellbook_view): spellbook_view.free()
+	if is_instance_valid(quick_use): quick_use.free()
 	if is_instance_valid(automap_view): automap_view.free()
 	gameplay_hud.free()
 	vitals_view.free()
@@ -1616,6 +1652,7 @@ func controller_connection_changed(device: int, connected: bool) -> void:
 
 func focus_changed(focused: bool) -> void:
 	if not focused and _focus_hold == 0:
+		if is_instance_valid(quick_use): quick_use.interrupt()
 		if binding_editor != null and not binding_editor.capture.is_empty():
 			host.controller.controls.status = "Capture cancelled on focus loss; slot unchanged."
 			binding_editor.stop_capture()
@@ -1692,6 +1729,7 @@ func deliver_input() -> Array[Dictionary]:
 				"status": opened = open_status()
 				"character": opened = open_character()
 				"spellbook": opened = open_spellbook()
+				"magic_item": opened = quick_use.open()
 				"notebook": opened = core.world.readables.notebook(self)
 				"automap": opened = open_automap()
 				"rest": opened = open_rest()
@@ -1715,6 +1753,7 @@ func options() -> void:
 	if top.get("window") == "magic-choice": respond_magic_choice(top,""); return
 	if top.get("window") == "reading": core.world.readables.back(); return
 	if top.get("window") == "spellbook" and not core.busy(): spellbook_view.back(); return
+	if top.get("window") == "magic_item" and not core.busy(): quick_use.close(); return
 	if top.get("window") in ["automap","automap-child"] and not core.busy(): automap_view.back(); return
 	if top.get("window") in ["rest","rest-blocked"]: rest_view.back(); return
 	if top.get("window") == "status-info" and not core.busy(): status_view.back(); return
@@ -1763,8 +1802,15 @@ func render() -> void:
 	host.clear()
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
-	if windows.top().get("window") in ["rest","rest-blocked","status-info","character-sheet","spellbook","reading","automap","automap-child"] and quit_phase.is_empty() and (windows.top().window not in ["status-info","character-sheet","spellbook","reading","automap","automap-child"] or not core.busy()):
-		if windows.top().window in ["rest-blocked","status-info","spellbook","reading","automap","automap-child"] and backdrop != null: backdrop.visible = false
+	var top_window: String = windows.top().get("window","")
+	var picker_on_top := top_window == "magic_item"
+	var standalone := top_window in ["status-info","character-sheet","spellbook","magic_item","reading","automap","automap-child"] and not core.busy()
+	if picker_on_top and (action_input.disconnect_pending() or core.busy() or not quit_phase.is_empty()):
+		quick_use.interrupt()
+		standalone = false
+	if quit_phase.is_empty() and (standalone or top_window in ["rest","rest-blocked"]):
+		if top_window not in ["rest","character-sheet"] and backdrop != null: backdrop.visible = false
+		if picker_on_top: quick_use.synchronize()
 		margin.visible = false
 		view._sync()
 		return
@@ -1809,6 +1855,9 @@ func render() -> void:
 		if action_input.controllers().has(action_input.selected_controller):
 			host.button("Continue with Controller", func(): action_input.continue_controller())
 		host.button("Continue with Keyboard / Mouse", action_input.continue_keyboard)
+		if picker_on_top and not core.busy() and quit_phase.is_empty():
+			view._sync()
+			return
 	elif action_input.controllers().size() > 0:
 		for device: int in action_input.controllers():
 			if device != action_input.selected_controller:
@@ -2010,6 +2059,7 @@ func render() -> void:
 	view._sync()
 
 func restore_focus() -> void:
+	if windows.top().get("window") == "magic_item": return
 	if windows.top().get("window") == "save-picker" and not core.busy(): return
 	if windows.top().get("window") in ["inventory","inventory-quantity"]: return
 	if windows.top().get("window") == "creation": return # Creation owns nested controls and text focus by stable action identity.

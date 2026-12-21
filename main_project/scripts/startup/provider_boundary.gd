@@ -37,6 +37,7 @@ var character_art: RefCounted
 var character_views := preload("res://scripts/ui/character_sheet_views.gd").new()
 var magic_data: RefCounted
 var spellbook_views := preload("res://scripts/ui/spellbook_views.gd").new()
+var quick_use_views := preload("res://scripts/ui/quick_use_views.gd").new()
 var spellbook_art: RefCounted
 var automap_views := preload("res://scripts/ui/automap_views.gd").new()
 var automap_art: RefCounted
@@ -224,6 +225,10 @@ func enable_magic_selection() -> Dictionary:
 	profile.views = spellbook_views
 	registered = register_content_adapter(profile,"",[])
 	if not registered.ok: return registered
+	var picker := preload("res://scripts/data/quick_use_profile.gd").new()
+	picker.views = quick_use_views
+	registered = register_content_adapter(picker,"",[])
+	if not registered.ok: return registered
 	spellbook_art = preload("res://scripts/av/spellbook_art.gd").new()
 	return spellbook_art.declare(self) if media != null else {"ok":true}
 
@@ -358,7 +363,7 @@ func register_bundled_text() -> Dictionary:
 	var catalog := preload("res://scripts/data/text_catalog.gd").new()
 	if rest_art != null: catalog.extra_bundled.append("rest.csv")
 	if character_art != null: catalog.extra_bundled.append("character.csv")
-	if magic_data != null: catalog.extra_bundled.append("spellbook.csv")
+	if magic_data != null: catalog.extra_bundled.append_array(["spellbook.csv","quick_use.csv"])
 	if creation_art != null: catalog.extra_bundled.append("creation.csv")
 	if creation_art != null: catalog.extra_bundled.append("status.csv")
 	if item_equipment != null: catalog.extra_bundled.append("weapon_materials.csv")
@@ -423,6 +428,8 @@ func begin_preparation(mods: RefCounted) -> Dictionary:
 	if not character.ok: return character
 	var spellbook: Dictionary = spellbook_views.prepare(mods)
 	if not spellbook.ok: return spellbook
+	var picker: Dictionary = quick_use_views.prepare(mods)
+	if not picker.ok: return picker
 	var automap: Dictionary = automap_views.prepare(mods)
 	if not automap.ok: return automap
 	if magic_data != null:
@@ -530,6 +537,7 @@ func dispose() -> void:
 	if character_art != null: character_art.dispose()
 	character_views.dispose()
 	spellbook_views.dispose()
+	quick_use_views.dispose()
 	automap_views.dispose()
 	if automap_art != null: automap_art.dispose()
 	if spellbook_art != null: spellbook_art.dispose()

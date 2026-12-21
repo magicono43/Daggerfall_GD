@@ -209,9 +209,11 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	if not use_only and not fixture.get("inventory_review",false): preload("res://tests/item_equipment_mod_cases.gd").new().publication(self,controller)
 	# Exercise a complete package replacement, followed by the existing captured
 	# loose patches, through the actual main-menu publication path.
-	var bundled_equipment: Array = original.entries.duplicate(true)
-	for file in ["protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json","weapon_display.json","condition.json"]:
-		bundled_equipment.append_array(JSON.parse_string(FileAccess.get_file_as_string("res://content/items/"+file)).entries)
+	# The complete replacement must also retain the current accessory maps
+	# required by wearable magic pools. Follow the adapter's shipped order.
+	var bundled_equipment := []
+	for source: Dictionary in EquipmentData.new().bundled_contributions():
+		bundled_equipment.append_array(JSON.parse_string(source.bytes.get_string_from_utf8()).entries)
 	# The custom construction fixture below supplies a disclosed weapon material.
 	# Keep its name explicit in this complete replacement, like its other maps.
 	for entry: Dictionary in bundled_equipment:

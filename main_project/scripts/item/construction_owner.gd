@@ -34,6 +34,50 @@ func spellbook_access(scope: String, actor: String, templates: Array) -> Diction
 ## The reservation lives only across this synchronous owner handoff. A provider
 ## that yields owns the exact unfinished work, never blanket permission to mutate.
 var _using := {}
+
+## One ordered, detached read per opening or relevant change. Only eligible
+## item identities, observable properties and disclosed labels leave ITEM.
+## In particular a potion payload and a hidden power never enter the page.
+func quick_choices(scope: String, actor: String, locale: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var binding: Dictionary = core.interactions.player_inventory_context(scope,actor)
+	if not binding.ok: return binding
+	var context_: Dictionary = binding.context
+	var owner: Object = binding.requester.get_ref()
+	var read: Dictionary = collections.projection(owner,context_,context_.inventory)
+	if not read.ok: return read
+	var generation: int = core.interactions.player_inventory_binding()
+	var rows := []
+	for r: Dictionary in read.entries:
+		if not r.state.enchanted and r.kind != "potion": continue
+		if not special_record(r) or not collections.access(owner,context_,r).ok: continue
+		var facts: Dictionary = enchantments.used_disclosure(r) if r.state.enchanted else utility.disclosure(r,locale)
+		if not facts.ok or not facts.get("applicable",false): continue
+		var target := {"session":scope,"actor":actor,"binding":generation,"inventory":context_.inventory.duplicate(true),
+			"context":context_.context,"id":r.id.duplicate(true),"item_revision":r.revision,
+			"use_action":"enchantment" if r.state.enchanted else "potion","content":definitions.content_ticket()}
+		var row := {"target":target,"name":facts.name,"quantity":r.quantity}
+		if r.state.enchanted:
+			row.condition = r.condition
+			row.maximum = r.maximum_condition
+			if r.state.knowledge.identity:
+				row.details = facts.details
+				if r.kind in ["weapon","armor"]:
+					row.material_display = {"definition":r.definition,"profile":r.profile,"kind":r.kind,"category":r.category,"material":r.material}
+		rows.append(row)
+	return {"ok":true,"rows":rows,"owner":binding.requester,"binding":generation,"serial":_serial,"revision":quick_revision()}
+
+## A burning light updates progress every live interval. It can advance
+## only its own captured revision and only over uninterrupted burn ticks.
+func quick_revision() -> int:
+	return _serial - light.progress_steps
+
+func quick_target(target: Dictionary, revision: int, serial: int) -> Dictionary:
+	if target.content != definitions.content_ticket() or revision != quick_revision(): return {}
+	var current := target.duplicate(true)
+	if light.active == _id_key(current.id): current.item_revision += _serial-serial
+	return current
+
 func use_item(owner: Object, target: Dictionary, action := "", shell: RefCounted = null) -> Dictionary:
 	if not is_instance_valid(owner): return fail("A current inventory is required.","stale_session")
 	var core: RefCounted = _core.get_ref()
@@ -101,6 +145,14 @@ func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
 	var binding: Dictionary = core.interactions.player_inventory_context(scope,actor)
 	if not binding.ok or binding.requester.get_ref() != owner or core.busy() or core._save_capture:
 		return fail("The selected inventory is no longer available.","stale_session")
+	if target.has("binding") and target.binding != core.interactions.player_inventory_binding():
+		return fail("The selected inventory is no longer available.","stale_session")
+	# An explicit choice on a dual-purpose unit survives callers that omit
+	# the optional action. A conflicting second choice cannot change it.
+	if target.has("use_action"):
+		if not target.use_action is String or target.use_action.is_empty() or (not action.is_empty() and action != target.use_action):
+			return fail("This item has no available use action.","unsupported_use")
+		action = target.use_action
 	if not target.get("id") is Dictionary:
 		return fail("Select an item to use.","invalid_selection")
 	var found := inspect(scope,target.id)

@@ -1,3 +1,8 @@
+**PH-27 / PH-14, 2026-12-21.** The [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md) connects
+IMP-011 input and IMP-002 layers to IMP-033 selection, IMP-064 item action,
+IMP-018/047 powers, IMP-034 effects and IMP-023 supported continuation.
+This bounded delivery leaves the parent and checkpoint gates open.
+
 **PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 IMP-020 and IMP-021 supply equipped starting grants to IMP-017/018.
 IMP-019 orders a reserved hit with IMP-034 and ITEM. IMP-023 coordinates

@@ -1,5 +1,13 @@
 # Equipment protection and power participants — IMP-018 Increment 2
 
+**PH-27 / PH-14, 2026-12-21.** By user decision, the former Identify prerequisite
+for Used powers is superseded. The optional `loot-v1` magic-power field
+`require_identification` is boolean, defaults to false and applies only
+to a profile with a Used member. Authority, readiness and native source
+validation share the effective profile. A condition payment grants no
+knowledge. A missing or refused candle power never toggles the light.
+See the [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md).
+
 ## PH regular magic integration, 2026-12-20
 
 The [regular power inventory](evidence/PH-REGULAR-MAGIC-2026-12-20.md)

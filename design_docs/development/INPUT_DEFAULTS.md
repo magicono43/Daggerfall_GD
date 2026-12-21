@@ -1,5 +1,13 @@
 # Input defaults
 
+**PH-27 / PH-14, 2026-12-21.** G opens the dedicated magic-item and potion
+picker through the rebindable `magic_item` action. F retains learned spells.
+Inspect with navigation or one click. Use, Enter or double-click confirms.
+A new toggle or Back (Escape) dismisses on release. An aimed power still
+requires a fresh cast gesture and C can cancel unpaid readiness.
+The user permits trying unidentified Used powers, including a Holy Candle.
+See the [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md).
+
 IMP-019 Increment 1 consumes existing X / right mouse / Z through stock logical
 input. Controls now exposes Gesture (default), Press-once and Hold-to-repeat,
 gesture sensitivity/window scales (both 1), and left-hand bows (default Off,

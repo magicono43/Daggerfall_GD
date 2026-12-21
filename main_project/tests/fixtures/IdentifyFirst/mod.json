@@ -1,0 +1,8 @@
+{
+  "manifest_version": 1,
+  "id": "quick.trial",
+  "name": "Identify first",
+  "version": "1.0.0",
+  "capabilities": ["data.loot-v1"],
+  "content": ["powers.json"]
+}

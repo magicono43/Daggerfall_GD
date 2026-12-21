@@ -1,5 +1,14 @@
 # IMP-033 — Casting pipeline and first-person hands
 
+**PH-27 / PH-14, 2026-12-21.** ITEM validates the exact carried unit and resolved
+Used action before asking MAGIC to ready it. Unknown items may be used in
+stock under the user's clarification. Recheck effective policy, custody,
+condition, knowledge if required, content and source revision through release
+and on applicable native restoration. Preserve the existing burn-only revision
+exception. Closing G precedes automatic handoff or fresh aim. An interrupted
+drink retains its exact effect cursor and holds simulation and capture while
+allowing retry. See the [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md).
+
 **2026-12-17.** The [PH manual casting follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
 uses the ordinary ready and clear notifications for manual selection and Recast.
 The stock book localizes known refusal kinds in place. It preserves diagnostics,

@@ -119,6 +119,12 @@ func _bind_services(scope: String, services: Array) -> Dictionary:
 func bind_player(owner: Object, value: Dictionary) -> void:
 	# The shell has already validated the actual player equipment/inventory.
 	_player = weakref(owner); _context = value.duplicate(true); _context.erase("remote"); _context.erase("world_access")
+
+## Each accepted binding has its own weak reference even when the same
+## requester is reattached. This is a transient UI fence, never a save ID.
+func player_inventory_binding() -> int:
+	return _player.get_instance_id() if _player != null and _player.get_ref() != null else 0
+
 func player_inventory_context(scope: String, actor: String) -> Dictionary:
 	# Read the existing admitted binding, not private fields of a replaceable UI.
 	# ITEM still validates the requestor/context for every equipment/custody read.

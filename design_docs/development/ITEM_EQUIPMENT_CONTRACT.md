@@ -1,3 +1,10 @@
+**PH-27 / PH-14, 2026-12-21.** Both Inventory and G now permit trying an unidentified
+Used power by default under the user's clarification. Its base label and
+physical condition are visible. Preserve per-unit knowledge, conceal material
+and value and filter on known magic. Inventory Use toggles a Holy Candle.
+Right-click in Use mode and G explicitly request its enchantment.
+See the [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md).
+
 **PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 The equipped melee weapon projection includes a detached coating and
 actual slot only when present. The right-hand restriction is for starting

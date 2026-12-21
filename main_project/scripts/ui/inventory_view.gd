@@ -285,6 +285,10 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			return result
 	if action != "info" or not result.ok:
 		notice = result.get("message","") if action == "use" and result.ok else (("Committed: "+str(result.kind)) if result.ok else str(result.get("reason","")))
+		if action == "use" and result.get("kind") in ["insufficient_condition","drink_pending"]:
+			var locale: String = shell.host.controller.providers.presentation.locale
+			var text := preload("res://scripts/data/text_catalog.gd").lookup(shell.core.items.definitions,"quick-use",result.kind,locale)
+			if text.ok: notice = preload("res://scripts/save/presentation.gd").literal(text.tokens,{})
 		if notice.is_empty() and not result.ok: notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
 		if not equip_record.is_empty():
 			notice = preload("res://scripts/ui/inventory_info.gd").equip_refusal(self,equip_record,result.kind,notice)

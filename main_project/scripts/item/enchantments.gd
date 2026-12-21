@@ -41,6 +41,7 @@ func profile(id: String) -> Dictionary:
 		var raw: Dictionary = source.record.value.data
 		var model := {"name":raw.name,"group":int(raw.group),"maximum":int(raw.uses),"price":int(v.price),"powers":[],"source":v.source}
 		var dependencies := [v,raw]
+		model["require_identification"] = v.get("require_identification",false)
 		for power: Dictionary in v.powers:
 			var entry: Dictionary = Plain.normalize(power)
 			if power.trigger in Data.CASTS:
@@ -114,6 +115,13 @@ func validate(record: Dictionary) -> bool:
 
 func disclosure(record: Dictionary) -> Dictionary:
 	if not validate(record): return fail()
+	return _describe(record)
+
+func used_disclosure(record: Dictionary) -> Dictionary:
+	if not can_use(record): return fail()
+	return _describe(record,true)
+
+func _describe(record: Dictionary, used_only := false) -> Dictionary:
 	var read: Dictionary = items()._profile(record.profile)
 	if not read.ok: return fail()
 	var base: String = read.base.name
@@ -122,12 +130,17 @@ func disclosure(record: Dictionary) -> Dictionary:
 	var label: String = power.name.replace("%it",base)
 	var lines := [label]
 	for entry: Dictionary in power.powers:
-		lines.append(Labels[entry.trigger]+(" - "+entry.label if entry.has("label") else ""))
+		if used_only:
+			if entry.trigger == "used": lines.append(entry.label)
+		else:
+			lines.append(Labels[entry.trigger]+(" - "+entry.label if entry.has("label") else ""))
 	return {"ok":true,"applicable":true,"name":label,"info":"\n".join(lines),"details":lines.slice(1),"power":record.state.provenance.enchantment}
 
 func can_use(record: Dictionary) -> bool:
-	if not validate(record) or not record.state.knowledge.identity: return false
-	return profile(record.state.provenance.enchantment).powers.any(func(power): return power.trigger == "used")
+	if not validate(record): return false
+	var p := profile(record.state.provenance.enchantment)
+	if p.require_identification and not record.state.knowledge.identity: return false
+	return p.powers.any(func(power): return power.trigger == "used")
 
 func _selection(actor: String, record: Dictionary, index: int, power: Dictionary) -> Dictionary:
 	var a := items()
@@ -144,11 +157,16 @@ func use(actor: String, record: Dictionary) -> Dictionary:
 	var powers: Array = profile(record.state.provenance.enchantment).powers
 	for i in powers.size():
 		if powers[i].trigger != "used": continue
+		if record.condition <= 0 or record.condition < powers[i].cost:
+			return {"ok":false,"kind":"insufficient_condition","reason":"The item is too worn to use."}
 		var read := _selection(actor,record,i,powers[i])
 		if not read.ok: return read
 		_selecting = read.selection
 		var result: Dictionary = core().casting.ready(self,_selecting)
 		_selecting = {}
+		# Prepared door advice names the effect. Use ordinary aim feedback
+		# until the player actually knows the source.
+		if result.ok and not record.state.knowledge.identity: result.erase("door")
 		return result
 	return fail()
 
@@ -166,6 +184,7 @@ func valid_source(s: Dictionary) -> bool:
 func validate_selection(s: Dictionary) -> Dictionary:
 	var a := items()
 	if s.get("session") != a._scope or s.get("content") != a.definitions.content_ticket() or not valid_source(s): return fail()
+	if a.utility.identification_pending(s.source.id): return fail()
 	var read: Dictionary = a.inspect(s.session,s.source.id)
 	var access: Dictionary = a.utility._access(s.actor)
 	if not read.ok or not access.ok or not access.get("available",false) or not selection_matches(s,read.record,access.inventory): return fail()

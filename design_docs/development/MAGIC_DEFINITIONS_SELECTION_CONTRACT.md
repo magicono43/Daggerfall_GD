@@ -1,5 +1,12 @@
 # IMP-033 Increment 1 — definitions and selection
 
+**PH-27 / PH-14, 2026-12-21.** The user superseded the earlier Identify gate.
+The independent G window uses ordered carried ITEM choices and a dedicated
+`ui.quick-use:profiles/default` projection. Unknown Used powers remain usable
+by default. The optional per-profile `require_identification` boolean can
+restrict both selectors. Knowledge controls disclosure throughout.
+See the [quick-use evidence](evidence/PH-27-QUICK-USE-2026-12-21.md) for stable targets, factory registration and recovery.
+
 **2026-12-17.** The [PH spellbook follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
 selects the first learned row for inspection through MAGIC capture on opening.
 Only an explicit use readies the spell. Target and element are informational.
@@ -245,7 +252,8 @@ F uses the remappable `spellbook` action. The Character Sheet uses the same
 `open_spellbook` flow. The shared window stack owns input/simulation/HUD gates;
 closing returns to the existing parent sheet or gameplay. Scope retirement clears
 the opening. `ActionInput.native_handoff()` quarantines consumed held input on
-close. Q/Recast, C/Abort and G/Magic Item remain with their unavailable later owners.
+close. This earlier selection slice left Q/Recast, C/Abort and G/Magic Item
+for later owners. The 2026-12-21 G amendment above supersedes that limitation.
 
 The stock view preserves DFU's ordinary 259×164 `SPBK00I0.IMG` composition,
 left scrollable list, top icons/name and right scrollable details. It adds explicit

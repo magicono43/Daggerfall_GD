@@ -1,5 +1,9 @@
 # PH-14 / PH-27 special loot and item actions, 2026-12-20
 
+**Historical scope.** The [2026-12-21 user clarification and delivery](PH-27-QUICK-USE-2026-12-21.md)
+supersede this report's Identify prerequisite for deliberate Used actions,
+including the secondary candle power. Earlier results describe their original build.
+
 [Assignment](../handoffs/PH-14-PH-27-SPECIAL-LOOT-AND-ITEM-USE-PROMPT.md) implemented for review against `05f4117`.
 The seven families are live in ordinary Explore Privateer's Hold. Earlier
 ordinary equipment, coins, archery supplies, no-key cases, player appearance

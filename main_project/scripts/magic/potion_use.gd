@@ -7,7 +7,13 @@ var _work := {}
 var _busy := false
 
 func retire(scope: String) -> void:
-	if _work.get("unit",{}).get("session") == scope: _work.clear()
+	if _work.get("unit",{}).get("session") == scope: _finish()
+
+func _finish() -> void:
+	var recovery: Dictionary = _work.get("recovery",{})
+	_work.clear()
+	if not recovery.is_empty() and recovery.gates.get_ref() != null:
+		recovery.gates.get_ref().release(recovery.token,"potion-recovery")
 
 func capture_ready() -> bool:
 	return not _busy and _work.is_empty()
@@ -44,6 +50,12 @@ func _drink(core: RefCounted, owner: Object, target: Dictionary, record: Diction
 		return fail("Select an available potion.")
 	_busy = true
 	var result: Variant = _continue(core,owner,target,record)
+	# Back can release the menu pause while a receiver still has a pending
+	# effect. Keep TIME out of that boundary, leaving both retry paths live.
+	if not _work.is_empty() and not _work.has("recovery"):
+		var token: int = core.gates.acquire("potion-recovery",scope,["simulation","save"])
+		if _work.is_empty(): core.gates.release(token,"potion-recovery")
+		else: _work.recovery = {"token":token,"gates":weakref(core.gates)}
 	_busy = false
 	if not result is Dictionary or not result.get("ok",false):
 		if not _work.is_empty(): return fail("Use this potion again to finish the interrupted action.","drink_pending")
@@ -69,7 +81,7 @@ func _continue(core: RefCounted, owner: Object, target: Dictionary, record: Dict
 		_work.delivered = true
 	var spent: Dictionary = core.items.consume_use(owner,target)
 	if not spent.ok: return spent
-	_work.clear()
+	_finish()
 	return {"ok":true,"kind":"drank","committed":true,"quantity":1,"action":"drink","inventory":"stay","cue":349}
 
 func _prepare(core: RefCounted, target: Dictionary, record: Dictionary) -> Dictionary:

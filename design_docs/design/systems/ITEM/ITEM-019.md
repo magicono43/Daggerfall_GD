@@ -1,5 +1,10 @@
 # ITEM-019 — Identification and item display
 
+**2026-12-21 user clarification.** Eligibility to try a Used power does
+not imply knowledge. Stock permits unknown use, including the Holy Candle
+secondary action. DATA may require identification. Activation never grants
+it. See [PH-27 / PH-14](../../../development/evidence/PH-27-QUICK-USE-2026-12-21.md).
+
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-10: “I approve”.
 Updated: 2026-11-10.
 

@@ -25,7 +25,8 @@ static func reason(v: Dictionary) -> String:
 			for group: String in GROUPS:
 				if not _ids(v[field].get(group),true): return "A finite base group is required for each regular type."
 		return ""
-	if v.size() != 6 or not IDs.valid_id(v.get("source")) or not N.integer(v.get("price"),0,1000000000) or not v.get("powers") is Array or v.powers.is_empty() or v.powers.size() > 10: return "Required regular source, value and ordered powers."
+	if not v.get("require_identification",false) is bool: return "require_identification must be a boolean for Cast When Used."
+	if v.size() != 6+int(v.has("require_identification")) or not IDs.valid_id(v.get("source")) or not N.integer(v.get("price"),0,1000000000) or not v.get("powers") is Array or v.powers.is_empty() or v.powers.size() > 10: return "Required regular source, value and ordered powers."
 	var continuous := 0
 	var used := 0
 	for power in v.powers:
@@ -40,6 +41,7 @@ static func reason(v: Dictionary) -> String:
 			if not IDs.valid_id(power.spell): return "Stable spell identity required."
 		elif power.spell != "": return "Unexpected payload on non-casting power."
 		if power.trigger in ["skill","absorption","held"] and int(power.cost) != 0: return "Equipped powers require their own wear policy."
+	if used == 0 and v.has("require_identification"): return "require_identification needs a Cast When Used power."
 	return ""
 
 static func bases(v: Dictionary) -> Array:
