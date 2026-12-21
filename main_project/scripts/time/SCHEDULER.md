@@ -1,5 +1,15 @@
 # Chronological due work — IMP-014 increment 2
 
+**2026-12-21.** [Exterior player drops](../item/outdoor_drops.gd)
+use the same qualified [timed provider](../magic/timed_calendar.gd).
+A read of the heap head gives the next actionable deadline. Break ties
+after spells, conditions, souls and temporary objects, then by lexical
+pile ID. Each current occurrence processes one pile. Refresh or removal
+advances the revision. A protected remainder leaves the index until
+a real deposit or release. MOVE wakes deferred cleanup on delivery.
+Use the existing exact outcome, release and recovery protocol in both
+ordinary and accelerated time. Never delete on the committed signal.
+
 **PH-16 R1 interface/lifetime update, 2026-12-08:** Providers now implement checked
 `calendar_release_due(original_packet) -> {ok:true}` after assigned exact/range
 work is accepted. Failed release holds settlement and supports explicit retry;

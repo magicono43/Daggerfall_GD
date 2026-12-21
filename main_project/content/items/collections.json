@@ -4,6 +4,20 @@
   "operation": "add",
   "entries": [
     {
+      "id": "outdoor-drop",
+      "value": {
+        "schema": "item-collections-v1",
+        "kind": "outdoor-drop",
+        "owner": "item",
+        "lifetime_ms": 86400000,
+        "protection": "none",
+        "provenance": {
+          "source": "WORLD-007-D01 and ITEM-022-D07, 2026-12-21",
+          "units": "game milliseconds since last committed deposit"
+        }
+      }
+    },
+    {
       "id": "ingredient",
       "value": {
         "schema": "item-collections-v1",

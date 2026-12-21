@@ -602,8 +602,35 @@ func dropped_inventory(owner: Object, id: String) -> Dictionary:
 	return {"ok":true,"remote":remote.duplicate(true),"world_access":_lease.id}
 
 func close_world(owner: Object, id: String) -> void:
-	if not _lease.is_empty() and _lease.id == id and _player != null and owner == _player.get_ref(): _lease.clear()
-	_core.get_ref().world.piles.collect_empty()
+	if not _lease.is_empty() and _lease.id == id and _player != null and owner == _player.get_ref():
+		var target: String = _lease.target.id
+		_lease.clear()
+		_core.get_ref().world.piles.collect_one(target)
+
+func pile_pending(id: String) -> bool:
+	if _busy and _lease.get("target",{}).get("id") == id: return true
+	for move: Dictionary in _moves.values():
+		if move.get("target") == id: return true
+	return false
+
+func invalidate_pile(id: String) -> void:
+	if pending.get("target",{}).get("id") == id: pending.invalidated = true
+	if _lease.get("target",{}).get("id") != id: return
+	var lease: String = _lease.id
+	_lease.clear()
+	var shell: RefCounted = _shell.get_ref()
+	if shell != null and shell.inventory_view != null:
+		var view: RefCounted = shell.inventory_view
+		if view.has_method("expire_remote"): view.expire_remote(_scope,lease)
+		else:
+			# Older replacement views have only the original dismissal contract.
+			if shell.windows.top().get("window") == "inventory-quantity": view.cancel_quantity()
+			if view.active(): view.close()
+
+func remove_pile_target(id: String) -> void:
+	if not _containers.has(id) or _shell == null: return
+	var shell: RefCounted = _shell.get_ref()
+	if shell != null and is_instance_valid(shell.interaction_targets): shell.interaction_targets.remove_target(id)
 ## Presentation-only projection of the original world lease's locked policy.
 ## A failed access check still needs its stale feedback; do not reacquire access.
 func transfer_feedback(owner: Object, id: String, outcome: Dictionary, available: int, equip := false) -> String:
@@ -701,6 +728,7 @@ func _move(owner: Object, r: Dictionary, expected_revision: int, equip: bool) ->
 	var items: RefCounted = _core.get_ref().items
 	var before: Dictionary = items.inspect(_scope,r.id)
 	if not before.ok or before.record.revision != expected_revision: return {"ok":false,"kind":"stale_item"}
+	if items.outdoor.held(items._id_key(r.id)): return {"ok":false,"kind":"required_provider"}
 	var take_on_refusal: Array
 	if equip:
 		if before.record.custody.get("container") != _lease.remote.inventory: return {"ok":false,"kind":"stale_item"}
@@ -731,7 +759,9 @@ func _move(owner: Object, r: Dictionary, expected_revision: int, equip: bool) ->
 		if moved.ok and moved.get("committed",false): moved.equip_refusal = refusal
 	_permit.clear(); _permit_record.clear(); _permit_lease = ""
 	_busy = false
-	if not moved.get("committed",false): return moved
+	if not moved.get("committed",false):
+		if _scope == r.session and items.outdoor.deferred(target.id): items.outdoor.move_released(target.id)
+		return moved
 	if _scope != r.session: return {"ok":false,"kind":"stale_followup"}
 	var quantity: int = 1 if equip else moved.get("fitting",{}).get("quantity",r.quantity)
 	var destination: Dictionary = r.inventory if equip else r.destination
@@ -745,7 +775,7 @@ func _move(owner: Object, r: Dictionary, expected_revision: int, equip: bool) ->
 		fact = {"session":_scope,"actor":_context.actor,"operation":key,"target":target.id,
 			"source":before.record.custody,"destination":destination.duplicate(true),"item":r.id.duplicate(true),
 			"quantity":quantity,"state":before.record.state,"changes":changes.duplicate(true)}
-	_moves[key] = {"request":r.duplicate(true),"result":committed.duplicate(true),"intent":{"facts":{"required":required}},"fact":fact,"acks":{}}
+	_moves[key] = {"request":r.duplicate(true),"result":committed.duplicate(true),"intent":{"facts":{"required":required}},"fact":fact,"acks":{},"target":target.id}
 	# Retry always matches the original click. Release uses the exact ITEM
 	# operation that committed, which can be a plain pickup instead.
 	if equip and delivery.action == "transfer": _moves[key].pickup = delivery
@@ -760,8 +790,11 @@ func _move(owner: Object, r: Dictionary, expected_revision: int, equip: bool) ->
 	return outcome
 func _followup(key: String) -> Dictionary:
 	if _following: return {"ok":false,"kind":"followup_busy"}
-	_following = true
 	var s: Dictionary = _moves[key]
+	var c: RefCounted = _core.get_ref()
+	if c.items.outdoor.has_clock(s.get("target","")) and (c.calendar.committing() or c.calendar.pending()):
+		return s.result.merged({"ok":false,"kind":"required_followup_pending"},true)
+	_following = true
 	var scope: String = _scope
 	var owner: Object = _player.get_ref() if _player != null else null
 	if s.get("equipment_pending",false):
@@ -784,14 +817,22 @@ func _followup(key: String) -> Dictionary:
 		_following = false; return s.result.merged({"ok":false,"kind":"required_followup_pending"},true)
 	var items: RefCounted = _core.get_ref().items
 	var delivery: Dictionary = s.get("pickup",s.request)
-	var released: Dictionary = items.equipment.release_delivery(owner,delivery) if delivery.get("action") == "equip" else items.collections.release_delivery(owner,delivery)
+	var released := {"ok":true}
+	if not s.get("released",false):
+		released = items.equipment.release_delivery(owner,delivery) if delivery.get("action") == "equip" else items.collections.release_delivery(owner,delivery)
 	_following = false
 	if not released.ok: return s.result.merged({"ok":false,"kind":"required_followup_pending"},true)
 	var completed: Dictionary = s.result.duplicate(true)
 	_moves.erase(key)
 	# The last empty disposable pile may have outlived its pane because a
 	# required delivery was still outstanding when close_world ran.
-	if _lease.is_empty() and _moves.is_empty(): _core.get_ref().world.piles.collect_empty()
+	if s.has("target"):
+		var settled: Dictionary = items.outdoor.move_released(s.target)
+		if not settled.ok:
+			s.released = true
+			_moves[key] = s
+			return s.result.merged({"ok":false,"kind":"required_followup_pending","reason":settled.reason},true)
+		_core.get_ref().world.piles.collect_one(s.target)
 	return completed
 func has_pending_followups() -> bool: return not _moves.is_empty()
 func pending_followups() -> Array:

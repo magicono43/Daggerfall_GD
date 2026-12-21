@@ -2,6 +2,7 @@ extends RefCounted
 ## Locked collection policy and homogeneous per-unit semantic contracts.
 const DOMAIN := "item.collections"
 const VERSION := "item-collections-v1"
+const OUTDOOR := "outdoor-drop"
 const Paths = preload("res://scripts/mod/package_library.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const TYPES := ["ingredient","potion","book","gold","arrow","oil","light","weapon","armor","clothing","spellbook","soul-container","recipe","map","religious","accessory"]
@@ -37,6 +38,14 @@ static func fields_valid(fields: Variant) -> bool:
 func validate_record(id: String, v: Dictionary) -> String:
 	_sealed = true
 	if not Paths.valid_id(id) or v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Schema/provenance required."
+	if id == OUTDOOR:
+		if v.size() != 6 or v.get("kind") != OUTDOOR or v.get("owner") != "item":
+			return "outdoor-drop requires its ITEM owner and the supported policy fields."
+		if not N.integer(v.get("lifetime_ms"),1,9007199254740991):
+			return "outdoor-drop lifetime_ms must be 1..9007199254740991 whole game milliseconds."
+		if v.get("protection") not in ["none","stacked"]:
+			return "outdoor-drop protection must be none or stacked."
+		return ""
 	if v.get("kind") == "type":
 		if v.size() != 10 or typeof(v.get("eligible")) != TYPE_BOOL or not N.integer(v.get("cap"),0,2147483647) or v.get("representation") != "homogeneous-per-unit-v1" or not fields_valid(v.get("contents")) or not v.get("restrictions") is Array or not v.get("provider") is String: return "Complete supported type contract required."
 		if id in ["light","oil"]:
@@ -61,6 +70,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":policies",{}).get("records",{})
 	var issues: Array = []
+	if not records.has(OUTDOOR): issues.append({"source":OUTDOOR,"reason":"Missing required outdoor-drop policy."})
 	for type in TYPES:
 		if records.get(type,{}).get("value",{}).get("kind") != "type": issues.append({"source":type,"reason":"Required type default missing."})
 	var templates := {}

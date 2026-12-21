@@ -1,3 +1,12 @@
+**PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
+Join the optional ITEM outdoor clock set one to one with WORLD exterior
+placements and unique nonempty containers. WORLD's `dropped_at_ms` and
+ITEM's `last_ms` use decimal strings. Require original ≤ deposit ≤ TIME
+and deposit + duration < 2⁶³−1. Collection requester instants above
+2⁵³−1 use decimal strings too. Only supported protected contents may
+remain overdue. Rebuild future work from facts and the locked policy.
+Incompatible or missing inputs go through recovery. No migration.
+
 **PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
 The native join checks the lit ITEM unit against the player's actual
 inventory and MOVE's restored breathing point before readiness. Restore

@@ -30,9 +30,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	stage = fixture.stage
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
-	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed"]:
+	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
+	if case_mode.begins_with("expiry-"):
+		disposition = load("res://tests/outdoor_drop_cases.gd").new()
+		if not disposition.install(self,fixture): return result()
 	if case_mode.begins_with("lights-"):
 		disposition = load("res://tests/portable_light_cases.gd").new()
 		if not disposition.install(self,fixture): return result()
@@ -83,12 +86,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("classic sources and setup ready",true,false)
 		observations.failure = selected
 		return result()
+	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[host.controller.prepared_content.get("kind","unavailable")])
 		return result()
-	host.controller.continue_to_menu("save" if elevated != null or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
+	host.controller.continue_to_menu("save" if elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
 	if case_mode in Poison.MODES and not Poison.published(self): return result()
@@ -103,7 +107,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
 	else:
-		if case_mode.begins_with("lights-") and not disposition.choose(self,"Portable lights"): return result()
+		if (case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")) and not disposition.choose(self,"Portable lights"): return result()
 		if select_control("Explore Privateer's Hold"):
 			await wait_entry()
 			await frames(6)
@@ -112,7 +116,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed"]: await _incompatible()
+				if stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -244,7 +248,7 @@ func _progress(label: String) -> void:
 func _door() -> Dictionary:
 	return shell.dungeon_assembly.traversal_binding(core.world._ticket,doorway)
 
-func _approach() -> bool:
+func _approach(opening := false) -> bool:
 	if stage == "journey": return await _journey()
 	var loc: Node = shell.dungeon_assembly
 	var scope: String = core.snapshot().session
@@ -252,6 +256,7 @@ func _approach() -> bool:
 	if not door.ok: return false
 	var point: Vector3 = door.position+door.normal*1.45
 	point.y = 39.32
+	if opening: point = Vector3(12.75,0.91,-41.8)
 	if stage == "room": point = Vector3(26.17,39.32,-21.62)
 	if stage == "bend": point = Vector3(33.14,39.32,-3.42)
 	if stage == "upper": point = Vector3(46,32.92,-26.7)
@@ -281,6 +286,14 @@ func _aim_door() -> bool:
 	aim(door.position)
 	await frames(3)
 	var t: Dictionary = core.interactions.target()
+	# A randomly selected tall pile can intercept the centre ray from
+	# the normal 0.8 m landing. Aim at the upper door without moving the
+	# player, choosing the sprite or suppressing the real pile collider.
+	if core.world.outdoors() and t.ok and core.world.piles.records.has(t.target.id):
+		observations.pile_in_front = core.world.piles.records[t.target.id].appearance
+		aim(door.position+Vector3.UP*0.60)
+		await frames(3)
+		t = core.interactions.target()
 	observations.last_aim = {"target":t.get("target",{}).get("id"),"position":shell.placement.snapshot().position,"door":door.position,"mode":core.interactions.mode,"gates":core.gates._holds.duplicate(true),"ground":shell.ground.reason,"hit":t.get("target",{}).get("hit"),"current":t.ok and core.interactions.passage_current(t.target)}
 	return t.ok and t.target.id == doorway and core.interactions.passage_current(t.target)
 
@@ -364,6 +377,10 @@ func _play() -> void:
 	observations.initial = _counts()
 	observations.entry_map = core.automap.measurements.duplicate()
 	observations.entry_usec = core.provider.timings.get("entry_usec")
+	if case_mode.begins_with("expiry-"):
+		check("outdoor course settled",true,await disposition.play(self))
+		disposition = null
+		return
 	if case_mode.begins_with("lights-"):
 		check("portable lights stage settled",true,await disposition.play(self))
 		disposition = null
@@ -722,6 +739,7 @@ func _facts() -> Dictionary:
 				special[core.items._id_key(r.id)] = [r.profile,r.quantity,r.condition,r.state.duplicate(true),r.custody.duplicate(true)]
 	if case_mode in Poison.MODES: special = Poison.facts(core)
 	if case_mode in ["quick-writer","lights-writer","lights-mod","lights-changed"]: special = disposition.facts(core)
+	if case_mode.begins_with("expiry-"): special = disposition.facts(core)
 	return {"markers":elevated.facts(self) if elevated != null else {},"special":special,"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
 		"visit":w._state.visit.duplicate(true),"area":w._state.area.kind,"layout":w._state.layout,
 		"route":w._state.get("traversal",{}).duplicate(true),"dormant":w.visit.dormant.size(),
@@ -813,6 +831,10 @@ func _reader() -> void:
 	await frames(5)
 	player = core.saves.current_character()
 	check("restored current capsule policy",1,shell.placement._receipts.size())
+	if case_mode.begins_with("expiry-"):
+		if result().ok: check("cold outdoor custody",true,await disposition.read_back())
+		disposition = null
+		return
 	if stage == "outside":
 		if rendered: await capture(host,"restored-exterior")
 		if case_mode == "high-poison":
@@ -850,6 +872,11 @@ func _incompatible() -> void:
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	if stage == "expiry-changed":
+		check("changed lifetime leaves session, clocks and streams intact",true,before == _facts() and random == core.randomness.snapshot().sources)
+		check("changed lifetime rejected at content preflight","unavailable_content",observations.incompatible.get("result",{}).get("failure_kind"))
+		disposition = null
+		return
 	if stage in ["quick-changed","lights-changed"]:
 		check("changed policy leaves running session intact",true,before == _facts() and random == core.randomness.snapshot().sources)
 		check("changed item policy rejected at content preflight","unavailable_content",observations.incompatible.get("result",{}).get("failure_kind"))

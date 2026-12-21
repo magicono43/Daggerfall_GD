@@ -1,5 +1,11 @@
 # PH-16 R1 — bounded dungeon rest contract
 
+**PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
+While loitering inside the dungeon, TIME settles an outdoor drop at
+the inclusive endpoint after earlier tied timed effects and intrinsic
+expiry. The same scheduler handles interrupted advancement. Only elapsed
+committed time counts. No outdoor rest or independent rest timer.
+
 **Current MAGIC guard composition / regression repair, 2026-12-09:** Casting,
 immediate health and continuous/periodic timed effects have actual required rest
 guards. A valid empty timed-effect state supplies a positive projection revision;

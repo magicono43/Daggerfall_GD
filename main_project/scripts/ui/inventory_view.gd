@@ -157,6 +157,26 @@ func close() -> void:
 	if context.has("world_access"):
 		shell.core.interactions.close_world(requester.get_ref(),context.world_access)
 		context.erase("world_access"); context.erase("remote")
+## MOVE already revoked this exact lease. Keep the backpack and its focus,
+## dismiss the old draft and invalidate even queued local deposit controls.
+func expire_remote(scope: String, lease: String) -> void:
+	if context.get("session") != scope or context.get("world_access") != lease: return
+	_generation += 1
+	context.erase("world_access")
+	context.erase("remote")
+	if not quantity_draft.is_empty():
+		var prompt: String = quantity_draft.prompt
+		quantity_draft.clear()
+		_release_quantity_surface()
+		shell.windows.retire_layer(prompt,scope)
+	selection.clear()
+	hovered.clear()
+	feedback = ""
+	notice = ""
+	world_transfer_notice = ""
+	_focus = "filter-"+category
+	refresh()
+
 func _request_id() -> String:
 	_serial += 1
 	return "inventory-ui-"+layer+"-"+str(_serial)
@@ -474,7 +494,7 @@ func submit_quantity(amount: int, fitting := false, expected := "") -> Dictionar
 		if result.has("fitting"): notice += " · moved "+str(result.fitting.quantity)+"; remainder "+str(target.quantity-result.fitting.quantity)
 		if context.has("world_access"): notice = _world_notice(result,target)
 		if _classic and result.ok and result.has("fitting"): feedback_message(notice)
-	if not result.ok and not result.get("committed",false) and active():
+	if not result.ok and not result.get("committed",false) and _current(target):
 		# Preserve the original identities and draft on rejection. Reopening has
 		# a new prompt token, so an old callback cannot answer its replacement.
 		quantity_draft = target.duplicate(true)

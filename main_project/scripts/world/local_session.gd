@@ -381,6 +381,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if not restored.ok or not point is Array or point.size() != 3 or restored.position.distance_to(Vector3(point[0],point[1],point[2])) > 0.001: return fail("Saved exterior position and MOVE pose disagree.")
 	var linked: Dictionary = piles.validate_links(world,payloads.get("base/item",{}))
 	if not linked.ok: return linked
+	linked = _core.get_ref().items.outdoor.validate_links(world,payloads.get("base/item",{}),payloads.get("base/time",{}))
+	if not linked.ok: return linked
 	linked = treasure.validate_links(world,payloads.get("base/item",{}))
 	if not linked.ok: return linked
 	linked = population.validate_links(world,payloads.get("base/npc",{}))
@@ -441,7 +443,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			visit.dormant = _state.get("dormant",{}).duplicate(true)
 			for key in ["dormant","geography","routes"]: _state.erase(key)
 			var ground: Dictionary = _state.get("piles",{"serial":0,"records":{}})
-			piles.serial = int(ground.serial); piles.records = ground.records.duplicate(true)
+			piles.hydrate(ground)
 			_state.erase("piles")
 			treasure.records = _state.get("treasure",{}).duplicate(true)
 			_state.erase("treasure")

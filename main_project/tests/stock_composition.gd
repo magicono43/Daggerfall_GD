@@ -29,7 +29,7 @@ const EXPECTED := {
 	"geography.inputs":{"packs/classic":15325},
 	"item-spell.inputs":{"catalog":436},
 	"item.capacity-tender":{"profiles":9},
-	"item.collections":{"policies":16},
+	"item.collections":{"policies":17},
 	"item.construction":{"profiles":353},
 	"item.equipment":{"profiles":238},
 	"item.loot":{"catalog":138},

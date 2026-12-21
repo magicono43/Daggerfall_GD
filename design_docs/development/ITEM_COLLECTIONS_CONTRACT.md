@@ -1,3 +1,13 @@
+**PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
+A positive exterior transfer prepares the locked
+[policy](../../main_project/content/items/OUTDOOR_DROPS.md) after final
+access and fitting checks. Commit the whole destination's clock with
+custody before callbacks, even if the incoming ID merges away. A new
+pile publishes WORLD placement in that same section. A removal, refusal,
+cancellation or outstanding acknowledgement never renews the clock.
+Only a current MOVE permit can change a published remote pile.
+Recheck overdue survivors on release of their last protection or delivery.
+
 **PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
 Oil now uses the built-in ordinary provider with exact substance
 and volume per unit. A light is individual unless its construction

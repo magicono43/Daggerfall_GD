@@ -1,3 +1,10 @@
+**PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
+IMP-026 and IMP-025 keep exterior identity across a PH visit change.
+IMP-017 and IMP-021 settle actual custody, interaction and retirement.
+IMP-014 and IMP-039 dispatch ordinary and loiter endpoints. IMP-023
+reconstructs remaining time. General streaming, property, QUEST,
+wider IMP acceptance and platform qualification stay open.
+
 **PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
 IMP-064's portable action uses IMP-017 for custody, IMP-018 for the
 Inventory handoff, IMP-012 for the water point, IMP-014 and CORE for active

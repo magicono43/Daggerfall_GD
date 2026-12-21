@@ -1,5 +1,10 @@
 # Modding a dungeon entrance
 
+The [outdoor player drop rule](../items/OUTDOOR_DROPS.md) independently
+controls the exterior lifetime. It counts committed game time through
+both sides of the crossing. See the example for the 60-minute package
+and 30-minute loose override.
+
 PH-21 adds paired, named passages through the locked DATA domain
 `world.arrivals`. The stock record is [packs/ph#entrance](ph_crossing.json).
 It connects [two layouts](ph_geometry_layout.json) at

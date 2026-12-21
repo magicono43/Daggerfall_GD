@@ -20,13 +20,24 @@ func next_due(packet: Dictionary) -> Dictionary:
 	var condition: int = conditions().next_due(packet)
 	var objects: int = _object_due()
 	var due: int = mini(mini(timed,condition),objects)
+	# A tie preserves every prior spell, condition, soul and intrinsic item
+	# dispatch first. A separate occurrence avoids rescanning all possessions
+	# for intrinsic expiry once per outdoor pile at the same endpoint.
+	var outdoor: RefCounted = a._core.get_ref().items.outdoor
+	var drop: int = outdoor.next_due()
+	if drop < due and drop <= packet.endpoint:
+		return {"kind":"due","timestamp":drop,"occurrence":"outdoor-"+str(drop)+"-"+str(outdoor.revision),"revision":outdoor.revision}
 	if due > int(packet.endpoint) or due == Calendar.MAX: return {"kind":"none"}
 	var kind := "timed" if timed <= condition and timed <= objects else "condition" if condition <= objects else "object"
 	var revision: int = a._revision if kind == "timed" else conditions()._revision if kind == "condition" else _object_revision()
 	return {"kind":"due","timestamp":due,"occurrence":kind+"-"+str(due)+"-"+str(revision),"revision":revision}
 func _kind(packet: Dictionary) -> String:
+	if str(packet.get("occurrence","")).begins_with("outdoor-"): return "outdoor"
 	return "object" if str(packet.get("occurrence","")).begins_with("object-") else "condition" if str(packet.get("occurrence","")).begins_with("condition-") else "timed"
 func due_current(packet: Dictionary) -> Dictionary:
+	if _kind(packet) == "outdoor":
+		var outdoor: RefCounted = _owner.get_ref()._core.get_ref().items.outdoor
+		return {"kind":"current","revision":outdoor.revision} if packet.revision == outdoor.revision and packet.timestamp == outdoor.next_due() else {"kind":"stale"}
 	var revision: int = _object_revision() if _kind(packet) == "object" else conditions()._revision if _kind(packet) == "condition" else _owner.get_ref()._revision
 	return {"kind":"current","revision":revision} if packet.revision == revision else {"kind":"stale"}
 func apply_due(packet: Dictionary) -> Dictionary:
@@ -34,8 +45,20 @@ func apply_due(packet: Dictionary) -> Dictionary:
 	if not a._due_authorized(packet,false) or not a.ready() or packet.session != a._scope: return a.fail("Exact current TIME source dispatch required.")
 	if _route.is_empty(): _route = {"packet":packet.duplicate(true),"kind":_kind(packet)}
 	elif _route.packet != packet: return a.fail("Finish the assigned source dispatch first.")
+	if _route.kind == "outdoor": return _apply_outdoor(packet)
 	if _route.kind == "object": return _apply_objects(packet)
 	return conditions().apply_due(a,packet) if _route.kind == "condition" else a._calendar_apply_timed(packet)
+
+func outdoor_current(packet: Dictionary) -> bool:
+	return _route.get("kind") == "outdoor" and _route.get("packet") == packet and _owner.get_ref()._due_authorized(packet,false)
+
+func _apply_outdoor(packet: Dictionary) -> Dictionary:
+	if not _route.has("outcome"):
+		var result: Dictionary = _owner.get_ref()._core.get_ref().items.outdoor.expire(packet)
+		if not result.ok: return result
+		_route.outcome = packet.merged({"kind":"completed"},true)
+	return _route.outcome.duplicate(true)
+
 func _apply_objects(packet: Dictionary) -> Dictionary:
 	var c: RefCounted = _owner.get_ref()._core.get_ref()
 	if _route.has("outcome"): return _route.outcome.duplicate(true)
@@ -52,11 +75,16 @@ func due_outcome(packet: Dictionary) -> Dictionary:
 	if _route.is_empty():
 		var result: Dictionary = packet.duplicate(true); result.kind = "not-applied"; result["retry_authorized"] = true; return result
 	if _route.packet != packet: return a.fail("The assigned source dispatch differs.")
+	if _route.kind == "outdoor": return _apply_outdoor(packet)
 	if _route.kind == "object": return _apply_objects(packet)
 	return conditions().due_outcome(packet) if _route.kind == "condition" else a._calendar_timed_outcome(packet)
 func release_due(packet: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	if not a._due_authorized(packet,true) or _route.get("packet") != packet: return a.fail("Fulfilled exact source dispatch required.")
+	if _route.kind == "outdoor":
+		if not _route.has("outcome"): return a.fail("Outdoor expiry is unfinished.")
+		_route.clear()
+		return {"ok":true}
 	if _route.kind == "object":
 		if not _route.has("outcome"): return a.fail("Object expiry is unfinished.")
 		var expired: Dictionary = a._core.get_ref().items.utility.release_expiry(packet)

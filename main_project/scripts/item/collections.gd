@@ -154,9 +154,10 @@ func compatibility_key(record: Dictionary, contract: Dictionary = {}) -> Diction
 	return result
 func _now(owner: Object) -> Dictionary:
 	var value: Variant = owner.collection_now()
-	if not N.integer(value,0,9007199254740991): return failure("provider_failure","Native game milliseconds required.")
+	if not (value is int and value >= 0) and not N.integer(value,0,9007199254740991): return failure("provider_failure","Native game milliseconds required.")
 	return {"ok":true,"value":int(value)}
 func _state_check(owner: Object, request: Dictionary, record: Dictionary, action: String) -> Dictionary:
+	if record.has("id") and _authority.get_ref().outdoor.held(_key(record.id)): return failure("required_provider")
 	if record.has("money"): return _authority.get_ref().money.state_check(owner,request,record,action)
 	var p := _policy(record)
 	if not p.ok: return p
@@ -626,6 +627,8 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 		if not guarded.ok: return guarded
 		if not authority.context_current(owner,request): return failure("stale_session")
 	if not authority._core.get_ref().interactions.final_guard(owner,request): return failure("stale_world_access")
+	var outdoor: Dictionary = authority.outdoor.prepare(request)
+	if not outdoor.ok: return outdoor
 	var allocated: Dictionary = authority._allocator.allocate_many(categories)
 	if not allocated.ok: return allocated
 	var finalized := {}
@@ -657,6 +660,9 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 		_containers[collection_key].revision += 1
 		_update_order(collection_key,changes)
 		authority.capacity._publish_load(collection_key,_containers[collection_key].revision,capacity_after.facts)
+	authority.outdoor.publish(outdoor)
+	var piles: RefCounted = authority._core.get_ref().world.piles
+	if piles.requires_guard(request): piles.publish_drop(outdoor)
 	_serial += 1
 	return {"ok":true,"committed":true,"kind":kind,"serial":_serial,"changes":changes}
 

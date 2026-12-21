@@ -1,5 +1,12 @@
 # Reusable dungeon treasure — PH-14 G2
 
+**PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
+Visit disposition skips timestamped exterior piles. Rebind their visit
+association without changing their placement, contents, original instant
+or last deposit. Dungeon retention controls ordinary abandoned dungeon
+items only. Treasure generation, remains and outdoor cleanup have separate
+owners. No loot draw or discovery accompanies expiry.
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** All eight N
 sources now use the [complete profiles](LOOT_ASSIGNMENT_CONTRACT.md),
 including ordered 2/4/2 supplements. Dormant unclaimed units keep identity

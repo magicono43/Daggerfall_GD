@@ -32,7 +32,16 @@ Static inspection of the local DFU 1.1.1 release snapshot. Paths are relative to
 
 ## Relevant formulas, parameters and configuration
 
-Ordinary drop expiry uses an ITEM-defined game-time cleanup policy. Duration, the precise time boundary and cleanup cadence remain open. Streaming distance, native loading and real-world time are independent of game-time expiry. Mod policies declare applicable lifetimes and protection behavior. Approved owner rules continue to govern protected property, quests and delivery objects.
+**User clarification, 2026-12-21.** ITEM expires eligible outdoor player
+drops at or after the last committed positive deposit plus **86,400,000
+game milliseconds** by default. The deadline is inclusive, including across
+midnight and during interrupted advances that reach it. Settle due cleanup
+before fresh access at the same instant. Passage, visibility, proximity,
+real time and loading have no effect. A new deposit renews all contents
+of a surviving pile. Leave protected units at their original pose. Their
+clock continues, so ending the last protection immediately removes an
+overdue unit or preserves the remaining interval. See [ITEM-022](../ITEM/ITEM-022.md#container-lifetime)
+and the [bounded mod policy](../../../../main_project/content/items/OUTDOOR_DROPS.md).
 
 ## Required data
 
@@ -75,6 +84,5 @@ Target Godot 4.7.2. Scene parenting and terrain slots are runtime details. Scope
 
 ## Outstanding questions
 
-- ITEM must set the default outdoor drop duration, expiry boundary and how protection changes affect elapsed cleanup time.
 - WORLD/LOC and MOD must define scope membership, supported policy authoring and behavior for moving objects crossing scope boundaries.
 - SAVE and owner systems must settle snapshot admission, migration and recovery representation for unsafe retirement.

@@ -225,8 +225,8 @@ func _source_context(scope: String) -> Dictionary:
 			var value := {}
 			if context.has("collections"):
 				var now: Variant = owner.collection_now()
-				if not A.integer(now): return failure("invalid_clock","Authoritative restored game-millisecond context required.")
-				value.instant = now
+				if not A.integer(now) and not (now is int and now > A.MAX): return failure("invalid_clock","Authoritative restored game-millisecond context required.")
+				value.instant = str(now) if now > A.MAX else now
 			if context.has("capacity") and context.capacity.kind == "wagon":
 				var spatial: Dictionary = authority.capacity._context(owner,{"session":scope,"context":context.id},context.capacity)
 				if not spatial.ok: return spatial
@@ -371,7 +371,9 @@ func _validate(p: Variant) -> Dictionary:
 			for field in ["profile","actor","access","wagon","exit"]:
 				if not context.capacity.get(field) is String: return failure("invalid_custody","Typed capacity identity declaration required.")
 		var source: Variant = p.source_context.get(key)
-		if not source is Dictionary or (context.has("collections") and not A.integer(source.get("instant"))): return failure("invalid_clock","Saved provider game-time context required.")
+		if not source is Dictionary: return failure("invalid_clock","Saved provider game-time context required.")
+		if context.has("collections") and not A.integer(source.get("instant")):
+			if not authority.outdoor.timestamp(source.get("instant")) or int(source.instant) <= A.MAX: return failure("invalid_clock","Exact saved game-millisecond timestamp required.")
 		if context.has("capacity") and context.capacity.kind == "wagon" and (not source.get("wagon") is Dictionary or source.wagon.get("wagon") != context.capacity.wagon or source.wagon.get("exit") != context.capacity.exit or not source.wagon.get("context_id") is String): return failure("wagon_identity_changed","Saved original wagon/context binding required.")
 	var containers := {}
 	var storage_claims := {}

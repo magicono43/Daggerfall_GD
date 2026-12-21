@@ -3,6 +3,7 @@ extends RefCounted
 ## _work is one synchronous drop, released after owned commitment/delivery.
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const IDs = preload("res://scripts/item/identity_allocator.gd")
+const Layout = preload("res://scripts/data/layout_inputs.gd")
 var _world: WeakRef
 var records := {}
 var serial := 0
@@ -34,6 +35,7 @@ func current(owner: Object) -> bool:
 func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	var c: RefCounted = core()
 	var scope: String = _world.get_ref()._scope
+	if _world.get_ref().outdoors() and (c.calendar.committing() or c.calendar.pending()): return fail("Finish pending game time before dropping.")
 	if not _work.is_empty() or owner != c.provider or request.get("session") != scope or request.get("context") != c.player_actor or not c.snapshot().ready or c.busy() or not _world.get_ref().unclaimed_physical_context(scope).ok: return fail("A current unclaimed world placement is required.")
 	if not N.integer(request.get("quantity"),1,2147483647) or not c.items.Data.Paths.valid_id(request.get("request","")) or serial >= 9007199254740991: return fail("Enter a supported positive whole quantity.")
 	var read: Dictionary = c.items.inspect(scope,request.get("id",{}))
@@ -54,7 +56,7 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	if not present.ok: return present
 	serial += 1
 	var id := "pile-"+str(serial)
-	_work = {"id":id,"owner":weakref(owner),"record":read.record.duplicate(true),"placement":placement,"request":{}}
+	_work = {"id":id,"owner":weakref(owner),"record":read.record.duplicate(true),"placement":placement,"request":{},"appearance":appearance}
 	var bound: Dictionary = c.items.bind_ground_pile(_world.get_ref(),scope,context(id))
 	if not bound.ok: _work.clear(); return bound
 	var create := {"session":scope,"context":id,"request":"create-"+id,"action":"create","name":"ground"}
@@ -69,42 +71,97 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	_work.request = transfer
 	var moved: Dictionary = c.items.collections.execute(owner,transfer)
 	if moved.get("committed",false):
-		# No callback between ITEM's owned commit and WORLD publication.
-		var support: Dictionary = placement.support.duplicate(true); support.erase("ticket")
-		records[id] = {"id":id,"container":container.duplicate(true),"layout":_world.get_ref()._state.layout,"visit":_world.get_ref()._state.visit.id,"placement":placement.position.duplicate(),"support":support,"appearance":appearance}
-		if _world.get_ref()._state.area.kind == "exterior" and _world.get_ref()._state.has("traversal"):
-			records[id]["dropped_at_ms"] = c.calendar.query().timestamp
 		c.items.collections.release_delivery(owner,transfer)
 		moved.pile = records[id].duplicate(true)
 	else: c.items.release_ground_pile(_world.get_ref(),scope,id,container)
 	_work.clear()
 	return moved
+
+## Called only in ITEM's callback-free final publication, before delivery.
+func publish_drop(outdoor: Dictionary) -> void:
+	var state: Dictionary = _world.get_ref()._state
+	var support: Dictionary = _work.placement.support.duplicate(true)
+	support.erase("ticket")
+	records[_work.id] = {"id":_work.id,"container":_work.container.duplicate(),"layout":state.layout,
+		"visit":state.visit.id,"placement":_work.placement.position.duplicate(),"support":support,"appearance":_work.appearance}
+	if outdoor.has("clock"): records[_work.id]["dropped_at_ms"] = outdoor.clock.last_ms
+
 func target_current(t: Dictionary) -> bool:
 	var r: Dictionary = records.get(t.get("id"),{})
 	if r.is_empty() or r.layout != _world.get_ref()._state.get("layout") or t.get("ticket",{}).is_empty(): return false
+	if r.has("dropped_at_ms") and not core().items.outdoor.accessible(r.id): return false
 	return t.get("category") == "ordinary" and t.get("container") == r.container and t.get("context") == r.id and t.get("position") == r.placement and t.ticket == _world.get_ref().native_layout_ticket(r.layout)
 func collect_empty() -> void:
-	var c: RefCounted = core()
-	if not _work.is_empty() or not c.interactions._moves.is_empty(): return
-	for id: String in records.keys():
-		if c.interactions._lease.get("target",{}).get("id") == id: continue
-		if c.items.release_ground_pile(_world.get_ref(),_world.get_ref()._scope,id,records[id].container).ok: records.erase(id)
-func snapshot() -> Dictionary: return {"serial":serial,"records":records.duplicate(true)}
+	for id: String in records.keys(): collect_one(id)
+func collect_one(id: String) -> void:
+	var c := core()
+	if not records.has(id) or _work.get("id") == id or c.interactions.pile_pending(id) or c.interactions._lease.get("target",{}).get("id") == id: return
+	if c.items.release_ground_pile(_world.get_ref(),_world.get_ref()._scope,id,records[id].container).ok:
+		records.erase(id)
+		c.interactions.remove_pile_target(id)
+
+func snapshot() -> Dictionary:
+	var saved := records.duplicate(true)
+	for r: Dictionary in saved.values():
+		if r.has("dropped_at_ms"): r.dropped_at_ms = str(r.dropped_at_ms)
+	return {"serial":serial,"records":saved}
+func hydrate(ground: Dictionary) -> void:
+	serial = int(ground.serial)
+	records = ground.records.duplicate(true)
+	for r: Dictionary in records.values():
+		if r.has("dropped_at_ms"): r.dropped_at_ms = int(r.dropped_at_ms)
 func validate(value: Variant, world: Dictionary) -> Dictionary:
 	if not value is Dictionary or value.size() != 2 or not N.integer(value.get("serial"),0,9007199254740991) or not value.get("records") is Dictionary: return fail("Complete ground-pile owner state required.")
+	var identity := {}
+	var placements := {}
+	var blocks := {}
 	for id in value.records:
 		var r: Variant = value.records[id]
-		if not r is Dictionary: return fail("Ground-pile record required.")
+		if not id is String or not r is Dictionary or not r.get("layout") is String: return fail("Ground-pile record required.")
 		var traversal: Dictionary = world.get("traversal",{})
 		var outside: bool = traversal.has("exterior") and r.get("layout") == traversal.exterior
-		if outside and not N.integer(r.get("dropped_at_ms"),0,9007199254740991): return fail("Outdoor drop requires its original game timestamp.")
+		if outside and not core().items.outdoor.timestamp(r.get("dropped_at_ms")): return fail("Outdoor drop requires its exact original game timestamp.")
+		if not outside and r.has("dropped_at_ms"): return fail("Only exterior drops have an outdoor timestamp.")
 		if r.size() != 6+int(r.has("appearance"))+int(outside) or r.get("id") != id or not id.begins_with("pile-") or not IDs.valid(id.trim_prefix("pile-")) or id.trim_prefix("pile-").length() > str(int(value.serial)).length() or (id.trim_prefix("pile-").length() == str(int(value.serial)).length() and id.trim_prefix("pile-") > str(int(value.serial))) or (not outside and r.get("layout") != traversal.get("dungeon",world.get("layout"))) or r.get("visit") != world.get("visit",{}).get("id"): return fail("Stable pile identity and original visit required.")
 		var display: Dictionary = core().items.definitions.query("av.world-presentation","catalog",appearance(r))
 		if not display.ok or display.record.value.kind != "billboard": return fail("Required saved pile billboard unavailable.")
 		var present: Dictionary = presentation_ready(appearance(r))
 		if not present.ok: return present
 		if not r.get("container") is Dictionary or r.container.get("category") != "container" or not IDs.valid(r.container.get("number")) or not r.get("placement") is Array or r.placement.size() != 3 or not r.placement.all(func(v): return (v is float or v is int) and is_finite(float(v)) and absf(float(v)) < 1000000) or not r.get("support") is Dictionary or not r.support.get("ok",false): return fail("Typed container, bounded placement and LOC support required.")
+		if outside:
+			var surface: Variant = r.support.get("record")
+			if identity.is_empty():
+				var binding := Layout.lookup(core().items.definitions,r.layout)
+				if not binding.ok or binding.record.value.kind != "layout" or binding.record.value.data.get("location") != world.get("location") or not binding.record.value.data.get("placements") is Array:
+					return fail("Saved exterior layout is not bound to this site.")
+				identity = binding.record.identity
+				for placement: Dictionary in binding.record.value.data.placements:
+					if placement.context == "exterior": placements[placement.id] = placement.block
+			if r.support.size() != 3 or r.support.get("ok") != true or r.support.get("policy") != "original-static-geometry-v1" or not surface is Dictionary or surface.size() != 3 or not surface.get("layout") is Dictionary or surface.layout != identity or not placements.has(surface.get("placement")) or not surface.get("record") is String:
+				return fail("Outdoor support must belong to the saved exterior.")
+			if not _surface_exists(placements[surface.placement],surface.record,blocks):
+				return fail("Missing original outdoor support record.")
 	return {"ok":true}
+
+## Check scoped references even while the exterior is dormant. Ordinary
+## ground needs only the block declaration. Decode each model-bearing block
+## at most once per validation. MOVE still proves the actual contact on entry.
+func _surface_exists(block: String, record: String, blocks: Dictionary) -> bool:
+	var registry: RefCounted = core().items.definitions
+	if not blocks.has(block):
+		var read := Layout.lookup(registry,block)
+		if not read.ok or read.record.value.kind != "block": return false
+		blocks[block] = {"ground":read.record.value.data.get("format") == "RMB"}
+	var facts: Dictionary = blocks[block]
+	if record == "@ground": return facts.ground
+	if not facts.has("models"):
+		var decoded: Dictionary = _world.get_ref()._assembly().layouts.decode_block(registry,block)
+		if not decoded.ok: return false
+		facts.models = {}
+		for entry: Dictionary in decoded.definition.records:
+			if entry.type == "model": facts.models[entry.id] = true
+	return facts.models.has(record)
+
 func appearance(record: Dictionary) -> String:
 	if record.has("appearance"): return str(record.appearance)
 	# Existing G1 records had only a procedural mound. A stable fallback renders
@@ -120,14 +177,18 @@ func presentation_ready(profile: String) -> Dictionary:
 	return {"ok":true}
 func validate_links(world: Dictionary, item: Dictionary) -> Dictionary:
 	var claims := {}
-	for r: Dictionary in world.get("piles",{}).get("records",{}).values():
+	var piles: Dictionary = world.get("piles",{}).get("records",{})
+	var containers := {}
+	if not piles.is_empty():
+		for container: Dictionary in item.get("containers",[]):
+			if not piles.has(container.context): continue
+			if container.owner != container.context or containers.has(container.context): return fail("Conflicting pile custody.")
+			containers[container.context] = container.id
+	for r: Dictionary in piles.values():
 		var key: String = r.id+":"+r.id
 		if item.get("contexts",{}).get(key) != context(r.id) or item.get("native",{}).get("requesters",{}).get(key) != "world": return fail("Pile requires its actual WORLD/ITEM context.")
-		var found := false
-		for container: Dictionary in item.get("containers",[]):
-			if container.id == r.container and container.context == r.id and container.owner == r.id: found = true
-		if not found or claims.has(str(r.container)): return fail("Missing or conflicting pile container.")
-		claims[str(r.container)] = true
+		if containers.get(r.id) != r.container or claims.has(r.container.number): return fail("Missing or conflicting pile container.")
+		claims[r.container.number] = true
 	for key in item.get("native",{}).get("requesters",{}):
 		if item.native.requesters[key] == "world" and not world.get("piles",{}).get("records",{}).has(item.contexts[key].id) and world.get("treasure",{}).get(item.contexts[key].id,{}).get("status") != "assigned": return fail("Orphan WORLD pile custody.")
 	return {"ok":true}

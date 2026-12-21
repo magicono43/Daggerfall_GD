@@ -208,7 +208,10 @@ func check_outside(h) -> void:
 	h.check("duplicate dormant custody is rejected",false,w.visit.validate(context).ok)
 	if outdoors.is_empty():
 		outdoors = _drop(h,"exterior")
-		if not outdoors.is_empty(): h.check("outdoor timestamp",true,w.piles.records[outdoors.id].has("dropped_at_ms"))
+		if not outdoors.is_empty():
+			h.check("outdoor timestamp",true,w.piles.records[outdoors.id].has("dropped_at_ms"))
+			outdoors.clock = c.items.outdoor.snapshot().get(outdoors.id,{})
+			h.check("outdoor clock linked",outdoors.container,outdoors.clock.get("container"))
 
 func before_retry(h) -> void:
 	var c: RefCounted = h.core
@@ -240,6 +243,8 @@ func check_retry(h) -> bool:
 	return true
 
 func check_return(h) -> void:
+	if outdoors.has("clock"):
+		h.check("return retains original deposit",outdoors.clock,h.core.items.outdoor.snapshot().get(outdoors.id))
 	var c: RefCounted = h.core
 	var w: RefCounted = c.world
 	_player(h)

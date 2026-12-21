@@ -190,6 +190,10 @@ func _current() -> bool:
 func committing() -> bool:
 	return _busy
 
+## Narrow read for owner checks during dispatch, custody commit and hydration.
+func committed_ms(scope: String) -> int:
+	return _timestamp if not scope.is_empty() and scope == _scope else -1
+
 func ordinary(owner: RefCounted, request: Dictionary) -> Dictionary:
 	if not _current() or _ordinary == null or _ordinary.get_ref() != owner: return _failure("Stale ordinary scope/provider.")
 	if _busy: return _failure("Clock commitment in progress.","busy")

@@ -1,3 +1,12 @@
+**PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
+For a live exterior pile ITEM carries a keyed clock in `native.outdoor`.
+Each value identifies site, exterior layout, exact container, last deposit
+as canonical unsigned decimal milliseconds and the resolved policy ID,
+duration and protection. WORLD supplies original time and placement.
+Check current custody and remaining eligibility against saved TIME.
+Unsupported claims, empty placements and unfinished transfers block
+publication. Release on removal or scope retirement. No heap or move log.
+
 **PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
 Keep per-unit fuel, progress in milliseconds plus residual nanoseconds
 and a lit bit in resources. Oil carries substance and current volume.

@@ -321,6 +321,9 @@ func expire(packet: Dictionary) -> Dictionary:
 			a._possessions.erase(key); retire_identity(key)
 			a.condition._profiles.erase(key); a.condition._episodes.erase(key)
 			a._serial += 1; a._ordinary_proof.clear(); w.erase("record"); w.phase = "protection"
+			if record.custody.has("container") and a.outdoor.has_clock(record.custody.owner):
+				c.interactions.invalidate_pile(record.custody.owner)
+				c.world.piles.collect_one(record.custody.owner)
 		if w.phase == "protection":
 			if not w.transition.is_empty():
 				var t: Dictionary = w.transition

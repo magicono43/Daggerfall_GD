@@ -47,13 +47,27 @@ Send committed acquisition facts to LAW and QUEST with actor, source, item ident
 
 ### Container lifetime
 
+**User clarification, 2026-12-21.** An ordinary outdoor drop starts a
+replaceable 24-game-hour lifetime. Every later committed positive deposit,
+including coin transfers, splits and merges that retire the incoming ID,
+resets the deadline for the whole pile. Preserve its original drop instant.
+Another ground drop starts a separate pile. Opening, closing, taking,
+failed or zero moves, cancellation, replayed delivery, returning and loading
+never renew it. At the exact deadline, settle existing commitments before
+admitting fresh operations. Remove ordinary contents without acquisition
+effects and revalidate access. Preserve protected possessions and their
+continuing deadline. On final release immediately recheck each affected
+item. Keep it for the remaining interval or remove it if already due.
+The [WORLD-007 rule](../WORLD/WORLD-007.md) is independent of dungeon reset
+and [ITEM-024](ITEM-024.md) intrinsic expiry.
+
 Persistent storage stays accessible when empty, subject to ordinary access rules. COMBAT-021 governs retained empty corpse markers and authorized cleanup. A disposable empty dropped pile may disappear once there is no active interaction or pending item, quest or recovery obligation.
 
 Nonempty dropped piles survive ordinary unloads, revisits and saves. An explicit location reset or cleanup policy may remove a pile only with a defined disposition for its contents and compatible handling of protected possessions and pending obligations. Scene unload alone preserves durable custody. Restoration must reconcile placement and scope using stable world identity.
 
 ## Formulas and parameters
 
-Exact transfer quantities are positive whole units under ITEM-005–008. Take-what-fits uses the maximum eligible quantity permitted by the approved capacity calculation and other admission rules. This draft selects no new reach distance, placement radius, pile lifetime, theft chance or cleanup timer.
+Exact transfer quantities are positive whole units under ITEM-005–008. Take-what-fits uses the maximum eligible quantity permitted by the approved capacity calculation and other admission rules. Outdoor expiry uses the last committed deposit plus the configured lifetime in game milliseconds.
 
 ## Required data
 

@@ -32,6 +32,7 @@ func _receipts(records: Dictionary, scope: String, content: int) -> Dictionary:
 
 func capture(scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
+	if not a.outdoor.capture_ready(): return fail("Finish outdoor expiry, protection handoffs and deliveries before capture.")
 	var e: RefCounted = a.equipment
 	var c: RefCounted = a.condition
 	if not e._pending.is_empty() or not c._pending.is_empty() or not c._combat_active.is_empty() or not e._permit.is_empty() or not c._permit.is_empty(): return fail("Unfinished equipment or condition work requires recovery before capture.")
@@ -59,6 +60,7 @@ func capture(scope: String) -> Dictionary:
 	var selected := _definitions(payload,a._possessions)
 	if not selected.ok: return selected
 	payload.definitions = selected.value
+	if not a.outdoor._clocks.is_empty(): payload.outdoor = a.outdoor.snapshot()
 	return {"ok":true,"value":payload}
 
 func _definition(keys: Dictionary, key: String) -> Dictionary:
@@ -99,7 +101,9 @@ func _definitions(component: Dictionary, possessions: Dictionary) -> Dictionary:
 
 func validate(component: Variant, p: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
-	if not component is Dictionary or component.size() != 5 or component.get("schema") != VERSION: return fail("Complete versioned ITEM native component required.")
+	if not component is Dictionary or component.size() != 5+int(component.has("outdoor")) or component.get("schema") != VERSION: return fail("Complete versioned ITEM native component required.")
+	var outdoor: Dictionary = a.outdoor.validate(component.get("outdoor",{}))
+	if not outdoor.ok: return outdoor
 	for field in ["requesters","equipment","condition","definitions"]:
 		if not component.get(field) is Dictionary: return fail("Missing native component field: "+field)
 	if component.equipment.size() != 2 or not component.equipment.get("actors") is Dictionary or not component.equipment.get("receipts") is Dictionary: return fail("Equipment arrangements and receipts required.")
@@ -206,6 +210,7 @@ func hydrate(owner: Object, component: Dictionary, ticket: Dictionary) -> Dictio
 	a.condition._retired = component.condition.retired.duplicate(true)
 	a.condition._outcomes = component.condition.outcomes.duplicate(true)
 	a.condition._combat_requests = combat
+	a.outdoor.hydrate(component.get("outdoor",{}),core.calendar.committed_ms(ticket.scope))
 	return {"ok":true,"equipment_actors":a.equipment._actors.size(),"condition_receipts":a.condition._receipts.size(),"derived_protection_pending":true}
 
 func _condition(c: Dictionary, records: Dictionary, p: Dictionary) -> Dictionary:

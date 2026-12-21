@@ -835,6 +835,13 @@ The user answered “Yes” to each of the three interview recommendations.
 
 ## WORLD-007 interview decisions
 
+- **WORLD-007-D01 clarification, 2026-12-21.** The user selected 24 game
+  hours from the last committed positive deposit, inclusive at the deadline.
+  Renew the entire outdoor pile, preserve the original drop instant and
+  count committed time regardless of presence. Explicit protection leaves
+  time running. Recheck when the final protection ends, including between
+  ticks. Preserve completed custody changes. See [WORLD-007](systems/WORLD/WORLD-007.md).
+
 - **WORLD-007-A01 — 2026-11-14.** The user approved Draft v1 with “I approve”. The [WORLD-007 specification](systems/WORLD/WORLD-007.md) is finalized as v1, including game-time retention of outdoor drops, owner-defined object lifetimes and scopes, and safe retirement of durable instances.
 - **WORLD-007-D01 — 2026-11-14.** Ordinary outdoor player drops survive streaming and native save/load until the tunable game-time cleanup rule expires them. Honor quest and other explicit protections.
 - **WORLD-007-D02 — 2026-11-14.** Object owners declare lifetime and scope. Retain durable and quest records for reconstruction. Short-lived objects follow their owner rules. Allow mod-authored policies for standalone exterior objects.
@@ -1632,6 +1639,13 @@ The user answered “Yes” to each of the three interview recommendations.
 
 
 ## ITEM-022 interview decisions
+
+- **ITEM-022-D03/D05/D07 clarification, 2026-12-21.** The user selected
+  [whole-pile renewal](systems/ITEM/ITEM-022.md#container-lifetime) for
+  outdoor player drops, including split units, merges and coins. Remove
+  only eligible contents. Opening, pickup, cancellation, retries, changing
+  protections, visiting and loading grant no additional time. Original
+  transfer, protection, empty-container and delivery rules still apply.
 
 - **ITEM-022-A01 — 2026-11-10.** The user approved Draft v1 with “I approve”. The [ITEM-022 specification](systems/ITEM/ITEM-022.md) is finalized as v1. Placement bounds, reset dispositions, LAW and QUEST handoff records, and native recovery records remain open integration decisions.
 

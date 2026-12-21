@@ -1,5 +1,13 @@
 # Same-session dungeon crossings
 
+**2026-12-21.** An exterior [ground pile](ground_piles.gd) carries its
+original drop time and site-bound layout through departure and reset.
+[ITEM](../item/outdoor_drops.gd) owns the last positive deposit and
+per-entry protection. A resident pile has one target. Removing the last
+eligible item revokes its lease, retires the target and releases the
+placement once deliveries finish. Dormant expiry needs no resident root.
+Revalidate support with MOVE on actual restoration or re-entry.
+
 ## Contract
 
 A release on a static doorway reaches [MOVE](../move/world_interaction.gd).

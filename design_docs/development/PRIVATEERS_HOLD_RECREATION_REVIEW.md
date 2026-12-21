@@ -1,3 +1,9 @@
+**PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
+The Explore clearing now keeps recoverable player drops for 24 game hours
+after the last deposit. Check the same oil bottle and quantity before the
+deadline and the cleared ground after indoor loiter. The linked record
+includes a short mod trial. Wider WORLD, PH-25 and human acceptance stay open.
+
 **PH-14 / PH-18, 2026-12-21.** See the [portable light evidence](evidence/PH-14-18-PORTABLE-LIGHTS-2026-12-21.md).
 Explore now offers the **Portable lights** outfit. Inspect the carried
 flame, pour into a selected lantern, keep the remainder, drop and retrieve

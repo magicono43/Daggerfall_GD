@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('smoke','lights-smoke','lights-owner','lights-play','lights-writer','lights-mod','lights-changed','lights-review','inventory','special','special-mod','special-items','special-stock','special-powers','quick-smoke','quick-play','quick-writer','quick-strict','quick-loose','quick-changed','quick-review','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth','high-inputs','poison-inputs','poison-play','poison-immediate','poison-review','high-poison','high-poison-loose','high-setup','high-classic','high-alternate','high-retry','high-blocked','high-validation','high-installed','high-loose','high-mapped','high-weighted','high-changed','poison-changed')][string]$Focus='smoke',
+    [ValidateSet('smoke','expiry-smoke','expiry-stock','expiry-boundary','expiry-owner','expiry-cost','expiry-play','expiry-writer','expiry-mod','expiry-loose','expiry-changed','expiry-review','lights-smoke','lights-owner','lights-play','lights-writer','lights-mod','lights-changed','lights-review','inventory','special','special-mod','special-items','special-stock','special-powers','quick-smoke','quick-play','quick-writer','quick-strict','quick-loose','quick-changed','quick-review','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth','high-inputs','poison-inputs','poison-play','poison-immediate','poison-review','high-poison','high-poison-loose','high-setup','high-classic','high-alternate','high-retry','high-blocked','high-validation','high-installed','high-loose','high-mapped','high-weighted','high-changed','poison-changed')][string]$Focus='smoke',
     [string]$ReadRun='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -16,7 +16,7 @@ if($Focus -in @('reader','outside','returned')){
     if(!$run.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $run 'crossing.json'))){throw 'Reader requires an existing owned PH crossing run with committed expected facts.'}
 }
 if(!(Test-Path -LiteralPath $run)){New-Item -ItemType Directory -Path $run | Out-Null}
-if($Focus -in @('incompatible','missing-items','high-changed','poison-changed','quick-changed','lights-changed')){
+if($Focus -in @('incompatible','missing-items','high-changed','poison-changed','quick-changed','lights-changed','expiry-changed')){
     $sourceRun=[IO.Path]::GetFullPath($ReadRun)
     $allowed=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))+[IO.Path]::DirectorySeparatorChar
     if(!$sourceRun.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $sourceRun 'crossing.json'))){throw 'Incompatible course requires a prior owned crossing generation.'}
@@ -31,7 +31,7 @@ $extra+=@('tests/ph_return_cases.gd','tests/ph_return_inputs.gd','tests/ph_weapo
 $extra+=@('tests/special_loot_visit.gd','tests/reading_inventory_cases.gd','tests/ph_visit_checks.gd','tests/automap_ph_route.gd','scripts/av/view_color.gdshader','scripts/av/view_color_passthrough.gdshader')
 if($Focus -in @('special','special-mod','special-powers','outside','returned','reader') -and (Test-Path "$project/tests/enchanted_inventory_cases.gd")){$extra+='tests/enchanted_inventory_cases.gd'}
 $extra+=@('content/text/portable_lights.csv','content/text/quick_use.csv')
-if($Focus -like 'lights-*' -or $Focus -eq 'reader'){$extra+=@('tests/portable_light_cases.gd','tests/portable_light_mods.gd')}
+if($Focus -like 'lights-*' -or $Focus -like 'expiry-*' -or $Focus -in @('reader','outside','returned')){$extra+=@('tests/portable_light_cases.gd','tests/portable_light_mods.gd','tests/outdoor_drop_cases.gd')}
 if($Focus -like 'quick-*' -or $Focus -eq 'reader'){
     $extra+=@('tests/quick_use_cases.gd','tests/quick_use_mods.gd','tests/replacement_fixture.gd')
     $extra+=@('tests/fixtures/IdentifyFirst/mod.json','tests/fixtures/IdentifyFirst/powers.json')

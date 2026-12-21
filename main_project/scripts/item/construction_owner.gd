@@ -262,6 +262,7 @@ var light := Data.LIGHT.new(self)
 var coatings := preload("res://scripts/item/weapon_coatings.gd").new(self)
 var enchantments := preload("res://scripts/item/enchantments.gd").new(self)
 var visit_custody := preload("res://scripts/item/visit_custody.gd").new(self)
+var outdoor := preload("res://scripts/item/outdoor_drops.gd").new(self)
 var ammunition: RefCounted
 var bow_restore: RefCounted
 
@@ -507,6 +508,8 @@ func release_ground_pile(owner: Object, scope: String, id: String, container: Di
 		if c.get("context") != id or c.get("owner") != id or not collections._members.get(key,{}).is_empty(): return fail("Nonempty pile cannot be released.")
 		for delivery: Dictionary in collections._receipts.values():
 			if delivery.input.get("destination") == container or delivery.input.get("context") == id: return fail("Pile delivery is unfinished.")
+		if utility._expiry_cache.serial == _serial: utility._expiry_cache.serial += 1
+		outdoor.release_pile(id)
 		collections._containers.erase(key); collections._members.erase(key); collections._ordered.erase(key)
 	_contexts[owner.get_instance_id()].contexts.erase(id)
 	_serial += 1
@@ -622,6 +625,8 @@ func _authorize_context(owner: Object, request: Dictionary, project: bool) -> Di
 		return access if access.ok else fail("Explicit owner context required.","unauthorized")
 	if owner == core.enemies and not core.enemies.item_request_current(_scope,request) and not condition.combat_request_current(owner,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")
 	if owner == core.world and request.get("context","").begins_with("treasure-") and not core.world.treasure.request_current(request): return fail("Dungeon generation boundary has ended.","stale_session")
+	if owner == core.world and request.has("action") and outdoor.has_clock(request.get("context","")):
+		return fail("Existing outdoor custody requires the current MOVE permit.","unauthorized")
 	if not project: return {"ok":true}
 	return {"ok":true,"value":binding.contexts[request.context].duplicate(true)}
 
@@ -882,6 +887,7 @@ func retire_scope(scope: String) -> void:
 	_operation.clear()
 	_generation.clear()
 	loot.retire()
+	outdoor.retire()
 	light.retire()
 	coatings.pending.clear()
 	enchantments.retire()

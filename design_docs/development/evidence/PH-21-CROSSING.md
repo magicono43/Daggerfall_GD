@@ -241,11 +241,11 @@ and [DATA](../../../main_project/tools/verify_ph_arrival_data.ps1).
 Use their source manifests for file-level identities and the uncommitted
 working tree for the complete changed-file list.
 
-The outdoor pile is separate from dungeon reset, survives save and
-retains its creation time. The ITEM duration, protection transitions
-and time-driven expiry rule remain open under
-[WORLD-007](../../design/systems/WORLD/WORLD-007.md). This bounded provider
-does not invent a deletion deadline. The current map and rest models
+The original crossing preserved the outdoor pile and creation time across
+reset and save. It left duration and protection open. **2026-12-21**
+[outdoor expiry](PH-21-14-OUTDOOR-DROPS-2026-12-21.md) now implements
+[WORLD-007](../../design/systems/WORLD/WORLD-007.md) for the clearing.
+The earlier runs here cover crossing only. The current map and rest models
 are dungeon-only. There is no campaign opening, owned cart, wider
 streaming or simulated outdoor weather. The real QUEST joint check must
 prove claimed actors, recorded deaths, recoverable objects and mixed

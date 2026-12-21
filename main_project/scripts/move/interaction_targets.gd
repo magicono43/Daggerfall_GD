@@ -79,7 +79,17 @@ func synchronize() -> void:
 		else: area.free()
 	for id in instances.keys():
 		if seen.has(id): continue
-		core.interactions.unregister(instances[id]); instances[id].queue_free(); instances.erase(id)
+		remove_target(id)
+
+## Retire this exact query area immediately, including between physics ticks.
+func remove_target(id: String) -> void:
+	if not instances.has(id): return
+	var area: Area3D = instances[id]
+	_core.get_ref().interactions.unregister(area)
+	instances.erase(id)
+	area.collision_layer = 0
+	area.hide()
+	area.queue_free()
 func retire_scope(_scope: String) -> void:
 	_mechanisms = null
 	for area: Area3D in instances.values():
