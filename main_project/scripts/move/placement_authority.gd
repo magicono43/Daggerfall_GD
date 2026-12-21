@@ -12,7 +12,7 @@ var _state := {}
 var _receipts := {}
 var _serial := 0
 var _committing := false
-var _provisional := {} # Current live crossing only, through the synchronous owner join.
+var _provisional := {} # Current crossing only, through the final owner join.
 var _ground_owner: WeakRef
 ## LOC may change CHAR practice only after MOVE delivers performed activity.
 ## This never advances time, fabricates an interval or clears unfinished work.
@@ -1499,6 +1499,8 @@ func ground_view_fraction(owner: RefCounted, start: Vector3, target: Vector3, ra
 	return clear
 
 func snapshot() -> Dictionary:
+	if not _provisional.is_empty() and core.world.crossing.phase() == "constructing":
+		return _provisional.state.duplicate(true)
 	return _state.duplicate(true)
 
 func placement_ready(layout_ticket: Dictionary, session: String) -> bool:
@@ -1680,6 +1682,18 @@ func stage_crossing(owner: Object, value: Dictionary, checked: Dictionary) -> Di
 	_committing = false
 	if not result.get("placement_committed",false): _provisional = {}
 	return result
+
+func crossing_pose_current(owner: Object, ticket: Dictionary) -> bool:
+	if owner != core.world.crossing or _provisional.get("ticket") != ticket or _state.get("ticket") != ticket or _committing: return false
+	return prepared_capsule_current(_state,_state.shape)
+
+## Receipts alone cannot attest a body that crossed a physics frame. Check
+## both the placed node and its actual collider before admitting the pose.
+func prepared_capsule_current(pose: Dictionary, dimensions: Dictionary) -> bool:
+	if not is_instance_valid(_actor) or not _actor.is_inside_tree() or _actor.collision_layer == 0: return false
+	if not is_instance_valid(_shape) or _shape.disabled or _shape.get_parent() != _actor or not _shape.shape is CapsuleShape3D: return false
+	if _actor.position != pose.position or _actor.velocity != Vector3.ZERO or not _actor.basis.is_equal_approx(Basis.looking_at(pose.forward,Vector3.UP)): return false
+	return _shape.transform == Transform3D.IDENTITY and is_equal_approx(_shape.shape.height,dimensions.height) and is_equal_approx(_shape.shape.radius,dimensions.radius)
 
 func finish_crossing(owner: Object, ticket: Dictionary, success: bool) -> bool:
 	if owner != core.world.crossing or _provisional.get("ticket") != ticket or _committing: return false

@@ -16,6 +16,10 @@ var baseline := {}
 var announced := []
 var table := Oracle.TABLE.duplicate()
 var mode := ""
+var pause_action := ""
+var requester_read: RefCounted
+var outside_items: Dictionary
+var outside_sources: Dictionary
 
 func configure(h) -> bool:
 	mode = h.case_mode
@@ -352,6 +356,39 @@ func exhausted(h) -> void:
 	h.check("original optional absence valid",true,c.world.population.validate(pop,c.world._state).ok)
 	h.check("no new attempt at the same visit",false,c.world.population.begin(c.provider,c.ticket(),c.player_actor).ok)
 
+func remember_requester(c: RefCounted) -> void:
+	if c.enemies._operations.is_empty(): return
+	var request: Dictionary = c.enemies._operations.values()[0].request
+	requester_read = c.enemy_requester_read(c.provider,request.session,request.context,request.slot)
+
+func interrupt_return(h, operation: Dictionary) -> void:
+	var action := pause_action
+	pause_action = ""
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	h.check("suspended after completed sources "+action,true,w.crossing.phase() == "constructing" and w.visit.ticket() == operation and h.current_sample.slices.frames > 0)
+	if w.crossing.phase() != "constructing" or w.visit.ticket() != operation: return
+	var pending: Array = c.enemies._operations.values()
+	h.check("private CHAR and MOVE candidates "+action,true,not pending.is_empty() and pending.size() == c.actors._enemy_candidates.size() and pending.size() == c.enemies.placement._bodies.size() and pending.all(func(s): return s.phase == "prepared-return" and not s.available and not s.activated))
+	h.check("only prior custody and landing visible "+action,true,c.items._possessions == outside_items and c.placement.snapshot().ticket == w._ticket and w.outdoors())
+	h.check("parked grant withdrawn "+action,true,requester_read != null and not requester_read.current() and c.enemy_requester_context_slots(c.provider,operation.scope,"dungeon-population").is_empty())
+	requester_read = null
+	h.check("no policy swap "+action,false,w.population.apply_settings({w.population.ALTERNATE_SETTING:not alternate}))
+	h.check("live stream cursors unchanged "+action,outside_sources,c.randomness.snapshot().sources)
+	h.check("save refused "+action,"unsettled",c.begin_save_capture(c.saves,operation.scope).get("kind"))
+	h.check("no nested entry "+action,false,w.population.initialize(c.provider,operation).ok)
+	match action:
+		"escape":
+			h.shell.capture_recovery(true)
+			h.shell.capture_recovery(false)
+		"invalidate":
+			h.check("invalidate parked lease",true,w.crossing.invalidate(w.crossing._work.lease.duplicate(true),true))
+		"moved":
+			# Keep the ticket and landing receipt intact but move the real body.
+			c.placement._actor.position += Vector3(0.01,0,0)
+			return
+	h.check("late continuation rejected "+action,false,w.visit.continue_return(w.crossing,operation).ok)
+
 func refusal(h, reason: String) -> bool:
 	var c: RefCounted = h.core
 	var due: Dictionary = c.world.visit.dormant.duplicate(true)
@@ -359,11 +396,15 @@ func refusal(h, reason: String) -> bool:
 	var items: Dictionary = c.items._possessions.duplicate(true)
 	var books: Dictionary = c.magic._actors.duplicate(true)
 	var serial: int = c.enemies._serial
+	outside_items = items
+	outside_sources = before
 	if not await h._cross("enter",false): return false
 	h.check("remains outside and usable "+reason,true,c.world._state.area.kind == "exterior" and c.world._state.visit.reset_due_after_departure and c.gates.simulation())
 	h.check("dormant obligations retained "+reason,true,c.world.visit.dormant == due and c.items._possessions == items)
 	h.check("unpublished ITEM inputs released "+reason,true,c.items.visit_custody._staged.is_empty())
 	h.check("unpublished residents and books removed "+reason,true,c.enemies._residents.is_empty() and c.enemy_spells._states.is_empty() and books == c.magic._actors)
+	h.check("no construction residue "+reason,true,c.enemies._operations.is_empty() and c.actors._enemy_candidates.is_empty() and c.enemies.placement._bodies.is_empty() and c.enemies.placement._receipts.is_empty())
+	h.check("provisional owners released "+reason,true,c.world._source.is_empty() and c.world.population._batch.is_empty() and c.world.visit._pending.is_empty() and c.placement._provisional.is_empty() and c.randomness.snapshot().candidate.is_empty())
 	h.check("no allocation rewind "+reason,true,c.enemies._serial >= serial)
 	for purpose: String in PURPOSES:
 		h.check(reason+" kept "+purpose,before[purpose],c.randomness.snapshot().sources[purpose])
@@ -387,6 +428,18 @@ func retry(h) -> bool:
 	var c: RefCounted = h.core
 	h.cancel_qualified_return = true
 	if not await refusal(h,"cancelled"): return false
+	var prefix := {}
+	for action: String in ["escape","invalidate","moved"]:
+		pause_action = action
+		if not await refusal(h,action): return false
+		h.check("interruption consumed "+action,"",pause_action)
+		h.check("refused at correct boundary "+action,"Destination changed." if action == "moved" else "cancelled",h.outcomes.back().reason)
+		var reserved: Dictionary = c.world.visit._reserved.decisions
+		h.check("prefix reserved "+action,true,not reserved.is_empty() and reserved.size() < 25)
+		for id: String in prefix:
+			h.check("prior selection retained "+action+" "+id,prefix[id],reserved.get(id))
+		prefix = reserved.duplicate(true)
+		if not h.result().ok: return false
 	c.enemies.faults.before_commit = stop_random.bind(c)
 	var stopped := await refusal(h,"partial")
 	c.enemies.faults.clear()

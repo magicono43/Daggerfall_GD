@@ -154,13 +154,22 @@ func stage_visit_slots(owner: RefCounted, value: Dictionary, services: Array) ->
 	elif checked.bindings.size() == 1 and checked.bindings.has(id):
 		_enemy_requesters[id] = checked.bindings[id]
 	else: return {"ok":false}
-	return {"ok":true,"old":old}
+	return {"ok":true,"id":id,"old":old,"binding":checked.bindings.get(id,{})}
+
+## Only install the original grant inside its active return step. Removing
+## it between steps also invalidates any retained requester read handles.
+func resume_visit_slots(owner: RefCounted, value: Dictionary, staged: Dictionary) -> bool:
+	if owner != world.visit or not crossing_current(value) or not visit_entry_current(provider,value): return false
+	if staged.id != provider.get_instance_id() or staged.binding.is_empty(): return false
+	if not is_same(_enemy_requesters.get(staged.id),null if staged.old.is_empty() else staged.old): return false
+	_enemy_requesters[staged.id] = staged.binding
+	return true
 
 func release_visit_slots(owner: RefCounted, previous: Dictionary) -> void:
 	if owner != world.visit or not previous.get("ok",false): return
-	var id := provider.get_instance_id()
-	if previous.old.is_empty(): _enemy_requesters.erase(id)
-	else: _enemy_requesters[id] = previous.old
+	if not is_same(_enemy_requesters.get(previous.id),previous.binding): return
+	if previous.old.is_empty(): _enemy_requesters.erase(previous.id)
+	else: _enemy_requesters[previous.id] = previous.old
 
 func visit_mechanism_bindings(owner: RefCounted, value: Dictionary, loc: Node) -> Dictionary:
 	if owner != world.visit or not crossing_current(value) or rest.participants._calling: return {"ok":false}

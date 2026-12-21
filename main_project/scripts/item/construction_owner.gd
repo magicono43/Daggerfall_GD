@@ -540,6 +540,7 @@ func context_current(owner: Object, request: Dictionary) -> bool:
 	return _authorize_context(owner,request,false).ok
 
 func _authorize_context(owner: Object, request: Dictionary, project: bool) -> Dictionary:
+	if visit_custody.paused(): return fail("Visit preparation owns ITEM custody.","busy")
 	var core: SessionLifecycle = _core.get_ref()
 	if core != null and not core._plain_data(request,true): return fail("Plain detached request values required.")
 	var fresh: bool = not _fresh_inventory.is_empty() and core.fresh_entry_current(owner,_fresh_inventory.ticket) and request.get("context") == _fresh_inventory.declaration.id
@@ -558,7 +559,7 @@ func formula_operation_current(value: Dictionary) -> bool:
 	return not _operation.is_empty() and value == _operation and value.session == _scope
 
 func _begin(request: Dictionary) -> bool:
-	if not _operation.is_empty(): return false
+	if not _operation.is_empty() or visit_custody.paused(): return false
 	_serial += 1
 	_operation = {"session":_scope,"serial":_serial,"request":request.get("request","")}
 	return true

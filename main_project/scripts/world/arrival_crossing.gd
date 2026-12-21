@@ -124,8 +124,8 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	var projected := Routes.geography(_work.route,checked.position,_work.kind)
 	if not projected.ok: return _fail(projected.reason)
 	_mark("placement")
-	# Separate collision, resource qualification and the indivisible owner
-	# join. No inactive owner may start simulation between these frames.
+	# Separate collision, resource qualification and covered construction.
+	# No inactive owner may start simulation between these frames.
 	await shell().host.get_tree().process_frame
 	if phase() != "checking" or _work.lease != lease: return
 	if not current(ticket): return _fail("Preparation changed before owner checks.")
@@ -145,7 +145,7 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	_commit(ticket,checked,definition)
 
 func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> void:
-	# No yields in the join. Synchronous registration can still invalidate work.
+	# Only a parked, unpublished return can yield. Keep the final join synchronous.
 	var loc: Node = world()._assembly()
 	var c := core()
 	var layout: Dictionary = _work.layout
@@ -165,6 +165,17 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	_work.phase = "visit"
 	_mark("reset")
 	var visit: Dictionary = world().visit.publish(ticket,_work.kind,_work.route)
+	while visit.get("ok",false) and visit.get("pending",false):
+		_work.phase = "constructing"
+		_mark("population_paused")
+		if _work.get("ticket") != ticket: return
+		await shell().host.get_tree().process_frame
+		# Cancellation can already have restored the exterior and admitted a
+		# new crossing. The old continuation must never touch that operation.
+		if _work.get("ticket") != ticket or phase() != "constructing": return
+		if not current(ticket) or not c.gates.safe or not c.gates.blocked("save") or c.gates.simulation() or c.gates.gameplay_input() or world().interaction_revision() != _work.revision or not _settled(ticket.scope): return _fail("Crossing changed during construction.")
+		_work.phase = "visit"
+		visit = world().visit.continue_return(self,ticket)
 	if visit.get("recovery",false): return _recovery(visit.reason)
 	if not visit.ok: return _fail(visit.get("reason","Visit failed."))
 	_mark("release")
@@ -194,7 +205,7 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	_finish(true,"")
 
 func cancel(ticket: Dictionary) -> bool:
-	if _work.get("ticket") != ticket or phase() not in ["black","preparing","checking"]: return false
+	if _work.get("ticket") != ticket or phase() not in ["black","preparing","checking","constructing"]: return false
 	_fail("cancelled")
 	return true
 
@@ -204,7 +215,7 @@ func dismiss() -> bool:
 	return true
 
 func invalidate(lease: Dictionary, changed_frame: bool) -> bool:
-	if phase() not in ["preparing","checking"] or _work.lease != lease: return false
+	if phase() not in ["preparing","checking","constructing"] or _work.lease != lease: return false
 	if changed_frame: _frame += 1
 	else: _residency += 1
 	return cancel(lease.ticket)
@@ -263,6 +274,11 @@ func restored_outside() -> void:
 func retire(scope: String) -> void:
 	if busy() and _work.ticket.scope == scope:
 		_stop_deadline()
+		if phase() == "constructing":
+			world().visit.cancel(_work.ticket)
+			core().placement.finish_crossing(self,_work.layout,false)
+			world().finish_boundary(self,false)
+			world()._assembly().finish_provisional(_work.layout,false)
 		_release_provider(false)
 		core().finish_crossing(self,_work.ticket)
 		shell().end_crossing("")

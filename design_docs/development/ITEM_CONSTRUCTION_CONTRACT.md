@@ -93,6 +93,13 @@ initialization grant remains available when that binding cannot authorize
 the hook. Both routes require current operation checks at invocation and
 after callback. The initialization RNG lease still checks the visit.
 
+At [each return pause](evidence/PH-21-RETURN-BATCHES-2026-12-21.md), construction and
+equipment delivery have settled for the current source. ITEM parks its
+candidate tables and reinstalls the prior tables by reference. Reads see
+the old possessions and new custody requests are blocked. Resume only for
+the same WORLD operation and unchanged allocation counters. Monotonic
+identities survive rollback. No private inventory or receipt enters SAVE.
+
 ITEM may share successful template-kind checks within the staged branch.
 It resolves full profile/base pairs, policy and materials on demand, using
 the locked stock reader and the actual published winners. The registry

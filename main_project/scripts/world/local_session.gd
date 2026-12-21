@@ -19,7 +19,7 @@ var treasure: RefCounted
 var crossing: RefCounted
 var visit: RefCounted
 var readables: RefCounted
-var _source := {} # Private, only during the non-yielding publication join.
+var _source := {} # Retain the source through provisional activation and rollback.
 signal boundary_changed(previous: Dictionary, current: Dictionary)
 
 func _init(core: RefCounted) -> void:
@@ -114,6 +114,22 @@ func stage_boundary(owner: Object, ticket: Dictionary, layout: Dictionary, route
 		_state.visit.id = "visit-"+str(serial)+"-"+Hash.digest([route.site,route.dungeon]).left(16)
 		_state.visit.entered_ms = now
 	return true
+
+## Keep the exterior as the observable location between construction slices.
+## LOC and MOVE hold provisional collision in the covered destination.
+func pause_boundary(owner: Object) -> void:
+	if owner != visit or _source.is_empty() or _source.has("destination"): return
+	_source.destination = {"state":_state,"layout":_ticket}
+	_state = _source.state
+	_ticket = _source.layout
+
+func resume_boundary(owner: Object) -> bool:
+	if owner != visit or not _source.has("destination"): return false
+	var same := is_same(_state,_source.state) and is_same(_ticket,_source.layout)
+	_state = _source.destination.state
+	_ticket = _source.destination.layout
+	_source.erase("destination")
+	return same
 
 func finish_boundary(owner: Object, success: bool) -> void:
 	if owner != crossing or _source.is_empty(): return

@@ -564,7 +564,9 @@ probe overhead in the 42 actor requests. Full per-item admission, custody,
 provider callbacks, equipment delivery and placement are synchronous.
 Splitting that operation would require separate work on unpublished
 state, cancellation and the held RNG streams. No validation or draw was
-removed to meet a timing target.
+removed to meet a timing target. The subsequent
+[actor batching investigation](PH-21-RETURN-BATCHES-2026-12-21.md) addresses this
+specific pause and records its effect on total time to play.
 
 ### Compatibility and targeted coverage
 

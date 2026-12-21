@@ -310,7 +310,18 @@ Operations are scoped to the visit and stable source. Actor and possession
 identities advance monotonically, including failed allocations. No crossing
 grants a kill, advancement, pickup or starting kit.
 
-The covered return isolates the three construction streams in synchronous
+The [covered return](evidence/PH-21-RETURN-BATCHES-2026-12-21.md) keeps one ordered
+source cursor and its resolved policies under the visit ticket. Only the
+crossing can resume this work. It yields between whole sources while the
+screen stays covered and gameplay, time and SAVE remain suspended. Changing
+batch boundaries cannot change source order, repeated-flag correlation,
+optional absence, actor allocation or callback order within an actor. After
+the last pause recheck placement and register the prepared actors in source
+order, including spell grants, before treasure and publication. Retire the
+cursor and private owner state on refusal or completion. Fresh starts and
+native hydration do not use the cursor.
+
+The covered return isolates the three construction streams in private
 branches. Advance live positions only on success. After partial assignment
 WORLD retains just the pending source choices, absence, initially empty
 facts and cosmetic variants. The retry has exclusive use of those stream

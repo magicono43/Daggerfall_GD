@@ -11,6 +11,11 @@ var _world: WeakRef
 var state := {}
 var _entry := {}
 var _work := {} # Captured selected type, retained only until NPC delivers it.
+var _batch := {} # One covered return. Keep source order and compiled policies across slices.
+# Yield between sources, never inside an actor or a mod callback. The time
+# target is soft. The count bound also covers cheap and excluded markers.
+const SLICE_USEC := 40000
+const SLICE_SOURCES := 6
 func _init(world: RefCounted) -> void: _world = weakref(world)
 func apply_settings(values: Dictionary) -> bool:
 	# Hold the same policy across a partial entry and every construction retry.
@@ -25,7 +30,7 @@ static func _profile_guard(record: Dictionary, policy: Dictionary, level: int) -
 	# effective branch. Never persist the derived table or a stream snapshot.
 	return Hash.digest([Definitions.persistence_record(record),level,policy.correlation])
 
-# Local to one initialize/validate call. On restore the first source fixes
+# Local to one assignment or validation. On restore the first source fixes
 # the profile's branch. Every subsequent source must agree with its guard.
 func _policy(cache: Dictionary, id: String, alternate: bool, level: int) -> Dictionary:
 	if not cache.has(id):
@@ -67,7 +72,7 @@ func preflight(ticket: Dictionary, level: int) -> Dictionary:
 func begin(owner: Object, ticket: Dictionary, actor: String) -> Dictionary:
 	var c := core(); var w: RefCounted = _world.get_ref()
 	if not c.visit_entry_current(owner,ticket) or ticket.scope != w._scope or not w._state.claims.is_empty() or not w._state.ownership.claims.is_empty(): return fail("Exact authorized ordinary visit required; claimed sources require QUEST integration.")
-	if not _entry.is_empty() and _entry != ticket: return fail("Another entry owns population work.")
+	if not _batch.is_empty() or (not _entry.is_empty() and _entry != ticket): return fail("Another entry owns population work.")
 	var sources: Dictionary = c.placement.assembly.enemy_sources(w._ticket)
 	if not sources.ok: return sources
 	if state.is_empty():
@@ -83,17 +88,43 @@ func begin(owner: Object, ticket: Dictionary, actor: String) -> Dictionary:
 		if not input.ok: return input
 		state = {"schema":"dungeon-population-state-v1","visit":w._state.visit.id,"context":{"level":level,"location":w._state.location,"dungeon_type":input.data.get("population",{}).get("dungeon_type",0),"claims":"ordinary-unclaimed-only-v1"},"sources":{}}
 	_entry = ticket.duplicate(true)
+	if c.crossing_current(ticket):
+		_batch = {"sources":sources.sources.values(),"next":0,"policies":{}}
 	var slots := []
 	for s: Dictionary in sources.sources.values():
 		if s.declaration.enabled and s.declaration.selection.kind != "excluded": slots.append(s.id)
 	return {"ok":true,"slots":slots}
 func initialize(owner: Object, ticket: Dictionary) -> Dictionary:
-	var c := core(); var w: RefCounted = _world.get_ref()
+	var c := core()
 	if not c.visit_entry_current(owner,ticket) or _entry != ticket: return fail("Exact population ticket required; inspection/rebinding cannot start a visit.")
-	var read: Dictionary = c.placement.assembly.enemy_sources(w._ticket)
-	if not read.ok: return read
+	if _batch.is_empty(): return _populate(owner,ticket,false)
+	if _batch.get("running",false): return fail("Population step already active.")
+	_batch.running = true
+	var result := _populate(owner,ticket,true)
+	_batch.erase("running")
+	return result
+
+func _populate(owner: Object, ticket: Dictionary, returning: bool) -> Dictionary:
+	var c := core()
+	var w: RefCounted = _world.get_ref()
+	var sources: Array
 	var policies := {}
-	for source: Dictionary in read.sources.values():
+	var first := 0
+	if returning:
+		sources = _batch.sources
+		policies = _batch.policies
+		first = _batch.next
+	else:
+		var read: Dictionary = c.placement.assembly.enemy_sources(w._ticket)
+		if not read.ok: return read
+		sources = read.sources.values()
+	var started := Time.get_ticks_usec() if returning else 0
+	for index in range(first,sources.size()):
+		if returning:
+			if index > first and (index-first >= SLICE_SOURCES or Time.get_ticks_usec()-started >= SLICE_USEC):
+				return {"ok":true,"pending":true}
+			_batch.next = index+1
+		var source: Dictionary = sources[index]
 		if state.sources.has(source.id): continue
 		var s: Dictionary = source.declaration
 		var record := {"id":source.id,"identity":source.identity.duplicate(true),"definition":source.definition,"status":"disabled" if not s.enabled else "excluded" if s.selection.kind == "excluded" else "assigned","archetype":"","profile":"","profile_guard":"","slot_index":-1,"actor":"","reason":"disabled-source" if not s.enabled else ",".join(s.selection.pending)}
@@ -105,19 +136,29 @@ func initialize(owner: Object, ticket: Dictionary) -> Dictionary:
 		if not selected.ok: return selected
 		var request := {"session":ticket.scope,"operation":"population-"+Hash.digest([w._state.visit.id,source.identity]),"context":"dungeon-population","slot":source.id,"archetype":_work.archetype,"layout_ticket":w._ticket.duplicate(true)}
 		var made: Dictionary = c.enemies.request(owner,request)
-		if not made.get("activated",false):
+		if not made.get("prepared_return" if returning else "activated",false):
+			if made.get("ok",false): return fail("Unexpected actor registration state.")
 			if made.get("kind") != "exhausted" or s.required: return made
 			_work.status = "absent"; _work.reason = "optional-placement-exhausted"
 		else:
 			_work.actor = made.actor
-			# Return may settle and save before any resident gets an AI tick.
-			if c.crossing_current(ticket):
-				var spells: Dictionary = c.enemy_spells.prepare_return(self,ticket,made.actor)
-				if not spells.ok: return spells
 		_work.erase("_selected"); _work.erase("_index_ready")
 		state.sources[source.id] = _work.duplicate(true)
-		c.enemies.release_construction(owner,ticket.scope,request.operation)
+		if not made.get("prepared_return",false): c.enemies.release_construction(owner,ticket.scope,request.operation)
 		_work.clear()
+	if returning:
+		# Keep registration, grant delivery and publication in one final
+		# non-yielding join. No actor has been made live between frames.
+		if first < sources.size(): return {"ok":true,"pending":true}
+		for record: Dictionary in state.sources.values():
+			if record.status != "assigned": continue
+			var registered: Dictionary = c.enemies.register_return(self,ticket,record.actor)
+			if not registered.ok: return registered
+			_work = {"actor":record.actor}
+			var spells: Dictionary = c.enemy_spells.prepare_return(self,ticket,record.actor)
+			_work.clear()
+			if not spells.ok: return spells
+		_batch.clear()
 	_entry.clear()
 	return {"ok":true}
 func _select(source: Dictionary, policies: Dictionary) -> Dictionary:
@@ -177,7 +218,7 @@ func construction_context(owner: Object, request: Dictionary) -> Dictionary:
 	return {"ok":true,"level":state.context.level}
 
 func construction_permitted(owner: Object, request: Dictionary) -> bool:
-	return core().visit_entry_current(owner,_entry) and request.get("session") == _entry.get("scope") and not _work.is_empty() and request.get("slot") == _work.id and request.get("archetype") == _work.archetype and request.get("context") == "dungeon-population" and request.get("layout_ticket") == _world.get_ref()._ticket
+	return core().visit_entry_current(owner,_entry) and request.get("session") == _entry.get("scope") and _work.has("id") and request.get("slot") == _work.id and request.get("archetype") == _work.archetype and request.get("context") == "dungeon-population" and request.get("layout_ticket") == _world.get_ref()._ticket
 func validate(value: Variant, world: Dictionary) -> Dictionary:
 	var c := core(); var a: Node = c.placement.assembly
 	var input: Dictionary = a.layouts.location_inputs(c.actors.definitions,world.get("traversal",{}).get("dungeon",world.layout))
@@ -251,4 +292,4 @@ func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
 		if npc.actors.has(record.actor): linked[record.actor] = true
 	if linked.size() != npc.get("actors",{}).size(): return fail("Extra NPC has no visit source.")
 	return {"ok":true}
-func retire() -> void: state.clear(); _entry.clear(); _work.clear()
+func retire() -> void: state.clear(); _entry.clear(); _work.clear(); _batch.clear()

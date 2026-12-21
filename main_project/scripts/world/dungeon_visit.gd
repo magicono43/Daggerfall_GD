@@ -50,7 +50,7 @@ func preparing_return(operation: Dictionary, layout: Dictionary) -> bool:
 # _pending on cancellation or delivery. The settled population owns its copy.
 func prepared_level(operation: Dictionary) -> int:
 	if _pending.get("kind") != "dungeon" or _pending.ticket != operation: return 0
-	return _pending.get("level",0)
+	return _pending.get("player",{}).get("level",0)
 
 func prepare(operation: Dictionary, target_kind: String, layout: Dictionary) -> Dictionary:
 	var c := core()
@@ -63,7 +63,8 @@ func prepare(operation: Dictionary, target_kind: String, layout: Dictionary) -> 
 		# overlaps resource qualification and construction of the new visit.
 		var context: Dictionary = c.actors.enemy_generation_context(operation.scope,c.player_actor)
 		if not context.ok: return context
-		_pending.level = context.level
+		_pending.player = context
+		_pending.registry = c.actors.definitions
 		c.automap.begin_fresh_index(self,operation,layout)
 		var prepared: Dictionary = c.provider.prepare_visit(layout,scenario.record.value)
 		if not prepared.ok: return prepared
@@ -103,67 +104,125 @@ func publish(operation: Dictionary, target_kind: String, route: Dictionary) -> D
 		c.automap.depart(self,operation.scope)
 	else:
 		if w._state.visit.id == _pending.visit or w._state.visit.reset_due_after_departure or loc == null or loc.empty(): return fail("A fresh return requires current dungeon geometry and a new visit.")
-		var result := _reset(operation,route.retention.keep_abandoned_drops)
-		c.automap.finish_fresh_index(self,operation,result.ok)
-		if not result.ok: return result
-		native.release_visit(self)
-		dormant = {}
+		return _start_reset(operation,route.retention.keep_abandoned_drops,loc)
 	c.publish_visit_bindings(self,operation,_pending.mechanism_id,bindings)
 	_pending.committed = true
 	return {"ok":true}
 
-## Keep each prior authoritative table until registration, placement, source
-## assignments, final access and all required deliveries have succeeded.
-## Only this non-yielding section can hold the unpublished candidate.
-func _reset(operation: Dictionary, keep_drop: bool) -> Dictionary:
+## No simulation, SAVE or delivery during the covered reset. Only WORLD drives
+## the cursor. Each pause returns to the source read view with no callback open.
+func _start_reset(operation: Dictionary, keep_drop: bool, loc: Node) -> Dictionary:
 	var c := core()
 	var w: RefCounted = c.world
 	var items: RefCounted = c.items.visit_custody
 	var plan: Dictionary = items.plan(self,dormant,keep_drop)
 	if not plan.ok: return plan
-	reserving() # Changed level or resolved selection policy starts new work.
+	reserving()
 	if not c.randomness.begin_visit(self,operation): return fail("Current visit random sources unavailable.")
 	if not items.stage(self,operation,plan):
 		c.randomness.finish_visit(self,operation,false)
 		return fail("Dungeon item disposition could not be staged.")
-	var prior_population: Dictionary = w.population.state
-	var prior_treasure: Dictionary = w.treasure.records
+	_pending.reset = {"population":w.population.state,"treasure":w.treasure.records,
+		"targets":plan.targets,"slots":{},"mechanisms":loc.get_instance_id(),"revision":loc.revision,
+		"alternate":w.population.alternate_random_enemy_selection,"provider":weakref(c.provider),"items":c.items.definitions}
 	w.population.state = {}
 	w.treasure.records = {}
-	var slots := {}
 	var result: Dictionary = w.population.begin(c.provider,operation,c.player_actor)
-	if result.ok:
-		var grant: Dictionary = c.provider.visit_requester(result.slots,true)
-		slots = c.stage_visit_slots(self,operation,[grant])
-		result = slots
-	if result.ok:
-		w.crossing._mark("population")
-		result = w.population.initialize(c.provider,operation)
-	if result.ok:
-		w.crossing._mark("treasure")
-		result = w.treasure.initialize(c.provider,operation)
-		w.crossing._mark("assigned")
-	if result.ok and faults.get("after_assignment",false): result = fail("Controlled return refusal after assignment.")
-	if result.ok and (not c.visit_entry_current(c.provider,operation) or not w._state.access.permitted or not w._state.claims.is_empty() or not w._state.ownership.claims.is_empty()): result = fail("Access changed during visit preparation.")
-	if not result.ok or not _reserved.is_empty():
-		if not _guard_selections(result.ok): result = fail("Existing dungeon assignments differ from the pending visit.")
-	if not result.ok:
-		c.enemies.rollback_visit(self,operation.scope)
-		c.release_visit_slots(self,slots)
-		w.population.retire()
-		w.treasure.retire()
-		w.population.state = prior_population
-		w.treasure.records = prior_treasure
-		items.finish(self,operation,false)
-		c.randomness.finish_visit(self,operation,false)
-		return fail("Dungeon preparation failed. "+str(result.get("reason",result.get("kind",""))))
+	if not result.ok: return result
+	var grant: Dictionary = c.provider.visit_requester(result.slots,true)
+	_pending.reset.slots = c.stage_visit_slots(self,operation,[grant])
+	if not _pending.reset.slots.ok: return fail("Population requester unavailable.")
+	w.crossing._mark("population")
+	return _advance_reset(operation)
+
+func _pause_reset(operation: Dictionary) -> Dictionary:
+	var c := core()
+	var w: RefCounted = c.world
+	if not c.items.visit_custody.pause(self,operation): return fail("ITEM delivery still active.")
+	var reset: Dictionary = _pending.reset
+	c.release_visit_slots(self,reset.slots)
+	reset.candidate = w.population.state
+	w.population.state = reset.population
+	w.treasure.records = reset.treasure
+	w.pause_boundary(self)
+	return {"ok":true,"pending":true}
+
+func _resume_reset(operation: Dictionary) -> bool:
+	var c := core()
+	var w: RefCounted = c.world
+	var reset: Dictionary = _pending.reset
+	var current: bool = w.resume_boundary(self)
+	w.population.state = reset.candidate
+	reset.erase("candidate")
+	w.treasure.records = {}
+	return c.items.visit_custody.resume(self,operation) and current
+
+func continue_return(owner: Object, operation: Dictionary) -> Dictionary:
+	var c := core()
+	var w: RefCounted = c.world
+	if owner != w.crossing or ticket() != operation or not _pending.get("reset",{}).has("candidate") or not c.visit_entry_current(c.provider,operation): return fail("Obsolete visit continuation.")
+	if not w.outdoors() or w._state.visit.id != _pending.visit or not w._state.visit.reset_due_after_departure: return fail("Departure changed.")
+	if not _resume_reset(operation): return fail("Visit custody changed.")
+	var reset: Dictionary = _pending.reset
+	var loc: Node = c.placement.assembly.mechanism_owner()
+	var player: Dictionary = c.actors.enemy_generation_context(operation.scope,c.player_actor)
+	if player != _pending.player or reset.alternate != w.population.alternate_random_enemy_selection: return fail("Visit inputs changed.")
+	if reset.provider.get_ref() != c.provider or _pending.registry != c.actors.definitions or reset.items != c.items.definitions: return fail("Visit providers changed.")
+	if not is_instance_valid(loc) or loc.get_instance_id() != reset.mechanisms or loc.revision != reset.revision or not loc.live(): return fail("Destination mechanisms changed.")
+	if _pending.layout != w._ticket or not c.placement.crossing_pose_current(owner,w._ticket) or not c.visit_entry_current(c.provider,operation): return fail("Destination changed.")
+	if not c.resume_visit_slots(self,operation,reset.slots): return fail("Population requester changed.")
+	return _advance_reset(operation)
+
+func _advance_reset(operation: Dictionary) -> Dictionary:
+	var c := core()
+	var w: RefCounted = c.world
+	w.crossing._mark("population_step")
+	var result: Dictionary = w.population.initialize(c.provider,operation)
+	w.crossing._mark("population_step_done")
+	if not result.ok: return result
+	if result.get("pending",false): return _pause_reset(operation)
+	w.crossing._mark("treasure")
+	result = w.treasure.initialize(c.provider,operation)
+	w.crossing._mark("assigned")
+	if not result.ok: return result
+	if faults.get("after_assignment",false): return fail("Controlled return refusal after assignment.")
+	# Reacquire all fallible bindings and the player's exact landing after the
+	# last suspension. No owner yields from here through notification.
+	var loc: Node = c.placement.assembly.mechanism_owner()
+	if not is_instance_valid(loc) or loc.get_instance_id() != _pending.reset.mechanisms or loc.revision != _pending.reset.revision: return fail("Destination mechanisms changed.")
+	var bindings: Dictionary = c.visit_mechanism_bindings(self,operation,loc)
+	if not bindings.ok or not c.placement.placement_ready(w._ticket,operation.scope) or not c.placement.crossing_pose_current(w.crossing,w._ticket): return fail("Destination is no longer ready.")
+	if not c.visit_entry_current(c.provider,operation) or not w._state.access.permitted or not w._state.claims.is_empty() or not w._state.ownership.claims.is_empty(): return fail("Access changed during visit preparation.")
+	if not _reserved.is_empty() and not _guard_selections(true): return fail("Existing dungeon assignments differ from the pending visit.")
 	for id: String in w.piles.records.keys():
-		if plan.targets.get(id) == "drop": w.piles.records.erase(id)
+		if _pending.reset.targets.get(id) == "drop": w.piles.records.erase(id)
 		else: w.piles.records[id].visit = w._state.visit.id
-	items.finish(self,operation,true)
+	c.items.visit_custody.finish(self,operation,true)
 	c.randomness.finish_visit(self,operation,true)
 	_reserved.clear()
+	_pending.erase("reset")
+	c.automap.finish_fresh_index(self,operation,true)
+	c.placement.assembly.mechanism_native_owner().release_visit(self)
+	dormant = {}
+	c.publish_visit_bindings(self,operation,_pending.mechanism_id,bindings)
+	_pending.committed = true
 	return {"ok":true}
+
+func _rollback_reset(operation: Dictionary) -> void:
+	var c := core()
+	var w: RefCounted = c.world
+	var reset: Dictionary = _pending.reset
+	if reset.has("candidate"): _resume_reset(operation)
+	_guard_selections(false)
+	c.enemies.rollback_visit(self,operation.scope)
+	c.release_visit_slots(self,reset.slots)
+	w.population.retire()
+	w.treasure.retire()
+	w.population.state = reset.population
+	w.treasure.records = reset.treasure
+	c.items.visit_custody.finish(self,operation,false)
+	c.randomness.finish_visit(self,operation,false)
+	_pending.erase("reset")
 
 ## No live draw consumes an unfinished reservation. Identical inputs therefore
 ## always start from the same three stream positions. Keep the actual selections
@@ -237,6 +296,7 @@ func notify_committed(operation: Dictionary) -> void:
 
 func cancel(operation: Dictionary) -> void:
 	if ticket() != operation or _pending.get("committed",false): return
+	if _pending.has("reset"): _rollback_reset(operation)
 	core().automap.finish_fresh_index(self,operation,false)
 	_pending.clear()
 

@@ -112,7 +112,7 @@ func operation_current(scope: String, operation: String, actor: String) -> bool:
 	return core != null and core.actors.definitions != null and (core.enemy_requester_current(state.owner.get_ref(),scope,state.request.context,state.request.slot) or persistence.native_actor_current(scope,operation,actor)) and core.actors.definitions.content_ticket() == state.content
 
 func construction_current(scope: String, actor: String) -> bool:
-	return _instances.has(actor) and _operations.has(_instances[actor]) and operation_current(scope,_instances[actor],actor) and not _operations[_instances[actor]].has("closing")
+	return _instances.has(actor) and _operations.has(_instances[actor]) and _operations[_instances[actor]].phase != "prepared-return" and operation_current(scope,_instances[actor],actor) and not _operations[_instances[actor]].has("closing")
 
 func live_operation_current(scope: String, operation: String, actor: String) -> bool:
 	return operation_current(scope,operation,actor) and not _operations.get(operation,{}).has("closing")
@@ -126,6 +126,7 @@ func item_request_current(scope: String, request: Dictionary) -> bool:
 	var actor: String = str(request.get("context",""))
 	if not item_actor_current(scope,actor): return false
 	var state: Dictionary = _operations.get(_instances[actor],_residents.get(_instances[actor],{}))
+	if state.phase == "prepared-return": return false
 	if state.phase == "committed": return not request.has("request") # Read-only inventory/equipment projections.
 	if not state.has("closing"): return true
 	# Cancellation permits only acknowledgment of captured performed work, never
@@ -172,6 +173,7 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 	if _operations.has(raw.operation):
 		var old: Dictionary = _operations[raw.operation]
 		if old.request != raw or old.owner.get_ref() != owner: return failure("identity_conflict")
+		if old.phase == "prepared-return": return failure("awaiting_visit")
 		if old.phase == "committed" and not operation_current(raw.session,raw.operation,old.actor): return _close(old,"retired","stale construction scope")
 		if old.phase in ["committed","rejected","exhausted","cancelled","retired"]: return old.result.duplicate(true)
 	else:
@@ -422,6 +424,32 @@ func _advance(s: Dictionary) -> Dictionary:
 		if not operation_current(r.session,r.operation,s.actor): return failure("stale")
 	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
 	if dynamic and not ambient.permitted(s.owner.get_ref(),r): return _close(s,"cancelled","stale_ambient")
+	if r.context == "dungeon-population" and not core._crossing.is_empty():
+		if not core.visit_entry_current(core.provider,core._crossing) or not core.world.population.construction_permitted(s.owner.get_ref(),r): return failure("stale")
+		# Finish ITEM deliveries now. The actor remains a private CHAR candidate
+		# and its MOVE receipt still needs a final check against the whole room.
+		var settled: Dictionary = core.items.settle_enemy_construction(self,r.session,s.actor)
+		if not settled.ok: return settled
+		s.phase = "prepared-return"
+		var pending := _resident_facts(s)
+		pending.physical_request = physical_request
+		_operations[r.operation] = pending
+		return {"ok":true,"actor":s.actor,"prepared_return":true}
+	return _register(s,physical_request)
+
+func register_return(owner: Object, ticket: Dictionary, actor: String) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if _busy or owner != core.world.population or owner._entry != ticket or not core.crossing_current(ticket) or not core.visit_entry_current(core.provider,ticket): return failure("stale")
+	var s: Dictionary = _operations.get(_instances.get(actor,""),{})
+	if s.get("phase") != "prepared-return" or s.owner.get_ref() != core.provider or s.request.layout_ticket != core.world._ticket or not operation_current(ticket.scope,s.request.operation,actor): return failure("stale")
+	_busy = true
+	var result := _register(s,s.physical_request)
+	_busy = false
+	return result
+
+func _register(s: Dictionary, physical_request: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	var r: Dictionary = s.request
 	var final_check: Dictionary = placement.recheck(physical_request)
 	if not final_check.ok: return _close(s,"rejected","physical_state_changed_before_registration")
 	var registered: Dictionary = core.actors.commit_enemy(self,r.session,r.operation,s.actor)
@@ -445,8 +473,12 @@ func _availability(s: Dictionary, origin: String) -> Dictionary:
 func _publish(s: Dictionary) -> Dictionary:
 	var r: Dictionary = s.request
 	var core: RefCounted = _core.get_ref()
-	var settled: Dictionary = core.items.settle_enemy_construction(self,r.session,s.actor)
-	if not settled.ok: return settled
+	var returning: bool = s.phase == "prepared-return"
+	if returning:
+		if not core.visit_entry_current(core.provider,core._crossing): return failure("stale")
+	else:
+		var settled: Dictionary = core.items.settle_enemy_construction(self,r.session,s.actor)
+		if not settled.ok: return settled
 	if not operation_current(r.session,r.operation,s.actor): return failure("stale")
 	# Required deliveries ended; publication has no remaining mutable callback.
 	s.available = true
@@ -460,7 +492,7 @@ func _publish(s: Dictionary) -> Dictionary:
 	_settle_resident(s)
 	# A covered live crossing publishes availability only after WORLD/MOVE
 	# have committed the entire visit and released the old incarnation.
-	if not core._crossing.is_empty() and core.visit_entry_current(core.provider,core._crossing):
+	if returning or (not core._crossing.is_empty() and core.visit_entry_current(core.provider,core._crossing)):
 		return s.result.duplicate(true)
 	actor_available.emit(fact.duplicate(true))
 	if operation_current(r.session,r.operation,s.actor): encounter_activated.emit(fact.duplicate(true))
@@ -555,12 +587,15 @@ func projection(scope: String, operation: String) -> Dictionary:
 	if s.is_empty() or s.request.session != scope: return failure("stale")
 	return {"ok":true,"actor":s.actor,"phase":s.phase,"available":s.available,"activated":s.activated,"assignment":s.assignment.duplicate(true),"captured_player_level":s.player_level,"team":s.archetype.team,"reaction":s.archetype.reaction,"casting_ready":_core.get_ref().casting.readied(s.actor)}
 
-func _settle_resident(s: Dictionary) -> void:
+func _resident_facts(s: Dictionary) -> Dictionary:
 	# Definitions and assigned maxima remain current facts. Delivery trees end here.
 	var resident := {}
 	for field in ["request","owner","actor","content","archetype","definition","body","loadout","slot","player_level","assignment","phase","available","activated","inventory","loot_result"]:
 		if s.has(field): resident[field] = s[field]
-	_residents[s.request.operation] = resident
+	return resident
+
+func _settle_resident(s: Dictionary) -> void:
+	_residents[s.request.operation] = _resident_facts(s)
 	_operations.erase(s.request.operation)
 	placement.release_construction(s.request)
 

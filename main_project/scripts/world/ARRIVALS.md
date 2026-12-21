@@ -70,7 +70,8 @@ request, collision proof and geometry frame. A failed result may include
 a reason. Call `invalidate(lease, changed_frame)` before reassigning cells
 or changing frame. WORLD rejects a stale lease, content, frame, operation,
 session, assignment, source access revision, target, route or pose. Escape
-calls `dismiss()` during black or preparation. A 30 second real-time timer
+calls `dismiss()` during black, preparation or a parked actor batch.
+A 30 second real-time timer
 bounds stalled readiness. The timer is disconnected and freed on completion,
 cancellation or retirement. A synchronous blocked main thread cannot be
 interrupted by that timer.
@@ -104,7 +105,23 @@ interrupted by that timer.
   while the same work is outstanding. The reservation prevents capture.
   A changed level or policy supersedes that work. Success and session
   retirement release it. Refer to the [native owner contract](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md).
-* Within this synchronous reset, [ITEM](../item/visit_custody.gd) shares
+* On a [covered return](../../../design_docs/development/evidence/PH-21-RETURN-BATCHES-2026-12-21.md),
+  WORLD advances ordered population sources on the main thread. It yields
+  to the next process frame after six sources or once a completed source
+  reaches the 40 ms target. One actor and all its callbacks stay together.
+  The last batch also yields before the synchronous join. A late
+  continuation checks the original ticket and phase before doing any work.
+* While parked, the exterior WORLD context, MOVE pose projection, ITEM
+  tables and CORE requester bindings remain the public view. LOC holds
+  provisional collision under black. NPC has private CHAR candidates and
+  checked MOVE bodies. Interaction targets wait for publication. Escape
+  or invalidation rolls these back together. On resume WORLD checks the
+  exact operation, lease, gates, source, player, settings, providers,
+  content, mechanisms and landing. The join rechecks each real capsule,
+  registers actors and spell grants in order, assigns treasure and checks
+  the final landing and bindings. Only a complete visit can deliver
+  availability or start the ordinary fade.
+* Within this staged reset, [ITEM](../item/visit_custody.gd) shares
   method declarations for the two stock requesters and successful template
   type checks for the same locked registry and content ticket. Construction
   also reuses detached profiles, base inputs, policy and materials as they

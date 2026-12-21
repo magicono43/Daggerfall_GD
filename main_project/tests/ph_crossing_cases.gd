@@ -45,6 +45,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "high-inputs":
 		var inputs := load("res://tests/ph_return_inputs.gd")
 		inputs.check_inputs(self)
+		if result().ok: await inputs.check_delayed_placement(self)
 		if result().ok: inputs.check_frames(self,fixture.classic_source)
 		return result()
 	if stage == "high-validation":
@@ -127,6 +128,22 @@ func _mark(name: String, usec: int) -> void:
 		fade_read = false
 		current_sample = {"time":core.calendar.query().timestamp,"before":_counts()}
 	current_sample[name] = usec-start_time
+	if name == "population":
+		current_sample.slices = {"pauses":0,"frames":0,"max_sources":0,"sources":0,"work_usec":0,"max_usec":0,"max_frame_usec":0,"isolated":true}
+	if name == "population_step_done":
+		var stats: Dictionary = current_sample.slices
+		var duration: int = current_sample.population_step_done-current_sample.population_step
+		stats.work_usec += duration
+		stats.max_usec = maxi(stats.max_usec,duration)
+		if elevated != null and not elevated.pause_action.is_empty(): elevated.remember_requester(core)
+	if name == "population_paused":
+		var stats: Dictionary = current_sample.slices
+		var next: int = core.world.population._batch.next
+		stats.pauses += 1
+		stats.max_sources = maxi(stats.max_sources,next-stats.sources)
+		stats.sources = next
+		if next >= 8 and elevated != null and not elevated.pause_action.is_empty():
+			elevated.interrupt_return.call_deferred(self,core.world.visit.ticket())
 	if name == "treasure" and elevated != null:
 		var inputs: Dictionary = core.items.visit_custody._staged.get("inputs",{})
 		if not inputs.is_empty():
@@ -155,6 +172,13 @@ func _sample_frame() -> void:
 	if current_sample.is_empty() and not measure_next: return
 	var now := Time.get_ticks_usec()
 	var sample: Dictionary = samples.back() if measure_next else current_sample
+	if core.world.crossing.phase() == "constructing" and sample.has("slices"):
+		var stats: Dictionary = sample.slices
+		stats.frames += 1
+		stats.max_frame_usec = maxi(stats.max_frame_usec,now-last_frame)
+		stats.isolated = stats.isolated and core.gates.blocked("save") and not core.gates.simulation() and not core.gates.gameplay_input() and core.world.outdoors() and core.items.visit_custody.paused() and core.enemies._actors.is_empty() and core.enemies._residents.is_empty() and core.enemy_spells._states.is_empty() and core.calendar.query().timestamp == sample.time and shell._arrival_cover.color.a == 1.0
+	if sample.has("slices") and sample.has("released") and not sample.slices.has("publication_frame_usec"):
+		sample.slices.publication_frame_usec = now-last_frame
 	sample.worst_frame = maxi(sample.get("worst_frame",0),now-last_frame)
 	last_frame = now
 	if measure_next:
@@ -284,6 +308,10 @@ func _cross(intent: String, success := true) -> bool:
 			check("new visit",true,original.id != core.world._state.visit.id)
 			check("ordinary Start","record-00118",shell.placement.snapshot().marker.record)
 			check("full composition returned",[42,8],[core.world.population.state.sources.size(),core.world.treasure.records.size()])
+			var stats: Dictionary = samples.back().slices
+			check("covered source batches on separate frames",true,stats.pauses > 1 and stats.frames == stats.pauses and stats.max_sources <= core.world.population.SLICE_SOURCES and stats.sources == 42)
+			check("no partial delivery or calendar while paused",true,stats.isolated)
+			check("return cursor and candidate released",true,core.world.population._batch.is_empty() and core.world.visit._pending.is_empty() and core.items.visit_custody._staged.is_empty())
 			check("current automap and entrance on return",true,core.automap.current(core.gates.session) and not core.automap.memory.current().entrance.is_empty())
 			if stage == "room":
 				var sample: Dictionary = samples.back()

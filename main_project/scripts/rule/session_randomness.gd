@@ -14,7 +14,7 @@ var _suspended := false
 var _disposed := false
 var _core: WeakRef
 
-## Return uses the same generators as the live session. One synchronous
+## Return uses the same generators as the live session. One covered
 ## candidate isolates only the three construction purposes from a failed
 ## crossing. Ordinary active handles are suspended until decision.
 func begin_visit(owner: RefCounted, ticket: Dictionary) -> bool:

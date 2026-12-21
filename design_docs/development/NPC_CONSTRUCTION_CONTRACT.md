@@ -139,6 +139,17 @@ that prepared state only after required ITEM work and MOVE placement. ITEM can
 read a narrowly authorized prepared actor projection while constructing initial
 equipment. That projection grants no public NPC availability or live attack.
 
+During a [PH-21 return](evidence/PH-21-RETURN-BATCHES-2026-12-21.md), NPC settles ITEM work
+at the end of each actor. A `prepared-return` operation retains resident
+facts and the physical request pending registration. Between batches CORE
+withdraws the temporary slot grant. No private candidate owns a live CHAR
+registration, spell cadence, availability event or gameplay action. The
+final join rechecks the actual body and its placement, excluding only that
+body from its own clearance and support queries. Registration and spell
+preparation follow source order. Delivery waits for the whole visit to
+commit. Rollback removes candidates, receipts, bodies and any registered
+actors without death or loot events.
+
 MOVE's `actor_placement.gd` owns separate real CharacterBody3D capsules. It uses
 the same active LOC physics space and exact geometry ticket, a full capsule
 clearance query and downward capsule sweep/contact normal. Occupants include

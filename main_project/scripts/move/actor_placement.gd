@@ -256,7 +256,14 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 		var collider := CollisionShape3D.new(); collider.shape = shape; dormant.add_child(collider)
 		var motor := preload("res://scripts/move/actor_motor.gd").new()
 		motor.configure(dormant,collider,assembly,r.layout_ticket)
-		var support: Dictionary = motor.certify_ground_support(space,centre,support_policy,0.08)
+		# After a physics frame the candidate collider is in this space.
+		# The detached support witness must exclude exactly the same actor
+		# as the full-volume recheck, never a neighbor or a floor collider.
+		var incumbent := RID()
+		if not excluded.is_empty() and _bodies.has(r.actor):
+			var own: RID = _bodies[r.actor].node.get_rid()
+			if own in excluded: incumbent = own
+		var support: Dictionary = motor.certify_ground_support(space,centre,support_policy,0.08,incumbent)
 		motor.free(); dormant.free()
 		if not support.get("ok",false): return failure("unsupported_support",str(support.get("reason","")))
 	else:
@@ -375,6 +382,7 @@ func recheck(r: Dictionary) -> Dictionary:
 	if not _receipts.has(key) or not _bodies.has(r.get("actor")): return failure("stale")
 	var receipt: Dictionary = _receipts[key]
 	if receipt.input.request != r: return failure("identity_conflict")
+	if not _bodies[r.actor].motor.prepared_capsule_current(receipt.result,receipt.input.body): return failure("stale")
 	var body: CharacterBody3D = _bodies[r.actor].node
 	var excluded: Array[RID] = [body.get_rid()]
 	return validate(r,receipt.input.body,receipt.input.sole,excluded)

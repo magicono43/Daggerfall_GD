@@ -117,7 +117,7 @@ func stage(owner: RefCounted, ticket: Dictionary, plan_: Dictionary) -> bool:
 	return true
 
 ## Reflection allocates every declaration on each call. The same two stock
-## requesters bind every source in this synchronous branch. Only share their
+## requesters bind every source in this visit branch. Only share their
 ## method lists, never a provider decision, binding, grant or callback result.
 func _binding_methods(requester: Object) -> Array[Dictionary]:
 	if _staged.is_empty(): return requester.get_method_list()
@@ -132,11 +132,11 @@ func _binding_methods(requester: Object) -> Array[Dictionary]:
 		_staged.methods[key] = cached
 	return cached.list
 
-## Detached inputs for the synchronous replacement branch. Retain only kind
+## Detached inputs for the covered replacement branch. Retain only kind
 ## proofs for the potentially large authorized pools and resolve full profiles
 ## on demand. Both publication and rollback release these with the branch.
 func _construction_inputs() -> Variant:
-	if _staged.is_empty(): return null
+	if _staged.is_empty() or paused(): return null
 	var authority: RefCounted = _owner.get_ref()
 	var registry: RefCounted = authority.definitions
 	if registry == null or authority.get_script().resource_path != "res://scripts/item/construction_owner.gd" or registry.get_script() != preload("res://scripts/data/definition_registry.gd"): return null
@@ -153,6 +153,32 @@ func _branch(owner: RefCounted, fields: Array) -> void:
 		var table: Dictionary = owner.get(field)
 		_staged.tables.append([owner,field,table])
 		owner.set(field,table.duplicate())
+
+func paused() -> bool:
+	return _staged.has("paused")
+
+## The old read view stays installed between slices. Exchange references
+## only, independent of inventory size. Monotonic ID counters never rewind.
+func pause(owner: RefCounted, ticket: Dictionary) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	if owner != a._core.get_ref().world.visit or _staged.get("ticket") != ticket or paused() or not a._operation.is_empty() or a.collections._busy or not a.equipment._pending.is_empty(): return false
+	_staged.paused = [a._serial,a.collections._serial]
+	for entry: Array in _staged.tables:
+		entry.append(entry[0].get(entry[1]))
+		entry[0].set(entry[1],entry[2])
+	a._ordinary_proof.clear()
+	return true
+
+func resume(owner: RefCounted, ticket: Dictionary) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	if owner != a._core.get_ref().world.visit or _staged.get("ticket") != ticket or not paused(): return false
+	var current: bool = _staged.paused == [a._serial,a.collections._serial]
+	# Restore the candidate even on invalidation so rollback can release it.
+	for entry: Array in _staged.tables:
+		entry[0].set(entry[1],entry.pop_back())
+	_staged.erase("paused")
+	a._ordinary_proof.clear()
+	return current
 
 func finish(owner: RefCounted, ticket: Dictionary, publish: bool) -> void:
 	var a: RefCounted = _owner.get_ref()

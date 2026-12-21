@@ -12,6 +12,9 @@ func _activated(assembly: Node, ticket: Dictionary) -> bool:
 func synchronize() -> void:
 	if _core == null or _core.get_ref() == null: return
 	var core: RefCounted = _core.get_ref()
+	# Provisional collision is present for construction. It cannot own a
+	# target until the visit has been admitted in full.
+	if core.world.crossing.phase() == "constructing": return
 	if is_instance_valid(core.placement):
 		var owner: Node = core.placement.assembly.mechanism_owner()
 		if owner != null and owner.live() and (_mechanisms == null or _mechanisms.get_ref() != owner):

@@ -9,6 +9,62 @@ class Provider extends Registry:
 		reads += 1
 		return super.query(domain,path,id)
 
+class Placement extends "res://scripts/move/actor_placement.gd":
+	func _current(_request: Dictionary) -> bool: return true
+
+class Room extends Node3D:
+	func actor_environment(_ticket: Dictionary) -> Dictionary:
+		return {"ok":true,"water":"dry","bounds":AABB(Vector3.ONE*-10,Vector3.ONE*20)}
+	func placement_space(_ticket: Dictionary) -> PhysicsDirectSpaceState3D:
+		return get_world_3d().direct_space_state
+	func _hit_record(_collider: Object, _shape: int) -> String: return "obstacle"
+	func box(at: Vector3) -> StaticBody3D:
+		var node := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		shape.shape = BoxShape3D.new()
+		shape.shape.size = Vector3(4,1,4)
+		node.add_child(shape)
+		node.position = at
+		add_child(node)
+		return node
+
+## Real MOVE and physics with a controlled ticket and isolated floor.
+## Registration runs after the server has indexed the candidate capsule.
+static func check_delayed_placement(h) -> void:
+	var viewport := SubViewport.new()
+	viewport.own_world_3d = true
+	h.host.add_child(viewport)
+	var room := Room.new()
+	viewport.add_child(room)
+	var move := Placement.new()
+	room.add_child(move)
+	move.assembly = room
+	var floor_body := room.box(Vector3.DOWN*0.5)
+	var request := {"actor":"enemy-1","session":"covered","operation":"source-1","layout_ticket":{},
+		"surface":{"walk_degrees":45,"motion_margin":0.001,"step_up":0.25}}
+	var body := {"locomotion":"ground","water":"dry","radius":0.3,"height":1.8}
+	await h.frames(3)
+	var made := move.commit(request,body,Vector3.ZERO,Vector3.FORWARD,func(_value): return {"ok":true})
+	h.check("single actor on real static floor","committed",made.kind)
+	if made.ok:
+		await h.frames(3)
+		var checked := move.recheck(request)
+		h.check("registered collider cannot become its own floor","valid",checked.get("reason",checked.kind))
+		if checked.ok:
+			var shape: CollisionShape3D = move._bodies[request.actor].node.get_child(0)
+			shape.disabled = true
+			h.check("disabled candidate rejected","stale",move.recheck(request).kind)
+			shape.disabled = false
+			var obstacle := room.box(Vector3.UP)
+			await h.frames(3)
+			h.check("new obstruction still blocks","blocked",move.recheck(request).kind)
+			obstacle.free()
+			floor_body.free()
+			await h.frames(3)
+			h.check("missing floor still blocks","unsupported_support",move.recheck(request).kind)
+		move.retire_scope(request.session)
+	viewport.free()
+
 static func check_inputs(h) -> void:
 	var c := SessionLifecycle.new()
 	var items: RefCounted = c.items

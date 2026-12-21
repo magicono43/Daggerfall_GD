@@ -97,9 +97,11 @@ func _sweep_result(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vect
 			if not settling or travel == projected or contact_volume_clear(space,_shape.shape,from+projected,tuning): travel = projected
 	return {"blocked":blocked,"travel":travel,"normal":hit.get_collision_normal() if blocked and hit.get_collision_count() > 0 else Vector3.ZERO,"point":hit.get_collision_point() if blocked and hit.get_collision_count() > 0 else Vector3.ZERO,"collider":hit.get_collider() if blocked and hit.get_collision_count() > 0 else null}
 
-func _footing(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float, report_connector := true) -> Dictionary:
-	var hit := _sweep(space,position,Vector3.DOWN*depth,tuning)
-	if not _actor.is_inside_tree():
+func _footing(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float, report_connector := true, incumbent := RID()) -> Dictionary:
+	var hit: Dictionary
+	if _actor.is_inside_tree():
+		hit = _sweep(space,position,Vector3.DOWN*depth,tuning)
+	else:
 		# cast_motion ignores a collider already touching the query, including a
 		# single concave mesh containing both a riser and its supporting floor.
 		# Inset only this detached support witness by the bounded native precision;
@@ -109,6 +111,7 @@ func _footing(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dicti
 		witness.radius = _shape.shape.radius-precision
 		witness.height = _shape.shape.height-precision*2
 		var query := _query(witness,position,0.0); query.motion = Vector3.DOWN*depth
+		if incumbent.is_valid(): query.exclude = [incumbent]
 		var fractions := space.cast_motion(query)
 		hit = {"blocked":false,"travel":Vector3.ZERO,"normal":Vector3.ZERO,"point":Vector3.ZERO,"collider":null}
 		if fractions.size() == 2 and fractions[0] < 1.0:
@@ -117,19 +120,19 @@ func _footing(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dicti
 			hit = {"blocked":true,"travel":Vector3.DOWN*depth*fractions[0],"normal":contact.get("normal",Vector3.ZERO),"point":contact.get("point",Vector3.ZERO),"collider":instance_from_id(contact.get("collider_id",0)) if contact.get("collider_id",0) else null}
 	if not hit.blocked or not hit.collider is StaticBody3D or hit.normal.y <= 0.001: return {"ok":false,"reason":"missing_static_support"}
 	var wall: bool = hit.normal.y < cos(deg_to_rad(float(tuning.walk_degrees))) and hit.point.y > position.y-_shape.shape.height*0.5+_shape.shape.radius
-	var floor := _floor(space,position,tuning,depth,report_connector or wall)
+	var floor := _floor(space,position,tuning,depth,report_connector or wall,incumbent)
 	if not floor.ok: return floor
 	# A rounded lower cap can rest at a finite tread edge; a cylinder-side wall
 	# contact cannot supply ground support. The centre must still have a floor.
 	if wall and not floor.connector: return {"ok":false,"reason":"wall_support"}
 	return {"ok":true,"normal":floor.normal,"contact_normal":hit.normal,"travel":hit.travel,"ground_y":floor.ground_y,"connector":floor.connector}
 
-func _floor(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float, report_connector := true) -> Dictionary:
+func _floor(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float, report_connector := true, incumbent := RID()) -> Dictionary:
 	# The capsule can rest on the next tread before its centre crosses the riser.
 	# Short restore casts still require real capsule contact, while this floor ray
 	# may reach the preceding tread within the declared step height.
 	var ray := PhysicsRayQueryParameters3D.create(position,position+Vector3.DOWN*(_shape.shape.height*0.5+depth+float(tuning.step_up)))
-	ray.exclude = [_actor.get_rid()]
+	ray.exclude = [incumbent if incumbent.is_valid() else _actor.get_rid()]
 	var floor := space.intersect_ray(ray)
 	if floor.is_empty(): return {"ok":false,"reason":"centre_support_missing"}
 	# A walkable centre ray already qualifies for travel. Only steep floors,
@@ -145,8 +148,8 @@ func _stock_floor_queries() -> bool:
 	var script: Script = assembly.get_script()
 	return script != null and script.resource_path in ["res://scripts/loc/dungeon_assembly.gd","res://scripts/loc/location_assembly.gd"]
 
-func certify_ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float) -> Dictionary:
-	return _footing(space,position,tuning,depth)
+func certify_ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dictionary, depth: float, incumbent := RID()) -> Dictionary:
+	return _footing(space,position,tuning,depth,true,incumbent)
 
 func _supported_path(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3, tuning: Dictionary, lift := 0.0) -> bool:
 	# Long route proposals get bounded centre-floor samples, rather than a full
