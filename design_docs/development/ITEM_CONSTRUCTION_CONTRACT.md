@@ -85,6 +85,25 @@ equipment, combat, settlement and native SAVE support remain pending.
 
 ## Composition and authority
 
+### Covered visit replacement
+
+During a [PH-21 return](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md#return-performance-follow-up),
+CORE checks the live ready-session formula binding first. The independent
+initialization grant remains available when that binding cannot authorize
+the hook. Both routes require current operation checks at invocation and
+after callback. The initialization RNG lease still checks the visit.
+
+ITEM may share successful template-kind checks within the staged branch.
+It resolves full profile/base pairs, policy and materials on demand, using
+the locked stock reader and the actual published winners. The registry
+instance and content ticket must both match. Derived readers keep their
+own dispatch. Callers get detached values. Each draw, selector, formula,
+custody claim and freshness check still belongs to its individual request.
+Commit and rollback both release the inputs before any retry. No part of
+this preparation belongs to SAVE or to a resident actor.
+
+### Session bindings
+
 `StartupProviderBoundary` declares five `item-formula-v1` RULE hooks and the stock
 shell registers `item.construction` alongside the accepted item/spell reader.
 DATA publishes both through the existing MOD plan and actual CORE menu commit.

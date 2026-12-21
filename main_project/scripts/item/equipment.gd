@@ -376,7 +376,7 @@ func reconcile(owner: Object, r: Dictionary) -> Dictionary:
 	if not powers.sources.is_empty():
 		var admitted: Dictionary = a.collections._provider_result(owner.equipment_powers_prepare(transition.duplicate(true)))
 		if not admitted.ok: return a._end(failure("admission_rejected"))
-	if not a.context(owner,r).ok: return a._end(failure("stale_session"))
+	if not a.context_current(owner,r): return a._end(failure("stale_session"))
 	if owner.collection_revision() != initial_participant_revision or _traits(r) != initial_traits or _actors.get(r.actor,{"revision":0,"items":{}}) != before: return a._end(failure("stale_admission"))
 	var owned_changes: Array = []
 	if not source_changes.records.is_empty():
@@ -395,7 +395,7 @@ func reconcile(owner: Object, r: Dictionary) -> Dictionary:
 	_receipts[key] = {"input":r.duplicate(true),"outcome":outcome,"transition":transition,"delivered":false,"protection_delivered":false,"powers_delivered":powers.sources.is_empty() and not r.has("retained"),"gate_owner":gate_owner}
 	_pending[r.actor] = key
 	var gate: int = a._core.get_ref().gates.acquire(gate_owner,r.session,["simulation","input"])
-	if not a.context(owner,r).ok: return a._end(failure("stale_session"))
+	if not a.context_current(owner,r): return a._end(failure("stale_session"))
 	_receipts[key]["gate"] = gate
 	return a._end(_deliver(owner,key))
 
@@ -420,7 +420,7 @@ func _source_changes(owner: Object, r: Dictionary, auth: Dictionary, before: Dic
 	if not actor_facts.ok: return actor_facts
 	var proposed: Dictionary = a.collections._provider_result(owner.equipment_source_prepare({"session":r.session,"actor":r.actor,"operation":r.request,"provider":request.provider,"record":record.duplicate(true)}))
 	if not proposed.ok: return proposed
-	if not a.context(owner,r).ok: return failure("stale_session")
+	if not a.context_current(owner,r): return failure("stale_session")
 	if proposed.size() != 2 or not Data.Paths.valid_id(proposed.get("material","")): return failure("unsupported_property_change")
 	var input := {"session":r.session,"context":r.context,"request":r.request,"profile":record.profile,"body":record.body,"category":record.category,"style":record.style,"material":proposed.material,"quantity":record.quantity,"condition":0}
 	var authorization: Dictionary = auth.duplicate(true)
@@ -454,7 +454,7 @@ func retention(owner: Object, r: Dictionary) -> Dictionary:
 		if not captured.ok: return a._end(captured)
 		if not captured.get("state") is Dictionary: return a._end(failure("provider_failure"))
 		provider_state = captured.state
-	if not a.context(owner,r).ok: return a._end(failure("stale_session"))
+	if not a.context_current(owner,r): return a._end(failure("stale_session"))
 	return a._end({"ok":true,"snapshot":{"schema":"equipment-contributions-v1","actor":r.actor,"layout":r.layout,"revision":state.revision,"items":state.items.duplicate(true),"content":a.definitions.content_ticket(),"provider_state":provider_state.duplicate(true),"pending":_receipts[_pending[r.actor]].duplicate(true) if _pending.has(r.actor) else {}}})
 ## Both automatic choice and displacement use the complete asymmetric graph.
 ## An incumbent may exclude a slot without reserving that slot itself.

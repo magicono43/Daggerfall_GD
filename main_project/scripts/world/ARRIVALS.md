@@ -106,10 +106,12 @@ interrupted by that timer.
   retirement release it. Refer to the [native owner contract](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md).
 * Within this synchronous reset, [ITEM](../item/visit_custody.gd) shares
   method declarations for the two stock requesters and successful template
-  type checks for the same locked registry and content ticket. It still
-  validates each binding and performs every assignment. Custom requesters
-  supply their own methods and custom registries receive each query.
-  Both commit and rollback discard this temporary state.
+  type checks for the same locked registry and content ticket. Construction
+  also reuses detached profiles, base inputs, policy and materials as they
+  are requested. It still validates each binding, invokes every formula
+  and performs every assignment. Custom requesters supply their own methods
+  and custom registries receive each query. Both commit and rollback
+  discard the inputs. SAVE and the retry reservation contain none of them.
 * A return can start [LOC's automap builder](../loc/automap.gd) from the
   checked layout while the visit qualifies appearances and constructs actors.
   The worker reads a geometry snapshot and grants no discovery. WORLD joins
@@ -126,6 +128,9 @@ interrupted by that timer.
   on cancellation or delivery. A matching return may borrow already realized classic textures
   from the current session. [AV](../av/enemy_visual_resources.gd) resolves
   each image again and checks the content ticket, pinned reader and frame.
+  For animated classic textures the [decoder](../data/classic_image.gd)
+  checks each run against its row and frame boundaries, then copies the
+  literal bytes straight into the frame. See the [return measurements](../../../design_docs/development/evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md#return-performance-follow-up).
   Other providers still supply their own pixels. New sessions and native loads
   do their own preparation. No additional textures are held for a future trip.
 * On success the provider relinquishes its lease to active residency.

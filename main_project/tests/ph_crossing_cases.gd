@@ -42,6 +42,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("installed crossing plus selected overrides",true,Mods.install(host.controller.mods,case_mode))
 	if stage in ["growth","delay"]:
 		check("same-pixel neighbor definitions installed",true,Mods.install_neighbors(host.controller.mods,16 if stage == "growth" else 1))
+	if stage == "high-inputs":
+		var inputs := load("res://tests/ph_return_inputs.gd")
+		inputs.check_inputs(self)
+		if result().ok: inputs.check_frames(self,fixture.classic_source)
+		return result()
 	if stage == "high-validation":
 		MarkerMods.validation(self,fixture.classic_source)
 		return result()
@@ -122,6 +127,10 @@ func _mark(name: String, usec: int) -> void:
 		fade_read = false
 		current_sample = {"time":core.calendar.query().timestamp,"before":_counts()}
 	current_sample[name] = usec-start_time
+	if name == "treasure" and elevated != null:
+		var inputs: Dictionary = core.items.visit_custody._staged.get("inputs",{})
+		if not inputs.is_empty():
+			current_sample.construction = {"templates":inputs.templates.size(),"profiles":inputs.profiles.size(),"modifiers":inputs.modifiers.size()}
 	if name == "collision": current_sample.peak = _counts()
 	if name == "qualified":
 		var art: RefCounted = core.world.visit._pending.get("appearance")

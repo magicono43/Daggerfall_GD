@@ -81,6 +81,8 @@ func texture_negatives() -> void:
 	bad = bytes.duplicate(); bad.encode_s16(82,4); vectors.append(["unsupported frame dimensions",bad])
 	bad = bytes.duplicate(); bad[86] = 4; bad[87] = 0; vectors.append(["transparent run exceeds row",bad])
 	bad = bytes.duplicate(); bad[86] = 0; bad[87] = 0; vectors.append(["zero progress run",bad])
+	bad = bytes.duplicate(); bad.encode_s32(78,92); vectors.append(["second run header crosses frame",bad])
+	bad = bytes.duplicate(); bad.encode_s32(78,94); vectors.append(["literal crosses frame",bad])
 	bad = bytes.slice(0,105); vectors.append(["truncated declared record",bad])
 	bad = bytes.duplicate(); bad.encode_u16(54,0x7fff); vectors.append(["unknown required compression",bad])
 	bad = bytes.duplicate(); bad.encode_u16(66,0); vectors.append(["zero frames has no fabricated image",bad])

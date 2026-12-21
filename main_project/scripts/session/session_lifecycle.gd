@@ -1103,11 +1103,13 @@ func _validate_formula_bindings(services: Array) -> Dictionary:
 	return {"ok":true,"bindings":bindings}
 
 func formula_owner_valid(scope: String, owner: Object, hook: String) -> bool:
-	if owner == items and hook in preload("res://scripts/rule/item_formulas.gd").HOOKS and item_initialization_current(scope): return true
-	if not is_instance_valid(owner) or scope.is_empty() or scope != _state.session or not _state.ready or not gates.safe or busy() or _publishing or _finishing:
-		return false
-	var binding: Dictionary = _formula_bindings.get(owner.get_instance_id(),{})
-	return not binding.is_empty() and binding.owner.get_ref() == owner and hook in binding.hooks
+	# A live return already has a ready-session binding. Check it first on
+	# every call, including after callbacks. Only the independent initialization
+	# grant needs to walk the visit lease. RNG still requires its own permit.
+	if _state.ready and is_instance_valid(owner) and not scope.is_empty() and scope == _state.session and gates.safe and not busy() and not _publishing and not _finishing:
+		var binding: Dictionary = _formula_bindings.get(owner.get_instance_id(),{})
+		if not binding.is_empty() and binding.owner.get_ref() == owner and hook in binding.hooks: return true
+	return owner == items and hook in preload("res://scripts/rule/item_formulas.gd").HOOKS and item_initialization_current(scope)
 
 func _validate_vital_bindings(services: Array) -> Dictionary:
 	var bindings := {}

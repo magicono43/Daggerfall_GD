@@ -132,7 +132,10 @@ func _binding_methods(requester: Object) -> Array[Dictionary]:
 		_staged.methods[key] = cached
 	return cached.list
 
-func _template_checks() -> Variant:
+## Detached inputs for the synchronous replacement branch. Retain only kind
+## proofs for the potentially large authorized pools and resolve full profiles
+## on demand. Both publication and rollback release these with the branch.
+func _construction_inputs() -> Variant:
 	if _staged.is_empty(): return null
 	var authority: RefCounted = _owner.get_ref()
 	var registry: RefCounted = authority.definitions
@@ -142,8 +145,8 @@ func _template_checks() -> Variant:
 	if _staged.get("registry") != registry or _staged.get("content") != content:
 		_staged.registry = registry
 		_staged.content = content
-		_staged.templates = {}
-	return _staged.templates
+		_staged.inputs = {"templates":{},"profiles":{},"modifiers":{}}
+	return _staged.inputs
 
 func _branch(owner: RefCounted, fields: Array) -> void:
 	for field: String in fields:

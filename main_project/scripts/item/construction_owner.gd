@@ -468,12 +468,12 @@ func bind_enemy_constructor(owner: RefCounted, scope: String, actor: String, gea
 		if not money.binding_valid(owner,binding): return fail("Required NPC money authority unavailable.")
 	# Loot pools overlap across actors. Only the locked stock query can
 	# share template-kind checks within the current return transaction.
-	var templates: Variant = visit_custody._template_checks()
+	var inputs: Variant = visit_custody._construction_inputs()
 	for profile in pool:
-		if templates != null and templates.has(profile): continue
+		if inputs != null and inputs.templates.has(profile): continue
 		var read := definition(profile)
 		if not read.ok or read.record.value.kind != "template": return fail("Required enemy ITEM template unavailable.")
-		if templates != null: templates[profile] = true
+		if inputs != null: inputs.templates[profile] = true
 	var id := owner.get_instance_id()
 	var collection_binding := {"provider":"builtin.ordinary-v1","types":[]}
 	if not collections.binding_valid(owner,collection_binding): return fail("Required NPC collection participant unavailable.")
@@ -531,6 +531,15 @@ func definition(id: String) -> Dictionary:
 	return definitions.query(Data.DOMAIN,"profiles",id) if definitions != null else fail("Definitions unavailable.")
 
 func context(owner: Object, request: Dictionary) -> Dictionary:
+	return _authorize_context(owner,request,true)
+
+## Freshness fences need the live decision only. Keep the public detached
+## projection and any derived authority's own dispatch intact.
+func context_current(owner: Object, request: Dictionary) -> bool:
+	if get_script().resource_path != "res://scripts/item/construction_owner.gd": return context(owner,request).ok
+	return _authorize_context(owner,request,false).ok
+
+func _authorize_context(owner: Object, request: Dictionary, project: bool) -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	if core != null and not core._plain_data(request,true): return fail("Plain detached request values required.")
 	var fresh: bool = not _fresh_inventory.is_empty() and core.fresh_entry_current(owner,_fresh_inventory.ticket) and request.get("context") == _fresh_inventory.declaration.id
@@ -542,6 +551,7 @@ func context(owner: Object, request: Dictionary) -> Dictionary:
 		return access if access.ok else fail("Explicit owner context required.","unauthorized")
 	if owner == core.enemies and not core.enemies.item_request_current(_scope,request) and not condition.combat_request_current(owner,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")
 	if owner == core.world and request.get("context","").begins_with("treasure-") and not core.world.treasure.request_current(request): return fail("Dungeon generation boundary has ended.","stale_session")
+	if not project: return {"ok":true}
 	return {"ok":true,"value":binding.contexts[request.context].duplicate(true)}
 
 func formula_operation_current(value: Dictionary) -> bool:
@@ -563,11 +573,24 @@ func _formula(hook: String, value: Dictionary) -> Dictionary:
 	return core.formulas.invoke(hook,value,core,self,_scope,_operation)
 
 func _profile(id: String) -> Dictionary:
+	var inputs: Variant = visit_custody._construction_inputs()
+	if inputs != null and inputs.profiles.has(id): return inputs.profiles[id].duplicate(true)
 	var read := definition(id)
 	if not read.ok or read.record.value.kind not in ["template","spellbook","utility-supply"]: return fail("Required construction profile unavailable.")
 	var base: Dictionary = definitions.query("item-spell.inputs","catalog",read.record.value.template)
 	if not base.ok: return base
-	return {"ok":true,"profile":read.record.value,"key":base.record.identity,"base":base.record.value.data}
+	var result := {"ok":true,"profile":read.record.value,"key":base.record.identity,"base":base.record.value.data}
+	if inputs != null: inputs.profiles[id] = result.duplicate(true)
+	return result
+
+## Preserve detached selector and coefficient inputs across formula calls.
+## No generated choice, calculation or authorization is shared.
+func _modifier(id: String) -> Dictionary:
+	var inputs: Variant = visit_custody._construction_inputs()
+	if inputs != null and inputs.modifiers.has(id): return inputs.modifiers[id].duplicate(true)
+	var read := definition(id)
+	if inputs != null and read.ok: inputs.modifiers[id] = read.duplicate(true)
+	return read
 
 func _calculate(request: Dictionary, authorization: Dictionary) -> Dictionary:
 	for field in request:
@@ -577,7 +600,7 @@ func _calculate(request: Dictionary, authorization: Dictionary) -> Dictionary:
 	if not loaded.ok: return loaded
 	var p: Dictionary = loaded.profile
 	if p.kind != "template": return fail("Mundane supplies use the checked fresh-inventory grant boundary.","unsupported")
-	var policy_read := definition("policy")
+	var policy_read := _modifier("policy")
 	if not policy_read.ok: return policy_read
 	var policy: Dictionary = policy_read.record.value
 	var category: Variant = request.get("category")
@@ -590,7 +613,7 @@ func _calculate(request: Dictionary, authorization: Dictionary) -> Dictionary:
 	if mode == "material":
 		var material_id: Variant = request.get("material")
 		if not material_id is String or material_id not in p.materials: return fail("Explicit compatible material required.")
-		var material := definition(material_id)
+		var material := _modifier(material_id)
 		if not material.ok or material.record.value.kind != "material": return fail("Unsupported material/provider.")
 		coefficients = material.record.value.coefficients
 		dye = material.record.value.dye
@@ -643,7 +666,7 @@ func construct(owner: Object, request: Dictionary) -> Dictionary:
 	var calculated := _calculate(request,auth.value)
 	if not calculated.ok: return _end(calculated)
 	# Recheck after selected callbacks. No publication or allocation on stale scope.
-	if not context(owner,request).ok: return _end(fail("Obsolete construction.","stale_session"))
+	if not context_current(owner,request): return _end(fail("Obsolete construction.","stale_session"))
 	var allocated := _allocator.allocate(calculated.record.identity_category)
 	if not allocated.ok: return _end(allocated)
 	var record: Dictionary = calculated.record
@@ -820,7 +843,11 @@ func prepare_generated(request: Dictionary, authorization: Dictionary, state: Di
 	var core: SessionLifecycle = _core.get_ref()
 	# Explicit mundane supplies are not random equipment-generation candidates.
 	var generation_pool := []
+	var inputs: Variant = visit_custody._construction_inputs()
 	for id: String in authorization.pool:
+		if inputs != null and inputs.templates.has(id):
+			generation_pool.append(id)
+			continue
 		var candidate := definition(id)
 		if not candidate.ok: return candidate
 		if candidate.record.value.kind == "template": generation_pool.append(id)
@@ -836,7 +863,7 @@ func prepare_generated(request: Dictionary, authorization: Dictionary, state: Di
 	if not loaded.ok: return loaded
 	var p: Dictionary = loaded.profile
 	if request.body not in p.bodies: return fail("Selected template does not support requested body; no resampling.")
-	var policy_read := definition("policy")
+	var policy_read := _modifier("policy")
 	if not policy_read.ok: return policy_read
 	var policy: Dictionary = policy_read.record.value
 	if not selected.has("category"):

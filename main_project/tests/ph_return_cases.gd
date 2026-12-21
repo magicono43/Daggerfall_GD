@@ -105,6 +105,7 @@ func enter(h) -> bool:
 	h.check("exactly one delivery per new resident",true,announced.size() == 42 and actors.size() == 42 and actors.all(func(id): return announced.count(id) == 1))
 	h.check("fresh visitor identities",true,old.sources.values().all(func(r): return r.actor not in actors))
 	h.check("nothing left to retry",true,not c.world.visit.reserving() and c.enemies._operations.is_empty() and c.world.population._work.is_empty())
+	h.check("published ITEM inputs released",true,c.items.visit_custody._staged.is_empty())
 	verify(h)
 	return h.result().ok
 
@@ -361,6 +362,7 @@ func refusal(h, reason: String) -> bool:
 	if not await h._cross("enter",false): return false
 	h.check("remains outside and usable "+reason,true,c.world._state.area.kind == "exterior" and c.world._state.visit.reset_due_after_departure and c.gates.simulation())
 	h.check("dormant obligations retained "+reason,true,c.world.visit.dormant == due and c.items._possessions == items)
+	h.check("unpublished ITEM inputs released "+reason,true,c.items.visit_custody._staged.is_empty())
 	h.check("unpublished residents and books removed "+reason,true,c.enemies._residents.is_empty() and c.enemy_spells._states.is_empty() and books == c.magic._actors)
 	h.check("no allocation rewind "+reason,true,c.enemies._serial >= serial)
 	for purpose: String in PURPOSES:

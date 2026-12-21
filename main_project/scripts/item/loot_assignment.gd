@@ -288,7 +288,7 @@ func _advance(owner: Object, request: Dictionary, auth: Dictionary, s: Dictionar
 		var contents: Array = a.collections._records(request.destination)
 		var admitted: Dictionary = a.collections._provider_result(owner.collection_admit({"session":request.session,"operation":request.request,"action":"loot-assignment","collection":destination.record.duplicate(true),"before":contents.duplicate(true),"after":contents.duplicate(true)}))
 		if not admitted.ok: return admitted
-		if not a.context(owner,request).ok: return failure("stale_session")
+		if not a.context_current(owner,request): return failure("stale_session")
 		if owner.collection_revision() != revision: return failure("stale_admission")
 		result = {"ok":true,"committed":true,"kind":"loot_empty","changes":[]}
 	else:
@@ -303,7 +303,7 @@ func _acknowledge(owner: Object, request: Dictionary, s: Dictionary) -> Dictiona
 	if not s.acknowledged:
 		var result: Dictionary = a.collections._provider_result(owner.loot_complete({"session":request.session,"context":request.context,"request":request.request,"source":request.source,"generation":request.generation,"publication":s.publication.duplicate(true)}))
 		if not result.ok: return result
-		if not a.context(owner,request).ok: return failure("stale_session")
+		if not a.context_current(owner,request): return failure("stale_session")
 		s.acknowledged = true
 	s.status = "empty" if s.selected.is_empty() else "ready"
 	s.failure = {}

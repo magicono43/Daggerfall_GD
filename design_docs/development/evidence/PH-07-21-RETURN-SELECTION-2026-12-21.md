@@ -6,6 +6,9 @@ Work began at 04:52:43 EST. Only the supplied prompt was untracked.
 Windows, PowerShell 7.6.9, Godot 4.7.2 stable ed1daf0bf. Changes are
 uncommitted for review. No readiness, milestone or acceptance change.
 
+See the [return performance follow-up](#return-performance-follow-up)
+for the later investigation on `9bdc46f` and pre-change save comparison.
+
 The five-block visit keeps its 25 fixed types. A successful walk back
 through the entrance assigns 17 new random enemies at the earned level.
 At level 16, stock classic produced six Spellswords, ten Archers and one
@@ -464,3 +467,171 @@ continuation remain outside this delivery. PH-25, comprehensive feature
 or project qualification, broad regression, performance or platform sweeps
 and Windows debug/release exports are **deferred, awaiting explicit user
 instruction and authorization**.
+
+## Return performance follow-up
+
+Requested on 2026-12-21, starting at 05:46:41 EST on clean
+`9bdc46f02b13525c5ce594b61aaea11aeac3ce90`. Keep the existing visit
+transaction. The largest measured savings came from reducing repeated
+CORE and ITEM work during population and temporary allocations during
+appearance preparation. No split across simulation frames, change to the
+eligible roster, new asset, altered definition, persistent cache or SAVE
+format change.
+
+### Matched measurements
+
+Run `& ./main_project/tools/verify_ph_crossing.ps1 -Mode headless -Focus high-classic`.
+P0 preceded edits. P3 has the owner changes. P7 also has the decoder
+change. These used Godot 4.7.2 stable ed1daf0bf on Windows, normal crossing
+observer, 60 FPS cap, stock Explore, new disposable storage, 32 zero seed
+bytes, DATA opening clock, same installation and no competing job. Each
+opened L1 alternate, earned L16, changed to classic, took one prior ambient
+gate, used the controlled arch approach, exited and returned through the
+normal doorway. All retained 25 fixed and 17 random sources, 15 eligible
+types per random source and eight piles. Preparation resolved both settings
+at this level, reused 760 textures and decoded 380. No art was postponed.
+
+Milliseconds from `high-classic-result.json`. Qualification is
+`qualified − owners`, population is `treasure − population`, worst is the
+observer's longest frame interval and first playable is measured from
+acceptance. The observer samples staged counts just after the population
+timestamp interval ends. P11 is independent rendered evidence.
+
+| Run | Initial entry | Qualification | Population | Worst | Playable | First playable |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| P0 | 3219.794 | 586.888 | 1261.757 | 1473.916 | 3164.896 | 3198.876 |
+| P3 | 3224.405 | 590.181 | 1056.243 | 1259.917 | 2952.628 | 2987.851 |
+| P7 | 2877.212 | 412.114 | 1081.415 | 1273.313 | 2780.665 | 2816.886 |
+| P11 rendered | 4950.557 | 512.219 | 1069.392 | 1303.340 | 3190.193 | 3226.813 |
+
+P0 to P7 saved 180.342 ms in population (14.3%), 174.774 ms in
+qualification (29.8%), 200.603 ms on the longest interval (13.6%) and
+381.990 ms to the first playable frame (11.9%). These are individual
+observations. Folder preparation took 13.917, 13.835 and 14.243 s in P0,
+P3 and P7. There is no new startup preparation or idle work. The staged
+inputs are empty before reset and gone by publication or rollback. Startup
+variance, other hardware and peak memory remain unquantified.
+
+### Work inside population
+
+P1 and P4 used temporary nested main-thread timers around
+`WORLD.population.initialize` only. Their `VisitDiagnostic` lines in
+`high-classic-stdout.log` give calls, inclusive, exclusive and maximum
+microseconds per method. P4 times the common context validator, including
+decision-only checks. The probes add overhead and were removed. Inclusive
+times overlap. These runs establish work counts separately from P0/P3/P7.
+
+| Operation | Calls before | Calls after | Inclusive ms before | Inclusive ms after |
+| --- | ---: | ---: | ---: | ---: |
+| CORE formula owner | 9528 | 9528 | 174.407 | 31.594 |
+| CORE visit entry | 10765 | 2497 | 124.156 | 28.413 |
+| DATA query | 3360 | 1341 | 134.800 | 54.814 |
+| ITEM context | 4674 | 4674 | 336.031 | 244.355 |
+| ITEM profile | 666 | 666 | 60.913 | 20.999 |
+| Collection entries | 570 | 570 | 93.617 | 75.769 |
+| Formula invocation | 2077 | 2077 | 183.686 | 122.710 |
+| Health step | 342 | 342 | 19.162 | 18.820 |
+| Marker selection | 42 | 42 | 1.769 | 1.756 |
+
+* [CORE](../../../main_project/scripts/session/session_lifecycle.gd) tests
+  the ordinary live binding first. The same two grants still suffice.
+  Initialization checks fell from 9941 to 1673. Every one of the 1437
+  initialization draws kept its own authorization. Callback and lease
+  checks remain live. The 42 NPC requests, 143 construction calls, 114
+  equips, 28 loot assignments and 285 collection commits were identical.
+* [ITEM construction](../ITEM_CONSTRUCTION_CONTRACT.md#covered-visit-replacement)
+  retains only positive kind proofs for the authorized pools and resolves
+  full inputs on use. The staged P7 branch held 284 proofs, 76 profile/base
+  pairs and nine policy/material inputs at the end of population. Memory
+  follows distinct requested definitions within a single attempt. The
+  [collection contract](../ITEM_COLLECTIONS_CONTRACT.md#readiness-access-and-identity)
+  still requires separate complete, detached admission lists. Reuse of
+  the ordered index removes repeated sorting on updates and removals.
+  The guarded read still runs when a caller only needs a current decision.
+* [Classic image](../../../main_project/scripts/data/classic_image.gd)
+  checks each run header once, checks the row and literal extent and
+  copies directly into the preallocated output. P5/P6 isolated TEXTURE.263,
+  276, 278, 279, 283 and 476. Decode time fell from 335.921 to 156.457 ms
+  excluding file reads, RGBA conversion and hashing. The 380 frames had
+  identical indices, RGBA including spectral Wraith conversion, extents,
+  unused tails and metadata. The combined SHA-256 is
+  `f3ba8ef950d6faf79413259eaa098de3de47a2928085ae00178724a960283abb`.
+  The new short selector reuses the layout vectors and adds truncated
+  headers and literals at the next frame boundary.
+
+The remaining pause is substantial. P4 still spent 1256.829 ms including
+probe overhead in the 42 actor requests. Full per-item admission, custody,
+provider callbacks, equipment delivery and placement are synchronous.
+Splitting that operation would require separate work on unpublished
+state, cancellation and the held RNG streams. No validation or draw was
+removed to meet a timing target.
+
+### Compatibility and targeted coverage
+
+* Compared the catalog-verified generation 6 archives for P0, P3 and P7.
+  Eighteen of 19 base entries matched byte for byte. P0 and P7 differed
+  only in the eight WORLD treasure appearance IDs, drawn from separate
+  cosmetic OS entropy. The complete expected returned state matched,
+  including actor IDs, type and flag, levels, HP, books and cadence.
+  The ITEM payload, including 372 possessions and 37 containers, hashed
+  to `0505e720dcb1b6f16fa0bdd664bf6a8875166cad90c6947b260c8deb164cbf88`.
+  Classic marker stream counts stayed at 18 logical and 18 raw.
+* The final build read P0's pre-change return in a separate process using
+  `-Focus returned -ReadRun` on P0. It restored the visit with the other
+  preference, fought the marker Spellsword, recovered its weapon and
+  carried it through another reset. The corpse retired and the new actor
+  identities differed. No migration or additional save state.
+* P6 covers detached inputs and projections, changed tickets, replacement
+  registries, derived provider dispatch, stale permissions, malformed
+  requests, pending numeric order and separate snapshots. P8 covers
+  cancellation, partial and complete failure, preference supersession,
+  alternate assignment and exact retry. Both success and rollback release
+  the stage. P9 adds a sixteenth eligible type and verifies Nightblade
+  placement, grants and bow use. P10 combines installed loot and later
+  loose overrides including a construction profile. P11 passed under
+  Forward+ D3D12 on Intel UHD 630. Reviewed `returned.png`,
+  `marker-dungeon-spellsword.png` and `marker-dungeon-vampire.png` at
+  1152 × 648. Sprites and transparency looked intact. The inspection
+  camera and light are fixture-only. A scrolling notice is partly above
+  the top edge in the captures. UI and timing of that notice were unchanged.
+
+### Performance run ledger
+
+All listed checks passed. Use `main_project/tools/verify_ph_crossing.ps1`
+with `-Mode headless` except P11 (`rendered`) and the listed `-Focus`.
+Append the suffix directly to `main_project/tests/.checks/ph-crossing-headless-`
+or `main_project/tests/.checks/ph-crossing-rendered-` for P11. Each
+stage has its own fixture, result, process and log files. P0 retains
+the original writer identity and a separate reader identity. The
+`source-identity.json` SHA-256 is
+`cfbc103d3bce3d36c60088ec7189dd59759a0aaaa8ce751171bd330c44ef0e0e`
+for P0 and
+`3d453f736c9cac43b6387b88673532b2c300880805258d5c596311005b481b6e`
+for P7 and P11. Shipped content and engine hashes agree.
+
+| ID | Scope | Focus | Checks | Directory suffix |
+| --- | --- | --- | ---: | --- |
+| P0 | Stock before | `high-classic` and cold `returned` | 358 + 302 | `f85baf3782904116a607379853639c39` |
+| P1 | Probe before | `high-classic` | 358 | `310d02cb528144d58fc1e4be3f50d85e` |
+| P2 | ITEM fixture | `high-inputs` | 17 | `b17f41589ae245ec94f82bd1e90f2810` |
+| P3 | CORE and ITEM | `high-classic` | 359 | `19601f5ce0d2426db159a4187e05df21` |
+| P4 | Probe after | `high-classic` | 359 | `d8709dec034e4282970b14bcaffa90e4` |
+| P5 | Decoder before | `high-inputs` | 61 | `941199abc62848a0b2d996be7847e9a4` |
+| P6 | Decoder after | `high-inputs` | 62 | `26df947647fd48ac96b29532266c2b4b` |
+| P7 | Combined | `high-classic` | 359 | `66e7ee82cfd54aaea0fa7ca153fa11ca` |
+| P8 | Rollback and alternate | `high-retry` | 435 | `dd14c2180aed4ba58749746a84809b41` |
+| P9 | Installed Nightblade | `high-installed` | 340 | `40744522d2124c75bafafb1b24b45537` |
+| P10 | Special loot and loose edits | `special-mod` | 413 | `ae2065d89279468f8eaceeb4aaf6991e` |
+| P11 | Rendered stock | `high-classic` | 365 | `892365978075459a9b326f32fb4617d7` |
+
+Only these 12 inactive roots were cleaned. Verified child exits,
+containment, reparse points, process inactivity and exclusive file access.
+Reopened and verified 108 entries in 12 `retained-inputs.zip` files.
+Removed 131 files in 24 disposable directories. Rechecked the retained
+archives and evidence, 137 files totaling 7,299,540 logical bytes. The
+reader reuse instructions above still apply.
+
+This follow-up changes no readiness status. PH-25, comprehensive feature
+and project checks, broad regression, performance or platform sweeps
+and Windows debug/release exports remain **deferred, awaiting explicit
+user instruction and authorization**.

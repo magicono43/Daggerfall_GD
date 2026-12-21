@@ -167,13 +167,19 @@ func _state_check(owner: Object, request: Dictionary, record: Dictionary, action
 func _records(container: Dictionary, plan: Dictionary = {}) -> Array:
 	var owner: RefCounted = _authority.get_ref()
 	var result: Array = []
-	var ids: Dictionary = _members.get(_key(container),{}).duplicate()
-	for key in plan:
-		var r: Dictionary = plan[key]
-		if not r.is_empty() and r.custody.get("container") == container: ids[key] = true
-	for key in ids:
-		var r: Dictionary = plan.get(key,owner._possessions.get(key,{}))
+	# Membership is already indexed in stable ID order. Replacement and
+	# removal keep that order. Only incoming entries may require a new sort.
+	var id := _key(container)
+	var members: Dictionary = _members.get(id,{})
+	for key: String in _ordered.get(id,[]):
+		var r: Dictionary = plan[key] if plan.has(key) else owner._possessions.get(key,{})
 		if not r.is_empty() and r.custody.get("container") == container: result.append(r.duplicate(true))
+	var retained := result.size()
+	for key in plan:
+		if members.has(key): continue
+		var r: Dictionary = plan[key]
+		if not r.is_empty() and r.custody.get("container") == container: result.append(r.duplicate(true))
+	if result.size() == retained: return result
 	result.sort_custom(func(a: Dictionary,b: Dictionary):
 		if a.id.category != b.id.category: return a.id.category < b.id.category
 		var ap: bool = str(a.id.number).begins_with("pending-")
@@ -238,7 +244,7 @@ func query(owner: Object, request: Dictionary, container: Dictionary, filters: D
 			if a.state.summoned != b.state.summoned: return a.state.summoned
 			if a.state.summoned and a.state.expiry != b.state.expiry: return a.state.expiry < b.state.expiry
 			return IDs.less(a.id,b.id))
-	if not authority.context(owner,request).ok: return authority._end(failure("stale_session"))
+	if not authority.context_current(owner,request): return authority._end(failure("stale_session"))
 	return authority._end({"ok":true,"kind":"match" if not candidates.is_empty() else "no_match","record":{} if candidates.is_empty() else candidates[0].duplicate(true)})
 func eligibility(owner: Object, request: Dictionary, id: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
@@ -264,7 +270,7 @@ func execute(owner: Object, request: Dictionary) -> Dictionary:
 	_busy = true
 	var result := _execute(owner,request,auth.value)
 	# Terminal successful/partial results are retained before caller/observer reentry.
-	if result.get("committed",false) and authority.context(owner,request).ok:
+	if result.get("committed",false) and authority.context_current(owner,request):
 		_receipts[key] = {"input":request.duplicate(true),"outcome":result.duplicate(true)}
 		_delivery_owners[key] = weakref(owner)
 	_busy = false
@@ -317,7 +323,7 @@ func _execute(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionar
 	var reference_only: bool = (action == "split" and request.quantity == record.quantity) or (action in ["insert","transfer"] and record.custody.get("container") == request.get("destination"))
 	var checked := _state_check(owner,request,record,"reference" if reference_only else action)
 	if not checked.ok: return checked
-	if not authority.context(owner,request).ok: return failure("stale_session")
+	if not authority.context_current(owner,request): return failure("stale_session")
 	if action == "split" and request.quantity == record.quantity: return {"ok":true,"committed":true,"kind":"unchanged","record":record.duplicate(true),"changes":[]}
 	var plan := {}
 	var categories: Array = []
@@ -412,7 +418,7 @@ func _maximum_fitting(owner: Object, request: Dictionary) -> Dictionary:
 	var quantity: int = mini(request.quantity,record.quantity)
 	if request.get("mode") not in ["automatic","target","no_stack"] or (request.mode == "target" and not _valid_id(request.get("target"))): return failure("invalid_mode")
 	if reference_only:
-		if not authority.context(owner,request).ok: return failure("stale_session")
+		if not authority.context_current(owner,request): return failure("stale_session")
 		return {"ok":true,"quantity":quantity,"profile":"bounded_maximum_whole_v1"}
 	var revision: Variant = owner.collection_revision()
 	if not N.integer(revision,0,9007199254740991): return failure("provider_failure")
@@ -434,13 +440,13 @@ func _maximum_fitting(owner: Object, request: Dictionary) -> Dictionary:
 		var prepared := _move_plan(owner,trial,record,destination.record,plan,categories)
 		if prepared.ok: prepared = _admit(owner,trial,plan)
 		if prepared.ok: prepared = authority.capacity.validate(owner,trial,plan)
-		if not authority.context(owner,request).ok: return failure("stale_session")
+		if not authority.context_current(owner,request): return failure("stale_session")
 		if prepared.ok:
 			var current_access := access(owner,request,record)
 			if not current_access.ok: return current_access
 			var current_state := _state_check(owner,request,record,"transfer")
 			if not current_state.ok: return current_state
-			if not authority.context(owner,request).ok: return failure("stale_session")
+			if not authority.context_current(owner,request): return failure("stale_session")
 			if owner.collection_revision() != revision: return failure("stale_admission")
 			if not capacity_bound.is_empty():
 				var current: Dictionary = authority.capacity.projection(owner,request,request.destination)
@@ -472,7 +478,7 @@ func _intake(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionary
 	var checked := _state_check(owner,request,record,"intake")
 	if not checked.ok: return checked
 	if request.quantity > 1 and not checked.eligible: return failure("ineligible_quantity")
-	if not authority.context(owner,request).ok: return failure("stale_session")
+	if not authority.context_current(owner,request): return failure("stale_session")
 	if owner.collection_revision() != revision: return failure("stale_admission")
 	var allocated: Dictionary = authority._allocator.allocate("stack")
 	if not allocated.ok: return allocated
@@ -553,7 +559,7 @@ func _admit(owner: Object, request: Dictionary, plan: Dictionary) -> Dictionary:
 		if not c.ok: return c
 		var result := _provider_result(owner.collection_admit({"session":request.session,"operation":request.request,"action":request.action,"collection":c.record.duplicate(true),"before":_records(id),"after":_records(id,plan)}))
 		if not result.ok: return result.duplicate(true)
-		if not authority.context(owner,request).ok: return failure("stale_session")
+		if not authority.context_current(owner,request): return failure("stale_session")
 	return {"ok":true}
 func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: Array, kind: String, guard := Callable(), final_guard := Callable()) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
@@ -565,18 +571,18 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 	if not admitted.ok: return admitted
 	# Callback reentry is locked. Session, current state/expiry and each touched
 	# collection are checked again after all staged provider work, before IDs burn.
-	if not authority.context(owner,request).ok: return failure("stale_session")
+	if not authority.context_current(owner,request): return failure("stale_session")
 	for key in plan:
 		var r: Dictionary = authority._possessions.get(key,{})
 		if not r.is_empty():
 			var checked := _state_check(owner,request.merged({"context":r.custody.context},true),r,kind)
 			if not checked.ok: return checked
-	if not authority.context(owner,request).ok: return failure("stale_session")
+	if not authority.context_current(owner,request): return failure("stale_session")
 	if owner.collection_revision() != revision: return failure("stale_admission")
 	if guard.is_valid():
 		var guarded := _provider_result(guard.call())
 		if not guarded.ok: return guarded
-		if not authority.context(owner,request).ok: return failure("stale_session")
+		if not authority.context_current(owner,request): return failure("stale_session")
 	var capacity_after: Dictionary = authority.capacity.validate(owner,request,plan)
 	if not capacity_after.ok: return capacity_after
 	if capacity_after != capacity_before: return failure("stale_capacity")
@@ -585,7 +591,7 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 	if final_guard.is_valid():
 		var guarded := _provider_result(final_guard.call())
 		if not guarded.ok: return guarded
-		if not authority.context(owner,request).ok: return failure("stale_session")
+		if not authority.context_current(owner,request): return failure("stale_session")
 	if not authority._core.get_ref().interactions.final_guard(owner,request): return failure("stale_world_access")
 	var allocated: Dictionary = authority._allocator.allocate_many(categories)
 	if not allocated.ok: return allocated

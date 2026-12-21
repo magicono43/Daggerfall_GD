@@ -99,6 +99,14 @@ zero remains invalid. Decimal comparison uses digit count then equal-length
 ASCII order, never floats. Category order is ASCII ascending, then numeric
 component. That is also the retrieval and automatic-survivor order.
 
+Admission builds separate detached before and after lists from ITEM's
+ordered membership index. Replacements and removals preserve order.
+Incoming entries require sorting, with pending numbers ordered numerically
+after issued numbers within their category. Validation-only callers can
+request the live context decision without copying the grant pool. This
+repeats all access checks and preserves provider callbacks. Public reads
+still return detached data. See the [return checks](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md#return-performance-follow-up).
+
 Collection access requires a current requester binding for its custody/context.
 One requester may bind multiple explicit contexts. A destination can use another
 of those contexts; successful custody becomes its owner/context/container tuple.

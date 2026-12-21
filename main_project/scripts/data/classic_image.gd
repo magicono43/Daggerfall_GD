@@ -224,18 +224,25 @@ func _texture_animation(bytes: PackedByteArray, start: int, data: int, length: i
 	if width*height > (frame_end-at-4)*129: return failure("Animated texture dimensions exceed possible run output.",at)
 	var output := PackedByteArray()
 	output.resize(width*height)
+	# The cursor is bounded by the next frame, even when records share
+	# storage. Check each pair and literal span before reading directly into
+	# the zero-filled image. No per-run slice or second header check.
+	var dest := 0
 	for y in height:
-		var x := 0
-		while x < width:
+		var row_end := (y+1)*width
+		while dest < row_end:
 			if not cursor.has(2): return failure(cursor.reason,cursor.position)
-			var transparent := cursor.u8()
-			var literal := cursor.u8()
-			if transparent+literal == 0 or transparent+literal > width-x: return failure("Invalid animated texture zero-progress/overflow run.",cursor.position-2)
-			var pixels := cursor.take(literal)
-			if not cursor.reason.is_empty(): return failure(cursor.reason,cursor.position)
-			# Zeroes here are explicit transparent runs in the source, never fallback.
-			for i in literal: output[y*width+x+transparent+i] = pixels[i]
-			x += transparent+literal
+			var transparent := bytes[cursor.position]
+			var literal := bytes[cursor.position+1]
+			if transparent+literal == 0 or transparent+literal > row_end-dest: return failure("Invalid animated texture zero-progress/overflow run.",cursor.position)
+			cursor.position += 2
+			dest += transparent
+			if literal == 0: continue
+			if not cursor.has(literal): return failure(cursor.reason,cursor.position)
+			var source := cursor.position
+			for i in literal: output[dest+i] = bytes[source+i]
+			cursor.position += literal
+			dest += literal
 	return {"ok":true,"indices":output,"animation_profile":"classic-texture-transparent-runs-v1","frame_source_extent":[at,cursor.position],"frame_storage_extent":[at,frame_end],"unused_frame_tail":cursor.take(frame_end-cursor.position).hex_encode()}
 
 func _solid_texture(bytes: PackedByteArray, name: String, record: int, frame: int) -> Dictionary:
