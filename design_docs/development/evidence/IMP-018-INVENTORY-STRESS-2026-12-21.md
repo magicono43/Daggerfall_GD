@@ -7,6 +7,10 @@ This was the user-requested 1,000-item test and directly affected Inventory
 behavior. The [earlier mode and refresh changes](IMP-018-INVENTORY-PERFORMANCE-2026-12-21.md)
 are already present in this baseline.
 
+The [later ITEM measurements](IMP-017-INVENTORY-GRANTS-2026-12-21.md)
+trace the 37.93 s population cost recorded below and reduce it to 2.11 s
+in the same rendered test. The original UI timings remain here for comparison.
+
 ## Matched measurements
 
 Windows, Godot 4.7.2 stable ed1daf0bf, D3D12 Forward+ on Intel UHD Graphics

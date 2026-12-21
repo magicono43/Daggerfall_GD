@@ -35,7 +35,17 @@ func release_delivery(owner: Object, request: Dictionary) -> Dictionary:
 			_delivery_owners.erase(key)
 			return {"ok":true}
 	return {"ok":true}
-	_busy = false
+
+## Paired construction/insertion acceptance still has the live context.
+## Release only the exact successful insert, never a reference-only result.
+func _accept_insert(owner: Object, request: Dictionary) -> bool:
+	var key: String = _authority.get_ref().operation_key(owner,request)
+	if not _delivery_owners.has(key) or _delivery_owners[key].get_ref() != owner: return false
+	if _receipts[key].input != request or _receipts[key].outcome.kind != "insert": return false
+	_receipts.erase(key)
+	_delivery_owners.erase(key)
+	return true
+
 func request_claimed(key: String) -> bool:
 	return _authority.get_ref().loot.claimed(key) or _receipts.has(key) or _authority.get_ref().money.request_claimed(key) or _authority.get_ref().equipment.request_claimed(key) or _authority.get_ref().condition.request_claimed(key)
 func failure(kind: String, reason := "") -> Dictionary:
@@ -49,6 +59,7 @@ func _provider_result(value: Variant) -> Dictionary:
 func binding_valid(owner: Object, value: Variant) -> bool:
 	if not value is Dictionary or value.size() != 2 or not Policy.Paths.valid_id(value.get("provider","")) or not value.get("types") is Array: return false
 	var declarations: Array[Dictionary] = _authority.get_ref().visit_custody._binding_methods(owner)
+	if owner.has_method("collection_admission_context_only") and not preload("res://scripts/item/accounting.gd").signature_in(declarations,"collection_admission_context_only",1,TYPE_BOOL): return false
 	for method in ["collection_admit","collection_state","collection_intake","collection_now","collection_revision"]:
 		if not owner.has_method(method): return false
 		var signature_ok := false
@@ -148,7 +159,9 @@ func _state_check(owner: Object, request: Dictionary, record: Dictionary, action
 	if not clock.ok: return clock
 	if record.state.expiry != 0 and record.state.expiry <= clock.value: return failure("expired")
 	if action == "reference": return p
-	if _authority.get_ref().coatings.locked(record.id): return failure("required_followup_pending")
+	# Semantic intake checks a provisional record before allocating an ID.
+	# Only existing identities can have pending coating or Identify work.
+	if record.has("id") and _authority.get_ref().coatings.locked(record.id): return failure("required_followup_pending")
 	var condition_status: Dictionary = _authority.get_ref().condition.mutation_status(request,record)
 	if not condition_status.ok: return condition_status
 	if record.state.equipped and not _authority.get_ref().equipment.authorizes(request,record): return failure("required_equipment_transition","Remove equipment through its owner before transferring it.")
@@ -156,7 +169,7 @@ func _state_check(owner: Object, request: Dictionary, record: Dictionary, action
 		var a: RefCounted = _authority.get_ref()
 		if record.state.quest or not record.state.bindings.is_empty(): return failure("required_provider")
 		if (record.state.enchanted or record.kind in a.Data.SPECIAL_TYPES) and not a.special_record(record): return failure("required_provider")
-		if a.utility.identification_pending(record.id): return failure("required_followup_pending")
+		if record.has("id") and a.utility.identification_pending(record.id): return failure("required_followup_pending")
 		if record.kind in ["potion","map"]:
 			if not a._using.is_empty() or action == "consume": return failure("required_item_action")
 			if record.kind == "potion" and not a._core.get_ref().health_effects.potions.capture_ready(): return failure("required_followup_pending")
@@ -500,7 +513,9 @@ func _move_plan(owner: Object, request: Dictionary, record: Dictionary, destinat
 	if quantity < record.quantity and not p.eligible: return failure("unsupported_split")
 	if p.cap != 0 and record.custody.has("container") and record.quantity > p.cap: return failure("requires_migration")
 	var remaining := quantity
-	if mode != "no_stack":
+	# Both records must be eligible. Respect the resolved source rule (including
+	# mod overrides) before searching, but always validate an explicit target.
+	if mode == "target" or (mode == "automatic" and p.eligible):
 		var candidates := _records(destination.id,plan)
 		if mode == "target":
 			candidates = candidates.filter(func(r: Dictionary): return r.id == request.target)
@@ -560,13 +575,23 @@ func _admit(owner: Object, request: Dictionary, plan: Dictionary) -> Dictionary:
 	for id: Dictionary in affected.values():
 		var c := _container(owner,request,id)
 		if not c.ok: return c
-		var result := _provider_result(owner.collection_admit({"session":request.session,"operation":request.request,"action":request.action,"collection":c.record.duplicate(true),"before":_records(id),"after":_records(id,plan)}))
+		var admission := {"session":request.session,"operation":request.request,"action":request.action,"collection":c.record.duplicate(true)}
+		# Full detached contents remain the default. Only the provider can
+		# declare that its decision for this collection needs no item rows.
+		var context_only := false
+		if owner.has_method("collection_admission_context_only"):
+			context_only = owner.collection_admission_context_only(admission.duplicate(true))
+			if not authority.context_current(owner,request): return failure("stale_session")
+		if not context_only:
+			admission.before = _records(id)
+			admission.after = _records(id,plan)
+		var result := _provider_result(owner.collection_admit(admission))
 		if not result.ok: return result.duplicate(true)
 		if not authority.context_current(owner,request): return failure("stale_session")
 	return {"ok":true}
 func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: Array, kind: String, guard := Callable(), final_guard := Callable()) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
-	var capacity_before: Dictionary = authority.capacity.validate(owner,request,plan)
+	var capacity_before: Dictionary = authority.capacity.validate(owner,request,plan,true)
 	if not capacity_before.ok: return capacity_before
 	var revision: Variant = owner.collection_revision()
 	if not N.integer(revision,0,9007199254740991): return failure("provider_failure")
@@ -586,7 +611,7 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 		var guarded := _provider_result(guard.call())
 		if not guarded.ok: return guarded
 		if not authority.context_current(owner,request): return failure("stale_session")
-	var capacity_after: Dictionary = authority.capacity.validate(owner,request,plan)
+	var capacity_after: Dictionary = authority.capacity.validate(owner,request,plan,true)
 	if not capacity_after.ok: return capacity_after
 	if capacity_after != capacity_before: return failure("stale_capacity")
 	# Equipment's final pure freshness fence follows every capacity callback;
@@ -625,11 +650,32 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 		changes.append({"id":old.id if next.is_empty() else next.id,"before":old.get("quantity",0),"after":next.get("quantity",0),"status":"retired" if next.is_empty() else ("new" if old.is_empty() else "surviving"),"custody":next.get("custody",old.get("custody",{})).duplicate(true)})
 	for collection_key in affected:
 		_containers[collection_key].revision += 1
-		var keys: Array = _members[collection_key].keys()
-		keys.sort_custom(func(left: String,right: String): return IDs.less(authority._possessions[left].id,authority._possessions[right].id))
-		_ordered[collection_key] = keys
+		_update_order(collection_key,changes)
+		authority.capacity._publish_load(collection_key,_containers[collection_key].revision,capacity_after.facts)
 	_serial += 1
 	return {"ok":true,"committed":true,"kind":kind,"serial":_serial,"changes":changes}
+
+func _update_order(collection_key: String, changes: Array) -> void:
+	var authority: RefCounted = _authority.get_ref()
+	var less := func(left: String,right: String): return IDs.less(authority._possessions[left].id,authority._possessions[right].id)
+	if changes.size() != 1:
+		# Splits and merges can retire multiple IDs and introduce new ones.
+		var members: Array = _members[collection_key].keys()
+		members.sort_custom(less)
+		_ordered[collection_key] = members
+		return
+	var keys: Array = _ordered[collection_key]
+	var id: Dictionary = changes[0].id
+	var key := _key(id)
+	if not _members[collection_key].has(key):
+		keys.erase(key)
+	elif keys.is_empty() or IDs.less(authority._possessions[keys.back()].id,id):
+		keys.append(key)
+	else:
+		# Older transfers and interleaved categories need the numeric ID
+		# order. An update within the same collection already has its slot.
+		var at := keys.bsearch_custom(key,less)
+		if at == keys.size() or keys[at] != key: keys.insert(at,key)
 
 func _batch(owner: Object, request: Dictionary) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()

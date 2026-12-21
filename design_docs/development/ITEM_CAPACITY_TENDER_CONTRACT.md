@@ -173,8 +173,13 @@ even if another removal would yield a lower final load. No dropping/deletion or
 movement penalty is added. Load totals are cached by the authoritative collection
 revision and locked quantum; staged plans subtract old contributions before
 adding new ones with checked arithmetic. Cache misses traverse member references,
-without copying possessions or CHAR retention. Collection mutations invalidate
-through revision advancement. Template weight lookups cache explicit absence as
+without copying possessions or CHAR retention. The [collection commit](evidence/IMP-017-INVENTORY-GRANTS-2026-12-21.md)
+compares the exact planned load in both validation passes. After the final
+guards, allocation and membership changes, the owner records that load for
+the immediate next revision and the same accounting quantum. Other revision
+changes still invalidate it. Rejections publish no planned weight. Live
+capacity, bonuses, wagon access and provider decisions are always rechecked.
+Session retirement clears the derived totals. Template weight lookups cache explicit absence as
 well as overrides for the session's locked publication. Splitting already retained
 contents within the same storage preserves weight and is not positive intake;
 a same-storage fitting request is a validated no-op. Fitting queries require

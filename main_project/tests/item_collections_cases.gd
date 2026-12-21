@@ -21,6 +21,7 @@ class CollectionRequester:
 	var revision := 1
 	var change_revision := false
 	var bad_properties := false
+	var checked_provisional := false
 	var malformed_after := -1
 	func bindings() -> Array:
 		var contexts := []
@@ -32,6 +33,7 @@ class CollectionRequester:
 	func collection_intake(_request: Dictionary) -> Dictionary:
 		return {"ok":true,"properties":{} if bad_properties else {"value":7,"weight_microkg":250000,"condition":3,"maximum_condition":3,"material":"","style":"bottled","dye":"blue"}}
 	func collection_state(v: Dictionary) -> Dictionary:
+		if v.action == "intake": checked_provisional = not v.record.has("id")
 		return {"ok":v.type in ["charged","arrow","tagged"] and v.record.state.bindings.is_empty(),"kind":"unsupported_binding"}
 	func collection_admit(v: Dictionary) -> Dictionary:
 		admissions += 1
@@ -239,7 +241,7 @@ func policy_checks(original: Dictionary, extension: Dictionary) -> void:
 	adapter.declare_provider("controlled.semantic-v1",["exact-per-unit-v1","set-content-v1"])
 	for entry: Dictionary in original.entries:
 		check("valid default "+entry.id,"",adapter.validate_record(entry.id,entry.value))
-		check("default eligibility "+entry.id,entry.id in ["ingredient","potion","book","gold","arrow","oil"],entry.value.eligible)
+		check("default eligibility "+entry.id,entry.id in ["ingredient","potion","book","gold","arrow","oil","spellbook"],entry.value.eligible)
 	var bad := extension.duplicate(true)
 	bad.representation = "stack-wide-charges"
 	check("finite stack-wide pool rejects",false,adapter.validate_record("bad",bad).is_empty())
@@ -314,6 +316,7 @@ func semantic_checks() -> void:
 	var made: Dictionary = collections.execute(provider,intake)
 	check("complete semantic extension intake",true,made.ok)
 	if not made.ok: return
+	check("intake checks state before assigning identity",true,provider.checked_provisional and made.record.has("id"))
 	check("intake retry no duplicate grant",made,collections.execute(provider,intake))
 	var id: Dictionary = made.record.id
 	check("special per-unit extension inserts",true,insert(id,6,a).ok)

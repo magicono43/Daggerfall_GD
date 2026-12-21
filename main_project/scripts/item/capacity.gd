@@ -179,7 +179,10 @@ func projection(owner: Object, request: Dictionary, container: Dictionary, plan:
 	var loaded := planned_load(container,plan,accounting.value)
 	if not loaded.ok: return loaded
 	return {"ok":true,"load":loaded.value,"capacity":scaled.value,"accounting":accounting.value,"snapshot":snapshot,"actor":actor,"binding":binding,"collection_revision":found.record.revision}
-func validate(owner: Object, request: Dictionary, plan: Dictionary) -> Dictionary:
+
+## Include the planned load in both commit checks. Other callers retain
+## their existing snapshot shape, including tender quotes.
+func validate(owner: Object, request: Dictionary, plan: Dictionary, include_planned_load := false) -> Dictionary:
 	var authority: RefCounted = _authority.get_ref()
 	var touched := {}
 	for key in plan:
@@ -207,5 +210,14 @@ func validate(owner: Object, request: Dictionary, plan: Dictionary) -> Dictionar
 		# swaps/tender still inspect each incoming positive contribution separately.
 		if request.get("action") == "split" and after.value == before.load: positive_intake = false
 		if positive_intake and (before.load > before.capacity or after.value > before.capacity): return A.fail("admission_rejected")
+		if include_planned_load: before.planned_load = after.value
 		facts[key] = before
 	return {"ok":true,"facts":facts}
+
+func _publish_load(key: String, revision: int, facts: Dictionary) -> void:
+	if not facts.has(key): return
+	var before: Dictionary = facts[key]
+	if revision != before.collection_revision+1: return
+	# The locked accounting quantum is part of the key. Never reuse actor
+	# capacity, modifiers, access decisions or a rejected plan.
+	_loads[key+":"+str(before.accounting.quantum_nanokg)] = {"revision":revision,"value":before.planned_load}

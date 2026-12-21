@@ -369,8 +369,8 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 			if not inserted.ok: return inserted
 			# Construction and insertion are accepted here. Current ITEM facts carry
 			# identity/condition/custody; no completed grant receipt goes into SAVE.
-			_receipts.erase(operation_key(owner,request))
-			collections.release_delivery(owner,insertion)
+			var accepted := accept_inventory_grant(owner,request,insertion)
+			if not accepted.ok: return accepted
 	# Capacity admitted equipment, supplies and coin mass before any allocation.
 	for index in supplies.size():
 		var record: Dictionary = supplies[index].duplicate(true)
@@ -743,6 +743,22 @@ func construct(owner: Object, request: Dictionary) -> Dictionary:
 	var outcome := {"ok":true,"record":record.duplicate(true),"request":request.request,"session":_scope}
 	_receipts[key] = {"input":request.duplicate(true),"outcome":outcome.duplicate(true)}
 	return _end(outcome)
+
+## The same requester has received the constructed item and its full
+## insertion. Keep both outcomes available for retry until this handoff.
+func accept_inventory_grant(owner: Object, request: Dictionary, insertion: Dictionary) -> Dictionary:
+	if not _operation.is_empty(): return fail("Operation busy.","busy")
+	if not context_current(owner,request): return fail("Current grant requester required.","unauthorized")
+	var key := operation_key(owner,request)
+	var grant: Dictionary = _receipts.get(key,{})
+	if grant.is_empty() or grant.input != request or insertion.get("action") != "insert" \
+			or insertion.get("session") != _scope or insertion.get("context") != request.context \
+			or insertion.get("id") != grant.outcome.record.id or insertion.get("quantity") != grant.outcome.record.quantity:
+		return fail("Exact construction and full quantity required.","request_conflict")
+	if not collections._accept_insert(owner,insertion):
+		return fail("Original completed insertion required.","request_conflict")
+	_receipts.erase(key)
+	return {"ok":true}
 
 static func _id_key(id: Dictionary) -> String:
 	return str(id.get("category",""))+":"+str(id.get("number",""))

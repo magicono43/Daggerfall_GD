@@ -51,6 +51,7 @@ class Participant:
 	var applications := 0
 	var initial_shields := 0
 	var remote_limit := 0
+	var admission_sample := {} # Enabled only by the Inventory population case.
 	var capacity_bonus := 100000 # Controlled headroom, not a stock gameplay value.
 	var review_items: Array = []
 	var powers := preload("res://tests/controlled_equipment_powers.gd").new()
@@ -113,7 +114,15 @@ class Participant:
 	func collection_revision() -> int: return revision
 	func collection_intake(_r: Dictionary) -> Dictionary: return {"ok":false,"kind":"unsupported"}
 	func collection_state(_r: Dictionary) -> Dictionary: return {"ok":true}
+	func collection_admission_context_only(r: Dictionary) -> bool:
+		return r.collection.context == "player"
 	func collection_admit(r: Dictionary) -> Dictionary:
+		if not admission_sample.is_empty():
+			admission_sample.calls += 1
+			admission_sample.entries += r.get("before",[]).size()+r.get("after",[]).size()
+			if admission_sample.get("stale_once",false):
+				admission_sample.stale_once = false
+				revision += 1
 		if remote_limit > 0 and r.collection.context == "remote":
 			var total := 0
 			for entry: Dictionary in r.after: total += entry.quantity
@@ -165,13 +174,17 @@ func view_context(actor := "player") -> Dictionary:
 	return {"session":scope,"context":actor,"actor":actor,"layout":"stock" if actor == "player" else "custom","inventory":storage[actor]}
 func equipment(actor := "player") -> Dictionary:
 	return item_owner.equipment.projection(controlled,view_context(actor))
-func grant(profile := "dfu-item-113", actor := "player", quantity := 1, condition := -1) -> Dictionary:
+func grant_request(profile: String, actor: String, quantity: int, condition := -1) -> Dictionary:
 	var r := request(actor).merged({"profile":profile,"body":"male-human","category":"neutral" if profile in ["dfu-item-141","dfu-item-131"] else ("plate" if int(profile.trim_prefix("dfu-item-")) in range(102,113) else "weapon"),"quantity":quantity,"style":"default"})
 	if profile not in ["dfu-item-141","dfu-item-131"]: r.material = "steel"
 	if condition >= 0: r.condition = condition
+	return r
+func grant(profile := "dfu-item-113", actor := "player", quantity := 1, condition := -1) -> Dictionary:
+	var r := grant_request(profile,actor,quantity,condition)
 	var made: Dictionary = item_owner.construct(controlled,r)
 	if not made.ok: return made
-	var inserted: Dictionary = item_owner.collections.execute(controlled,request(actor).merged({"action":"insert","id":made.record.id,"quantity":quantity,"destination":storage[actor],"mode":"no_stack"}))
+	var insertion := request(actor).merged({"action":"insert","id":made.record.id,"quantity":quantity,"destination":storage[actor],"mode":"no_stack"})
+	var inserted: Dictionary = item_owner.collections.execute(controlled,insertion)
 	return item_owner.inspect(scope,made.record.id) if inserted.ok else inserted
 func command(record: Dictionary, action := "equip", slot := "", displace := true, actor := "player") -> Dictionary:
 	return request(actor).merged(view_context(actor),true).merged({"action":action,"id":record.id,"item_revision":record.revision,"equipment_revision":equipment(actor).revision,"slot":slot,"displace":displace},true)

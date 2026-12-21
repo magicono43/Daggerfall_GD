@@ -139,6 +139,14 @@ engine, display mode and frame cap. Keep sequential grant time separate
 from menu opens, synchronous rebuilds and button-to-draw times. Headless
 scroll callbacks can finish before their deferred layout.
 
+For [item creation and insertion](evidence/IMP-017-INVENTORY-GRANTS-2026-12-21.md)
+use that same fixture. `setup_us` includes accepted deliveries, inspection,
+progress writes and frame yields. `grants` gives construction and insertion
+subtotals for each group of up to 250 items. `admission` counts callbacks
+and item rows sent to providers. `automatic` measures one additional weapon
+after the menu closes. `-Items 32` also exercises rejection, capacity loss,
+retry, return order, split, consumption and automatic merging.
+
 For the [PH bear closet climb](evidence/PH-BEAR-STAIRS-2026-12-20.md), run
 `& ./main_project/tools/verify_ph_population.ps1 -Mode rendered -Focus bear-stairs -AIDetails`.
 Use `-Mode headless` separately for controlled movement. Pass

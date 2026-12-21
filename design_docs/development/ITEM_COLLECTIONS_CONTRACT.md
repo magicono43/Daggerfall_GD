@@ -86,7 +86,19 @@ unique list of published type keys with that provider. A requester implements:
 | `collection_revision()` | Nonnegative integer 0..2^53−1; changes whenever staged access/admission/state authorization changes |
 | `collection_intake(request)` | Pure semantic grant preparation; explicit `{ok, properties}` with complete per-unit physical properties, no default substitution |
 | `collection_state(request)` | Pure preflight for the named semantic type, retained contents, bindings and action; explicit `{ok, kind/reason}` |
-| `collection_admit(plan)` | Pure combined admission against detached complete before/after entries for each affected collection; explicit `{ok, kind/reason}` |
+| `collection_admit(plan)` | Pure combined admission for each affected collection. Receives detached complete before/after entries by default and returns explicit `{ok, kind/reason}`. |
+| Optional `collection_admission_context_only(header: Dictionary) -> bool` | Return true only if this decision needs no entry data. The header contains session, operation, action and a detached collection record. |
+
+**Individual grants, 2026-12-21.** During plan admission ITEM calls the
+optional selector on its own detached header, checks the live requester,
+then calls `collection_admit` once per affected collection. A true result
+omits both `before` and `after`. Absence or false supplies the complete
+lists. The selector is pure, subject to the same lock and provider revision,
+and confers no access. Only the exact stock local and M2 player providers
+opt in by default. Derived providers retain full rows unless they opt in.
+No change to the published collections schema, custody, capacity,
+freshness or native SAVE contracts is required. See the
+[measured grant path](evidence/IMP-017-INVENTORY-GRANTS-2026-12-21.md).
 
 Callbacks may reject; they perform no equipment, LAW, QUEST, MAGIC, settlement
 or item-use effects. Such an operation needs its actual owner's coordinated
@@ -106,10 +118,12 @@ zero remains invalid. Decimal comparison uses digit count then equal-length
 ASCII order, never floats. Category order is ASCII ascending, then numeric
 component. That is also the retrieval and automatic-survivor order.
 
-Admission builds separate detached before and after lists from ITEM's
-ordered membership index. Replacements and removals preserve order.
-Incoming entries require sorting, with pending numbers ordered numerically
-after issued numbers within their category. Validation-only callers can
+When requested, admission builds separate detached before and after lists
+from ITEM's ordered membership index. Pending numbers sort numerically
+after issued numbers within their category. After commitment a single
+membership change removes, appends or inserts at the numeric position.
+An unchanged identity keeps its position. Multi-entry plans rebuild the
+order from committed membership. Validation-only callers can
 request the live context decision without copying the grant pool. This
 repeats all access checks and preserves provider callbacks. Public reads
 still return detached data. See the [return checks](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md#return-performance-follow-up).
@@ -217,7 +231,9 @@ clear/replace/import/native restore endpoint.
 Quantities are positive integers 1..2147483647. Cap 0 means no gameplay cap;
 positive caps have the same integer bound. Uncapped overflow rejects rather than
 spilling into another entry. Capped automatic insertion fills stable-ID compatible
-entries then creates capped remainder entries. Target mode is all into that
+entries then creates capped remainder entries. Automatic insertion skips
+the destination search when the resolved source rule already disallows a
+merge. Explicit target mode always checks the target and is all into that
 destination or rejection. No-stack skips merges but respects caps. A technical
 staging limit of 65,536 new entries bounds a single plan; `plan_too_large` rejects
 unchanged. This is separate from gameplay stack caps/carry limits.

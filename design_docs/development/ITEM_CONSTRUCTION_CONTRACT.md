@@ -1,3 +1,14 @@
+**Individual inventory grants, 2026-12-21.** When a requester accepts both
+an ordinary construction and its completed full-quantity insertion, it may
+call `accept_inventory_grant(owner, request, insertion)`. ITEM checks the
+live context, exact original inputs, requester, identity, quantity and
+successful insertion before releasing both temporary delivery records.
+An unmatched request cannot release either result. Pending work remains
+retryable under its existing rules. The initial kit and controlled
+[population fixture](evidence/IMP-017-INVENTORY-GRANTS-2026-12-21.md)
+use the same handoff. Only the committed item state remains. No new SAVE
+field or regrant permission is introduced.
+
 **PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 Only the current enemy constructor can deliver a selected poison to its
 own live equipped starting grant. ITEM validates the actual slot, quantity

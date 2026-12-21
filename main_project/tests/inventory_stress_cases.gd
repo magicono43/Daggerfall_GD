@@ -1,6 +1,6 @@
 extends RefCounted
-## Same seed and actions at small and large populations. All measured work
-## happens after construction, admission and the independent membership check.
+## Same seed and actions at small and large populations. Measure population
+## separately, then check committed contents before timing the Inventory.
 var rendered := false
 var report := {"open_us":[],"rebuild_us":[],"mode_us":[],"step_us":[],"jump_us":[]}
 var inv: RefCounted
@@ -16,26 +16,58 @@ func run(h, host: Control, count: int) -> bool:
 	# The controlled actor does not supply an active world between openings.
 	var pause: int = h.core.gates.acquire_menu_pause("inventory-stress",h.scope,[])
 	var ok := await _measure(h,host,count)
+	h.controlled.admission_sample = {}
 	h.core.gates.release(pause,"inventory-stress")
 	return ok
+
+func _deliveries(h) -> Array:
+	return [h.item_owner.counters().receipts,h.item_owner.collections._receipts.size(),h.item_owner.collections._delivery_owners.size()]
+
+func _grant(h, profile: String, mode: String, phase: Dictionary) -> Dictionary:
+	var request: Dictionary = h.grant_request(profile,"player",1)
+	var start := Time.get_ticks_usec()
+	var made: Dictionary = h.item_owner.construct(h.controlled,request)
+	if not made.ok: return made
+	var insert: Dictionary = h.request().merged({"action":"insert","id":made.record.id,"quantity":1,"destination":h.storage.player,"mode":mode})
+	var built := Time.get_ticks_usec()
+	var inserted: Dictionary = h.item_owner.collections.execute(h.controlled,insert)
+	phase.construct_us += built-start
+	phase.insert_us += Time.get_ticks_usec()-built
+	if not inserted.ok: return inserted
+	var accepted: Dictionary = h.item_owner.accept_inventory_grant(h.controlled,request,insert)
+	if not accepted.ok: return accepted
+	return h.item_owner.inspect(h.scope,made.record.id)
 
 func _measure(h, host: Control, count: int) -> bool:
 	rendered = DisplayServer.get_name() != "headless"
 	h.observations.stress = report
+	var pending := _deliveries(h)
 	var started := Time.get_ticks_usec()
 	var ids := []
 	var seen := {}
+	var admission := {"calls":0,"entries":0}
+	h.controlled.admission_sample = admission
+	var phase := {"construct_us":0,"insert_us":0}
+	report.grants = []
+	report.admission = admission
 	for i in count:
-		var granted: Dictionary = h.grant("dfu-item-115" if i%3 == 1 else "dfu-item-113")
+		var granted := _grant(h,"dfu-item-115" if i%3 == 1 else "dfu-item-113","no_stack",phase)
 		if not granted.ok or granted.record.quantity != 1 or seen.has(key(granted.record.id)):
 			report.setup_failure = [i,granted.get("kind","identity")]
 			return false
 		seen[key(granted.record.id)] = true
 		ids.append(granted.record.id)
+		if i%250 == 249 or i+1 == count:
+			report.grants.append(phase.merged({"through":i+1}))
+			phase = {"construct_us":0,"insert_us":0}
 		if i%50 == 49:
 			h.write(h.sandbox.path_join("setup.json"),JSON.stringify({"created":i+1,"elapsed_us":Time.get_ticks_usec()-started}))
 			await settle(host,1)
 	report.setup_us = Time.get_ticks_usec()-started
+	h.controlled.admission_sample = {}
+	h.check("one admission per individual insert",count,admission.calls)
+	h.check("no detached rows for context-only admission",0,admission.entries)
+	h.check("completed grants release both deliveries",pending,_deliveries(h))
 	var ctx: Dictionary = h.view_context()
 	var rows: Dictionary = h.item_owner.collections.projection(h.controlled,ctx,ctx.inventory)
 	if not rows.ok: return false
@@ -43,6 +75,9 @@ func _measure(h, host: Control, count: int) -> bool:
 	var admitted: bool = rows.entries.size() == count and rows.entries.map(func(r): return r.id) == ids and rows.entries.all(func(r): return r.quantity == 1 and r.kind == "weapon")
 	h.check("distinct admitted singles in stable order",true,admitted)
 	if not admitted: return false
+	var load_view := _check_load(h,ctx,rows,"population")
+	if not load_view.ok: return false
+	report.load_units = load_view.load
 	var ui: RefCounted = host.session_shell
 	var bound: Dictionary = ui.bind_inventory(h.controlled,ctx)
 	h.check("stress player bound",true,bound.ok)
@@ -195,4 +230,106 @@ func _measure(h, host: Control, count: int) -> bool:
 	inv.close()
 	await settle(host)
 	report.finished = not inv.active()
-	return report.finished
+	if not report.finished: return false
+	# Normal starting equipment uses automatic admission. Measure one extra
+	# non-stackable weapon after the same list and menu checks in every run.
+	report.automatic = {"construct_us":0,"insert_us":0}
+	var extra := _grant(h,"dfu-item-113","automatic",report.automatic)
+	if not extra.ok: return false
+	var size: Dictionary = h.item_owner.collections.entry_count(h.controlled,ctx,ctx.inventory)
+	h.check("automatic insertion keeps an individual weapon",true,size.ok and size.count == count+1 and extra.record.quantity == 1 and not seen.has(key(extra.record.id)))
+	ids.append(extra.record.id)
+	# Exercise the changed owner branches outside every timing interval.
+	return count != 32 or _check_mutations(h,ctx,ids,load_view.actor.kg)
+
+func _check_load(h, ctx: Dictionary, rows: Dictionary, label: String) -> Dictionary:
+	if not rows.ok: return rows
+	var capacity: RefCounted = h.item_owner.capacity
+	var prior: Dictionary = capacity._loads.duplicate(true)
+	var projected: Dictionary = capacity.projection(h.controlled,ctx,ctx.inventory)
+	if not projected.ok: return projected
+	var sum: Dictionary = capacity.total_load(rows.entries,projected.accounting)
+	h.check(label+" already published the current load",prior,capacity._loads.duplicate(true))
+	h.check(label+" agrees with independent full weight",true,sum.ok and sum.value == projected.load and rows.collection.revision == projected.collection_revision)
+	return projected
+
+func _check_mutations(h, ctx: Dictionary, ids: Array, base_kg: int) -> bool:
+	var items: RefCounted = h.item_owner
+	var c: RefCounted = items.collections
+	var owner: RefCounted = h.controlled
+	var remote: Dictionary = h.view_context("remote")
+	var initial: Dictionary = c.projection(owner,ctx,ctx.inventory)
+	var move: Dictionary = h.request("player").merged({"action":"transfer","mode":"no_stack","quantity":1,"id":ids[2],"destination":remote.inventory})
+	owner.remote_limit = 1
+	owner.admission_sample = {"calls":0,"entries":0,"stale_once":true}
+	var stale: Dictionary = c.execute(owner,move)
+	h.check("changed admission revision rejects before publication","stale_admission",stale.get("kind"))
+	h.check("stale plan leaves player unchanged",true,initial == c.projection(owner,ctx,ctx.inventory))
+	if stale.ok: return false
+	owner.admission_sample = {"calls":0,"entries":0}
+	var moved: Dictionary = c.execute(owner,move)
+	if not moved.ok: return false
+	h.check("retry returns same committed transfer",true,c.execute(owner,move) == moved)
+	h.check("one callback per end, only remote consumes rows",{"calls":2,"entries":1},owner.admission_sample.duplicate())
+	c.release_delivery(owner,move)
+	var remaining: Dictionary = c.projection(owner,ctx,ctx.inventory)
+	var stored: Dictionary = c.projection(owner,remote,remote.inventory)
+	if not _check_load(h,ctx,remaining,"removal").ok: return false
+	var blocked: Dictionary = move.merged(h.request("player"),true)
+	blocked.id = ids[9]
+	var rejected: Dictionary = c.execute(owner,blocked)
+	h.check("full before and after lists enforce remote limit",["admission_rejected",4],[rejected.get("kind"),owner.admission_sample.entries])
+	owner.admission_sample = {}
+	var back: Dictionary = h.request("remote").merged({"action":"transfer","mode":"no_stack","quantity":1,"id":ids[2],"destination":ctx.inventory})
+	var explicit: Dictionary = back.merged({"mode":"target","target":ids[0]},true)
+	h.check("individual weapon still rejects an incompatible target","incompatible",c.execute(owner,explicit).get("kind"))
+	var bonus: int = owner.capacity_bonus
+	owner.capacity_bonus = -base_kg
+	owner.revision += 1
+	var overweight: Dictionary = c.execute(owner,back)
+	owner.capacity_bonus = bonus
+	owner.revision += 1
+	h.check("live capacity loss blocks positive intake","admission_rejected",overweight.get("kind"))
+	h.check("both rejections preserve ordered contents and revisions",true,remaining == c.projection(owner,ctx,ctx.inventory) and stored == c.projection(owner,remote,remote.inventory))
+	if not c.execute(owner,back).ok: return false
+	c.release_delivery(owner,back)
+	var restored: Dictionary = c.projection(owner,ctx,ctx.inventory)
+	h.check("older returning identity regains its numeric position",true,restored.entries.map(func(r): return r.id) == ids)
+	if not _check_load(h,ctx,restored,"return").ok: return false
+	return _check_stack(h,ctx)
+
+func _check_stack(h, ctx: Dictionary) -> bool:
+	var items: RefCounted = h.item_owner
+	var owner: RefCounted = h.controlled
+	var c: RefCounted = items.collections
+	var pending := _deliveries(h)
+	var request: Dictionary = h.grant_request("dfu-item-131","player",3)
+	var made: Dictionary = items.construct(owner,request)
+	if not made.ok: return false
+	var insert: Dictionary = h.request().merged({"action":"insert","mode":"no_stack","quantity":3,"id":made.record.id,"destination":ctx.inventory})
+	var inserted: Dictionary = c.execute(owner,insert)
+	if not inserted.ok: return false
+	var wrong: Dictionary = insert.merged({"quantity":2},true)
+	h.check("wrong grant acknowledgement rejected",false,items.accept_inventory_grant(owner,request,wrong).ok)
+	h.check("both original outcomes are retryable",true,items.construct(owner,request) == made and c.execute(owner,insert) == inserted)
+	if not items.accept_inventory_grant(owner,request,insert).ok: return false
+	h.check("only matching deliveries released",pending,_deliveries(h))
+	var split: Dictionary = h.request().merged({"action":"split","id":made.record.id,"quantity":1})
+	if not c.execute(owner,split).ok: return false
+	c.release_delivery(owner,split)
+	var rows: Dictionary = c.projection(owner,ctx,ctx.inventory)
+	if not _check_load(h,ctx,rows,"split").ok: return false
+	var last: Dictionary = rows.entries.back()
+	h.check("split preserves category and numeric order",true,rows.entries[-2].id == made.record.id and rows.entries[-2].quantity == 2 and last.id.category == "stack" and last.quantity == 1)
+	var consume: Dictionary = h.request().merged({"action":"consume","id":last.id,"quantity":1})
+	if not c.execute(owner,consume).ok: return false
+	c.release_delivery(owner,consume)
+	if not _check_load(h,ctx,c.projection(owner,ctx,ctx.inventory),"consume").ok: return false
+	var incoming: Dictionary = h.grant_request("dfu-item-131","player",1)
+	var one: Dictionary = items.construct(owner,incoming)
+	if not one.ok: return false
+	var merge: Dictionary = h.request().merged({"action":"insert","mode":"automatic","quantity":1,"id":one.record.id,"destination":ctx.inventory})
+	if not c.execute(owner,merge).ok or not items.accept_inventory_grant(owner,incoming,merge).ok: return false
+	var survivor: Dictionary = items.inspect(h.scope,made.record.id)
+	h.check("automatic stacking retains original arrow identity",true,survivor.ok and survivor.record.quantity == 3 and not items.inspect(h.scope,one.record.id).ok)
+	return _check_load(h,ctx,c.projection(owner,ctx,ctx.inventory),"merge").ok

@@ -128,7 +128,7 @@ function Copy-VerificationResources([string]$Source, [string]$Destination) {
     New-Item -ItemType Directory -Force $Destination | Out-Null
     foreach ($entry in Get-ChildItem -LiteralPath $Source) {
         if ($entry.PSIsContainer) {
-            if ($entry.Name -in @('.godot','.runs','tools','.zig-cache','zig-out')) { continue }
+            if ($entry.Name -in @('.godot','.runs','.checks','tools','.zig-cache','zig-out')) { continue }
             Copy-VerificationResources $entry.FullName "$Destination/$($entry.Name)"
         } else {
             # Runtime DLLs are sufficient. Godot's Windows editor renames nearby
@@ -142,7 +142,7 @@ function Copy-VerificationResources([string]$Source, [string]$Destination) {
 function Get-VerificationSourceFiles([string]$Directory) {
     foreach ($entry in Get-ChildItem -LiteralPath $Directory) {
         if ($entry.PSIsContainer) {
-            if ($entry.Name -notin @('.runs','.toolchain','bin','.zig-cache','zig-out','.godot')) {
+            if ($entry.Name -notin @('.runs','.checks','.toolchain','bin','.zig-cache','zig-out','.godot')) {
                 Get-VerificationSourceFiles $entry.FullName
             }
         } else { $entry }
@@ -162,10 +162,11 @@ try {
     $report.build.working_tree = @(& git -C $project status --short)
     $report.build.sources = @{}
     foreach ($source in @('scripts','tests','tools','config','content','native/storage','native/media') | ForEach-Object { Get-VerificationSourceFiles "$project/$_" } |
-        Where-Object { $_.FullName -notmatch '[\\/](\.runs|\.toolchain|bin|\.zig-cache|zig-out)[\\/]' -and $_.Extension -in @('.gd','.gdshader','.ps1','.cpp','.hpp','.ini','.gdextension','.json','.txt','.csv','.import','.ttf','.bytes','.py') }) {
+        Where-Object { $_.FullName -notmatch '[\\/](\.runs|\.checks|\.toolchain|bin|\.zig-cache|zig-out)[\\/]' -and $_.Extension -in @('.gd','.gdshader','.ps1','.cpp','.hpp','.ini','.gdextension','.json','.txt','.csv','.import','.ttf','.bytes','.py') }) {
         $report.build.sources[[IO.Path]::GetRelativePath($project,$source.FullName)] = (Get-FileHash $source.FullName -Algorithm SHA256).Hash
     }
     Copy-VerificationResources $project $runtimeProject
+    if (Test-Path -LiteralPath "$runtimeProject/tests/.checks") { throw 'Generated check outputs entered the verification project.' }
     $import = Invoke-Engine @('--headless','--path',$runtimeProject,'--import','--quit-after','60') $run 'import'
     if ($import.timed_out -or $import.exit -ne 0) { throw 'Project import did not complete successfully' }
     if (!(Test-ScriptDiagnostics @((Get-Item "$run/import.*.log").FullName) '' $null)) { throw 'Project import reported an unexpected engine error' }

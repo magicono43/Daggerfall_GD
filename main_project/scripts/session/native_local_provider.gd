@@ -210,6 +210,10 @@ func cleanup(_ticket: Dictionary, _scope: String) -> Dictionary:
 
 func collection_now() -> int: return int(lifecycle().calendar.query().get("timestamp",-1))
 func collection_revision() -> int: return lifecycle().items.definitions.content_ticket()+1
+func collection_admission_context_only(_request: Dictionary) -> bool:
+	# Stock admission does not inspect rows. Custom subclasses keep the
+	# complete before/after contract unless they explicitly opt in.
+	return get_script().resource_path in ["res://scripts/session/native_local_provider.gd","res://scripts/session/m2_entry_provider.gd"]
 func collection_admit(_request: Dictionary) -> Dictionary: return {"ok":true} # ITEM enforces ordinary custody/stack rules.
 func collection_state(_request: Dictionary) -> Dictionary: return unavailable("Custom item state requires its owner.")
 func collection_intake(_request: Dictionary) -> Dictionary: return unavailable("New intake is not a native restoration operation.")
