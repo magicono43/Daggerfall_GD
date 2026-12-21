@@ -7,6 +7,7 @@ var view: RefCounted
 var art: RefCounted
 var root: Control
 var details: Label
+var mode_context := []
 var _clear := StyleBoxFlat.new()
 var _focus := StyleBoxFlat.new()
 
@@ -339,7 +340,7 @@ func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, ind
 		cell.control.set_meta("accessible_label",label)
 	var control := cell.control
 	if cell.reusable: control.set_meta("inventory_binding",target.request)
-	view._bind_button(control,grid_key(key,record),func():
+	var current: Callable = view._bind_button(control,grid_key(key,record),func():
 		view.select(target)
 		if view.mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
 		else: view.activate(target),cell if cell.reusable else null)
@@ -353,10 +354,16 @@ func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, ind
 	var equipment_margin := float(view._presentation.get("equipment_icon_margin",1.5))
 	var equipment: bool = record.kind in ["weapon","ammo","armor","clothing","accessory"]
 	cell.artwork = icon(control,record,Vector2(25,19),equipment_margin if equipment else 1.5,cell.artwork)
-	cell.listen(control.focus_entered,func(): view.select(target); show_item(record))
-	cell.listen(control.mouse_entered,show_item.bind(record,true))
+	# A queued signal can outlive the old connection, even when the same
+	# item and control have already been mounted again on another page.
+	cell.listen(control.focus_entered,func():
+		if current.call():
+			view.select(target)
+			show_item(record))
+	cell.listen(control.mouse_entered,func():
+		if current.call(): show_item(record,true))
 	cell.listen(control.gui_input,func(event: InputEvent):
-		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed and current.call():
 			view.click(); view.select(target)
 			if view.mode == "use" and not target.remote and record.state.enchanted and record.state.resources.has("fuel"):
 				view.activate(target.merged({"use_action":"enchantment"}))
@@ -377,6 +384,19 @@ func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, ind
 	if record.state.equipped: text(control,"E",Rect2(19,12,5,6),true)
 	return cell
 
+func _carry_text(capacity: Dictionary) -> String:
+	if not capacity.ok: return "-- / --"
+	var per_kg: int = 1000000000 / int(capacity.accounting.quantum_nanokg)
+	var limit: int = int(capacity.capacity) / per_kg
+	var current := "%.2f" % (float(capacity.load) / per_kg)
+	# Keep the classic width unless rounding would disguise a real load
+	# or make the player look exactly at capacity when they are not.
+	if (capacity.load > 0 and current == "0.00") or (capacity.load != capacity.capacity and current == str(limit)+".00"):
+		var exact: Dictionary = view.shell.core.items.capacity.display_weight(capacity.load,capacity.accounting)
+		if not exact.ok: return "-- / --"
+		current = exact.text.trim_suffix(" kg")
+	return current+" / "+str(limit)
+
 func grid(pane: Dictionary, key: String, x: int) -> void:
 	var scroll := ScrollContainer.new(); scroll.position = Vector2(x+9,48); scroll.size = Vector2(50,152)
 	scroll.follow_focus = true
@@ -390,10 +410,8 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 			entries = view.grid_entries(projection.entries,key == "carried")
 			if key == "carried":
 				var capacity: Dictionary = view.shell.core.items.capacity.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
-				var wording := "-- / --"
-				if capacity.ok:
-					var quantum: float = float(capacity.accounting.quantum_nanokg)/1000000000.0
-					wording = "%.2f / %s" % [capacity.load*quantum,str(capacity.capacity*quantum).trim_suffix(".0")]
+				mode_context = view._mode_basis(capacity)
+				var wording := _carry_text(capacity)
 				var readout := text(root,wording,Rect2(166,14,54,7))
 				readout.add_theme_color_override("font_color",Color("eee8cd"))
 				readout.autowrap_mode = TextServer.AUTOWRAP_OFF

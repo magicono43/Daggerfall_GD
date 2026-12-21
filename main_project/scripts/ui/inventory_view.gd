@@ -201,10 +201,19 @@ func coin_balance_text() -> String:
 	return " · ".join(parts) if not parts.is_empty() else "0 coins"
 ## Rows and slot callbacks read the current mode at activation. Reuse them
 ## only while the exact painted window, category and owner data are current.
-func _mode_basis() -> Array:
+func _mode_basis(capacity: Dictionary = {}) -> Array:
+	var owner: Object = requester.get_ref()
+	if not is_instance_valid(owner): return []
+	# A provider may change access or a carry modifier without an ITEM
+	# operation. Reuse the projection from painting, then ask for current
+	# values on a mode press. Keep no provider or actor snapshot in the UI.
+	if capacity.is_empty():
+		capacity = shell.core.items.capacity.projection(owner,{"session":context.session,"context":context.context},context.inventory)
+	if not capacity.ok and capacity.get("kind") != "capacity_unbound": return []
 	var text: RefCounted = shell.host.controller.providers.presentation
 	return [_generation,shell.host.render_generation,shell.windows.context_generation,category,
 		shell.core.items.inventory_revision(),shell.core.items.definitions.content_ticket(),
+		owner.collection_revision(),capacity.get("capacity"),capacity.get("snapshot",{}).get("revision"),
 		text.generation if text != null else 0,text.locale if text != null else ""]
 
 func set_mode(value: String) -> void:
@@ -494,20 +503,22 @@ func _button(parent: Node, key: String, text: String, callback: Callable) -> But
 	register_focus(button,button.get_theme_stylebox("focus"))
 	return button
 
-func _bind_button(button: Button, key: String, callback: Callable, cell: Classic.GridCell = null) -> void:
+func _bind_button(button: Button, key: String, callback: Callable, cell: Classic.GridCell = null) -> Callable:
 	var generation := _generation
 	var binding: String = button.get_meta("inventory_binding") if cell != null else ""
 	var window: String = shell.windows.top().get("id","")
-	var press := func():
-		if shell == null or generation != _generation or shell.windows.top().get("id") != window: return
+	var current := func() -> bool:
+		if shell == null or generation != _generation or shell.windows.top().get("id") != window: return false
 		# The same key and button can be mounted again within one render.
 		var source: Button = buttons.get(key)
-		if not is_instance_valid(source) or not source.is_inside_tree() or source.disabled: return
-		if not binding.is_empty() and source.get_meta("inventory_binding","") != binding: return
+		if not is_instance_valid(source) or not source.is_inside_tree() or source.disabled: return false
+		return binding.is_empty() or source.get_meta("inventory_binding","") == binding
+	var press := func():
+		if not current.call(): return
 		click()
 		callback.call()
 	var focus := func():
-		if window == layer and generation == _generation: _focus = key
+		if window == layer and current.call(): _focus = key
 	if cell == null:
 		button.pressed.connect(press)
 		button.focus_entered.connect(focus)
@@ -515,6 +526,7 @@ func _bind_button(button: Button, key: String, callback: Callable, cell: Classic
 		cell.listen(button.pressed,press)
 		cell.listen(button.focus_entered,focus)
 	buttons[key] = button
+	return current
 
 func register_focus(control: Control, style: StyleBox) -> void:
 	control.set_meta("inventory_focus",style)
@@ -615,8 +627,9 @@ func render() -> void:
 	_classic = true
 	_generation += 1
 	buttons.clear(); _scrollers.clear(); _pane_nodes.clear()
-	Classic.new().render(self)
-	if active() and feedback.is_empty() and quantity_draft.is_empty(): _mode_context = _mode_basis()
+	var skin := Classic.new()
+	skin.render(self)
+	if active() and feedback.is_empty() and quantity_draft.is_empty(): _mode_context = skin.mode_context
 
 func render_legacy() -> void:
 	_generation += 1

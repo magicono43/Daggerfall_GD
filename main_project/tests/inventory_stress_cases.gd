@@ -4,6 +4,7 @@ extends RefCounted
 var rendered := false
 var report := {"open_us":[],"rebuild_us":[],"mode_us":[],"step_us":[],"jump_us":[]}
 var inv: RefCounted
+var review: RefCounted
 
 func settle(host: Control, frames := 3) -> void:
 	for i in frames: await host.get_tree().process_frame
@@ -11,8 +12,9 @@ func settle(host: Control, frames := 3) -> void:
 func key(id: Dictionary) -> String:
 	return "item-carried-"+id.category+"-"+id.number
 
-func run(h, host: Control, count: int) -> bool:
+func run(h, host: Control, count: int, mod_review: RefCounted = null) -> bool:
 	if count < 32 or count > 1000: return false
+	review = mod_review
 	# The controlled actor does not supply an active world between openings.
 	var pause: int = h.core.gates.acquire_menu_pause("inventory-stress",h.scope,[])
 	var ok := await _measure(h,host,count)
@@ -41,6 +43,12 @@ func _grant(h, profile: String, mode: String, phase: Dictionary) -> Dictionary:
 func _measure(h, host: Control, count: int) -> bool:
 	rendered = DisplayServer.get_name() != "headless"
 	h.observations.stress = report
+	# Source selection can already have prepared the content by the time
+	# continue_to_menu is timed. Read the actual registry preparation.
+	var registry: RefCounted = h.item_owner.definitions
+	report.publication = registry.catalog_counts()
+	report.publication.prepare_us = registry.timings.prepare_usec
+	report.publication.ticket = registry.content_ticket()
 	var pending := _deliveries(h)
 	var started := Time.get_ticks_usec()
 	var ids := []
@@ -78,6 +86,7 @@ func _measure(h, host: Control, count: int) -> bool:
 	var load_view := _check_load(h,ctx,rows,"population")
 	if not load_view.ok: return false
 	report.load_units = load_view.load
+	if review != null and not review.population(h,host,rows,load_view): return false
 	var ui: RefCounted = host.session_shell
 	var bound: Dictionary = ui.bind_inventory(h.controlled,ctx)
 	h.check("stress player bound",true,bound.ok)
@@ -107,6 +116,7 @@ func _measure(h, host: Control, count: int) -> bool:
 	var generation: int = inv._generation
 	await settle(host,15)
 	h.check("idle holds the surface",generation,inv._generation)
+	if review != null: review.opened(h,host,self,ids)
 	for action in ["info","equip","remove","use","info"]:
 		started = Time.get_ticks_usec()
 		inv.buttons["mode-"+action].pressed.emit()
@@ -114,6 +124,7 @@ func _measure(h, host: Control, count: int) -> bool:
 		report.mode_us.append(Time.get_ticks_usec()-started)
 		await settle(host,2)
 		if inv.mode != action: return false
+		if review != null: review.mode(h,host,inv,action)
 	h.check("large inventory mode changes stay in place",generation,inv._generation)
 	for i in 3:
 		started = Time.get_ticks_usec()
@@ -126,6 +137,7 @@ func _measure(h, host: Control, count: int) -> bool:
 	h.check("scroll range covers every pair of entries",limit,int(rail.max_value-rail.page))
 	if not rail.visible or int(rail.max_value-rail.page) != limit: return false
 	var stale: Callable = inv.buttons[key(ids[0])].pressed.get_connections()[0].callable
+	if review != null and count > 64: review.before_scroll(inv.buttons[key(ids[0])])
 	generation = inv._generation
 	for i in 8:
 		started = Time.get_ticks_usec()
@@ -152,6 +164,7 @@ func _measure(h, host: Control, count: int) -> bool:
 			h.check("old callback cannot activate remounted item",true,inv.feedback.is_empty() and host.controller.providers.creation_art.click_submissions == clicks)
 	if rendered: h.check("requested rows present on first draw of each jump",true,drawn)
 	h.check("scrolling retains the surface",generation,inv._generation)
+	if review != null: review.at_end(h,self,ids)
 	if not inv.buttons.has(key(ids.back())): return false
 	var last: Button = inv.buttons[key(ids.back())]
 	var end: Rect2 = inv._scrollers.carried.get_global_rect()
@@ -227,6 +240,7 @@ func _measure(h, host: Control, count: int) -> bool:
 			await settle(host,2)
 		h.check("keyboard crosses pages in the same column",ids[34],inv.selection.get("id"))
 		h.check("keyboard scroll follows a newly visible row",true,inv._scrollers.carried.scroll_vertical >= 190)
+	if review != null: await review.capacity(h,host,self)
 	inv.close()
 	await settle(host)
 	report.finished = not inv.active()
@@ -239,6 +253,8 @@ func _measure(h, host: Control, count: int) -> bool:
 	var size: Dictionary = h.item_owner.collections.entry_count(h.controlled,ctx,ctx.inventory)
 	h.check("automatic insertion keeps an individual weapon",true,size.ok and size.count == count+1 and extra.record.quantity == 1 and not seen.has(key(extra.record.id)))
 	ids.append(extra.record.id)
+	if review != null and not review.stack(h,ctx,ids): return false
+	if review != null and count > 64 and not await review.custom_layout(h,host,self): return false
 	# Exercise the changed owner branches outside every timing interval.
 	return count != 32 or _check_mutations(h,ctx,ids,load_view.actor.kg)
 

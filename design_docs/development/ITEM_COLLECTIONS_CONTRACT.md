@@ -160,6 +160,13 @@ Selected failure has no fallback. Results expose layers, reason and provenance.
 Queries allocate/draw/mutate nothing. Eligibility is not pair compatibility,
 access authorization, cap admission or permission to use an item.
 
+The [Inventory mod review](evidence/INVENTORY-OPTIMIZATIONS-MOD-REVIEW-2026-12-21.md)
+clarifies that eligibility returns the selected template's declared
+`provenance` when an override applies. The type's own provenance stays
+in `contract.provenance`. DATA retains per-field contributors. Invalid
+type or construction references identify the contribution that wrote
+that field, allowing a separate valid patch to survive explicit recovery.
+
 `homogeneous-per-unit-v1` state has exactly these fields:
 
 | Field | Meaning |

@@ -147,6 +147,14 @@ and item rows sent to providers. `automatic` measures one additional weapon
 after the menu closes. `-Items 32` also exercises rejection, capacity loss,
 retry, return order, split, consumption and automatic merging.
 
+Add `-ModReview` to the Inventory selector for the
+[focused override cases](evidence/INVENTORY-OPTIMIZATIONS-MOD-REVIEW-2026-12-21.md).
+Use 32 items for invalid stack references and recovery. Use 65 or more
+for control reuse, milligram accounting and a custom equipment layout.
+Compare `stress.publication.prepare_us` and published record counts
+separately from `setup_us`. Content may already be ready by the time
+the fixture calls `continue_to_menu`.
+
 For the [PH bear closet climb](evidence/PH-BEAR-STAIRS-2026-12-20.md), run
 `& ./main_project/tools/verify_ph_population.ps1 -Mode rendered -Focus bear-stairs -AIDetails`.
 Use `-Mode headless` separately for controlled movement. Pass

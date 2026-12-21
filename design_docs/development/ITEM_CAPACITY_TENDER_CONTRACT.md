@@ -131,6 +131,12 @@ distinguish its quantum. Nonnegative integer arithmetic is bounded by
 9,007,199,254,740,991; checked sum/product overflow rejects. Integral JSON numeric
 values are accepted only within that exact range; fractions/nonfinite values fail.
 
+The [classic carry readout](evidence/INVENTORY-OPTIMIZATIONS-MOD-REVIEW-2026-12-21.md)
+uses the selected accounting precision when two decimals would turn a
+positive load into zero or conceal a difference from the limit. It
+otherwise keeps the classic compact display. The carry total uses effective
+weights and exemptions. Item details still describe physical weight.
+
 ## Storage, capacity and wagon context
 
 Collection requester contexts may additionally declare `capacity`:

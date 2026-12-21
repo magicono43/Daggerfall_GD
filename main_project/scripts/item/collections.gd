@@ -113,12 +113,15 @@ func _policy(record: Dictionary) -> Dictionary:
 		var type_value: Dictionary = loaded.record.value
 		var template_value: Variant = null
 		var cap_value: int = int(type_value.cap)
+		var provenance: Dictionary = type_value.provenance
 		var specific: Dictionary = owner.definitions.query(Policy.DOMAIN,"policies","template-"+record.profile)
 		if specific.ok:
 			if specific.record.value.kind != "template" or specific.record.value.type != record.stack_type: return failure("invalid_definition")
 			template_value = specific.record.value.eligible
 			cap_value = int(specific.record.value.cap)
-		_policies[cache_key] = {"contract":type_value.duplicate(true),"override":template_value,"cap":cap_value,"provenance":type_value.provenance.duplicate(true)}
+			# The type source remains available in contract.provenance.
+			provenance = specific.record.value.provenance
+		_policies[cache_key] = {"contract":type_value.duplicate(true),"override":template_value,"cap":cap_value,"provenance":provenance.duplicate(true)}
 	var resolved: Dictionary = _policies[cache_key]
 	var type: Dictionary = resolved.contract
 	var reason := Policy.state_reason(record.get("state"),type,record)

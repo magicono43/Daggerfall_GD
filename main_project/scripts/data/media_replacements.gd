@@ -30,14 +30,17 @@ func bundled_contributions() -> Array:
 func declaration() -> Dictionary:
 	return {"id":"media-assets","domain":DOMAIN,"reference_domains":[DOMAIN],"operations":["add","replace","patch"],"capabilities":["data.media-v1"]}
 
-func register_target(id: String, type: String, aliases: Array, baseline: Callable, music_replacement := false) -> Dictionary:
+func register_target(id: String, type: String, aliases: Array, baseline: Callable, music_replacement := false, minimum_size := Vector2i.ZERO) -> Dictionary:
 	if _generation >= 0 or not Paths.valid_id(id) or type not in ["image","model","audio","midi","bank","video"] or _aliases.has(id): return {"ok":false,"reason":"Invalid, ambiguous or late target registration."}
 	if music_replacement and type not in ["audio","midi"]: return Codec.fail("wrong_type","Music targets require recorded audio or MIDI.")
+	if minimum_size != Vector2i.ZERO and (type != "image" or minimum_size.x <= 0 or minimum_size.y <= 0):
+		return Codec.fail("invalid","A cropped image requires positive pixel bounds.")
 	var seen := {id:true}
 	for alias in aliases:
 		if not Paths.valid_id(alias) or _aliases.has(alias) or seen.has(alias): return {"ok":false,"reason":"Ambiguous target alias."}
 		seen[alias] = true
 	_targets[id] = {"type":type,"baseline":baseline,"music_replacement":music_replacement}
+	if minimum_size != Vector2i.ZERO: _targets[id].minimum_size = minimum_size
 	for alias in seen: _aliases[alias] = id
 	return {"ok":true}
 
@@ -171,6 +174,13 @@ func validate_references(resources: Dictionary) -> Array:
 			var reason := ""
 			if not exports.has(value.asset.key): reason = "Missing exact provider/export: " + JSON.stringify(value.asset)
 			elif exports[value.asset.key].value.type != value.type: reason = "Wrong export type for " + id
+			elif _targets.get(id,{}).has("minimum_size"):
+				# A valid image for another use can be too small for this atlas.
+				# Only inspect the resolved export. Optional stock art stays lazy.
+				var bounds: Vector2i = _targets[id].minimum_size
+				var extent := candidate_image_extent(_generation,value.asset.key,exports[value.asset.key])
+				if not extent.ok or extent.width < bounds.x or extent.height < bounds.y:
+					reason = "%s requires at least %dx%d pixels for its fixed crops." % [id,bounds.x,bounds.y]
 			if not reason.is_empty():
 				var source: Dictionary = record.fields.asset
 				issues.append({"source":id,"reason":reason,"token":source.token,"omittable":not str(source.provider).begins_with("@shipped/")})

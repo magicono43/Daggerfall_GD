@@ -275,6 +275,10 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	package.capabilities = ["data.item-equipment-v1","data.item-collections-v1","data.item-construction-v1"]
 	package.capabilities.append("text-catalog-v1"); package.content.append("bronze-name.csv")
 	var root: String = controller.mods.root.path_join("Mods/Equipment")
+	var inventory_mods: RefCounted
+	if fixture.get("stage") == "inventory-stress" and fixture.inputs.get("mod_review",false):
+		inventory_mods = load("res://tests/inventory_mod_cases.gd").new()
+		if not inventory_mods.install(self,controller,package,root,view_profile,int(fixture.inputs.items)): return terminal(fixture)
 	write(root.path_join("bronze-name.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,weapon-materials,en,bronze,add,en,false,false,,false,Bronze\n")
 	if not fixture.get("inventory_review",false):
 		package.content.append("reverse-conflicts.json")
@@ -362,6 +366,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		controller.mods.save_profile()
 		controller.settings.apply({"startup/show_setup":false})
 	controller.select_folder(fixture.classic_source)
+	if inventory_mods != null and not inventory_mods.recover(self,controller): return terminal(fixture)
 	if not use_only and not fixture.get("inventory_review",false):
 		check("invalid equipment package rejects atomically",false,controller.prepared_content.ok)
 		check("invalid candidate publishes nothing",-1,controller.providers.definitions.content_ticket())
@@ -413,7 +418,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		report.downstream = "Controlled player and customized Inventory Use only."
 		return report
 	if fixture.get("stage") == "inventory-stress" and fixture.get("inventory_review",false):
-		check("Inventory stress completed",true,await load("res://tests/inventory_stress_cases.gd").new().run(self,shell,int(fixture.inputs.items)))
+		check("Inventory stress completed",true,await load("res://tests/inventory_stress_cases.gd").new().run(self,shell,int(fixture.inputs.items),inventory_mods))
 		var report := terminal(fixture)
 		report.downstream = "Stock Inventory with controlled equipment participants and carry headroom."
 		return report

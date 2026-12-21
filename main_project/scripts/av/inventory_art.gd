@@ -19,9 +19,11 @@ func declare(providers: RefCounted) -> Dictionary:
 	for key in preload("res://scripts/data/equipment_sounds.gd").KEYS:
 		var checked: Dictionary = media.register_target("inventory.equip."+key,"audio",[],_equip_baseline.bind(key))
 		if not checked.ok: return checked
-	for entry in [["frame","INVE00I0.IMG"],["selected","INVE01I0.IMG"],["arrows-green","INVE06I0.IMG"],["arrows-red","INVE07I0.IMG"]]:
+	# Native pixel extents used by the frame, selected tabs and Gold button,
+	# and the bottom arrow at y=136. Larger replacement sheets are valid.
+	for entry in [["frame","INVE00I0.IMG",Vector2i(320,200)],["selected","INVE01I0.IMG",Vector2i(320,140)],["arrows-green","INVE06I0.IMG",Vector2i(9,152)],["arrows-red","INVE07I0.IMG",Vector2i(9,152)]]:
 		var target: String = "inventory."+entry[0]
-		var checked: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.creation_image.bind(entry[1])))
+		var checked: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.creation_image.bind(entry[1])),false,entry[2])
 		if not checked.ok: return checked
 	for entry in [["backpack",9],["remote",2]]:
 		var target: String = "inventory."+entry[0]

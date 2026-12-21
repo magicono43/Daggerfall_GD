@@ -63,9 +63,20 @@ func validate_references(resources: Dictionary) -> Array:
 	for id in records:
 		var v: Dictionary = records[id].value
 		if v.kind != "template": continue
-		if records.get(v.type,{}).get("value",{}).get("kind") != "type" or resources.get("item.construction:profiles",{}).get("records",{}).get(v.template,{}).get("value",{}).get("kind") != "template" or templates.has(v.template): issues.append({"source":id,"reason":"Missing/conflicting template/type binding."})
+		if records.get(v.type,{}).get("value",{}).get("kind") != "type":
+			issues.append(_binding_issue(id,records[id],"type","Missing or invalid stack type: "+v.type))
+		if resources.get("item.construction:profiles",{}).get("records",{}).get(v.template,{}).get("value",{}).get("kind") != "template" or templates.has(v.template):
+			issues.append(_binding_issue(id,records[id],"template","Missing or conflicting construction template: "+v.template))
 		templates[v.template] = id
 	return issues
+
+## Recovery selects the contribution that supplied this reference. An
+## independent cap or eligibility patch can then survive the rebuild.
+static func _binding_issue(id: String, row: Dictionary, field: String, reason: String) -> Dictionary:
+	var source: Dictionary = row.get("fields",{}).get(field,{})
+	var token: String = source.get("token","")
+	return {"source":id,"referring":row.get("identity",{}),"target":row.value[field],"reason":reason,
+		"provider":source,"token":token,"omittable":not token.is_empty() and not str(source.get("provider","")).begins_with("@shipped/")}
 
 ## Only an existing, individual weapon may carry this owner extension.
 ## Intake calls state_reason without a possession and cannot mint a dose.

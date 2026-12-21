@@ -355,6 +355,19 @@ comparison lives only with the painted view and expires on refresh, close,
 retirement or disposal. No new SAVE state or mod field is required.
 See the [measurements and cases](evidence/IMP-018-INVENTORY-PERFORMANCE-2026-12-21.md).
 
+The [Inventory mod review](evidence/INVENTORY-OPTIMIZATIONS-MOD-REVIEW-2026-12-21.md)
+adds the requester's collection revision, live capacity and capacity provider
+revision to this comparison. A mode press rechecks these through the current
+owners. A changed or unavailable provider triggers the ordinary refresh.
+The UI retains only comparison values. It does no idle polling.
+
+Replacement sheets for the classic skin must include the native pixel
+rectangles used by that skin. Minimum width × height is 320×200 for
+`inventory.frame`, 320×140 for `inventory.selected` and 9×152 for
+`inventory.arrows-green` and `inventory.arrows-red`. Extra pixels are
+allowed. Crops keep their original coordinates. DATA checks a selected
+export before publication. No stock image is required by this check.
+
 **Large Inventory panes, 2026-12-21.** Above 64 matching items the stock
 classic grid keeps the full scroll range and at most 26 item controls per
 pane. The pane owns the filtered, detached collection projection until its
@@ -363,6 +376,8 @@ margin for keyboard traversal. Scroll events before the next layout share
 one update. An overlapping row keeps its binding. A reassigned control
 releases the old handlers and decorations and gets a new item request.
 Focused, hovered or pressed controls leaving the range are retired.
+Press, right click, hover and focus callbacks verify their current
+surface and binding even if a signal was queued before disconnection.
 Inventory still checks item, equipment and context revisions on activation.
 Selection can outlive a visible row. Neither the page nor its bindings enter
 SAVE. See the [1,000-item comparison](evidence/IMP-018-INVENTORY-STRESS-2026-12-21.md).
