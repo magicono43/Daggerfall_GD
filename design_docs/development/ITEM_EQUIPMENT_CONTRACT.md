@@ -342,6 +342,31 @@ or binding failure follows SAVE cleanup/recovery. See the
 [native completion contract](SAVE_COMPLETION_CONTRACT.md). This is trusted factory
 qualification, not executable-package activation or a general ITEM mutation grant.
 
+**Inventory refresh, 2026-12-21.** The four stock classic modes may switch
+their highlights on the current surface without replacing its item callbacks.
+Those callbacks read the mode on activation. Their original item, equipment,
+session, render and window identities still govern admission. A tab change,
+pending view refresh, feedback, quantity overlay, changed owner data or
+changed presentation takes the normal repaint path. Native text layouts keep
+their selected action labels. The UI compares ITEM's current operation serial
+through `inventory_revision()` on mode presses. Even unsuccessful operations
+or light progress can invalidate a row. This read grants no authority. The
+comparison lives only with the painted view and expires on refresh, close,
+retirement or disposal. No new SAVE state or mod field is required.
+See the [measurements and cases](evidence/IMP-018-INVENTORY-PERFORMANCE-2026-12-21.md).
+
+**Large Inventory panes, 2026-12-21.** Above 64 matching items the stock
+classic grid keeps the full scroll range and at most 26 item controls per
+pane. The pane owns the filtered, detached collection projection until its
+surface is replaced or closed. It supplies the current page and a small
+margin for keyboard traversal. Scroll events before the next layout share
+one update. An overlapping row keeps its binding. A reassigned control
+releases the old handlers and decorations and gets a new item request.
+Focused, hovered or pressed controls leaving the range are retired.
+Inventory still checks item, equipment and context revisions on activation.
+Selection can outlive a visible row. Neither the page nor its bindings enter
+SAVE. See the [1,000-item comparison](evidence/IMP-018-INVENTORY-STRESS-2026-12-21.md).
+
 **Inventory controls, 2026-12-20.** Optional `stock-view.carried_mode` selects
 the standalone action (stock Equip). World loot selects Remove through the
 existing interaction owner. Optional `doll_right_click` applies DFU's

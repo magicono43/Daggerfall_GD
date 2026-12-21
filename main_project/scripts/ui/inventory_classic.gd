@@ -1,15 +1,40 @@
 extends RefCounted
 ## Stock-only presentation. Coordinates are original 320x200 UI pixels;
 ## a 1.2 vertical correction displays the classic screen at 4:3.
+const MODE_Y := {"info":36,"equip":58,"remove":80,"use":103}
 const CUTOUTS = [Rect2(23,72,23,22),Rect2(23,10,23,22),Rect2(0,41,23,22),Rect2(23,41,23,22),Rect2(0,72,23,22),Rect2(23,72,23,22),Rect2(0,103,23,22),Rect2(23,103,23,22),Rect2(0,134,23,22),Rect2(23,134,23,22),Rect2(0,165,23,22),Rect2(23,165,23,22),Rect2(23,72,23,22),Rect2(0,41,23,22),Rect2(23,41,23,22),Rect2(0,103,23,22)]
 var view: RefCounted
 var art: RefCounted
 var root: Control
 var details: Label
+var _clear := StyleBoxFlat.new()
+var _focus := StyleBoxFlat.new()
 
-func image(parent: Control, target: String, rect: Rect2, crop := Rect2()) -> void:
+class GridCell extends Control:
+	var frame: TextureRect
+	var control: Button
+	var artwork: TextureRect
+	var reusable := false
+	var _links := []
+
+	func listen(event: Signal, handler: Callable) -> void:
+		event.connect(handler)
+		if reusable: _links.append([event,handler])
+
+	func recycle() -> bool:
+		# Never redirect a gesture or focus that belongs to a departing item.
+		if control == null or control.has_focus() or control.is_pressed() or control.is_hovered(): return false
+		for link in _links: link[0].disconnect(link[1])
+		_links.clear()
+		for child in control.get_children():
+			if child == artwork: continue
+			control.remove_child(child)
+			child.queue_free()
+		return true
+
+func image(parent: Control, target: String, rect: Rect2, crop := Rect2()) -> TextureRect:
 	var read: Dictionary = art.resolve("inventory."+target)
-	if not read.ok: return
+	if not read.ok: return null
 	var texture: Texture2D = read.texture
 	if crop.has_area():
 		var atlas := AtlasTexture.new(); atlas.atlas = texture; atlas.region = crop; texture = atlas
@@ -18,6 +43,23 @@ func image(parent: Control, target: String, rect: Rect2, crop := Rect2()) -> voi
 	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(node)
+	return node
+
+## Each crop owns its AtlasTexture. Switch the source sheets in place as
+## DFU SelectActionMode does. Leave the resolved shared textures untouched.
+static func update_mode(stock: RefCounted) -> bool:
+	if not MODE_Y.has(stock.mode): return false
+	var provider: RefCounted = stock.shell.host.controller.providers.inventory_art
+	var normal: Dictionary = provider.resolve("inventory.frame")
+	var selected: Dictionary = provider.resolve("inventory.selected")
+	if not normal.ok or not selected.ok: return false
+	for action: String in MODE_Y:
+		var sprite: TextureRect = stock._pane_nodes.get("mode-"+action)
+		if not is_instance_valid(sprite) or not sprite.is_inside_tree(): return false
+		var sheet: Texture2D = selected.texture if stock.mode == action else normal.texture
+		var crop: AtlasTexture = sprite.texture
+		if crop.atlas != sheet: crop.atlas = sheet
+	return true
 
 func text(parent: Control, value: String, rect: Rect2, small := false) -> Label:
 	var node := Label.new()
@@ -41,33 +83,39 @@ func text(parent: Control, value: String, rect: Rect2, small := false) -> Label:
 	return node
 
 func button(parent: Control, key: String, label: String, rect: Rect2, callback: Callable, sprite := true, selected := false) -> Button:
-	var node: Button = view._button(parent,key,"",callback)
-	node.custom_minimum_size = Vector2.ZERO
-	node.position = rect.position; node.size = rect.size
-	node.text = ""
-	# The frame already labels its actions and tabs. The wagon explains
-	# unavailable access, and icon/slot controls still need their names.
-	node.tooltip_text = label if not sprite or key == "wagon" else ""
+	if sprite:
+		var artwork := image(parent,"selected" if selected else "frame",rect,rect)
+		if key.begins_with("mode-"): view._pane_nodes[key] = artwork
+	# The frame labels its actions and tabs. Icon and slot controls need
+	# their names, and the wagon tooltip explains unavailable access.
+	var node := _hit_target(parent,rect,label,not sprite or key == "wagon")
+	view._bind_button(node,key,callback)
+	return node
+
+func _hit_target(parent: Control, rect: Rect2, label: String, tooltip: bool) -> Button:
+	var node := Button.new()
+	node.clip_text = true
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if tooltip: node.tooltip_text = label
 	node.set_meta("accessible_label",label)
-	for state in ["normal","hover","pressed","focus","disabled"]:
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color(0.75,0.75,0.3,0.14) if state == "focus" else Color.TRANSPARENT
-		if state == "focus": box.border_color = Color("c4b751"); box.set_border_width_all(1)
-		node.add_theme_stylebox_override(state,box)
-		if state == "focus": view.register_focus(node,box)
-	if sprite: image(parent,"selected" if selected else "frame",rect,rect)
-	parent.move_child(node,parent.get_child_count()-1)
-	if not sprite:
-		var ink := text(node,label,Rect2(1,1,rect.size.x-2,rect.size.y-1))
-		ink.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	# Inherited native UI metrics are screen pixels. Reapply geometry after
-	# replacing them, so source-space hit targets do not retain an old minimum.
+	# These hit targets have no native caption. Apply the complete skin once,
+	# before joining the live tree and measuring source-space geometry.
+	node.begin_bulk_theme_override()
+	for state in ["normal","hover","pressed","disabled"]:
+		node.add_theme_stylebox_override(state,_clear)
+	view.register_focus(node,_focus)
 	node.add_theme_font_size_override("font_size",7)
-	node.size = rect.size
+	node.end_bulk_theme_override()
+	parent.add_child(node)
+	node.position = rect.position; node.size = rect.size
 	return node
 
 func render(stock: RefCounted) -> void:
 	view = stock; art = view.shell.host.controller.providers.inventory_art
+	_clear.bg_color = Color.TRANSPARENT
+	_focus.bg_color = Color(0.75,0.75,0.3,0.14)
+	_focus.border_color = Color("c4b751")
+	_focus.set_border_width_all(1)
 	var holder := Control.new()
 	var viewport: Vector2 = view.shell.host.get_viewport_rect().size
 	holder.custom_minimum_size = Vector2(0,viewport.y)
@@ -91,13 +139,11 @@ func render(stock: RefCounted) -> void:
 	# The stock backpack is a context icon, not an extra category tab.
 	image(root,"backpack",Rect2(165,12,55,34))
 	if view.show_all():
-		var all := button(root,"filter-all","Show all carried items",Rect2(165,12,55,34),func(): view.category = "all"; view._scroll.clear(); view.refresh(),false)
-		all.text = ""; for child in all.get_children(): child.queue_free()
+		button(root,"filter-all","Show all carried items",Rect2(165,12,55,34),func(): view.category = "all"; view._scroll.clear(); view.refresh(),false)
 	if not view.context.get("remote",{}).is_empty(): image(root,"remote",Rect2(263,12,55,34))
 	button(root,"wagon","Wagon access unavailable",Rect2(226,14,31,14),func(): view.feedback_message("Wagon access requires its gameplay owner."))
-	for spec in [["info",36],["equip",58],["remove",80],["use",103]]:
-		var action: String = spec[0]
-		button(root,"mode-"+action,action.capitalize(),Rect2(226,spec[1],31,14),view.set_mode.bind(action),true,view.mode == action)
+	for action: String in MODE_Y:
+		button(root,"mode-"+action,action.capitalize(),Rect2(226,MODE_Y[action],31,14),view.set_mode.bind(action),true,view.mode == action)
 	var gold := button(root,"gold","Gold",Rect2(226,126,31,14),view.gold,true,view.currency_policy().get("mode") == "stacks" and view.category == "gold")
 	gold.mouse_entered.connect(show_gold); gold.focus_entered.connect(show_gold)
 	button(root,"exit","Exit",Rect2(222,178,39,22),view.close)
@@ -162,21 +208,23 @@ func slot_button(parent: Control, slot: String, rect: Rect2, compact := true) ->
 	for entry: Dictionary in view._equipment.items.values():
 		if slot in entry.reserves: occupant = entry
 	var label: String = view._equipment.slots[slot].label
+	var control: Button
 	if occupant.is_empty():
 		var action: Callable = func(): pass
 		if view._equipment.slots[slot].region != "accessory": action = view.equip_to_slot.bind(slot)
-		var empty := button(parent,"slot-"+slot,label,rect,action,false)
-		if compact:
-			for child in empty.get_children(): child.queue_free()
+		control = button(parent,"slot-"+slot,label,rect,action,false)
 	else:
 		var record: Dictionary = view.shell.core.items.inspect(view.context.session,occupant.id).record
 		var target: Dictionary = view._capture(record,view.context,slot)
-		var control := button(parent,"slot-"+slot,label+": "+view._name(record),rect,func(): view.select(target); view.activate(target),false)
+		label += ": "+view._name(record)
+		control = button(parent,"slot-"+slot,label,rect,func(): view.select(target); view.activate(target),false)
 		control.focus_entered.connect(view.select.bind(target))
 		control.mouse_entered.connect(show_item.bind(record,true))
-		if compact:
-			for child in control.get_children(): child.queue_free()
+		if compact and view._equipment.slots[slot].region == "accessory":
 			icon(control,record,rect.size)
+	if not compact:
+		var ink := text(control,label,Rect2(1,1,rect.size.x-2,rect.size.y-1))
+		ink.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func accessories() -> void:
 	var slots: Array = view._equipment.slots.keys().filter(func(key): return view._equipment.slots[key].region == "accessory")
@@ -225,7 +273,6 @@ func paperdoll() -> bool:
 		slot_button(root,slot,Rect2(Vector2(49,13)+Vector2(r[0],r[1])*fit,Vector2(r[2],r[3])*fit))
 		var control: Button = view.buttons["slot-"+slot]
 		control.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for child in control.get_children(): child.queue_free()
 	var protection: Dictionary = view.shell.core.actors.protection.projection(view.context.session,view.context.actor)
 	if protection.ok:
 		for part in pose.policy.get("protection_labels",{}):
@@ -249,17 +296,86 @@ func placeholder_body() -> void:
 	view._scrollers.equipment = scroll; scroll.scroll_vertical = view._scroll.get("equipment",0)
 	for index in slots.size(): slot_button(content,slots[index],Rect2(0,index*10,99,9),false)
 
-func icon(parent: Control, record: Dictionary, available: Vector2, margin := 1.5) -> void:
+func icon(parent: Control, record: Dictionary, available: Vector2, margin := 1.5, node: TextureRect = null) -> TextureRect:
 	var result: Dictionary = art.item_icon(record)
 	if not result.ok:
-		text(parent,view._name(record),Rect2(Vector2(1,1),available-Vector2(2,2)),true); return
+		if node != null: node.free()
+		text(parent,view._name(record),Rect2(Vector2(1,1),available-Vector2(2,2)),true)
+		return null
 	var texture: Texture2D = result.texture
-	var node := TextureRect.new(); node.texture = texture
+	if node == null:
+		node = TextureRect.new()
+		node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(node)
+	elif parent.get_child_count() > 1:
+		parent.move_child(node,-1) # Glow belongs underneath the item.
+	node.texture = texture
 	var factor := minf(1.0,minf((available.x-2*margin)/texture.get_width(),(available.y-2*margin)/texture.get_height()))
-	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	node.size = texture.get_size()*factor; node.position = (available-node.size)/2
-	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(node)
+	return node
+
+func grid_key(key: String, record: Dictionary) -> String:
+	return "item-"+key+"-"+str(record.id.category)+"-"+record.id.number
+
+func grid_cell(rows: Control, pane: Dictionary, key: String, entries: Array, index: int, cell: GridCell = null) -> GridCell:
+	if cell == null:
+		cell = GridCell.new()
+		cell.reusable = not rows is GridContainer
+		cell.custom_minimum_size = Vector2(25,19)
+		rows.add_child(cell)
+		cell.frame = image(cell,"frame",Rect2(0,0,25,19),CUTOUTS[index%16])
+	else:
+		cell.frame.texture.region = CUTOUTS[index%16]
+	if index >= entries.size(): return cell
+	var record: Dictionary = entries[index]
+	var target: Dictionary = view._capture(record,pane)
+	if view.selection.get("id") == record.id and view.selection.get("inventory") == pane.inventory: view.selection = target.duplicate(true)
+	var label: String = view._name(record)
+	if cell.control == null:
+		cell.control = _hit_target(cell,Rect2(0,0,25,19),label,true)
+	else:
+		cell.control.tooltip_text = label
+		cell.control.set_meta("accessible_label",label)
+	var control := cell.control
+	if cell.reusable: control.set_meta("inventory_binding",target.request)
+	view._bind_button(control,grid_key(key,record),func():
+		view.select(target)
+		if view.mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
+		else: view.activate(target),cell if cell.reusable else null)
+	if record.kind == "religious" and record.state.resources.get("lit",0) == 1:
+		var glow := ColorRect.new()
+		glow.color = Color(0.6,0.5,0,0.5)
+		glow.size = Vector2(25,19)
+		glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		control.add_child(glow)
+	# Preserve the original inset for older complete view replacements.
+	var equipment_margin := float(view._presentation.get("equipment_icon_margin",1.5))
+	var equipment: bool = record.kind in ["weapon","ammo","armor","clothing","accessory"]
+	cell.artwork = icon(control,record,Vector2(25,19),equipment_margin if equipment else 1.5,cell.artwork)
+	cell.listen(control.focus_entered,func(): view.select(target); show_item(record))
+	cell.listen(control.mouse_entered,show_item.bind(record,true))
+	cell.listen(control.gui_input,func(event: InputEvent):
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			view.click(); view.select(target)
+			if view.mode == "use" and not target.remote and record.state.enchanted and record.state.resources.has("fuel"):
+				view.activate(target.merged({"use_action":"enchantment"}))
+			elif not event.ctrl_pressed and view.alternate_loot_action(target,record.kind): view.activate(target,-1,false,true)
+			else: view.open_quantity(target)
+			control.accept_event())
+	if record.quantity > 1:
+		var font: Font = art.popup_font(ThemeDB.fallback_font)
+		var count_scale: float = minf(0.75,23.0/maxf(1,font.get_string_size(str(record.quantity),HORIZONTAL_ALIGNMENT_LEFT,-1,7).x))
+		var count := text(control,str(record.quantity),Rect2(1,11,23/count_scale,7/count_scale))
+		count.scale = Vector2.ONE*count_scale; count.autowrap_mode = TextServer.AUTOWRAP_OFF
+		count.size = Vector2(23/count_scale,7/count_scale)
+		count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		count.add_theme_color_override("font_color",Color("eee8cd"))
+		count.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
+		count.add_theme_constant_override("shadow_offset_x",0); count.add_theme_constant_override("shadow_offset_y",0)
+		count.set_meta("stack_count",true)
+	if record.state.equipped: text(control,"E",Rect2(19,12,5,6),true)
+	return cell
 
 func grid(pane: Dictionary, key: String, x: int) -> void:
 	var scroll := ScrollContainer.new(); scroll.position = Vector2(x+9,48); scroll.size = Vector2(50,152)
@@ -267,14 +383,11 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 	root.add_child(scroll); view._scrollers[key] = scroll
-	var rows := GridContainer.new(); rows.columns = 2
-	rows.add_theme_constant_override("h_separation",0); rows.add_theme_constant_override("v_separation",0)
-	scroll.add_child(rows)
 	var entries: Array = []
 	if not pane.is_empty():
 		var projection: Dictionary = view.shell.core.items.collections.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
 		if projection.ok:
-			entries = projection.entries.filter(func(r: Dictionary): return view.grid_visible(r,key == "carried"))
+			entries = view.grid_entries(projection.entries,key == "carried")
 			if key == "carried":
 				var capacity: Dictionary = view.shell.core.items.capacity.projection(view.requester.get_ref(),{"session":view.context.session,"context":pane.context},pane.inventory)
 				var wording := "-- / --"
@@ -291,52 +404,20 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 				if view.currency_policy().get("mode") == "stacks":
 					var balance := text(root,view.coin_balance_text(),Rect2(165,36,56,10),true)
 					view._pane_nodes["coin-balance"] = balance
-	# DFU's enhanced list centers equipment in a 25×19 cell with one pixel
-	# on each edge. Older complete view replacements retain their prior inset.
-	var equipment_margin := float(view._presentation.get("equipment_icon_margin",1.5))
-	for index in maxi(16,ceili(entries.size()/2.0)*2):
-		var cell := Control.new(); cell.custom_minimum_size = Vector2(25,19); rows.add_child(cell)
-		image(cell,"frame",Rect2(0,0,25,19),CUTOUTS[index%16])
-		if index >= entries.size(): continue
-		var record: Dictionary = entries[index]
-		var target: Dictionary = view._capture(record,pane)
-		if view.selection.get("id") == record.id and view.selection.get("inventory") == pane.inventory: view.selection = target.duplicate(true)
-		var control := button(cell,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,view._name(record),Rect2(0,0,25,19),func():
-			view.select(target)
-			if view.mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
-			else: view.activate(target),false)
-		for child in control.get_children(): child.queue_free()
-		if record.kind == "religious" and record.state.resources.get("lit",0) == 1:
-			var glow := ColorRect.new()
-			glow.color = Color(0.6,0.5,0,0.5)
-			glow.size = Vector2(25,19)
-			glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			control.add_child(glow)
-		var equipment: bool = record.kind in ["weapon","ammo","armor","clothing","accessory"]
-		icon(control,record,Vector2(25,19),equipment_margin if equipment else 1.5)
-		control.focus_entered.connect(func(): view.select(target); show_item(record))
-		control.mouse_entered.connect(show_item.bind(record,true))
-		control.gui_input.connect(func(event: InputEvent):
-			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
-				view.click(); view.select(target)
-				if view.mode == "use" and not target.remote and record.state.enchanted and record.state.resources.has("fuel"):
-					view.activate(target.merged({"use_action":"enchantment"}))
-				elif not event.ctrl_pressed and view.alternate_loot_action(target,record.kind): view.activate(target,-1,false,true)
-				else: view.open_quantity(target)
-				control.accept_event())
-		if record.quantity > 1:
-			var font: Font = art.popup_font(ThemeDB.fallback_font)
-			var count_scale: float = minf(0.75,23.0/maxf(1,font.get_string_size(str(record.quantity),HORIZONTAL_ALIGNMENT_LEFT,-1,7).x))
-			var count := text(control,str(record.quantity),Rect2(1,11,23/count_scale,7/count_scale))
-			count.scale = Vector2.ONE*count_scale; count.autowrap_mode = TextServer.AUTOWRAP_OFF
-			count.size = Vector2(23/count_scale,7/count_scale)
-			count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; count.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-			count.add_theme_color_override("font_color",Color("eee8cd"))
-			count.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
-			count.add_theme_constant_override("shadow_offset_x",0); count.add_theme_constant_override("shadow_offset_y",0)
-			count.set_meta("stack_count",true)
-		if record.state.equipped: text(control,"E",Rect2(19,12,5,6),true)
-	scroll.scroll_vertical = view._scroll.get(key,0)
+	var top: int = view._scroll.get(key,0)
+	if entries.size() > 64:
+		var window := preload("res://scripts/ui/inventory_grid_window.gd").new()
+		scroll.add_child(window)
+		window.bind(self,scroll,pane,key,entries,top)
+	else:
+		var rows := GridContainer.new(); rows.columns = 2
+		rows.add_theme_constant_override("h_separation",0); rows.add_theme_constant_override("v_separation",0)
+		scroll.add_child(rows)
+		for index in maxi(16,ceili(entries.size()/2.0)*2):
+			grid_cell(rows,pane,key,entries,index)
+	# Let the container measure its new content before clamping the offset.
+	# Covered panes cannot rely on following focus to get back to their page.
+	if top > 0: scroll.set_deferred("scroll_vertical",top)
 	var rail := VScrollBar.new(); rail.position = Vector2(x+2,64)
 	var empty_icon := ImageTexture.create_from_image(Image.create(1,1,false,Image.FORMAT_RGBA8))
 	for name in ["increment","increment_highlight","increment_pressed","decrement","decrement_highlight","decrement_pressed"]: rail.add_theme_icon_override(name,empty_icon)
@@ -366,12 +447,12 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 		var y := 48 if direction < 0 else 184
 		var arrow := button(root,"scroll-"+key+str(direction),"Scroll up" if direction < 0 else "Scroll down",Rect2(x,y,9,16),func():
 			scroll.scroll_vertical += direction*19; view._scroll[key] = scroll.scroll_vertical,false)
-		for child in arrow.get_children(): child.queue_free()
-		image(arrow,"arrows-red",Rect2(0,0,9,16),Rect2(0,0 if direction < 0 else 136,9,16))
 		# Actual scroll range updates the arrow art after layout and scrolling.
 		var update := func():
 			if not is_instance_valid(arrow): return
 			var available: bool = scroll.scroll_vertical > 0 if direction < 0 else scroll.scroll_vertical < scroll.get_v_scroll_bar().max_value-scroll.size.y
+			if arrow.has_meta("available") and arrow.get_meta("available") == available: return
+			arrow.set_meta("available",available)
 			for child in arrow.get_children(): child.queue_free()
 			image(arrow,"arrows-green" if available else "arrows-red",Rect2(0,0,9,16),Rect2(0,0 if direction < 0 else 136,9,16))
 		scroll.get_v_scroll_bar().value_changed.connect(func(_value): update.call())

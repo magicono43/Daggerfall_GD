@@ -201,6 +201,9 @@ func _lights(h, candles: Array, other: Dictionary) -> bool:
 	var before: int = inv._generation
 	for i in 4: await h.host.get_tree().process_frame
 	h.check("idle inventory did not rebuild",before,inv._generation)
+	if h.stage == "special-items":
+		if not await load("res://tests/inventory_refresh_cases.gd").new().measure(h): return false
+		before = inv._generation
 	var refresh_start := Time.get_ticks_usec()
 	h.shell.render()
 	h.observations.inventory_refresh = {"elapsed_us":Time.get_ticks_usec()-refresh_start,"visible_buttons":inv.buttons.size(),"carried_entries":a.collections._records(inventory).size()}

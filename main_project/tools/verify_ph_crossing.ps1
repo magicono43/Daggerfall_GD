@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('smoke','special','special-mod','special-items','special-stock','special-powers','quick-smoke','quick-play','quick-writer','quick-strict','quick-loose','quick-changed','quick-review','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth','high-inputs','poison-inputs','poison-play','poison-immediate','poison-review','high-poison','high-poison-loose','high-setup','high-classic','high-alternate','high-retry','high-blocked','high-validation','high-installed','high-loose','high-mapped','high-weighted','high-changed','poison-changed')][string]$Focus='smoke',
+    [ValidateSet('smoke','inventory','special','special-mod','special-items','special-stock','special-powers','quick-smoke','quick-play','quick-writer','quick-strict','quick-loose','quick-changed','quick-review','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth','high-inputs','poison-inputs','poison-play','poison-immediate','poison-review','high-poison','high-poison-loose','high-setup','high-classic','high-alternate','high-retry','high-blocked','high-validation','high-installed','high-loose','high-mapped','high-weighted','high-changed','poison-changed')][string]$Focus='smoke',
     [string]$ReadRun='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -36,6 +36,7 @@ if($Focus -like 'quick-*' -or $Focus -eq 'reader'){
     if($Focus -ne 'reader'){$extra+='tests/enchanted_inventory_cases.gd'}
 }
 if($Focus -eq 'high-inputs'){$extra+=@('tests/layout_cases.gd','tests/text_cases.gd','tests/mod_cases.gd')}
+if($Focus -in @('inventory','special-items')){$extra+='tests/inventory_refresh_cases.gd'}
 if($Focus -in @('trip','growth','installed','loose')){$extra+='tests/ph_arrival_data.gd'}
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash

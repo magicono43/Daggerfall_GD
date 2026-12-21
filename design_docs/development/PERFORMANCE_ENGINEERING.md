@@ -122,6 +122,23 @@ architectural change compare designs first, then vary one relevant quantity.
 Use the existing evidence rules before repeating an expensive course.
 See [measured examples and limits](evidence/PERFORMANCE-TOOLING-2026-12-12.md).
 
+For [Inventory](evidence/IMP-018-INVENTORY-PERFORMANCE-2026-12-21.md), run
+`& ./main_project/tools/verify_ph_crossing.ps1 -Mode rendered -Focus inventory`.
+Read `observations.inventory_modes` in `result.json`. Compare the eight
+button-to-draw intervals separately from the five explicit rebuilds. The
+callback itself can return before a deferred redraw. Headless reports work
+counts and synchronous costs. Use `-Focus special-items` for the same
+interaction with additional loot.
+
+For a [controlled 1,000-item Inventory](evidence/IMP-018-INVENTORY-STRESS-2026-12-21.md),
+run `& ./main_project/tools/verify_inventory_stress.ps1 -Mode rendered -Items 1000`
+when that stress test is authorized. Use `headless` separately for behavior
+and work counts. The same fixture accepts 32–1,000 individual items.
+Read `observations.stress` in `result.json`. Match population, seed,
+engine, display mode and frame cap. Keep sequential grant time separate
+from menu opens, synchronous rebuilds and button-to-draw times. Headless
+scroll callbacks can finish before their deferred layout.
+
 For the [PH bear closet climb](evidence/PH-BEAR-STAIRS-2026-12-20.md), run
 `& ./main_project/tools/verify_ph_population.ps1 -Mode rendered -Focus bear-stairs -AIDetails`.
 Use `-Mode headless` separately for controlled movement. Pass

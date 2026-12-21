@@ -399,6 +399,11 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		report.stage = fixture.stage
 		report.downstream = "Controlled player and customized Inventory Use only."
 		return report
+	if fixture.get("stage") == "inventory-stress" and fixture.get("inventory_review",false):
+		check("Inventory stress completed",true,await load("res://tests/inventory_stress_cases.gd").new().run(self,shell,int(fixture.inputs.items)))
+		var report := terminal(fixture)
+		report.downstream = "Stock Inventory with controlled equipment participants and carry headroom."
+		return report
 	if fixture.get("inventory_review",false): return await review(shell,fixture)
 	preload("res://tests/item_equipment_mod_cases.gd").new().placement(self)
 	owner_cases()
@@ -511,11 +516,20 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		last.grab_focus()
 		for frame in 3: await shell.get_tree().process_frame
 		check("review keyboard focus scrolls last item into view",true,stock._scrollers.carried.scroll_vertical > 19)
+		var scrolled: int = stock._scrollers.carried.scroll_vertical
+		var selected: Dictionary = stock.selection.duplicate(true)
+		var before_mode: int = stock._generation
+		stock.buttons["mode-info"].pressed.emit()
+		await shell.get_tree().process_frame
+		check("mode retains both panes, selection, scroll and focus",[before_mode,selected,scrolled,true],[stock._generation,stock.selection,stock._scrollers.carried.scroll_vertical,is_instance_valid(last) and last.has_focus()])
+		if not is_instance_valid(last): return terminal(fixture)
 		var unchanged := snapshot()
 		var right := InputEventMouseButton.new(); right.button_index = MOUSE_BUTTON_RIGHT; right.pressed = true
 		last.gui_input.emit(right)
 		await shell.get_tree().process_frame
 		check("review item quantity handler opens dialog","inventory-quantity",ui.windows.top().window)
+		stock.buttons["mode-remove"].pressed.emit()
+		check("covered mode control cannot change the quantity action",["info","split"],[stock.mode,stock.quantity_draft.quantity_action])
 		stock.buttons.cancel.pressed.emit()
 		await shell.get_tree().process_frame
 		check("review quantity cancel restores inventory","inventory",ui.windows.top().window)
@@ -530,6 +544,8 @@ func review(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("review unsupported item reaches ITEM","unsupported_use",refusal.get("kind"))
 		check("review owner rejection uses readable popup",true,stock.feedback == refusal.get("reason") and stock.feedback.contains("no available use action") and stock.buttons.has("notice/dismiss"))
 		check("review notice blocks underlying controls",true,stock.buttons["mode-equip"].disabled)
+		stock.buttons["mode-equip"].pressed.emit()
+		check("disabled mode does not bypass the refusal","use",stock.mode)
 		await capture(shell,"inventory-review-message")
 		ui.options()
 		await shell.get_tree().process_frame
@@ -618,10 +634,20 @@ func inventory_refinements(shell: Control, stock: RefCounted, armor: Array, mace
 	check("invalid equipment audio selector rejects",true,not preload("res://scripts/data/equipment_sounds.gd").validate("equip-sounds",bad).is_empty())
 	var original_view: Dictionary = stock._presentation.duplicate(true)
 	var legacy: Dictionary = original_view.duplicate(true); legacy.erase("inventory"); legacy.provider = "stock.inventory-v1"
+	legacy.actions.info = "Examine"
 	check("legacy complete view definitions remain valid","",shell.controller.providers.item_equipment.validate_record("stock-view",legacy))
 	stock._presentation = legacy
 	check("legacy view replacement retains display defaults",{"hide_equipped":false,"show_all":true,"default_category":"all"},stock.inventory_options())
+	stock.refresh()
+	await shell.get_tree().process_frame
+	var native_generation: int = stock._generation
+	stock.buttons["mode-info"].pressed.emit()
+	await shell.get_tree().process_frame
+	check("customized view repaints the selected native label",true,not stock._classic and stock._generation > native_generation and stock.buttons["mode-info"].text == "> Examine")
 	stock._presentation = original_view
+	stock.set_mode("equip")
+	await shell.get_tree().process_frame
+	check("returning to stock restores the classic controls",true,stock._classic and stock.mode == "equip")
 	bad = original_view.duplicate(true); bad.provider = "stock.inventory-v1"; bad.inventory.default_category = "all"
 	check("hidden All cannot be the default category",true,not shell.controller.providers.item_equipment.validate_record("stock-view",bad).is_empty())
 	var unchanged := snapshot()
@@ -636,8 +662,10 @@ func inventory_refinements(shell: Control, stock: RefCounted, armor: Array, mace
 	var identical: Dictionary = item_owner.construct(controlled,request("player").merged({"profile":dagger.profile,"body":dagger.body,"category":dagger.category,"material":dagger.material,"style":dagger.style,"dye":dagger.dye,"quantity":1}))
 	var inserted: Dictionary = item_owner.collections.execute(controlled,request("player").merged({"action":"insert","id":identical.record.id,"quantity":1,"destination":storage.player,"mode":"automatic"}))
 	check("automatic insertion keeps identical weapons separate",true,inserted.ok and item_owner.inspect(scope,identical.record.id).ok and inspect(dagger).quantity == 1 and item_owner.inspect(scope,identical.record.id).record.quantity == 1)
+	var before_mode: int = stock._generation
 	stock.set_mode("equip")
 	await shell.get_tree().process_frame
+	check("mode refreshes rows after an external ITEM insertion",true,stock._generation > before_mode and stock.buttons.has("item-carried-item-"+identical.record.id.number))
 	var previous := {}
 	for index in armor.size():
 		var record: Dictionary = inspect(armor[index])

@@ -1,5 +1,6 @@
 extends RefCounted
 const Currency = preload("res://scripts/ui/inventory_currency.gd")
+const Classic = preload("res://scripts/ui/inventory_classic.gd")
 ## Stock UI-013. Modes and selections are UI state; only ITEM commits mutations.
 ## Context is an explicit composition binding, never a global player lookup.
 var shell: RefCounted
@@ -31,6 +32,7 @@ var feedback := ""
 var _feedback_focus := ""
 var _recipe_detail := ""
 var _classic := false
+var _mode_context := []
 var navigation_focus := false
 var _input: Node
 var _sounded := {}
@@ -101,6 +103,7 @@ func _bind_model(owner: Object, value: Dictionary) -> Dictionary:
 	return {"ok":true}
 func _retire(scope: String) -> void:
 	if context.get("session") != scope: return
+	_mode_context.clear()
 	_release_quantity_surface()
 	_names.clear(); _name_epoch = ""
 	context.clear()
@@ -141,6 +144,7 @@ func open() -> Dictionary:
 func close() -> void:
 	if not active(): return
 	if not feedback.is_empty(): dismiss_feedback(); return
+	_mode_context.clear()
 	_release_quantity_surface()
 	quantity_draft.clear()
 	var closed: Dictionary = shell.windows.close(layer)
@@ -195,13 +199,26 @@ func coin_balance_text() -> String:
 	var parts := PackedStringArray()
 	for unit: String in wallet.totals: parts.append(str(wallet.totals[unit])+" "+str(labels.get(unit,unit)))
 	return " · ".join(parts) if not parts.is_empty() else "0 coins"
+## Rows and slot callbacks read the current mode at activation. Reuse them
+## only while the exact painted window, category and owner data are current.
+func _mode_basis() -> Array:
+	var text: RefCounted = shell.host.controller.providers.presentation
+	return [_generation,shell.host.render_generation,shell.windows.context_generation,category,
+		shell.core.items.inventory_revision(),shell.core.items.definitions.content_ticket(),
+		text.generation if text != null else 0,text.locale if text != null else ""]
+
 func set_mode(value: String) -> void:
 	if value not in ["info","equip","remove","transfer","use"]: return
 	mode = value
+	var clear_notice := not world_transfer_notice.is_empty()
 	world_transfer_notice = ""
 	notice = "Mode: "+value.capitalize()
+	if _classic and active() and not clear_notice and feedback.is_empty() and quantity_draft.is_empty() \
+			and not _mode_context.is_empty() and _mode_context == _mode_basis() and Classic.update_mode(self):
+		return
 	refresh()
 func refresh() -> void:
+	_mode_context.clear()
 	for key in _scrollers:
 		if is_instance_valid(_scrollers[key]): _scroll[key] = _scrollers[key].scroll_vertical
 	if active(): shell.schedule_render()
@@ -473,17 +490,31 @@ func _button(parent: Node, key: String, text: String, callback: Callable) -> But
 			if not original.has_char(button.text.unicode_at(index)): supported = false
 		if supported: button.add_theme_font_override("font",original)
 	parent.add_child(button)
-	var generation := _generation
-	var window: String = shell.windows.top().get("id","")
-	button.pressed.connect(func():
-		if shell != null and not button.disabled and generation == _generation and shell.windows.top().get("id") == window:
-			click()
-			callback.call())
-	button.focus_entered.connect(func():
-		if window == layer: _focus = key)
-	buttons[key] = button
+	_bind_button(button,key,callback)
 	register_focus(button,button.get_theme_stylebox("focus"))
 	return button
+
+func _bind_button(button: Button, key: String, callback: Callable, cell: Classic.GridCell = null) -> void:
+	var generation := _generation
+	var binding: String = button.get_meta("inventory_binding") if cell != null else ""
+	var window: String = shell.windows.top().get("id","")
+	var press := func():
+		if shell == null or generation != _generation or shell.windows.top().get("id") != window: return
+		# The same key and button can be mounted again within one render.
+		var source: Button = buttons.get(key)
+		if not is_instance_valid(source) or not source.is_inside_tree() or source.disabled: return
+		if not binding.is_empty() and source.get_meta("inventory_binding","") != binding: return
+		click()
+		callback.call()
+	var focus := func():
+		if window == layer and generation == _generation: _focus = key
+	if cell == null:
+		button.pressed.connect(press)
+		button.focus_entered.connect(focus)
+	else:
+		cell.listen(button.pressed,press)
+		cell.listen(button.focus_entered,focus)
+	buttons[key] = button
 
 func register_focus(control: Control, style: StyleBox) -> void:
 	control.set_meta("inventory_focus",style)
@@ -499,13 +530,20 @@ func inventory_options() -> Dictionary:
 	# Existing complete v1 view replacements without this additive field keep
 	# their prior display behavior. The shipped stock definition opts in explicitly.
 	return _presentation.get("inventory",{"hide_equipped":false,"show_all":true,"default_category":"all"})
-func grid_visible(record: Dictionary, carried := true) -> bool:
+func grid_entries(entries: Array, carried: bool) -> Array:
 	# DFU's backpack tabs filter local items only. A world lease already
 	# selects the complete, accessible remote inventory.
-	if not carried and context.has("world_access"): return true
+	if not carried and context.has("world_access"): return entries
 	var currency := currency_policy()
-	if currency.get("mode") == "balance" and record.get("money",{}).get("form") == "coin" and record.profile == currency.primary: return not carried
-	return not (inventory_options().hide_equipped and record.state.equipped) and _matches_category(record)
+	var balance: bool = currency.get("mode") == "balance"
+	var hide_equipped: bool = inventory_options().hide_equipped
+	var visible := []
+	for record: Dictionary in entries:
+		if balance and record.get("money",{}).get("form") == "coin" and record.profile == currency.primary:
+			if not carried: visible.append(record)
+		elif not (hide_equipped and record.state.equipped) and _matches_category(record):
+			visible.append(record)
+	return visible
 func _label(parent: Node, text: String) -> Label:
 	var label := Label.new()
 	label.text = text
@@ -562,6 +600,7 @@ func _matches_category(record: Dictionary) -> bool:
 	return true
 
 func render() -> void:
+	_mode_context.clear()
 	if is_instance_valid(_quantity_overlay): _quantity_overlay.free(); _quantity_overlay = null
 	var art: RefCounted = shell.host.controller.providers.inventory_art
 	# The fixed classic skin is a stock layout. Customized view definitions and
@@ -576,7 +615,8 @@ func render() -> void:
 	_classic = true
 	_generation += 1
 	buttons.clear(); _scrollers.clear(); _pane_nodes.clear()
-	preload("res://scripts/ui/inventory_classic.gd").new().render(self)
+	Classic.new().render(self)
+	if active() and feedback.is_empty() and quantity_draft.is_empty(): _mode_context = _mode_basis()
 
 func render_legacy() -> void:
 	_generation += 1
@@ -692,8 +732,7 @@ func _pane(parent: Node, pane: Dictionary, title: String, key: String) -> void:
 	var rows := _panel(parent,title,key)
 	var projection: Dictionary = shell.core.items.collections.projection(requester.get_ref(),{"session":context.session,"context":pane.context},pane.inventory)
 	if not projection.ok: _label(rows,"Unavailable: "+str(projection.get("kind"))); return
-	for record: Dictionary in projection.entries:
-		if not grid_visible(record,key == "carried"): continue
+	for record: Dictionary in grid_entries(projection.entries,key == "carried"):
 		var target := _capture(record,pane)
 		if selection.get("id") == record.id and selection.get("inventory") == pane.inventory: selection = target.duplicate(true)
 		var button := _button(rows,"item-"+key+"-"+str(record.id.category)+"-"+record.id.number,_name(record)+" ×"+str(record.quantity)+(" [E]" if record.state.equipped else ""),func():
@@ -767,6 +806,7 @@ func render_quantity() -> void:
 	call_deferred("_focus_if_current",_generation,weakref(editor),prompt)
 	editor.call_deferred("select_all")
 func dispose() -> void:
+	_mode_context.clear()
 	if is_instance_valid(_quantity_overlay): _quantity_overlay.free(); _quantity_overlay = null
 	if shell != null and shell.core.items.condition.notice_ready.is_connected(_condition_notice): shell.core.items.condition.notice_ready.disconnect(_condition_notice)
 	_condition_notices.clear()

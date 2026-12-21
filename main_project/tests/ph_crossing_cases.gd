@@ -359,6 +359,9 @@ func _play() -> void:
 	observations.initial = _counts()
 	observations.entry_map = core.automap.measurements.duplicate()
 	observations.entry_usec = core.provider.timings.get("entry_usec")
+	if stage == "inventory":
+		check("stock Inventory refresh",true,await load("res://tests/inventory_refresh_cases.gd").new().run(self))
+		return
 	if case_mode.begins_with("quick-"):
 		check("quick-use stage settled",true,await disposition.play(self))
 		return

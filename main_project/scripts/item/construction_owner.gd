@@ -67,6 +67,11 @@ func quick_choices(scope: String, actor: String, locale: String) -> Dictionary:
 		rows.append(row)
 	return {"ok":true,"rows":rows,"owner":binding.requester,"binding":generation,"serial":_serial,"revision":quick_revision()}
 
+## Conservative invalidation for visible inventory rows, including condition
+## and light progress. This never authorizes an action on a captured item.
+func inventory_revision() -> int:
+	return _serial
+
 ## A burning light updates progress every live interval. It can advance
 ## only its own captured revision and only over uninterrupted burn ticks.
 func quick_revision() -> int:
