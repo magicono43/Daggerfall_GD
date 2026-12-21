@@ -25,6 +25,9 @@ var _last_packet := {}
 var submitted := 0 # Count only, never retained descriptors/results.
 var _mode_labels := {}
 var _pending_skills := {} # Undelivered skill id -> also reached mastery.
+var _skill_labels := {}
+var _label_ticket := -1
+var _label_source := 0
 
 func _ready() -> void:
 	name = "GameplayHUD"; z_index = 19
@@ -88,11 +91,32 @@ func _skill_gains(session: String, gains: Dictionary, mastery: Array, _pending: 
 	for id: String in gains:
 		_pending_skills[id] = id in mastery or _pending_skills.get(id,false)
 
+## The career record also contains every race, answer and trait. Keep just
+## its 35 labels after the first named event in this content publication.
+func _career_labels(definitions: RefCounted) -> Dictionary:
+	var ticket: int = definitions.content_ticket()
+	if ticket >= 0 and ticket == _label_ticket and definitions.get_instance_id() == _label_source:
+		return _skill_labels
+	_clear_labels()
+	if ticket < 0: return _skill_labels
+	var read: Dictionary = definitions.query("char.career","policy","stock")
+	if not read.ok or definitions.content_ticket() != ticket: return _skill_labels
+	var skills: Dictionary = read.record.value.skills
+	for id: String in skills:
+		_skill_labels[id] = skills[id].label
+	_label_source = definitions.get_instance_id()
+	_label_ticket = ticket
+	return _skill_labels
+
+func _clear_labels() -> void:
+	_skill_labels.clear()
+	_label_ticket = -1
+	_label_source = 0
+
 func _show_skill_gains() -> void:
 	var definitions: RefCounted = shell.core.actors.definitions
 	var locale: String = shell.host.controller.providers.presentation.locale
-	var read: Dictionary = definitions.query("char.career","policy","stock")
-	var labels: Dictionary = read.record.value.skills if read.ok else {}
+	var labels := _career_labels(definitions)
 	# DFU presents in skill index order. Keep any additional ids as well.
 	var ordered := []
 	for id: String in SkillOrder.SKILLS:
@@ -100,7 +124,7 @@ func _show_skill_gains() -> void:
 	for id: String in _pending_skills:
 		if id not in SkillOrder.SKILLS: ordered.append(id)
 	for id: String in ordered:
-		var label: String = labels.get(id,{}).get("label",id.capitalize())
+		var label: String = labels[id] if labels.has(id) else id.capitalize()
 		var line := Text.text(definitions,locale,"skill.improved","Your {skill:string:plain} skill has improved.",{"skill":label},"character")
 		notify(scope,{"key":"character.skills","context":"gain/"+id,"text":line})
 		if _pending_skills[id]:
@@ -128,8 +152,7 @@ func _language_pacified(session: String, subject: String, skill: String, sequenc
 	var locale: String = shell.host.controller.providers.presentation.locale
 	var label := ""
 	if not subject.is_empty():
-		var read: Dictionary = definitions.query("char.career","policy","stock")
-		if read.ok: label = read.record.value.skills.get(skill,{}).get("label","")
+		label = _career_labels(definitions).get(skill,"")
 	var line: String
 	if label.strip_edges().is_empty():
 		line = Text.text(definitions,locale,"encounter.unseen","You have pacified an enemy.",{},"spellbook")
@@ -204,6 +227,7 @@ func retire(session: String) -> void:
 	provenance = {}
 	_mode_labels.clear()
 	_pending_skills.clear()
+	_clear_labels()
 	vital_animation.clear(); _vital_time = 0
 	visible = false
 	if is_instance_valid(canvas): canvas.free()
@@ -328,11 +352,12 @@ func _process(_delta: float) -> void:
 	var font: Font = art.popup_font(fallback) if art != null else fallback
 	var vitals_only: bool = shell.windows.top().get("window") == "rest"
 	if not vitals_only and not _pending_skills.is_empty(): _show_skill_gains()
-	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":vitals,"vital_config":config,"effects":ui.passive_effects if config.get("effects_visible",true) else [],"effect_total":ui._order.size(),"textures":_textures,"routine":notices.text_for(notices.current),"announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
+	var routine_rows := notices.rows()
+	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":vitals,"vital_config":config,"effects":ui.passive_effects if config.get("effects_visible",true) else [],"effect_total":ui._order.size(),"textures":_textures,"routine":routine_rows[0] if not routine_rows.is_empty() else "","announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
 	packet.labeled_rect = ui.get_global_rect() if not minimal else Rect2()
 	packet.vitals_only = vitals_only
 	if packet.vitals_only: packet.crosshair = false; packet.compass = false
-	packet.routine_rows = notices.rows(); packet.routine_scroll = notices.scroll_fraction()
+	packet.routine_rows = routine_rows; packet.routine_scroll = notices.scroll_fraction()
 	packet.vital_layers = vital_animation.projection()
 	# Configuration, decoded art and effect details aren't copied/rebuilt per frame.
 	if packet != _last_packet:

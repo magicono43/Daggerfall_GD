@@ -23,7 +23,11 @@ func advance(now: float) -> void:
 	_last_time = now
 	if policy.is_empty(): return
 	if not announcement.is_empty() and now >= announcement.until: announcement.clear()
-	queued = queued.filter(func(n: Dictionary): return now < n.queue_until)
+	# Check each deadline even while hidden. A policy rebind can leave
+	# shorter-lived rows behind older ones. Avoid copying the queue per frame.
+	if not queued.is_empty():
+		for i in range(queued.size()-1,-1,-1):
+			if now >= queued[i].queue_until: queued.remove_at(i)
 	if not current.is_empty() and now >= current.queue_until:
 		current.clear(); timer = 0
 	if current.is_empty() and not queued.is_empty(): current = queued.pop_front()
@@ -95,7 +99,7 @@ func scroll_fraction() -> float: return clampf(-timer/float(policy.get("scroll_s
 func rows() -> Array:
 	if current.is_empty(): return []
 	var values: Array = [text_for(current)]
-	for n: Dictionary in queued.slice(0,int(policy.rows)): values.append(text_for(n))
+	for i in mini(queued.size(),int(policy.rows)): values.append(text_for(queued[i]))
 	return values
 func text_for(n: Dictionary) -> String:
 	if n.is_empty(): return ""

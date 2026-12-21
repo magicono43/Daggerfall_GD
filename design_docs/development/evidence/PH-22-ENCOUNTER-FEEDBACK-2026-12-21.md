@@ -326,6 +326,9 @@ No production validation was relaxed.
 
 ## Cost and shipped inventory
 
+The [follow-up investigation](#follow-up-on-the-suspected-regression)
+tests the timing differences in these initial runs and records the fixes.
+
 From the repository root before editing and after integration, with no
 competing test, extra observer, frame detail or profiler, ran
 `& ./main_project/tools/review_ph_hud.ps1 -Mode headless -Stage settled`.
@@ -496,3 +499,132 @@ Failed rows record reproduction or investigation only.
    exports remain **deferred, awaiting explicit user instruction and
    authorization**. No human acceptance, parent, joint gate or milestone
    closure is implied.
+
+## Follow-up on the suspected regression
+
+**December 21, 2026.** The committed PH-22 HUD showed no reproducible
+settled slowdown against its parent. The earlier +8.38% and +2.01% isolated
+differences prompted this investigation. The pre-existing work below was
+measurable in both versions. This follow-up changes presentation cost only.
+
+### Paired test
+
+Started from a clean `e8fdc4d1b26f7b8f4e483363905201be90406b28`.
+Compared the HUD at `4678f21`, PH-22 at `e8fdc4d` and the working version
+against the same live player, camera, fonts and vitals view after ordinary
+five-block Explore entry. Used the same warmed Windows Godot 4.7.2 build,
+headless at a 60 fps cap, stock Minimal HUD, DATA opening time, 32 zero
+seed bytes and isolated storage. No other test or profiler ran concurrently.
+
+* A temporary test loaded the two committed presenters, notice queues,
+  reserve animations, canvases and HUD profiles directly from verified Git
+  blobs. Only the two preload paths changed in each archived presenter.
+  Bound both to the current session and warmed each of the three HUDs with
+  100 refresh pairs. Required the expected colors and route difference, the
+  same other packet fields and a visible, notice-free HUD before timing.
+* Each round timed 500 synchronous `vitals_view.refresh()` and HUD
+  `_process(0.0)` pairs per version. Ran all six orders four times, with
+  no gameplay step between calls. All versions kept the same canvas packet
+  and rebuilt no empty effects. Additional event tests used only PH-22 and
+  the working tree because earlier versions merged distinct actor successes.
+* The first run included an unchanged working tree as a control. Median
+  paired differences between the two commits across the three runs were
+  −0.15%, +0.07% and −0.37%. Across 72 matched batches the median was
+  −0.16%. The two copies of unchanged PH-22 differed by +0.17% in the
+  control run. The original 8% observation is consistent with timing
+  variability. This comparison isolates HUD code and presentation data.
+  It does not compare entire historical executables or estimate game FPS.
+
+### Measured changes
+
+Final comparison with PH-22, in **milliseconds per batch**. Each time
+column is a median. Percentages are medians of paired relative changes.
+
+| Matched work | PH-22 | Revised | Change | Faster pairs |
+| --- | ---: | ---: | ---: | ---: |
+| 500 settled refreshes | 49.888 | 46.438 | −6.93% | 24 / 24 |
+| 12 pacifications and refreshes | 7.668 | 3.878 | −49.08% | 8 / 8 |
+| 500 refreshes holding 12 messages | 56.142 | 51.125 | −9.01% | 8 / 8 |
+
+The slowest final settled batch took 51.749 ms versus 52.381 ms in PH-22.
+The first burst including label preparation took 6.220 ms versus 9.715 ms.
+The held rows remained live with eleven waiting, eight visible and a positive
+hold timer. Timings include formatting, queue and presentation work on new
+messages. They exclude detection and GPU drawing.
+
+### What changed and why
+
+* The normal HUD tick was the same in the parent and PH-22. It rebuilt
+  three nested reserve dictionaries and filtered even an empty queue on
+  each frame. The new [reserve animator](../../../main_project/scripts/ui/vital_animation.gd)
+  publishes immutable layers only on change. The [notice queue](../../../main_project/scripts/ui/hud_notices.gd)
+  expires waiting entries in place, including out-of-order deadlines.
+  The visible rows need no queue slice or second formatting of the top line.
+  Neither change skips hidden expiry, owner reads, camera updates or redraw
+  when an animation moves.
+* The [presenter](../../../main_project/scripts/ui/gameplay_hud.gd) previously
+  requested a detached copy of the full career policy for every named
+  pacification. A hundred such reads took 27–28 ms. The first named
+  pacification or visible skill batch now keeps just 35 labels. A registry
+  or publication change invalidates those labels before use. Failure is
+  retryable. Each event still resolves its localized message. Retirement
+  drops both caches. No action history, SAVE, gameplay or DATA change.
+* Isolating 1,000 operations in the control and final runs gave 8.775 →
+  4.604 ms for settled reserve observation, advance and projection,
+  1.103 → 0.499 ms for empty notice ticks and 52.582 → 45.599 ms for the
+  HUD alone. These measurements overlap. The first revision already cut
+  paired settled time by 6.74%. The final run supersedes its timings and
+  covers the further changes to waiting rows and the hold boundary.
+  Moving animation frames still rebuild layers. Larger authored queues
+  still cost more to scan. No startup or render-time improvement claimed.
+
+### Focused reruns and retention
+
+Repeated the original headless `review_ph_hud.ps1` selectors outside the
+diagnostic. The independent `settled` runs measured 102.152 → 94.508 ms
+(−7.48%) for 1,000 pairs, 38.482 → 38.695 ms for vitals alone and
+13.948 → 13.911 s for preparation. Both observed six effect revisions
+over 30 frames, no empty rebuilds and no redundant layout or input
+applications. The final `burst` measured 1.308 ms for twelve idle pairs
+and 6.909 ms with twelve distinct submissions, including the first lookup.
+The earlier PH-22 run above measured 10.515 ms. Prefer the paired results
+for attribution.
+
+[HUD cases](../../../main_project/tests/ph_hud_cases.gd) now check settled
+reuse outside the timed window, no eager reads, a single full policy read
+for twelve requests, replacement, failure, recovery and retirement.
+[DFU cases](../../../main_project/tests/hud_dfu_checks.gd) exercise mixed
+expiry times, old packet isolation, hold, interpolation, maximum and
+disabled transitions. The [replacement view](../../../main_project/tests/encounter_feedback_cases.gd)
+can still write its detached reserve layers without changing the HUD.
+Seven PNGs matched the earlier PH-22 captures byte for byte across
+`review_ph_hud.ps1` (loss, gain, settled, initial burst and hand stack),
+`verify_magic_utility.ps1` (translated encounter) and `verify_ph_rest.ps1`
+(skill popups). This checks for visual changes against the earlier Godot
+build. The human and DFU comparison limits above still apply.
+
+All nine processes exited successfully. Roots under `main_project/tests/.runs/`
+include fixtures, source identities, reports and logs. Each final check
+and the final paired run used identical hashes for the three changed
+runtime files. The engine hash was constant across all nine runs.
+
+| Check | Passed | Exact root |
+| --- | ---: | --- |
+| Settled, committed | 19 | `ph-hud-headless-00f5df840dd8428097eac3784b97067a` |
+| Paired, unchanged control | 37 | `ph-hud-headless-b914b5ce2a5a48d7921702dc8a856a1e` |
+| Paired, first revision | 37 | `ph-hud-headless-9bd8ded164394382a790b13b196fee36` |
+| Paired, final | 53 | `ph-hud-headless-23f7b9d1361040b0b836f016eb890c10` |
+| Settled, final | 24 | `ph-hud-headless-ed5631c8266344f58a0abfe1894e7afb` |
+| Burst, final | 18 | `ph-hud-headless-a9ee7f2a0304441dbae33b20eae743ad` |
+| Rendered `dfu` | 85 | `ph-hud-rendered-8d4b3e5b926b47a2b780307f2bf03280` |
+| Rendered `encounter-loose` | 36 | `magic-utility-rendered-011777cd406142aba501d6fc013dad96` |
+| Rendered `progress-skills` | 29 | `ph-rest-rendered-238555d281f244f6b10c31c3fd0feb63` |
+
+The temporary `paired` selector was removed before the maintained reruns.
+`main_project/tests/.checks/ph22-cost-225354/` retains the verified
+diagnostic archive, source identities, hook and runtime patches, comparisons,
+commands and cleanup records (9 files, 59,325 logical bytes). The nine run
+roots retain 99 files, 2,592,979 logical bytes after verified compaction.
+No older runs were cleaned. No broad regression or platform sweep, export,
+parent or milestone qualification was run. These remain deferred pending
+explicit user instruction and authorization.

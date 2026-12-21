@@ -78,6 +78,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("no stale labeled HUD flashes on Minimal reveal",false,_flash)
 	check("retirement drops transient notice work",true,shell.gameplay_hud.notices.current.is_empty() and shell.gameplay_hud.notices.queued.is_empty() and shell.gameplay_hud.notices.scope.is_empty())
 	check("retirement releases the old presentation packet",true,shell.gameplay_hud.canvas == null)
+	if stage in ["settled","burst"]:
+		check("retirement releases reserve layers and skill labels",true,shell.gameplay_hud.vital_animation.projection().is_empty() and shell.gameplay_hud._skill_labels.is_empty())
 	return result()
 
 func notice_checks() -> void:
@@ -463,6 +465,16 @@ func update_checks() -> void:
 	check("layout remains settled",false,ui._layout_dirty)
 	check("real owner projection after settled refresh",core.actors.presentation_projection(ui.scope,ui.actor),ui.projection().vitals)
 	if stage == "settled":
+		# Keep probes outside the historical 1,000-pair timing window.
+		var packet: Dictionary = hud.canvas.model
+		var queue: Array = hud.notices.queued
+		check("settled stock HUD is drawing without notices",true,hud.visible and not packet.is_empty() and hud.notices.rows().is_empty())
+		for i in 20:
+			ui.refresh()
+			hud._process(0.0)
+		check("unchanged reserves reuse the same snapshot",true,is_same(packet.vital_layers,hud.vital_animation.projection()))
+		check("no fresh empty queue or duplicate canvas submission",true,is_same(queue,hud.notices.queued) and is_same(packet,hud.canvas.model))
+		check("idle HUD needs no skill labels",true,hud._skill_labels.is_empty())
 		count_applications()
 		return
 	await press(KEY_SPACE)
@@ -478,6 +490,7 @@ func update_checks() -> void:
 func measure_notice_burst() -> void:
 	var hud: Control = shell.gameplay_hud
 	check("clean notice stack",[],hud.notices.rows())
+	check("no eager career preparation",true,hud._skill_labels.is_empty())
 	if not result().ok: return
 	var before: int = hud.submitted
 	var start := Time.get_ticks_usec()
@@ -493,6 +506,38 @@ func measure_notice_burst() -> void:
 	observations.delivery_12_usec = Time.get_ticks_usec()-start
 	observations.burst = [hud.submitted-before,hud.notices.queued.size(),hud.canvas.model.routine_rows.count("Pacified Imp using Impish skill.")]
 	check("twelve distinct deliveries with bounded visible stack",[12,11,8],observations.burst)
+	check("one set of published skill labels",[35,"Impish"],[hud._skill_labels.size(),hud._skill_labels.get("impish")])
+	check("legacy line agrees with top of stack",hud.canvas.model.routine_rows.front(),hud.canvas.model.routine)
+	check_career_reads()
+
+class CareerProbe extends RefCounted:
+	var ticket := 1
+	var reads := 0
+	var label := "Impish"
+	var available := true
+	func content_ticket() -> int: return ticket
+	func query(domain: String, path: String, id: String) -> Dictionary:
+		reads += 1
+		if not available or [domain,path,id] != ["char.career","policy","stock"]: return {"ok":false}
+		return {"ok":true,"record":{"value":{"skills":{"impish":{"label":label}}}}}
+
+func check_career_reads() -> void:
+	var hud := preload("res://scripts/ui/gameplay_hud.gd").new()
+	var source := CareerProbe.new()
+	for i in 12: hud._career_labels(source)
+	check("one complete read per current publication",1,source.reads)
+	source.ticket += 1
+	source.label = "New label"
+	source.available = false
+	check("failed replacement leaves no old labels",{},hud._career_labels(source))
+	source.available = true
+	check("same ticket can recover after failure","New label",hud._career_labels(source).get("impish"))
+	var other := CareerProbe.new()
+	other.ticket = source.ticket
+	check("equal ticket on another registry cannot borrow labels","Impish",hud._career_labels(other).get("impish"))
+	other.ticket = -1
+	check("unpublished source stays empty without a query",[{},1],[hud._career_labels(other),other.reads])
+	hud.free()
 
 func measure_presenters() -> void:
 	var started := Time.get_ticks_usec()

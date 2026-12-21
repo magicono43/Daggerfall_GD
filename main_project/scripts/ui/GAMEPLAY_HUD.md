@@ -1,5 +1,26 @@
 # Gameplay HUD — PH-22 H1
 
+## Reserve and notice refresh, 2026-12-21
+
+The [paired PH-22 measurements](../../../design_docs/development/evidence/PH-22-ENCOUNTER-FEEDBACK-2026-12-21.md#follow-up-on-the-suspected-regression)
+cover the ordinary HUD with steady reserves, new deliveries and a held stack.
+Keep fresh owner reads, aim and heading, interpolation and hidden expiry on
+their existing schedules. The reserve animator publishes a read-only layer
+snapshot on demand. It replaces that snapshot when a pool or maximum changes,
+a trail moves or disabling animation snaps it to the target. The preceding
+canvas packet stays intact. A replacement view still gets its own writable
+deep copy. Retirement drops both the model and the derived layers.
+
+Waiting entries expire in place even when a policy update gives a later
+entry a shorter lifetime. Both the legacy top line and the stack use the
+same formatted first row. The first named language result or visible skill
+batch reads the published career policy. Keep only the 35 skill labels for
+that registry, content ticket and session. A source or ticket change drops
+them before the next use. Missing or failed reads remain retryable. Session
+retirement releases the labels. Anonymous and filtered notices need no
+career lookup. Text still resolves in the current locale for each event.
+These projections are absent from SAVE.
+
 ## Refresh and lifetime, 2026-12-12
 
 `SessionShell.advance_actor_presentation` refreshes the scoped vitals view

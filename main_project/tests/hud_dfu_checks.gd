@@ -142,15 +142,32 @@ func notice_cases(policy: Dictionary) -> void:
 	check("cancel scrolling aim retains the new result",[[speech.text],4.5],[n.rows(),n.timer])
 	n.advance(6.4)
 	check("promoted result scrolls away once",[],n.rows())
+	n.retire("s"); n.bind("s",policy)
+	n.submit("s",d,0); n.submit("s",speech,0)
+	var queue: Array = n.queued
+	var shorter := policy.duplicate(true)
+	shorter.queued_seconds = 0.2
+	n.bind("s",shorter)
+	n.submit("s",d.merged({"context":"late","text":"Late"},true),0.1)
+	n.advance(0.4)
+	check("only the shorter waiting deadline expired",["One",speech.text],n.rows())
+	check("preserve queue storage through expiry",true,is_same(queue,n.queued))
 
 func facts(health: int, maximum := 100) -> Dictionary:
 	return {"current":{"health":health,"fatigue":100,"magicka":100},"maximum":{"health":maximum,"fatigue":100,"magicka":100}}
 func animation_cases(policy: Dictionary) -> void:
 	var a := preload("res://scripts/ui/vital_animation.gd").new()
-	a.observe(facts(100),policy); a.observe(facts(40),policy)
+	a.observe(facts(100),policy)
+	var full: Dictionary = a.projection()
+	a.observe(facts(40),policy)
+	var loss: Dictionary = a.projection()
+	check("prior packet stays immutable during loss",true,full.is_read_only() and full.health.is_read_only() and full.health.fill==1.0 and not is_same(full,loss))
 	check("loss changes main reserve immediately",true,is_equal_approx(a.states.health.fill,0.4))
 	check("loss keeps only a temporary previous-level trail",1.0,a.states.health.loss)
-	a.advance(0.5,policy); a.advance(0.2,policy)
+	a.advance(0.5,policy)
+	check("loss hold keeps its layers",true,is_same(loss,a.projection()))
+	a.advance(0.2,policy)
+	check("active interpolation replaces the visible snapshot",true,is_equal_approx(a.projection().health.loss,0.7) and loss.health.loss==1.0)
 	check("loss interpolation has the DFU midpoint",true,is_equal_approx(a.states.health.loss,0.7))
 	a.advance(0.2,policy)
 	check("loss trail ends at current reserve",true,is_equal_approx(a.states.health.loss,0.4) and not a.states.health.active)
@@ -162,7 +179,15 @@ func animation_cases(policy: Dictionary) -> void:
 	a.advance(10,policy)
 	check("unfinished animation metadata is released",false,a.states.health.has("elapsed"))
 	a.observe(facts(0,0),policy); check("zero maximum clears every layer",{"fill":0.0,"loss":0.0,"gain":0.0},a.projection().health)
+	a.observe(facts(100),policy); a.observe(facts(50),policy)
+	var disabled := policy.merged({"enabled":false},true)
+	a.observe(facts(50),disabled)
+	var fixed: Dictionary = a.projection()
+	check("disable snaps an active trail",{"fill":0.5,"loss":0.5,"gain":0.5},fixed.health)
+	a.observe(facts(50),disabled); a.advance(1,disabled)
+	check("disabled animation also reuses settled layers",true,is_same(fixed,a.projection()))
 	a.clear(); check("animation retirement retains no actor facts",{},a.states)
+	check("retirement leaves no cached projection",{},a.projection())
 
 func reserve_captures() -> void:
 	var hud: Control = h.shell.gameplay_hud

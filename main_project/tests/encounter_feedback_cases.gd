@@ -265,6 +265,12 @@ func modded(imps: Array) -> void:
 		check("full wrapped rows fit and do not overlap",true,top.get_line_count()<=4 and next.get_line_count()<=4 and maxi(top.get_line_count(),next.get_line_count())>1 and top.get_rect().end.y<=next.position.y and next.get_rect().end.y<=view._popup_clip.size.y and next.get_global_rect().end.y<view._announcement.get_global_rect().position.y)
 		check("simultaneous mode line","Interaction is now in info mode.",view._announcement.text)
 		await shot("translated")
+		var layers: Dictionary = hud.vital_animation.projection()
+		var fill: float = layers.health.fill
+		check("custom view receives detached reserve layers",true,not is_same(view.model.vital_layers.health,layers.health) and not view.model.vital_layers.health.is_read_only())
+		if not result().ok: return
+		view.model.vital_layers.health.fill = -1.0
+		check("view cannot alter a reused reserve snapshot",fill,hud.vital_animation.projection().health.fill)
 		view.model.routine_rows.clear()
 		view.model.profile.notices.routes["encounter.pacified"] = "off"
 		check("view mutation cannot change delivery, policy or peace",[rows,false,true],[hud.notices.rows(),hud.profile.notices.routes.get("encounter.pacified")=="off",npc.protects(imps[0],actor)])
