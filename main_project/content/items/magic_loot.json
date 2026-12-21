@@ -1,0 +1,1020 @@
+{
+  "domain": "item.loot",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "magic-gems",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-000",
+          "dfu-item-001",
+          "dfu-item-002",
+          "dfu-item-003",
+          "dfu-item-004",
+          "dfu-item-005",
+          "dfu-item-006",
+          "dfu-item-007"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "magic-jewellery",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-133",
+          "dfu-item-134",
+          "dfu-item-135",
+          "dfu-item-136",
+          "dfu-item-137",
+          "dfu-item-138",
+          "dfu-item-139",
+          "dfu-item-140"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "magic-wearable-jewellery",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-133",
+          "dfu-item-134",
+          "dfu-item-135",
+          "dfu-item-136",
+          "dfu-item-137",
+          "dfu-item-138",
+          "dfu-item-139"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "magic-weapons",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-113",
+          "dfu-item-114",
+          "dfu-item-115",
+          "dfu-item-116",
+          "dfu-item-117",
+          "dfu-item-118",
+          "dfu-item-119",
+          "dfu-item-120",
+          "dfu-item-121",
+          "dfu-item-122",
+          "dfu-item-123",
+          "dfu-item-124",
+          "dfu-item-125",
+          "dfu-item-126",
+          "dfu-item-127",
+          "dfu-item-128",
+          "dfu-item-129",
+          "dfu-item-130"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "magic-player-weapons",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.player-weapon-v1",
+        "forms": {
+          "breton": {
+            "male": {
+              "body": "male-human",
+              "pool": "magic-weapons"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "magic-weapons"
+            }
+          },
+          "nord": {
+            "male": {
+              "body": "male-human",
+              "pool": "magic-weapons"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "magic-weapons"
+            }
+          },
+          "high-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "magic-weapons"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "magic-weapons"
+            }
+          },
+          "dark-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "magic-weapons"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "magic-weapons"
+            }
+          },
+          "wood-elf": {
+            "male": {
+              "body": "male-elf",
+              "pool": "magic-weapons"
+            },
+            "female": {
+              "body": "female-elf",
+              "pool": "magic-weapons"
+            }
+          },
+          "redguard": {
+            "male": {
+              "body": "male-human",
+              "pool": "magic-weapons"
+            },
+            "female": {
+              "body": "female-human",
+              "pool": "magic-weapons"
+            }
+          },
+          "khajiit": {
+            "male": {
+              "body": "male-khajiit",
+              "pool": "magic-weapons"
+            },
+            "female": {
+              "body": "female-khajiit",
+              "pool": "magic-weapons"
+            }
+          },
+          "argonian": {
+            "male": {
+              "body": "male-argonian",
+              "pool": "magic-weapons"
+            },
+            "female": {
+              "body": "female-argonian",
+              "pool": "magic-weapons"
+            }
+          }
+        },
+        "ammo_body": "male-human",
+        "provenance": {
+          "source": "DFU 1.1.1 LootTables.GenerateRandomLoot and ItemBuilder.CreateRandomWeapon, ApplyWeaponMaterial",
+          "license": "DFU MIT, DFU_LICENSE.txt",
+          "difference": "Weapon archives depend on player gender only. Explicit race and gender mappings share one finite WP pool. A separate fixed body keeps arrow stacks independent of player appearance."
+        }
+      }
+    },
+    {
+      "id": "regular-010",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-010",
+        "price": 1530,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-021",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-011",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-011",
+        "price": 1200,
+        "powers": [
+          {
+            "trigger": "held",
+            "spell": "classic-spell-075",
+            "cost": 0,
+            "equip_base": 200
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-012",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-012",
+        "price": 1020,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-031",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-013",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-013",
+        "price": 3030,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-034",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-014",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-014",
+        "price": 250,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-004",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-015",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-015",
+        "price": 1740,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-018",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-016",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-016",
+        "price": 900,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-017",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-017",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-017",
+        "price": 1020,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-014",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-018",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-018",
+        "price": 1000,
+        "powers": [
+          {
+            "trigger": "vampiric",
+            "spell": "",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-019",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-019",
+        "price": 480,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-006",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-020",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-020",
+        "price": 330,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-003",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-021",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-021",
+        "price": 170,
+        "powers": [
+          {
+            "trigger": "held",
+            "spell": "classic-spell-039",
+            "cost": 0,
+            "equip_base": 29
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-022",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-022",
+        "price": 1500,
+        "powers": [
+          {
+            "trigger": "absorption",
+            "spell": "",
+            "cost": 0
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-023",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-023",
+        "price": 130,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-038",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-024",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-024",
+        "price": 240,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-035",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-025",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-025",
+        "price": 1040,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-016",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-026",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-026",
+        "price": 380,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-007",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-027",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-027",
+        "price": 1620,
+        "powers": [
+          {
+            "trigger": "strikes",
+            "spell": "classic-spell-046",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-028",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-028",
+        "price": 2290,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-026",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-029",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-029",
+        "price": 900,
+        "powers": [
+          {
+            "trigger": "skill",
+            "spell": "",
+            "cost": 0
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-030",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-030",
+        "price": 470,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-013",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-031",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-031",
+        "price": 1420,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-019",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-032",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-032",
+        "price": 760,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-029",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-033",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-033",
+        "price": 840,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-023",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-034",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-034",
+        "price": 360,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-060",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-035",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-035",
+        "price": 1020,
+        "powers": [
+          {
+            "trigger": "held",
+            "spell": "classic-spell-074",
+            "cost": 0,
+            "equip_base": 170
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-036",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-036",
+        "price": 1650,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-009",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-037",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-037",
+        "price": 1200,
+        "powers": [
+          {
+            "trigger": "held",
+            "spell": "classic-spell-076",
+            "cost": 0,
+            "equip_base": 200
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-038",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-038",
+        "price": 1200,
+        "powers": [
+          {
+            "trigger": "held",
+            "spell": "classic-spell-077",
+            "cost": 0,
+            "equip_base": 200
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-039",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-039",
+        "price": 1200,
+        "powers": [
+          {
+            "trigger": "held",
+            "spell": "classic-spell-078",
+            "cost": 0,
+            "equip_base": 200
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-040",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-040",
+        "price": 1200,
+        "powers": [
+          {
+            "trigger": "held",
+            "spell": "classic-spell-079",
+            "cost": 0,
+            "equip_base": 200
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-041",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-041",
+        "price": 1200,
+        "powers": [
+          {
+            "trigger": "held",
+            "spell": "classic-spell-080",
+            "cost": 0,
+            "equip_base": 200
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-042",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-042",
+        "price": 1200,
+        "powers": [
+          {
+            "trigger": "held",
+            "spell": "classic-spell-081",
+            "cost": 0,
+            "equip_base": 200
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-043",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-043",
+        "price": 4230,
+        "powers": [
+          {
+            "trigger": "strikes",
+            "spell": "classic-spell-051",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-044",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-044",
+        "price": 1020,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-027",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "regular-045",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "magic-power",
+        "source": "classic-magic-045",
+        "price": 2140,
+        "powers": [
+          {
+            "trigger": "used",
+            "spell": "classic-spell-033",
+            "cost": 10
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "special-mi",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.magic-v1",
+        "candidates": [
+          "regular-010",
+          "regular-011",
+          "regular-012",
+          "regular-013",
+          "regular-014",
+          "regular-015",
+          "regular-016",
+          "regular-017",
+          "regular-018",
+          "regular-019",
+          "regular-020",
+          "regular-021",
+          "regular-022",
+          "regular-023",
+          "regular-024",
+          "regular-025",
+          "regular-026",
+          "regular-027",
+          "regular-028",
+          "regular-029",
+          "regular-030",
+          "regular-031",
+          "regular-032",
+          "regular-033",
+          "regular-034",
+          "regular-035",
+          "regular-036",
+          "regular-037",
+          "regular-038",
+          "regular-039",
+          "regular-040",
+          "regular-041",
+          "regular-042",
+          "regular-043",
+          "regular-044",
+          "regular-045"
+        ],
+        "groups": {
+          "0": [
+            "ph-player-armor",
+            "magic-player-weapons",
+            "ph-player-clothing",
+            "special-rl",
+            "ph-player-clothing",
+            "magic-gems",
+            "magic-jewellery"
+          ],
+          "1": [
+            "ph-player-armor",
+            "magic-player-weapons",
+            "ph-player-clothing",
+            "ph-player-clothing",
+            "magic-jewellery"
+          ],
+          "2": [
+            "magic-player-weapons"
+          ]
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        },
+        "wearable_groups": {
+          "0": [
+            "ph-player-armor",
+            "magic-player-weapons",
+            "ph-player-clothing",
+            "ph-player-clothing",
+            "magic-gems",
+            "magic-wearable-jewellery"
+          ],
+          "1": [
+            "ph-player-armor",
+            "magic-player-weapons",
+            "ph-player-clothing",
+            "ph-player-clothing",
+            "magic-wearable-jewellery"
+          ],
+          "2": [
+            "magic-player-weapons"
+          ]
+        }
+      }
+    }
+  ]
+}

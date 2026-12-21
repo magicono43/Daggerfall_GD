@@ -2,6 +2,29 @@
 
 # ITEM condition and recoverable break lifecycle — IMP-018 Increment 3
 
+## PH regular power payments, 2026-12-20
+
+The [regular power inventory](evidence/PH-REGULAR-MAGIC-2026-12-20.md)
+uses an explicit durable `enchanted-condition` selection on the unit. A
+non-wearable wand or religious item has no pretend equipment slot. Its
+condition is still checked against this profile. Physical wear and
+`magic.item-power-v1` payments use separate original-source intents through
+the custody requester's existing admission. A live cast release, eligible
+positive-D0 strike or due held-power maintenance event authorizes only its
+own payment. A separately charged store and fuel are not interchangeable
+with condition.
+
+Stock Used and Strikes require ten points for each paid member. They use
+the committed-power phase, including delivery before final break cleanup.
+An earlier physical break suppresses live-source work. Released flights,
+timed effects and other items survive the break. A retained outstanding
+consumer resumes through the same operation. The condition owner releases
+completed requests, cleanup and auxiliary indexes via `release_combat`.
+Settled native state retains condition and power provenance on the original
+unit, with ongoing held powers in MAGIC. The pending-operation capture gate
+still applies. This supersedes the earlier controlled-only limitation below
+for these specific regular profiles.
+
 **IMP-023 Increment 2:** The [native owner contract](SAVE_NATIVE_OWNER_CONTRACT.md)
 retains settled condition profiles, episodes, outcomes, retired identities and
 original combat-wear requests. Owner validation checks arithmetic and ITEM links;

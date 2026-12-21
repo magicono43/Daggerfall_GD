@@ -29,6 +29,7 @@ var _presentation := {}
 var _pane_nodes := {}
 var feedback := ""
 var _feedback_focus := ""
+var _recipe_detail := ""
 var _classic := false
 var navigation_focus := false
 var _input: Node
@@ -39,16 +40,19 @@ func _name(record: Dictionary) -> String:
 	return _name_facts(record).name
 
 func _name_facts(record: Dictionary) -> Dictionary:
-	var utility: Dictionary = shell.core.items.utility.disclosure(record)
-	if utility.ok and utility.get("applicable",false): return {"ok":true,"base":utility.name,"name":utility.name,"material":""}
+	var utility: Dictionary = shell.core.items.utility.disclosure(record,shell.host.controller.providers.presentation.locale if shell.host.controller.providers.presentation != null else "en")
+	# DFU suppresses material on unidentified items. Once identified, the
+	# regular power name occupies the usual localized material format slot.
+	var power: String = utility.get("power","") if utility.ok else ""
+	if utility.ok and utility.get("applicable",false) and power.is_empty(): return {"ok":true,"base":utility.name,"name":utility.name,"material":""}
 	var definitions: RefCounted = shell.core.items.definitions
 	var text: RefCounted = shell.host.controller.providers.presentation
 	var epoch := JSON.stringify([context.get("session"),definitions.content_ticket(),text.locale if text != null else "en",text.generation if text != null else 0])
 	if epoch != _name_epoch: _names.clear(); _name_epoch = epoch
 	# Disclosure comes from this locked content generation, never an identified
 	# flag or hidden effects. Cache contains current presentation combinations only.
-	var key := JSON.stringify([record.profile,record.kind,record.category,record.material,record.quantity == 1])
-	if not _names.has(key): _names[key] = preload("res://scripts/ui/inventory_names.gd").resolve(definitions,text,record)
+	var key := JSON.stringify([record.profile,record.kind,record.category,record.material,record.quantity == 1,power])
+	if not _names.has(key): _names[key] = preload("res://scripts/ui/inventory_names.gd").resolve(definitions,text,record,utility.name if not power.is_empty() else "")
 	return _names[key].duplicate()
 
 func _init(session_shell: RefCounted) -> void:
@@ -93,6 +97,7 @@ func _bind_model(owner: Object, value: Dictionary) -> Dictionary:
 	selection.clear()
 	quantity_draft.clear()
 	feedback = ""
+	_recipe_detail = ""
 	return {"ok":true}
 func _retire(scope: String) -> void:
 	if context.get("session") != scope: return
@@ -106,6 +111,7 @@ func _retire(scope: String) -> void:
 	selection.clear()
 	quantity_draft.clear()
 	feedback = ""
+	_recipe_detail = ""
 	layer = ""
 	_generation += 1
 func active() -> bool:
@@ -122,6 +128,7 @@ func open() -> Dictionary:
 	category = inventory_options().default_category
 	hovered.clear()
 	feedback = ""
+	_recipe_detail = ""
 	selection.clear()
 	quantity_draft.clear()
 	_scroll.clear()
@@ -151,7 +158,7 @@ func _capture(record: Dictionary, pane: Dictionary, slot := "") -> Dictionary:
 	var remote: bool = pane.inventory != context.inventory
 	var destination: Dictionary = context.inventory if remote else context.get("remote",{}).get("inventory",{})
 	return {"session":context.session,"context":pane.context,"inventory":pane.inventory.duplicate(true),"destination":destination.duplicate(true),"id":record.id.duplicate(true),"item_revision":record.revision,"quantity":record.quantity,"equipment_revision":_equipment.revision,"actor":context.actor,"layout":context.layout,"slot":slot,"request":_request_id(),"generation":_generation,"layer":layer,"remote":remote,
-		"render_generation":shell.host.render_generation,"window_generation":shell.windows.context_generation}
+		"world_access":context.get("world_access",""),"render_generation":shell.host.render_generation,"window_generation":shell.windows.context_generation}
 func _current(target: Dictionary) -> bool:
 	return active() and target.get("generation") == _generation and target.get("session") == context.get("session") and target.get("layer") == layer
 func select(target: Dictionary) -> void:
@@ -228,7 +235,10 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			# No semantic bindings, hidden knowledge, enchantment/curse data or
 			# undisclosed contents reach inspection or hover presentation.
 			notice = preload("res://scripts/ui/inventory_info.gd").describe(self,read.record)
-			feedback_message(notice)
+			var instructions := ""
+			if read.record.kind == "recipe":
+				instructions = preload("res://scripts/data/alchemy.gd").recipe_text(read.record.state.contents,shell.core.items.definitions)
+			feedback_message(notice,instructions)
 			result = {"ok":true,"kind":"inspected"}
 	elif action == "equip":
 		var world_pickup: bool = context.has("world_access") and target.remote
@@ -265,6 +275,8 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 		if not feedback.is_empty(): return {"ok":false,"kind":"busy"}
 		refresh() # Capture the current pane scroll before yielding.
 		result = shell.use_inventory_item(owner,target)
+		if result.ok and not result.get("message","").is_empty(): feedback_message(result.message)
+		if result.ok and result.get("kind") in ["lit","doused"]: shell.sync_carried_light()
 		if result.get("kind") == "opening": return result # The outer activation owns feedback.
 		# A yielded window owns input and any recovery. Keep the inventory's
 		# selection, scroll and focus for Back, but retire old control callbacks.
@@ -272,8 +284,8 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			_generation += 1
 			return result
 	if action != "info" or not result.ok:
-		notice = ("Committed: "+str(result.kind)) if result.ok else str(result.get("reason",""))
-		if notice.is_empty(): notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
+		notice = result.get("message","") if action == "use" and result.ok else (("Committed: "+str(result.kind)) if result.ok else str(result.get("reason","")))
+		if notice.is_empty() and not result.ok: notice = "Cannot complete action: "+str(result.get("kind","unavailable"))
 		if not equip_record.is_empty():
 			notice = preload("res://scripts/ui/inventory_info.gd").equip_refusal(self,equip_record,result.kind,notice)
 			if notice.is_empty(): return result
@@ -518,22 +530,31 @@ func _panel(parent: Node, title: String, key: String) -> VBoxContainer:
 func click() -> void:
 	shell.host.controller.providers.creation_art.play_dialog_click(shell.host)
 
-func feedback_message(value: String) -> void:
+func feedback_message(value: String, instructions := "") -> void:
 	feedback = value
+	_recipe_detail = instructions
 	_feedback_focus = _focus
 	refresh()
 
 func dismiss_feedback() -> void:
-	feedback = ""
-	_focus = _feedback_focus
+	feedback = _recipe_detail
+	_recipe_detail = ""
+	if feedback.is_empty(): _focus = _feedback_focus
 	refresh()
 
 func _matches_category(record: Dictionary) -> bool:
 	if category == "gold": return record.get("money",{}).get("form") == "coin"
 	if category == "equipment": return record.kind in ["weapon","armor","ammo"]
-	if category == "misc": return record.kind not in ["weapon","armor","ammo","ingredient"]
-	if category == "magic": return record.state.knowledge.get("magical",false)
-	if category == "ingredients": return record.kind == "ingredient"
+	if category == "magic": return record.state.knowledge.get("magical",false) or (record.state.enchanted and record.state.knowledge.get("identity",false))
+	if category in ["ingredients","misc"]:
+		var ingredient: bool = record.kind == "ingredient"
+		# An unidentified enchanted gem must appear with plain gems. The
+		# Ingredients filter must not disclose a hidden power by omission.
+		if record.kind == "accessory" and not (record.state.enchanted and record.state.knowledge.get("identity",false)):
+			var base: Dictionary = shell.core.items.definitions.query("item-spell.inputs","catalog",record.definition.record)
+			ingredient = base.ok and base.record.value.data.isIngredient
+		if category == "ingredients": return ingredient
+		return not ingredient and record.kind not in ["weapon","armor","ammo"]
 	return true
 
 func render() -> void:

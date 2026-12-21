@@ -115,7 +115,7 @@ func npc_bow(scope: String, actor: String, policy: Dictionary) -> Dictionary:
 	for key: String in keys:
 		var r: Dictionary = a._possessions[key]
 		if r.kind != "weapon" or r.profile not in policy.bows or r.condition <= 0: continue
-		if r.state.quest or r.state.enchanted: return failure("required_npc_bow_source_provider")
+		if r.state.quest or (r.state.enchanted and not a.enchantments.validate(r)): return failure("required_npc_bow_source_provider")
 		return {"ok":true,"available":true,"source":{"kind":"weapon","id":r.id.duplicate(true),"actor":actor,"profile":r.profile,"material":r.material,"condition":r.condition,"role":"bow"},"weapon":{"id":r.id.duplicate(true),"revision":r.revision,"actor":actor,"condition":r.condition,"profile":r.profile,"material":r.material,"enchanted":r.state.enchanted,"equipment_revision":_actors.get(actor,{}).get("revision",0)}}
 	return {"ok":true,"available":false}
 
@@ -568,6 +568,8 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 		incoming.revision += 1
 		incoming.state.equipped = true
 		plan[c._key(incoming.id)] = incoming
+	var held: Dictionary = a.enchantments.held.prepare(r.actor,incoming,plan)
+	if not held.ok: return held
 	var transition := {"contract":TRANSITION,"provider":auth.equipment.provider,"session":r.session,"operation":key,"actor":r.actor,"inventory":r.inventory.duplicate(true),"layout":r.layout,"action":r.action,"before":before.items.duplicate(true),"outgoing":outgoing,"incoming":incoming.duplicate(true),"placement":placement.duplicate(true),"hand_role":mapping.value.hand_role,"actor_revision":traits.revision,"phase":"prepare"}
 	var protection := _protection_plan(r,before,plan,incoming)
 	if not protection.ok: return protection
@@ -602,6 +604,7 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 	transition["preparation"] = prepared.duplicate(true)
 	var guard := func() -> Dictionary:
 		if owner.collection_revision() != revision or _traits(r) != traits: return failure("stale_admission")
+		if held.has("state") and held.state.revision != a._core.get_ref().timed_effects._revision: return failure("stale_admission")
 		var current_access: Dictionary = c.access(owner,source_request,item)
 		if not current_access.ok: return current_access
 		return {"ok":true}
@@ -633,6 +636,7 @@ func _execute(owner: Object, r: Dictionary, auth: Dictionary, key: String) -> Di
 	committed["equipment_revision"] = after.revision
 	committed["items"] = after.items.duplicate(true)
 	_receipts[key] = {"input":r.duplicate(true),"outcome":committed.duplicate(true),"transition":transition.duplicate(true),"delivered":false,"protection_delivered":false,"powers_delivered":powers.sources.is_empty() and not _has_powers(r,before)}
+	if held.has("state"): _receipts[key]["held"] = held.state
 	var gate_owner: String = "equipment-recovery-"+r.actor
 	_receipts[key]["gate_owner"] = gate_owner
 	_pending[r.actor] = key
@@ -677,6 +681,10 @@ func _deliver(owner: Object, key: String) -> Dictionary:
 	if receipt.delivered: return receipt.outcome.duplicate(true)
 	var a: RefCounted = _authority.get_ref()
 	var actor := _delivery_context(receipt.input)
+	if receipt.has("held"):
+		var active: Dictionary = a.enchantments.held.complete(receipt.input.actor,key,receipt.held)
+		if not active.ok: return {"ok":false,"committed":true,"kind":"recovery_required","obligations":["MAGIC-held-powers"],"outcome":receipt.outcome.duplicate(true)}
+		receipt.erase("held")
 	if not receipt.powers_delivered:
 		var powers: Dictionary = a.collections._provider_result(owner.equipment_powers_reconstruct(receipt.transition.duplicate(true)) if receipt.transition.has("restoration") else owner.equipment_powers_complete(receipt.transition.duplicate(true)))
 		if not a.context(owner,actor).ok: return failure("stale_session")

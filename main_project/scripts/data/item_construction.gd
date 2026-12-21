@@ -2,6 +2,10 @@ extends RefCounted
 ## Semantic DATA adapter. Reader records remain structural, never globally enabled.
 const DOMAIN := "item.construction"
 const VERSION := "item-construction-v1"
+const ALCHEMY = preload("res://scripts/data/alchemy.gd")
+const READABLES = preload("res://scripts/data/readables.gd")
+const LIGHT = preload("res://scripts/item/portable_light.gd")
+const SPECIAL_TYPES := ["ingredient","potion","recipe","book","map","religious","accessory"]
 const OPEN_SPELLBOOK := "open-spellbook"
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
@@ -11,16 +15,16 @@ static func sources() -> Array:
 	# Explicit supported appearance inventory. Added providers/archives must declare
 	# their own early reader support; runtime coordinate guessing is unavailable.
 	var result: Array = []
-	for archive in [207,233,234,235,236,237,238,239,240,241,242,245,246,247,248,249,250,251,252]:
+	for archive in [202,204,205,206,207,208,209,210,211,216,254,233,234,235,236,237,238,239,240,241,242,245,246,247,248,249,250,251,252]:
 		result.append({"file":"TEXTURE.%03d" % archive,"format":"classic-texture-v1"})
 	return result
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item-spell.inputs"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":sources()}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item-spell.inputs","magic.definitions","magic.health","magic.timed"],"operations":["add","replace","patch"],"required_resources":["profiles"],"capabilities":["data."+VERSION],"classic_sources":sources()}
 func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Construction uses profiles."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["construction.json","object_supplies.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	for file in ["construction.json","object_supplies.json","religious.json","accessories.json","alchemy.json","readables.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -81,7 +85,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if not N.integer(v.coefficients.get(key),1,1000000): return "Unsafe material coefficient."
 		if v.get("pending_consumers") != ["combat","equipment","save"]: return "Construction cannot certify future consumers."
 		return ""
-	if v.get("kind") != "template" or v.size() != 13 or v.get("provider") != "builtin.properties-v1" or v.get("type") not in ["weapon","armor","clothing","ammo"] or v.get("identity") not in ["item","stack"]: return "Complete supported template profile required."
+	if v.get("kind") != "template" or v.size() != 13 + int(v.has("special")) or v.get("provider") != "builtin.properties-v1" or v.get("type") not in ["weapon","armor","clothing","ammo"] + SPECIAL_TYPES or v.get("identity") not in ["item","stack"]: return "Complete supported template profile required."
 	if not v.get("materials") is Array or (v.type in ["weapon","armor"] and not keys(v.materials)) or (v.type == "clothing" and not v.materials.is_empty()) or (v.type == "ammo" and not v.materials.is_empty() and not keys(v.materials)): return "Explicit compatible material inventory required."
 	if not Paths.valid_id(v.get("template","")) or not keys(v.get("bodies")) or not keys(v.get("dyes")) or not v.get("styles") is Dictionary or v.styles.is_empty() or not v.get("visual") is Dictionary: return "Definition and complete appearance mapping required."
 	if v.get("default_dye") not in v.dyes: return "Supported explicit default dye required."
@@ -95,13 +99,21 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		for style in v.styles[category]:
 			if not Paths.valid_id(style) or style == "default" or not N.integer(v.styles[category][style],0,254): return "Stable style key and explicit resource variant required."
 	if v.type == "ammo" and (v.identity != "stack" or v.styles.keys() != ["neutral"]): return "Ordinary arrows are neutral stacks."
-	if v.type != "ammo" and v.identity != "item": return "Equipment has individual identity."
+	if v.type in SPECIAL_TYPES:
+		if not v.materials.is_empty() or v.styles.keys() != ["neutral"]: return "Special possessions require neutral construction."
+		if v.identity != ("stack" if v.type in ["ingredient","potion","book"] else "item"): return "Unsupported special possession identity."
+		match v.type:
+			"ingredient","potion","recipe": return ALCHEMY.reason(v)
+			"book","map": return READABLES.reason(v)
+			"religious": return LIGHT.reason(v)
+	elif v.type != "ammo" and v.identity != "item": return "Equipment has individual identity."
+	if v.has("special"): return "Unexpected special item policy."
 	return ""
 func validate_references(resources: Dictionary) -> Array:
 	var records: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})
 	var policy: Dictionary = records.get("policy",{}).get("value",{})
 	if policy.get("kind") != "policy": return [{"source":DOMAIN,"reason":"Construction policy missing."}]
-	var issues: Array = []
+	var issues: Array = ALCHEMY.issues(resources)
 	var checked_visuals := {}
 	visual_checks = 0
 	for id in policy.selector.materials:

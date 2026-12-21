@@ -1,3 +1,10 @@
+**[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** Identify
+operates on carried unknown potions and supported enchanted bases via the
+same paid batch. Pending dose consumption and reserved Identify rows block
+one another. Unknown identity hides powers, labels and distinguishing
+prices. The regular Used action requires prior identification. Unknown
+bottles can still be drunk. Held effects follow the equipped unit.
+
 **Physical archery extension, 2026-12-10:** Created arrows can now be selected and consumed by the real finite ITEM ammunition owner, with summoned-first/shortest-expiry ordering. Once released, their captured projectile lifetime is independent of former inventory expiry and they remain nonrecoverable. The ordinary unused units still expire through this existing owner. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md).
 
 # Object utility spell owner contract

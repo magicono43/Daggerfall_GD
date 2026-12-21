@@ -29,3 +29,23 @@ IDs were assigned once and frozen in this versioned profile. Rerunning
 rewrite a changed profile. Future editions need curated explicit mappings,
 not renumbering by source order, name or position. Profile edits require updating
 the pinned hash and independent fixture evidence deliberately.
+
+## PH discovery maps, 2026-12-20
+
+The original mappings and source flags are unchanged. The published
+`geography.inputs` adapter derives a sorted list of eligible location IDs
+per region from winning definitions. This follows DFU 1.1.1
+`Assets/Scripts/Internal/PlayerGPS.cs` for initially known locations.
+The implementation keeps the stable site key so adjacent or overlapping
+locations retain independent disclosure.
+
+A location's optional boolean `data.map_reveal` permits or denies discovery
+by this source. Classic sites default to permitted and new authored sites
+default to denied. Initially known locations are excluded. A map can restrict
+the candidates further through `region`, `hidden`, `include` and `fixed`.
+The `map-sites` point query exposes only regional IDs. WORLD checks current
+character marks, authorizes the selected site and resolves the required name
+and position. An uncommitted or rejected candidate cannot publish its index.
+The [PH reading example](../../../design_docs/development/evidence/PH-SPECIAL-READING-2026-12-20.md)
+shows how a new same-pixel site opts in. A map grant neither loads an
+unrelated layout nor marks local automap cells.

@@ -32,11 +32,11 @@ func dispose() -> void:
 func enable_health_families() -> void: _health_families = true
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["catalog"],"reference_domains":[DOMAIN,Inputs.DOMAIN],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["catalog"],"reference_domains":[DOMAIN,Inputs.DOMAIN,"item.loot"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Magic definitions use catalog."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json","defense_spells.json","counter_spells.json","utility_spells.json","movement_spells.json","resource_spells.json","attribute_spells.json","condition_spells.json","object_spells.json","additional_spells.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
+	for file in ["definitions.json","enemy_spells.json","timed_spells.json","timed_free_action.json","defense_spells.json","counter_spells.json","utility_spells.json","movement_spells.json","resource_spells.json","attribute_spells.json","condition_spells.json","object_spells.json","additional_spells.json","potion_recipes.json","potion_providers.json"]: result.append({"root":"res://content/magic","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/magic/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
@@ -116,6 +116,18 @@ func _provider(effect: Dictionary) -> Dictionary:
 	return {"available":supported and not p.is_empty() and p.version == effect.provider_version and p.owner.get_ref() != null,"controlled":p.get("controlled",false),"provider":effect.provider,"version":effect.provider_version}
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_ticket = ticket; _index.clear(); _pending.clear()
+## Attribute broken recipe links to the actual incompatible field. A later
+## edit to provenance, labels or another field cannot become a repair choice.
+static func recipe_issue(row: Dictionary, target: String, why: String, field: String, related := {}, incompatible := "") -> Dictionary:
+	if not incompatible.is_empty() and related.has("fields"):
+		var mismatch := recipe_issue(related,target,why,incompatible)
+		if mismatch.omittable: return mismatch
+	var origin: Dictionary = row.get("fields",{}).get(field,{})
+	var identity: Dictionary = row.get("identity",{})
+	var token: String = origin.get("token","")
+	return {"source":identity.get("record",DOMAIN),"target":target,"reason":why,"referring":identity,
+		"provider":origin,"token":token,"omittable":not token.is_empty() and not str(origin.provider).begins_with("@shipped/")}
+
 func _build(resources: Dictionary) -> Dictionary:
 	var records: Dictionary = resources.get(DOMAIN+":catalog",{}).get("records",{})
 	var index := {"effects":{},"spells":{},"mappings":{},"variants":{},"recipes":{},"sources":{},"legacy":{},"policy":{}}
@@ -140,10 +152,16 @@ func _build(resources: Dictionary) -> Dictionary:
 	for id: String in index.effects:
 		var v: Dictionary = index.effects[id].value
 		for recipe: String in v.recipes:
-			if not index.recipes.has(recipe) or index.recipes[recipe].value.effect != id: issues.append({"source":id,"target":recipe,"reason":"Required recipe-index reference missing or foreign."})
+			if not index.recipes.has(recipe) or index.recipes[recipe].value.effect != id:
+				issues.append(recipe_issue(index.effects[id],recipe,"Required recipe-index reference missing or foreign.","recipes",records.get(recipe,{}),"effect" if index.recipes.has(recipe) else "kind"))
 	for id: String in index.recipes:
 		var r: Dictionary = index.recipes[id].value
-		if not index.effects.has(r.effect) or r.variant not in index.effects[r.effect].value.variants or id not in index.effects[r.effect].value.recipes: issues.append({"source":id,"reason":"Recipe reference/index mismatch."})
+		if not index.effects.has(r.effect):
+			issues.append(recipe_issue(index.recipes[id],r.effect,"Recipe effect missing.","effect",records.get(r.effect,{}),"kind"))
+		elif r.variant not in index.effects[r.effect].value.variants:
+			issues.append(recipe_issue(index.recipes[id],r.effect,"Recipe variant mismatch.","variant",index.effects[r.effect],"variants"))
+		elif id not in index.effects[r.effect].value.recipes:
+			issues.append(recipe_issue(index.recipes[id],r.effect,"Recipe membership missing.","effect",index.effects[r.effect],"recipes"))
 	for id: String in index.spells:
 		var checked := _check_spell(index.spells[id].value,index,true)
 		if not checked.ok:
@@ -166,6 +184,8 @@ func _build(resources: Dictionary) -> Dictionary:
 func validate_references(resources: Dictionary) -> Array:
 	var started := Time.get_ticks_usec()
 	var built := _build(resources)
+	if built.issues.is_empty():
+		built.issues.append_array(preload("res://scripts/data/magic_loot.gd").spell_issues(resources,self,built.index))
 	_pending = built.index if built.issues.is_empty() else {}
 	measurements = {"index_validate_usec":Time.get_ticks_usec()-started}
 	return built.issues

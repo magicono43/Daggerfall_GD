@@ -1,5 +1,20 @@
 # Randomness contract
 
+## PH-14 discovery maps — 2026-12-20
+
+The local WORLD owner alone leases `world-discovery`. A valid random map
+uses one bounded draw over sorted eligible location identities, including
+a singleton. Inspection, fixed sites, known sites and an empty pool do not
+draw. WORLD retains the selected location through an outstanding technical
+retry and releases it on commit or abandonment. The session RNG retains
+no discovery history. Other purpose derivations are unchanged.
+
+For 32 zero bytes, the independent Python `rpg-rng-v1` calculation yields
+initstate `59f86488b9861892`, initseq `1a68dd4b14e99918` and raw decimal
+outputs `4044494757 2067890663 4011839275 2382998222 362652345 238723910`.
+[`readable_cases.gd`](../../main_project/tests/readable_cases.gd) checks
+the engine vector, draw count, exact retry and release.
+
 ## IMP-020 tactics extension — 2026-11-29
 
 `npc-tactics` uses unchanged `rpg-rng-v1` derivation and is leased only to CORE's

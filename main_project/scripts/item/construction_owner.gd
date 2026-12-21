@@ -31,8 +31,69 @@ func spellbook_access(scope: String, actor: String, templates: Array) -> Diction
 		if source.get("domain") == "item-spell.inputs" and source.get("record") in templates: return {"ok":true,"allowed":true,"reason":""}
 	return {"ok":true,"allowed":false,"reason":"A spellbook item is required. Knowledge remains available for inspection."}
 
-## Resolve a single explicit inventory action. The result is a synchronous UI
-## handoff, with no retained request, possession mutation or fallback dispatch.
+## The reservation lives only across this synchronous owner handoff. A provider
+## that yields owns the exact unfinished work, never blanket permission to mutate.
+var _using := {}
+func use_item(owner: Object, target: Dictionary, action := "", shell: RefCounted = null) -> Dictionary:
+	if not is_instance_valid(owner): return fail("A current inventory is required.","stale_session")
+	var core: RefCounted = _core.get_ref()
+	if not core.health_effects.potions.capture_ready() and not core.health_effects.potions.retry_current(target):
+		return fail("Finish drinking the selected potion first.","drink_pending")
+	if not _using.is_empty() or not _operation.is_empty(): return fail("Finish the current item action.","opening")
+	_using = {"owner":weakref(owner),"target":target.duplicate(true),"spent":false}
+	var resolved := resolve_use(owner,target,action)
+	if resolved.ok and resolved.window != "spellbook":
+		var c: RefCounted = _core.get_ref()
+		var r: Dictionary = resolved.record
+		match resolved.window:
+			"reader","recipe","map":
+				resolved = c.world.readables.use(shell,owner,target,resolved) if shell != null and c._calendar_owner != null and c._calendar_owner.get_ref() == shell else fail("Reading is unavailable.")
+			"potion":
+				resolved = preload("res://scripts/magic/potion_use.gd").drink(c,owner,target,r)
+			"light":
+				resolved = light.toggle(r,definition(r.profile).record.value.special)
+			"enchantment":
+				resolved = enchantments.use(target.actor,r)
+			_: resolved = fail("This item action is unavailable.","unsupported_use")
+	_using.clear()
+	return resolved
+
+func use_current(owner: Object, target: Dictionary) -> bool:
+	return not _using.is_empty() and not _using.spent and _using.owner.get_ref() == owner and _using.target == target and _scope == target.session
+
+## Only the exact checked dose/map may be retired. Publication is callback-free:
+## decreasing the load has no acquisition, tender or destination admission.
+func consume_use(owner: Object, target: Dictionary) -> Dictionary:
+	if not use_current(owner,target):
+		return fail("No matching item action.","stale_item")
+	var key := _id_key(target.id)
+	var r: Dictionary = _possessions.get(key,{})
+	if r.is_empty() or r.kind not in ["potion","map"] or r.revision != target.item_revision or r.custody.context != target.context or r.custody.get("container") != target.inventory:
+		return fail("The selected unit is no longer available.","stale_item")
+	_using.spent = true
+	retire_used_unit(key)
+	return {"ok":true,"committed":true,"kind":"consumed"}
+
+func retire_used_unit(key: String) -> void:
+	var r: Dictionary = _possessions[key]
+	var container := _id_key(r.custody.container)
+	if r.quantity > 1:
+		r.quantity -= 1
+		r.revision += 1
+	else:
+		collections._members[container].erase(key)
+		collections._ordered[container].erase(key)
+		_possessions.erase(key)
+		utility.retire_identity(key)
+		condition._profiles.erase(key)
+		condition._episodes.erase(key)
+	collections._containers[container].revision += 1
+	collections._serial += 1
+	_serial += 1
+	_ordinary_proof.clear()
+
+## Resolution is read-only. No probing a handler by calling it, or falling
+## through to an unrelated behavior after rejection, cancellation or payment.
 func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
 	var core: SessionLifecycle = _core.get_ref()
 	var scope: String = str(target.get("session",""))
@@ -49,8 +110,21 @@ func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
 		return fail("The selected item has changed or moved. Select it again.","stale_item")
 	var access: Dictionary = collections.access(owner,{"session":scope,"context":target.context},item)
 	if not access.ok: return fail("The selected item is no longer accessible.",access.get("kind","unauthorized"))
-	if item.state.quest or item.state.enchanted or not ordinary_encounter_record(item):
+	if utility.identification_pending(item.id):
+		return fail("Finish identifying this item first.","required_followup_pending")
+	if item.state.quest or not item.state.bindings.is_empty():
 		return fail("This item requires its own use behavior.","unsupported_use")
+	if not ordinary_encounter_record(item):
+		if not special_record(item): return fail("This item requires its own use behavior.","unsupported_use")
+		var carried: bool = target.inventory == binding.context.inventory and target.context == binding.context.context
+		if not carried:
+			if item.kind not in ["book","recipe"]: return fail("Take this item before using it.","retrieve_before_use")
+			if not core.interactions.read_lease_current(owner,target): return fail("This item is no longer accessible.","stale_world_access")
+		var window: String = {"book":"reader","recipe":"recipe","map":"map","potion":"potion"}.get(item.kind,"")
+		if item.state.resources.has("fuel"): window = "light"
+		if item.state.enchanted and (window.is_empty() or action == "enchantment") and enchantments.can_use(item): window = "enchantment"
+		if window.is_empty() or (not action.is_empty() and action != window): return fail("This item has no available use action.","unsupported_use")
+		return {"ok":true,"action":window,"window":window,"record":item,"payload":item.state.contents,"inventory":"stay"}
 	var profile := definition(item.profile)
 	var declared: Dictionary = profile.get("record",{}).get("value",{})
 	var default_action: String = declared.get("default_action",Data.OPEN_SPELLBOOK) if declared.get("kind") == "spellbook" else "none"
@@ -64,6 +138,36 @@ func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
 				return fail("Take this spellbook before using it.","retrieve_before_use")
 			return {"ok":true,"action":Data.OPEN_SPELLBOOK,"window":"spellbook","inventory":"yield","template":declared.template}
 	return fail("The selected item action is unavailable.","unsupported_use")
+
+static func initialize_contents(record: Dictionary, v: Dictionary) -> void:
+	match record.kind:
+		"ingredient","potion","recipe": Data.ALCHEMY.apply(record,v)
+		"book","map": Data.READABLES.apply(record,v)
+		"religious":
+			if v.has("special"): record.state.resources = Data.LIGHT.initial(v.special)
+
+## Only constructor-backed states, never arbitrary semantic records. This
+## same predicate guards movement, reset, encounter readiness and restore.
+func special_record(r: Dictionary) -> bool:
+	var s: Dictionary = r.state
+	if s.quest or s.summoned or s.expiry != 0 or not s.bindings.is_empty() or r.category == "semantic": return false
+	if not s.enchanted and r.kind not in Data.SPECIAL_TYPES: return false
+	var read := _profile(r.profile)
+	if not read.ok or read.profile.get("type") != r.kind or read.key != r.definition: return false
+	if r.quantity != 1 and read.profile.identity != "stack": return false
+	if r.kind == "religious":
+		if read.profile.has("special"):
+			if not Data.LIGHT.valid(r,read.profile.special): return false
+		elif s.resources.keys().any(func(k): return k in ["lit","progress_ms","progress_ns","fuel"]): return false
+	if s.enchanted: return enchantments.validate(r)
+	if s.equipped or not s.provenance.is_empty(): return false
+	var expected := r.duplicate(true)
+	expected.state = preload("res://scripts/data/item_collections.gd").ordinary_state()
+	initialize_contents(expected,read.profile)
+	if r.kind == "potion" and s.knowledge.get("identity") == true: expected.state.knowledge.identity = true
+	if expected.state.resources.has("fuel"):
+		for field in expected.state.resources: expected.state.resources[field] = s.resources[field]
+	return expected.state == s and expected.value == r.value
 
 ## Cached by ITEM publication revision; sensing asks this point query frequently.
 ## It proves absence of unsupported ITEM effect/quest sources, not MAGIC success.
@@ -88,6 +192,8 @@ var condition: RefCounted
 var loot: RefCounted
 var equipment: RefCounted
 var utility: RefCounted
+var light := Data.LIGHT.new(self)
+var enchantments := preload("res://scripts/item/enchantments.gd").new(self)
 var visit_custody := preload("res://scripts/item/visit_custody.gd").new(self)
 var ammunition: RefCounted
 var bow_restore: RefCounted
@@ -510,6 +616,7 @@ func _calculate(request: Dictionary, authorization: Dictionary) -> Dictionary:
 	if not N.integer(condition,0,calculated.condition) or (request.has("condition") and not authorization.worn): return fail("Unauthorized/invalid worn condition.")
 	var appearance := {"provider":p.visual.provider,"archive":int(p.visual.archives[body]),"record":int(p.visual.record)+int(p.styles[category][style]),"variant":int(p.styles[category][style]),"dye_adapter":policy.dye_adapters[dye].duplicate(true)}
 	var record := {"definition":loaded.key,"profile":request.profile,"kind":p.type,"category":category,"material":request.get("material",""),"body":body,"style":style,"dye":dye,"quantity":int(quantity),"condition":int(condition),"maximum_condition":calculated.condition,"value":calculated.value,"weight_nanokg":int(calculated.weight)*1000,"weight_kg":float(calculated.weight)/1000000.0,"visual":appearance,"identity_category":p.identity,"pending_consumers":["combat","equipment","save"],"state":preload("res://scripts/data/item_collections.gd").ordinary_state(),"stack_type":"arrow" if p.type == "ammo" else p.type}
+	initialize_contents(record,p)
 	if quantity > 1:
 		var eligibility: Dictionary = collections._policy(record)
 		if not eligibility.ok: return eligibility
@@ -540,8 +647,6 @@ func construct(owner: Object, request: Dictionary) -> Dictionary:
 	var allocated := _allocator.allocate(calculated.record.identity_category)
 	if not allocated.ok: return _end(allocated)
 	var record: Dictionary = calculated.record
-	record.state = preload("res://scripts/data/item_collections.gd").ordinary_state()
-	record.stack_type = "arrow" if record.kind == "ammo" else record.kind
 	record.id = allocated.id
 	record.custody = {"owner":auth.value.custody,"context":request.context}
 	record.revision = 1
@@ -651,6 +756,7 @@ func retire_scope(scope: String) -> void:
 	_ordinary_proof.clear()
 	if _scope != scope: return
 	_fresh_inventory.clear()
+	_using.clear()
 	persistence.retire_publication(scope)
 	_scope = ""
 	_possessions.clear()
@@ -659,6 +765,8 @@ func retire_scope(scope: String) -> void:
 	_operation.clear()
 	_generation.clear()
 	loot.retire()
+	light.retire()
+	enchantments.retire()
 	collections.retire()
 	capacity.retire()
 	money.retire()

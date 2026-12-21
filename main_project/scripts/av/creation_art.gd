@@ -13,10 +13,7 @@ var _class_jingle: Dictionary = {}
 var _click_player: AudioStreamPlayer
 var click_submissions := 0
 var dice_submissions := 0
-var _small_font: FontFile
-var _small_font_prepared := false
-var _popup_font: FontFile
-var _popup_font_prepared := false
+var _interface_fonts := {}
 const NARRATIONS = ["breton","redguard","nord","dark-elf","high-elf","wood-elf","khajiit","argonian"]
 var measurements := {"requests":0,"baseline_decodes":0,"textures":0,"decode_usec":0,"rgba_bytes":0}
 
@@ -97,62 +94,41 @@ func _dialog_button_baseline(record: int) -> Dictionary:
 	return _decode_once("BUTTONS.RCI/"+str(record),classic.creation_dialog_button.bind(record))
 
 func popup_font(fallback: Font) -> Font:
-	if not _popup_font_prepared:
-		_popup_font_prepared = true
-		var source: Dictionary = classic.creation_popup_font()
-		if source.ok:
-			_popup_font = FontFile.new()
-			_popup_font.font_name = "Daggerfall FONT0003"
-			_popup_font.allow_system_fallback = false
-			_popup_font.fixed_size = source.height
-			_popup_font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
-			_popup_font.set_meta("provenance",source.provenance)
-			# Setting the family name can leave an empty default-size cache first.
-			# Godot's has_char() consults that first cache. Start with only our atlas.
-			_popup_font.clear_size_cache(0)
-			var cache_size := Vector2i(source.height,0)
-			_popup_font.set_texture_image(0,cache_size,0,source.image)
-			_popup_font.set_cache_ascent(0,source.height,source.height)
-			_popup_font.set_cache_descent(0,source.height,0)
-			for code in range(32,127):
-				var index: int = code-33
-				var width: int = source.width-1 if code == 32 else source.widths[index]
-				_popup_font.set_glyph_advance(0,source.height,code,Vector2(width+1,0))
-				_popup_font.set_glyph_offset(0,cache_size,code,Vector2(0,-source.height))
-				_popup_font.set_glyph_size(0,cache_size,code,Vector2(width,source.height) if code != 32 else Vector2.ZERO)
-				_popup_font.set_glyph_uv_rect(0,cache_size,code,Rect2((index%16)*16,(index/16)*16,width,source.height) if code != 32 else Rect2())
-				_popup_font.set_glyph_texture_idx(0,cache_size,code,0)
-	if _popup_font == null: return fallback
-	return _popup_font
+	return interface_font(3,fallback)
 
 func small_font(fallback: Font) -> Font:
-	if not _small_font_prepared:
-		_small_font_prepared = true
-		var source: Dictionary = classic.creation_popup_font(true)
-		if source.ok:
-			_small_font = FontFile.new()
-			_small_font.font_name = "Daggerfall FONT0002"
-			_small_font.allow_system_fallback = false
-			_small_font.fixed_size = source.height
-			_small_font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
-			_small_font.set_meta("provenance",source.provenance)
-			# Setting the family name can leave an empty default-size cache first.
-			# Godot's has_char() consults that first cache. Start with only our atlas.
-			_small_font.clear_size_cache(0)
-			var cache_size := Vector2i(source.height,0)
-			_small_font.set_texture_image(0,cache_size,0,source.image)
-			_small_font.set_cache_ascent(0,source.height,source.height)
-			_small_font.set_cache_descent(0,source.height,0)
-			for code in range(32,127):
-				var index: int = code-33
-				var width: int = source.width-1 if code == 32 else source.widths[index]
-				_small_font.set_glyph_advance(0,source.height,code,Vector2(width+1,0))
-				_small_font.set_glyph_offset(0,cache_size,code,Vector2(0,-source.height))
-				_small_font.set_glyph_size(0,cache_size,code,Vector2(width,source.height) if code != 32 else Vector2.ZERO)
-				_small_font.set_glyph_uv_rect(0,cache_size,code,Rect2((index%16)*16,(index/16)*16,width,source.height) if code != 32 else Rect2())
-				_small_font.set_glyph_texture_idx(0,cache_size,code,0)
-	if _small_font == null: return fallback
-	return _small_font
+	return interface_font(2,fallback)
+
+func interface_font(index: int, fallback: Font) -> Font:
+	if index not in [0,1,2,3]: return fallback
+	if not _interface_fonts.has(index):
+		var source: Dictionary = classic.creation_popup_font(index == 2) if index >= 2 else classic.interface_font(index)
+		_interface_fonts[index] = _bitmap_font(source,index) if source.ok else null
+	return _interface_fonts[index] if _interface_fonts[index] != null else fallback
+
+static func _bitmap_font(source: Dictionary, index: int) -> FontFile:
+	var font := FontFile.new()
+	font.font_name = "Daggerfall FONT%04d" % index
+	font.allow_system_fallback = false
+	font.fixed_size = source.height
+	font.fixed_size_scale_mode = TextServer.FIXED_SIZE_SCALE_ENABLED
+	font.set_meta("provenance",source.provenance)
+	# Setting the family name can leave an empty default-size cache first.
+	# Godot's has_char() consults that first cache. Start with only our atlas.
+	font.clear_size_cache(0)
+	var cache_size := Vector2i(source.height,0)
+	font.set_texture_image(0,cache_size,0,source.image)
+	font.set_cache_ascent(0,source.height,source.height)
+	font.set_cache_descent(0,source.height,0)
+	for code in range(32,127):
+		var glyph: int = code-33
+		var width: int = source.width-1 if code == 32 else source.widths[glyph]
+		font.set_glyph_advance(0,source.height,code,Vector2(width+1,0))
+		font.set_glyph_offset(0,cache_size,code,Vector2(0,-source.height))
+		font.set_glyph_size(0,cache_size,code,Vector2(width,source.height) if code != 32 else Vector2.ZERO)
+		font.set_glyph_uv_rect(0,cache_size,code,Rect2((glyph%16)*16,(glyph/16)*16,width,source.height) if code != 32 else Rect2())
+		font.set_glyph_texture_idx(0,cache_size,code,0)
+	return font
 
 func _parchment_baseline() -> Dictionary:
 	return _decode_once("creation.parchment",classic.creation_parchment)
@@ -268,10 +244,7 @@ func dispose() -> void:
 	_click_player = null
 	_click.clear()
 	_class_jingle.clear()
-	_small_font = null
-	_small_font_prepared = false
-	_popup_font = null
-	_popup_font_prepared = false
+	_interface_fonts.clear()
 	_textures.clear()
 	_baselines.clear()
 	_narrations.clear()

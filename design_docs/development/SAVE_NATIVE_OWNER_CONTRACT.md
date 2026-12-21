@@ -1,3 +1,14 @@
+**[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** ITEM retains
+actual units, knowledge, custody, charges, condition and per-unit fraction.
+WORLD retains exact marks and their notebook text, plus one current passage
+per work. MAGIC owns current active contributions and source links. A
+reader or pending map, unsettled drink, equipment transition or incomplete
+payment must settle before capture. Paid released effects use the existing
+supported native phases. Content preflight includes resolved power, spell,
+recipe and map policies. A change to only compatible edition text can
+reopen via anchor fallback. No migration is provided for prior fingerprints.
+See [ITEM](ITEM_PERSISTENCE_CONTRACT.md) and [regular powers](ITEM_PROTECTION_POWERS_CONTRACT.md).
+
 **PH-21 crossing, 2026-12-20.** [WORLD](../../main_project/scripts/world/ARRIVALS.md)
 extends `world-local-native-v1` with the complete effective two-way route
 version map for a routed scenario. After first departure it also records

@@ -1,3 +1,12 @@
+**[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** The existing
+native owner captures the actual contents of current possessions. Validate
+book and recipe links, dose settings, knowledge, light bounds and unique
+carried source, and enchantment signature, source uses and paid resources
+against compatible definitions before replacing live state. Hydration
+reindexes the lit unit and reconnects held MAGIC state without another
+activation, charge, learning event or discovery. Earlier data fingerprints
+are incompatible. No historical assignment or receipt migration.
+
 **PH-15 A1, 2026-12-05:** [Selected armor outfit compatibility](ARMOR_PRESENTATION_OUTFITS_CONTRACT.md)
 resolves the saved declared construction pool independently of the current title
 choice. Current ITEM category/material/style/body/dye, condition, custody and

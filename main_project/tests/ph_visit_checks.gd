@@ -127,7 +127,7 @@ func _protected_custody(h) -> void:
 	h.check("required claim blocks whole disposition",false,unsupported.ok)
 	h.check("claim refusal preserves source",true,c.world.piles.records[abandoned.id].container == abandoned.container and a.inspect(c.gates.session,abandoned.item).record == current[key])
 
-func _activate(h, id: String, point: Vector3, row: Dictionary = {}) -> bool:
+func _activate(h, id: String, point: Vector3, row: Dictionary = {}, action := "") -> bool:
 	var c: RefCounted = h.core
 	var v: RefCounted = h.shell.view
 	var scope: String = c.snapshot().session
@@ -151,6 +151,7 @@ func _activate(h, id: String, point: Vector3, row: Dictionary = {}) -> bool:
 			if success:
 				h.shell.render()
 				v.place_origin(point+arm)
+				if not action.is_empty(): ui.set_mode(action)
 				var result: Dictionary = ui.activate(ui._capture(row,ui.context.remote),int(row.quantity))
 				if not result.ok: h.observations.visit_transfer = str(result)
 				h.check("actual transfer from "+id,true,result.ok)
@@ -162,9 +163,9 @@ func _activate(h, id: String, point: Vector3, row: Dictionary = {}) -> bool:
 	v.place_facing(scope,facing)
 	return success
 
-func _take(h, id: String, row: Dictionary) -> bool:
+func _take(h, id: String, row: Dictionary, action := "") -> bool:
 	var target: Area3D = h.shell.interaction_targets.instances.get(id)
-	var opened: bool = target != null and _activate(h,id,target.global_position,row)
+	var opened: bool = target != null and _activate(h,id,target.global_position,row,action)
 	h.check("actual item retrieved from "+id,true,opened)
 	if not opened: return false
 	h.shell.render()

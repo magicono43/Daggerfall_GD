@@ -1,3 +1,14 @@
+**[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** Homogeneous
+book, ingredient and potion stacks require matching profiles, physical
+fields, current contents, knowledge and resources. Books follow the
+existing project stack policy. Map, paper, accessory and religious
+profiles are individual. Transfer preserves condition, identity and
+fractional fuel and douses a lit unit at commitment. Pending paid
+Identify units and unfinished drinks reject conflicting custody changes.
+The checked Use path spends exactly one dose or map when its consumer
+accepts. A partial stack keeps its ID. Exhaustion removes the corresponding
+unit and retires its owner indexes.
+
 **IMP-021 Increment 3, 2026-11-30:** [Checked world retrieval](WORLD_RETRIEVAL_CONTRACT.md)
 retains the actual player requester, exact original target lease and acquisition
 receipts on this store. Context authorization and a final pure fence reject stale

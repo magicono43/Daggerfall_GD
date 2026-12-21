@@ -46,7 +46,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 		if npc or not v.equip_from_loot is Array: return "Only container policies can list direct equipment kinds."
 		var seen := {}
 		for item_kind: Variant in v.equip_from_loot:
-			if item_kind not in ["weapon","armor","clothing"] or seen.has(item_kind): return "Expected unique weapon, armor or clothing kinds."
+			if item_kind not in ["weapon","armor","clothing","accessory"] or seen.has(item_kind): return "Expected supported unique equipment kinds."
 			seen[item_kind] = true
 	if v.has("take_on_equip_refusal"):
 		fields.append("take_on_equip_refusal")

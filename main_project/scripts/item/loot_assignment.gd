@@ -6,11 +6,17 @@ const Rule = preload("res://scripts/rule/loot_formulas.gd")
 const State = preload("res://scripts/data/item_collections.gd")
 var _authority: WeakRef
 var _states := {}
+# Finite construction grants vary only by the locked catalog and actual player
+# form. Release with the session or on a changed publication.
+var _grants := {}
+var _grant_ticket := -1
+var _grant_registry := 0
 var _source_keys := {} # In-flight source -> operation only.
 var _assigned := {} # Current source fact, retained even after its contents leave.
 func _init(authority: RefCounted) -> void: _authority = weakref(authority)
 func retire() -> void:
 	_states.clear()
+	_grants.clear()
 	_source_keys.clear()
 	_assigned.clear()
 func rebuild_index() -> void:
@@ -45,6 +51,16 @@ func _player_form(pool: Dictionary, appearance: Variant) -> Dictionary:
 ## Layout preflight precedes CHAR and checks all forms. A live construction
 ## grant only needs the form for the current player.
 func required_templates(profile_id: String, scope := "") -> Dictionary:
+	var authority: RefCounted = _authority.get_ref()
+	var ticket: int = authority.definitions.content_ticket()
+	var registry: int = authority.definitions.get_instance_id()
+	if ticket != _grant_ticket or registry != _grant_registry:
+		_grant_registry = registry
+		_grants.clear()
+		_grant_ticket = ticket
+	var appearance := _player_appearance(scope) if not scope.is_empty() else {}
+	var key := profile_id+":"+str(appearance.get("gender",""))+":"+str(appearance.get("race",""))+":"+str(scope.is_empty())
+	if ticket >= 0 and _grants.has(key): return _grants[key].duplicate(true)
 	var profile := definition(profile_id,"profile")
 	if not profile.ok: return profile
 	if not profile.record.value.gold.is_empty():
@@ -56,12 +72,17 @@ func required_templates(profile_id: String, scope := "") -> Dictionary:
 	for stage in profile.record.value.stages: pools.append(stage.pool)
 	var result := {}
 	var leaves := {}
-	var appearance := {}
-	for id in pools:
+	var visited := {}
+	while not pools.is_empty():
+		var id: String = pools.pop_back()
+		if visited.has(id): continue
+		visited[id] = true
 		var pool := definition(id,"pool")
 		if not pool.ok: return pool
 		var value: Dictionary = pool.record.value
-		if value.provider in Data.PLAYER_POOL_TYPES:
+		if value.provider == "item.magic-v1":
+			pools.append_array(Data.Magic.bases(value))
+		elif value.provider in Data.PLAYER_POOL_TYPES:
 			if scope.is_empty():
 				for pair: Dictionary in value.forms.values():
 					for form: Dictionary in pair.values(): leaves[form.pool] = true
@@ -76,7 +97,9 @@ func required_templates(profile_id: String, scope := "") -> Dictionary:
 		var leaf := definition(id,"pool")
 		if not leaf.ok: return leaf
 		for candidate in leaf.record.value.candidates: result[candidate] = true
-	return {"ok":true,"pool":result.keys(),"coin":profile.record.value.gold}
+	var grant := {"ok":true,"pool":result.keys(),"coin":profile.record.value.gold}
+	if ticket >= 0: _grants[key] = grant.duplicate(true)
+	return grant
 
 ## Only an unfinished assignment may authorize its selected denomination/count.
 ## Inspection, committed NPCs and native hydration have no issuance grant.
@@ -187,6 +210,8 @@ func _pick(s: Dictionary, key: String, pool_id: String, source: RefCounted) -> D
 	if not pool.ok: return pool
 	var body := ""
 	var mapping: Dictionary = pool.record.value
+	if mapping.provider == "item.magic-v1":
+		return _authority.get_ref().enchantments.pick(s,key,pool,source)
 	if mapping.provider in Data.PLAYER_POOL_TYPES:
 		# Pin the player's form before the first template draw. Repeats and
 		# retries share it until publication. Diagnostics supply a detached pair.
@@ -228,13 +253,16 @@ func _advance(owner: Object, request: Dictionary, auth: Dictionary, s: Dictionar
 			var prepared: Dictionary
 			if selected.provider == "item.generated-v1":
 				if selected.profile not in auth.pool: return failure("unauthorized_loot_pool")
-				var subset := auth.duplicate(true)
+				var subset := auth.duplicate()
 				subset.pool = [selected.profile]
 				prepared = a.prepare_generated({"session":request.session,"context":request.context,"request":request.request,"level":request.level,"body":selected.get("body",request.body)},subset,item)
 			elif selected.provider == "item.coin-v1":
 				prepared = a.money.prepare_loot_coin(owner,{"session":request.session,"context":request.context,"request":request.request,"profile":selected.profile,"quantity":selected.quantity},auth)
 			else: return failure("required_loot_provider",selected.provider+"; resolved selection retained, including authored additions.")
 			if not prepared.ok: return prepared
+			if selected.has("enchantment"):
+				prepared = a.enchantments.apply(prepared.record,selected.enchantment)
+				if not prepared.ok: return prepared
 			item.record = prepared.record.duplicate(true)
 			if item.record.has("money"): item.record["origin"] = {"owner":auth.custody,"context":request.context,"source":request.source,"generation":request.generation}
 			if not item.record.has("state"):
@@ -242,6 +270,10 @@ func _advance(owner: Object, request: Dictionary, auth: Dictionary, s: Dictionar
 				item.record.stack_type = "arrow" if item.record.kind == "ammo" else item.record.kind
 			item.record.revision = 1
 			item.record.custody = {"owner":auth.custody,"context":request.context,"container":request.destination.duplicate(true)}
+		if item.record.state.enchanted or item.record.kind in a.Data.SPECIAL_TYPES:
+			if not a.special_record(item.record): return failure("invalid_special_item")
+			var checked: Dictionary = a.collections._policy(item.record)
+			if not checked.ok: return checked
 		var record: Dictionary = item.record.duplicate(true)
 		record.id = {"category":record.identity_category,"number":"pending-"+str(index)}
 		plan[a._id_key(record.id)] = record

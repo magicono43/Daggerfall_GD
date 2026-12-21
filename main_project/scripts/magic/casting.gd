@@ -107,6 +107,10 @@ func _requester_current(owner: Object, actor := "", action := "") -> bool:
 	if owner == c.enemy_spells: return not _controlled and owner.authorized(actor,action)
 	return owner == c.provider and (not _controlled or (_requester != null and owner == _requester.get_ref()))
 func effect_request_current(payload: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if payload.get("session") == c.snapshot().session and payload.get("receiver") == _receiver_id:
+		if c.health_effects.potions.payload_current(payload): return true
+		if c.items.enchantments.payload_current(payload): return true
 	if payload.get("session") != _scope or _scope != _core.get_ref().snapshot().session or payload.get("receiver") != _receiver_id: return false
 	var flight: Dictionary = _flights.get(payload.get("cast"),{})
 	if not flight.is_empty(): return flight.payload == payload and not _step.is_empty()
@@ -199,7 +203,11 @@ func effect_cost_signature(spell: Dictionary, pending_practice := false) -> Dict
 	var terms := {"models":models,"minimum":_policy.minimum,"origin":_policy.skill_origin,"divisor":_policy.skill_divisor,"targets":_policy.targets}
 	if pending_practice: terms["practice"] = _policy.practice
 	return {"ok":true,"fingerprint":preload("res://scripts/data/variant_resolution.gd").digest_plain(terms)}
-func _valid(selection: Dictionary) -> Dictionary: return _core.get_ref().magic.validate(selection)
+static func _item(selection: Dictionary) -> bool:
+	return selection.get("source",{}) is Dictionary and selection.get("source",{}).get("kind") == "item"
+func _valid(selection: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	return c.items.enchantments.validate_selection(selection) if _item(selection) else c.magic.validate(selection)
 func selection_quote(selection: Dictionary) -> Dictionary:
 	var checked := _valid(selection)
 	if not checked.ok: return checked
@@ -302,7 +310,7 @@ func _check_admission(selection: Dictionary, template: String, readiness: bool, 
 		if not supported.ok: return supported
 		var actor_support: Dictionary = c.health_effects.actor_eligibility(actor,selection.settings)
 		if not actor_support.ok: return actor_support
-	if actor == c.player_actor:
+	if actor == c.player_actor and not _item(selection):
 		var access: Dictionary = c.magic.access(selection.session,actor)
 		if not access.get("allowed",false): return fail("source_blocked",access.get("reason","Spell source unavailable."))
 	var q := _quote(actor,selection.settings,facts,direct_release) if prepared else quote(actor,selection.settings)
@@ -318,6 +326,10 @@ func _check_admission(selection: Dictionary, template: String, readiness: bool, 
 	if not r.living: return fail("dead","A living caster is required.")
 	if r.silenced: return fail("silenced","Silence prevents casting; free payment is not a bypass.")
 	if _restricted(actor,r): return fail("restricted","Current casting restrictions prevent this attempt.")
+	if _item(selection):
+		q.cost = 0
+		q.release_cost = 0
+		return {"ok":true,"quote":q,"conditions":r,"mode":"item","mode_source":selection.entry,"debit":0,"preparation":readiness}
 	var resolved: Dictionary = {"mode":"full","source":"player"} if actor == c.player_actor else Rules.npc_policy(_policy,template,selection.spell)
 	var mode: String = resolved.mode
 	var m: int = q.context.magicka
@@ -377,7 +389,10 @@ func ready(owner: Object, selection: Dictionary, template := "", aim := {}) -> D
 	var c: RefCounted = _core.get_ref()
 	if not D.IDs.valid_id(selection.get("actor")): return fail("invalid_caster","Explicit caster identity required.")
 	var player: bool = selection.get("actor") == c.player_actor
-	if _busy or not _step.is_empty() or not _work.is_empty() or (owner != c.magic if player else not _requester_current(owner,selection.actor,"ready")): return fail("unauthorized_cast","Current source owner/requester required.")
+	var authorized: bool = owner == c.magic if player else _requester_current(owner,selection.actor,"ready")
+	if _item(selection):
+		authorized = player and owner == c.items.enchantments and owner.selecting(selection)
+	if _busy or not _step.is_empty() or not _work.is_empty() or not authorized: return fail("unauthorized_cast","Current source owner/requester required.")
 	if not player and (not D.IDs.valid_id(template) or not valid_aim(aim)): return fail("invalid_npc_aim","NPC casts require explicit own template and release aim.")
 	var actor: String = selection.get("actor","")
 	if _casts.has(actor): return fail("casting_busy","Cast wind-up/recovery is still active; requests are not queued.")
@@ -486,6 +501,25 @@ func recast() -> Dictionary:
 	var result := ready(c.magic,_last[c.player_actor])
 	if result.ok and result.automatic: return automatic_handoff(result.handoff,false)
 	return result
+## A carried candle's own burn advances its ITEM revision even while aiming.
+## Follow only that one transition on the original, still-unpaid selection.
+## Movement, transfer, new powers or a stale revision never get refreshed here.
+func light_burned(owner: RefCounted, record: Dictionary, exhausted: bool) -> void:
+	var core: RefCounted = _core.get_ref()
+	var actor: String = core.player_actor
+	if owner != core.items.light or _scope != core.items._scope or not _ready.has(actor): return
+	var selection: Dictionary = _ready[actor].selection
+	if not _item(selection) or selection.source.id != record.id: return
+	if exhausted:
+		invalidate(selection)
+		return
+	if selection.entry_revision + 1 != record.revision or selection.source.power != record.state.provenance.power: return
+	var cast: Dictionary = _casts.get(actor,{})
+	if not cast.is_empty():
+		if cast.phase != "windup" or cast.selection != selection: return
+		cast.selection.entry_revision = record.revision
+	selection.entry_revision = record.revision
+
 func invalidate(selection: Dictionary) -> void:
 	var actor: String = selection.actor
 	if _ready.get(actor,{}).get("selection") == selection:
@@ -617,7 +651,7 @@ func _release(cast: Dictionary) -> Dictionary:
 	# need matching compatibility fingerprints for direct stock encounters.
 	var read := _release_admission(cast.selection,r.get("template",""),direct)
 	if not read.ok: _casts.erase(actor); return read
-	var practice := practice_awards(read.quote,int(read.debit),actor)
+	var practice := {"ok":true,"awards":{}} if _item(cast.selection) else practice_awards(read.quote,int(read.debit),actor)
 	if not practice.ok: _casts.erase(actor); return practice
 	var delivery := {}
 	if actor != c.player_actor:
@@ -687,6 +721,7 @@ func practice_awards(quote: Dictionary, debit: int, actor: String) -> Dictionary
 	return {"ok":true,"awards":awards,"pending":pending}
 
 func deferred_award(payload: Dictionary, component: int) -> Dictionary:
+	if _item(payload.selection): return {"ok":true,"awards":{},"shared":false}
 	var q := quote_power(payload.selection.settings,payload.power.skills)
 	if not q.ok: return q
 	var plan := practice_awards(q,int(payload.payment.debit),payload.caster)
@@ -701,8 +736,21 @@ func retry_release() -> Dictionary:
 	var result := _continue_release()
 	_busy = false
 	return result
+## A final-condition item finishes its released payload before cleanup. The
+## condition participant owns retry of this callback and all later phases.
+func deliver_item_release(owner: Object, work: Dictionary) -> Dictionary:
+	if owner != _core.get_ref().items.enchantments or not _busy or not is_same(_work,work) or work.phase != "payment" or not _item(work.cast.selection): return fail("stale_release","The item release is no longer active.")
+	if work.delivery.kind == "flight":
+		_flights[work.cast.id] = {"payload":work.payload.duplicate(true),"prepared":work.prepared.duplicate(true),"flight":work.delivery.duplicate(true),"remaining_ns":int(_policy.flight.lifetime_ms)*1000000}
+		return {"ok":true}
+	return _receive("delivery_commit",[work.prepared.ticket,work.payload.duplicate(true),work.delivery.duplicate(true)])
 func _continue_release() -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var cast: Dictionary = _work.cast; var actor: String = cast.actor
+	if _work.phase == "payment" and _item(cast.selection):
+		var charged: Dictionary = c.items.enchantments.pay_cast(self,_work)
+		if not charged.ok: return charged
+		_casts[actor].phase = "committing"
+		_work.phase = "receiver-finish"
 	if _work.phase == "payment":
 		var vital: Dictionary = c.actors.vital_projection(_scope,actor)
 		_work.request = {"schema":"vital-intake-v1","session":_scope,"actor":actor,"caller":"magic-casting","operation":cast.id,"content":vital.content,"revision":vital.revision,"pool":"magicka","unit":"points","action":"spend","amount":_work.debit,"attribution":{"source":actor,"cause":cast.id,"component":"spell-cost"}}
@@ -827,7 +875,11 @@ func validate_native(p: Dictionary, actors: Dictionary) -> Dictionary:
 			var selection: Variant = value if field == "last" else value.get("selection")
 			if not valid_selection_shape(selection): return fail("invalid_casting_state","Exact source selection required.")
 			if selection.actor != actor: return fail("invalid_casting_state","Captured actor attribution mismatch.")
-			if recovery:
+			if _item(selection):
+				var c: RefCounted = _core.get_ref()
+				var definition: Dictionary = c.magic.definition(selection.spell)
+				if field == "last" or not c.items.enchantments.valid_source(selection) or not definition.ok or definition.fingerprint != selection.fingerprint or definition.spell != selection.settings: return fail("incompatible_payload","Required item power settings changed.")
+			elif recovery:
 				var definition: Dictionary = _core.get_ref().magic.definition(selection.spell)
 				if not definition.ok or definition.fingerprint != selection.fingerprint or definition.spell != selection.settings: return fail("incompatible_payload","Required paid recovery definition/provider changed.")
 			else:
@@ -860,6 +912,7 @@ func validate_native(p: Dictionary, actors: Dictionary) -> Dictionary:
 		if f.prepared.ticket.session != f.payload.session or not D.IDs.valid_id(f.payload.session): return fail("invalid_casting_state","Required released scope attribution mismatch.")
 		if cast_ids.has(id) and cast_ids[id] != f.payload.caster: return fail("invalid_casting_state","Released flight/cast attribution mismatch.")
 		if not valid_selection_shape(f.payload.selection) or f.payload.selection.actor != f.payload.caster or f.payload.selection.settings.target != flight.mode: return fail("invalid_casting_state","Captured caster/target attribution mismatch.")
+		if _item(f.payload.selection) and (not _core.get_ref().items.enchantments.valid_source(f.payload.selection) or f.payload.payment != {"cost":0,"debit":0}): return fail("incompatible_payload","Released item power changed.")
 		var door := ""
 		if not _controlled:
 			var compatible: Dictionary = _core.get_ref().health_effects.compatibility(f.payload.selection.settings)

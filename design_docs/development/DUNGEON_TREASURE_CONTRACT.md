@@ -1,5 +1,13 @@
 # Reusable dungeon treasure — PH-14 G2
 
+**[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** All eight N
+sources now use the [complete profiles](LOOT_ASSIGNMENT_CONTRACT.md),
+including ordered 2/4/2 supplements. Dormant unclaimed units keep identity
+and resources. A failed reset rolls back custody and RNG. Successful reset
+retires supported unclaimed units and follows the route policy for dropped
+piles. Carried units, discoveries and passages remain. Unsupported
+protections still require their own authority.
+
 This contract refines LOC-014 / ITEM-020 / ITEM-022 for ordinary generated dungeon
 sources under the [G2 assignment](handoffs/PH-14-G2-DUNGEON-TREASURE-PILES-PROMPT.md).
 Execution and qualification are recorded separately in the

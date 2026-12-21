@@ -28,7 +28,7 @@
         "variants": [
           "shield.default"
         ],
-        "classic": [],
+        "classic": [{"type":35,"subtype":-1,"variant":"shield.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,

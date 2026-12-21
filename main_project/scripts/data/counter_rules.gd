@@ -38,6 +38,7 @@ func validate_references(resources: Dictionary) -> Array:
 			continue
 		var d: Dictionary = effects.get(id,{}).get("value",{})
 		var components: Array = ["chance"] if v.value.action == "dispel-magic" else []
+		if v.value.action == "cure-paralysis" and d.get("components") == ["chance"]: components = ["chance"]
 		if d.get("kind") != "effect" or d.get("provider") != "magic."+v.value.action or d.get("provider_version") != "1.0.0" or d.get("components") != components or resources.get("magic.casting:profiles",{}).get("records",{}).get(id,{}).get("value",{}).get("value",{}).get("school") != v.value.school: issues.append({"source":id,"reason":"Matching cure/dispel definition and cost required."})
 		if v.value.action in ["dispel-magic","recall"] and (d.get("targets") != ["self"] or v.value.recipients != "living-self"): issues.append({"source":id,"reason":"Dispel/Recall require the qualified self-target choice adapter."})
 	for id: String in effects:

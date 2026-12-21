@@ -84,7 +84,7 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		if not origin.ok or not lifecycle().actors.persistence.progression_links(character.records[character.player].record,origin.record.value.actor,p["base/time"]): return unavailable("The starting skills, progression clock or career is inconsistent.")
 	if character.records[character.player].record.current.health == 0: return unavailable("A dead player needs its qualified native death-entry owner.")
 	for possession: Dictionary in item.possessions:
-		if possession.state.quest or possession.state.enchanted or not possession.state.bindings.is_empty(): return unavailable("Required item quest, effect or binding owner is unsupported.")
+		if possession.state.quest or (possession.state.enchanted and not lifecycle().items.special_record(possession)) or not possession.state.bindings.is_empty(): return unavailable("Required item quest, effect or binding owner is unsupported.")
 		if possession.state.expiry != 0 and (not p.has("base/item-utility") or not lifecycle().items.utility.qualified_record(possession)): return unavailable("Temporary possession requires its exact qualified ITEM expiry owner.")
 	for entry: Dictionary in character.records.values():
 		if (not entry.record.required_sources.is_empty() and (not entry.record.has("magic_modifiers") or not entry.record.required_sources is Dictionary or entry.record.required_sources.keys() != ["magic-timed"])) or not entry.record.obligations.is_empty(): return unavailable("Required CHAR sources need their qualified runtime owner.")

@@ -54,6 +54,18 @@ func save_restore_dependencies(p: Dictionary) -> Dictionary:
 	return {"ok":true,"identities":identities,"references":refs,"later":[]}
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/magic",{})
+	var items: RefCounted = _owner.get_ref()._core.get_ref().items
+	if not items.enchantments.held.native_links(payloads): return fail("Equipped power does not match the original item and actor.")
+	for ready: Dictionary in p.get("casting",{}).get("ready",{}).values():
+		var selection: Dictionary = ready.selection
+		if selection.source.get("kind") != "item": continue
+		var inventory: Dictionary = payloads.get("base/item",{}).get("native",{}).get("equipment",{}).get("actors",{}).get(selection.actor,{}).get("inventory",{})
+		var found := false
+		for record: Dictionary in payloads.get("base/item",{}).get("possessions",[]):
+			if items.enchantments.selection_matches(selection,record,inventory):
+				found = true
+				break
+		if not found: return fail("The readied item changed or left the inventory. Cancel the selection before saving.")
 	var active: bool = not payloads.get("base/active-effects",{}).get("states",{}).is_empty() or not payloads.get("base/active-effects",{}).get("damage",{}).is_empty()
 	if p.get("active_effects",false) != active: return fail("Required current active-effect participant is missing or inconsistent.")
 	var chars: Dictionary = payloads.get("base/character",{}).get("records",{})

@@ -124,6 +124,23 @@ func _recover_automap(id: String) -> void:
 	schedule_render()
 
 var _opening_spellbook := false
+var _carried_light: OmniLight3D
+
+func sync_carried_light() -> void:
+	if core.items.light.active.is_empty():
+		if is_instance_valid(_carried_light): _carried_light.free()
+		return
+	if not is_instance_valid(view_camera): return
+	var light: Dictionary = core.items.light.presentation()
+	if not is_instance_valid(_carried_light):
+		_carried_light = OmniLight3D.new()
+		_carried_light.name = "CarriedLight"
+		_carried_light.light_bake_mode = Light3D.BAKE_DISABLED
+		_carried_light.light_specular = 0
+		view_camera.add_child(_carried_light)
+	_carried_light.light_color = Color.from_string(light.color,Color.WHITE)
+	_carried_light.omni_range = light.range
+	_carried_light.light_energy = light.energy*(0.8+0.2*sin(Time.get_ticks_msec()*0.017) if light.low else 1.0)
 const STOCK_BOOK := "stock.spellbook-v1"
 const SpellbookView = preload("res://scripts/ui/spellbook_view.gd")
 
@@ -133,8 +150,24 @@ func open_spellbook(stock_fallback := false) -> Dictionary:
 ## Shared stock/mod inventory entry. ITEM resolves the declared action and
 ## MAGIC validates the selected source before UI opens the existing selector.
 func use_inventory_item(owner: Object, target: Dictionary, stock_fallback := false) -> Dictionary:
-	if target.is_empty(): return {"ok":false,"kind":"stale_ui"}
-	return _begin_spellbook(stock_fallback,owner,target)
+	if _opening_spellbook: return {"ok":false,"kind":"opening"}
+	var top := windows.top()
+	if target.is_empty() or top.get("window") != "inventory" or top.id != target.get("layer") or top.scope != target.get("session") or target.get("render_generation") != host.render_generation or target.get("window_generation") != windows.context_generation:
+		return {"ok":false,"kind":"stale_ui","reason":"Select a current Inventory item."}
+	_opening_spellbook = true
+	var result: Dictionary = core.items.use_item(owner,target,target.get("use_action",""),self)
+	if result.ok and result.get("window") == "spellbook":
+		result = _open_spellbook(stock_fallback,owner,target)
+	elif result.ok and result.get("kind") == "readied":
+		inventory_view.close()
+		if character_view.active(): character_view.close()
+		action_input.native_handoff()
+		if result.automatic: core.casting.automatic_handoff.call_deferred(result.handoff.duplicate(true))
+		else: core.casting.feedback(target.actor,result,result.handoff.session)
+	elif result.ok and result.has("cue") and is_instance_valid(local_audio):
+		local_audio.play(target.session,"inventory-use-"+target.request,{"classic_id":result.cue},"interface",view_camera.global_position,Callable(),false,1.0,true)
+	_opening_spellbook = false
+	return result
 
 func _begin_spellbook(stock: bool, owner: Object, target: Dictionary) -> Dictionary:
 	if _opening_spellbook: return {"ok":false,"kind":"opening"}
@@ -929,6 +962,9 @@ func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 	if is_instance_valid(enemy_visuals): enemy_visuals.advance(packet)
 	if is_instance_valid(combat_feedback): combat_feedback.advance(packet)
 	if is_instance_valid(spell_presentation): spell_presentation.advance(packet)
+	if not core.items.light.active.is_empty():
+		var light_notice: String = core.items.light.advance(packet)
+		if not light_notice.is_empty() and is_instance_valid(gameplay_hud): gameplay_hud.notify(original_scope,{"key":"mechanism.status","context":"light","text":light_notice})
 	core.enemy_spells.finish_interval(self,packet)
 	update_costs.presentation_usec = Time.get_ticks_usec()-phase_started
 	return true
@@ -1042,6 +1078,7 @@ func replace_movement_audio() -> Dictionary:
 	return {"ok":true,"native_save_ready":false}
 
 func advance_actor_presentation(delta: float) -> void:
+	if not core.items.light.active.is_empty() or is_instance_valid(_carried_light): sync_carried_light()
 	sync_magic_choices()
 	if is_instance_valid(utility_presentation): utility_presentation.refresh()
 	death_view.advance(delta)
@@ -1655,6 +1692,7 @@ func deliver_input() -> Array[Dictionary]:
 				"status": opened = open_status()
 				"character": opened = open_character()
 				"spellbook": opened = open_spellbook()
+				"notebook": opened = core.world.readables.notebook(self)
 				"automap": opened = open_automap()
 				"rest": opened = open_rest()
 				_: opened = {"ok":false,"kind":"unsupported"}
@@ -1675,6 +1713,7 @@ func deliver_input() -> Array[Dictionary]:
 func options() -> void:
 	var top := windows.top()
 	if top.get("window") == "magic-choice": respond_magic_choice(top,""); return
+	if top.get("window") == "reading": core.world.readables.back(); return
 	if top.get("window") == "spellbook" and not core.busy(): spellbook_view.back(); return
 	if top.get("window") in ["automap","automap-child"] and not core.busy(): automap_view.back(); return
 	if top.get("window") in ["rest","rest-blocked"]: rest_view.back(); return
@@ -1724,8 +1763,8 @@ func render() -> void:
 	host.clear()
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
-	if windows.top().get("window") in ["rest","rest-blocked","status-info","character-sheet","spellbook","automap","automap-child"] and quit_phase.is_empty() and (windows.top().window not in ["status-info","character-sheet","spellbook","automap","automap-child"] or not core.busy()):
-		if windows.top().window in ["rest-blocked","status-info","spellbook","automap","automap-child"] and backdrop != null: backdrop.visible = false
+	if windows.top().get("window") in ["rest","rest-blocked","status-info","character-sheet","spellbook","reading","automap","automap-child"] and quit_phase.is_empty() and (windows.top().window not in ["status-info","character-sheet","spellbook","reading","automap","automap-child"] or not core.busy()):
+		if windows.top().window in ["rest-blocked","status-info","spellbook","reading","automap","automap-child"] and backdrop != null: backdrop.visible = false
 		margin.visible = false
 		view._sync()
 		return

@@ -1,0 +1,303 @@
+extends RefCounted
+## ITEM keeps identity, knowledge and resources. The content ticket pins the
+## ordered MAGIC settings. Only an unfinished power can authorize payment.
+const Data = preload("res://scripts/data/magic_loot.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const Plain = preload("res://scripts/save/bounded_json.gd")
+const Labels := {"used":"Cast When Used","held":"Cast When Held","strikes":"Cast When Strikes","skill":"Enhances Skill (Dragonish)","absorption":"Absorbs Spells","vampiric":"Vampiric Effect (When Strikes)"}
+var _authority: WeakRef
+var _profiles := {}
+var _ticket := -1
+var _registry := 0
+var _payment := {}
+var _payload := {}
+var _selecting := {}
+var held := preload("res://scripts/magic/equipment_powers.gd").new(self)
+
+func _init(authority: RefCounted) -> void: _authority = weakref(authority)
+func items() -> RefCounted: return _authority.get_ref()
+func core() -> RefCounted: return items()._core.get_ref()
+func fail(message := "The item cannot be used now.") -> Dictionary:
+	return {"ok":false,"kind":"item_power_unavailable","reason":message}
+func retire() -> void:
+	_profiles.clear(); _payment.clear(); _payload.clear(); _selecting.clear(); held.retire()
+
+## Per-publication resolved profiles, materialized on first point access only.
+## Immutable dependencies are checked again against a new ticket on reload.
+func profile(id: String) -> Dictionary:
+	var a := items()
+	var definitions: RefCounted = a.definitions
+	if definitions == null: return fail()
+	if _registry != definitions.get_instance_id() or _ticket != definitions.content_ticket():
+		_profiles.clear()
+		_registry = definitions.get_instance_id()
+		_ticket = definitions.content_ticket()
+	if not _profiles.has(id):
+		var read: Dictionary = a.loot.definition(id,"magic-power")
+		if not read.ok: return fail()
+		var v: Dictionary = read.record.value
+		var source: Dictionary = definitions.query("item-spell.inputs","catalog",v.source)
+		if not source.ok: return fail()
+		var raw: Dictionary = source.record.value.data
+		var model := {"name":raw.name,"group":int(raw.group),"maximum":int(raw.uses),"price":int(v.price),"powers":[],"source":v.source}
+		var dependencies := [v,raw]
+		for power: Dictionary in v.powers:
+			var entry: Dictionary = Plain.normalize(power)
+			if power.trigger in Data.CASTS:
+				var spell: Dictionary = core().magic.definition(power.spell)
+				if not spell.ok or not spell.get("semantic_ready",false): return fail()
+				entry["fingerprint"] = spell.fingerprint
+				entry["label"] = spell.spell.name
+				dependencies.append(spell.fingerprint)
+			model.powers.append(entry)
+		var policy: Dictionary = a.equipment.definition("enchanted-condition")
+		if not policy.ok or not Data.condition_issue(policy.value).is_empty(): return fail()
+		dependencies.append(policy.value)
+		model["signature"] = Hash.digest(dependencies)
+		model["ok"] = true
+		_profiles[id] = model
+	return _profiles[id].duplicate(true)
+
+func pick(s: Dictionary, key: String, pool: Dictionary, source: RefCounted) -> Dictionary:
+	var loot: RefCounted = items().loot
+	var mapping: Dictionary = pool.record.value
+	var draw: Dictionary = loot._draw(s,"magic-"+key,mapping.candidates.size(),source)
+	if not draw.ok: return draw
+	var id: String = mapping.candidates[int(draw.value)]
+	var power := profile(id)
+	if not power.ok: return power
+	var equipped: bool = power.powers.any(func(p): return p.trigger in held.CONTINUOUS)
+	var groups: Dictionary = mapping.get("wearable_groups",mapping.groups) if equipped else mapping.groups
+	var group: Array = groups[str(power.group)]
+	var index := 0
+	if group.size() > 1:
+		draw = loot._draw(s,"magic-group-"+key,group.size(),source)
+		if not draw.ok: return draw
+		index = int(draw.value)
+	var base: Dictionary = loot._pick(s,key+"-base",group[index],source)
+	if not base.ok: return base
+	base.value["enchantment"] = id
+	return base
+
+func apply(record: Dictionary, id: String) -> Dictionary:
+	var power := profile(id)
+	if not power.ok or record.quantity != 1 or record.kind not in Data.BASE_TYPES or record.state.enchanted: return fail()
+	record = record.duplicate(true)
+	record.condition = power.maximum
+	record.maximum_condition = power.maximum
+	record.value = power.price
+	record.state.enchanted = true
+	record.state.knowledge = {"identity":false}
+	record.state.provenance = {"enchantment":id,"power":power.signature,"condition-profile":"enchanted-condition"}
+	return {"ok":true,"record":record} if validate(record) else fail()
+
+func validate(record: Dictionary) -> bool:
+	var s: Dictionary = record.get("state",{})
+	if s.get("enchanted") != true or s.get("quest") != false or s.get("summoned") != false or s.get("expiry") != 0 or s.get("bindings") != {} or s.get("contents") != {}: return false
+	if record.get("kind") not in Data.BASE_TYPES or record.get("quantity") != 1 or record.get("identity_category") != "item" or s.get("knowledge",{}).size() != 1 or not s.get("knowledge",{}).get("identity") is bool: return false
+	var id: Variant = s.get("provenance",{}).get("enchantment")
+	if not Data.IDs.valid_id(id): return false
+	var p := profile(id)
+	if not p.ok or s.provenance != {"enchantment":id,"power":p.signature,"condition-profile":"enchanted-condition"}: return false
+	if p.group == 2 and record.kind != "weapon": return false
+	if p.group == 1 and record.kind == "religious": return false
+	if record.get("maximum_condition") != p.maximum or not Data.N.integer(record.get("condition"),0,p.maximum) or record.get("value") != p.price: return false
+	if not s.get("resources") is Dictionary: return false
+	for field: String in s.resources:
+		if field in ["fuel","progress_ms","progress_ns","lit"] and record.kind == "religious": continue
+		if not held.valid_field(p,field,s.resources[field]): return false
+	if s.resources.keys().any(func(field): return str(field).begins_with("held-")):
+		if s.resources.size() != 5 or not s.resources.has_all(["held-power","held-level","held-until","held-due","held-rest"]): return false
+		if s.resources["held-level"] <= 0 or s.resources["held-due"] <= 0 or s.resources["held-until"] <= 0: return false
+		if not held.valid_frozen(p,s.resources): return false
+	return true
+
+func disclosure(record: Dictionary) -> Dictionary:
+	if not validate(record): return fail()
+	var read: Dictionary = items()._profile(record.profile)
+	if not read.ok: return fail()
+	var base: String = read.base.name
+	if not record.state.knowledge.identity: return {"ok":true,"applicable":true,"name":base,"info":base}
+	var power := profile(record.state.provenance.enchantment)
+	var label: String = power.name.replace("%it",base)
+	var lines := [label]
+	for entry: Dictionary in power.powers:
+		lines.append(Labels[entry.trigger]+(" - "+entry.label if entry.has("label") else ""))
+	return {"ok":true,"applicable":true,"name":label,"info":"\n".join(lines),"details":lines.slice(1),"power":record.state.provenance.enchantment}
+
+func can_use(record: Dictionary) -> bool:
+	if not validate(record) or not record.state.knowledge.identity: return false
+	return profile(record.state.provenance.enchantment).powers.any(func(power): return power.trigger == "used")
+
+func _selection(actor: String, record: Dictionary, index: int, power: Dictionary) -> Dictionary:
+	var a := items()
+	var spell: Dictionary = core().magic.definition(power.spell)
+	if not spell.ok or spell.fingerprint != power.fingerprint: return fail()
+	var source := {"kind":"item","id":record.id.duplicate(true),"power":record.state.provenance.power,"index":index,"profile":record.state.provenance.enchantment,"cost":power.cost}
+	var selected := {"schema":"magic-selection-v1","session":a._scope,"actor":actor,"entry":"item-"+record.id.number+"-"+str(index),"source":source,"spell":power.spell,"variant":spell.spell.variant,"settings":spell.spell,"fingerprint":spell.fingerprint,"entry_revision":int(record.revision),"content":a.definitions.content_ticket()}
+	return {"ok":true,"selection":selected}
+
+func use(actor: String, record: Dictionary) -> Dictionary:
+	var assignment: Dictionary = items()._using
+	if assignment.is_empty() or not items().use_current(assignment.owner.get_ref(),assignment.target) or assignment.target.get("actor") != actor or assignment.target.get("id") != record.id or assignment.target.get("item_revision") != record.revision: return fail()
+	if not _selecting.is_empty() or not can_use(record): return fail()
+	var powers: Array = profile(record.state.provenance.enchantment).powers
+	for i in powers.size():
+		if powers[i].trigger != "used": continue
+		var read := _selection(actor,record,i,powers[i])
+		if not read.ok: return read
+		_selecting = read.selection
+		var result: Dictionary = core().casting.ready(self,_selecting)
+		_selecting = {}
+		return result
+	return fail()
+
+func selecting(selection: Dictionary) -> bool:
+	return not _selecting.is_empty() and _selecting == selection
+
+func valid_source(s: Dictionary) -> bool:
+	var source: Dictionary = s.get("source",{})
+	if source.size() != 6 or source.get("kind") != "item" or not items().collections._valid_id(source.get("id")) or source.id.category != "item" or not Data.IDs.valid_id(source.get("profile")): return false
+	var p := profile(source.profile)
+	if not p.ok or source.get("power") != p.signature or not Data.N.integer(source.get("index"),0,p.powers.size()-1): return false
+	var power: Dictionary = p.powers[int(source.index)]
+	return power.trigger == "used" and source.get("cost") == power.cost and s.spell == power.spell and s.fingerprint == power.fingerprint and s.entry == "item-"+source.id.number+"-"+str(int(source.index))
+
+func validate_selection(s: Dictionary) -> Dictionary:
+	var a := items()
+	if s.get("session") != a._scope or s.get("content") != a.definitions.content_ticket() or not valid_source(s): return fail()
+	var read: Dictionary = a.inspect(s.session,s.source.id)
+	var access: Dictionary = a.utility._access(s.actor)
+	if not read.ok or not access.ok or not access.get("available",false) or not selection_matches(s,read.record,access.inventory): return fail()
+	var spell: Dictionary = core().magic.definition(s.spell)
+	if not spell.ok or spell.spell != s.settings or spell.fingerprint != s.fingerprint: return fail()
+	return {"ok":true}
+
+func selection_matches(s: Dictionary, record: Dictionary, inventory: Dictionary) -> bool:
+	return record.get("id") == s.source.id and record.revision == s.entry_revision and record.custody.get("container") == inventory and record.condition > 0 and record.condition >= s.source.cost and can_use(record) and s.source.power == record.state.provenance.power
+
+func payload_current(payload: Dictionary) -> bool:
+	return not _payload.is_empty() and _payload == payload
+
+func wear_current(intent: Dictionary) -> bool:
+	return not _payment.is_empty() and intent == _payment.intent
+
+func condition_prepare(event: Dictionary) -> Dictionary:
+	if _payment.is_empty() or not event.requirements.is_empty() or event.profile.classification != "enchanted" or not validate(event.before): return fail()
+	var intent: Dictionary = _payment.intent
+	if event.request.id != intent.id or event.request.amount != intent.amount or event.request.item_revision != intent.revision or event.before.state.provenance.power != intent.power: return fail()
+	return {"ok":true,"contract":"item-condition-v1","phase":"committed-power","participants":[]}
+
+func condition_phase(event: Dictionary) -> Dictionary:
+	if _payment.is_empty() or event.request.request != _payment.intent.operation: return fail()
+	if event.delivery == "feedback": return {"ok":true}
+	if event.delivery != "payload": return fail()
+	return _payment.delivery.call()
+
+## Only the exact paid payload can run the condition callback. A failure after
+## debit resumes the same request at the first unacknowledged consumer.
+func _pay(intent: Dictionary, delivery: Callable) -> Dictionary:
+	if not _payment.is_empty(): return fail()
+	_payment = {"intent":intent,"delivery":delivery}
+	var result: Dictionary = items().condition.combat_execute(self,intent)
+	if result.ok:
+		var released: Dictionary = items().condition.release_combat(self,intent)
+		if not released.ok: result = released
+	_payment = {}
+	return result
+
+func pay_cast(owner: Object, work: Dictionary) -> Dictionary:
+	if owner != core().casting or not is_same(work,owner._work) or work.phase != "payment" or not owner._busy: return fail()
+	var s: Dictionary = work.cast.selection
+	var intent := {"session":s.session,"actor":s.actor,"id":s.source.id,"power":s.source.power,"operation":"used-"+work.cast.id,"outcome":work.cast.id,"amount":s.source.cost,"revision":s.entry_revision}
+	return _pay(intent,owner.deliver_item_release.bind(self,work))
+
+## Physical settlement has already established D0, hit eligibility and wear.
+## An arrow keeps the released offense but can only pay from its own bow.
+func strike(owner: Object, s: Dictionary, component: Dictionary) -> Dictionary:
+	if owner != core().physical or not owner._busy or not is_same(owner._targets.get(s.id),s) or not is_same(s.component,component) or component.phase != "strike" or component.numeric.result.D0 <= 0: return fail()
+	var r: Dictionary = s.request
+	if r.source.kind != "weapon": return fail()
+	if not component.has("enchantment"):
+		var inspected: Dictionary = items().inspect(r.session,r.source.id)
+		if not inspected.ok and not r.has("captured"): return inspected
+		if not inspected.ok or inspected.record.custody.get("container") != items().equipment._actors.get(r.actor,{}).get("inventory") or inspected.record.condition <= 0:
+			return {"ok":true,"kind":"original-source-unavailable"}
+		if not validate(inspected.record): return fail()
+		component["enchantment"] = {"index":0,"current":{},"results":[],"profile":profile(inspected.record.state.provenance.enchantment)}
+	var state: Dictionary = component.enchantment
+	while state.index < state.profile.powers.size():
+		var power: Dictionary = state.profile.powers[state.index]
+		if power.trigger not in ["strikes","vampiric"]:
+			state.index += 1
+			continue
+		if state.current.is_empty():
+			var inspected: Dictionary = items().inspect(r.session,r.source.id)
+			if not inspected.ok: return inspected
+			var record: Dictionary = inspected.record
+			if not validate(record) or record.state.provenance.power != state.profile.signature: return fail()
+			if record.condition < power.cost:
+				state.results.append({"index":state.index,"kind":"insufficient-condition"})
+				state.index += 1
+				continue
+			var operation: String = owner.child([s.id,component.id,"power",state.index])
+			var intent := {"session":r.session,"actor":r.actor,"id":record.id,"power":state.profile.signature,"operation":operation,"outcome":operation,"amount":power.cost,"revision":record.revision}
+			var prepared := _prepare_strike(intent,r,record,state.index,power,component.numeric.result.D0)
+			if not prepared.ok: return prepared
+			state.current = prepared
+		var paid := _pay(state.current.intent,_deliver_strike.bind(state.current))
+		if not paid.ok: return paid
+		state.results.append({"index":state.index,"kind":power.trigger,"applied":paid.applied,"broke":paid.new_break})
+		state.current = {}
+		state.index += 1
+		if paid.new_break:
+			component.source_broken = true
+			s.stop_attack = true
+			break
+		if state.index < state.profile.powers.size():
+			var alive: Dictionary = owner._valid(s)
+			if not alive.ok: return alive
+			if not alive.eligible: break
+	return {"ok":true,"kind":"weapon-power","powers":state.results.duplicate(true)}
+
+func _prepare_strike(intent: Dictionary, r: Dictionary, record: Dictionary, index: int, power: Dictionary, damage: int) -> Dictionary:
+	var c := core()
+	if power.trigger == "vampiric":
+		var vital: Dictionary = c.actors.vital_projection(r.session,r.actor)
+		if not vital.ok: return vital
+		var request := {"schema":"vital-intake-v1","session":r.session,"actor":r.actor,"caller":"magic-health","operation":intent.operation,"content":vital.content,"revision":vital.revision,"action":"heal","pool":"health","unit":"points","amount":damage,"attribution":{"source":r.actor,"cause":"vampiric","component":"strike"}}
+		return {"ok":true,"intent":intent,"request":request}
+	var read := _selection(r.actor,record,index,power)
+	if not read.ok: return read
+	var context: Dictionary = c.actors.magic_context(r.session,r.actor,[])
+	if not context.ok: return context
+	var checked: Dictionary = c.health_effects.compatibility(read.selection.settings)
+	if not checked.ok: return checked
+	var payload := {"session":r.session,"cast":intent.operation,"caster":r.actor,"selection":read.selection,"power":context,"controlled":false,"receiver":c.health_effects.ID,"payment":{"cost":0,"debit":0},"effect_rules":checked.fingerprint}
+	var point: Vector3 = r.contact.point
+	var delivery := {"kind":"direct","mode":"touch","targets":[r.target],"origin":[point.x,point.y,point.z]}
+	_payload = payload
+	var prepared: Dictionary = c.health_effects.delivery_prepare(payload,delivery)
+	_payload = {}
+	if not prepared.ok: return prepared
+	return {"ok":true,"intent":intent,"ticket":prepared.ticket,"payload":payload,"delivery":delivery}
+
+func vital_current(request: Dictionary) -> bool:
+	return not _payment.is_empty() and _payment.get("vampiric") == request
+
+func _deliver_strike(work: Dictionary) -> Dictionary:
+	var c := core()
+	var magic: RefCounted = c.health_effects
+	if work.has("request"):
+		_payment["vampiric"] = work.request
+		if not work.get("healed",false):
+			var result: Dictionary = c.actors.vital_intake(magic,work.request)
+			if not result.ok: return result
+			work.healed = true
+		var ack: Dictionary = c.actors.acknowledge_vital(magic,work.request)
+		if not ack.ok: return ack
+		return c.actors.release_vital(magic,work.request)
+	_payload = work.payload
+	var result: Dictionary = magic.delivery_commit(work.ticket,work.payload,work.delivery)
+	_payload = {}
+	return magic.delivery_finish(work.ticket) if result.ok else result

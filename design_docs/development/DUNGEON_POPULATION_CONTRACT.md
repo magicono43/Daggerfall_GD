@@ -1,13 +1,20 @@
 # Reusable dungeon population — PH-07/08
 
+**[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** The shared O
+and U tables now have separate Rogue and Nightblade profiles for the
+different map chances. All nine profiles resolve complete matrices and
+three stages for keyed mobiles through the existing loadouts, including
+alternate and rest selection. No-key creatures remain unchanged. See the
+[mobile table](../../main_project/content/items/LOOT_PROVENANCE.md).
+
 **2026-12-20 loot follow-up.** Resolved loadouts declare an explicit
 construction body and use player, enemy or fixed quality. Direct candidates,
 including ordered additions, must fit that body before publication.
 For [player armor and clothing pools](LOOT_ASSIGNMENT_CONTRACT.md#player-armor-and-clothing-selection-2026-12-20)
-each candidate must fit its mapped player body. All seven stock dungeon
+each candidate must fit its mapped player body. All nine stock dungeon
 loot profiles use the armor mapping for AM, including Skeleton and Imp
 with zero AM chance. Orc and Skeleton use the clothing mapping for CL.
-The seven profiles also bind the [player weapon pool](LOOT_ASSIGNMENT_CONTRACT.md#player-weapon-selection-2026-12-20)
+The nine profiles also bind the [player weapon pool](LOOT_ASSIGNMENT_CONTRACT.md#player-weapon-selection-2026-12-20)
 for WP. Random bows and melee weapons use the player's gender for
 stock artwork. The authored iron bow and ammunition supplies keep
 their separate loadout settings. The Imp still has zero WP chance.

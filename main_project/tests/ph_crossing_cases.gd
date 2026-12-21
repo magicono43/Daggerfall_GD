@@ -27,21 +27,30 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	stage = fixture.stage
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
-	if stage in ["reader","outside","returned","incompatible"]:
+	if stage in ["reader","outside","returned","incompatible","missing-items"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
-		case_mode = "installed" if stage == "incompatible" else expected.mode
+		case_mode = "installed" if stage == "incompatible" else ("stock" if stage == "missing-items" else expected.mode)
+	if case_mode in ["special","special-mod","special-items","special-powers"]:
+		disposition = load("res://tests/special_loot_visit.gd").new()
+		var installed: bool = disposition.install(host.controller.mods,case_mode)
+		check("installed special source assignments",true,installed)
+		if not installed: return result()
 	if case_mode in ["installed","loose"]:
 		doorway = "woodland-gate"
 		check("installed crossing plus selected overrides",true,Mods.install(host.controller.mods,case_mode))
 	if stage in ["growth","delay"]:
 		check("same-pixel neighbor definitions installed",true,Mods.install_neighbors(host.controller.mods,16 if stage == "growth" else 1))
 	core.diagnostic.connect(_diagnostic)
-	host.controller.select_folder(fixture.classic_source)
+	var selected: Dictionary = host.controller.select_folder(fixture.classic_source)
+	if not host.controller.prepared_content.has("ok"):
+		check("classic sources and setup ready",true,false)
+		observations.failure = selected
+		return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[])
 		return result()
-	host.controller.continue_to_menu("save" if stage in ["writer","journey","installed","loose","reader","outside","returned","incompatible"] else "run")
+	host.controller.continue_to_menu("save" if stage in ["writer","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items"] else "run")
 	host.render()
 	shell.synchronize_startup()
 	core.saves.terminal.connect(_record_save_terminal)
@@ -60,7 +69,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage == "incompatible": await _incompatible()
+				if stage in ["incompatible","missing-items"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -286,6 +295,14 @@ func _play() -> void:
 	if stage in ["trip","growth"]: await _observe_frames("idle")
 	check("qualified doorway",true,_door().ok)
 	if not _door().ok: return
+	if stage == "special-stock":
+		var stock := preload("res://tests/special_loot_visit.gd").new()
+		check("actual ordinary entry stock course",true,await stock.stock(self))
+		return
+	if stage in ["special","special-mod","special-items","special-powers"]:
+		var settled: bool = await disposition.setup(self)
+		check("settled rare action course",true,settled)
+		if not settled or not checks.all(func(row): return row.expected == row.actual) or stage in ["special-items","special-powers"]: return
 	if stage in ["disposition","loose","installed"]:
 		disposition = load("res://tests/ph_visit_checks.gd").new()
 		if not await disposition.setup(self): return
@@ -301,7 +318,7 @@ func _play() -> void:
 	if stage in ["trip","growth"]: await _observe_frames("approach")
 	if rendered: await capture(host,"approach")
 	if stage in ["smoke","bend","upper","corridor"]: return
-	if stage == "writer":
+	if stage in ["writer","special","special-mod"]:
 		if not await _save("reader"): return
 	if stage == "disposition":
 		core.world.visit.faults.exit = true
@@ -316,11 +333,11 @@ func _play() -> void:
 	if rendered: await capture(host,"outside")
 	if rendered and stage == "room": await _check_daylight()
 	if not await _walk_outside(): return
-	if stage in ["writer","installed","loose"]:
+	if stage in ["writer","special","special-mod","installed","loose"]:
 		if not await _save("outside"): return
 	if not await _aim_door(): check("return doorway",true,false); return
 	if rendered: await capture(host,"entrance")
-	if stage == "disposition":
+	if stage in ["disposition","special","special-mod"]:
 		disposition.before_retry(self)
 		core.world.visit.faults.after_assignment = true
 		if not await _cross("enter",false): return
@@ -358,7 +375,7 @@ func _play() -> void:
 		if stage == "room":
 			check("indoor view released the outdoor sky",true,host.controller.providers.view_composition.world.transparent_bg)
 		if await _aim_door(): await capture(host,"returned-arch")
-	if stage in ["writer","installed","loose"]:
+	if stage in ["writer","special","special-mod","installed","loose"]:
 		if not await _save("returned"): return
 	if stage in ["trip","disposition","growth"]:
 		if not await _cross("exit"): return
@@ -602,7 +619,12 @@ func _facts() -> Dictionary:
 	var w: RefCounted = core.world
 	var map: Dictionary = core.automap.memory.state.maps.get(w._state.location,{})
 	var actor: Dictionary = core.actors.projection(scope,core.player_actor).record
-	return {"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
+	var special := {}
+	if case_mode in ["special","special-mod"]:
+		for r: Dictionary in core.items._possessions.values():
+			if r.state.enchanted or r.kind in core.items.Data.SPECIAL_TYPES:
+				special[core.items._id_key(r.id)] = [r.profile,r.quantity,r.condition,r.state.duplicate(true),r.custody.duplicate(true)]
+	return {"special":special,"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
 		"visit":w._state.visit.duplicate(true),"area":w._state.area.kind,"layout":w._state.layout,
 		"route":w._state.get("traversal",{}).duplicate(true),"dormant":w.visit.dormant.size(),
 		"geography":w.geography(scope),"residents":core.enemies.placement._bodies.size(),
@@ -654,12 +676,22 @@ func _reader() -> void:
 	check("separate process reconstructed",true,core.snapshot().ready and observed.size() == 1)
 	if observed.is_empty(): return
 	var after: Dictionary = observed[0]
+	if case_mode in ["special","special-mod"]: disposition.verify_restored(self)
 	# The ready signal precedes return to normal input and physics queries.
 	# Compare owner tables there, then resolve the current frame after handoff.
 	after.geography = core.world.geography(core.snapshot().session)
 	check("no replay of arrival",[0,0],[boundaries.size(),outcomes.size()])
 	for key: String in before:
 		if key in ["point","geography"]: continue
+		if key == "residents" and stage == "reader" and case_mode in ["special","special-mod"]:
+			# The controlled death leaves one zero-layer pose in MOVE's live
+			# table. Native reconstruction restores its corpse, never a capsule.
+			var defeated: Array = core.enemies._defeated.keys()
+			check("one settled death in the saved visit",1,defeated.size())
+			for actor: String in defeated:
+				check("restored remains without a living capsule",true,core.corpses.current(core.gates.session,actor) and not core.enemies.placement._bodies.has(actor))
+			check("restored live bodies plus settled death",before.residents,after.residents+1)
+			continue
 		if key in ["population","loot","piles"]:
 			before[key].sort()
 			after[key].sort()
@@ -676,6 +708,7 @@ func _reader() -> void:
 	if stage == "outside":
 		if rendered: await capture(host,"restored-exterior")
 		if not await _cross("enter"): return
+		if case_mode in ["special","special-mod"]: disposition.check_return(self)
 		check("native exterior loads rebuild model inputs",0,shell.dungeon_assembly.measurements.reused_models)
 		if case_mode in ["installed","loose"]:
 			var witness: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join(case_mode+"-result.json"))).observations.visit_setup
@@ -694,10 +727,17 @@ func _incompatible() -> void:
 	var scope: String = core.snapshot().session
 	var pose: Vector3 = shell.placement.snapshot().position
 	var root: Node = shell.dungeon_assembly._live
+	var before := _facts()
+	var random: Dictionary = core.randomness.snapshot().sources
 	await load_slot(expected.outside.identity)
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	if stage == "missing-items":
+		check("identical live facts despite missing mod",before,_facts())
+		check("failed load leaves draws alone",random,core.randomness.snapshot().sources)
+		check("required special content incompatible","unavailable_content",observations.incompatible.get("result",{}).get("failure_kind"))
+		return
 	check("specific WORLD preflight refusal","invalid_local_world",observations.incompatible.get("result",{}).get("failure_kind"))
 
 class Held extends RefCounted:

@@ -222,6 +222,50 @@
       }
     },
     {
+      "id": "classic-cure-paralysis",
+      "value": {
+        "schema": "magic-definitions-v1",
+        "kind": "effect",
+        "label": "Cure Paralysis",
+        "provider": "magic.cure-paralysis",
+        "provider_version": "1.0.0",
+        "components": [
+          "chance"
+        ],
+        "targets": [
+          "self",
+          "touch",
+          "projectile",
+          "area-self",
+          "area-range"
+        ],
+        "elements": [
+          "magic"
+        ],
+        "variants": [
+          "classic-cure-paralysis.default"
+        ],
+        "classic": [
+          {
+            "type": 3,
+            "subtype": 2,
+            "variant": "classic-cure-paralysis.default"
+          }
+        ],
+        "services": {
+          "spellmaking": true,
+          "enchanting": false,
+          "potions": false
+        },
+        "recipes": [],
+        "provenance": {
+          "source": "DFU 1.1.1 Restoration/CureParalyzation.cs ClassicKey 3/2 (SPELLS.STD Free Action)",
+          "license": "Project-authored definition, DFU MIT behavior",
+          "difference": "Use classic chance, independently of the native guaranteed cure."
+        }
+      }
+    },
+    {
       "id": "cure-paralysis",
       "value": {
         "schema": "magic-definitions-v1",

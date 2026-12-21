@@ -188,7 +188,7 @@ func _callback(provider: Object, method: String, request: Dictionary) -> Diction
 	OS.remove_logger(monitor)
 	if _scope != captured_scope or not current(true) or not monitor.errors.is_empty() or not value is Dictionary or not _core.get_ref()._plain_data(value): return fail("physical_provider_failure")
 	return value
-func _restrictions(actor: String, resource_target := false) -> Dictionary:
+func _restrictions(actor: String, resource_target: bool, receiving: bool) -> Dictionary:
 	var request := {"session":_scope,"actor":actor}
 	if resource_target: request["resource_target_continuation"] = true
 	var r := _callback(_provider.get_ref(),"physical_restrictions",request)
@@ -196,13 +196,15 @@ func _restrictions(actor: String, resource_target := false) -> Dictionary:
 	if not E.keys(r,["ok","paralyzed","disabled","interrupt","provenance"]) or not r.provenance is String or r.provenance.is_empty(): return fail("invalid_physical_restrictions")
 	for key in ["paralyzed","disabled","interrupt"]:
 		if typeof(r[key]) != TYPE_BOOL: return fail("invalid_physical_restrictions")
-	return {"ok":true,"eligible":not r.paralyzed and not r.disabled and not r.interrupt}
-func _living(actor: String, resource_target := false) -> Dictionary:
+	# COMBAT-010. Paralysis interrupts an attacker's remaining work. A
+	# living target can still receive the impact that just paralyzed it.
+	return {"ok":true,"eligible":(receiving or not r.paralyzed) and not r.disabled and not r.interrupt}
+func _living(actor: String, resource_target := false, receiving := false) -> Dictionary:
 	var v: Dictionary = _core.get_ref().actors.vital_projection(_scope,actor)
 	if not v.ok: return {"ok":true,"eligible":false,"reason":"actor-removed"}
 	if v.zero_health: return {"ok":true,"eligible":false,"reason":"actor-dead"}
 	if actor != _core.get_ref().player_actor and not _core.get_ref().enemies.sensory_actor(_scope,actor).ok: return {"ok":true,"eligible":false,"reason":"actor-retired"}
-	return _restrictions(actor,resource_target)
+	return _restrictions(actor,resource_target,receiving)
 func _geometry(layout: Dictionary) -> Dictionary:
 	var p: Node3D = _core.get_ref().enemies.placement
 	if not is_instance_valid(p) or not is_instance_valid(p.assembly): return fail("physical_geometry_unavailable")
@@ -478,7 +480,7 @@ func _valid(s: Dictionary, broken_source_allowed := false, allow_adjacent := fal
 		and current(true) and provider.physical_melee_eligible(_core.get_ref(),_scope,s.request.actor,s.request.target))
 	if not paired:
 		for actor in ([s.request.target] if s.request.has("captured") else [s.request.actor,s.request.target]):
-			var living := _living(actor,actor == s.request.target and _resource_target(s))
+			var living := _living(actor,actor == s.request.target and _resource_target(s),actor == s.request.target)
 			if not living.ok or not living.eligible: return living
 	if not broken_source_allowed and not s.request.has("captured"):
 		var source := source_valid(s.request.actor,s.request.source)
@@ -567,7 +569,7 @@ func _numeric_context(s: Dictionary, slot: Dictionary) -> Dictionary:
 		var weapon: Dictionary = s.request.captured.definition if airborne else definition(source.weapon.profile,"weapon")
 		if not weapon.ok: return weapon
 		if not _policy.ranks.has(source.weapon.material) or not weapon.value.material_damage.has(source.weapon.material) or not weapon.value.material_accuracy.has(source.weapon.material): return fail("physical_material_mapping_unavailable")
-		if source.weapon.enchanted and s.attacker.value.strike == "none": return fail("required_strike_provider")
+		s["weapon_power"] = source.weapon.enchanted
 		skill = weapon.value.skill; damage_range = weapon.value.range
 		rank = _policy.ranks[source.weapon.material]
 		material_damage = weapon.value.material_damage[source.weapon.material]; material_accuracy = weapon.value.material_accuracy[source.weapon.material]
@@ -649,11 +651,11 @@ func _component(s: Dictionary, c: Dictionary) -> Dictionary:
 		if c.numeric.result.kind not in ["positive","zero"]:
 			c.outcomes[phase] = {"ok":true,"kind":"not-hit"}
 		else:
-			var issued: bool = c.requests.has(phase) or (phase == "physical" and c.has("health_request")) or (phase == "wear" and c.has("wear_targets"))
+			var issued: bool = c.requests.has(phase) or (phase == "physical" and c.has("health_request")) or (phase == "wear" and c.has("wear_targets")) or (phase == "strike" and c.has("enchantment"))
 			var skip_check := adjacent_valid
 			adjacent_valid = false
 			if not issued and not skip_check:
-				var empty_effect: bool = phase in ["payload","strike"] and s.attacker.value.get(phase) == "none"
+				var empty_effect: bool = phase in ["payload","strike"] and s.attacker.value.get(phase) == "none" and not (phase == "strike" and s.get("weapon_power",false))
 				var valid := _valid(s,c.source_broken,empty_effect)
 				adjacent_valid = valid.get("adjacent",false)
 				if not valid.ok: return valid
@@ -766,7 +768,9 @@ func _wear(s: Dictionary, c: Dictionary) -> Dictionary:
 func condition_prepare(event: Dictionary) -> Dictionary:
 	var r: Dictionary = event.get("request",{})
 	var request: Dictionary = _wear_issued.get(r.get("request"),{})
-	if request.is_empty() or not wear_current(request) or event.get("provider") != "combat.physical-v1" or r.get("outcome") != request.outcome or r.get("id") != request.id or r.get("amount") != request.amount or event.get("before",{}).get("revision") != request.revision or event.get("profile",{}).get("classification") != "physical" or not event.get("requirements",["missing"]).is_empty(): return fail("unqualified_physical_condition_outcome")
+	var kind: String = event.get("profile",{}).get("classification","")
+	var supported := kind == "physical" or (kind == "enchanted" and bool(_core.get_ref().items.enchantments.validate(event.before)))
+	if request.is_empty() or not wear_current(request) or event.get("provider") != "combat.physical-v1" or r.get("outcome") != request.outcome or r.get("id") != request.id or r.get("amount") != request.amount or event.get("before",{}).get("revision") != request.revision or not supported or not event.get("requirements",["missing"]).is_empty(): return fail("unqualified_physical_condition_outcome")
 	return {"ok":true,"contract":"item-condition-v1","phase":"physical-wear","participants":[]}
 func condition_phase(event: Dictionary) -> Dictionary:
 	var request: Dictionary = _wear_issued.get(event.get("request",{}).get("request"),{})
@@ -775,6 +779,9 @@ func condition_phase(event: Dictionary) -> Dictionary:
 func _effect(s: Dictionary, c: Dictionary, phase: String) -> Dictionary:
 	if c.numeric.result.D0 <= 0: return {"ok":true,"kind":"no-positive-D0"}
 	if phase == "strike" and c.source_broken: return {"ok":true,"kind":"broken-live-source"}
+	if phase == "strike" and s.get("weapon_power",false):
+		var result: Dictionary = _core.get_ref().items.enchantments.strike(self,s,c)
+		if not result.ok or c.source_broken or s.attacker.value.strike == "none": return result
 	var model_value: Dictionary = s.defender.value if phase == "reaction" else s.attacker.value
 	var id: String = model_value[phase]
 	if id == "none": return {"ok":true,"kind":"explicit-none"}

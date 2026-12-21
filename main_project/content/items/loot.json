@@ -1387,22 +1387,24 @@
         "chances": {
           "WP": 5,
           "AM": 5,
-          "C1": 0,
-          "C2": 0,
-          "C3": 0,
-          "P1": 0,
-          "P2": 0,
-          "M1": 0,
-          "M2": 0,
-          "MI": 0,
+          "C1": 5,
+          "C2": 5,
+          "C3": 5,
+          "P1": 5,
+          "P2": 5,
+          "M1": 5,
+          "M2": 2,
+          "MI": 1,
           "CL": 20,
-          "BK": 0,
-          "RL": 0
+          "BK": 5,
+          "RL": 5
         },
         "provenance": {
-          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
-          "license": "MIT; DFU_LICENSE.txt",
-          "difference": "Partial N, gold and WP/AM/CL. Ingredients, magic, books, religious items and supplements await their providers."
+          "source": "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Items/LootTables.cs",
+          "sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT",
+          "copyright": "Copyright (C) 2009-2023 Daggerfall Workshop",
+          "baseline": "DFU 1.1.1 local snapshot; native ITEM-020 probability semantics"
         }
       }
     },
@@ -1886,15 +1888,59 @@
         "pools": {
           "WP": "ph-player-weapons",
           "AM": "ph-player-armor",
-          "CL": "ph-player-clothing"
+          "CL": "ph-player-clothing",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk",
+          "RL": "special-rl"
         },
         "gold": "gold",
         "limit": 128,
-        "stages": [],
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "HumanStronghold N map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 4,
+            "provenance": {
+              "source": "HumanStronghold N potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "HumanStronghold N recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
         "provenance": {
-          "source": "DFU 1.1.1 HumanStronghold -> N; LootTables.cs SHA256 7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
-          "license": "MIT; DFU_LICENSE.txt",
-          "difference": "Partial N, gold and WP/AM/CL. Ingredients, magic, books, religious items and supplements await their providers."
+          "source": "DFU 1.1.1 HumanStronghold N (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
     },
@@ -1917,16 +1963,18 @@
           "P1": 0,
           "P2": 0,
           "M1": 0,
-          "M2": 0,
-          "MI": 0,
+          "M2": 2,
+          "MI": 2,
           "CL": 4,
           "BK": 0,
           "RL": 0
         },
         "provenance": {
-          "source": "DFU LootTables.cs A gold and WP/AM/CL; original dfu-a retained",
-          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+          "source": "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Items/LootTables.cs",
+          "sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT",
+          "copyright": "Copyright (C) 2009-2023 Daggerfall Workshop",
+          "baseline": "DFU 1.1.1 local snapshot; native ITEM-020 probability semantics"
         }
       }
     },
@@ -1942,15 +1990,51 @@
         "pools": {
           "WP": "ph-player-weapons",
           "AM": "ph-player-armor",
-          "CL": "ph-player-clothing"
+          "CL": "ph-player-clothing",
+          "M2": "special-m2",
+          "MI": "special-mi"
         },
         "gold": "gold",
         "limit": 128,
-        "stages": [],
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "orc A map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "orc A potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "orc A recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
         "provenance": {
-          "source": "DFU LootTables.cs A gold and WP/AM/CL; original dfu-a retained",
-          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+          "source": "DFU 1.1.1 orc A (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
     },
@@ -1974,15 +2058,17 @@
           "P2": 0,
           "M1": 0,
           "M2": 0,
-          "MI": 0,
+          "MI": 1,
           "CL": 2,
           "BK": 0,
           "RL": 0
         },
         "provenance": {
-          "source": "DFU LootTables.cs H gold and WP/AM/CL; original dfu-h retained",
-          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+          "source": "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Items/LootTables.cs",
+          "sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT",
+          "copyright": "Copyright (C) 2009-2023 Daggerfall Workshop",
+          "baseline": "DFU 1.1.1 local snapshot; native ITEM-020 probability semantics"
         }
       }
     },
@@ -1998,15 +2084,50 @@
         "pools": {
           "WP": "ph-player-weapons",
           "AM": "ph-player-armor",
-          "CL": "ph-player-clothing"
+          "CL": "ph-player-clothing",
+          "MI": "special-mi"
         },
         "gold": "gold",
         "limit": 128,
-        "stages": [],
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {
+              "source": "skeleton H map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "skeleton H potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "skeleton H recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
         "provenance": {
-          "source": "DFU LootTables.cs H gold and WP/AM/CL; original dfu-h retained",
-          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+          "source": "DFU 1.1.1 skeleton H (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
     },
@@ -2023,22 +2144,24 @@
         "chances": {
           "WP": 15,
           "AM": 10,
-          "C1": 0,
-          "C2": 0,
-          "C3": 0,
-          "P1": 0,
-          "P2": 0,
-          "M1": 0,
+          "C1": 1,
+          "C2": 1,
+          "C3": 1,
+          "P1": 1,
+          "P2": 1,
+          "M1": 1,
           "M2": 0,
-          "MI": 0,
+          "MI": 2,
           "CL": 0,
           "BK": 0,
           "RL": 0
         },
         "provenance": {
-          "source": "DFU LootTables.cs O gold and WP/AM; original dfu-o retained",
-          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+          "source": "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Items/LootTables.cs",
+          "sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT",
+          "copyright": "Copyright (C) 2009-2023 Daggerfall Workshop",
+          "baseline": "DFU 1.1.1 local snapshot; native ITEM-020 probability semantics"
         }
       }
     },
@@ -2053,15 +2176,56 @@
         "probability": "repeat-truncate-v1",
         "pools": {
           "WP": "ph-player-weapons",
-          "AM": "ph-player-armor"
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "MI": "special-mi"
         },
         "gold": "gold",
         "limit": 128,
-        "stages": [],
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "thief O map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "thief O potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "thief O recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
         "provenance": {
-          "source": "DFU LootTables.cs O gold and WP/AM; original dfu-o retained",
-          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
-          "difference": "Explicit ordinary subset: unsupported special categories and supplements remain pending. No result filtering or substitution."
+          "source": "DFU 1.1.1 thief O (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
     },
@@ -2078,22 +2242,24 @@
         "chances": {
           "WP": 0,
           "AM": 0,
-          "C1": 0,
-          "C2": 0,
-          "C3": 0,
-          "P1": 0,
-          "P2": 0,
-          "M1": 0,
+          "C1": 6,
+          "C2": 6,
+          "C3": 6,
+          "P1": 6,
+          "P2": 6,
+          "M1": 6,
           "M2": 0,
           "MI": 0,
           "CL": 0,
           "BK": 0,
-          "RL": 0
+          "RL": 4
         },
         "provenance": {
-          "source": "DFU LootTables.cs D gold and WP/AM, original dfu-d retained",
-          "license": "DFU MIT, DFU_LICENSE.txt",
-          "difference": "Ordinary subset, other categories and supplements pending."
+          "source": "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Items/LootTables.cs",
+          "sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT",
+          "copyright": "Copyright (C) 2009-2023 Daggerfall Workshop",
+          "baseline": "DFU 1.1.1 local snapshot; native ITEM-020 probability semantics"
         }
       }
     },
@@ -2108,15 +2274,56 @@
         "probability": "repeat-truncate-v1",
         "pools": {
           "WP": "ph-player-weapons",
-          "AM": "ph-player-armor"
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "RL": "special-rl"
         },
         "gold": "gold",
         "limit": 128,
-        "stages": [],
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {
+              "source": "imp D map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "imp D potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "imp D recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
         "provenance": {
-          "source": "DFU LootTables.cs D gold and WP/AM, original dfu-d retained",
-          "license": "DFU MIT, DFU_LICENSE.txt",
-          "difference": "Ordinary subset, other categories and supplements pending."
+          "source": "DFU 1.1.1 imp D (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
     },
@@ -2133,22 +2340,24 @@
         "chances": {
           "WP": 10,
           "AM": 10,
-          "C1": 0,
-          "C2": 0,
-          "C3": 0,
-          "P1": 0,
-          "P2": 0,
-          "M1": 0,
-          "M2": 0,
-          "MI": 0,
+          "C1": 5,
+          "C2": 5,
+          "C3": 5,
+          "P1": 5,
+          "P2": 5,
+          "M1": 10,
+          "M2": 2,
+          "MI": 2,
           "CL": 0,
-          "BK": 0,
-          "RL": 0
+          "BK": 2,
+          "RL": 10
         },
         "provenance": {
-          "source": "DFU LootTables.cs U gold and WP/AM, original dfu-u retained",
-          "license": "DFU MIT, DFU_LICENSE.txt",
-          "difference": "Ordinary subset, other categories and supplements pending."
+          "source": "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Items/LootTables.cs",
+          "sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT",
+          "copyright": "Copyright (C) 2009-2023 Daggerfall Workshop",
+          "baseline": "DFU 1.1.1 local snapshot; native ITEM-020 probability semantics"
         }
       }
     },
@@ -2163,15 +2372,59 @@
         "probability": "repeat-truncate-v1",
         "pools": {
           "WP": "ph-player-weapons",
-          "AM": "ph-player-armor"
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk",
+          "RL": "special-rl"
         },
         "gold": "gold",
         "limit": 128,
-        "stages": [],
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "orc-shaman U map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "orc-shaman U potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "orc-shaman U recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
         "provenance": {
-          "source": "DFU LootTables.cs U gold and WP/AM, original dfu-u retained",
-          "license": "DFU MIT, DFU_LICENSE.txt",
-          "difference": "Ordinary subset, other categories and supplements pending."
+          "source": "DFU 1.1.1 orc-shaman U (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
     },
@@ -2195,15 +2448,17 @@
           "P2": 0,
           "M1": 0,
           "M2": 0,
-          "MI": 0,
+          "MI": 1,
           "CL": 0,
           "BK": 0,
           "RL": 0
         },
         "provenance": {
-          "source": "DFU LootTables.cs T gold and WP/AM, original dfu-t retained",
-          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
-          "difference": "Ordinary subset. MI chance 1 and special supplements remain pending."
+          "source": "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Items/LootTables.cs",
+          "sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT",
+          "copyright": "Copyright (C) 2009-2023 Daggerfall Workshop",
+          "baseline": "DFU 1.1.1 local snapshot; native ITEM-020 probability semantics"
         }
       }
     },
@@ -2218,15 +2473,50 @@
         "probability": "repeat-truncate-v1",
         "pools": {
           "WP": "ph-player-weapons",
-          "AM": "ph-player-armor"
+          "AM": "ph-player-armor",
+          "MI": "special-mi"
         },
         "gold": "gold",
         "limit": 128,
-        "stages": [],
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "warrior T map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "warrior T potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "warrior T recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
         "provenance": {
-          "source": "DFU LootTables.cs T gold and WP/AM, original dfu-t retained",
-          "license": "DFU MIT, content/items/DFU_LICENSE.txt",
-          "difference": "Ordinary subset. MI chance 1 and special supplements remain pending."
+          "source": "DFU 1.1.1 warrior T (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
     },
@@ -2243,22 +2533,24 @@
         "chances": {
           "WP": 25,
           "AM": 5,
-          "C1": 0,
-          "C2": 0,
-          "C3": 0,
-          "P1": 0,
-          "P2": 0,
-          "M1": 0,
-          "M2": 0,
-          "MI": 0,
+          "C1": 5,
+          "C2": 5,
+          "C3": 5,
+          "P1": 10,
+          "P2": 10,
+          "M1": 5,
+          "M2": 2,
+          "MI": 3,
           "CL": 0,
-          "BK": 0,
-          "RL": 0
+          "BK": 2,
+          "RL": 2
         },
         "provenance": {
-          "source": "DFU LootTables.cs C gold and WP/AM, original dfu-c retained",
-          "license": "DFU MIT, DFU_LICENSE.txt",
-          "difference": "Ordinary subset, other categories and supplements pending."
+          "source": "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Scripts/Game/Items/LootTables.cs",
+          "sha256": "7cccef934cc5b7802ceebc71c8f1dcdfa7745bb01da22f4a72e6477569f32904",
+          "license": "MIT",
+          "copyright": "Copyright (C) 2009-2023 Daggerfall Workshop",
+          "baseline": "DFU 1.1.1 local snapshot; native ITEM-020 probability semantics"
         }
       }
     },
@@ -2273,15 +2565,217 @@
         "probability": "repeat-truncate-v1",
         "pools": {
           "WP": "ph-player-weapons",
-          "AM": "ph-player-armor"
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk",
+          "RL": "special-rl"
         },
         "gold": "gold",
         "limit": 128,
-        "stages": [],
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "archer C map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "archer C potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "archer C recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
         "provenance": {
-          "source": "DFU LootTables.cs C gold and WP/AM, original dfu-c retained",
-          "license": "DFU MIT, DFU_LICENSE.txt",
-          "difference": "Ordinary subset, other categories and supplements pending."
+          "source": "DFU 1.1.1 archer C (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "special-rl",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "pool",
+        "provider": "item.generated-v1",
+        "candidates": [
+          "dfu-item-258",
+          "dfu-item-259",
+          "dfu-item-260",
+          "dfu-item-261",
+          "dfu-item-262",
+          "dfu-item-263",
+          "dfu-item-264",
+          "dfu-item-265",
+          "dfu-item-267",
+          "dfu-item-268",
+          "dfu-item-269",
+          "dfu-item-270",
+          "dfu-item-271"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemEnums.ReligiousItems via GetEnumArray. No Large Statue (266).",
+          "license": "MIT, DFU_LICENSE.txt"
+        }
+      }
+    },
+    {
+      "id": "dungeon-rogue-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-thief-table",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "MI": "special-mi"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {
+              "source": "rogue O map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "rogue O potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "rogue O recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 rogue O (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-nightblade-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-orc-shaman-table",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk",
+          "RL": "special-rl"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {
+              "source": "nightblade U map supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "nightblade U potion supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "nightblade U recipe supplement, DFU 1.1.1",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 nightblade U (LootTables, EnemyBasics, EnemyEntity and ItemBuilder), see LOOT_PROVENANCE.md",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
     }

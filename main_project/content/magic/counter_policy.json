@@ -25,6 +25,24 @@
       }
     },
     {
+      "id": "classic-cure-paralysis",
+      "value": {
+        "schema": "magic-counter-v1",
+        "kind": "effect",
+        "value": {
+          "action": "cure-paralysis",
+          "school": "restoration",
+          "recipients": "living-any",
+          "save_modifier": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 Restoration/CureParalyzation.cs ClassicKey 3/2 (SPELLS.STD Free Action)",
+          "license": "Project-authored definition, DFU MIT behavior",
+          "difference": "Use classic chance, independently of the native guaranteed cure."
+        }
+      }
+    },
+    {
       "id": "cure-paralysis",
       "value": {
         "schema": "magic-counter-v1",

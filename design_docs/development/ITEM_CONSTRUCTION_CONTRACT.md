@@ -1,3 +1,18 @@
+**[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** Ordinary neutral
+construction now supports ingredients, potions, recipe papers, actual
+book copies, maps, religious items and accessories alongside equipment.
+Construction labels, base art and physical units come from the resolved
+template. The selected work or recipe supplies content and price. A
+regular enchantment is applied to the selected compatible base only once,
+after its physical properties exist. ITEM validates the resulting state
+before assignment. See [pool schemas and differences](../../main_project/content/items/LOOT_PROVENANCE.md).
+`use_item` resolves once against current actor, unit, revision, context,
+lease and authorization. Only remote books and papers may be read in
+place. A quest or unsupported binding stops dispatch. A candle defaults
+to light, with a separate explicit enchantment choice if known. MAGIC
+owns ready/cancel and committed power payment. A failed handler cannot
+fall through to another ability or appearance change.
+
 **2026-12-05 PH-15 A1:** [Armor outfits](ARMOR_PRESENTATION_OUTFITS_CONTRACT.md)
 extend explicit fresh kits with category/body/style and material only when needed.
 Whole-kit pure previews and capacity admission precede possession allocation.

@@ -1,5 +1,37 @@
 # Equipment protection and power participants — IMP-018 Increment 2
 
+## PH regular magic integration, 2026-12-20
+
+The [regular power inventory](evidence/PH-REGULAR-MAGIC-2026-12-20.md)
+extends the historical scope below. The per-unit enchantment is distinct
+from optional powers on a mapping. One base can yield several different
+enchantments or an ordinary item. ITEM resolves the unit's profile through
+its locked DATA ticket. MAGIC's equipment participant prepares the outgoing
+and incoming continuous contributions together. No other requester can
+declare an arbitrary equipped spell by passing a profile name.
+
+For a burning enchanted candle, ITEM notifies MAGIC of successive fuel
+updates on that unit. An unchanged, unpaid selection can follow just that
+revision step during aim or wind-up. Exhaustion clears that selection.
+The normal source, access and cost checks still apply before release.
+An independently released effect no longer needs its candle. See the
+[combined item and casting check](evidence/PH-SPECIAL-LOOT-2026-12-20.md#mod-review-and-repairs).
+
+Admission checks the full possible magnitude before charging. An accepted
+equip commits the item and any activation fee together. MAGIC assigns the
+initial roll at delivery, retains unfinished work for that equipment
+transition and publishes the resulting numeric projection to CHAR. A direct
+slot adjustment keeps the active contribution. A true removal freezes the
+held level, power and maintenance phases on that one item. Unequip,
+displacement and break remove the departing source only. Calendar maintenance
+uses the existing MAGIC deadlines. Reconstruction validates the exact active
+source against ITEM's arrangement and CHAR's contributions without another
+equip, callback or roll. Absorption eligibility remains a countermagic query.
+
+See [condition payments](ITEM_CONDITION_CONTRACT.md#ph-regular-power-payments-2026-12-20).
+This extension covers the supported regular profiles. Other power providers,
+artifact lifecycles and generic enchanting stay under their parent gates.
+
 **2026-11-28 Increment 3:** [Condition lifecycle contract](ITEM_CONDITION_CONTRACT.md) adds checked resources, explicit profiles, phased break cleanup, material-max clamp and controlled owner reconstruction. Native equipment/condition SAVE and real gameplay providers remain gated. Earlier increment limitations below retain their historical scope.
 
 Extends [equipment admission](ITEM_EQUIPMENT_CONTRACT.md), ITEM-012 and

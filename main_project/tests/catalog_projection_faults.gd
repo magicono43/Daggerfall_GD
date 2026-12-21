@@ -9,6 +9,7 @@ static func cases() -> Dictionary:
 		"layout.inputs": _remove_geography,
 		"loc.automap": _automap,
 		"geography.inputs": _remove_geography,
+		"readables.works": _map_rule,
 		"world.variants": _variant,
 		"world.arrivals": _remove_geography,
 		"rule.holidays": _holiday,
@@ -53,6 +54,11 @@ static func _copy_records(changed: Dictionary, key: String) -> Dictionary:
 static func _holiday(changed: Dictionary) -> void:
 	var records := _copy_records(changed,"rule.holidays:annual")
 	records[records.keys()[0]].value.regions = ["packs/classic#missing"]
+
+static func _map_rule(changed: Dictionary) -> void:
+	var row: Dictionary = _copy_records(changed,"readables.works:catalog")["map-stock"]
+	row.value.fixed = "packs/classic#missing"
+	row.fields.fixed = {"provider":"test.reading","file":"map.json","token":"test-missing-site"}
 
 static func _slot(changed: Dictionary) -> void:
 	for record: Dictionary in _copy_records(changed,"npc.archetypes:catalog").values():

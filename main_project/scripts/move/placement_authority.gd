@@ -51,14 +51,14 @@ func _water_point(position: Vector3, excluded: Array[RID]) -> Dictionary:
 
 ## Current physical breathing point, never cosmetic eye/bob. LOC proves wet
 ## columns against intervening solid geometry before MOVE may consume them.
-func traversal_water_context() -> Dictionary:
+func traversal_water_context(breath_only := false) -> Dictionary:
 	if not is_instance_valid(_actor) or _actor_scope.is_empty(): return {"ok":false,"reason":"Current physical water query required."}
 	var p := _water_policy("move.traversal")
 	if not p.ok: return p
 	var settings: Dictionary = p.value
 	var base: Vector3 = _actor.position-Vector3.UP*_shape.shape.height*0.5
 	var excluded: Array[RID] = [_actor.get_rid()]
-	var wet := _water_point(base+Vector3.UP*0.02,excluded)
+	var wet := {"ok":true} if breath_only else _water_point(base+Vector3.UP*0.02,excluded)
 	if not wet.ok: return wet
 	var swimming: bool = _state.physical.mode == "swimming"
 	var eye: float = settings.swim_eye
@@ -68,6 +68,7 @@ func traversal_water_context() -> Dictionary:
 		eye = ground.value.surface.crouched_eye if _state.physical.posture == "crouched" else ground.value.surface.standing_eye
 	var breath := _water_point(base+Vector3.UP*(eye+settings.submerge_margin),excluded)
 	if not breath.ok: return breath
+	if breath_only: return {"ok":true,"submerged":not breath.water.is_empty()}
 	var depth: float = float(wet.water.get("surface",base.y))-base.y
 	var threshold: float = settings.exit_depth if swimming else settings.entry_depth
 	var safe_landing := false

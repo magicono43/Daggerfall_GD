@@ -105,6 +105,9 @@ static func stat_rows(records: Dictionary) -> Array:
 	var ids: Array = records.keys(); ids.sort()
 	for id: String in ids:
 		var r: Dictionary = records[id]
+		if r.model.action == "skill" and id in effective:
+			result.append({"id":id,"kind":"skill","target":r.model.attribute,"value":int(r.power)})
+			continue
 		if r.model.action != "fortify" or id not in effective: continue
 		result.append({"id":id,"kind":"attribute","target":r.model.attribute,"value":int(r.power)})
 		if r.model.cap_bonus > 0: result.append({"id":id+"-cap","kind":"cap","target":r.model.attribute,"value":int(r.model.cap_bonus)})
@@ -392,6 +395,7 @@ func admit(owner: Object, payload: Dictionary, entry: Dictionary, target: String
 		_serial += 1
 		var id := "timed-"+str(_serial)
 		records[id] = {"id":id,"order":_serial,"caster":payload.caster,"spell":payload.selection.spell,"component":component,"effect":entry.effect,"variant":entry.variant,"source":source,"power":power,"percentage":percentage,"origin":{"kind":"spell","bundle":payload.cast,"level":int(payload.power.level)},"model":p.duplicate(true),"signature":Hash.digest_plain(p),"expires_ms":expires,"expires_fraction":expires_fraction}
+		if payload.has("potion"): records[id].origin.kind = "potion"
 		if p.action == "comprehend-languages": records[id]["bonus"] = entry.settings.chance.duplicate(true)
 		if p.action in Rules.COUNTERS: records[id]["counter"] = {"chance":entry.settings.chance.duplicate(true),"level":int(payload.power.level)}
 		if p.action == "shield": records[id]["shield"] = {"starting":power,"remaining":power}
@@ -528,7 +532,7 @@ func remove_contributions(owner: Object, request: Dictionary) -> Dictionary:
 		var damage: Dictionary = attribute_damage._states.get(request.actor,{}).duplicate(true)
 		var removed := []
 		for id: String in request.ids:
-			if records.has(id): records.erase(id); removed.append(id)
+			if records.has(id) and records[id].origin.kind != "equipment": records.erase(id); removed.append(id)
 			elif damage.has(id) and (owner == c.provider or (owner == c.health_effects.counter and damage[id].dispellable and damage[id].source.kind == "spell")): damage.erase(id); removed.append(id)
 		_removal = {"request":request.duplicate(true),"records":records,"damage":damage,"removed":removed}
 	elif _removal.request != request: return fail("Another removal still needs its consumer.")
@@ -598,6 +602,8 @@ func _calendar_apply_timed(packet: Dictionary) -> Dictionary:
 func _advance_actor(packet: Dictionary, work: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var actor: String = work.actor
 	if work.phase == "expire":
+		var checked: Dictionary = c.items.enchantments.held.maintain(self,packet,actor,work)
+		if not checked.ok or checked.applied: return checked
 		var records: Dictionary = _states.get(actor,{}).duplicate(true)
 		var removed := false
 		for id: String in records.keys():
@@ -795,9 +801,12 @@ func disclosed_effects(scope: String, actor: String) -> Dictionary:
 	var ids: Array = records.keys(); ids.sort_custom(func(a,b): return int(records[a].order) < int(records[b].order))
 	for id: String in ids:
 		var r: Dictionary = records[id]
+		# DFU's held bundles have no spell icon. Keep hidden item properties
+		# out of the status popup as well.
+		if r.origin.kind == "equipment": continue
 		var key: String = r.source
 		if not groups.has(key):
-			var spell: Dictionary = c.magic.definition(r.spell)
+			var spell: Dictionary = c.magic.definition(r.spell) if r.origin.kind != "potion" else {"ok":false}
 			var disclosed: bool = r.caster == actor and spell.ok
 			var choice: Variant = c.magic.personal_icon(actor,r.spell) if disclosed else null
 			if choice == null and disclosed and r.model.get("spell_icon",false): choice = spell.spell.icon

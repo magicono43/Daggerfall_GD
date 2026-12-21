@@ -26,6 +26,7 @@ var rules_probe := {} # Optional aggregate for one fixture tick, in microseconds
 var counter: RefCounted
 var transfer: RefCounted
 var periodic: RefCounted
+var potions := preload("res://scripts/magic/potion_use.gd").new()
 signal applied(outcome: Dictionary)
 signal resolved(outcome: Dictionary)
 func _init(core: RefCounted) -> void:
@@ -43,10 +44,10 @@ func service_binding() -> Dictionary:
 func rest_current(scope: String, version: int) -> bool:
 	return version == 1 and _core.get_ref().snapshot().session == scope and _core.get_ref().snapshot().ready
 func rest_query(_packet: Dictionary) -> Dictionary:
-	var settled: bool = _pending.is_empty() and periodic.work.is_empty()
+	var settled: bool = _pending.is_empty() and periodic.work.is_empty() and potions.capture_ready()
 	return {"kind":"allowed" if settled else "blocked","revision":1,"reason":"complete" if settled else "restricted","cutoff":-1}
 func capture_ready() -> bool:
-	if _busy or not _active.is_empty() or not periodic.work.is_empty() or not counter.capture_ready(): return false
+	if _busy or not _active.is_empty() or not periodic.work.is_empty() or not counter.capture_ready() or not potions.capture_ready(): return false
 	if not _core.get_ref().object_spells.capture_ready() or not _core.get_ref().items.utility.capture_ready(): return false
 	var flights: Dictionary = _core.get_ref().casting._flights
 	for id in _pending:
@@ -346,7 +347,9 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 	while state.target < state.delivery.targets.size():
 		if payload.session != c.snapshot().session or _pending.get(payload.cast) != state: return fail("The effect delivery's scope retired.")
 		var target: String = state.delivery.targets[state.target]
-		if state.entry == 0 and state.current.is_empty():
+		# Drinking validates the living actor and carried unit through CHAR
+		# and ITEM. No spatial sweep or spell contact is involved.
+		if state.entry == 0 and state.current.is_empty() and not payload.has("potion"):
 			var contact: Dictionary = c.casting.world.recipient_current(payload.caster,state.delivery,target)
 			if not contact.ok: return contact
 			if not contact.eligible: state.target += 1; continue
@@ -427,6 +430,9 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if not policy.ok: return policy
 		if not work.has("defense_index"): work.defense_index = 0
 		while int(work.defense_index) < policy.value.order.size():
+			if payload.has("potion") and not payload.potion[policy.value.order[work.defense_index]]:
+				work.defense_index += 1
+				continue
 			var intercepted: Dictionary = counter.intercept(state,payload,entry,profile,policy.value.order[work.defense_index],policy.value)
 			if not intercepted.ok: return intercepted
 			work.defense_index += 1
@@ -450,7 +456,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 	if work.phase == "chance":
 		# Timed POWERS consume Chance as captured strength at admission.
 		# Only ordinary on-cast checks take a roll here.
-		if entry.settings.has("chance") and profile.action not in c.timed_effects.Rules.POWERS and profile.action not in ["dispel-magic","identify","soul-trap","banish"]:
+		if (not payload.has("potion") or payload.potion.on_cast_chance) and entry.settings.has("chance") and profile.action not in c.timed_effects.Rules.POWERS and profile.action not in ["dispel-magic","identify","soul-trap","banish"]:
 			var rolled := _roll(1,100)
 			if not rolled.ok: return rolled
 			work["chance"] = {"roll":rolled.value,"percent":Math.chance(entry.settings.chance,int(payload.power.level))}
@@ -458,7 +464,9 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		work.phase = "save"
 	if work.phase == "save":
 		var percentage := 100
-		if spell.target != "self" or (profile.get("family") == "condition" and profile.action in ["poison","disease"]):
+		var saving: bool = spell.target != "self" or (profile.get("family") == "condition" and profile.action in ["poison","disease"])
+		if payload.has("potion"): saving = payload.potion.effect_save
+		if saving:
 			if int(work.elemental_chance) > 0 and not work.has("elemental_roll"):
 				var rolled := _roll(1,100)
 				if not rolled.ok: return rolled
@@ -579,7 +587,8 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 			if vital.zero_health: return {"ok":true,"kind":"recipient-died"}
 			if profile.action == "disintegrate" and not work.get("absorbed",false):
 				work["raw"] = vital.current.health; work["amount"] = vital.current.health
-			work["request"] = {"schema":"vital-intake-v1","session":payload.session,"actor":work.target,"caller":"magic-health","operation":work.operation,"content":vital.content,"revision":vital.revision,"action":work.action,"pool":work.pool,"unit":work.get("unit","points"),"amount":work.amount,"attribution":{"source":payload.caster,"cause":"spell-"+spell.element,"component":entry.effect}}
+			var cause: String = "potion" if payload.has("potion") else "spell-"+spell.element
+			work["request"] = {"schema":"vital-intake-v1","session":payload.session,"actor":work.target,"caller":"magic-health","operation":work.operation,"content":vital.content,"revision":vital.revision,"action":work.action,"pool":work.pool,"unit":work.get("unit","points"),"amount":work.amount,"attribution":{"source":payload.caster,"cause":cause,"component":entry.effect}}
 		var admission: Dictionary = resource_admit(work.request)
 		if not admission.ok: return admission
 		if not admission.allowed: return {"ok":true,"kind":"ineligible","reason":admission.get("reason","Resource operation unsupported for this actor.")}
@@ -703,6 +712,7 @@ func _fault(name: String) -> bool:
 	if faults.get(name,false): faults.erase(name); return true
 	return false
 func vital_operation_current(request: Dictionary) -> bool:
+	if _core.get_ref().items.enchantments.vital_current(request): return true
 	return transfer.current_vital(request) or periodic.current_vital(request) or (not _active.is_empty() and _pending.has(_active) and _pending[_active].get("current",{}).get("request") == request and _pending[_active].current.phase == "intake")
 func random_current(scope: String) -> bool:
 	return counter.random_current(scope) or periodic.random_current(scope) or (_busy and not _active.is_empty() and _pending.get(_active,{}).get("ticket",{}).get("session") == scope)
@@ -730,6 +740,7 @@ func delivery_cancel(ticket: Dictionary) -> Dictionary:
 	if _busy or (not state.is_empty() and (state.ticket != ticket or state.phase == "running")): return fail("Unfinished committed work cannot be canceled.")
 	_pending.erase(ticket.get("cast","")); return {"ok":true}
 func retire(scope: String) -> void:
+	potions.retire(scope)
 	for id in _pending.keys():
 		if _pending[id].ticket.session == scope: _pending.erase(id)
 	_active = ""; _busy = false

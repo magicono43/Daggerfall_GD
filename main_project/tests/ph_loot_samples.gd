@@ -45,12 +45,16 @@ class Meter extends "res://scripts/item/loot_assignment.gd":
 			enemy_template_reads += 1
 		return super.required_templates(profile_id,scope)
 	func assign(owner: Object, request: Dictionary) -> Dictionary:
+		# Read only the initial raw offset outside the timed region. The
+		# independent Python oracle replays the fixed zero seed from here.
+		var rng: RefCounted = _authority.get_ref()._core.get_ref().randomness
+		var offset: int = rng._candidate.sources.loot.raw_count
 		var start := Time.get_ticks_usec()
 		var assigned := super.assign(owner,request)
 		var elapsed := Time.get_ticks_usec()-start
 		if assigned.ok:
 			var records: Array = _authority.get_ref().collections._records(request.destination)
-			samples[request.context] = {"usec":elapsed,"profile":request.profile,"level":request.level,
+			samples[request.context] = {"offset":offset,"usec":elapsed,"profile":request.profile,"level":request.level,
 				"ids":records.map(func(r): return r.id)}
 		return assigned
 
@@ -63,6 +67,7 @@ class Probe extends "res://tests/loot_assignment_cases.gd".Requester:
 		context.erase("money")
 		if not profiles.is_empty():
 			context.loot = profiles
+			if not candidates.is_empty(): context.pool = candidates
 		else:
 			# A separate singleton grant for each real generator invocation.
 			# Explicit template selection outside NPC is intentionally forbidden.
@@ -79,12 +84,24 @@ func result() -> Dictionary:
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	var meter := Meter.new(core.items)
-	core.items.loot = meter
-	host.controller.select_folder(fixture.classic_source)
-	check("stock DATA composition",true,host.controller.prepared_content.ok)
-	if not host.controller.prepared_content.ok: return result()
+	var recovery: RefCounted
+	if stage == "ph-special":
+		recovery = load("res://tests/special_loot_recovery.gd").new()
+		var installed: bool = recovery.install(host.controller.mods)
+		check("controlled additions installed",true,installed)
+		if not installed: return result()
+	else:
+		core.items.loot = meter
+	var selected: Dictionary = host.controller.select_folder(fixture.classic_source)
+	check("stock DATA composition",true,host.controller.prepared_content.get("ok",false))
+	if not host.controller.prepared_content.get("ok",false):
+		observations.failure = host.controller.prepared_content.get("issues",selected)
+		return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	host.set_physics_process(false)
+	if stage == "ph-special":
+		recovery.run(self,Probe.new(),fixture.classic_source)
+		return result()
 	if stage == "ph-clothing":
 		clothing()
 		return result()
@@ -131,6 +148,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			rows.append(inventory(actor.request.archetype.trim_prefix("dungeon-"),actor.actor,actor.get("inventory",{}),meter))
 		observations[mode] = {"entry":core.provider.timings.duplicate(true),"sources":rows,"enemy_template_reads":meter.enemy_template_reads}
 		check(mode+" one live template read per enemy assignment",meter.samples.size()-piles.size(),meter.enemy_template_reads)
+		check(mode+" every assignment settled",true,meter.samples.size() == core.items.loot._assigned.size() and core.items.loot._states.is_empty())
+		await return_title()
+		check(mode+" released",true,core.items.loot._assigned.is_empty())
+		if not result().ok: return result()
+	for mode: String in ["stock","alternate"]:
+		var rows: Array = observations[mode].sources
 		check(mode+" real clothing drop",true,rows.any(func(row): return row.kind == "pile" and row.random.has("clothing")))
 		var armor_counts := {}
 		var weapon_counts := {}
@@ -139,13 +162,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				armor_counts[row.kind] = armor_counts.get(row.kind,0)+row.random.armor
 			if row.random.has("weapon"):
 				weapon_counts[row.kind] = weapon_counts.get(row.kind,0)+row.random.weapon
-		check(mode+" random armor by source",{"rogue":1} if mode == "stock" else {"warrior":6,"pile":1},armor_counts)
-		var expected_weapons := {"skeleton":8,"archer":2,"rogue":1} if mode == "stock" else {"skeleton":8,"archer":2,"warrior":6,"pile":1}
+		check(mode+" random armor by source",{"archer":1,"pile":1,"thief":1} if mode == "stock" else {"warrior":6,"archer":1,"nightblade":2,"thief":1},armor_counts)
+		var expected_weapons := {"skeleton":6,"archer":2} if mode == "stock" else {"skeleton":6,"archer":2,"warrior":6,"pile":2,"nightblade":1}
 		check(mode+" random weapons by source",expected_weapons,weapon_counts)
-		check(mode+" every assignment settled",true,meter.samples.size() == core.items.loot._assigned.size() and core.items.loot._states.is_empty())
-		await return_title()
-		check(mode+" released",true,core.items.loot._assigned.is_empty())
-		if not result().ok: return result()
 	var probe := Probe.new()
 	probe.profiles = profiles
 	if not admit(probe): return result()
@@ -154,6 +173,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("diagnostic appearance routing",true,appearance_checks(probe))
 	if not result().ok: return result()
 	observations.distributions = {}
+	# Independent Python PCG and source tables, never generated from live DATA.
+	var oracle: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/special_loot_expectations.json"))
 	for id: String in profiles:
 		var samples := {}
 		for level: int in [1,10]:
@@ -161,9 +182,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("complete isolated batch "+id+" "+str(level),SAMPLES,batch.get("count"))
 			if not batch.has("count"): observations.failure = batch; return result()
 			samples[str(level)] = batch
-		var low: Dictionary = samples["1"]
-		var high: Dictionary = samples["10"]
-		check("only gold scales "+id,true,low.categories == high.categories and low.non_gold == high.non_gold and low.empty == high.empty and high.total_gold == 10*low.total_gold)
+		check("independent stock sequence "+id,true,preload("res://scripts/data/actor_input_formats.gd").equal_input(oracle.get(id),samples))
+		check("gold scales "+id,10*samples["1"].total_gold,samples["10"].total_gold)
 		observations.distributions[id] = samples
 	check("no live randomness consumed",true,before == core.randomness.snapshot())
 	check("no IDs, stock, assignment or delivery created",true,counts == core.items.counters() and meter._states.is_empty() and meter._assigned.is_empty())
@@ -179,13 +199,19 @@ func matrix(source: String, profile: String, letter: String) -> bool:
 		var table: Dictionary = core.items.loot.definition(rule.table,"table").record.value
 		var expected: Dictionary = core.items.loot.definition("dfu-"+letter,"table").record.value
 		var pools := {"WP":"ph-player-weapons","AM":"ph-player-armor","CL":"ph-player-clothing"}
-		matches = table.gold == expected.gold and rule.level_mode == "player" and rule.scaling == "baseline-level" and rule.probability == "repeat-truncate-v1" and rule.stages.is_empty()
+		matches = table.gold == expected.gold and rule.level_mode == "player" and rule.scaling == "baseline-level" and rule.probability == "repeat-truncate-v1" and rule.stages.size() == 3
+		var maps := {"pile":2,"thief":2,"rogue":1,"nightblade":1,"orc-shaman":3,"imp":1,"skeleton":1}
+		var odds := {"map":maps.get(source,0),"potion":4 if source == "pile" else 3,"recipe":2}
+		for index in rule.stages.size():
+			var supplement: Dictionary = rule.stages[index]
+			matches = matches and index < 3 and supplement.id == odds.keys()[index] and supplement.chance == odds[supplement.id] and supplement.count == 1 and supplement.mode == "chance" and supplement.pool == "special-"+supplement.id
 		# H and D keep their AM binding and D its WP binding even at zero chance.
 		if rule.pools.get("AM") != pools.AM or rule.pools.get("WP") != pools.WP: matches = false
 		for category: String in table.chances:
-			var target: int = int(expected.chances[category]) if category in pools else 0
+			var target: int = int(expected.chances[category])
+			if not pools.has(category): pools[category] = "special-"+category.to_lower()
 			if table.chances[category] != target or (target > 0 and rule.pools.get(category) != pools[category]): matches = false
-	check("ordinary DFU binding "+source,true,matches)
+	check("complete DFU binding "+source,true,matches)
 	return matches
 
 func admit(probe: Probe) -> bool:
@@ -624,7 +650,7 @@ func katana_icons(art: RefCounted, entry: Dictionary, icon: Dictionary, first_us
 
 func inventory(kind: String, context: String, container: Dictionary, meter: Meter) -> Dictionary:
 	var sample: Dictionary = meter.samples.get(context,{})
-	var row := {"kind":kind,"coins":0,"random":{},"gear":{},"equipped":0,"items":0,"arrows":0,"usec":sample.get("usec",0)}
+	var row := {"kind":kind,"offset":sample.get("offset",-1),"coins":0,"random":{},"gear":{},"equipped":0,"items":0,"arrows":0,"usec":sample.get("usec",0)}
 	var expected: String = "ph-ordinary-treasure" if kind == "pile" else observations[kind].profile
 	check("assigned source "+context,not expected.is_empty(),not container.is_empty())
 	if container.is_empty(): return row
@@ -663,7 +689,11 @@ func inventory(kind: String, context: String, container: Dictionary, meter: Mete
 			if rolled:
 				if not row.has("weapons"): row.weapons = []
 				row.weapons.append([record.profile,record.body,record.visual.archive,record.visual.record,record.material,record.quantity])
-		elif record.kind != "money": matching = false
+		elif record.kind != "money":
+			matching = matching and rolled and core.items.special_record(record)
+		if record.state.enchanted or record.kind in core.items.Data.SPECIAL_TYPES:
+			if not row.has("special"): row.special = []
+			row.special.append([record.kind,record.profile,record.state.provenance.get("enchantment","")])
 	check("appearance by source "+context,true,matching)
 	check("assignment "+context,true,sample.get("level") == 1 and sample.get("profile") == expected and row.coins > 0)
 	if kind in ["archer","rogue","thief","warrior","nightblade"]:
@@ -684,14 +714,13 @@ func appearance_checks(probe: Probe) -> bool:
 	if not check_draw(probe,"dungeon-archer-loot",233,[129]): return false
 	if not check_draw(probe,"ph-ordinary-treasure",313,[131]): return false
 	if not check_draw(probe,"dungeon-skeleton-loot",313,[131,128]): return false
-	# CL succeeds at 3 for N and A, or 0 for H after two WP selections.
-	for profile: String in ["ph-ordinary-treasure","dungeon-orc-loot","dungeon-skeleton-loot"]:
-		var skeleton := profile == "dungeon-skeleton-loot"
-		var clothing_ids := {"male":178,"female":199} if skeleton else {"male":179,"female":191}
-		if not check_draw(probe,profile,3 if skeleton else 32,[123,122] if skeleton else [],[],clothing_ids): return false
-	# One selection of each type shares the player's form but resolves different pools.
-	if not check_draw(probe,"ph-ordinary-treasure",462,[],[112],{"male":152,"female":187}): return false
-	return check_draw(probe,"ph-ordinary-treasure",7089,[130],[102],{"male":177,"female":202})
+	# Earlier ingredient and MI rolls advance the stream before CL.
+	# tools/special_loot_expectations.py roll() yields both reference forms.
+	if not check_draw(probe,"ph-ordinary-treasure",4,[],[],{"male":149,"female":183}): return false
+	if not check_draw(probe,"dungeon-orc-loot",37,[],[],{"male":155,"female":201}): return false
+	if not check_draw(probe,"dungeon-skeleton-loot",25,[124,119],[],{"male":178,"female":183}): return false
+	if not check_draw(probe,"ph-ordinary-treasure",28,[],[107],{"male":145,"female":186}): return false
+	return check_draw(probe,"ph-ordinary-treasure",444,[118],[102],{"male":154,"female":204})
 
 func check_draw(probe: Probe, profile: String, seed_value: int, weapon_ids: Array, armor_ids: Array = [], clothing_ids: Dictionary = {}) -> bool:
 	var request := {"session":core.snapshot().session,"context":"source","level_mode":"player","level":1,"profile":profile}

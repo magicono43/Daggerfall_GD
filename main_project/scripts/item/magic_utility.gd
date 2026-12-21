@@ -32,7 +32,14 @@ func _access(actor: String) -> Dictionary:
 		var container: Dictionary = a.collections._containers.get(a.collections._key(npc.inventory),{})
 		if container.get("owner") != actor or container.get("context") != actor: return fail("The NPC carried inventory association is inconsistent.")
 	return {"ok":true,"available":npc.available,"owner":weakref(c.enemies),"context":actor,"custody":actor,"inventory":npc.get("inventory",{})}
+## Only the unpaid/unfinished part of the batch needs stable revisions.
+func identification_pending(id: Dictionary) -> bool:
+	var choice: Dictionary = core().object_spells._choice
+	if choice.get("kind") != "identify": return false
+	return choice.batch.get("items",[]).any(func(row): return row.get("item") == id)
+
 func _eligible(record: Dictionary, options: Dictionary) -> bool:
+	if record.kind == "potion" and not core().health_effects.potions.capture_ready(): return false
 	if record.kind not in options.kinds or (options.enchanted_only and not record.state.enchanted): return false
 	return options.knowledge.any(func(field): return record.state.knowledge.has(field) and not record.state.knowledge[field])
 func identifiable(owner: Object, token: Dictionary, options: Dictionary) -> Dictionary:
@@ -191,6 +198,7 @@ func next_due() -> int:
 	return due
 func capture_ready() -> bool: return _expiry.is_empty()
 func qualified_record(record: Dictionary) -> bool:
+	if authority().special_record(record): return true
 	var state: Dictionary = record.state
 	if state.quest or state.enchanted or not state.bindings.is_empty() or not state.contents.is_empty() or not state.resources.is_empty(): return false
 	if record.kind == "soul-container":
@@ -208,7 +216,16 @@ func temporary_valid(record: Dictionary) -> Dictionary:
 	if selected.profiles.get(record.get("body")) != record.profile or record.category != selected.category or record.material != selected.material or record.style != selected.style or (record.kind != "ammo" and record.quantity != 1): return fail("Temporary possession no longer matches its actual creation choice/body/material.")
 	return {"ok":true}
 func retire_identity(key: String) -> void: _stored.erase(key)
-func disclosure(record: Dictionary) -> Dictionary:
+func disclosure(record: Dictionary, locale := "en") -> Dictionary:
+	if record.state.enchanted and authority().enchantments.validate(record): return authority().enchantments.disclosure(record)
+	if record.get("category") != "semantic" and record.kind in ["book","map","recipe","potion"]:
+		var read: Dictionary = authority().definition(record.profile)
+		if not read.ok: return read
+		if record.kind in ["book","map"]: return preload("res://scripts/data/readables.gd").disclosure(record,read.record.value,authority().definitions,locale)
+		return preload("res://scripts/data/alchemy.gd").disclosure(record,read.record.value,authority().definitions,locale)
+	if record.kind == "religious" and record.state.resources.has("fuel"):
+		var label: String = authority()._profile(record.profile).base.name
+		return {"ok":true,"applicable":true,"name":label,"info":label+"\nFuel: "+str(record.state.resources.fuel)}
 	# Resolve only explicitly known fields. Neither names nor Info may leak the
 	# contained soul through a source-template label or a presentation cache.
 	if record.kind != "soul-container": return {"ok":true,"applicable":false}

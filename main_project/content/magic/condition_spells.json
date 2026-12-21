@@ -1913,7 +1913,7 @@
         "variants": [
           "cure-poison.default"
         ],
-        "classic": [],
+        "classic": [{"type":3,"subtype":1,"variant":"cure-poison.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,

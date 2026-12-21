@@ -27,7 +27,7 @@
         "variants": [
           "slow-fall.default"
         ],
-        "classic": [],
+        "classic": [{"type":25,"subtype":-1,"variant":"slow-fall.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -95,7 +95,7 @@
         "variants": [
           "levitation.default"
         ],
-        "classic": [],
+        "classic": [{"type":14,"subtype":-1,"variant":"levitation.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -163,7 +163,7 @@
         "variants": [
           "water-walking.default"
         ],
-        "classic": [],
+        "classic": [{"type":31,"subtype":-1,"variant":"water-walking.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,

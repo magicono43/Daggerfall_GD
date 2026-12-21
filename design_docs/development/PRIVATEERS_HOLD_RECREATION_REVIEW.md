@@ -659,6 +659,14 @@ they do not waive approved IMP dependency edges.
 
 ### Exploration, items and recovery
 
+**PH-14 / PH-27 implemented for review, 2026-12-20.** The [special loot and
+item use assignment](handoffs/PH-14-PH-27-SPECIAL-LOOT-AND-ITEM-USE-PROMPT.md)
+covers ingredients, religious items, books, maps, recipes, potions and
+regular magic items, including PH-21 reset, native restore, performance
+and a final mod support review with repairs. See the [playable route,
+stock and controlled checks, repairs and limits](evidence/PH-SPECIAL-LOOT-2026-12-20.md).
+Human review, parent acceptance and PH-25 remain open.
+
 **PH-14 G2 bounded contribution, 2026-12-06:**
 [Reusable ordinary dungeon treasure](evidence/PH-14-G2-2026-12-06.md) is implemented
 and focused-verified for review: eight guarded placements, real stock retrieval/

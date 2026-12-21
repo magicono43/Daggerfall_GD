@@ -27,7 +27,7 @@ func validate_resource_path(path: String) -> String:
 	return "" if path == "profiles" else "Equipment profiles required."
 func bundled_contributions() -> Array:
 	var result: Array = []
-	for file in ["equipment.json","protection.json","paperdoll.json","equipment_sounds.json","inventory_info.json","weapon_display.json","condition.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	for file in ["equipment.json","protection.json","accessory_equipment.json","paperdoll.json","equipment_sounds.json","inventory_info.json","weapon_display.json","condition.json"]: result.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}

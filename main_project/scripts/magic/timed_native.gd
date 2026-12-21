@@ -46,8 +46,23 @@ func save_validate(p: Dictionary) -> Dictionary:
 			if r is Dictionary and r.has("periodic"): fields.append("periodic")
 			if r is Dictionary and r.has("shield"): fields.append("shield")
 			if not D.keys(r,fields) or id != r.id or all_ids.has(id) or not D.N.integer(r.order,1,p.serial) or id != "timed-"+str(int(r.order)) or not D.IDs.valid_id(r.caster) or not D.IDs.valid_id(r.spell) or not D.N.integer(r.component,0,2147483646) or not D.IDs.valid_id(r.effect) or not D.IDs.valid_id(r.variant) or not r.source is String or r.source.length() != 64 or not D.N.integer(r.power,0,1000000000) or not D.N.integer(r.percentage,1,100) or not timestamp(r.expires_ms) or not D.N.integer(r.expires_fraction,0,999999999999): return fail("Invalid captured contribution identity/power/clock.")
-			if not D.keys(r.origin,["kind","bundle","level"]) or r.origin.kind != "spell" or not D.IDs.valid_id(r.origin.bundle) or not D.N.integer(r.origin.level,1,1000000): return fail("Current ordinary spell bundle provenance required.")
-			var model: Dictionary = a.model(r.effect)
+			if not r.origin is Dictionary or not D.IDs.valid_id(r.origin.get("bundle")) or not D.N.integer(r.origin.get("level"),1,1000000): return fail("Current effect bundle provenance required.")
+			var equipped: bool = r.origin.get("kind") == "equipment"
+			if equipped:
+				var origin_fields := ["kind","bundle","level","item","power","trigger"]
+				if r.origin.get("trigger") == "held":
+					if not timestamp(r.origin.get("reroll")) or not D.N.integer(r.origin.get("rest"),0,14): return fail("Held spell clock is missing.")
+					origin_fields.append_array(["reroll","rest"])
+				if not D.keys(r.origin,origin_fields) or r.origin.trigger not in ["held","absorption","skill"] or not r.origin.item is String or not r.origin.power is String: return fail("Current equipment source is missing.")
+			elif not D.keys(r.origin,["kind","bundle","level"]) or r.origin.kind not in ["spell","potion"]: return fail("Current effect bundle provenance required.")
+			if r.origin.kind == "potion":
+				if not _potion_valid(a,r,actor): return fail("A consumed potion requires its supported effect and source identity.")
+			elif r.origin.bundle.begins_with("dose-"): return fail("A dose cannot become a spell or an equipment effect.")
+			var model: Dictionary
+			if equipped and r.origin.trigger == "skill":
+				var skill: Dictionary = a._core.get_ref().items.enchantments.held._definition({"trigger":"skill"})
+				model = {"ok":true,"value":skill.model}
+			else: model = a.model(r.effect)
 			if not model.ok or model.value != r.model or Hash.digest(r.model) != r.signature: return fail("Required effect/timing provider changed.")
 			var periodic: bool = r.model.action in preload("res://scripts/data/timed_effect_rules.gd").PERIODIC
 			if periodic != r.has("periodic"): return fail("Periodic captured context required only for periodic models.")
@@ -66,7 +81,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 				var low := Math.magnitude(magnitude,int(context.level),int(magnitude.base_min),int(magnitude.plus_min))
 				var high := Math.magnitude(magnitude,int(context.level),int(magnitude.base_max),int(magnitude.plus_max))
 				if int(context.fixed_raw) < low or int(context.fixed_raw) > high or int(r.power) != Math.scaled(int(context.fixed_raw),int(r.percentage)): return fail("Captured periodic magnitude and accepted comparison strength disagree.")
-			elif r.model.action not in ["fortify","shield","elemental-resistance","spell-absorption","spell-reflection","spell-resistance","comprehend-languages"] and int(r.power) != 1: return fail("Statuses retain their accepted binary strength.")
+			elif r.model.action not in ["skill","fortify","shield","elemental-resistance","spell-absorption","spell-reflection","spell-resistance","comprehend-languages"] and int(r.power) != 1: return fail("Statuses retain their accepted binary strength.")
 			if r.model.timing_profile.clock == "gameplay":
 				var rate: Dictionary = a._core.get_ref().calendar.definitions.query("time.calendar","policy","world")
 				if not rate.ok or int(round(float(rate.record.value.rate)*1000000)) != int(p.rate_units): return fail("Gameplay timers require their original normal rate; explicit timing conversion is not yet qualified.")
@@ -89,6 +104,29 @@ func save_validate(p: Dictionary) -> Dictionary:
 	for actor in p.mod_revisions:
 		if preload("res://scripts/magic/timed_effects.gd").numeric_rows(p.states.get(actor,{}),p.damage.get(actor,{})).is_empty(): return fail("Orphaned stat source revision.")
 	return {"ok":true}
+func _potion_valid(a: RefCounted, r: Dictionary, actor: String) -> bool:
+	if r.caster != actor or not r.origin.bundle.begins_with("dose-") or r.origin.bundle.length() != 69 or not r.origin.bundle.substr(5).is_valid_hex_number(): return false
+	var read: Dictionary = a._core.get_ref().items.definition(r.spell)
+	if not read.ok or read.record.value.get("type") != "potion": return false
+	var spec: Dictionary = read.record.value.special
+	if int(r.component) >= spec.effects.size() or (not spec.potency is String and int(spec.potency) != int(r.origin.level)): return false
+	var entry: Dictionary = spec.effects[int(r.component)]
+	if entry.effect != r.effect or entry.variant != r.variant or not entry.settings.has("duration"): return false
+	var level := int(r.origin.level)
+	var percentage := int(r.percentage)
+	if not spec.defenses.effect_save and percentage != 100: return false
+	if entry.settings.has("magnitude"):
+		var m: Dictionary = entry.settings.magnitude
+		var low := Math.magnitude(m,level,int(m.base_min),int(m.plus_min))
+		var high := Math.magnitude(m,level,int(m.base_max),int(m.plus_max))
+		if int(r.power) < Math.scaled(low,percentage) or int(r.power) > Math.scaled(high,percentage): return false
+	elif entry.provider == "magic.timed-elemental-resistance":
+		if int(r.power) != Math.scaled(Math.chance(entry.settings.chance,level),percentage): return false
+	elif int(r.power) != 1: return false
+	var saved := {"recipe":spec.recipe,"version":int(spec.version),"payload":preload("res://scripts/data/alchemy.gd")._payload(spec)}
+	var source := {"caster":actor,"selection":{"entry":r.spell,"fingerprint":Hash.digest_plain(saved)},"power":{"level":int(r.origin.level)}}
+	return a._source(source,entry,int(r.percentage),int(r.component)) == r.source
+
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/active-effects",{})
 	if p.is_empty(): return {"ok":true}

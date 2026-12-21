@@ -6,6 +6,7 @@ const PLAYER_WEAPON := "item.player-weapon-v1"
 const PLAYER_POOL_TYPES := {"item.player-clothing-v1":"clothing","item.player-armor-v1":"armor",PLAYER_WEAPON:"weapon"}
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
+const Magic = preload("res://scripts/data/magic_loot.gd")
 const ORDER := ["WP","AM","C1","C2","C3","P1","P2","M1","M2","MI","CL","BK","RL"]
 const MAX_ITEMS := 1024
 const MAX_CHANCE := 1000000
@@ -19,14 +20,18 @@ static func ids(v: Variant, empty := false) -> bool:
 		seen[id] = true
 	return true
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","item.capacity-tender"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item.construction","item.capacity-tender","item-spell.inputs","item.equipment"],"operations":["add","replace","patch"],"required_resources":["catalog"],"capabilities":["data."+VERSION]}
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Loot uses catalog."
 func bundled_contributions() -> Array:
-	return [{"root":"res://content/items","file":"loot.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/loot.json")}]
+	var contributions := []
+	for file in ["loot.json","alchemy_loot.json","readable_loot.json","magic_loot.json"]:
+		contributions.append({"root":"res://content/items","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/items/"+file)})
+	return contributions
 func patch_record(previous: Dictionary, patch: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(patch,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Loot version/provenance required."
+	if v.get("kind") == "magic-power" or (v.get("kind") == "pool" and v.get("provider") == "item.magic-v1"): return Magic.reason(v)
 	match v.get("kind"):
 		"table":
 			if not fields(v,["schema","kind","classic_key","gold","chances","provenance"]) or not v.classic_key is String or not v.gold is Array or v.gold.size() != 2 or not N.integer(v.gold[0],0,1000000) or not N.integer(v.gold[1],v.gold[0],1000000) or not v.chances is Dictionary or not fields(v.chances,ORDER): return "Complete bounded matrix required."
@@ -133,10 +138,19 @@ static func binding_issue(resources: Dictionary, row: Dictionary, field: String,
 	if binding.body not in construction.get("policy",{}).get("value",{}).get("bodies",[]):
 		return issue(row,field,binding.body,"Required loot body context unavailable.")
 	var pools: Array = profile.pools.values()
-	var category_count := pools.size()
-	for stage: Dictionary in profile.stages: pools.append(stage.pool)
-	for index in pools.size():
-		var pool_id: String = pools[index]
+	var via := {}
+	for category: String in pools: via[category] = "pools"
+	for stage: Dictionary in profile.stages:
+		pools.append(stage.pool)
+		via[stage.pool] = "stages"
+	for parent: String in pools.duplicate():
+		var magic: Dictionary = records.get(parent,{}).get("value",{})
+		if magic.get("provider") != "item.magic-v1": continue
+		for base: String in Magic.bases(magic):
+			if via.has(base): continue
+			via[base] = via[parent]
+			pools.append(base)
+	for pool_id: String in pools:
 		var pool: Dictionary = records.get(pool_id,{})
 		var value: Dictionary = pool.get("value",{})
 		if value.get("provider") != "item.generated-v1": continue
@@ -149,7 +163,7 @@ static func binding_issue(resources: Dictionary, row: Dictionary, field: String,
 			if mismatch.omittable: return mismatch
 			mismatch = issue(pool,"candidates",candidate,reason)
 			if mismatch.omittable: return mismatch
-			mismatch = issue(p,"pools" if index < category_count else "stages",candidate,reason)
+			mismatch = issue(p,via[pool_id],candidate,reason)
 			if mismatch.omittable: return mismatch
 			return issue(row,field,candidate,reason)
 	return {}
@@ -163,7 +177,7 @@ static func constructor_issue(template: Dictionary, field: String, policy: Dicti
 static func generation_issue(template: Dictionary, policy: Dictionary) -> Dictionary:
 	var v: Dictionary = template.value
 	var p: Dictionary = policy.value
-	if v.type in ["ammo","clothing"] and p.categories.get("neutral",{}).get("mode") == "material":
+	if v.type not in ["weapon","armor"] and p.categories.get("neutral",{}).get("mode") == "material":
 		return issue(policy,"categories","neutral","Neutral loot cannot draw a material.")
 	if v.type == "clothing":
 		for dye: String in p.clothing_dyes:
@@ -187,7 +201,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var denominations: Dictionary = resources.get("item.capacity-tender:profiles",{}).get("records",{})
 	var money: Dictionary = denominations.get("baseline-money",{})
 	var checked := {}
-	var issues: Array = []
+	var issues: Array = Magic.issues(resources)
 	for id in records:
 		var v: Dictionary = records[id].value
 		if v.kind in ["mapping","supplement","profile"] and records.get(v.table,{}).get("value",{}).get("kind") != "table":

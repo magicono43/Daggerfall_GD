@@ -14,9 +14,9 @@ func settled() -> bool:
 
 ## The controlled claim input cannot downgrade an intrinsic protection.
 ## A mixed pile is retained only for items with a qualified ongoing owner.
-static func disposition(r: Dictionary, keep_drop: bool, drop: bool, qualified: bool, required: bool) -> String:
+static func disposition(r: Dictionary, keep_drop: bool, drop: bool, qualified: bool, required: bool, supported_special := false) -> String:
 	var state: Dictionary = r.get("state",{})
-	if required or state.get("quest",false) or state.get("enchanted",false) or not state.get("bindings",{}).is_empty(): return "requires-owner"
+	if required or state.get("quest",false) or (state.get("enchanted",false) and not supported_special) or not state.get("bindings",{}).is_empty(): return "requires-owner"
 	if qualified: return "keep" if drop else "requires-owner"
 	return "keep" if drop and keep_drop else "retire"
 
@@ -39,9 +39,10 @@ func plan(owner: RefCounted, departed: Dictionary, keep_drop: bool) -> Dictionar
 		var r: Dictionary = a._possessions[key]
 		var id: String = r.custody.owner
 		if not targets.has(id): continue
-		var ordinary: bool = a.ordinary_encounter_record(r)
+		var special: bool = a.special_record(r)
+		var ordinary: bool = special or a.ordinary_encounter_record(r)
 		var qualified: bool = not ordinary and a.utility.qualified_record(r)
-		var decision := disposition(r,keep_drop,targets[id] == "drop",qualified,not ordinary and not qualified)
+		var decision := disposition(r,keep_drop,targets[id] == "drop",qualified,not ordinary and not qualified,special)
 		match decision:
 			"requires-owner": return a.fail("Protected custody requires its original owner before dungeon reset.")
 			"keep": keep[id] = true

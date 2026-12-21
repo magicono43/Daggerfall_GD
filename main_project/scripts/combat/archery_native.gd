@@ -62,7 +62,7 @@ func _offense(f: Dictionary) -> bool:
 		var actual: Dictionary = c.physical.definition(d.identity.record,"model" if field == "model" else "weapon")
 		if not actual.ok or V.portable(actual,c.snapshot().session,c.actors.definitions.content_ticket()) != d: return false
 	var w: Variant = shot.weapon
-	if not E.keys(w,["id","revision","actor","condition","profile","material","enchanted","equipment_revision"]) or not w.id is Dictionary or w.id != f.source.get("id") or w.actor != f.actor or w.profile != f.source.profile or w.profile != shot.definition.value.template or w.enchanted != false: return false
+	if not E.keys(w,["id","revision","actor","condition","profile","material","enchanted","equipment_revision"]) or not w.id is Dictionary or w.id != f.source.get("id") or w.actor != f.actor or w.profile != f.source.profile or w.profile != shot.definition.value.template or not w.enchanted is bool: return false
 	for key: String in ["revision","condition","equipment_revision"]:
 		if not E.N.integer(w[key],0,9007199254740991): return false
 	return w.condition > 0 and shot.definition.value.material_damage.has(w.material) and shot.definition.value.material_accuracy.has(w.material) and f.source.get("kind") == "weapon" and f.source.get("role") == "bow" and f.source.get("actor") == f.actor and f.source.get("material") == w.material and f.source.get("condition") == w.condition and f.source.get("item_revision") == w.revision and f.source.get("equipment_revision") == w.equipment_revision
@@ -76,6 +76,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var key := JSON.stringify(f.payload.id)
 		if seen.has(key) or possessions.any(func(r): return r.id == f.payload.id): return fail("Spent arrow identity duplicates a flight or carried unit.")
 		seen[key] = true
+		for possession: Dictionary in possessions:
+			if possession.id == f.source.id and (possession.state.enchanted != f.captured.weapon.enchanted or possession.profile != f.captured.weapon.profile):
+				return fail("Arrow source and original bow disagree.")
 		if f.captured.player != (f.actor == payloads.get("base/rules",{}).get("owners",{}).get("player",{}).get("configuration",{}).get("actor")): return fail("Captured arrow attribution disagrees with the saved player identity.")
 		var item: Dictionary = payloads.get("base/item",{})
 		if not _owner.get_ref().core().items.persistence._claims({"source":f.source,"unit":f.payload.id},item.get("counters",{})): return fail("Arrow identities exceed ITEM high-water counters.")

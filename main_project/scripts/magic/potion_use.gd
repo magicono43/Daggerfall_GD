@@ -1,0 +1,109 @@
+extends RefCounted
+## One immediate drink. Only the selected unit can resume an interrupted
+## application. MAGIC's receiver owns the per-effect cursor until ITEM consumes it.
+const Alchemy = preload("res://scripts/data/alchemy.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+var _work := {}
+var _busy := false
+
+func retire(scope: String) -> void:
+	if _work.get("unit",{}).get("session") == scope: _work.clear()
+
+func capture_ready() -> bool:
+	return not _busy and _work.is_empty()
+
+func payload_current(payload: Dictionary) -> bool:
+	return _busy and not _work.is_empty() and is_same(_work.payload,payload)
+
+static func _unit(target: Dictionary) -> Dictionary:
+	var unit := {}
+	for key in ["session","actor","context","inventory","id","item_revision"]:
+		unit[key] = target.get(key)
+	return unit
+
+func retry_current(target: Dictionary) -> bool:
+	return not _busy and _work.get("unit") == _unit(target)
+
+static func fail(reason: String, kind := "drink_rejected") -> Dictionary:
+	return {"ok":false,"kind":kind,"reason":reason}
+
+static func drink(core: RefCounted, owner: Object, target: Dictionary, record: Dictionary) -> Dictionary:
+	var authority: RefCounted = core.health_effects.potions
+	return authority._drink(core,owner,target,record)
+
+func _drink(core: RefCounted, owner: Object, target: Dictionary, record: Dictionary) -> Dictionary:
+	if _busy or not core.items.use_current(owner,target): return fail("Finish the current item action first.","busy")
+	if not _work.is_empty() and not retry_current(target): return fail("Finish drinking the selected potion first.","drink_pending")
+	var actor: String = core.player_actor
+	var scope: String = core.snapshot().session
+	var access: Dictionary = core.interactions.player_inventory_context(scope,actor)
+	if not access.ok or access.requester.get_ref() != owner or target.get("actor") != actor or target.get("session") != scope or target.get("context") != access.context.context or target.get("inventory") != access.context.inventory:
+		return fail("Take this potion before drinking it.","retrieve_before_use")
+	var found: Dictionary = core.items.inspect(scope,target.id)
+	if not found.ok or found.record != record or record.kind != "potion" or record.quantity < 1 or record.revision != target.item_revision or record.custody.get("container") != target.inventory or record.state.quest or not core.items.special_record(record):
+		return fail("Select an available potion.")
+	_busy = true
+	var result: Variant = _continue(core,owner,target,record)
+	_busy = false
+	if not result is Dictionary or not result.get("ok",false):
+		if not _work.is_empty(): return fail("Use this potion again to finish the interrupted action.","drink_pending")
+		return fail("This potion cannot be used right now.")
+	return result
+
+func _continue(core: RefCounted, owner: Object, target: Dictionary, record: Dictionary) -> Dictionary:
+	var receiver: RefCounted = core.health_effects
+	if _work.is_empty():
+		var prepared := _prepare(core,target,record)
+		if not prepared.ok: return prepared
+		_work = prepared.work
+		var checked: Dictionary = receiver.delivery_prepare(_work.payload,_work.delivery)
+		if not checked.ok:
+			_work.clear()
+			return checked
+		_work.ticket = checked.ticket
+	if not _work.delivered:
+		var result: Dictionary = receiver.delivery_commit(_work.ticket,_work.payload,_work.delivery)
+		if not result.ok: return result
+		var released: Dictionary = receiver.delivery_finish(_work.ticket)
+		if not released.ok: return released
+		_work.delivered = true
+	var spent: Dictionary = core.items.consume_use(owner,target)
+	if not spent.ok: return spent
+	_work.clear()
+	return {"ok":true,"kind":"drank","committed":true,"quantity":1,"action":"drink","inventory":"stay","cue":349}
+
+func _prepare(core: RefCounted, target: Dictionary, record: Dictionary) -> Dictionary:
+	var actor: String = target.actor
+	var boundary: Dictionary = core.provider.magic_actor_boundary({"session":target.session,"actor":actor})
+	if not boundary.ok: return boundary
+	var context: Dictionary = core.actors.magic_context(target.session,actor,[])
+	if not context.ok or not context.living: return fail("A living drinker is required.")
+	var read: Dictionary = core.items.definition(record.profile)
+	if not read.ok: return read
+	var spec: Dictionary = read.record.value.special
+	var saved: Dictionary = record.state.contents
+	if saved.version != spec.version or saved.recipe != spec.recipe or saved.payload != Alchemy._payload(spec):
+		return fail("This bottle needs its original supported contents.")
+	# The bottle supplies potency and settings. The current catalog can veto
+	# an incompatible provider but cannot generate replacement settings.
+	var dose: Dictionary = JSON.parse_string(saved.payload)
+	var level: int = int(context.level) if dose.potency is String else int(dose.potency)
+	var spell := {"target":"self","element":"magic","effects":[]}
+	for component: Dictionary in dose.effects:
+		var definition: Dictionary = core.magic.definitions.query("magic.definitions","catalog",component.effect)
+		if not definition.ok or not Alchemy.incompatible_field(component,definition.record.value).is_empty():
+			return fail("Unsupported potion contents.")
+		spell.effects.append({"effect":component.effect,"variant":component.variant,"settings":component.settings})
+	var terms: Dictionary = core.health_effects.compatibility(spell)
+	if not terms.ok: return terms
+	var defender: Dictionary = core.actors.magic_defender(target.session,actor,core.health_effects._policy)
+	if not defender.ok: return defender
+	var selection := {"entry":record.profile,"spell":record.profile,"settings":spell,"fingerprint":Hash.digest_plain(saved)}
+	# Each typed ID and revision identifies one consumption boundary, including
+	# distinct drinks from the same stack. No completed-use receipts survive.
+	var bundle := "dose-"+Hash.digest_plain([record.id,record.revision])
+	var payload := {"session":target.session,"cast":bundle,"caster":actor,"power":{"level":level},"controlled":false,
+		"receiver":core.health_effects.ID,"selection":selection,"effect_rules":terms.fingerprint,
+		"payment":{"cost":0,"debit":0},"potion":dose.defenses}
+	var delivery := {"kind":"direct","mode":"self","origin":[],"targets":[actor]}
+	return {"ok":true,"work":{"unit":_unit(target).duplicate(true),"payload":payload,"delivery":delivery,"delivered":false}}

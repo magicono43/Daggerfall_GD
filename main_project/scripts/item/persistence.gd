@@ -158,7 +158,7 @@ func _capture(owner: Object, scope: String, references: Array, component: Dictio
 	for binding: Dictionary in authority._contexts.values():
 		for context: Dictionary in binding.contexts.values():
 			if component.is_empty() and context.has("equipment"): return failure("unsupported_equipment_restore","Equipment requester compatibility requires its versioned restore participant.")
-	if _busy or not authority._operation.is_empty() or authority.collections._busy: return failure("busy","Capture requires a settled ITEM boundary.")
+	if _busy or not authority._using.is_empty() or not authority._operation.is_empty() or authority.collections._busy: return failure("busy","Capture requires a settled ITEM boundary.")
 	if not _plain(references,0,[],[0],true): return failure("invalid_reference","Bounded plain reference records required.")
 	_busy = true
 	authority._begin({"session":scope,"request":"item-capture"})
@@ -328,6 +328,8 @@ func _record(r: Variant, p: Dictionary) -> Dictionary:
 		if not policy.ok or policy.record.value.kind != "type": return failure("missing_provider","Required stack/state type provider unavailable.")
 		var reason := State.state_reason(r.state,policy.record.value)
 		if not reason.is_empty(): return failure("invalid_state",reason)
+		if r.category != "semantic" and (r.kind in authority.Data.SPECIAL_TYPES or r.state.enchanted) and not authority.special_record(r):
+			return failure("invalid_state","Possession contents, powers or resources do not match the resolved definition.")
 	return {"ok":true}
 
 func _validate(p: Variant) -> Dictionary:
@@ -377,12 +379,18 @@ func _validate(p: Variant) -> Dictionary:
 		containers[key] = c
 	var possessions := {}
 	var loads := {}
+	var lit := false
 	for r in p.possessions:
 		var checked := _record(r,p)
 		if not checked.ok: return checked
 		var key: String = authority._id_key(r.id)
 		if possessions.has(key): return failure("duplicate_identity","Duplicate possession claim: "+key)
 		possessions[key] = r
+		if r.kind == "religious" and r.state.resources.get("lit",0) == 1:
+			var carried: Dictionary = p.contexts.get(r.custody.owner+":"+r.custody.context,{}).get("capacity",{})
+			if lit or not r.custody.has("container") or carried.get("kind") != "carried":
+				return failure("invalid_state","Active light requires one carried unit.")
+			lit = true
 		if r.custody.has("container"):
 			if not _id(r.custody.container,"container",p.counters): return failure("invalid_custody","Invalid container reference.")
 			var c: Dictionary = containers.get(authority._id_key(r.custody.container),{})
@@ -589,6 +597,7 @@ func _publish(p: Dictionary, ticket: Dictionary, links: Object) -> Dictionary:
 	if ticket != core.ticket() or core.snapshot().phase != "initializing" or authority._scope != ticket.scope: return failure("stale_session","Load was retired during participant linking.")
 	# No callbacks, admission, grants, RNG, equip/use or payment below this point.
 	authority._possessions = possessions
+	authority.light.restore(possessions)
 	authority._allocator = IDs.new(p.counters)
 	authority._receipts = _scope_values(p.construction,ticket.scope)
 	authority._generation = _scope_values(p.generation,ticket.scope)

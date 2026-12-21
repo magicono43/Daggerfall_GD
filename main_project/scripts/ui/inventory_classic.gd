@@ -306,14 +306,22 @@ func grid(pane: Dictionary, key: String, x: int) -> void:
 			if view.mode in ["remove","transfer"] and Input.is_key_pressed(KEY_CTRL): view.open_quantity(target)
 			else: view.activate(target),false)
 		for child in control.get_children(): child.queue_free()
-		var equipment: bool = record.kind in ["weapon","ammo","armor","clothing"]
+		if record.kind == "religious" and record.state.resources.get("lit",0) == 1:
+			var glow := ColorRect.new()
+			glow.color = Color(0.6,0.5,0,0.5)
+			glow.size = Vector2(25,19)
+			glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			control.add_child(glow)
+		var equipment: bool = record.kind in ["weapon","ammo","armor","clothing","accessory"]
 		icon(control,record,Vector2(25,19),equipment_margin if equipment else 1.5)
 		control.focus_entered.connect(func(): view.select(target); show_item(record))
 		control.mouse_entered.connect(show_item.bind(record,true))
 		control.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 				view.click(); view.select(target)
-				if not event.ctrl_pressed and view.alternate_loot_action(target,record.kind): view.activate(target,-1,false,true)
+				if view.mode == "use" and not target.remote and record.state.enchanted and record.state.resources.has("fuel"):
+					view.activate(target.merged({"use_action":"enchantment"}))
+				elif not event.ctrl_pressed and view.alternate_loot_action(target,record.kind): view.activate(target,-1,false,true)
 				else: view.open_quantity(target)
 				control.accept_event())
 		if record.quantity > 1:

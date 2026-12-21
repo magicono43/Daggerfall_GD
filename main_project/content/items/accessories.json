@@ -1,0 +1,791 @@
+{
+  "domain": "item.construction",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dfu-item-000",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-000",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-001",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-001",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 1
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-002",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-002",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 2
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-003",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-003",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 3
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-004",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-004",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 4
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-005",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-005",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 5
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-006",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-006",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 7
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-007",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-007",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 8
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-133",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-133",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          },
+          "record": 56
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-134",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-134",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 207,
+            "male-elf": 207,
+            "male-argonian": 207,
+            "male-khajiit": 207,
+            "female-human": 207,
+            "female-elf": 207,
+            "female-argonian": 207,
+            "female-khajiit": 207
+          },
+          "record": 13
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-135",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-135",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 216,
+            "male-elf": 216,
+            "male-argonian": 216,
+            "male-khajiit": 216,
+            "female-human": 216,
+            "female-elf": 216,
+            "female-argonian": 216,
+            "female-khajiit": 216
+          },
+          "record": 4
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-136",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-136",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 216,
+            "male-elf": 216,
+            "male-argonian": 216,
+            "male-khajiit": 216,
+            "female-human": 216,
+            "female-elf": 216,
+            "female-argonian": 216,
+            "female-khajiit": 216
+          },
+          "record": 21
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-137",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-137",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 209,
+            "male-elf": 209,
+            "male-argonian": 209,
+            "male-khajiit": 209,
+            "female-human": 209,
+            "female-elf": 209,
+            "female-argonian": 209,
+            "female-khajiit": 209
+          },
+          "record": 9
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-138",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-138",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 211,
+            "male-elf": 211,
+            "male-argonian": 211,
+            "male-khajiit": 211,
+            "female-human": 211,
+            "female-elf": 211,
+            "female-argonian": 211,
+            "female-khajiit": 211
+          },
+          "record": 48
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-139",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-139",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 204,
+            "male-elf": 204,
+            "male-argonian": 204,
+            "male-khajiit": 204,
+            "female-human": 204,
+            "female-elf": 204,
+            "female-argonian": 204,
+            "female-khajiit": 204
+          },
+          "record": 9
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-140",
+      "value": {
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "provider": "builtin.properties-v1",
+        "template": "dfu-item-140",
+        "type": "accessory",
+        "identity": "item",
+        "materials": [],
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "dyes": [
+          "unchanged"
+        ],
+        "default_dye": "unchanged",
+        "styles": {
+          "neutral": {
+            "stock": 0
+          }
+        },
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "archives": {
+            "male-human": 207,
+            "male-elf": 207,
+            "male-argonian": 207,
+            "male-khajiit": 207,
+            "female-human": 207,
+            "female-elf": 207,
+            "female-argonian": 207,
+            "female-khajiit": 207
+          },
+          "record": 7
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    }
+  ]
+}

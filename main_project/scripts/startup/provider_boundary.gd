@@ -45,6 +45,7 @@ var save_publication_text := false # Enabled by ordinary composition before DATA
 var item_collection_semantics: RefCounted
 var item_equipment: RefCounted
 var item_capacity_tender: RefCounted
+var item_readables: RefCounted
 var physical_data := preload("res://scripts/data/physical_combat.gd").new()
 var rest_data := preload("res://scripts/data/rest_policy.gd").new()
 var enemy_data := preload("res://scripts/data/enemy_archetypes.gd").new()
@@ -227,6 +228,12 @@ func enable_magic_selection() -> Dictionary:
 	return spellbook_art.declare(self) if media != null else {"ok":true}
 
 func enable_item_construction() -> Dictionary:
+	var reading := preload("res://scripts/data/readables.gd").new()
+	reading.classic = classic
+	reading.media = media
+	var books := register_content_adapter(reading,"",[])
+	if not books.ok: return books
+	item_readables = reading
 	var loot_registered := register_content_adapter(preload("res://scripts/data/loot.gd").new(),"",[])
 	if not loot_registered.ok: return loot_registered
 	var candidate := preload("res://scripts/data/item_construction.gd").new()
@@ -293,6 +300,7 @@ func enable_media_replacements() -> Dictionary:
 		if not automap_registered.ok: return automap_registered
 		if spell_cues != null: spell_cues.media = candidate
 		if spell_icons != null: spell_icons.media = candidate
+		if item_readables != null: item_readables.media = candidate
 		if layouts != null: layouts.media = candidate
 		if media_preferences == null: media_preferences = preload("res://scripts/av/media_preferences.gd").new()
 		media_preferences.media = candidate

@@ -1,0 +1,667 @@
+{
+  "domain": "item.construction",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "dfu-item-258",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-258",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 56,
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-259",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-259",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 56,
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-260",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-260",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 56,
+          "archives": {
+            "male-human": 254,
+            "male-elf": 254,
+            "male-argonian": 254,
+            "male-khajiit": 254,
+            "female-human": 254,
+            "female-elf": 254,
+            "female-argonian": 254,
+            "female-khajiit": 254
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-261",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-261",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 47,
+          "archives": {
+            "male-human": 211,
+            "male-elf": 211,
+            "male-argonian": 211,
+            "male-khajiit": 211,
+            "female-human": 211,
+            "female-elf": 211,
+            "female-argonian": 211,
+            "female-khajiit": 211
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-262",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-262",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 49,
+          "archives": {
+            "male-human": 211,
+            "male-elf": 211,
+            "male-argonian": 211,
+            "male-khajiit": 211,
+            "female-human": 211,
+            "female-elf": 211,
+            "female-argonian": 211,
+            "female-khajiit": 211
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-263",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-263",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 50,
+          "archives": {
+            "male-human": 211,
+            "male-elf": 211,
+            "male-argonian": 211,
+            "male-khajiit": 211,
+            "female-human": 211,
+            "female-elf": 211,
+            "female-argonian": 211,
+            "female-khajiit": 211
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-264",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-264",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 50,
+          "archives": {
+            "male-human": 211,
+            "male-elf": 211,
+            "male-argonian": 211,
+            "male-khajiit": 211,
+            "female-human": 211,
+            "female-elf": 211,
+            "female-argonian": 211,
+            "female-khajiit": 211
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-265",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-265",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 5,
+          "archives": {
+            "male-human": 202,
+            "male-elf": 202,
+            "male-argonian": 202,
+            "male-khajiit": 202,
+            "female-human": 202,
+            "female-elf": 202,
+            "female-argonian": 202,
+            "female-khajiit": 202
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-267",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-267",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 51,
+          "archives": {
+            "male-human": 211,
+            "male-elf": 211,
+            "male-argonian": 211,
+            "male-khajiit": 211,
+            "female-human": 211,
+            "female-elf": 211,
+            "female-argonian": 211,
+            "female-khajiit": 211
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-268",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-268",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 52,
+          "archives": {
+            "male-human": 211,
+            "male-elf": 211,
+            "male-argonian": 211,
+            "male-khajiit": 211,
+            "female-human": 211,
+            "female-elf": 211,
+            "female-argonian": 211,
+            "female-khajiit": 211
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-269",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-269",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 4,
+          "archives": {
+            "male-human": 210,
+            "male-elf": 210,
+            "male-argonian": 210,
+            "male-khajiit": 210,
+            "female-human": 210,
+            "female-elf": 210,
+            "female-argonian": 210,
+            "female-khajiit": 210
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged",
+        "special": {
+          "fuel": 20,
+          "interval_ms": 20000,
+          "range": 10,
+          "energy": 1.25,
+          "color": "ffdc98",
+          "waterproof": false,
+          "warning": 3,
+          "depleted": "Your %it flickers and dies."
+        }
+      }
+    },
+    {
+      "id": "dfu-item-270",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-270",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 5,
+          "archives": {
+            "male-human": 207,
+            "male-elf": 207,
+            "male-argonian": 207,
+            "male-khajiit": 207,
+            "female-human": 207,
+            "female-elf": 207,
+            "female-argonian": 207,
+            "female-khajiit": 207
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    },
+    {
+      "id": "dfu-item-271",
+      "value": {
+        "type": "religious",
+        "provider": "builtin.properties-v1",
+        "schema": "item-construction-v1",
+        "kind": "template",
+        "styles": {
+          "neutral": {
+            "0": 0
+          }
+        },
+        "template": "dfu-item-271",
+        "identity": "item",
+        "dyes": [
+          "unchanged"
+        ],
+        "visual": {
+          "provider": "classic-item-appearance-v1",
+          "record": 0,
+          "archives": {
+            "male-human": 209,
+            "male-elf": 209,
+            "male-argonian": 209,
+            "male-khajiit": 209,
+            "female-human": 209,
+            "female-elf": 209,
+            "female-argonian": 209,
+            "female-khajiit": 209
+          }
+        },
+        "bodies": [
+          "male-human",
+          "male-elf",
+          "male-argonian",
+          "male-khajiit",
+          "female-human",
+          "female-elf",
+          "female-argonian",
+          "female-khajiit"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder/ItemHelper + accepted packaged templates",
+          "authority": "ITEM-003-A01/RULE-026-A01/PROJECT-DATA-D01",
+          "license": "MIT; see PROVENANCE.md"
+        },
+        "materials": [],
+        "default_dye": "unchanged"
+      }
+    }
+  ]
+}

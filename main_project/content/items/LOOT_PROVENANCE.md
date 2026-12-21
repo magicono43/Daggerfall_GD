@@ -11,15 +11,15 @@ project declarations when updating the baseline.
 
 ## Ordinary loot in Privateer’s Hold · 2026-12-20
 
-The table compares pinned DFU 1.1.1 with stock at `80b8568` and this
-correction. The seven `dungeon-…-loot` profiles and `ph-ordinary-treasure`
-are partial. Each still names a project table. Initial weapon (WP), armor
+The table compares pinned DFU 1.1.1 with stock at `80b8568` and the
+current live profiles. Nine enemy profiles share seven keyed tables.
+`ph-ordinary-treasure` uses N. Initial weapon (WP), armor
 (AM) and clothing (CL) chances below are independent percentages.
 Gold is the inclusive base interval before multiplication by player level.
 Every active WP pool changes from 18 weapons to the source’s 19 choices
 including arrows. Gold, WP and AM rates already matched throughout.
 
-| Source and DFU mobile ID | Key | Gold | WP / AM | CL before → now (DFU) | Deferred matrix chances in % | Deferred map % |
+| Source and DFU mobile ID | Key | Gold | WP / AM | CL before → now (DFU) | Other active matrix chances in % | Map % |
 | --- | --- | --- | --- | --- | --- | --- |
 | Human Stronghold piles, type 2 | N | 1–80 | 5 / 5 | 0 → 20 | C1–3, P1–2, M1, BK and RL each 5, M2 2, MI 1 | 2 |
 | Thief 138 / Rogue 136 | O | 5–20 | 15 / 10 | 0 → 0 | C1–3, P1–2 and M1 each 1, MI 2 | 2 / 1 |
@@ -52,8 +52,9 @@ unequips and transfers the existing collection once.
 
 The [dungeon](../npc/dungeon_enemies.json), [caster](../npc/casters.json),
 [archer](../npc/archers.json) and [stronghold](../npc/stronghold.json)
-loadouts use the matching profiles. Rogue shares `dungeon-thief-loot`
-and Nightblade shares `dungeon-orc-shaman-loot`. Both stock and alternate
+loadouts use the matching profiles. Rogue and Nightblade have distinct profiles
+`dungeon-rogue-loot` and `dungeon-nightblade-loot` sharing the Thief and
+Orc Shaman **tables** respectively. Both stock and alternate
 selection use the resolved archetype. [Rest](../time/rest.json) reuses
 the Rat, Bat, Archer and Orc Shaman bindings. The M2 scavenged rat is a
 separate authored encounter.
@@ -117,16 +118,102 @@ replaceable finite pools and uniform selection. Mods opt in new candidates.
 * CL uses the player's gender and race at assignment. The chances above
   are unchanged by the choice of clothing pool.
 
-Ingredient, magic (MI), book (BK), religious (RL), map, potion and recipe
-rolls need real constructors, eligible pools, content and effect bindings
-where applicable, inventory presentation and native persistence. An
-explicitly selected pending provider blocks complete publication with its
-choice retained. No extra ordinary award replaces a deferred roll.
+### Special loot and Use · 2026-12-20
+
+Matrix order is gold → WP → AM → C1 → C2 → C3 → P1 → P2 → M1 →
+M2 → MI → CL → BK → RL. Every keyed profile then names map, potion
+and recipe in that order. Disabled chances consume no draw. Neither a
+failed admission nor a second look rerolls the source. Once chosen,
+a missing provider blocks publication of the **whole** award. Nothing
+is silently substituted. The published source prefix is unchanged.
+
+Each success creates one unit, initially at full condition. The seven
+ingredient lists overlap intentionally. Companions to the original
+[loot definitions](loot.json) supply [alchemy](alchemy_loot.json),
+[reading](readable_loot.json) and [powers](magic_loot.json).
+
+| Selection | Eligible source identities | ITEM result, knowledge and value | Required owner |
+| --- | --- | --- | --- |
+| C1, C2, C3 | 33, 35, 38–45, 50, 51, 53, 54, 61 · 46–49, 52 · 34, 36, 37 | Known ingredient, template price, stack by exact substance | ITEM, recipe bindings |
+| P1, P2 | 8–20, 23, 25 · 8–13, 15–17, 21, 22, 24, 26–32 | Same, separate pools with shared identities | ITEM |
+| M1, M2 | 55–60, 62–64 · 76, 77 | Same, enum gaps preserved | ITEM |
+| MI | Regular 10–45 of 59 MAGIC.DEF rows, 23 artifacts excluded | Unidentified, resolved value and full source uses, condition cost 10 for Used and Strikes | ITEM, MAGIC, CHAR, COMBAT |
+| BK | 90 works, IDs 0–9, 20–22, 25–89, 100–111 on 277 | Named, selected cover and header price, bookmark keyed by work | WORLD and reader |
+| RL | 258–265, 267–271, skipping 266 | Named, template price, 269 has independent 20 fuel and range 10 | ITEM, MOVE water and AV |
+| Map | 287 including aliases | Physical 0.25 kg, explicit effective zero, value 0, outcome unknown until Use | WORLD discovery, notebook |
+| Potion | 20 selected effect recipes | Unidentified, exact per-dose payload, priced 25–500, capture declared potency when drinking | MAGIC and CHAR |
+| Recipe | 278, Misc index 4, 20 classic keys | Named paper, matching recipe price and real ingredient quantities | ITEM, MAGIC |
+
+Stock religious items have no invented devotional effects. The Holy Candle
+uses one fuel every 20 active seconds. It can be lit with both hands in use.
+A normal Use lights or douses a dual-purpose candle. An identified Used
+enchantment on that candle is selected separately by right-click in Use.
+An unenchanted or unidentifiable item never falls through to an alternate
+style. The map requires a deliberate Use and one new authorized mark with
+a note. Reading a recipe is repeatable and never consumes it or teaches
+a permanent recipe. These choices follow the approved ITEM rules.
+
+Regular magic bases are weighted lists. Group 0 normally selects armor,
+weapon, clothing, religious, clothing, gem or jewelry. Group 1 selects
+armor, weapon, clothing twice or jewelry. Group 2 selects a weapon.
+Arrows are excluded. Equipped powers have a separate explicit wearable
+list, omitting the wand and religious items that could never supply
+the required equipment slot. Clothing retains both entries. The current
+player body selects armor, weapon and clothing images as in the ordinary
+pools. See the [power reconciliation](../../../design_docs/development/evidence/PH-REGULAR-MAGIC-2026-12-20.md)
+and [reading evidence](../../../design_docs/development/evidence/PH-SPECIAL-READING-2026-12-20.md).
+
 ITEM uses owned randomness, complete additive publication and current
 custody. Inspection, reopening and death cannot roll a new reward.
 See the [assignment](../../../design_docs/development/LOOT_ASSIGNMENT_CONTRACT.md)
 and [treasure](../../../design_docs/development/DUNGEON_TREASURE_CONTRACT.md)
 contracts for lifetime and SAVE compatibility.
+
+### Change the special pools
+
+Installed packages declare `data.loot-v1`. A loose file such as
+`Overrides/field-kit.json` applies after enabled packages. For example,
+change P1 to two existing ingredients, disable only the Rogue's map
+supplement and set the Shining item's activation cost to seven. The
+Thief keeps its own chances. A patch replaces a whole named field.
+Reproduce the intended potion and recipe stages when editing the array.
+
+```json
+{"domain":"item.loot","path":"catalog","operation":"patch","entries":[
+  {"id":"special-p1","value":{"candidates":["dfu-item-008","dfu-item-009"]}},
+  {"id":"dungeon-rogue-loot","value":{"stages":[
+    {"id":"potion","pool":"special-potion","mode":"chance","count":1,"chance":3,"provenance":{"source":"Field kit"}},
+    {"id":"recipe","pool":"special-recipe","mode":"chance","count":1,"chance":2,"provenance":{"source":"Field kit"}}
+  ]}},
+  {"id":"regular-014","value":{"powers":[{"trigger":"used","spell":"classic-spell-004","cost":7}]}}
+]}
+```
+
+A separate `data.item-construction-v1` contribution can replace the Holy
+Candle's entire fuel and appearance policy. In `Overrides/candle.json`
+this example uses 24 fuel, 25 active seconds per unit and waterproof
+operation. Color is HTML RGB. The warning threshold controls presentation.
+
+```json
+{"domain":"item.construction","path":"profiles","operation":"patch","entries":[
+  {"id":"dfu-item-269","value":{"special":{
+    "fuel":24,"interval_ms":25000,"range":8,"energy":1.2,"color":"ffc084",
+    "waterproof":true,"warning":4,"depleted":"The candle goes out."
+  }}}
+]}
+```
+
+To opt a source out of **all** random gifts, provide its own all-zero
+matrix, including gold, and set the profile's stages to an empty array.
+Changing a shared table affects every profile pointing at it. Existing
+equipped or authored possessions remain. Omitting a required candidate
+or provider is a validation or delivery failure, never an opt-out. The
+[controlled package and loose course](../../tests/special_loot_visit.gd)
+shows additions, replacement, opt-out and ordinary pickup. See the
+[alchemy](../../../design_docs/development/evidence/PH-SPECIAL-ALCHEMY.md)
+and [book and map](../../../design_docs/development/evidence/PH-SPECIAL-READING-2026-12-20.md)
+examples for independent changes. Keep the same effective gameplay
+definitions installed when loading collected items.
 
 ### Player weapons and ammunition
 
@@ -134,7 +221,7 @@ contracts for lifetime and SAVE compatibility.
 to `ItemBuilder.CreateRandomWeapon`. For templates 113–130, including both
 bows, `ApplyWeaponMaterial` reads the player's gender and reduces the
 template archive from 234 to 233 for female players. Race adds no offset.
-Stock `pools.WP` references `ph-player-weapons` in the PH pile and all seven
+Stock `pools.WP` references `ph-player-weapons` in the PH pile and all nine
 dungeon enemy profiles. Its `item.player-weapon-v1` provider uses the same
 16 race and gender pairs as armor. All pairs select `ph-ordinary-weapons`.
 The [construction profiles](construction.json) map every female weapon
@@ -429,7 +516,7 @@ from the armor group, `ApplyArmorSettings` starts with archive 245 for
 women or 249 for men, adds the race offset with `SetRace`, then applies
 material and variant. The same eleven templates are eligible for every
 body. Stock `pools.AM` references `ph-player-armor` in the pile and all
-seven dungeon enemy profiles. Skeleton and Imp still have zero AM chance.
+nine dungeon enemy profiles. Skeleton and Imp still have zero AM chance.
 
 DFU passes gender and race to `ItemBuilder.CreateRandomClothing`.
 Gender selects the
@@ -515,7 +602,9 @@ keeping player-matched armor and clothing.
 ```json
 {"domain":"item.loot","path":"catalog","operation":"patch","entries":[
   {"id":"ph-ordinary-treasure","value":{"pools":{
-    "WP":"ph-ordinary-weapons","AM":"ph-player-armor","CL":"ph-player-clothing"}}}
+    "WP":"ph-ordinary-weapons","AM":"ph-player-armor","CL":"ph-player-clothing","C1":"special-c1","C2":"special-c2","C3":"special-c3",
+    "P1":"special-p1","P2":"special-p2","M1":"special-m1","M2":"special-m2",
+    "MI":"special-mi","BK":"special-bk","RL":"special-rl"}}}
 ]}
 ```
 
@@ -524,7 +613,9 @@ For fixed armor, use `Overrides/fixed-pile-armor.json`.
 ```json
 {"domain":"item.loot","path":"catalog","operation":"patch","entries":[
   {"id":"ph-ordinary-treasure","value":{"pools":{
-    "WP":"ph-player-weapons","AM":"ph-ordinary-armor","CL":"ph-player-clothing"}}}
+    "WP":"ph-player-weapons","AM":"ph-ordinary-armor","CL":"ph-player-clothing","C1":"special-c1","C2":"special-c2","C3":"special-c3",
+    "P1":"special-p1","P2":"special-p2","M1":"special-m1","M2":"special-m2",
+    "MI":"special-mi","BK":"special-bk","RL":"special-rl"}}}
 ]}
 ```
 
@@ -534,7 +625,9 @@ For fixed clothing with player-matched armor, use this alternative as
 ```json
 {"domain":"item.loot","path":"catalog","operation":"patch","entries":[
   {"id":"ph-ordinary-treasure","value":{"pools":{
-    "WP":"ph-player-weapons","AM":"ph-player-armor","CL":"ph-ordinary-clothing"}}}
+    "WP":"ph-player-weapons","AM":"ph-player-armor","CL":"ph-ordinary-clothing","C1":"special-c1","C2":"special-c2","C3":"special-c3",
+    "P1":"special-p1","P2":"special-p2","M1":"special-m1","M2":"special-m2",
+    "MI":"special-mi","BK":"special-bk","RL":"special-rl"}}}
 ]}
 ```
 

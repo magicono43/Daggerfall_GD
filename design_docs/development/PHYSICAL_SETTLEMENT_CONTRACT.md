@@ -1,3 +1,13 @@
+**PH weapon powers, 2026-12-20.** A positive D0 allows the [original
+weapon's strike](evidence/PH-REGULAR-MAGIC-2026-12-20.md) after ordinary
+wear and before physical health intake. A live-source break during wear
+skips the strike. Break during payment preserves the committed payload.
+The same contact cannot charge a replacement. Paralysis interrupts an
+attacker's remaining melee work. A living recipient can still receive
+the hit that paralyzed it. Death, removal, resource, layout and other
+interruption checks retain their own force. See the [focused
+reproduction and retest](evidence/PH-SPECIAL-LOOT-2026-12-20.md#mod-review-and-repairs).
+
 **PH impact clues, 2026-12-20.** M2 offers the first landed component
 (`positive` or `zero`) to NPC for local retaliation. A miss or rejected
 component leaves the same target operation eligible for a later hit.

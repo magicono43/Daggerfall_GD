@@ -5,6 +5,13 @@ func declare(providers: RefCounted) -> Dictionary:
 	media = providers.media
 	definitions = providers.definitions
 	if media == null: return {"ok":false,"reason":"Inventory art requires the media resolver."}
+	for entry in [["book","BOOK00I0.IMG"],["notebook","LGBK00I0.IMG"]]:
+		var target: String = "reading."+entry[0]
+		var checked: Dictionary = media.register_target(target,"image",[],_decode_once.bind(target,classic.creation_image.bind(entry[1])))
+		if not checked.ok: return checked
+	for entry in [["open",384],["turn",362],["exit",360]]:
+		var checked: Dictionary = media.register_target("reading."+entry[0],"audio",[],_sound_baseline.bind({"ordinal":entry[1]}))
+		if not checked.ok: return checked
 	var coin: Dictionary = media.register_target("inventory.coin.gold","image",[],_coin_baseline)
 	if not coin.ok: return coin
 	var pickup: Dictionary = media.register_target("inventory.coin.pickup","audio",[],_sound_baseline.bind({"ordinal":361}))
@@ -113,6 +120,9 @@ func item_icon(record: Dictionary) -> Dictionary:
 	if record.get("money",{}).get("form") == "coin":
 		var display: Dictionary = definitions.query("item.capacity-tender","profiles","display-"+record.profile)
 		return resolve(display.record.value.icon) if display.ok else {"ok":false}
+	if record.kind == "potion" and not record.state.knowledge.get("identity",false):
+		# Contents are private until Identify succeeds, including the bottle art.
+		return _classic_icon({"kind":"potion","profile":"","visual":record.visual.merged({"archive":205,"record":11},true)},{})
 	return _classic_icon(record,_inventory_images())
 
 # The compositor has already selected the wearer's archive and hand or

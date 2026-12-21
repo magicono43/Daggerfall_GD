@@ -1,3 +1,8 @@
+**[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** The resolved
+`weight-dfu-item-287` policy follows the explicit mapping in packaged
+ItemTemplates.txt. Map 287 retains its physical quarter kilogram and has
+zero effective intake weight. The other admission checks still apply.
+
 **IMP-021 Increment 1, 2026-11-30:** See the [assigned-loot contract](LOOT_ASSIGNMENT_CONTRACT.md) for the additive, complete-publication collaborator, explicit source contexts and retained recovery. Generated possessions remain in the existing ITEM store; admission, money units, identity allocation and protected existing contents keep their current owners. Corpse transfer and retrieval remain later increments.
 
 # ITEM capacity and tender v1

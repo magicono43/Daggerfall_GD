@@ -149,7 +149,14 @@ func _state_check(owner: Object, request: Dictionary, record: Dictionary, action
 	var condition_status: Dictionary = _authority.get_ref().condition.mutation_status(request,record)
 	if not condition_status.ok: return condition_status
 	if record.state.equipped and not _authority.get_ref().equipment.authorizes(request,record): return failure("required_equipment_transition","Remove equipment through its owner before transferring it.")
-	if p.contract.provider == "builtin.ordinary-v1" and (record.state.quest or record.state.enchanted or not record.state.bindings.is_empty()): return failure("required_provider")
+	if p.contract.provider == "builtin.ordinary-v1":
+		var a: RefCounted = _authority.get_ref()
+		if record.state.quest or not record.state.bindings.is_empty(): return failure("required_provider")
+		if (record.state.enchanted or record.kind in a.Data.SPECIAL_TYPES) and not a.special_record(record): return failure("required_provider")
+		if a.utility.identification_pending(record.id): return failure("required_followup_pending")
+		if record.kind in ["potion","map"]:
+			if not a._using.is_empty() or action == "consume": return failure("required_item_action")
+			if record.kind == "potion" and not a._core.get_ref().health_effects.potions.capture_ready(): return failure("required_followup_pending")
 	if p.contract.provider != "builtin.ordinary-v1":
 		var auth: Dictionary = _authority.get_ref().context(owner,request)
 		if not auth.ok: return auth
@@ -526,6 +533,8 @@ func _move_plan(owner: Object, request: Dictionary, record: Dictionary, destinat
 			categories.append(record.id.category)
 			entry.revision = 1
 		else: entry.revision += 1
+		if entry.kind == "religious" and entry.state.resources.get("lit",0) == 1:
+			entry.state.resources.lit = 0
 		entry.custody = {"owner":destination.owner,"context":destination.context,"container":destination.id.duplicate(true)}
 		plan[_key(entry.id)] = entry
 		remaining -= entry.quantity
@@ -592,6 +601,7 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 	for key in finalized:
 		var old: Dictionary = authority._possessions.get(key,{})
 		var next: Dictionary = finalized[key]
+		if key == authority.light.active and next.get("state",{}).get("resources",{}).get("lit",0) == 0: authority.light.retire()
 		if not old.is_empty() and old.custody.has("container"):
 			_members[_key(old.custody.container)].erase(key)
 			affected[_key(old.custody.container)] = true

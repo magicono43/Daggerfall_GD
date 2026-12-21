@@ -3,6 +3,7 @@ extends "res://tests/ph_gold_stock_cases.gd"
 const PLAYER_WRITERS := {"armor-writer":"armor","clothing-writer":"clothing","weapon-writer":"weapon"}
 const Outfit = preload("res://tests/dungeon_treasure_outfit.gd")
 const Direct = preload("res://tests/dungeon_treasure_equip.gd")
+const Alchemy = preload("res://tests/dungeon_treasure_alchemy.gd")
 
 func result() -> Dictionary:
 	var value := super.result(); value.fixture = "dungeon-treasure-v1"; return value
@@ -10,11 +11,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage; classic_root = fixture.classic_source
 	if stage.begins_with("outfit") and stage != "outfit-reader": Outfit.install(self)
 	if stage.begins_with("direct-") and not stage.ends_with("-reader"): Direct.install(self)
+	if stage in ["alchemy","alchemy-writer"]: Alchemy.install(self)
 	if stage in PLAYER_WRITERS or stage.begins_with("katana") or stage in ["mod-writer","empty","gold-only","pending","bounded","authored","retry","optional","blocked"]: preload("res://tests/dungeon_treasure_mods.gd").install(self,stage)
 	core.saves.terminal.connect(func(r: Dictionary): terminals.append(r.duplicate(true)))
 	var started := Time.get_ticks_usec()
 	host.controller.select_folder(classic_root)
 	observations.prepare_usec = Time.get_ticks_usec()-started
+	if stage == "alchemy" and not Alchemy.recover(self): return result()
 	check("Treasure full composition publishes",true,host.controller.prepared_content.get("ok",false))
 	if not host.controller.prepared_content.get("ok",false): observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("save"); host.render(); shell.synchronize_startup()
@@ -38,6 +41,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	check("Treasure ordinary entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts; observations.initialization = core.provider.timings; return result()
+	if stage in ["alchemy","alchemy-writer"]:
+		await Alchemy.run(self)
+		return finish_course()
 	if stage.begins_with("katana"):
 		await check_katana()
 		return finish_course()
@@ -604,6 +610,7 @@ func treasure_reader() -> void:
 			check("Restored footwear protection",saved.feet,Outfit.feet(self))
 		if stage in ["direct-reader","direct-refusal-reader"]:
 			Direct.restored(self,saved)
+		if stage == "alchemy-reader": Alchemy.restored(self,saved)
 		if stage in ["mod-reader","clothing-reader","armor-reader","weapon-reader"] and name_ == "depleted":
 			var kind: String = PLAYER_WRITERS.get(stage.replace("-reader","-writer"),"clothing")
 			var worn: Array = core.items.collections._records(shell.inventory_view.context.inventory).filter(func(row):

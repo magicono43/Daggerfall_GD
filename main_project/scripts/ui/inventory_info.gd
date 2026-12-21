@@ -29,8 +29,20 @@ static func equip_refusal(view: RefCounted, record: Dictionary, kind: String, fa
 	return message.replace("%it",view._name_facts(record).base) if "%it" in message else message
 
 static func describe(view: RefCounted, record: Dictionary, compact := false) -> String:
-	var utility: Dictionary = view.shell.core.items.utility.disclosure(record)
-	if utility.ok and utility.get("applicable",false): return utility.info
+	var utility: Dictionary = view.shell.core.items.utility.disclosure(record,view.shell.host.controller.providers.presentation.locale if view.shell.host.controller.providers.presentation != null else "en")
+	if record.kind == "potion" and utility.ok and utility.get("applicable",false):
+		var source: RefCounted = view.shell.host.controller.providers.inventory_art.classic
+		var weight: float = record.weight_kg*record.quantity
+		var macros := {"%po":utility.name,"%kg":str(int(weight)) if weight == floor(weight) else "%.2f" % weight}
+		# Exact worth distinguishes otherwise unknown bottles.
+		if record.state.knowledge.get("identity",false): macros["%wth"] = str(record.value*record.quantity)
+		var details := PackedStringArray()
+		for line in classic_text(source,int(utility.info_record),"%po").split("\n",false):
+			var expanded := expand_line(line,macros,compact)
+			if expanded.ok: details.append(expanded.text.strip_edges())
+		return "\n".join(details) if not details.is_empty() else utility.name
+	var enchanted: bool = record.get("state",{}).get("enchanted",false)
+	if not enchanted and utility.ok and utility.get("applicable",false): return utility.info
 	if record.get("money",{}).get("form") == "coin":
 		var display: Dictionary = view.shell.core.items.definitions.query("item.capacity-tender","profiles","display-"+record.profile)
 		var unit: Dictionary = view.shell.host.controller.providers.presentation.phrase(display.record.value.unit_label) if display.ok else {"ok":false}
@@ -49,7 +61,7 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 	var authored := classic_text(classic,int(policy.records[family]),policy.fallback)
 	var names: Dictionary = view._name_facts(record)
 	var material: String = names.material
-	var durable: bool = mapping.ok and mapping.record.value.durability == "durable"
+	var durable: bool = enchanted or (mapping.ok and mapping.record.value.durability == "durable")
 	var condition := "%d%%" % (100*record.condition/maxi(1,record.maximum_condition)) if durable and record.maximum_condition > 0 else "Not applicable"
 	if compact and durable and record.maximum_condition > 0:
 		for level in policy.get("condition_labels",[]):
@@ -61,12 +73,19 @@ static func describe(view: RefCounted, record: Dictionary, compact := false) -> 
 	# labels. Standalone material/type macros remain separate physical facts.
 	var macros := {"%mat %wep":names.name,"%mat %arm":names.name,"%mat":material,"%arm":names.base,"%wep":names.base,"%mit":names.base,"%it":names.name,"%qua":condition,"%kg":"%.2f" % (record.weight_kg*record.quantity if compact else record.weight_kg),"%wth":str(record.value)}
 	var lines: PackedStringArray = []
+	if enchanted and not record.state.knowledge.get("identity",false): macros.erase("%wth")
 	for line in authored.split("\n"):
 		if line.strip_edges().is_empty(): continue
 		var expanded := expand_line(line,macros,compact)
 		# Unknown authored gameplay macros omit the line. Inserted item names
 		# remain literal, including percent signs, braces and unit-like words.
 		if expanded.ok: lines.append(expanded.text.strip_edges())
+	if enchanted:
+		if lines.is_empty(): lines.append(view._name(record))
+		if not "\n".join(lines).contains(condition): lines.append("Condition: "+condition)
+		if record.state.resources.has("fuel"): lines.append("Fuel: "+str(record.state.resources.fuel))
+		if utility.ok:
+			for detail: String in utility.get("details",[]): lines.append(detail)
 	return "\n".join(lines) if not lines.is_empty() else view._name(record)
 
 static func coin_weight(nanokg: int, quantity: int) -> String:

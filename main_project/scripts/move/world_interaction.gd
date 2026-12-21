@@ -615,6 +615,9 @@ func transfer_feedback(owner: Object, id: String, outcome: Dictionary, available
 		return feedback.get("equip_full",feedback.full) if equip else feedback.full
 	if outcome.get("kind") in ["stale_world_access","stale_session","unauthorized","stale_item","stale_ui"]: return feedback.stale
 	return feedback.unavailable
+func read_lease_current(owner: Object, target: Dictionary) -> bool:
+	return not _lease.is_empty() and target.get("world_access") == _lease.id and target.get("context") == _lease.remote.context and target.get("inventory") == _lease.remote.inventory and lease_current(owner)
+
 func lease_current(owner: Object) -> bool:
 	if _lease.is_empty() or _lease.get("invalidated",false) or _player == null or owner != _player.get_ref(): return false
 	var id: String = _lease.id

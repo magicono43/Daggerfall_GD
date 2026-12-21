@@ -69,6 +69,9 @@
               "weapon",
               "armor",
               "clothing",
+              "religious",
+              "accessory",
+              "potion",
               "soul-container"
             ],
             "enchanted_only": false

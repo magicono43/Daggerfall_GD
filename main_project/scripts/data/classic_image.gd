@@ -275,7 +275,11 @@ func _texture(bytes: PackedByteArray, record: int, frame: int) -> Dictionary:
 	if frame >= frames or frames == 0: return failure("Texture frame absent.",start,"record_not_found")
 	var indices := PackedByteArray()
 	var animation := {}
-	if compression in [0,0x900] and frames == 1:
+	# TEXTURE.254 uses flag 0x101 throughout. DFU TextureFile.ReadImage
+	# selects the same single-frame, interleaved 256-byte rows for this flag.
+	if compression == 0x101 and (frames != 1 or length != 28+width*height):
+		return failure("Invalid single-frame interleaved texture extent.",start)
+	if compression in [0,0x900,0x101] and frames == 1:
 		if width > 256: return failure("Uncompressed texture width exceeds row stride.",start)
 		# RecordSize is logical size, not a physical extent: terrain records share
 		# an interleaved 256-byte row store following contiguous record headers.

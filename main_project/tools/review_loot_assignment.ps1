@@ -3,6 +3,7 @@ param(
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [switch]$Headless,
     [switch]$Samples,
+    [switch]$Special,
     [switch]$Clothing,
     [switch]$Armor,
     [switch]$Weapons,
@@ -10,7 +11,7 @@ param(
     [int]$TimeoutSeconds=240
 )
 $ErrorActionPreference='Stop'
-$selectors=@(@($Samples,$Clothing,$Armor,$Weapons) | Where-Object {$_})
+$selectors=@(@($Samples,$Special,$Clothing,$Armor,$Weapons) | Where-Object {$_})
 if($selectors.Count -gt 1){throw 'Select one loot check.'}
 $focused=$selectors.Count -eq 1
 . "$PSScriptRoot/run_artifacts.ps1"
@@ -22,7 +23,7 @@ function Get-LootIdentity {
     $paths=@(& git -c core.safecrlf=false -C $repository diff --name-only -- main_project tools)+@(& git -C $repository ls-files --others --exclude-standard -- main_project tools)
     $hashes=[ordered]@{}
     foreach($path in @($paths | Where-Object { [IO.Path]::GetExtension($_) -in @('.gd','.json','.ps1','.py') } | Sort-Object -Unique)) {
-        if($focused -and $path -match '^main_project/(tests|tools)/' -and $path -notmatch '(ph_loot_samples|ph_population_setting_cases|m2_persistence_cases|m2_entry_cases|text_cases|mod_cases|controlled_session_provider|loot_assignment_cases|review_loot_assignment)\.') {continue}
+        if($focused -and $path -match '^main_project/(tests|tools)/' -and $path -notmatch '(ph_loot_samples|special_loot_recovery|ph_crossing_mods|special_loot_expectations|ph_population_setting_cases|m2_persistence_cases|m2_entry_cases|text_cases|mod_cases|controlled_session_provider|loot_assignment_cases|review_loot_assignment)\.') {continue}
         $absolute=Join-Path $repository $path
         if(Test-Path -LiteralPath $absolute -PathType Leaf){$hashes[$path]=(Get-FileHash -LiteralPath $absolute -Algorithm SHA256).Hash}
     }
@@ -33,10 +34,10 @@ $identity=Get-LootIdentity
 $identity | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $run 'source-identity.json')
 $fixture=@{sandbox=$run.Replace('\','/');mode='loot-assignment';fixture='loot-assignment-v1';inputs=@{seed='32 zero bytes';clock=0;input_sequence='maintained owner requests'};classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');unreadable_root='';interactive_review=(!$Check -and !$Headless)}
 if($focused){
-    $selector=if($Samples){'samples'}elseif($Armor){'armor'}elseif($Weapons){'weapons'}else{'clothing'}
+    $selector=if($Samples){'samples'}elseif($Special){'special'}elseif($Armor){'armor'}elseif($Weapons){'weapons'}else{'clothing'}
     $fixture.stage="ph-$selector"
     $fixture.interactive_review=$false
-    $fixture.inputs.input_sequence=if($Samples){'Explore PH, alternate population and controlled isolated loot diagnostics'}else{"Controlled $selector constructors and stock inventory icons"}
+    $fixture.inputs.input_sequence=if($Samples){'Explore PH, alternate population and controlled isolated loot diagnostics'}elseif($Special){"Assigned special items, late rejection and recovery"}else{"Controlled $selector constructors and stock inventory icons"}
 }
 $fixturePath=Join-Path $run 'fixture.json'
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath

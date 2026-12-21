@@ -15,13 +15,21 @@ var _source_layout := {}
 var _baseline := PackedByteArray()
 var _index_ticket := -1
 var _index := {}
+var _map_sites := {} # Validated regional candidates, without names or content copies.
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_index_ticket = ticket
 	_index.clear()
+	_map_sites.clear()
 
 func finish_candidate(_resources: Dictionary, valid: bool) -> void:
-	if not valid: _index.clear()
+	if not valid:
+		_index.clear()
+		_map_sites.clear()
+
+func point_query(ticket: int, context: Dictionary) -> Dictionary:
+	if ticket != _index_ticket or not _index.get("ok",false) or context.get("op") != "map-sites" or not valid_ref(context.get("region")): return Formats.fail("before_readiness","Current region and geographic index required.")
+	return {"ok":true,"sites":_map_sites.get(context.region,[]).duplicate()}
 
 func read_only_index(ticket: int) -> Dictionary:
 	if ticket != _index_ticket or not _index.get("ok",false): return Formats.fail("before_readiness","Exact committed geographic index required.")
@@ -194,7 +202,8 @@ func validate_record(_id: String, record: Dictionary) -> String:
 			if d.size() != 3 or not d.get("name") is String or d.get("interpretation") != "authored-climate-category-v1" or not d.get("category") is String or d.category.is_empty(): return "Climate requires explicit versioned category; consumer effects remain unavailable."
 		"location":
 			for field: String in d:
-				if field not in ["name","region","position","type","dungeon","initial_discovery","raw","layout_source"]: return "Unknown location interpretation: "+field
+				if field not in ["name","region","position","type","dungeon","initial_discovery","raw","layout_source","map_reveal"]: return "Unknown location interpretation: "+field
+			if d.has("map_reveal") and not d.map_reveal is bool: return "Explicit map permission required."
 			if not d.get("name") is String or d.name.is_empty() or not valid_ref(d.get("region")): return "Location requires name and region reference."
 			if not d.get("position") is Array or d.position.size() != 2: return "Authored pixel required."
 			for n in d.position:
@@ -284,8 +293,21 @@ static func indexes(resources: Dictionary) -> Dictionary:
 		if area != int(context.bounds[2]-context.bounds[0])*int(context.bounds[3]-context.bounds[1]): issues.append({"source":DOMAIN,"reason":"Missing interior/extension sample coverage."})
 	return {"ok":issues.is_empty(),"issues":issues,"mappings":mappings,"pixels":pixels,"names":names,"records":records,"context":context}
 
+static func map_eligible(v: Dictionary) -> bool:
+	# DFU's classic pool covers all initially undiscovered sites. Authored
+	# additions opt in independently and can never bypass an explicit denial.
+	return v.get("kind") == "location" and v.data.get("map_reveal",v.has("input")) and not v.data.initial_discovery.value
+
 func validate_references(resources: Dictionary) -> Array:
 	_index = indexes(resources)
+	_map_sites.clear()
+	for key: String in _index.records:
+		var value: Dictionary = _index.records[key].value
+		if not map_eligible(value): continue
+		var region: String = value.data.region
+		if not _map_sites.has(region): _map_sites[region] = []
+		_map_sites[region].append(key)
+	for sites: Array in _map_sites.values(): sites.sort()
 	_index.erase("records") # Derived lookup keys only; registry remains record owner.
 	return _index.issues.duplicate(true)
 

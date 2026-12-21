@@ -4,6 +4,28 @@
 
 # World targeting and retrieval — IMP-021 Increment 3
 
+## PH-14 readable items and discovery, 2026-12-20
+
+An authorized world pane now permits deliberate Use of an ordinary book
+or recipe without taking it. ITEM validates the actor, exact inventory,
+item identity and revision. MOVE checks the original remote lease ID and
+context, then revalidates reach and access through `lease_current`. The
+reading window remains scoped to that inventory. Losing access invalidates
+the window and denies new bookmark changes. Closing returns to the valid
+originating pane. No transfer, pickup side effect or item delivery occurs.
+
+Discovery maps require carried custody. Use resolves the declared map rule
+and current region against the [geographic index](../../main_project/content/geography/PROVENANCE.md).
+WORLD filters current exact marks and keeps its one selected site through
+a pending technical retry. The final ITEM consumption and publication of a
+single exact WORLD mark with its notebook text are synchronous. Exhaustion
+or refusal leaves the unit in place. Closing Inventory abandons uncommitted
+selection. Native capture requires settled map work and stores current
+bookmarks and exact marks. Return, visit reset and load must preserve them.
+See [the reading contract and evidence](evidence/PH-SPECIAL-READING-2026-12-20.md)
+and [discovery randomness](RANDOMNESS_CONTRACT.md). These rules grant no
+implicit fast travel, map-cell exploration, quest credit or recipe learning.
+
 ## Dungeon corpse targeting and visible loot, 2026-12-20
 
 The [PH follow-up](evidence/PH-LOOT-2026-12-20.md) separates a corpse's

@@ -48,6 +48,18 @@ Keyboard/mouse choices confirmed by the user on 2026-11-18. Unlisted actions use
 | Spellbook selector | F through Cast Spell |
 | HUD visibility toggle | F7 |
 
+**PH reading controls, 2026-12-20.** Use in Inventory opens a readable book.
+Previous and Next accept clicks, the mouse wheel, Page Up and Page Down,
+the arrow keys or the D-pad. Exit and Back close the reader. The Notebook
+action (J by default) opens and closes earned map notes. These views consume
+opening input and preserve the existing Back and controller bindings.
+The [reading surface](evidence/PH-SPECIAL-READING-2026-12-20.md) is distinct
+from the quest log and travel map.
+
+**PH portable light controls, 2026-12-20.** In Use mode, select a carried
+Holy Candle to light or douse it. For an identified candle with a Cast When
+Used power, right-click the item in Use mode to select the power separately.
+
 **Status implementation, 2026-12-08:** H now opens the DFU-style summary/health
 message chain, retaining the approved default and remapping. Exact vitals/effect
 details remain available through Pause → Vitals and effects and existing effect

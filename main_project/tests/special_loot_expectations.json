@@ -1,0 +1,486 @@
+{
+  "dungeon-archer-loot": {
+    "1": {
+      "ammo_selections": 15,
+      "categories": {
+        "AM": 47,
+        "BK": 15,
+        "C1": 53,
+        "C2": 57,
+        "C3": 63,
+        "M1": 47,
+        "M2": 20,
+        "MI": 23,
+        "P1": 88,
+        "P2": 114,
+        "RL": 25,
+        "WP": 290,
+        "potion": 39,
+        "recipe": 25
+      },
+      "coins_only": 400,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 20,
+      "min_gold": 2,
+      "non_gold": 600,
+      "total_gold": 10858
+    },
+    "10": {
+      "ammo_selections": 15,
+      "categories": {
+        "AM": 47,
+        "BK": 13,
+        "C1": 682,
+        "C2": 662,
+        "C3": 50,
+        "M1": 51,
+        "M2": 20,
+        "MI": 33,
+        "P1": 1591,
+        "P2": 1664,
+        "RL": 24,
+        "WP": 290,
+        "potion": 35,
+        "recipe": 24
+      },
+      "coins_only": 0,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 200,
+      "min_gold": 20,
+      "non_gold": 1000,
+      "total_gold": 108580
+    }
+  },
+  "dungeon-imp-loot": {
+    "1": {
+      "ammo_selections": 0,
+      "categories": {
+        "C1": 55,
+        "C2": 65,
+        "C3": 57,
+        "M1": 47,
+        "P1": 67,
+        "P2": 79,
+        "RL": 42,
+        "map": 13,
+        "potion": 31,
+        "recipe": 13
+      },
+      "coins_only": 620,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 4,
+      "min_gold": 1,
+      "non_gold": 380,
+      "total_gold": 2495
+    },
+    "10": {
+      "ammo_selections": 0,
+      "categories": {
+        "C1": 855,
+        "C2": 801,
+        "C3": 58,
+        "M1": 62,
+        "P1": 803,
+        "P2": 783,
+        "RL": 35,
+        "map": 6,
+        "potion": 31,
+        "recipe": 21
+      },
+      "coins_only": 17,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 40,
+      "min_gold": 10,
+      "non_gold": 983,
+      "total_gold": 24950
+    }
+  },
+  "dungeon-nightblade-loot": {
+    "1": {
+      "ammo_selections": 5,
+      "categories": {
+        "AM": 123,
+        "BK": 18,
+        "C1": 55,
+        "C2": 52,
+        "C3": 62,
+        "M1": 82,
+        "M2": 25,
+        "MI": 13,
+        "P1": 42,
+        "P2": 51,
+        "RL": 80,
+        "WP": 101,
+        "map": 12,
+        "potion": 39,
+        "recipe": 24
+      },
+      "coins_only": 462,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 30,
+      "min_gold": 7,
+      "non_gold": 538,
+      "total_gold": 18331
+    },
+    "10": {
+      "ammo_selections": 5,
+      "categories": {
+        "AM": 123,
+        "BK": 21,
+        "C1": 691,
+        "C2": 663,
+        "C3": 52,
+        "M1": 107,
+        "M2": 16,
+        "MI": 24,
+        "P1": 614,
+        "P2": 617,
+        "RL": 106,
+        "WP": 101,
+        "map": 12,
+        "potion": 28,
+        "recipe": 21
+      },
+      "coins_only": 36,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 300,
+      "min_gold": 70,
+      "non_gold": 964,
+      "total_gold": 183310
+    }
+  },
+  "dungeon-orc-loot": {
+    "1": {
+      "ammo_selections": 3,
+      "categories": {
+        "AM": 52,
+        "CL": 49,
+        "M2": 16,
+        "MI": 15,
+        "WP": 42,
+        "potion": 29,
+        "recipe": 21
+      },
+      "coins_only": 799,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 10,
+      "min_gold": 1,
+      "non_gold": 201,
+      "total_gold": 5491
+    },
+    "10": {
+      "ammo_selections": 3,
+      "categories": {
+        "AM": 52,
+        "CL": 49,
+        "M2": 16,
+        "MI": 15,
+        "WP": 42,
+        "potion": 29,
+        "recipe": 21
+      },
+      "coins_only": 799,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 100,
+      "min_gold": 10,
+      "non_gold": 201,
+      "total_gold": 54910
+    }
+  },
+  "dungeon-orc-shaman-loot": {
+    "1": {
+      "ammo_selections": 5,
+      "categories": {
+        "AM": 123,
+        "BK": 18,
+        "C1": 55,
+        "C2": 52,
+        "C3": 62,
+        "M1": 82,
+        "M2": 25,
+        "MI": 13,
+        "P1": 42,
+        "P2": 51,
+        "RL": 80,
+        "WP": 101,
+        "map": 31,
+        "potion": 39,
+        "recipe": 24
+      },
+      "coins_only": 452,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 30,
+      "min_gold": 7,
+      "non_gold": 548,
+      "total_gold": 18331
+    },
+    "10": {
+      "ammo_selections": 5,
+      "categories": {
+        "AM": 123,
+        "BK": 21,
+        "C1": 691,
+        "C2": 663,
+        "C3": 52,
+        "M1": 107,
+        "M2": 16,
+        "MI": 24,
+        "P1": 614,
+        "P2": 617,
+        "RL": 106,
+        "WP": 101,
+        "map": 27,
+        "potion": 28,
+        "recipe": 21
+      },
+      "coins_only": 34,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 300,
+      "min_gold": 70,
+      "non_gold": 966,
+      "total_gold": 183310
+    }
+  },
+  "dungeon-rogue-loot": {
+    "1": {
+      "ammo_selections": 7,
+      "categories": {
+        "AM": 128,
+        "C1": 9,
+        "C2": 7,
+        "C3": 13,
+        "M1": 13,
+        "MI": 27,
+        "P1": 13,
+        "P2": 13,
+        "WP": 160,
+        "map": 3,
+        "potion": 25,
+        "recipe": 25
+      },
+      "coins_only": 644,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 20,
+      "min_gold": 5,
+      "non_gold": 356,
+      "total_gold": 12491
+    },
+    "10": {
+      "ammo_selections": 7,
+      "categories": {
+        "AM": 128,
+        "C1": 113,
+        "C2": 93,
+        "C3": 14,
+        "M1": 11,
+        "MI": 20,
+        "P1": 94,
+        "P2": 115,
+        "WP": 160,
+        "map": 4,
+        "potion": 25,
+        "recipe": 22
+      },
+      "coins_only": 451,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 200,
+      "min_gold": 50,
+      "non_gold": 549,
+      "total_gold": 124910
+    }
+  },
+  "dungeon-skeleton-loot": {
+    "1": {
+      "ammo_selections": 84,
+      "categories": {
+        "CL": 21,
+        "MI": 9,
+        "WP": 1675,
+        "map": 10,
+        "potion": 33,
+        "recipe": 13
+      },
+      "coins_only": 0,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 10,
+      "min_gold": 2,
+      "non_gold": 1000,
+      "total_gold": 6002
+    },
+    "10": {
+      "ammo_selections": 84,
+      "categories": {
+        "CL": 21,
+        "MI": 9,
+        "WP": 1675,
+        "map": 10,
+        "potion": 33,
+        "recipe": 13
+      },
+      "coins_only": 0,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 100,
+      "min_gold": 20,
+      "non_gold": 1000,
+      "total_gold": 60020
+    }
+  },
+  "dungeon-thief-loot": {
+    "1": {
+      "ammo_selections": 7,
+      "categories": {
+        "AM": 128,
+        "C1": 9,
+        "C2": 7,
+        "C3": 13,
+        "M1": 13,
+        "MI": 27,
+        "P1": 13,
+        "P2": 13,
+        "WP": 160,
+        "map": 7,
+        "potion": 25,
+        "recipe": 25
+      },
+      "coins_only": 640,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 20,
+      "min_gold": 5,
+      "non_gold": 360,
+      "total_gold": 12491
+    },
+    "10": {
+      "ammo_selections": 7,
+      "categories": {
+        "AM": 128,
+        "C1": 113,
+        "C2": 93,
+        "C3": 14,
+        "M1": 11,
+        "MI": 20,
+        "P1": 94,
+        "P2": 115,
+        "WP": 160,
+        "map": 12,
+        "potion": 25,
+        "recipe": 22
+      },
+      "coins_only": 448,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 200,
+      "min_gold": 50,
+      "non_gold": 552,
+      "total_gold": 124910
+    }
+  },
+  "dungeon-warrior-loot": {
+    "1": {
+      "ammo_selections": 84,
+      "categories": {
+        "AM": 1634,
+        "MI": 10,
+        "WP": 1675,
+        "potion": 12,
+        "recipe": 26
+      },
+      "coins_only": 0,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 80,
+      "min_gold": 20,
+      "non_gold": 1000,
+      "total_gold": 49115
+    },
+    "10": {
+      "ammo_selections": 84,
+      "categories": {
+        "AM": 1634,
+        "MI": 10,
+        "WP": 1675,
+        "potion": 12,
+        "recipe": 26
+      },
+      "coins_only": 0,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 800,
+      "min_gold": 200,
+      "non_gold": 1000,
+      "total_gold": 491150
+    }
+  },
+  "ph-ordinary-treasure": {
+    "1": {
+      "ammo_selections": 3,
+      "categories": {
+        "AM": 52,
+        "BK": 46,
+        "C1": 49,
+        "C2": 53,
+        "C3": 65,
+        "CL": 234,
+        "M1": 45,
+        "M2": 26,
+        "MI": 9,
+        "P1": 40,
+        "P2": 49,
+        "RL": 54,
+        "WP": 42,
+        "map": 27,
+        "potion": 38,
+        "recipe": 26
+      },
+      "coins_only": 421,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 80,
+      "min_gold": 1,
+      "non_gold": 579,
+      "total_gold": 40891
+    },
+    "10": {
+      "ammo_selections": 3,
+      "categories": {
+        "AM": 52,
+        "BK": 58,
+        "C1": 667,
+        "C2": 654,
+        "C3": 49,
+        "CL": 239,
+        "M1": 49,
+        "M2": 16,
+        "MI": 7,
+        "P1": 607,
+        "P2": 606,
+        "RL": 54,
+        "WP": 42,
+        "map": 16,
+        "potion": 35,
+        "recipe": 19
+      },
+      "coins_only": 27,
+      "count": 1000,
+      "empty": 0,
+      "max_gold": 800,
+      "min_gold": 10,
+      "non_gold": 973,
+      "total_gold": 408910
+    }
+  }
+}

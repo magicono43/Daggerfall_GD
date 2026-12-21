@@ -15,12 +15,12 @@
           "substance": "key"
         },
         "restrictions": [],
-        "provider": "pending.ingredient-v1",
+        "provider": "builtin.ordinary-v1",
         "state_rule": "exact-per-unit-v1",
         "provenance": {
           "source": "RULE-025-A01; ITEM-005/006/007",
           "license": "project-authored",
-          "note": "Explicit defaults; special contents require semantic owner intake, not structural records."
+          "note": "Exact constructed per-unit content and knowledge checked before merging."
         }
       }
     },
@@ -38,12 +38,12 @@
           "version": "integer"
         },
         "restrictions": [],
-        "provider": "pending.potion-v1",
+        "provider": "builtin.ordinary-v1",
         "state_rule": "exact-per-unit-v1",
         "provenance": {
           "source": "RULE-025-A01; ITEM-005/006/007",
           "license": "project-authored",
-          "note": "Explicit defaults; special contents require semantic owner intake, not structural records."
+          "note": "Exact constructed per-unit content and knowledge checked before merging."
         }
       }
     },
@@ -56,17 +56,17 @@
         "cap": 0,
         "representation": "homogeneous-per-unit-v1",
         "contents": {
-          "content": "key",
-          "text": "text",
-          "version": "integer"
+          "work": "key",
+          "cover": "integer",
+          "price": "integer"
         },
         "restrictions": [],
-        "provider": "pending.book-v1",
+        "provider": "builtin.ordinary-v1",
         "state_rule": "exact-per-unit-v1",
         "provenance": {
           "source": "RULE-025-A01; ITEM-005/006/007",
           "license": "project-authored",
-          "note": "Explicit defaults; special contents require semantic owner intake, not structural records."
+          "note": "Exact constructed per-unit content and knowledge checked before merging."
         }
       }
     },
@@ -191,6 +191,103 @@
         }
       }
     },
-{"id":"spellbook","value":{"schema":"item-collections-v1","kind":"type","eligible":true,"cap":0,"representation":"homogeneous-per-unit-v1","contents":{},"restrictions":[],"provider":"builtin.ordinary-v1","state_rule":"exact-per-unit-v1","provenance":{"source":"Identical mundane spellbook access items; no book text, enchantment, charges or timed effects","license":"project-authored"}}}
+    {
+      "id": "spellbook",
+      "value": {
+        "schema": "item-collections-v1",
+        "kind": "type",
+        "eligible": true,
+        "cap": 0,
+        "representation": "homogeneous-per-unit-v1",
+        "contents": {},
+        "restrictions": [],
+        "provider": "builtin.ordinary-v1",
+        "state_rule": "exact-per-unit-v1",
+        "provenance": {
+          "source": "Identical mundane spellbook access items; no book text, enchantment, charges or timed effects",
+          "license": "project-authored"
+        }
+      }
+    },
+    {
+      "id": "recipe",
+      "value": {
+        "schema": "item-collections-v1",
+        "kind": "type",
+        "eligible": false,
+        "cap": 0,
+        "representation": "homogeneous-per-unit-v1",
+        "contents": {
+          "recipe": "key"
+        },
+        "restrictions": [],
+        "provider": "builtin.ordinary-v1",
+        "state_rule": "exact-per-unit-v1",
+        "provenance": {
+          "source": "RULE-025-A01; ITEM-005/006/007",
+          "license": "project-authored",
+          "note": "Explicit defaults; special contents require semantic owner intake, not structural records."
+        }
+      }
+    },
+    {
+      "id": "map",
+      "value": {
+        "schema": "item-collections-v1",
+        "kind": "type",
+        "eligible": false,
+        "cap": 0,
+        "representation": "homogeneous-per-unit-v1",
+        "contents": {
+          "rule": "key"
+        },
+        "restrictions": [],
+        "provider": "builtin.ordinary-v1",
+        "state_rule": "exact-per-unit-v1",
+        "provenance": {
+          "source": "RULE-025-A01; ITEM-005/006/007",
+          "license": "project-authored",
+          "note": "Explicit defaults; special contents require semantic owner intake, not structural records."
+        }
+      }
+    },
+    {
+      "id": "religious",
+      "value": {
+        "schema": "item-collections-v1",
+        "kind": "type",
+        "eligible": false,
+        "cap": 0,
+        "representation": "homogeneous-per-unit-v1",
+        "contents": {},
+        "restrictions": [],
+        "provider": "builtin.ordinary-v1",
+        "state_rule": "exact-per-unit-v1",
+        "provenance": {
+          "source": "RULE-025-A01; ITEM-005/006/007",
+          "license": "project-authored",
+          "note": "Explicit defaults; special contents require semantic owner intake, not structural records."
+        }
+      }
+    },
+    {
+      "id": "accessory",
+      "value": {
+        "schema": "item-collections-v1",
+        "kind": "type",
+        "eligible": false,
+        "cap": 0,
+        "representation": "homogeneous-per-unit-v1",
+        "contents": {},
+        "restrictions": [],
+        "provider": "builtin.ordinary-v1",
+        "state_rule": "exact-per-unit-v1",
+        "provenance": {
+          "source": "RULE-025-A01; ITEM-005/006/007",
+          "license": "project-authored",
+          "note": "Explicit defaults; special contents require semantic owner intake, not structural records."
+        }
+      }
+    }
   ]
 }

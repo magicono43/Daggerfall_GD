@@ -403,8 +403,8 @@ static func population_archetype_reason(resources: Dictionary, id: String) -> St
 		for pool_id: String in pools:
 			var pool: Dictionary = loot.get(pool_id,{}).get("value",{})
 			# Loot DATA checks every mapped form for ordinary items of its declared type.
-			if pool.get("provider") in preload("res://scripts/data/loot.gd").PLAYER_POOL_TYPES: continue
-			if pool.get("kind") != "pool" or pool.get("provider") != "item.generated-v1": return "Population candidate requires ordinary loot providers throughout its closure."
+			if pool.get("provider") == "item.magic-v1" or pool.get("provider") in preload("res://scripts/data/loot.gd").PLAYER_POOL_TYPES: continue
+			if pool.get("kind") != "pool" or pool.get("provider") != "item.generated-v1": return "Population candidate requires qualified loot providers throughout its closure."
 			for template_id: String in pool.candidates:
-				if construction.get(template_id,{}).get("value",{}).get("type") not in ["weapon","armor","clothing","ammo"]: return "Population loot closure requires ordinary ITEM templates."
+				if construction.get(template_id,{}).get("value",{}).get("type") not in ["weapon","armor","clothing","ammo"] + preload("res://scripts/data/item_construction.gd").SPECIAL_TYPES: return "Population loot closure requires qualified ITEM templates."
 	return ""

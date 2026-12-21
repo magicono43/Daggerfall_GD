@@ -1,0 +1,628 @@
+{
+  "domain": "item.equipment",
+  "path": "profiles",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "stock-dfu-item-000",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-000",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "crystal-first",
+            "reserves": [
+              "crystal-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "crystal-second",
+            "reserves": [
+              "crystal-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-001",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-001",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "crystal-first",
+            "reserves": [
+              "crystal-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "crystal-second",
+            "reserves": [
+              "crystal-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-002",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-002",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "crystal-first",
+            "reserves": [
+              "crystal-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "crystal-second",
+            "reserves": [
+              "crystal-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-003",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-003",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "crystal-first",
+            "reserves": [
+              "crystal-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "crystal-second",
+            "reserves": [
+              "crystal-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-004",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-004",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "crystal-first",
+            "reserves": [
+              "crystal-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "crystal-second",
+            "reserves": [
+              "crystal-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-005",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-005",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "crystal-first",
+            "reserves": [
+              "crystal-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "crystal-second",
+            "reserves": [
+              "crystal-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-006",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-006",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "crystal-first",
+            "reserves": [
+              "crystal-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "crystal-second",
+            "reserves": [
+              "crystal-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-007",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-007",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "crystal-first",
+            "reserves": [
+              "crystal-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "crystal-second",
+            "reserves": [
+              "crystal-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-133",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-133",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "amulet-first",
+            "reserves": [
+              "amulet-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "amulet-second",
+            "reserves": [
+              "amulet-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-134",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-134",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "bracer-first",
+            "reserves": [
+              "bracer-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "bracer-second",
+            "reserves": [
+              "bracer-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-135",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-135",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "ring-first",
+            "reserves": [
+              "ring-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "ring-second",
+            "reserves": [
+              "ring-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-136",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-136",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "bracelet-first",
+            "reserves": [
+              "bracelet-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "bracelet-second",
+            "reserves": [
+              "bracelet-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-137",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-137",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "mark-first",
+            "reserves": [
+              "mark-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "mark-second",
+            "reserves": [
+              "mark-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-138",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-138",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "amulet-first",
+            "reserves": [
+              "amulet-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "amulet-second",
+            "reserves": [
+              "amulet-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "stock-dfu-item-139",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "item",
+        "profile": "dfu-item-139",
+        "layout": "stock",
+        "materials": {
+          "none": []
+        },
+        "categories": {
+          "neutral": []
+        },
+        "restrictions": [],
+        "hand_role": "none",
+        "placements": [
+          {
+            "slot": "amulet-first",
+            "reserves": [
+              "amulet-first"
+            ],
+            "conflicts": []
+          },
+          {
+            "slot": "amulet-second",
+            "reserves": [
+              "amulet-second"
+            ],
+            "conflicts": []
+          }
+        ],
+        "durability": "durable",
+        "protection": "accessory-protection",
+        "condition": "ordinary-condition",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    },
+    {
+      "id": "accessory-protection",
+      "value": {
+        "schema": "item-equipment-v1",
+        "kind": "protection",
+        "coverage": [],
+        "dependencies": [
+          "category",
+          "material"
+        ],
+        "values": {
+          "neutral": {
+            "none": 0
+          }
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 ItemBuilder.CreateRegularMagicItem, ItemEquipTable, FormulaHelper.CalculateCastingCost",
+          "license": "DFU MIT. See DFU_LICENSE.txt. External classic MAGIC.DEF and SPELLS.STD."
+        }
+      }
+    }
+  ]
+}

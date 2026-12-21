@@ -1,0 +1,23 @@
+{
+  "domain": "magic.definitions", "path": "catalog", "operation": "patch",
+  "entries": [
+    {"id":"heal-fatigue","value":{"recipes":["recipe-221871"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"fortify-strength","value":{"recipes":["recipe-239524"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"heal-health","value":{"recipes":["recipe-4975678","recipe-4937012"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"water-walking","value":{"recipes":["recipe-5017404"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"heal-magicka","value":{"recipes":["recipe-5188896"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"resist-fire","value":{"recipes":["recipe-111516185"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"resist-cold","value":{"recipes":["recipe-4826108"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"resist-shock","value":{"recipes":["recipe-216843"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"cure-disease","value":{"recipes":["recipe-224588","recipe-2031019196"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"slow-fall","value":{"recipes":["recipe-220192"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"water-breathing","value":{"recipes":["recipe-240081"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"levitation","value":{"recipes":["recipe-228890"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"resist-poison","value":{"recipes":["recipe-221117"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"free-action","value":{"recipes":["recipe-4870452"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"cure-poison","value":{"recipes":["recipe-5361377"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"chameleon-normal","value":{"recipes":["recipe-112080144"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"shadow-normal","value":{"recipes":["recipe-4842851"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}},
+    {"id":"invisibility-normal","value":{"recipes":["recipe-4815872"],"services":{"spellmaking":true,"enchanting":false,"potions":true}}}
+  ]
+}

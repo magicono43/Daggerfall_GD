@@ -278,7 +278,7 @@ func creation_image(file: String, record := 0) -> Dictionary:
 	# This bounded owner table is not a wildcard path/format interface. Absence or
 	# malformed optional art does not invalidate required startup or gameplay data.
 	const NAMES = ["AMAP00I0.IMG","AMAP01I0.IMG","SPBK00I0.IMG","ICON00I0.IMG","MASK04I0.IMG","CHAR00I0.IMG","CHAR01I0.IMG","CHAR02I0.IMG","CHAR03I0.IMG","CHAR04I0.IMG","CHAR05I0.IMG","CHAR03I1.IMG","CHAR05I1.IMG","TMAP00I0.IMG","CUST00I0.IMG","CUST08I0.IMG","CHGN00I0.IMG","BIOG00I0.IMG","COMPASS.IMG","COMPBOX.IMG","MAIN03I0.IMG","MAIN04I0.IMG","MAIN05I0.IMG"]
-	if not ready() or (file not in NAMES and file not in ["INFO00I0.IMG","REST00I0.IMG","REST01I0.IMG","REST02I0.IMG","INVE00I0.IMG","INVE01I0.IMG","INVE06I0.IMG","INVE07I0.IMG","INVE16I0.CIF","BUTN01I0.IMG","BUTN02I0.IMG","PICK00I0.IMG","CHAR02I1.IMG","CUST03I0.IMG","CUST01I0.IMG","CUST02I0.IMG"]): return {"ok":false,"reason":"Published interface-art source binding unavailable."}
+	if not ready() or (file not in NAMES and file not in ["BOOK00I0.IMG","LGBK00I0.IMG","INFO00I0.IMG","REST00I0.IMG","REST01I0.IMG","REST02I0.IMG","INVE00I0.IMG","INVE01I0.IMG","INVE06I0.IMG","INVE07I0.IMG","INVE16I0.CIF","BUTN01I0.IMG","BUTN02I0.IMG","PICK00I0.IMG","CHAR02I1.IMG","CUST03I0.IMG","CUST01I0.IMG","CUST02I0.IMG"]): return {"ok":false,"reason":"Published interface-art source binding unavailable."}
 	if record < 0 or record > 9 or (file != "INVE16I0.CIF" and record != 0): return {"ok":false,"reason":"Unsupported interface-art record."}
 	var reader := MediaReader.new("classic-cif-v1" if file == "INVE16I0.CIF" else "classic-img-v1")
 	var checked: Dictionary = reader.initialize(_active_source.path_join(file))
@@ -492,8 +492,12 @@ func _questionnaire_bytes(name: String, limit: int) -> PackedByteArray:
 	var result := file.get_buffer(file.get_length()); file.close(); return result
 
 func creation_popup_font(small := false) -> Dictionary:
+	return interface_font(2 if small else 3)
+
+func interface_font(index: int) -> Dictionary:
 	if not ready(): return {"ok":false,"reason":"Published classic source required."}
-	var file := "FONT0002.FNT" if small else "FONT0003.FNT"
+	if index not in [0,1,2,3]: return {"ok":false,"reason":"Unavailable classic interface font."}
+	var file := "FONT%04d.FNT" % index
 	return preload("res://scripts/data/classic_font.gd").decode(FileAccess.get_file_as_bytes(_active_source.path_join(file)),file)
 
 func creation_dialog_button(record: int) -> Dictionary:
@@ -531,8 +535,14 @@ func presentation_palette() -> Dictionary:
 	return decoded.merged({"provenance":{"source":"ART_PAL.COL","sha256":ActorFormats.sha256(bytes)}})
 
 func creation_book(id: int) -> Dictionary:
-	# Narrow read-only qualification for retained biography book intent. Rendering,
-	# book UI, possession construction and SAVE stay with their later owners.
+	var result := readable_book(id)
+	result.erase("bytes")
+	if result.ok: result.qualification = "Read-only header/page-address metadata; no runtime book reader or possession grant."
+	return result
+
+func readable_book(id: int) -> Dictionary:
+	# Read-only source bytes for a locked DATA edition. Biography requests use
+	# the same checked header and directory without receiving the body.
 	if not ready() or id < 0 or id > 255: return {"ok":false,"reason":"Unsupported classic biography book ID."}
 	var relative := "BOOKS/BOK%05d.TXT" % id
 	var file := FileAccess.open(_active_source.path_join(relative),FileAccess.READ)
@@ -546,7 +556,7 @@ func creation_book(id: int) -> Dictionary:
 	for page in count:
 		var offset := bytes.decode_u32(236+page*4)
 		if offset < 236+count*4 or offset >= length: return {"ok":false,"reason":"Invalid biography book page offset: "+relative}
-	return {"ok":true,"id":id,"source":relative,"sha256":ActorFormats.sha256(bytes),"price_seed":bytes.decode_u32(0),"page_count":count,"qualification":"Read-only header/page-address metadata; no runtime book reader or possession grant."}
+	return {"ok":true,"id":id,"source":relative,"sha256":ActorFormats.sha256(bytes),"price_seed":bytes.decode_u32(0),"page_count":count,"bytes":bytes}
 
 func creation_portrait(file: String, record: int) -> Dictionary:
 	var allowed: Array[String] = []

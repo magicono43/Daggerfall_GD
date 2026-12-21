@@ -28,7 +28,7 @@
         "variants": [
           "fortify-strength.default"
         ],
-        "classic": [],
+        "classic": [{"type":9,"subtype":0,"variant":"fortify-strength.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -38,7 +38,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -67,7 +67,7 @@
         "variants": [
           "fortify-intelligence.default"
         ],
-        "classic": [],
+        "classic": [{"type":9,"subtype":1,"variant":"fortify-intelligence.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -77,7 +77,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -106,7 +106,7 @@
         "variants": [
           "fortify-willpower.default"
         ],
-        "classic": [],
+        "classic": [{"type":9,"subtype":2,"variant":"fortify-willpower.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -116,7 +116,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -145,7 +145,7 @@
         "variants": [
           "fortify-agility.default"
         ],
-        "classic": [],
+        "classic": [{"type":9,"subtype":3,"variant":"fortify-agility.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -155,7 +155,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -184,7 +184,7 @@
         "variants": [
           "fortify-endurance.default"
         ],
-        "classic": [],
+        "classic": [{"type":9,"subtype":4,"variant":"fortify-endurance.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -194,7 +194,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -223,7 +223,7 @@
         "variants": [
           "fortify-personality.default"
         ],
-        "classic": [],
+        "classic": [{"type":9,"subtype":5,"variant":"fortify-personality.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -233,7 +233,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -262,7 +262,7 @@
         "variants": [
           "fortify-speed.default"
         ],
-        "classic": [],
+        "classic": [{"type":9,"subtype":6,"variant":"fortify-speed.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -272,7 +272,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -301,7 +301,7 @@
         "variants": [
           "fortify-luck.default"
         ],
-        "classic": [],
+        "classic": [{"type":9,"subtype":7,"variant":"fortify-luck.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -311,7 +311,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -340,7 +340,7 @@
         "variants": [
           "paralysis.default"
         ],
-        "classic": [],
+        "classic": [{"type":0,"subtype":-1,"variant":"paralysis.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -350,7 +350,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -418,7 +418,7 @@
         "variants": [
           "silence.default"
         ],
-        "classic": [],
+        "classic": [{"type":19,"subtype":-1,"variant":"silence.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -428,7 +428,7 @@
         "provenance": {
           "source": "MAGIC-018/022; native timed family",
           "license": "project-authored",
-          "difference": "No classic alias adopted without its per-variant mapping"
+          "difference": "Explicit DFU 1.1.1 ClassicKey mappings for regular-item families"
         }
       }
     },
@@ -674,7 +674,7 @@
         "provenance": {
           "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
           "license": "project-authored",
-          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; explicit DFU 1.1.1 continuous-damage mapping, no exact balance claim"
         }
       }
     },
@@ -711,7 +711,7 @@
         "provenance": {
           "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
           "license": "project-authored",
-          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; explicit DFU 1.1.1 continuous-damage mapping, no exact balance claim"
         }
       }
     },
@@ -748,7 +748,7 @@
         "provenance": {
           "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
           "license": "project-authored",
-          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; explicit DFU 1.1.1 continuous-damage mapping, no exact balance claim"
         }
       }
     },
@@ -781,7 +781,7 @@
         "variants": [
           "damage-health-over-time.default"
         ],
-        "classic": [],
+        "classic": [{"type":1,"subtype":0,"variant":"damage-health-over-time.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -791,7 +791,7 @@
         "provenance": {
           "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
           "license": "project-authored",
-          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; explicit DFU 1.1.1 continuous-damage mapping, no exact balance claim"
         }
       }
     },
@@ -828,7 +828,7 @@
         "provenance": {
           "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
           "license": "project-authored",
-          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; explicit DFU 1.1.1 continuous-damage mapping, no exact balance claim"
         }
       }
     },
@@ -865,7 +865,7 @@
         "provenance": {
           "source": "Approved MAGIC-008/009/017/018; user-authorized periodic health slice, 2026-12-09",
           "license": "project-authored",
-          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; no classic spell alias or exact balance claim"
+          "difference": "Replaceable native training values; admission-time retained defense, fresh pulse magnitude; explicit DFU 1.1.1 continuous-damage mapping, no exact balance claim"
         }
       }
     }

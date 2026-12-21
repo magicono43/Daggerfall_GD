@@ -1,5 +1,28 @@
 # Item baseline provenance — v1
 
+## Special possessions, 2026-12-20
+
+The [source and eligibility table](LOOT_PROVENANCE.md#special-loot-and-use--2026-12-20)
+ties the explicit pools to the [ingredient, dose and paper records](../../../design_docs/development/evidence/PH-SPECIAL-ALCHEMY.md)
+and [books and maps](../../../design_docs/development/evidence/PH-SPECIAL-READING-2026-12-20.md).
+Religious profiles follow the pinned DFU ItemTemplates and enum in the same
+MIT distribution. Number 266 is absent from the selection. ITEM tracks the
+Holy Candle's remaining fuel separately from physical and magic condition.
+All classic images and text remain in the player's external data.
+
+## Regular magic and accessories, 2026-12-20
+
+The [source inventory and differences](../../../design_docs/development/evidence/PH-REGULAR-MAGIC-2026-12-20.md)
+record the external MAGIC.DEF versus pinned DFU comparison, exact SPELLS.STD
+bindings and prices of the 36 regular outcomes. The other 23 are artifact
+sources outside this pool. `magic_loot.json` publishes explicit selectors,
+base weights, spell IDs and costs. `accessories.json` adds the eight gems
+and eight jewelry bases from the published template inputs.
+`accessory_equipment.json` supplies fifteen wearable mappings. The wand
+has no equipment slot. These project-authored profiles follow the pinned
+DFU 1.1.1 ItemBuilder and ItemEquipTable under the existing
+[MIT notice](DFU_LICENSE.txt). External classic data remains read-only.
+
 ## Weapon material display — PH-15 C2, 2026-12-05
 
 `weapon_display.json` and `content/text/weapon_materials.csv` adapt only the ten

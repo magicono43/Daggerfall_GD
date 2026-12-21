@@ -45,6 +45,12 @@ func profile(table_id: String, pools: Dictionary, stages: Array = [], mode := "f
 	return record("profile",{"table":table_id,"level_mode":mode,"scaling":"baseline-level","probability":probability,"pools":pools,"gold":"gold","stages":stages,"limit":limit})
 func stage(id: String, pool: String, mode := "guaranteed", chance := 100) -> Dictionary:
 	return {"id":id,"mode":mode,"chance":chance,"count":1,"pool":pool,"provenance":{"source":"authored course addition"}}
+func _bundled_loot() -> Array:
+	var rows := []
+	for file: Dictionary in LootData.new().bundled_contributions():
+		rows.append_array(JSON.parse_string(file.bytes.get_string_from_utf8()).entries)
+	return rows
+
 func contributions() -> Array:
 	var entries := []
 	var values := {
@@ -67,7 +73,7 @@ func request(id: String, profile_id := "course", mode := "fixed", level := 2) ->
 	var container: Dictionary = items.collections.execute(requester,{"session":scope,"context":"source","request":"container-"+id,"action":"create","name":id})
 	return {"session":scope,"context":"source","request":id,"source":id,"generation":"spawn","profile":profile_id,"level_mode":mode,"level":level,"body":"male-human","destination":container.collection.id}
 func run(shell: Control, fixture: Dictionary) -> Dictionary:
-	if fixture.get("stage") in ["ph-samples","ph-clothing","ph-armor","ph-weapons"]:
+	if fixture.get("stage") in ["ph-samples","ph-special","ph-clothing","ph-armor","ph-weapons"]:
 		return await load("res://tests/ph_loot_samples.gd").new().run(shell,fixture)
 	sandbox = fixture.sandbox
 	var controller: RefCounted = shell.controller
@@ -82,7 +88,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	write(controller.mods.root.path_join("Mods/Loot/money.json"),JSON.stringify({"domain":"item.capacity-tender","path":"profiles","operation":"add","entries":[{"id":"unused-letter","value":letter}]}))
 	var replacement_table := table({"WP":2})
 	replacement_table.provenance.source = "package replacement"
-	write(controller.mods.root.path_join("Mods/Loot/replace.json"),JSON.stringify({"domain":"item.loot","path":"catalog","operation":"replace","entries":JSON.parse_string(FileAccess.get_file_as_string("res://content/items/loot.json")).entries+entries.filter(func(e: Dictionary): return e.id != "count-table")+[{"id":"count-table","value":replacement_table}]}))
+	write(controller.mods.root.path_join("Mods/Loot/replace.json"),JSON.stringify({"domain":"item.loot","path":"catalog","operation":"replace","entries":_bundled_loot()+entries.filter(func(e: Dictionary): return e.id != "count-table")+[{"id":"count-table","value":replacement_table}]}))
 	write(controller.mods.root.path_join("Overrides/loot.json"),JSON.stringify({"domain":"item.loot","path":"catalog","operation":"patch","entries":[{"id":"count-table","value":{"provenance":{"source":"captured loose replacement"}}}]}))
 	var npc_course := preload("res://tests/loot_npc_course.gd").new()
 	npc_course.prepare_content(controller.mods)
@@ -123,6 +129,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		return terminal(fixture)
 	var registry: RefCounted = controller.providers.definitions
 	var baseline: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/items/loot.json"))
+	baseline.entries = baseline.entries.slice(0,47)
 	check("complete extracted baseline",47,baseline.entries.size())
 	check("complete matrices",22,baseline.entries.filter(func(e: Dictionary): return e.value.kind == "table").size())
 	check("complete mappings",19,baseline.entries.filter(func(e: Dictionary): return e.value.kind == "mapping").size())

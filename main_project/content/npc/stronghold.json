@@ -384,7 +384,7 @@
         "schema": "npc-archetypes-v1",
         "equipment_layout": "stock",
         "loot": {
-          "profile": "dungeon-thief-loot",
+          "profile": "dungeon-rogue-loot",
           "body": "male-human",
           "level": 1
         }
@@ -532,7 +532,7 @@
         "schema": "npc-archetypes-v1",
         "equipment_layout": "stock",
         "loot": {
-          "profile": "dungeon-orc-shaman-loot",
+          "profile": "dungeon-nightblade-loot",
           "body": "male-human",
           "level": 1
         }

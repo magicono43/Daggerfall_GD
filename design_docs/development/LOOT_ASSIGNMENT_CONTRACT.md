@@ -1,3 +1,19 @@
+**[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** The [live
+tables and stage order](../../main_project/content/items/LOOT_PROVENANCE.md#special-loot-and-use--2026-12-20)
+supersede partial profiles below. A generated pool lists ITEM construction
+IDs. An `item.magic-v1` pool lists dated source-backed power IDs and
+ordered base-pool arrays keyed by source group. Duplicate array elements
+are weights. Continuous powers may select from `wearable_groups`. A new
+definition changes no probability until explicitly selected. DATA checks
+each reachable leaf, including undrawn player forms. ITEM caches only
+template membership for the locked registry, ticket and player form,
+released on retirement. It rolls the power, weighted group entry and base
+within MI before any property construction. All results, including every
+supplement, must be valid before a single additive commit. An explicitly
+missing provider or rejection keeps the outstanding assignment. After
+delivery only current source and custody facts remain. See the focused
+rejection and exact retry selector in the linked evidence.
+
 **Current P4 extension, 2026-12-02:** See the [ordinary custody contract](M2_CUSTODY_PERSISTENCE_CONTRACT.md) and [execution/deferred ledger](evidence/M2-PLAYABLE-P4-2026-12-02.md). The issued assignment extends the actual encounter through ordinary possessions, corpse retrieval and settled native custody. Fulfilled assignment/transfer/interaction delivery is released; current source/death/items/custody remain. Current registrations are ITEM `item-state-v2`, NPC `npc-native-v2`, corpse `corpse-native-v2`, interaction `interaction-native-v2`; CHAR v4/MOVE v3/combat v2 and equipment component `item-native-v1` remain. No old-save migration, required-owner substitute, P4/M2 acceptance or comprehensive/export permission is implied. Older unsupported/history/version statements describe their recorded scopes.
 
 **Current lifetime / P4 implementation rule, 2026-12-02:** Follow [STATE_LIFETIME_POLICY.md](STATE_LIFETIME_POLICY.md) and the [P4 assignment](handoffs/M2-PLAYABLE-INTEGRATION-4-PROMPT.md). Existing loot/corpse/retrieval implementations contain legacy completed processing records; they are not templates to preserve. P4 must release fulfilled assignment/cleanup/transfer/follow-up work and corresponding indexes in the paths it activates, retaining only actual current death/custody/items, minimal once-assigned source facts (including empty loot), and genuinely unfinished work. Schema breaks are allowed; old-save/history-course compatibility is not required. This documentation change implements none of that runtime cleanup by itself.
@@ -61,7 +77,7 @@ See the [armor checks](evidence/PH-PLAYER-ARMOR-2026-12-20.md) and
 ## Ordinary dungeon pools, 2026-12-20
 
 See the [source comparison and mod example](../../main_project/content/items/LOOT_PROVENANCE.md)
-and [play evidence](evidence/PH-LOOT-2026-12-20.md). The partial profiles
+and [play evidence](evidence/PH-LOOT-2026-12-20.md). The initial partial profiles
 use independent WP, AM and eligible CL rolls. WP includes arrow stacks
 as one of 19 choices. The explicit ammunition pool remains available to
 authored stages. The stock pile no longer adds a second arrow chance.
@@ -71,7 +87,7 @@ constructor outcomes, including the configured armor categories/materials,
 neutral ammunition and clothing dyes. Explicit-only construction may be
 narrower. Each referenced category and stage must support its declared
 level context and the applicable source or mapped body, including undrawn
-ones. Population still requires ordinary providers. A declared pending
+ones. Population requires resolved, supported providers. A declared pending
 treasure provider retains the selected result and blocks publication if
 drawn. Table, pool and stage links are independently typed.
 

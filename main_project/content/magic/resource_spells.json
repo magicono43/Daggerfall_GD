@@ -133,7 +133,7 @@
         "variants": [
           "heal-fatigue.default"
         ],
-        "classic": [],
+        "classic": [{"type":10,"subtype":9,"variant":"heal-fatigue.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,

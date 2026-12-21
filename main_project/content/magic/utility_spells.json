@@ -27,7 +27,7 @@
         "variants": [
           "light.default"
         ],
-        "classic": [],
+        "classic": [{"type":15,"subtype":-1,"variant":"light.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,

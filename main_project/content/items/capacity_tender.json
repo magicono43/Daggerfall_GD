@@ -96,6 +96,23 @@
       }
     },
     {
+      "id": "weight-dfu-item-287",
+      "value": {
+        "exempt": true,
+        "provenance": {
+          "source": "reference_material/daggerfall-unity-1.1.1-cve-2025/Assets/Resources/ItemTemplates.txt",
+          "field": "hasNoEncumbrance",
+          "sha256": "33f4d2703447f4eb8eeabc7b103d8d946115cffaf6490be78578f97db35693a9",
+          "record": "287",
+          "license": "DFU MIT data; source notice retained in repository"
+        },
+        "schema": "item-capacity-tender-v1",
+        "profile": "dfu-item-287",
+        "nanokg": null,
+        "kind": "weight"
+      }
+    },
+    {
       "id": "display-gold",
       "value": {
         "schema": "item-capacity-tender-v1",

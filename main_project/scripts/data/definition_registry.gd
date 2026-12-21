@@ -761,12 +761,15 @@ func item_persistence_compatibility() -> Dictionary:
 	if _active.is_empty(): return {"ok":false,"kind":"before_readiness"}
 	var signatures := {}
 	for key: String in _active.resources:
-		if key.get_slice(":",0) not in ["item.construction","item.collections","item.capacity-tender","item.loot","item-spell.inputs","actor.baseline"]: continue
+		if key.get_slice(":",0) not in ["item.construction","item.collections","item.capacity-tender","item.loot","item-spell.inputs","actor.baseline","readables.works"]: continue
 		var resource: Dictionary = _active.resources[key]
 		var records := {}
 		for id: String in resource.records:
 			var record: Dictionary = resource.records[id]
 			if key == "item.capacity-tender:profiles" and record.value.get("kind") in ["coin-display","currency-view"]: continue
+			# Map policy affects item use. Translations and reading positions
+			# are resolved independently on reopen against the stable work.
+			if key == "readables.works:catalog" and record.value.get("kind") != "map": continue
 			var fields := {}
 			for field: String in record.fields: fields[field] = _durable_item_source(record.fields[field])
 			var contributors: Array = []

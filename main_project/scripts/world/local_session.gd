@@ -18,6 +18,7 @@ var population: RefCounted
 var treasure: RefCounted
 var crossing: RefCounted
 var visit: RefCounted
+var readables: RefCounted
 var _source := {} # Private, only during the non-yielding publication join.
 signal boundary_changed(previous: Dictionary, current: Dictionary)
 
@@ -28,6 +29,7 @@ func _init(core: RefCounted) -> void:
 	treasure = preload("res://scripts/world/dungeon_treasure.gd").new(self)
 	crossing = preload("res://scripts/world/arrival_crossing.gd").new(self)
 	visit = preload("res://scripts/world/dungeon_visit.gd").new(core)
+	readables = preload("res://scripts/world/readables.gd").new(self)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_local_world","reason":reason}
 func _assembly() -> Node:
 	var core: RefCounted = _core.get_ref()
@@ -182,7 +184,7 @@ func utility_loot(scope: String, ticket: Dictionary) -> Dictionary:
 	return {"ok":true,"subjects":result}
 
 func interaction_service() -> Dictionary:
-	return {"role":"local-world-access","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":self,"world_interaction":{"contract":"world-interaction-v1","spell":"none","controlled":false,"routes":[]}}
+	return {"role":"local-world-access","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":self,"random_purposes":["world-discovery"],"world_interaction":{"contract":"world-interaction-v1","spell":"none","controlled":false,"routes":[]}}
 
 func interaction_revision() -> int:
 	return int(_state.get("access",{}).get("revision",-1))
@@ -230,6 +232,7 @@ func save_capture(request: Dictionary) -> Dictionary:
 func capture_records(owner: Object, scope: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner != core.provider or scope != _scope or not core.snapshot().ready or core.gates.simulation() or geometry(scope).is_empty(): return fail("Settled gated local WORLD context required.")
+	if readables.busy(): return fail("Finish reading the map before saving.")
 	var payload := _state.duplicate(true)
 	if crossing.busy() or not _source.is_empty() or visit.reserving(): return fail("Finish the crossing before saving.")
 	if not visit.dormant.is_empty(): payload["dormant"] = visit.dormant.duplicate(true)
@@ -335,9 +338,11 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	var ownership: Dictionary = payload.ownership
 	if ownership.size() != 2 or not N.integer(ownership.get("revision"),1,9007199254740991) or ownership.get("claims") != []: return fail("Ownership claims need their real native provider.")
 	var knowledge: Dictionary = payload.knowledge
-	if knowledge.size() != 3 or typeof(knowledge.get("discovered")) != TYPE_BOOL or not knowledge.get("label") is String or knowledge.label.length() > 1024 or knowledge.get("map_records") != [] or (not knowledge.discovered and not knowledge.label.is_empty()): return fail("Explicit discovery state; map records need their owner.")
+	if knowledge.size() != 3 + int(knowledge.has("bookmarks")) or typeof(knowledge.get("discovered")) != TYPE_BOOL or not knowledge.get("label") is String or knowledge.label.length() > 1024 or (not knowledge.discovered and not knowledge.label.is_empty()): return fail("Explicit discovery state required.")
 	var assembly := _assembly()
 	if not is_instance_valid(assembly) or assembly.layouts == null or assembly.registry == null: return fail("Actual LOC/DATA input owners required.")
+	var reading := preload("res://scripts/world/readables.gd").validate(assembly.registry,knowledge)
+	if not reading.ok: return reading
 	var input: Dictionary = assembly.layouts.location_inputs(assembly.registry,payload.layout)
 	if not input.ok or input.data.location != payload.location or Hash.digest(input.data) != payload.definition: return fail("Saved layout/location or resolved input definition changed.")
 	if not fresh_dungeon:
@@ -483,6 +488,7 @@ func _build_geometry(packet: Dictionary) -> void:
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	crossing.retire(scope)
+	readables.retire()
 	visit.retire()
 	_source.clear()
 	_scope = ""; _state.clear(); _ticket.clear(); _published.clear(); _geometry_work.clear()

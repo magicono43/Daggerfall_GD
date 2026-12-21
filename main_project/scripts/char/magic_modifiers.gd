@@ -10,7 +10,10 @@ static func valid(v: Variant) -> bool:
 	if not D.keys(v,["schema","revision","contributions"]) or v.schema != "magic-modifiers-v1" or not D.N.integer(v.revision,1,9007199254740990) or not v.contributions is Array or v.contributions.size() > 512: return false
 	var ids := {}
 	for row in v.contributions:
-		if not D.keys(row,["id","kind","target","value"]) or not D.IDs.valid_id(row.id) or ids.has(row.id) or row.kind not in ["attribute","cap"] or row.target not in preload("res://scripts/data/timed_effect_rules.gd").ATTRIBUTES or not D.N.integer(row.value,-1000000000 if row.kind == "attribute" else 0,1000000000): return false
+		if not D.keys(row,["id","kind","target","value"]) or not D.IDs.valid_id(row.id) or ids.has(row.id): return false
+		if row.kind == "skill":
+			if row.target != "dragonish" or row.value != 15: return false
+		elif row.kind not in ["attribute","cap"] or row.target not in preload("res://scripts/data/timed_effect_rules.gd").ATTRIBUTES or not D.N.integer(row.value,-1000000000 if row.kind == "attribute" else 0,1000000000): return false
 		ids[row.id] = true
 	return true
 static func include(record: Dictionary, sources: Dictionary) -> Dictionary:
