@@ -1,5 +1,23 @@
 # Modding the delivered spell systems
 
+## Human Stronghold ambient casters, 2026-12-20
+
+Use stable source IDs in an actor's `spells` and the same IDs for
+[NPC purposes](../npc/spellcasting.json). The [grant and cost table](../../../design_docs/development/evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md#spells)
+lists the legacy index separately. Change a whole ordered tier list to
+replace a Spellsword's choices. A partial spell conversion rejects the
+assignment, even if the unsupported component follows a supported one.
+
+[Resource bindings](resource_spells.json) map 1/1 to fatigue damage over
+time (047, 049, 067), 4/2 to magicka damage (025 and the first component
+of 032) and 11/9 to fatigue transfer (062). Source 071 still has an
+unsupported second component. Preserve the ordered paralysis in 032.
+Fatigue amounts are display points. The owner converts to internal units
+once and limits transfer to actual loss. For classic costs see
+[resources](resource_costs.json), [timed effects](timed_costs.json) and
+[conditions](condition_costs.json). The native recipes retain their rates.
+The input-specific Free Action repair still runs before external edits.
+
 ## PH classic grants, 2026-12-19
 
 The [current crosswalk](../../../design_docs/development/evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md)

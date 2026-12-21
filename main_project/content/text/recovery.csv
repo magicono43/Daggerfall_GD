@@ -58,3 +58,4 @@ text-catalog-v1,text-token-v1,recovery,en,play.notebook,add,en,false,false,,fals
 text-catalog-v1,text-token-v1,recovery,en,play.magic_item,add,en,false,false,,false,"Magic item is unavailable."
 text-catalog-v1,text-token-v1,recovery,en,play.weapon,add,en,false,false,,false,"You can't change your weapon right now."
 text-catalog-v1,text-token-v1,recovery,en,play.hand,add,en,false,false,,false,"You can't switch hands right now."
+text-catalog-v1,text-token-v1,recovery,en,play.material_ineffective,add,en,false,false,,false,"The material of the weapon you are using is ineffective."

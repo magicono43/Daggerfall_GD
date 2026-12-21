@@ -1,3 +1,11 @@
+**Ambient casters, 2026-12-20.** [Source crosswalk and costs](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md).
+Spellsword uses seven tiers, clamped by its assigned level, with no bow.
+Nightblade's single tier stays clamped independently. Wraith learns Far
+Silence and Lightning. Vampire learns Sleep. The stable spell ID selects a
+whole recipe including its ordered effects and purpose. A carrier's
+original grants and current cadence survive a supported settled save.
+Selection caches are rebuilt on demand without replaying a cast.
+
 **Physical archery extension, 2026-12-10:** The same tactical coordinator now arbitrates owned finite bows before eligible ranged spells, then close/self/melee policy. Exact stock bow odds are 1/32 per 62.5 ms, with fresh sight, strict range/yaw and ally clearance. One retained bow intent uses captured enemy timing, revalidates its target/source/ammo at release and excludes parallel MAGIC/melee. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md); existing caster behavior remains with MAGIC.
 
 # Autonomous enemy spellcasting

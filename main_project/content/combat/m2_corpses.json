@@ -277,6 +277,195 @@
         "interaction": "ordinary",
         "origin": "actor-centre"
       }
+    },
+    {
+      "id": "dungeon-knight",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 145, EnemyEntity, ItemHelper and CLASS17.CFG",
+          "career_sha256": "a136c8d540f265d64bf7d514eb8140bb6ecc2bb751f2660f0cf3cf676098b82e",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-barbarian",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 143, EnemyEntity, ItemHelper and CLASS15.CFG",
+          "career_sha256": "88ffd4f642aea3fa5e75fea8cab02f6d0bc6a2ec90efde4a09ab24895a4920b6",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-centaur",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-centaur",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.425,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 8, EnemyEntity, ItemHelper and ENEMY008.CFG",
+          "career_sha256": "9908b4f1a7d3e3aae4ef0cdbd016b152951f96a79d98a07bba4f4280a07c9243",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-orc-warlord",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-orc-warlord",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.425,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 24, EnemyEntity, ItemHelper and ENEMY024.CFG",
+          "career_sha256": "55805c4ab8e7a84d3c2b6a769caa29711c641fd8384bd60e80a84bfa38c19b34",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-spellsword",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 129, EnemyEntity, ItemHelper and CLASS01.CFG",
+          "career_sha256": "61451b004fab69c6286601e86c5b9536fc209eeb4692b57d3ac5d00d56641a8b",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Spell animation only."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-wraith",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-wraith",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.275,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 23, EnemyEntity, ItemHelper and ENEMY023.CFG",
+          "career_sha256": "d7d3ecad73d0ce78290fd4213778a81503c70c9c16bd9adeae6baa7a36c230e3",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Spectral flight, zero weight."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-vampire",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-vampire",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4375,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 28, EnemyEntity, ItemHelper and ENEMY028.CFG",
+          "career_sha256": "ad1291530a5e437a04838e7aa5c8f3996d62f97801db851a2cd5a4054e2b8b08",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Mobile 28, mixed infection deferred."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
     }
   ],
   "domain": "combat.corpses"

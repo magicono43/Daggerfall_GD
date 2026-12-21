@@ -1218,7 +1218,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	utility_presentation = preload("res://scripts/av/utility_magic.gd").new()
 	host.add_child(utility_presentation); utility_presentation.bind(core,self)
 	combat_feedback.ineffective_material.connect(func(text: String):
-		recovery.notify(combat_feedback._scope,"combat.ineffective","material",text))
+		recovery.notify(combat_feedback._scope,"combat.ineffective","material",recovery.label("material_ineffective",text)))
 	combat_feedback.recovery.connect(func(result: Dictionary):
 		core.diagnostic.emit("Required combat effect: "+str(result.get("kind","resource failure")))
 		schedule_render())

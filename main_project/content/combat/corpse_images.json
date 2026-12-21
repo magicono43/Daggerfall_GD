@@ -167,6 +167,70 @@
           "license": "External classic pixels remain Bethesda content; no pixels bundled; project-authored mapping tool"
         }
       }
+    },
+    {
+      "id": "corpse-centaur",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {"kind":"classic","archive":406,"record":0,"frame":0},
+        "world_size": [1.625,0.85],
+        "pivot": [0.5,1],
+        "provenance": {
+          "source": "TEXTURE.406",
+          "sha256": "96f59d7192d9c5c859029caed812c49b627a3c9d8f0c45657bf4e301d183e4a3",
+          "mapping": "DFU EnemyBasics 8 CorpseTexture and classic scale",
+          "license": "DFU MIT, Bethesda pixels remain external"
+        }
+      }
+    },
+    {
+      "id": "corpse-orc-warlord",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {"kind":"classic","archive":96,"record":2,"frame":0},
+        "world_size": [1.875,0.85],
+        "pivot": [0.5,1],
+        "provenance": {
+          "source": "TEXTURE.096",
+          "sha256": "63538968d94c63a2701f28b25fb3baebaac92fd1d94eb592900b86bd4268eb1c",
+          "mapping": "DFU EnemyBasics 24 CorpseTexture and classic scale",
+          "license": "DFU MIT, Bethesda pixels remain external"
+        }
+      }
+    },
+    {
+      "id": "corpse-wraith",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {"kind":"classic","archive":306,"record":0,"frame":0},
+        "world_size": [1.15,0.55],
+        "pivot": [0.5,1],
+        "provenance": {
+          "source": "TEXTURE.306",
+          "sha256": "17b4e6c9614766f3bdae65b6e4728e6e589a1ef815a83fca6737283de8ab07a1",
+          "mapping": "DFU EnemyBasics 23 CorpseTexture and classic scale",
+          "license": "DFU MIT, Bethesda pixels remain external"
+        }
+      }
+    },
+    {
+      "id": "corpse-vampire",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {"kind":"classic","archive":96,"record":3,"frame":0},
+        "world_size": [1.975,0.875],
+        "pivot": [0.5,1],
+        "provenance": {
+          "source": "TEXTURE.096",
+          "sha256": "63538968d94c63a2701f28b25fb3baebaac92fd1d94eb592900b86bd4268eb1c",
+          "mapping": "DFU EnemyBasics 28 CorpseTexture and classic scale",
+          "license": "DFU MIT, Bethesda pixels remain external"
+        }
+      }
     }
   ]
 }

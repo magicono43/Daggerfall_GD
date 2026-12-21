@@ -9,7 +9,10 @@
         "schema": "npc-relevance-v1",
         "units": "metres",
         "mode": "distance-or-sight",
-        "archetypes": ["dungeon-rat", "dungeon-skeleton", "dungeon-orc", "dungeon-thief", "dungeon-bat", "dungeon-imp", "dungeon-orc-shaman", "dungeon-warrior", "dungeon-rogue", "dungeon-grizzly-bear", "dungeon-nightblade", "dungeon-archer"],
+        "archetypes": [
+          "dungeon-rat", "dungeon-skeleton", "dungeon-orc", "dungeon-thief", "dungeon-bat", "dungeon-imp", "dungeon-orc-shaman", "dungeon-warrior", "dungeon-rogue", "dungeon-grizzly-bear", "dungeon-nightblade", "dungeon-archer",
+          "dungeon-knight", "dungeon-barbarian", "dungeon-centaur", "dungeon-orc-warlord", "dungeon-spellsword", "dungeon-wraith", "dungeon-vampire"
+        ],
         "full_updates": [],
         "source_index": true,
         "fallback_band": 0,

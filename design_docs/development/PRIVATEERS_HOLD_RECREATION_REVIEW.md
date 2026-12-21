@@ -659,6 +659,12 @@ they do not waive approved IMP dependency edges.
 
 ### Exploration, items and recovery
 
+**PH-08 / PH-16, 2026-12-20.** The [dry ambient roster](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
+uses all 20 Human Stronghold slots. Spellsword, Centaur, Knight, Barbarian,
+Orc Warlord, Wraith and Vampire enter through the existing alert and placement
+rules at eligible levels. Human review, higher-level markers, the mixed Vampire
+infection, weapon coatings, water and combined PH-20 continuation remain open.
+
 **PH-16, 2026-12-20.** Warrior, Rogue, Grizzly Bear and Nightblade can
 interrupt sleep or loitering in the dry dungeon. See the
 [stock routes, mod review and remaining checks](evidence/PH-16-REST-ROSTER-2026-12-20.md).

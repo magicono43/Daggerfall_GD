@@ -402,8 +402,8 @@ static func decode_hand_frame(source: Dictionary, record: int, frame: int) -> Di
 ## Read-only optional consumer path. Required visual failures are returned to AV,
 ## never used to reject NPC construction or change collision. Source is the locked
 ## active classic root, not a caller-provided filesystem path.
-func mobile_image(archive: int, record: int, frame: int) -> Dictionary:
-	return _mobile_image(archive,record,frame,_mobile_sources)
+func mobile_image(archive: int, record: int, frame: int, spectral := false) -> Dictionary:
+	return _mobile_image(archive,record,frame,_mobile_sources,spectral)
 
 ## Speculative effects may read existing source bytes, but a new archive
 ## must not compete with required mobile art for a persistent cache slot.
@@ -422,7 +422,7 @@ func preview_mobile_animation(archive: int, record: int, pixels: int, max_frames
 		provenance.append(frame.provenance)
 	return {"ok":true,"images":images,"provenance":provenance}
 
-func _mobile_image(archive: int, record: int, frame: int, sources: Dictionary) -> Dictionary:
+func _mobile_image(archive: int, record: int, frame: int, sources: Dictionary, spectral := false) -> Dictionary:
 	if not ready() or archive < 0 or archive > 999 or record < 0 or record > 4095 or frame < 0 or frame > 255: return {"ok":false,"kind":"visual_source_unavailable"}
 	var file := "TEXTURE.%03d" % archive
 	var key := _active_source+"/"+file
@@ -438,7 +438,7 @@ func _mobile_image(archive: int, record: int, frame: int, sources: Dictionary) -
 	var decoder := preload("res://scripts/data/classic_image.gd").new()
 	var pixels := decoder.decode(sources[key],file,record,frame)
 	if not pixels.ok: return pixels.merged({"source":file,"record":record,"frame":frame},true)
-	var rgba := decoder.rgba(pixels,_mobile_palette,0)
+	var rgba := decoder.rgba(pixels,_mobile_palette,0,spectral)
 	if not rgba.ok: return rgba
 	return {"ok":true,"resource":{"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba)},"metadata":{"width":pixels.width,"height":pixels.height,"scale_x":pixels.scale_x,"scale_y":pixels.scale_y,"frames":pixels.frame_count},"provenance":{"source":key,"record":record,"frame":frame,"alpha_index":0,"palette":"ART_PAL.COL","converter":decoder.VERSION}}
 

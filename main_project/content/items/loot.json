@@ -2778,6 +2778,359 @@
           "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
+    },
+    {
+      "id": "dungeon-knight-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-warrior-table",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {"WP":"ph-player-weapons","AM":"ph-player-armor","MI":"special-mi"},
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {"source":"Knight T map supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {"source":"Knight T potion supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {"source":"Knight T recipe supplement, DFU 1.1.1","license":"MIT"}
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 Knight T (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-barbarian-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-warrior-table",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {"WP":"ph-player-weapons","AM":"ph-player-armor","MI":"special-mi"},
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {"source":"Barbarian T map supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {"source":"Barbarian T potion supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {"source":"Barbarian T recipe supplement, DFU 1.1.1","license":"MIT"}
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 Barbarian T (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-centaur-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-archer-table",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk",
+          "RL": "special-rl"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {"source":"Centaur C map supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {"source":"Centaur C potion supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {"source":"Centaur C recipe supplement, DFU 1.1.1","license":"MIT"}
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 Centaur C (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-orc-warlord-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dungeon-warrior-table",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {"WP":"ph-player-weapons","AM":"ph-player-armor","MI":"special-mi"},
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {"source":"Orc Warlord T map supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {"source":"Orc Warlord T potion supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {"source":"Orc Warlord T recipe supplement, DFU 1.1.1","license":"MIT"}
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 Orc Warlord T (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-spellsword-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-p",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {"source":"Spellsword P map supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {"source":"Spellsword P potion supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {"source":"Spellsword P recipe supplement, DFU 1.1.1","license":"MIT"}
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 Spellsword P (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-wraith-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-i",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {"MI":"special-mi","RL":"special-rl"},
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {"source":"Wraith I map supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {"source":"Wraith I potion supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {"source":"Wraith I recipe supplement, DFU 1.1.1","license":"MIT"}
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 Wraith I (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-vampire-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-q",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "CL": "ph-player-clothing",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {"source":"Vampire Q map supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {"source":"Vampire Q potion supplement, DFU 1.1.1","license":"MIT"}
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {"source":"Vampire Q recipe supplement, DFU 1.1.1","license":"MIT"}
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 Vampire Q (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
     }
   ]
 }

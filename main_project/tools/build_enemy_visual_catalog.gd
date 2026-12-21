@@ -9,10 +9,10 @@ var inventory: Array = []
 var profile_count := 0
 var image_count := 0
 var corrections: Array = []
-func matches(pattern: String, text: String) -> Array:
+static func matches(pattern: String, text: String) -> Array:
 	var regex := RegEx.new(); regex.compile(pattern)
 	return regex.search_all(text)
-func field(text: String, name: String, fallback := "") -> String:
+static func field(text: String, name: String, fallback := "") -> String:
 	var found := matches("\\b"+name+"\\s*=\\s*([^,\\r\\n]+)",text)
 	return found[0].get_string(1).strip_edges() if not found.is_empty() else fallback
 func frame_id(archive: int, record: int, frame: int) -> String:
@@ -41,11 +41,21 @@ func read_archive(archive: int) -> Dictionary:
 			entries.append({"id":frame_id(archive,record,frame),"value":{"schema":"enemy-visuals-v1","kind":"image","source":{"kind":"classic","archive":archive,"record":record,"frame":frame},"world_size":records[record].size,"pivot":[0.5,1.0],"provenance":{"source":file,"sha256":result.sha256,"mapping":"Pinned DFU EnemyBasics/DaggerfallMobileUnit; MIT Daggerfall Workshop; visual catalog only"}}})
 			image_count += 1
 	return result
-func sequence(text: String, name: String) -> Array:
+static func sequence(text: String, name: String) -> Array:
 	var found := matches("\\b"+name+"\\s*=\\s*new int\\[\\]\\s*\\{([^}]+)\\}",text)
 	var result: Array = []
 	if not found.is_empty():
-		for value in found[0].get_string(1).split(",",false): result.append(int(value.strip_edges()))
+		for value in found[0].get_string(1).split(",",false):
+			var token: String = value.strip_edges()
+			# The pinned C# initializer subtracts one. Godot int("4 -1")
+			# would concatenate digits and silently select nonexistent slot 41.
+			if token == "4 -1" and name == "PrimaryAttackAnimFrames3" and field(text,"ID") == "24":
+				result.append(3)
+			elif token.is_valid_int():
+				result.append(int(token))
+			else:
+				push_error("Unsupported frame expression in "+name+": "+token)
+				return []
 	return result
 func profile(id: String, archive: int, enemy: int, label: String, idle: bool, flying: bool, attack: Array) -> void:
 	var data := read_archive(archive); var states := {}; var strike := attack.find(-1)

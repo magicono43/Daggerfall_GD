@@ -568,14 +568,22 @@
               "b": 0.1
             }
           },
-          "fixed": 5
+          "fixed": 5,
+          "classic_components": {
+            "chance": {
+              "offset": 0,
+              "a": 8,
+              "b": 100
+            }
+          }
         },
         "provenance": {
           "source": "Pinned DFU1.1.1 PoisonEffect.cs/DiseaseEffect.cs ordinary profile matrices and payload branches, approved MAGIC020/021",
           "license": "DFU MIT behavioral/data reference; project-authored normalized definitions",
           "poison_sha256": "a5eee29b063058ad2711ae7ab7bf6fa93c54ed69090c9d6d3a7cb7a5cacfd0a5",
           "disease_sha256": "2fb4852c76a54192351f961db3556aef473d4c048eb15ee8a6c94558ef676954",
-          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations"
+          "difference": "Explicit delayed first application and finite counts; zero onset immediate; disease final-day cleanup before future days; no poison level-one exclusion; fatigue units mapped from actual source call flags; no transformations",
+          "classic_costs": "DFU 1.1.1 SetProperties, MIT. Native costs unchanged."
         }
       }
     },

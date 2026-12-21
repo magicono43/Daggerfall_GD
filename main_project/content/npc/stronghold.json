@@ -537,6 +537,687 @@
           "level": 1
         }
       }
+    },
+    {
+      "id": "dungeon-knight",
+      "value": {
+        "public_name": "Knight",
+        "spells": {"mode":"explicit","tiers":[],"entries":[]},
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "knights-and-mages",
+        "policy": "class",
+        "loadout": "dungeon-knight-loadout",
+        "health": {"mode":"class","hp_per_level":18},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 145, EnemyEntity, ItemHelper and CLASS17.CFG",
+          "career_sha256": "a136c8d540f265d64bf7d514eb8140bb6ecc2bb751f2660f0cf3cf676098b82e",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "body": "dungeon-knight-body",
+        "kind": "archetype",
+        "base_armor": 12,
+        "level": {"mode":"player","minimum":1,"maximum":4096},
+        "attributes": {
+          "strength": 60,
+          "intelligence": 45,
+          "willpower": 48,
+          "agility": 50,
+          "endurance": 49,
+          "personality": 58,
+          "speed": 45,
+          "luck": 45
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-145-male",
+        "attack": "human-warrior",
+        "physical": "dungeon-knight",
+        "corpse": "dungeon-knight",
+        "corpse_form": {"gender":"male","variant":"default"},
+        "archery": "stock",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-knight-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.8,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "etiquette",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 145, EnemyEntity, ItemHelper and CLASS17.CFG",
+          "career_sha256": "a136c8d540f265d64bf7d514eb8140bb6ecc2bb751f2660f0cf3cf676098b82e",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "base_weight_classic": 350
+      }
+    },
+    {
+      "id": "dungeon-knight-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 145, EnemyEntity, ItemHelper and CLASS17.CFG",
+          "career_sha256": "a136c8d540f265d64bf7d514eb8140bb6ecc2bb751f2660f0cf3cf676098b82e",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "entries": [
+          {"mode":"outfit","variants":["dungeon-variant-0","dungeon-variant-1"]},
+          {
+            "id": "bow",
+            "mode": "fixed",
+            "profile": "dfu-item-129",
+            "parameters": {"category":"weapon","material":"iron","body":"male-human","style":"0","quantity":1},
+            "equipped": false,
+            "required": true
+          },
+          {
+            "id": "arrows",
+            "mode": "fixed",
+            "profile": "dfu-item-131",
+            "parameters": {"category":"neutral","body":"male-human","style":"0","quantity":8},
+            "equipped": false,
+            "required": true
+          }
+        ],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {"profile":"dungeon-knight-loot","body":"male-human","level":1}
+      }
+    },
+    {
+      "id": "dungeon-barbarian",
+      "value": {
+        "public_name": "Barbarian",
+        "spells": {"mode":"explicit","tiers":[],"entries":[]},
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "criminals",
+        "policy": "class",
+        "loadout": "dungeon-barbarian-loadout",
+        "health": {"mode":"class","hp_per_level":25},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 143, EnemyEntity, ItemHelper and CLASS15.CFG",
+          "career_sha256": "88ffd4f642aea3fa5e75fea8cab02f6d0bc6a2ec90efde4a09ab24895a4920b6",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "body": "dungeon-barbarian-body",
+        "kind": "archetype",
+        "base_armor": 12,
+        "level": {"mode":"player","minimum":1,"maximum":4096},
+        "attributes": {
+          "strength": 65,
+          "intelligence": 40,
+          "willpower": 45,
+          "agility": 50,
+          "endurance": 58,
+          "personality": 42,
+          "speed": 50,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-143-male",
+        "attack": "human-warrior",
+        "physical": "dungeon-barbarian",
+        "corpse": "dungeon-barbarian",
+        "corpse_form": {"gender":"male","variant":"default"},
+        "archery": "stock",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-barbarian-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.8,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "etiquette",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 143, EnemyEntity, ItemHelper and CLASS15.CFG",
+          "career_sha256": "88ffd4f642aea3fa5e75fea8cab02f6d0bc6a2ec90efde4a09ab24895a4920b6",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "base_weight_classic": 350
+      }
+    },
+    {
+      "id": "dungeon-barbarian-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 143, EnemyEntity, ItemHelper and CLASS15.CFG",
+          "career_sha256": "88ffd4f642aea3fa5e75fea8cab02f6d0bc6a2ec90efde4a09ab24895a4920b6",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "entries": [
+          {"mode":"outfit","variants":["dungeon-variant-0","dungeon-variant-1"]},
+          {
+            "id": "bow",
+            "mode": "fixed",
+            "profile": "dfu-item-129",
+            "parameters": {"category":"weapon","material":"iron","body":"male-human","style":"0","quantity":1},
+            "equipped": false,
+            "required": true
+          },
+          {
+            "id": "arrows",
+            "mode": "fixed",
+            "profile": "dfu-item-131",
+            "parameters": {"category":"neutral","body":"male-human","style":"0","quantity":8},
+            "equipped": false,
+            "required": true
+          }
+        ],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {"profile":"dungeon-barbarian-loot","body":"male-human","level":1}
+      }
+    },
+    {
+      "id": "dungeon-centaur",
+      "value": {
+        "public_name": "Centaur",
+        "spells": {"mode":"explicit","tiers":[],"entries":[]},
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "centaurs",
+        "policy": "monster",
+        "loadout": "dungeon-centaur-loadout",
+        "health": {"mode":"monster","minimum":14,"maximum":46},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 8, EnemyEntity, ItemHelper and ENEMY008.CFG",
+          "career_sha256": "9908b4f1a7d3e3aae4ef0cdbd016b152951f96a79d98a07bba4f4280a07c9243",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "body": "dungeon-centaur-body",
+        "kind": "archetype",
+        "base_armor": 6,
+        "level": {"mode":"authored","minimum":5,"maximum":5},
+        "attributes": {
+          "strength": 80,
+          "intelligence": 80,
+          "willpower": 30,
+          "agility": 80,
+          "endurance": 95,
+          "personality": 50,
+          "speed": 70,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-8-male",
+        "physical": "dungeon-centaur",
+        "corpse": "dungeon-centaur",
+        "corpse_form": {"gender":"unspecified","variant":"default"},
+        "attack": "centaur"
+      }
+    },
+    {
+      "id": "dungeon-centaur-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 2.05,
+        "radius": 0.45,
+        "locomotion": "ground",
+        "language": "centaurian",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 8, EnemyEntity, ItemHelper and ENEMY008.CFG",
+          "career_sha256": "9908b4f1a7d3e3aae4ef0cdbd016b152951f96a79d98a07bba4f4280a07c9243",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "base_weight_classic": 1200
+      }
+    },
+    {
+      "id": "dungeon-centaur-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 8, EnemyEntity, ItemHelper and ENEMY008.CFG",
+          "career_sha256": "9908b4f1a7d3e3aae4ef0cdbd016b152951f96a79d98a07bba4f4280a07c9243",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "entries": [{"mode":"outfit","variants":["dungeon-variant-1"]}],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {"profile":"dungeon-centaur-loot","body":"male-human","level":1}
+      }
+    },
+    {
+      "id": "dungeon-orc-warlord",
+      "value": {
+        "public_name": "Orc Warlord",
+        "spells": {"mode":"explicit","tiers":[],"entries":[]},
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "orcs",
+        "policy": "monster",
+        "loadout": "dungeon-orc-warlord-loadout",
+        "health": {"mode":"monster","minimum":20,"maximum":90},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 24, EnemyEntity, ItemHelper and ENEMY024.CFG",
+          "career_sha256": "55805c4ab8e7a84d3c2b6a769caa29711c641fd8384bd60e80a84bfa38c19b34",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "body": "dungeon-orc-warlord-body",
+        "kind": "archetype",
+        "base_armor": 0,
+        "level": {"mode":"authored","minimum":16,"maximum":16},
+        "attributes": {
+          "strength": 100,
+          "intelligence": 70,
+          "willpower": 80,
+          "agility": 50,
+          "endurance": 75,
+          "personality": 50,
+          "speed": 50,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-24-male",
+        "physical": "dungeon-orc-warlord",
+        "corpse": "dungeon-orc-warlord",
+        "corpse_form": {"gender":"unspecified","variant":"default"},
+        "attack": "orc-warlord"
+      }
+    },
+    {
+      "id": "dungeon-orc-warlord-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.95,
+        "radius": 0.39,
+        "locomotion": "ground",
+        "language": "orcish",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 24, EnemyEntity, ItemHelper and ENEMY024.CFG",
+          "career_sha256": "55805c4ab8e7a84d3c2b6a769caa29711c641fd8384bd60e80a84bfa38c19b34",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "base_weight_classic": 700
+      }
+    },
+    {
+      "id": "dungeon-orc-warlord-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 24, EnemyEntity, ItemHelper and ENEMY024.CFG",
+          "career_sha256": "55805c4ab8e7a84d3c2b6a769caa29711c641fd8384bd60e80a84bfa38c19b34",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "entries": [{"mode":"outfit","variants":["dungeon-variant-2"]}],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {"profile":"dungeon-orc-warlord-loot","body":"male-human","level":1}
+      }
+    },
+    {
+      "id": "dungeon-spellsword",
+      "value": {
+        "public_name": "Spellsword",
+        "spells": {
+          "mode": "class-tiers",
+          "tiers": [
+            ["classic-spell-015","classic-spell-019"],
+            ["classic-spell-020","classic-spell-021","classic-spell-029"],
+            ["classic-spell-005","classic-spell-006","classic-spell-020","classic-spell-023","classic-spell-029"],
+            ["classic-spell-007","classic-spell-046"],
+            ["classic-spell-007","classic-spell-009","classic-spell-013","classic-spell-057","classic-spell-062"],
+            ["classic-spell-007","classic-spell-009","classic-spell-013","classic-spell-032","classic-spell-057"],
+            [
+              "classic-spell-007",
+              "classic-spell-009",
+              "classic-spell-013",
+              "classic-spell-027",
+              "classic-spell-029",
+              "classic-spell-032",
+              "classic-spell-057"
+            ]
+          ],
+          "entries": []
+        },
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "knights-and-mages",
+        "policy": "class",
+        "loadout": "dungeon-spellsword-loadout",
+        "health": {"mode":"class","hp_per_level":12},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 129, EnemyEntity, ItemHelper and CLASS01.CFG",
+          "career_sha256": "61451b004fab69c6286601e86c5b9536fc209eeb4692b57d3ac5d00d56641a8b",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Spell animation only."
+        },
+        "body": "dungeon-spellsword-body",
+        "kind": "archetype",
+        "base_armor": 12,
+        "level": {"mode":"player","minimum":1,"maximum":4096},
+        "attributes": {
+          "strength": 60,
+          "intelligence": 50,
+          "willpower": 55,
+          "agility": 50,
+          "endurance": 50,
+          "personality": 40,
+          "speed": 45,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-129-male",
+        "attack": "spellsword",
+        "physical": "dungeon-spellsword",
+        "corpse": "dungeon-spellsword",
+        "corpse_form": {"gender":"male","variant":"default"},
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-spellsword-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "humanoid",
+        "height": 1.8,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "etiquette",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 129, EnemyEntity, ItemHelper and CLASS01.CFG",
+          "career_sha256": "61451b004fab69c6286601e86c5b9536fc209eeb4692b57d3ac5d00d56641a8b",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Spell animation only."
+        },
+        "base_weight_classic": 350
+      }
+    },
+    {
+      "id": "dungeon-spellsword-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 129, EnemyEntity, ItemHelper and CLASS01.CFG",
+          "career_sha256": "61451b004fab69c6286601e86c5b9536fc209eeb4692b57d3ac5d00d56641a8b",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Spell animation only."
+        },
+        "entries": [{"mode":"outfit","variants":["dungeon-variant-0","dungeon-variant-1"]}],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "stock",
+        "loot": {"profile":"dungeon-spellsword-loot","body":"male-human","level":1}
+      }
+    },
+    {
+      "id": "dungeon-wraith",
+      "value": {
+        "public_name": "Wraith",
+        "spells": {"mode":"explicit","tiers":[],"entries":["classic-spell-026","classic-spell-029"]},
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "undead",
+        "policy": "monster",
+        "loadout": "dungeon-wraith-loadout",
+        "health": {"mode":"monster","minimum":30,"maximum":90},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 23, EnemyEntity, ItemHelper and ENEMY023.CFG",
+          "career_sha256": "d7d3ecad73d0ce78290fd4213778a81503c70c9c16bd9adeae6baa7a36c230e3",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Spectral flight, zero weight."
+        },
+        "body": "dungeon-wraith-body",
+        "kind": "archetype",
+        "base_armor": 0,
+        "level": {"mode":"authored","minimum":15,"maximum":15},
+        "attributes": {
+          "strength": 100,
+          "intelligence": 10,
+          "willpower": 30,
+          "agility": 80,
+          "endurance": 95,
+          "personality": 50,
+          "speed": 85,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "spectral-flight",
+        "visual": "classic-23-male",
+        "physical": "dungeon-wraith",
+        "corpse": "dungeon-wraith",
+        "corpse_form": {"gender":"unspecified","variant":"default"},
+        "attack": "wraith",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-wraith-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "undead",
+        "height": 1.75,
+        "radius": 0.35,
+        "locomotion": "flying",
+        "language": "none",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 23, EnemyEntity, ItemHelper and ENEMY023.CFG",
+          "career_sha256": "d7d3ecad73d0ce78290fd4213778a81503c70c9c16bd9adeae6baa7a36c230e3",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Spectral flight, zero weight."
+        },
+        "base_weight_classic": 0,
+        "illusion_counters": ["invisibility","chameleon","shadow"]
+      }
+    },
+    {
+      "id": "dungeon-wraith-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 23, EnemyEntity, ItemHelper and ENEMY023.CFG",
+          "career_sha256": "d7d3ecad73d0ce78290fd4213778a81503c70c9c16bd9adeae6baa7a36c230e3",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Spectral flight, zero weight."
+        },
+        "entries": [],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "none",
+        "loot": {"profile":"dungeon-wraith-loot","body":"male-human","level":1}
+      }
+    },
+    {
+      "id": "dungeon-vampire",
+      "value": {
+        "public_name": "Vampire",
+        "spells": {"mode":"explicit","tiers":[],"entries":["classic-spell-047"]},
+        "reaction": "hostile",
+        "sensing": "stock",
+        "team": "undead",
+        "policy": "monster",
+        "loadout": "dungeon-vampire-loadout",
+        "health": {"mode":"monster","minimum":28,"maximum":154},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 28, EnemyEntity, ItemHelper and ENEMY028.CFG",
+          "career_sha256": "ad1291530a5e437a04838e7aa5c8f3996d62f97801db851a2cd5a4054e2b8b08",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Mobile 28, mixed infection deferred."
+        },
+        "body": "dungeon-vampire-body",
+        "kind": "archetype",
+        "base_armor": -2,
+        "level": {"mode":"authored","minimum":19,"maximum":19},
+        "attributes": {
+          "strength": 100,
+          "intelligence": 90,
+          "willpower": 80,
+          "agility": 100,
+          "endurance": 95,
+          "personality": 100,
+          "speed": 100,
+          "luck": 50
+        },
+        "schema": "npc-archetypes-v1",
+        "setup": {
+          "skill_cap": 100,
+          "magicka_offset": 100,
+          "watch_bonus_min": 3,
+          "spell_tier_divisor": 3,
+          "skill_per_level": 5,
+          "magicka_per_level": 10,
+          "watch_bonus_max": 6,
+          "skill_offset": 30,
+          "casting_skill": 80
+        },
+        "movement": "door-capable",
+        "visual": "classic-28-male",
+        "physical": "dungeon-vampire",
+        "corpse": "dungeon-vampire",
+        "corpse_form": {"gender":"unspecified","variant":"default"},
+        "attack": "vampire",
+        "spellcasting": "stock-caster"
+      }
+    },
+    {
+      "id": "dungeon-vampire-body",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "group": "undead",
+        "height": 1.8,
+        "radius": 0.32,
+        "locomotion": "ground",
+        "language": "etiquette",
+        "kind": "body",
+        "water": "dry",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 28, EnemyEntity, ItemHelper and ENEMY028.CFG",
+          "career_sha256": "ad1291530a5e437a04838e7aa5c8f3996d62f97801db851a2cd5a4054e2b8b08",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Mobile 28, mixed infection deferred."
+        },
+        "base_weight_classic": 400,
+        "illusion_counters": ["invisibility","chameleon","shadow"]
+      }
+    },
+    {
+      "id": "dungeon-vampire-loadout",
+      "value": {
+        "quality": "player-level",
+        "kind": "loadout",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 28, EnemyEntity, ItemHelper and ENEMY028.CFG",
+          "career_sha256": "ad1291530a5e437a04838e7aa5c8f3996d62f97801db851a2cd5a4054e2b8b08",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Mobile 28, mixed infection deferred."
+        },
+        "entries": [],
+        "schema": "npc-archetypes-v1",
+        "equipment_layout": "none",
+        "loot": {"profile":"dungeon-vampire-loot","body":"male-human","level":1}
+      }
     }
   ]
 }

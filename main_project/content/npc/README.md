@@ -53,8 +53,9 @@ LocationId 50050. Older mapped patches that omit `correlation` still
 select `classic-flags`. A weights-only patch inherits the current policy.
 For a new package, state the desired policy explicitly.
 
-[stronghold.json](stronghold.json) defines Warrior, Rogue, Grizzly Bear
-and Nightblade. The Warrior uses a separate [male profile](warrior_visuals.json),
+[stronghold.json](stronghold.json) defines Warrior, Rogue, Grizzly Bear,
+Nightblade and the [seven higher-level ambient types](../../../design_docs/development/evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md).
+The Warrior uses a separate [male profile](warrior_visuals.json),
 [attack sequences](../combat/enemy_attacks.json) and [ordinary loot](../items/loot.json).
 The Nightblade knows the opening class tier of Ice Bolt and Ice Storm.
 As in DFU, an eligible bow takes precedence. A mod can put `ranged`
@@ -62,6 +63,24 @@ ahead of `bow` in tactics to favor magic. Patching `stock-caster`
 affects all of its users. Add a named tactics record and point only
 the Nightblade at it for individual changes. The supplied tier remains
 the last available tier at higher levels.
+
+Patch `time.rest:policies#dungeon` at `encounters.tables.2` for a weighted
+list. Slots 7 and 16 both select `dungeon-spellsword`. Patch its full
+`spells` object in `npc.archetypes:catalog` for a different progression.
+Provide a supported purpose in `npc.spellcasting:profiles` for every
+spell and a valid cost and effect provider for every component. To give
+the caster a fixed weapon, patch `dungeon-spellsword-loadout` with
+`quality` set to `fixed` and a complete fixed `entries` list. The
+[disposable example](../../tests/ph_ambient_roster_cases.gd) uses a
+silver claymore and Sleep. Restart to republish after external changes.
+
+Knight and Barbarian share the Warrior's male image archive and attack
+timelines. Their profiles and careers are independent. Wraith uses
+`spectral-flight` with zero classic weight and knockback disabled.
+Optional profile flags `spectral` and `no_shadow` control palette
+conversion of classic images and shadow casting independently. External
+media providers supply their own pixels. Do not enable knockback for a
+weightless body or assign a ground policy to a flying body.
 
 ## Public enemy types, 2026-12-16
 

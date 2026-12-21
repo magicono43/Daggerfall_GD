@@ -569,6 +569,521 @@
           "source": "TEXTURE.490"
         }
       }
+    },
+    {
+      "id": "classic-8-male",
+      "value": {
+        "audio": {
+          "profile": "creature-voice",
+          "move": 139,
+          "bark": 140,
+          "attack": 141,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator":1,"denominator":2},
+          "attract": {"delay_seconds":[3,9],"radius_metres":16,"move_chance":{"numerator":1,"denominator":5}}
+        },
+        "states": {
+          "idle": {
+            "fps": 4,
+            "directions": [
+              {"images":["mobile-263-15-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-16-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-17-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-18-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-19-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-18-0"],"mirror":true,"strike":0},
+              {"images":["mobile-263-17-0"],"mirror":true,"strike":0},
+              {"images":["mobile-263-16-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "move": {
+            "fps": 6,
+            "directions": [
+              {"images":["mobile-263-0-0","mobile-263-0-1","mobile-263-0-2","mobile-263-0-3"],"mirror":false,"strike":0},
+              {"images":["mobile-263-1-0","mobile-263-1-1","mobile-263-1-2","mobile-263-1-3"],"mirror":false,"strike":0},
+              {"images":["mobile-263-2-0","mobile-263-2-1","mobile-263-2-2","mobile-263-2-3"],"mirror":false,"strike":0},
+              {"images":["mobile-263-3-0","mobile-263-3-1","mobile-263-3-2","mobile-263-3-3"],"mirror":false,"strike":0},
+              {"images":["mobile-263-4-0","mobile-263-4-1","mobile-263-4-2","mobile-263-4-3"],"mirror":false,"strike":0},
+              {"images":["mobile-263-3-0","mobile-263-3-1","mobile-263-3-2","mobile-263-3-3"],"mirror":true,"strike":0},
+              {"images":["mobile-263-2-0","mobile-263-2-1","mobile-263-2-2","mobile-263-2-3"],"mirror":true,"strike":0},
+              {"images":["mobile-263-1-0","mobile-263-1-1","mobile-263-1-2","mobile-263-1-3"],"mirror":true,"strike":0}
+            ]
+          },
+          "attack": {
+            "directions": [
+              {
+                "images": ["mobile-263-5-0","mobile-263-5-1","mobile-263-5-2","mobile-263-5-3","mobile-263-5-4"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-263-6-0","mobile-263-6-1","mobile-263-6-2","mobile-263-6-3","mobile-263-6-4"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-263-7-0","mobile-263-7-1","mobile-263-7-2","mobile-263-7-3","mobile-263-7-4"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-263-8-0","mobile-263-8-1","mobile-263-8-2","mobile-263-8-3","mobile-263-8-4"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-263-9-0","mobile-263-9-1","mobile-263-9-2","mobile-263-9-3","mobile-263-9-4"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-263-8-0","mobile-263-8-1","mobile-263-8-2","mobile-263-8-3","mobile-263-8-4"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-263-7-0","mobile-263-7-1","mobile-263-7-2","mobile-263-7-3","mobile-263-7-4"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-263-6-0","mobile-263-6-1","mobile-263-6-2","mobile-263-6-3","mobile-263-6-4"],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          },
+          "hurt": {
+            "fps": 4,
+            "directions": [
+              {"images":["mobile-263-10-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-11-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-12-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-13-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-14-0"],"mirror":false,"strike":0},
+              {"images":["mobile-263-13-0"],"mirror":true,"strike":0},
+              {"images":["mobile-263-12-0"],"mirror":true,"strike":0},
+              {"images":["mobile-263-11-0"],"mirror":true,"strike":0}
+            ]
+          }
+        },
+        "provenance": {
+          "classic_id": 8,
+          "source": "TEXTURE.263",
+          "sha256": "f977ba88b8e131c2de0e95ae0ffa8cc24f8058f449a232034edf30e069f2ab11",
+          "mapping": "DFU 1.1.1 EnemyBasics, DaggerfallMobileUnit, EnemySounds and SoundClips. COMBAT controls contacts.",
+          "license": "DFU MIT. External Bethesda frames and sound."
+        }
+      }
+    },
+    {
+      "id": "classic-24-male",
+      "value": {
+        "audio": {
+          "profile": "creature-voice",
+          "move": 186,
+          "bark": 187,
+          "attack": 188,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator":1,"denominator":2},
+          "attract": {"delay_seconds":[3,9],"radius_metres":16,"move_chance":{"numerator":1,"denominator":5}}
+        },
+        "provenance": {
+          "classic_id": 24,
+          "source": "TEXTURE.279",
+          "sha256": "26b2bb8c987b34780ae9867a7c2f8f69de96e1aea73733e7353564b123b57376",
+          "mapping": "DFU 1.1.1 EnemyBasics, DaggerfallMobileUnit, EnemySounds and SoundClips. COMBAT controls contacts.",
+          "license": "DFU MIT. External Bethesda frames and sound."
+        }
+      }
+    },
+    {
+      "id": "classic-129-male",
+      "value": {
+        "audio": {
+          "profile": "creature-voice",
+          "move": -1,
+          "bark": -1,
+          "attack": 390,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator":1,"denominator":5}
+        },
+        "states": {
+          "idle": {
+            "fps": 4,
+            "directions": [
+              {"images":["mobile-476-15-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-16-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-17-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-18-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-19-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-18-0"],"mirror":true,"strike":0},
+              {"images":["mobile-476-17-0"],"mirror":true,"strike":0},
+              {"images":["mobile-476-16-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "move": {
+            "fps": 6,
+            "directions": [
+              {"images":["mobile-476-0-0","mobile-476-0-1","mobile-476-0-2","mobile-476-0-3"],"mirror":false,"strike":0},
+              {"images":["mobile-476-1-0","mobile-476-1-1","mobile-476-1-2","mobile-476-1-3"],"mirror":false,"strike":0},
+              {"images":["mobile-476-2-0","mobile-476-2-1","mobile-476-2-2","mobile-476-2-3"],"mirror":false,"strike":0},
+              {"images":["mobile-476-3-0","mobile-476-3-1","mobile-476-3-2","mobile-476-3-3"],"mirror":false,"strike":0},
+              {"images":["mobile-476-4-0","mobile-476-4-1","mobile-476-4-2","mobile-476-4-3"],"mirror":false,"strike":0},
+              {"images":["mobile-476-3-0","mobile-476-3-1","mobile-476-3-2","mobile-476-3-3"],"mirror":true,"strike":0},
+              {"images":["mobile-476-2-0","mobile-476-2-1","mobile-476-2-2","mobile-476-2-3"],"mirror":true,"strike":0},
+              {"images":["mobile-476-1-0","mobile-476-1-1","mobile-476-1-2","mobile-476-1-3"],"mirror":true,"strike":0}
+            ]
+          },
+          "attack": {
+            "directions": [
+              {
+                "images": ["mobile-476-5-0","mobile-476-5-1","mobile-476-5-2","mobile-476-5-3","mobile-476-5-4","mobile-476-5-5"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-476-6-0","mobile-476-6-1","mobile-476-6-2","mobile-476-6-3","mobile-476-6-4","mobile-476-6-5"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-476-7-0","mobile-476-7-1","mobile-476-7-2","mobile-476-7-3","mobile-476-7-4","mobile-476-7-5"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-476-8-0","mobile-476-8-1","mobile-476-8-2","mobile-476-8-3","mobile-476-8-4","mobile-476-8-5"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-476-9-0","mobile-476-9-1","mobile-476-9-2","mobile-476-9-3","mobile-476-9-4","mobile-476-9-5"],
+                "mirror": false,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-476-8-0","mobile-476-8-1","mobile-476-8-2","mobile-476-8-3","mobile-476-8-4","mobile-476-8-5"],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-476-7-0","mobile-476-7-1","mobile-476-7-2","mobile-476-7-3","mobile-476-7-4","mobile-476-7-5"],
+                "mirror": true,
+                "strike": 2
+              },
+              {
+                "images": ["mobile-476-6-0","mobile-476-6-1","mobile-476-6-2","mobile-476-6-3","mobile-476-6-4","mobile-476-6-5"],
+                "mirror": true,
+                "strike": 2
+              }
+            ]
+          },
+          "hurt": {
+            "fps": 4,
+            "directions": [
+              {"images":["mobile-476-10-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-11-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-12-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-13-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-14-0"],"mirror":false,"strike":0},
+              {"images":["mobile-476-13-0"],"mirror":true,"strike":0},
+              {"images":["mobile-476-12-0"],"mirror":true,"strike":0},
+              {"images":["mobile-476-11-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "cast": {
+            "directions": [
+              {
+                "images": ["mobile-476-20-0","mobile-476-20-1","mobile-476-20-2","mobile-476-20-3","mobile-476-20-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-476-21-0","mobile-476-21-1","mobile-476-21-2","mobile-476-21-3","mobile-476-21-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-476-22-0","mobile-476-22-1","mobile-476-22-2","mobile-476-22-3","mobile-476-22-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-476-23-0","mobile-476-23-1","mobile-476-23-2","mobile-476-23-3","mobile-476-23-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-476-24-0","mobile-476-24-1","mobile-476-24-2","mobile-476-24-3","mobile-476-24-3"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-476-23-0","mobile-476-23-1","mobile-476-23-2","mobile-476-23-3","mobile-476-23-3"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-476-22-0","mobile-476-22-1","mobile-476-22-2","mobile-476-22-3","mobile-476-22-3"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-476-21-0","mobile-476-21-1","mobile-476-21-2","mobile-476-21-3","mobile-476-21-3"],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          }
+        },
+        "provenance": {
+          "classic_id": 129,
+          "source": "TEXTURE.476",
+          "sha256": "2fd1e27994cb6073826694dfdc9922d6b27bca1dd6fc0a535dec45ecd108f203",
+          "mapping": "DFU 1.1.1 EnemyBasics, DaggerfallMobileUnit, EnemySounds and SoundClips. COMBAT controls contacts. Cast uses records 20-24.",
+          "license": "DFU MIT. External Bethesda frames and sound."
+        }
+      }
+    },
+    {
+      "id": "classic-23-male",
+      "value": {
+        "audio": {
+          "profile": "creature-voice",
+          "move": 183,
+          "bark": 184,
+          "attack": 185,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator":1,"denominator":2},
+          "attract": {"delay_seconds":[3,9],"radius_metres":16,"move_chance":{"numerator":1,"denominator":5}}
+        },
+        "no_shadow": true,
+        "spectral": true,
+        "states": {
+          "idle": {
+            "fps": 6,
+            "directions": [
+              {"images":["mobile-278-0-0","mobile-278-0-1","mobile-278-0-2","mobile-278-0-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-1-0","mobile-278-1-1","mobile-278-1-2","mobile-278-1-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-2-0","mobile-278-2-1","mobile-278-2-2","mobile-278-2-3"],"mirror":true,"strike":0},
+              {"images":["mobile-278-3-0","mobile-278-3-1","mobile-278-3-2","mobile-278-3-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-4-0","mobile-278-4-1","mobile-278-4-2","mobile-278-4-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-3-0","mobile-278-3-1","mobile-278-3-2","mobile-278-3-3"],"mirror":true,"strike":0},
+              {"images":["mobile-278-2-0","mobile-278-2-1","mobile-278-2-2","mobile-278-2-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-1-0","mobile-278-1-1","mobile-278-1-2","mobile-278-1-3"],"mirror":true,"strike":0}
+            ]
+          },
+          "move": {
+            "fps": 6,
+            "directions": [
+              {"images":["mobile-278-0-0","mobile-278-0-1","mobile-278-0-2","mobile-278-0-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-1-0","mobile-278-1-1","mobile-278-1-2","mobile-278-1-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-2-0","mobile-278-2-1","mobile-278-2-2","mobile-278-2-3"],"mirror":true,"strike":0},
+              {"images":["mobile-278-3-0","mobile-278-3-1","mobile-278-3-2","mobile-278-3-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-4-0","mobile-278-4-1","mobile-278-4-2","mobile-278-4-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-3-0","mobile-278-3-1","mobile-278-3-2","mobile-278-3-3"],"mirror":true,"strike":0},
+              {"images":["mobile-278-2-0","mobile-278-2-1","mobile-278-2-2","mobile-278-2-3"],"mirror":false,"strike":0},
+              {"images":["mobile-278-1-0","mobile-278-1-1","mobile-278-1-2","mobile-278-1-3"],"mirror":true,"strike":0}
+            ]
+          },
+          "attack": {
+            "directions": [
+              {"images":["mobile-278-5-0","mobile-278-5-1","mobile-278-5-2","mobile-278-5-3"],"mirror":false,"strike":3},
+              {"images":["mobile-278-6-0","mobile-278-6-1","mobile-278-6-2","mobile-278-6-3"],"mirror":false,"strike":3},
+              {"images":["mobile-278-7-0","mobile-278-7-1","mobile-278-7-2","mobile-278-7-3"],"mirror":true,"strike":3},
+              {"images":["mobile-278-8-0","mobile-278-8-1","mobile-278-8-2","mobile-278-8-3"],"mirror":false,"strike":3},
+              {"images":["mobile-278-9-0","mobile-278-9-1","mobile-278-9-2","mobile-278-9-3"],"mirror":false,"strike":3},
+              {"images":["mobile-278-8-0","mobile-278-8-1","mobile-278-8-2","mobile-278-8-3"],"mirror":true,"strike":3},
+              {"images":["mobile-278-7-0","mobile-278-7-1","mobile-278-7-2","mobile-278-7-3"],"mirror":false,"strike":3},
+              {"images":["mobile-278-6-0","mobile-278-6-1","mobile-278-6-2","mobile-278-6-3"],"mirror":true,"strike":3}
+            ]
+          },
+          "hurt": {
+            "fps": 4,
+            "directions": [
+              {"images":["mobile-278-10-0"],"mirror":false,"strike":0},
+              {"images":["mobile-278-11-0"],"mirror":false,"strike":0},
+              {"images":["mobile-278-12-0"],"mirror":false,"strike":0},
+              {"images":["mobile-278-13-0"],"mirror":false,"strike":0},
+              {"images":["mobile-278-14-0"],"mirror":false,"strike":0},
+              {"images":["mobile-278-13-0"],"mirror":true,"strike":0},
+              {"images":["mobile-278-12-0"],"mirror":true,"strike":0},
+              {"images":["mobile-278-11-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "cast": {
+            "directions": [
+              {
+                "images": ["mobile-278-5-0","mobile-278-5-0","mobile-278-5-0","mobile-278-5-0","mobile-278-5-0"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-278-6-0","mobile-278-6-0","mobile-278-6-0","mobile-278-6-0","mobile-278-6-0"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-278-7-0","mobile-278-7-0","mobile-278-7-0","mobile-278-7-0","mobile-278-7-0"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-278-8-0","mobile-278-8-0","mobile-278-8-0","mobile-278-8-0","mobile-278-8-0"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-278-9-0","mobile-278-9-0","mobile-278-9-0","mobile-278-9-0","mobile-278-9-0"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-278-8-0","mobile-278-8-0","mobile-278-8-0","mobile-278-8-0","mobile-278-8-0"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-278-7-0","mobile-278-7-0","mobile-278-7-0","mobile-278-7-0","mobile-278-7-0"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["mobile-278-6-0","mobile-278-6-0","mobile-278-6-0","mobile-278-6-0","mobile-278-6-0"],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          }
+        },
+        "provenance": {
+          "classic_id": 23,
+          "source": "TEXTURE.278",
+          "sha256": "47ac259544af6e243cb1c88d4ce66d6e9aafd6a7d9859430f55c51ab6d4e41c9",
+          "mapping": "DFU 1.1.1 EnemyBasics, DaggerfallMobileUnit, EnemySounds and SoundClips. COMBAT controls contacts. Spell state uses primary attack records 5-9.",
+          "license": "DFU MIT. External Bethesda frames and sound."
+        }
+      }
+    },
+    {
+      "id": "classic-28-male",
+      "value": {
+        "audio": {
+          "profile": "creature-voice",
+          "move": 198,
+          "bark": 199,
+          "attack": 200,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator":1,"denominator":2},
+          "attract": {"delay_seconds":[3,9],"radius_metres":16,"move_chance":{"numerator":1,"denominator":5}}
+        },
+        "no_shadow": true,
+        "states": {
+          "idle": {
+            "fps": 4,
+            "directions": [
+              {"images":["mobile-283-15-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-16-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-17-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-18-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-19-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-18-0"],"mirror":true,"strike":0},
+              {"images":["mobile-283-17-0"],"mirror":true,"strike":0},
+              {"images":["mobile-283-16-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "move": {
+            "fps": 6,
+            "directions": [
+              {"images":["mobile-283-0-0","mobile-283-0-1","mobile-283-0-2","mobile-283-0-3"],"mirror":false,"strike":0},
+              {"images":["mobile-283-1-0","mobile-283-1-1","mobile-283-1-2","mobile-283-1-3"],"mirror":false,"strike":0},
+              {"images":["mobile-283-2-0","mobile-283-2-1","mobile-283-2-2","mobile-283-2-3"],"mirror":false,"strike":0},
+              {"images":["mobile-283-3-0","mobile-283-3-1","mobile-283-3-2","mobile-283-3-3"],"mirror":false,"strike":0},
+              {"images":["mobile-283-4-0","mobile-283-4-1","mobile-283-4-2","mobile-283-4-3"],"mirror":false,"strike":0},
+              {"images":["mobile-283-3-0","mobile-283-3-1","mobile-283-3-2","mobile-283-3-3"],"mirror":true,"strike":0},
+              {"images":["mobile-283-2-0","mobile-283-2-1","mobile-283-2-2","mobile-283-2-3"],"mirror":true,"strike":0},
+              {"images":["mobile-283-1-0","mobile-283-1-1","mobile-283-1-2","mobile-283-1-3"],"mirror":true,"strike":0}
+            ]
+          },
+          "attack": {
+            "directions": [
+              {
+                "images": ["mobile-283-5-0","mobile-283-5-1","mobile-283-5-2","mobile-283-5-3","mobile-283-5-4","mobile-283-5-5"],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": ["mobile-283-6-0","mobile-283-6-1","mobile-283-6-2","mobile-283-6-3","mobile-283-6-4","mobile-283-6-5"],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": ["mobile-283-7-0","mobile-283-7-1","mobile-283-7-2","mobile-283-7-3","mobile-283-7-4","mobile-283-7-5"],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": ["mobile-283-8-0","mobile-283-8-1","mobile-283-8-2","mobile-283-8-3","mobile-283-8-4","mobile-283-8-5"],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": ["mobile-283-9-0","mobile-283-9-1","mobile-283-9-2","mobile-283-9-3","mobile-283-9-4","mobile-283-9-5"],
+                "mirror": false,
+                "strike": 4
+              },
+              {
+                "images": ["mobile-283-8-0","mobile-283-8-1","mobile-283-8-2","mobile-283-8-3","mobile-283-8-4","mobile-283-8-5"],
+                "mirror": true,
+                "strike": 4
+              },
+              {
+                "images": ["mobile-283-7-0","mobile-283-7-1","mobile-283-7-2","mobile-283-7-3","mobile-283-7-4","mobile-283-7-5"],
+                "mirror": true,
+                "strike": 4
+              },
+              {
+                "images": ["mobile-283-6-0","mobile-283-6-1","mobile-283-6-2","mobile-283-6-3","mobile-283-6-4","mobile-283-6-5"],
+                "mirror": true,
+                "strike": 4
+              }
+            ]
+          },
+          "hurt": {
+            "fps": 4,
+            "directions": [
+              {"images":["mobile-283-10-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-11-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-12-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-13-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-14-0"],"mirror":false,"strike":0},
+              {"images":["mobile-283-13-0"],"mirror":true,"strike":0},
+              {"images":["mobile-283-12-0"],"mirror":true,"strike":0},
+              {"images":["mobile-283-11-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "cast": {
+            "directions": [
+              {"images":["mobile-283-5-1","mobile-283-5-1","mobile-283-5-5","mobile-283-5-5"],"mirror":false,"strike":2},
+              {"images":["mobile-283-6-1","mobile-283-6-1","mobile-283-6-5","mobile-283-6-5"],"mirror":false,"strike":2},
+              {"images":["mobile-283-7-1","mobile-283-7-1","mobile-283-7-5","mobile-283-7-5"],"mirror":false,"strike":2},
+              {"images":["mobile-283-8-1","mobile-283-8-1","mobile-283-8-5","mobile-283-8-5"],"mirror":false,"strike":2},
+              {"images":["mobile-283-9-1","mobile-283-9-1","mobile-283-9-5","mobile-283-9-5"],"mirror":false,"strike":2},
+              {"images":["mobile-283-8-1","mobile-283-8-1","mobile-283-8-5","mobile-283-8-5"],"mirror":true,"strike":2},
+              {"images":["mobile-283-7-1","mobile-283-7-1","mobile-283-7-5","mobile-283-7-5"],"mirror":true,"strike":2},
+              {"images":["mobile-283-6-1","mobile-283-6-1","mobile-283-6-5","mobile-283-6-5"],"mirror":true,"strike":2}
+            ]
+          }
+        },
+        "provenance": {
+          "classic_id": 28,
+          "source": "TEXTURE.283",
+          "sha256": "b1ff26e76caaf8b983268e23ae7da34f1057fa4ad5840c80e96fcc85bcc1a9b1",
+          "mapping": "DFU 1.1.1 EnemyBasics, DaggerfallMobileUnit, EnemySounds and SoundClips. COMBAT controls contacts. Spell state uses primary attack records 5-9.",
+          "license": "DFU MIT. External Bethesda frames and sound."
+        }
+      }
     }
   ]
 }

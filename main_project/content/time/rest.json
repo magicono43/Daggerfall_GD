@@ -18,8 +18,10 @@
       "min_metres": 8, "max_metres": 20, "attempts": 48, "living_limit": 0,
       "tables": {
         "2": [
-          "dungeon-warrior", "dungeon-rogue", "dungeon-rat", "dungeon-grizzly-bear", "dungeon-archer", "dungeon-nightblade", "dungeon-bat", "", "", "",
-          "dungeon-warrior", "dungeon-rogue", "", "", "dungeon-archer", "", "", "dungeon-orc-shaman", "dungeon-warrior", ""
+          "dungeon-warrior", "dungeon-rogue", "dungeon-rat", "dungeon-grizzly-bear", "dungeon-archer",
+          "dungeon-nightblade", "dungeon-bat", "dungeon-spellsword", "dungeon-centaur", "dungeon-knight",
+          "dungeon-warrior", "dungeon-rogue", "dungeon-barbarian", "dungeon-orc-warlord", "dungeon-archer",
+          "dungeon-wraith", "dungeon-spellsword", "dungeon-orc-shaman", "dungeon-warrior", "dungeon-vampire"
         ]
       }
     },

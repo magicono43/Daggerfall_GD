@@ -76,31 +76,48 @@ class Due:
 		return pending.duplicate(true)
 	func calendar_due_outcome(_p: Dictionary) -> Dictionary: return pending.duplicate(true)
 	func calendar_release_due(_p: Dictionary) -> Dictionary: pending.clear(); return {"ok":true}
-# Independent level-one stock vectors. Byte, gate minute, percentile, slot, activity.
+const Roster = preload("res://tests/ph_ambient_roster_cases.gd")
+# Independent stock vectors. Byte, gate minute, percentile, slot, activity, optional level.
 const STOCK_ROUTES := {
 	"encounter":["0c",63,12,4,"timed"],
 	"encounter-writer":["0c",63,12,4,"timed"],
 	"nightblade":["46",58,50,5,"timed"],
 	"encounter-warrior":["25",58,4,0,"loiter"],
 	"encounter-rogue":["03",57,70,1,"healed"],
-	"encounter-bear":["19",54,73,3,"timed"]
+	"encounter-bear":["19",54,73,3,"timed"],
+	"encounter-knight":["19",54,73,9,"loiter",9],
+	"encounter-barbarian":["b7",54,7,12,"healed",12],
+	"encounter-centaur":["ba",60,33,8,"timed",8],
+	"encounter-warlord":["19",54,73,13,"loiter",13],
+	"encounter-spellsword":["25",58,4,7,"timed",6],
+	"encounter-wraith":["70",60,8,15,"timed",15],
+	"encounter-vampire":["1a",54,66,19,"timed",16],
+	"encounter-effects":["10",56,27,16,"timed",18]
 }
 var stock_route := []
+var player_level := 1
+var modded_roster := false
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.get("stage","preview")
 	stock_route = STOCK_ROUTES.get("nightblade" if stage == "encounter-writer" and fixture.inputs.get("nightblade",false) else stage,[])
+	player_level = int(fixture.inputs.get("player_level",1))
+	modded_roster = fixture.inputs.get("roster",false)
 	if not stock_route.is_empty():
+		check("fixture level",stock_route[5] if stock_route.size() > 5 else 1,player_level)
 		# The default opening maps positive flags without advancing the ambient
 		# stream. Control only initialization, leaving every real roll intact.
 		core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
 			return preload("res://scripts/rule/seed_derivation.gd").validate_material(fixture.inputs.seed.hex_decode())
 	if stage in ["mod","invalid"]: install_rest_mod(stage == "invalid")
-	if stage in ["encounter-mod","encounter-invalid","encounter-edges","encounter-uncapped","encounter-package"]: install_encounter_mod()
+	if stage in ["encounter-mod","encounter-invalid","encounter-edges","encounter-uncapped","encounter-package","encounter-roster-invalid","encounter-roster-package"]: install_encounter_mod()
 	var started := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-started
-	check("ordinary complete PH composition publication",stage not in ["invalid","encounter-invalid"],host.controller.prepared_content.ok)
+	check("ordinary complete PH composition publication",stage not in ["invalid","encounter-invalid","encounter-roster-invalid"],host.controller.prepared_content.ok)
+	if stage == "encounter-roster-invalid":
+		Roster.reject(self)
+		return result()
 	if stage in ["invalid","encounter-invalid"]:
 		check("malformed candidate never publishes DATA",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
 		if stage == "encounter-invalid":
@@ -127,7 +144,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.invalid_recovered = host.controller.prepared_content.ok
 		return result()
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("save" if stage == "encounter-package" else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["encounter-package","encounter-roster-package"] else "run"); host.render(); shell.synchronize_startup()
 	if fixture.inputs.has("package"):
 		var registry: RefCounted = host.controller.providers.definitions
 		var published: Dictionary = registry.query("time.rest","policies","dungeon")
@@ -135,7 +152,14 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if not published.ok: return result()
 		table_precedence(published.record)
 		check("no in-session rescan or replacement",true,not host.controller.mods.rescan().ok and registry.preparation_gate().kind == "locked")
+		if stage == "encounter-loose" and modded_roster and result().ok:
+			var branch: Dictionary = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("encounter-native.json"))).value
+			await load_slot(branch.identity)
+			check("changed table rejects incompatible saved foe before activation",true,not core.snapshot().ready and core._receipts.get(core.last_intent.id,{}).get("result",{}).get("kind") == "Failed")
 		if not result().ok or stage == "encounter-loose": return result()
+	if stage == "encounter-sources":
+		Roster.sources(self)
+		return result()
 	if stage == "encounter-rules":
 		var read: Dictionary = host.controller.providers.definitions.query("time.rest","policies","dungeon")
 		check("published dungeon policy",true,read.ok)
@@ -157,6 +181,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if controlled_focus:
 		observations.entry_focus_hold = shell._focus_hold != 0
 		shell.focus_changed(true)
+	if player_level > 1:
+		Roster.advance(self,player_level)
+		if stage in ["encounter-vampire","encounter-effects"]: preload("res://tests/ph_ambient_effect_cases.gd").recover_player(self)
+		await frames(2)
+		if not result().ok: await return_title(); return result()
 	await press(KEY_R)
 	check("stock R opens real rest window","rest",shell.windows.top().get("window"))
 	if shell.windows.top().get("window") != "rest": observations.message = shell.message; return result()
@@ -770,6 +799,7 @@ func candidate_rest() -> Dictionary:
 func encounter_providers(record: Dictionary) -> Array:
 	return ["encounters/tables/2","encounters/numerator"].map(func(path): return record.fields.get(path,{}).get("provider"))
 
+const CUSTOM_TABLE := ["dungeon-spellsword","","dungeon-spellsword"]
 const PACKAGE_TABLE := ["dungeon-nightblade","","dungeon-rogue","dungeon-nightblade"]
 
 const LOOSE_TABLE := ["dungeon-warrior","dungeon-rogue"]
@@ -777,12 +807,12 @@ const LOOSE_TABLE := ["dungeon-warrior","dungeon-rogue"]
 func table_precedence(record: Dictionary) -> void:
 	var loose := stage == "encounter-loose"
 	var path := sandbox.path_join("installed-policy.json")
-	check("ordered table",LOOSE_TABLE if loose else PACKAGE_TABLE,record.value.encounters.tables["2"])
+	check("ordered table",LOOSE_TABLE if loose else CUSTOM_TABLE if modded_roster else PACKAGE_TABLE,record.value.encounters.tables["2"])
 	check("table and odds sources",["@loose" if loose else "rest.encounters","@loose"],encounter_providers(record))
 	# A cold start with a saved classic path can lock content before run().
 	# Stage external edits for the NEXT process, after menu publication.
 	var override_path: String = host.controller.mods.root.path_join("Overrides/rest.json")
-	if stage == "encounter-package":
+	if stage in ["encounter-package","encounter-roster-package"]:
 		write(path,JSON.stringify(record.value))
 		var odds := FileAccess.get_file_as_string(override_path)
 		write(sandbox.path_join("odds.json"),odds)
@@ -812,10 +842,11 @@ func install_encounter_mod() -> void:
 		package.capabilities.append("data.npc-sensing-v1")
 		var tuning := {"domain":"npc.sensing","path":"policies","operation":"patch","entries":[{"id":"stock","value":{"alert_minutes":73}}]}
 		write(root.path_join("Mods/Encounter/sensing.json"),JSON.stringify(tuning))
+	if stage in ["encounter-roster-invalid","encounter-roster-package"]: Roster.overrides(self,root,package,stage == "encounter-roster-invalid")
 	write(root.path_join("Mods/Encounter/mod.json"),JSON.stringify(package))
 	var policy := {"period_minutes":1,"window_minutes":1,"tables":{"2":["dungeon-thief"]},"living_limit":1,"numerator":0}
 	if stage == "encounter-mod": policy.alert_mode = "contributors"
-	if stage == "encounter-package": policy.tables = {"2":PACKAGE_TABLE,"3":["dungeon-rat"]}
+	if stage in ["encounter-package","encounter-roster-package"]: policy.tables = {"2":CUSTOM_TABLE if modded_roster else PACKAGE_TABLE,"3":["dungeon-rat"]}
 	if stage == "encounter-uncapped": policy = {"period_minutes":1,"window_minutes":1,"numerator":0}
 	var patch := {"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"encounters":policy}}]}
 	_mod_path = root.path_join("Mods/Encounter/rest.json")
@@ -1031,7 +1062,8 @@ func encounter_facts(actor: String) -> Dictionary:
 		"position":str(pose.position),"forward":str(pose.forward),"visit":visit,
 		"alert":core.sensing.alert(scope,visit),"deadline":core.sensing.alert_deadline(scope,visit),
 		"inventory":r.get("inventory",{}),"items":item_facts(possessions_of(r)),"grants":grants,
-		"loot":r.get("loot_result",{})}
+		"loot":r.get("loot_result",{}),"level":core.actors.enemy_generation_context(scope,core.player_actor).level,
+		"cadence":core.enemy_spells.native_capture().payload.states.get(actor,{}).duplicate(true)}
 
 func ambient_links(actor: String) -> void:
 	var scope: String = core.snapshot().session
@@ -1075,8 +1107,11 @@ func encounter_reader() -> void:
 	check("restore emits no fresh ambient activation",0,activations.size())
 	check("one availability with restoration origin",[actor],restored)
 	check("no encounter request resumes",true,core.enemies.ambient._pending.is_empty() and not core.rest.active())
+	if player_level > 1 or modded_roster: Roster.begin_measure(self,actor)
 	core.gates.release(hold,"controlled-cold-observation")
 	if shell.windows.top().get("window") == "pause": shell.windows.close(shell.windows.top().id)
+	if restored_facts.get("archetype") == "dungeon-wraith": Roster.check_air(self,actor)
+	if player_level > 1 or modded_roster: await Roster.first_update(self,actor)
 	await frames(10)
 	check("restored foe in active roster",true,actor in core.enemies.sensory_roster(core.snapshot().session))
 	check("restored foe joins tactical simulation",true,core.combat._states.has(actor))
@@ -1085,12 +1120,15 @@ func encounter_reader() -> void:
 	if restored_facts.get("archetype") == "dungeon-nightblade" and result().ok:
 		check("resumed AI keeps original learned IDs",branch.facts.grants,encounter_facts(actor).grants)
 		await fight_and_inspect(actor,"nightblade")
+	elif (player_level > 1 or modded_roster) and result().ok:
+		check("restored earned level",player_level,restored_facts.level)
+		await Roster.fight(self,actor)
 
 const STRONGHOLD := [
 	"dungeon-warrior","dungeon-rogue","dungeon-rat","dungeon-grizzly-bear","dungeon-archer",
-	"dungeon-nightblade","dungeon-bat","","","",
-	"dungeon-warrior","dungeon-rogue","","","dungeon-archer",
-	"","","dungeon-orc-shaman","dungeon-warrior",""
+	"dungeon-nightblade","dungeon-bat","dungeon-spellsword","dungeon-centaur","dungeon-knight",
+	"dungeon-warrior","dungeon-rogue","dungeon-barbarian","dungeon-orc-warlord","dungeon-archer",
+	"dungeon-wraith","dungeon-spellsword","dungeon-orc-shaman","dungeon-warrior","dungeon-vampire"
 ]
 
 class WindowDraws:
@@ -1125,14 +1163,14 @@ func encounter_rules(p: Dictionary) -> void:
 	check("older complete replacement remains valid","",validator.encounter_reason(previous))
 	check("older complete replacement keeps contributors",false,validator.shared_alerts({"encounters":previous}))
 	var table: Array = p.tables["2"]
-	check("DFU Human Stronghold with unavailable positions",STRONGHOLD,table)
+	check("DFU Human Stronghold full ordered table",STRONGHOLD,table)
 	if table != STRONGHOLD: return
 	var kinds := {}
 	for id in table:
 		if id != "": kinds[id] = true
-	check("populated, distinct, unavailable",[12,8,8],[table.size()-table.count(""),kinds.size(),table.count("")])
+	check("populated, distinct, unavailable",[20,15,0],[table.size()-table.count(""),kinds.size(),table.count("")])
 	for vector in [[1,80,range(6)],[1,81,range(3)],[1,95,range(3)],[1,96,range(4)],
-		[5,96,range(7)],[6,96,[0,1,2,3,4,5,6,10,11,14,17,18]],[10,80,[10,11]],[25,1,[14,17,18]]]:
+		[4,80,range(1,8)],[5,96,range(8)],[6,96,range(20)],[10,80,range(7,14)],[25,1,range(14,20)]]:
 		verify_window(table,vector[0],vector[1],vector[2])
 	verify_window(["","","","","","","dungeon-rat"],1,80,[])
 	verify_window(["dungeon-rogue","","dungeon-rogue","dungeon-warrior"],25,1,[0,2,3])
@@ -1163,7 +1201,11 @@ func predict_stock() -> void:
 		rolls.append(stream.bounded(36).value)
 		if rolls.back() != 0: continue
 		var percentile: int = stream.bounded(100).value+1
-		var slot: int = stream.bounded(6 if percentile <= 80 else 3 if percentile <= 95 else 4).value
+		var low := maxi(0,player_level-3) if percentile <= 80 else 0
+		var high := 5 if player_level < 3 else player_level+3
+		if percentile > 80: high = player_level+1 if percentile <= 95 else player_level+2 if player_level <= 5 else 19
+		if high > 19: low = 14; high = 19
+		var slot: int = low+stream.bounded(high-low+1).value
 		check("independent first success, percentile and slot",stock_route.slice(1,4),[minute,percentile,slot])
 		observations.selection = {"gates":rolls,"minute":minute,"percentile":percentile,"slot":slot}
 		return
@@ -1212,7 +1254,7 @@ func encounter_checks() -> void:
 	if vanilla:
 		check("resolved stock order",STRONGHOLD,p.tables["2"])
 		check("stock time window",[144,12],[int(p.period_minutes),int(p.window_minutes)])
-		check("stock chance and opening level",[1,1,2],[int(p.numerator),core.actors.enemy_generation_context(scope,core.player_actor).level,int(core.world.population.state.context.dungeon_type)])
+		check("stock chance and current level",[1,player_level,2],[int(p.numerator),core.actors.enemy_generation_context(scope,core.player_actor).level,int(core.world.population.state.context.dungeon_type)])
 		predict_stock()
 	check("actual rest encounter capability","dungeon-rest",rest.capabilities.encounters)
 	check("correct probability denominator",36 if vanilla else 1,int(p.denominator))
@@ -1226,6 +1268,9 @@ func encounter_checks() -> void:
 		if stage == "encounter-package":
 			check("published short table reaches TIME",PACKAGE_TABLE,p.tables["2"])
 			verify_window(p.tables["2"],1,15,[0,2,3])
+		elif modded_roster:
+			check("custom Spellsword weights",CUSTOM_TABLE,p.tables["2"])
+			verify_window(p.tables["2"],1,15,[0,2])
 		elif stage != "encounter-uncapped":
 			check("installed table survives loose odds override",["dungeon-thief"],p.tables["2"])
 		start_owned("loiter")
@@ -1252,7 +1297,11 @@ func encounter_checks() -> void:
 	check("denial cannot draw",draws,population_draws())
 	check("visit scope follows mode",shared,core.sensing.alert(scope,"other-visit").active)
 	body.global_transform = original
-	reopen()
+	if stage == "encounter-knight":
+		shell.rest_view.close()
+		await press(KEY_R)
+		check("earned level opens stock R rest",true,shell.rest_view.active())
+	else: reopen()
 	if stage == "encounter-uncapped":
 		uncapped_encounters(visit,centre)
 		return
@@ -1269,10 +1318,11 @@ func encounter_checks() -> void:
 	var before_pools := pools()
 	var practice := medical()
 	var before_count: int = enemies._actors.size()
-	var controls := stage == "encounter-warrior"
+	if player_level > 1: observations.decodes_before = shell.enemy_visuals.resources.decodes
+	var controls := stage in ["encounter-warrior","encounter-knight"]
 	if not result().ok: return
 	if controls: await submit_loiter()
-	elif not start_owned(mode,"9" if vanilla else "1").ok: return
+	elif not start_owned(mode,"2" if vanilla and mode == "loiter" else "9" if vanilla else "1").ok: return
 	if not rest.active(): return
 	check("settlement blocks SAVE",true,core.gates.blocked("save"))
 	if not vanilla:
@@ -1292,16 +1342,22 @@ func encounter_checks() -> void:
 		var committed: int = core.calendar.query().timestamp
 		var assigned_draws := population_draws()
 		var pending_id: String = enemies.ambient._pending.request.operation
+		var held_batch: Dictionary = enemies.ambient._pending.batch.duplicate(true)
 		check("pending body is not a living encounter",0,enemies.ambient.living(core.world._ticket))
 		check("no notification before registration",0,activations.size())
 		check("SAVE rejects held construction",false,core.begin_save_capture(core.saves,scope).ok)
-		if stage == "encounter-package": retry_equipment(pending_id)
+		if stage in ["encounter-package","encounter-roster-package"]: retry_equipment(pending_id)
 		else:
 			check("retry acknowledged",true,rest.retry().ok)
 			drive()
 		check("no second gate, selection or placement roll",assigned_draws,population_draws())
 		check("no additional calendar advance",committed,core.calendar.query().timestamp)
 		check("original selected request settles",true,enemies._residents.has(pending_id))
+		# A delayed call from the released TIME batch can no longer ask
+		# for another actor, even while the same visit is still current.
+		var stale: Dictionary = enemies.ambient.settle(rest,held_batch)
+		check("released batch is stale",[false,"stale"],[stale.ok,stale.kind])
+		check("stale call leaves committed time and draws intact",[committed,assigned_draws],[core.calendar.query().timestamp,population_draws()])
 	observations.encounter = {"duration_usec":Time.get_ticks_usec()-t,"outcome":rest.projection(),"draws":population_draws()-draws,"events":activations.size(),"living":enemies.ambient.living(core.world._ticket)}
 	if rest.active():
 		observations.unfinished = {"phase":rest._work.phase,"retry":rest._work.get("retry_phase"),"pending":str(enemies.ambient._pending),"work":str(enemies._operations).left(1200)}
@@ -1339,13 +1395,22 @@ func encounter_checks() -> void:
 	if stage == "encounter-package":
 		check("short ordered table selects repeated Nightblade","dungeon-nightblade",resident.request.archetype)
 		if resident.request.archetype == "dungeon-nightblade": verify_resident(resident,pose)
-	if vanilla or stage == "encounter-package": ambient_links(actor)
+	if modded_roster:
+		check("custom table selected foe","dungeon-spellsword",resident.request.archetype)
+		Roster.resident(self,resident,pose)
+	if vanilla or stage == "encounter-package" or modded_roster: ambient_links(actor)
 	if DisplayServer.get_name() != "headless": await capture(host,"rest-ambient-encounter")
 	if stage == "encounter-mod": cap_and_release(actor,visit,source.actor)
 	if stage in ["encounter-warrior","encounter-bear","encounter-rogue"]:
 		await dismiss_and_face(actor,controls)
 		if result().ok: await fight_and_inspect(actor,resident.request.archetype.trim_prefix("dungeon-"))
-	if stage in ["encounter-writer","encounter-package"]:
+	if player_level > 1:
+		observations.decodes_after = shell.enemy_visuals.resources.decodes
+	if player_level > 1 and stage not in ["encounter-spellsword","encounter-wraith"] and result().ok:
+		await dismiss_and_face(actor,controls)
+		if stage == "encounter-effects" and result().ok: await preload("res://tests/ph_ambient_effect_cases.gd").new().run(self,actor)
+		elif result().ok: await Roster.fight(self,actor)
+	if stage in ["encounter-writer","encounter-package","encounter-spellsword","encounter-wraith","encounter-roster-package"]:
 		if not result().ok: return
 		if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 		shell.rest_view.close()
@@ -1377,6 +1442,9 @@ func verify_resident(r: Dictionary, pose: Dictionary) -> void:
 	var scope: String = core.snapshot().session
 	var id: String = r.request.archetype
 	var kind := id.trim_prefix("dungeon-")
+	if player_level > 1:
+		Roster.resident(self,r,pose)
+		return
 	var bear := kind == "grizzly-bear"
 	var expected: Array = {
 		"warrior":["knights-and-mages","classic-144-male","human-warrior"],
@@ -1433,11 +1501,19 @@ func dismiss_and_face(actor: String, controls: bool) -> void:
 	check("generic localized warning only",["There are enemies nearby."],labels.map(func(l): return l.text))
 	check("warning focus and disabled Stop",true,view.buttons.dismiss.has_focus() and view.buttons.stop.disabled)
 	# The heal counter shows elapsed hours even when activation preempts recovery.
-	check("settled hour counter","1" if controls or stage == "encounter-rogue" else "8",view._counter.text)
+	check("settled hour counter","1" if controls or stock_route[4] in ["healed","loiter"] else "8",view._counter.text)
 	var art: RefCounted = host.controller.providers.creation_art
 	var clicks: int = art.click_submissions
 	var attacks: int = core.player_combat._serial
-	await press(KEY_R)
+	if player_level > 1:
+		Roster.begin_measure(self,actor)
+		key(KEY_R,true)
+		await Roster.first_update(self,actor)
+		key(KEY_R,false)
+		await frames(2)
+		# Controlled practice notices are first presented on return from rest.
+		shell.gameplay_hud.notices.advance(1e9)
+	else: await press(KEY_R)
 	check("dismissal click once",clicks+1,art.click_submissions)
 	check("R consumed, play resumes",true,not view.active() and core.gates.simulation() and not core.rest.active() and attacks == core.player_combat._serial)
 	var point: Vector3 = core.enemies.placement.projection(core.snapshot().session,actor).position
@@ -1479,7 +1555,7 @@ func fight_and_inspect(actor: String, kind: String) -> void:
 	check("settled ambient remains",true,corpse.get("ready",false))
 	if not corpse.get("ready",false): observations.failed_remains = corpse; return
 	check("same remains policy and inventory",[r.request.archetype,r.get("inventory",{})],[corpse.source.policy,corpse.source.inventory])
-	check("empty bear, equipped humans",kind == "grizzly-bear",corpse.empty)
+	check("empty iff no surviving possessions",before.is_empty(),corpse.empty)
 	check("original inventory relinquished",true,possessions_of(r).is_empty())
 	for i in 2:
 		var access: Dictionary = core.corpses.access(scope,actor)

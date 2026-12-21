@@ -46,8 +46,14 @@ does not modify residents or draw randomness. No new roll is due on
 inspection or restore. No choice is persisted in the save as a user option.
 PH-21 reuses these selection tables on return, including above level 1.
 Current character level still feeds authored enemy scaling and loot quality.
-Higher-level replacements for this roster and water tables remain open.
-Ambient rest encounters retain their separate table.
+Higher-level replacements for this marker roster and water tables remain open.
+The [ambient table](REST_ACTIVITY_CONTRACT.md#modding-encounters) now covers
+all 20 dry positions independently. An ambient actor retains its visit,
+layout, stable identity, assigned level, MOVE pose and surviving possessions.
+The active locked table must still contain the actor at restore. Never
+redraw the current player's window to validate an earlier arrival.
+The [cold checks](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md) cover equipped
+Spellsword and airborne Wraith. The same PH-21 visit retirement rules apply.
 
 In `npc.archetypes:catalog`, a `population` record accepts one of two
 forms for its entire `candidates` array, with 1–32 entries.

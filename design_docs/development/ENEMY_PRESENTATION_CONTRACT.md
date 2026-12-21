@@ -1,3 +1,12 @@
+**PH-08 / PH-16, 2026-12-20.** [Additional in-world profiles](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
+share images by resource identity. Optional profile booleans `spectral`
+and `no_shadow` default to false. The former applies DFU's spectral
+palette conversion to classic images only. Prepared and live texture
+lookups distinguish that conversion. Media substitutions provide their
+own pixels. The latter disables sprite shadows independently. Both die
+with the profile's content ticket. Player material failure emits one
+localized `play.material_ineffective` routine notice per attack.
+
 **Physical archery extension, 2026-12-10:** Optional bow action sequences sample the shared NPC tactical owner wind-up/recovery, using the real Archer/Thief ranged records. They never launch ammunition. Procedural airborne shafts sample current COMBAT flights, and feedback observes attested release/contact cues. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md).
 
 **IMP-021 Increment 2, 2026-11-30:** The [corpse preparation contract](CORPSE_PREPARATION_CONTRACT.md) adds confirmed-death capture, narrow checked ordinary equipment/custody cleanup, retained recovery and nonblocking remains. Assigned loot is never rerolled. Real QUEST/MAGIC/arrow, unsupported support modes, native multi-owner SAVE and Increment-3 retrieval retain their explicit gates. See the increment execution evidence for actual qualification scope.

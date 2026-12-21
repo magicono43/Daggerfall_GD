@@ -323,6 +323,123 @@
           "authority": "NPC-005-D03, NPC-016-D01 through D05"
         }
       }
+    },
+    {
+      "id": "classic-spell-007",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition, Shock (index 8)",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-013",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition, Fireball (index 14)",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-021",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition, Silence (index 23)",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-026",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition, Far Silence (index 28)",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-032",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition, Wizard Rend (index 34)",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-046",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition, Paralysis (index 50)",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-047",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition, Sleep (index 51)",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-057",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "buff-self",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition, Balyna's Antidote (index 60)",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
+      "id": "classic-spell-062",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SetEnemySpells and EntityEffectBroker, selected SPELLS.STD edition, Energy Leech (index 67)",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
     }
   ]
 }

@@ -168,7 +168,8 @@ func synchronize(native_packet: Dictionary = {}, prepared: RefCounted = null) ->
 		var root := Node3D.new(); root.name = "EnemyVisual"
 		var sprite := Sprite3D.new(); sprite.name = "ClassicSprite"
 		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED if profile.value.get("spectral",false) else SpriteBase3D.ALPHA_CUT_DISCARD
+		if profile.value.get("no_shadow",false): sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sprite.alpha_scissor_threshold = 0.5
 		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST if profile.value.sampling == "nearest" else BaseMaterial3D.TEXTURE_FILTER_LINEAR
 		sprite.shaded = false; sprite.double_sided = true

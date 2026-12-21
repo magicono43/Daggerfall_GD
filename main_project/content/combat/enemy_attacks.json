@@ -35,5 +35,176 @@
       {"id":"fourth","weight":20,"frame_ns":100000000,"frames":[0,1,2,3,2,3,4,5],"markers":[2,4]},
       {"id":"fifth","weight":20,"frame_ns":100000000,"frames":[0,6,7,6,7,0],"markers":[1,3]},
       {"id":"primary","weight":20,"frame_ns":100000000,"frames":[0,1,2,3,4,5],"markers":[2]}
-    ]}}
+    ]}},
+    {
+      "id": "centaur",
+      "value": {
+        "schema": "enemy-attacks-v1",
+        "interval_min": 1500,
+        "interval_max": 3000,
+        "level_factor": 50,
+        "level_anchor": 10,
+        "interval_divisor": 980,
+        "opportunity_ns": 62500000,
+        "speed_floor": 8,
+        "gate_divisor": 8,
+        "gate_offset": 6,
+        "windup_ns": 375000000,
+        "recovery_ns": 375000000,
+        "timing_min": 0.125,
+        "timing_max": 8,
+        "reach": 2.25,
+        "metres_per_reference": 1,
+        "start_degrees": 22.5,
+        "commit_degrees": 35.156,
+        "prediction_metres": 0,
+        "movement": "reduced",
+        "movement_multiplier": 0.5,
+        "provenance": {
+          "source": "COMBAT-015/016 approved policy; DFU EnemyAttack reference cadence/angles/reach; project-authored positive timing and native 1 reference unit = 1 metre baseline; DFU MIT attribution retained",
+          "parity": "Original executable parity unverified",
+          "sequences": "DFU EnemyBasics 8 and DaggerfallMobileUnit, zero-based visual slots."
+        },
+        "sequences": [
+          {"id":"secondary","weight":50,"frame_ns":100000000,"frames":[0,1,1,1,2,3,3,2,1,1,2,3,3,4],"markers":[5,10]},
+          {"id":"primary","weight":50,"frame_ns":100000000,"frames":[0,1,1,1,2,3,3,4],"markers":[5]}
+        ]
+      }
+    },
+    {
+      "id": "orc-warlord",
+      "value": {
+        "schema": "enemy-attacks-v1",
+        "interval_min": 1500,
+        "interval_max": 3000,
+        "level_factor": 50,
+        "level_anchor": 10,
+        "interval_divisor": 980,
+        "opportunity_ns": 62500000,
+        "speed_floor": 8,
+        "gate_divisor": 8,
+        "gate_offset": 6,
+        "windup_ns": 375000000,
+        "recovery_ns": 375000000,
+        "timing_min": 0.125,
+        "timing_max": 8,
+        "reach": 2.25,
+        "metres_per_reference": 1,
+        "start_degrees": 22.5,
+        "commit_degrees": 35.156,
+        "prediction_metres": 0,
+        "movement": "reduced",
+        "movement_multiplier": 0.5,
+        "provenance": {
+          "source": "COMBAT-015/016 approved policy; DFU EnemyAttack reference cadence/angles/reach; project-authored positive timing and native 1 reference unit = 1 metre baseline; DFU MIT attribution retained",
+          "parity": "Original executable parity unverified",
+          "sequences": "DFU EnemyBasics 24 and DaggerfallMobileUnit, zero-based visual slots. Third sequence evaluates 4 -1 as 3."
+        },
+        "sequences": [
+          {"id":"secondary","weight":33,"frame_ns":100000000,"frames":[4,5,0],"markers":[1]},
+          {"id":"tertiary","weight":33,"frame_ns":100000000,"frames":[0,1,2,3,3,5,0,4,5,0],"markers":[2,8]},
+          {"id":"primary","weight":34,"frame_ns":100000000,"frames":[0,1,2,3,4,5],"markers":[2,5]}
+        ]
+      }
+    },
+    {
+      "id": "spellsword",
+      "value": {
+        "schema": "enemy-attacks-v1",
+        "interval_min": 1500,
+        "interval_max": 3000,
+        "level_factor": 50,
+        "level_anchor": 10,
+        "interval_divisor": 980,
+        "opportunity_ns": 62500000,
+        "speed_floor": 8,
+        "gate_divisor": 8,
+        "gate_offset": 6,
+        "windup_ns": 375000000,
+        "recovery_ns": 375000000,
+        "timing_min": 0.125,
+        "timing_max": 8,
+        "reach": 2.25,
+        "metres_per_reference": 1,
+        "start_degrees": 22.5,
+        "commit_degrees": 35.156,
+        "prediction_metres": 0,
+        "movement": "reduced",
+        "movement_multiplier": 0.5,
+        "provenance": {
+          "source": "COMBAT-015/016 approved policy; DFU EnemyAttack reference cadence/angles/reach; project-authored positive timing and native 1 reference unit = 1 metre baseline; DFU MIT attribution retained",
+          "parity": "Original executable parity unverified",
+          "sequences": "DFU EnemyBasics 129 and DaggerfallMobileUnit, zero-based visual slots."
+        },
+        "sequences": [
+          {"id":"secondary","weight":33,"frame_ns":100000000,"frames":[5,4,3,2,1,0],"markers":[3]},
+          {"id":"tertiary","weight":33,"frame_ns":100000000,"frames":[0,1,2,2,1,0],"markers":[2]},
+          {"id":"primary","weight":34,"frame_ns":100000000,"frames":[0,1,2,3,4,5],"markers":[2]}
+        ]
+      }
+    },
+    {
+      "id": "wraith",
+      "value": {
+        "schema": "enemy-attacks-v1",
+        "interval_min": 1500,
+        "interval_max": 3000,
+        "level_factor": 50,
+        "level_anchor": 10,
+        "interval_divisor": 980,
+        "opportunity_ns": 62500000,
+        "speed_floor": 8,
+        "gate_divisor": 8,
+        "gate_offset": 6,
+        "windup_ns": 375000000,
+        "recovery_ns": 375000000,
+        "timing_min": 0.125,
+        "timing_max": 8,
+        "reach": 2.25,
+        "metres_per_reference": 1,
+        "start_degrees": 22.5,
+        "commit_degrees": 35.156,
+        "prediction_metres": 0,
+        "movement": "reduced",
+        "movement_multiplier": 0.5,
+        "provenance": {
+          "source": "COMBAT-015/016 approved policy; DFU EnemyAttack reference cadence/angles/reach; project-authored positive timing and native 1 reference unit = 1 metre baseline; DFU MIT attribution retained",
+          "parity": "Original executable parity unverified",
+          "sequences": "DFU EnemyBasics 23 and DaggerfallMobileUnit, zero-based visual slots."
+        },
+        "sequences": [{"id":"primary","weight":100,"frame_ns":100000000,"frames":[0,1,2,3],"markers":[3]}]
+      }
+    },
+    {
+      "id": "vampire",
+      "value": {
+        "schema": "enemy-attacks-v1",
+        "interval_min": 1500,
+        "interval_max": 3000,
+        "level_factor": 50,
+        "level_anchor": 10,
+        "interval_divisor": 980,
+        "opportunity_ns": 62500000,
+        "speed_floor": 8,
+        "gate_divisor": 8,
+        "gate_offset": 6,
+        "windup_ns": 375000000,
+        "recovery_ns": 375000000,
+        "timing_min": 0.125,
+        "timing_max": 8,
+        "reach": 2.25,
+        "metres_per_reference": 1,
+        "start_degrees": 22.5,
+        "commit_degrees": 35.156,
+        "prediction_metres": 0,
+        "movement": "reduced",
+        "movement_multiplier": 0.5,
+        "provenance": {
+          "source": "COMBAT-015/016 approved policy; DFU EnemyAttack reference cadence/angles/reach; project-authored positive timing and native 1 reference unit = 1 metre baseline; DFU MIT attribution retained",
+          "parity": "Original executable parity unverified",
+          "sequences": "DFU EnemyBasics 28 and DaggerfallMobileUnit, zero-based visual slots."
+        },
+        "sequences": [{"id":"primary","weight":100,"frame_ns":100000000,"frames":[0,1,2,3,4,5],"markers":[4]}]
+      }
+    }
 ]}

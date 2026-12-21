@@ -15,9 +15,14 @@
       },
       "npc_default":{"resistance":0,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},"npcs":{
         "dungeon-rat":{"resistance":68,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "dungeon-knight":{"resistance":0,"immunity":1,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "dungeon-barbarian":{"resistance":0,"immunity":4,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "dungeon-centaur":{"resistance":2,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "dungeon-wraith":{"resistance":2,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
+        "dungeon-vampire":{"resistance":0,"immunity":68,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0},
         "dungeon-orc":{"resistance":64,"immunity":0,"low_tolerance":0,"critical_weakness":0,"spell_absorption":0}
       },"absorption_minimum":5
-    },"provenance":{"source":"RULE-017/MAGIC-006/007; DFU 1.1.1 FormulaHelper.SavingThrow and RaceTemplate","license":"DFU MIT; DFU_LICENSE.txt","difference":"MONSTER.BSA ENEMY000 poison and disease, ENEMY007 disease, neutral default. External classic data."}}},
+    },"provenance":{"source":"RULE-017/MAGIC-006/007; DFU 1.1.1 FormulaHelper.SavingThrow and RaceTemplate","license":"DFU MIT; DFU_LICENSE.txt","difference":"External MONSTER.BSA ENEMY000/007/008/023/028 and CLASS15/17 resistance and immunity bytes. Neutral default."}}},
     {"id":"heal-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"heal","school":"restoration","recipients":"living-any","save_modifier":0},"provenance":{"source":"MAGIC-018; immediate health restoration","license":"project-authored"}}},
     {"id":"damage-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"damage","school":"destruction","recipients":"living-any","save_modifier":0},"provenance":{"source":"MAGIC-017; immediate health damage","license":"project-authored"}}},
 {"id":"lesser-heal-health","value":{"schema":"magic-health-v1","kind":"effect","value":{"action":"heal","school":"restoration","recipients":"living-any","save_modifier":0},"provenance":{"source":"Authored starter variant, same checked health owner","license":"project-authored"}}},

@@ -1,3 +1,10 @@
+**Mobile 28, 2026-12-20.** The [ambient Vampire](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
+uses melee and Sleep. DFU's `FormulaHelper.OnMonsterHit` tests the same
+roll for vampirism and then Plague. That branch remains deferred to
+IMP-048 / MAGIC-028 with infection, transformation, cure, immunity and
+persistence owners. No independent Plague roll or inert disease record
+is installed. Balyna's Antidote uses the ordinary poison owner.
+
 # Ordinary poison and disease owner contract
 
 Implementation increment, 2026-12-10. Authority: approved MAGIC-020/021 and the current state lifetime, calendar, native reconstruction and source modifier contracts. This implements ordinary illnesses; it does not implement coatings, addiction or transformation infection windows.

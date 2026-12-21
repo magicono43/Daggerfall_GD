@@ -245,10 +245,21 @@ preserves all 20 DFU positions. The numbers below are zero-based.
 | 4, 14 | Archer |
 | 5 | Nightblade |
 | 6 | Giant Bat |
+| 7, 16 | Spellsword |
+| 8 | Centaur |
+| 9 | Knight |
+| 12 | Barbarian |
+| 13 | Orc Warlord |
+| 15 | Wraith |
 | 17 | Orc Shaman |
+| 19 | Vampire |
 
-Positions 7–9, 12–13, 15–16 and 19 remain empty. Select the inclusive
-window using current CHAR level first, then skip unavailable slots, preserving
+All 20 positions now resolve to 15 types. Both Spellsword entries use the
+same tiered actor. Level 4 can reach slot 7 on rolls 1–80. Level 6 can reach
+every slot on rolls 96–100. See the [level windows, earned-level runs and
+SAVE evidence](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md).
+Select the inclusive window using current CHAR level first, then skip
+unavailable slots in replacement lists, preserving
 order and duplicates. An empty window spends no pick draw and produces no foe.
 The [opening marker preference](DUNGEON_POPULATION_CONTRACT.md#opening-assignments-2026-12-19)
 does not restrict this table. The Nightblade retains its single opening spell

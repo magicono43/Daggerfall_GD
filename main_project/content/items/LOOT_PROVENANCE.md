@@ -65,20 +65,30 @@ rat is a separate authored encounter.
 
 [Outfits](../npc/outfits.json) follow `Game/Items/ItemHelper.cs`
 (`AssignEnemyStartingEquipment`). Orc and Shaman use variant 0.
-The five human classes choose 0 or 1 equally. Variant 0 has a main hand
+The eight human classes choose 0 or 1 equally. Variant 0 has a main hand
 118–120, 50% shield 109–110 or, on shield failure, 50% off-hand
 113–116. A conflicting two-handed staff stays carried. Variant 1 has
 122–127. Roll independently for a helm, each pauldron, a cuirass, greaves and
 boots at 50% each for variant 0 and 75% for variant 1. Gauntlets occur
-only in random AM.
+only in random AM. Centaur always uses variant 1. Orc Warlord uses
+variant 2 with the same weapon pool and six independent 90% armor rolls.
 The project adds a carried iron long bow and 12 arrows for Archer,
-an iron short bow and eight arrows for the other humans, including the
+an iron short bow and eight arrows for the other bow users, including the
 [Thief patch](../npc/archer_capabilities.json). These extra ranged
 supplies are fixed `male-human` entries. Changing the WP pool has no
 effect on them. To change them, edit the relevant loadout's `entries`.
 Random WP arrows are ordinary ammunition too. Only remaining possessions transfer.
-Weapon poison needs a separate coating owner (DFU 5% above level 1
-for these classes and Orc, outside the Shaman branch).
+Spellsword has no bow. Weapon poison needs a separate coating owner
+(DFU 5% above level 1 for these classes, Orc and Centaur, outside the
+Shaman branch).
+
+The [ambient additions](../../../design_docs/development/evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
+reuse C for Centaur and T for Knight, Barbarian and Orc Warlord. Their
+map percentages are respectively 1, 1, 0 and 2. Spellsword uses P with
+10% books and 1% map. Wraith uses I with zero gold, 2% MI, 5% RL and
+1% map. Vampire uses Q with 35% clothing and 3% map. All seven profiles
+retain separate 3% potion and 2% recipe checks. An empty I roll is valid.
+The first 47 source rows retain their original order and contents.
 
 ### Dungeon sources
 

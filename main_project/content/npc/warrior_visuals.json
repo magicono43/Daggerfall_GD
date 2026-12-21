@@ -96,6 +96,476 @@
           }
         }
       }
+    },
+    {
+      "id": "classic-145-male",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "profile",
+        "scale": 1,
+        "sampling": "nearest",
+        "states": {
+          "idle": {
+            "fps": 4,
+            "directions": [
+              {"images":["knight-15-0"],"mirror":false,"strike":0},
+              {"images":["knight-16-0"],"mirror":false,"strike":0},
+              {"images":["knight-17-0"],"mirror":false,"strike":0},
+              {"images":["knight-18-0"],"mirror":false,"strike":0},
+              {"images":["knight-19-0"],"mirror":false,"strike":0},
+              {"images":["knight-18-0"],"mirror":true,"strike":0},
+              {"images":["knight-17-0"],"mirror":true,"strike":0},
+              {"images":["knight-16-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "move": {
+            "fps": 6,
+            "directions": [
+              {"images":["knight-0-0","knight-0-1","knight-0-2","knight-0-3"],"mirror":false,"strike":0},
+              {"images":["knight-1-0","knight-1-1","knight-1-2","knight-1-3"],"mirror":false,"strike":0},
+              {"images":["knight-2-0","knight-2-1","knight-2-2","knight-2-3"],"mirror":false,"strike":0},
+              {"images":["knight-3-0","knight-3-1","knight-3-2","knight-3-3"],"mirror":false,"strike":0},
+              {"images":["knight-4-0","knight-4-1","knight-4-2","knight-4-3"],"mirror":false,"strike":0},
+              {"images":["knight-3-0","knight-3-1","knight-3-2","knight-3-3"],"mirror":true,"strike":0},
+              {"images":["knight-2-0","knight-2-1","knight-2-2","knight-2-3"],"mirror":true,"strike":0},
+              {"images":["knight-1-0","knight-1-1","knight-1-2","knight-1-3"],"mirror":true,"strike":0}
+            ]
+          },
+          "attack": {
+            "directions": [
+              {
+                "images": ["knight-5-0","knight-5-1","knight-5-2","knight-5-3","knight-5-4","knight-5-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-6-0","knight-6-1","knight-6-2","knight-6-3","knight-6-4","knight-6-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-7-0","knight-7-1","knight-7-2","knight-7-3","knight-7-4","knight-7-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-8-0","knight-8-1","knight-8-2","knight-8-3","knight-8-4","knight-8-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-9-0","knight-9-1","knight-9-2","knight-9-3","knight-9-4","knight-9-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-8-0","knight-8-1","knight-8-2","knight-8-3","knight-8-4","knight-8-5"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["knight-7-0","knight-7-1","knight-7-2","knight-7-3","knight-7-4","knight-7-5"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["knight-6-0","knight-6-1","knight-6-2","knight-6-3","knight-6-4","knight-6-5"],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          },
+          "hurt": {
+            "fps": 4,
+            "directions": [
+              {"images":["knight-10-0"],"mirror":false,"strike":0},
+              {"images":["knight-11-0"],"mirror":false,"strike":0},
+              {"images":["knight-12-0"],"mirror":false,"strike":0},
+              {"images":["knight-13-0"],"mirror":false,"strike":0},
+              {"images":["knight-14-0"],"mirror":false,"strike":0},
+              {"images":["knight-13-0"],"mirror":true,"strike":0},
+              {"images":["knight-12-0"],"mirror":true,"strike":0},
+              {"images":["knight-11-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "bow": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-488-20-3",
+                  "mobile-488-20-2",
+                  "mobile-488-20-0",
+                  "mobile-488-20-0",
+                  "mobile-488-20-0",
+                  "mobile-488-20-1",
+                  "mobile-488-20-1",
+                  "mobile-488-20-2",
+                  "mobile-488-20-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-21-3",
+                  "mobile-488-21-2",
+                  "mobile-488-21-0",
+                  "mobile-488-21-0",
+                  "mobile-488-21-0",
+                  "mobile-488-21-1",
+                  "mobile-488-21-1",
+                  "mobile-488-21-2",
+                  "mobile-488-21-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-22-3",
+                  "mobile-488-22-2",
+                  "mobile-488-22-0",
+                  "mobile-488-22-0",
+                  "mobile-488-22-0",
+                  "mobile-488-22-1",
+                  "mobile-488-22-1",
+                  "mobile-488-22-2",
+                  "mobile-488-22-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-23-3",
+                  "mobile-488-23-2",
+                  "mobile-488-23-0",
+                  "mobile-488-23-0",
+                  "mobile-488-23-0",
+                  "mobile-488-23-1",
+                  "mobile-488-23-1",
+                  "mobile-488-23-2",
+                  "mobile-488-23-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-24-3",
+                  "mobile-488-24-2",
+                  "mobile-488-24-0",
+                  "mobile-488-24-0",
+                  "mobile-488-24-0",
+                  "mobile-488-24-1",
+                  "mobile-488-24-1",
+                  "mobile-488-24-2",
+                  "mobile-488-24-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-23-3",
+                  "mobile-488-23-2",
+                  "mobile-488-23-0",
+                  "mobile-488-23-0",
+                  "mobile-488-23-0",
+                  "mobile-488-23-1",
+                  "mobile-488-23-1",
+                  "mobile-488-23-2",
+                  "mobile-488-23-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-22-3",
+                  "mobile-488-22-2",
+                  "mobile-488-22-0",
+                  "mobile-488-22-0",
+                  "mobile-488-22-0",
+                  "mobile-488-22-1",
+                  "mobile-488-22-1",
+                  "mobile-488-22-2",
+                  "mobile-488-22-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-21-3",
+                  "mobile-488-21-2",
+                  "mobile-488-21-0",
+                  "mobile-488-21-0",
+                  "mobile-488-21-0",
+                  "mobile-488-21-1",
+                  "mobile-488-21-1",
+                  "mobile-488-21-2",
+                  "mobile-488-21-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              }
+            ]
+          }
+        },
+        "death": "omit",
+        "provenance": {
+          "classic_id": 145,
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics 145 and DaggerfallMobileUnit, MIT. Shared 488 images. COMBAT sequences index melee slots 0 to 5. Bow records 20 to 24 omit the release marker.",
+          "audio": "DFU EnemyAttack.MeleeDamage 20% combat voice, representative male 390 as for Archer. External classic audio."
+        },
+        "hurt_blood": true,
+        "audio": {
+          "profile": "creature-voice",
+          "move": -1,
+          "bark": -1,
+          "attack": 390,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator":1,"denominator":5}
+        }
+      }
+    },
+    {
+      "id": "classic-143-male",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "profile",
+        "scale": 1,
+        "sampling": "nearest",
+        "states": {
+          "idle": {
+            "fps": 4,
+            "directions": [
+              {"images":["knight-15-0"],"mirror":false,"strike":0},
+              {"images":["knight-16-0"],"mirror":false,"strike":0},
+              {"images":["knight-17-0"],"mirror":false,"strike":0},
+              {"images":["knight-18-0"],"mirror":false,"strike":0},
+              {"images":["knight-19-0"],"mirror":false,"strike":0},
+              {"images":["knight-18-0"],"mirror":true,"strike":0},
+              {"images":["knight-17-0"],"mirror":true,"strike":0},
+              {"images":["knight-16-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "move": {
+            "fps": 6,
+            "directions": [
+              {"images":["knight-0-0","knight-0-1","knight-0-2","knight-0-3"],"mirror":false,"strike":0},
+              {"images":["knight-1-0","knight-1-1","knight-1-2","knight-1-3"],"mirror":false,"strike":0},
+              {"images":["knight-2-0","knight-2-1","knight-2-2","knight-2-3"],"mirror":false,"strike":0},
+              {"images":["knight-3-0","knight-3-1","knight-3-2","knight-3-3"],"mirror":false,"strike":0},
+              {"images":["knight-4-0","knight-4-1","knight-4-2","knight-4-3"],"mirror":false,"strike":0},
+              {"images":["knight-3-0","knight-3-1","knight-3-2","knight-3-3"],"mirror":true,"strike":0},
+              {"images":["knight-2-0","knight-2-1","knight-2-2","knight-2-3"],"mirror":true,"strike":0},
+              {"images":["knight-1-0","knight-1-1","knight-1-2","knight-1-3"],"mirror":true,"strike":0}
+            ]
+          },
+          "attack": {
+            "directions": [
+              {
+                "images": ["knight-5-0","knight-5-1","knight-5-2","knight-5-3","knight-5-4","knight-5-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-6-0","knight-6-1","knight-6-2","knight-6-3","knight-6-4","knight-6-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-7-0","knight-7-1","knight-7-2","knight-7-3","knight-7-4","knight-7-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-8-0","knight-8-1","knight-8-2","knight-8-3","knight-8-4","knight-8-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-9-0","knight-9-1","knight-9-2","knight-9-3","knight-9-4","knight-9-5"],
+                "mirror": false,
+                "strike": 3
+              },
+              {
+                "images": ["knight-8-0","knight-8-1","knight-8-2","knight-8-3","knight-8-4","knight-8-5"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["knight-7-0","knight-7-1","knight-7-2","knight-7-3","knight-7-4","knight-7-5"],
+                "mirror": true,
+                "strike": 3
+              },
+              {
+                "images": ["knight-6-0","knight-6-1","knight-6-2","knight-6-3","knight-6-4","knight-6-5"],
+                "mirror": true,
+                "strike": 3
+              }
+            ]
+          },
+          "hurt": {
+            "fps": 4,
+            "directions": [
+              {"images":["knight-10-0"],"mirror":false,"strike":0},
+              {"images":["knight-11-0"],"mirror":false,"strike":0},
+              {"images":["knight-12-0"],"mirror":false,"strike":0},
+              {"images":["knight-13-0"],"mirror":false,"strike":0},
+              {"images":["knight-14-0"],"mirror":false,"strike":0},
+              {"images":["knight-13-0"],"mirror":true,"strike":0},
+              {"images":["knight-12-0"],"mirror":true,"strike":0},
+              {"images":["knight-11-0"],"mirror":true,"strike":0}
+            ]
+          },
+          "bow": {
+            "directions": [
+              {
+                "images": [
+                  "mobile-488-20-3",
+                  "mobile-488-20-2",
+                  "mobile-488-20-0",
+                  "mobile-488-20-0",
+                  "mobile-488-20-0",
+                  "mobile-488-20-1",
+                  "mobile-488-20-1",
+                  "mobile-488-20-2",
+                  "mobile-488-20-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-21-3",
+                  "mobile-488-21-2",
+                  "mobile-488-21-0",
+                  "mobile-488-21-0",
+                  "mobile-488-21-0",
+                  "mobile-488-21-1",
+                  "mobile-488-21-1",
+                  "mobile-488-21-2",
+                  "mobile-488-21-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-22-3",
+                  "mobile-488-22-2",
+                  "mobile-488-22-0",
+                  "mobile-488-22-0",
+                  "mobile-488-22-0",
+                  "mobile-488-22-1",
+                  "mobile-488-22-1",
+                  "mobile-488-22-2",
+                  "mobile-488-22-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-23-3",
+                  "mobile-488-23-2",
+                  "mobile-488-23-0",
+                  "mobile-488-23-0",
+                  "mobile-488-23-0",
+                  "mobile-488-23-1",
+                  "mobile-488-23-1",
+                  "mobile-488-23-2",
+                  "mobile-488-23-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-24-3",
+                  "mobile-488-24-2",
+                  "mobile-488-24-0",
+                  "mobile-488-24-0",
+                  "mobile-488-24-0",
+                  "mobile-488-24-1",
+                  "mobile-488-24-1",
+                  "mobile-488-24-2",
+                  "mobile-488-24-3"
+                ],
+                "mirror": false,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-23-3",
+                  "mobile-488-23-2",
+                  "mobile-488-23-0",
+                  "mobile-488-23-0",
+                  "mobile-488-23-0",
+                  "mobile-488-23-1",
+                  "mobile-488-23-1",
+                  "mobile-488-23-2",
+                  "mobile-488-23-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-22-3",
+                  "mobile-488-22-2",
+                  "mobile-488-22-0",
+                  "mobile-488-22-0",
+                  "mobile-488-22-0",
+                  "mobile-488-22-1",
+                  "mobile-488-22-1",
+                  "mobile-488-22-2",
+                  "mobile-488-22-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              },
+              {
+                "images": [
+                  "mobile-488-21-3",
+                  "mobile-488-21-2",
+                  "mobile-488-21-0",
+                  "mobile-488-21-0",
+                  "mobile-488-21-0",
+                  "mobile-488-21-1",
+                  "mobile-488-21-1",
+                  "mobile-488-21-2",
+                  "mobile-488-21-3"
+                ],
+                "mirror": true,
+                "strike": 5
+              }
+            ]
+          }
+        },
+        "death": "omit",
+        "provenance": {
+          "classic_id": 143,
+          "source": "TEXTURE.488",
+          "sha256": "f9df038100494f4ac8f90af99d6fdf05b385a7cfe639778cccd016b76ac6eb36",
+          "mapping": "DFU EnemyBasics 143 and DaggerfallMobileUnit, MIT. Shared 488 images. COMBAT sequences index melee slots 0 to 5. Bow records 20 to 24 omit the release marker.",
+          "audio": "DFU EnemyAttack.MeleeDamage 20% combat voice, representative male 390 as for Archer. External classic audio."
+        },
+        "hurt_blood": true,
+        "audio": {
+          "profile": "creature-voice",
+          "move": -1,
+          "bark": -1,
+          "attack": 390,
+          "move_ns": 3000000000,
+          "attack_chance": {"numerator":1,"denominator":5}
+        }
+      }
     }
   ]
 }

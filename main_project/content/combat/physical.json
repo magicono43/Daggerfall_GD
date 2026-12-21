@@ -1300,6 +1300,190 @@
         },
         "weapon_rules": []
       }
+    },
+    {
+      "id": "dungeon-knight",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 145, EnemyEntity, ItemHelper and CLASS17.CFG",
+          "career_sha256": "a136c8d540f265d64bf7d514eb8140bb6ecc2bb751f2660f0cf3cf676098b82e",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "components": [],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "humanoid",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {"accuracy":0,"improved_adrenaline":false,"biography":0,"enemy_damage":0},
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-barbarian",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 143, EnemyEntity, ItemHelper and CLASS15.CFG",
+          "career_sha256": "88ffd4f642aea3fa5e75fea8cab02f6d0bc6a2ec90efde4a09ab24895a4920b6",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Finite bow supply."
+        },
+        "components": [],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "humanoid",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {"accuracy":0,"improved_adrenaline":false,"biography":0,"enemy_damage":0},
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-centaur",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 8, EnemyEntity, ItemHelper and ENEMY008.CFG",
+          "career_sha256": "9908b4f1a7d3e3aae4ef0cdbd016b152951f96a79d98a07bba4f4280a07c9243",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "components": [
+          {"id":"first","active":true,"range":[5,15]},
+          {"id":"second","active":false,"range":[0,0]},
+          {"id":"third","active":false,"range":[0,0]}
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {"accuracy":0,"improved_adrenaline":false,"biography":0,"enemy_damage":0},
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-orc-warlord",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 24, EnemyEntity, ItemHelper and ENEMY024.CFG",
+          "career_sha256": "55805c4ab8e7a84d3c2b6a769caa29711c641fd8384bd60e80a84bfa38c19b34",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        },
+        "components": [
+          {"id":"first","active":true,"range":[5,50]},
+          {"id":"second","active":false,"range":[0,0]},
+          {"id":"third","active":false,"range":[0,0]}
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {"accuracy":0,"improved_adrenaline":false,"biography":0,"enemy_damage":0},
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-spellsword",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 129, EnemyEntity, ItemHelper and CLASS01.CFG",
+          "career_sha256": "61451b004fab69c6286601e86c5b9536fc209eeb4692b57d3ac5d00d56641a8b",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Male class. Spell animation only."
+        },
+        "components": [],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "humanoid",
+        "minimum_rank": 0,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "humanoid",
+        "modifiers": {"accuracy":0,"improved_adrenaline":false,"biography":0,"enemy_damage":0},
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-wraith",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 23, EnemyEntity, ItemHelper and ENEMY023.CFG",
+          "career_sha256": "d7d3ecad73d0ce78290fd4213778a81503c70c9c16bd9adeae6baa7a36c230e3",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Spectral flight, zero weight."
+        },
+        "components": [
+          {"id":"first","active":true,"range":[20,45]},
+          {"id":"second","active":false,"range":[0,0]},
+          {"id":"third","active":false,"range":[0,0]}
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 2,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "undead",
+        "modifiers": {"accuracy":0,"improved_adrenaline":false,"biography":0,"enemy_damage":0},
+        "weapon_rules": []
+      }
+    },
+    {
+      "id": "dungeon-vampire",
+      "value": {
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 28, EnemyEntity, ItemHelper and ENEMY028.CFG",
+          "career_sha256": "ad1291530a5e437a04838e7aa5c8f3996d62f97801db851a2cd5a4054e2b8b08",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Mobile 28, mixed infection deferred."
+        },
+        "components": [
+          {"id":"first","active":true,"range":[20,50]},
+          {"id":"second","active":false,"range":[0,0]},
+          {"id":"third","active":false,"range":[0,0]}
+        ],
+        "reaction": "none",
+        "schema": "physical-combat-v1",
+        "model": "monster",
+        "minimum_rank": 2,
+        "skill": "hand-to-hand",
+        "strike": "none",
+        "payload": "none",
+        "natural_rank": 0,
+        "kind": "model",
+        "group": "undead",
+        "modifiers": {"accuracy":0,"improved_adrenaline":false,"biography":0,"enemy_damage":0},
+        "weapon_rules": []
+      }
     }
   ],
   "domain": "combat.physical"

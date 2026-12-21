@@ -1,3 +1,11 @@
+**Classic ambient bindings, 2026-12-20.** [Crosswalk and delivery](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md).
+1/1 is periodic fatigue damage, 4/2 is magicka damage and 11/9 is
+fatigue transfer. Sleep uses a projectile. Wizard Rend delivers magicka
+damage before paralysis. Energy Leech credits actual loss up to capacity.
+Convert display fatigue to internal units once. Keep the existing
+CHAR-022-D07 rejection before newly depleting NPC fatigue. No new player
+exhaustion or NPC collapse policy is implied.
+
 # Resource damage, recovery and paired transfer
 
 Implemented December 10, 2026 as a bounded MAGIC-017/018/019 contribution to

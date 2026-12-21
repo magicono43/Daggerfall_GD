@@ -181,10 +181,11 @@ func present(event: Dictionary) -> void:
 			var mapping: Dictionary = _policy.get("player_voices",{}).get(str(appearance.get("race",""))+":"+str(appearance.get("gender","")),{})
 			voices = mapping.get("heavy" if decision.heavy else "light",[])
 		if _rng.randi_range(0,99) < int(p.voice_chance) and not voices.is_empty(): decision.voice = voices[_rng.randi_range(0,voices.size()-1)]
-	if kind == "ineffective":
+	if kind == "ineffective" and event.get("actor") == core.player_actor:
 		var explanation_id: String = "ineffective:"+event.attack
 		if not decisions.has(explanation_id):
-			decisions[explanation_id] = true; _operations[event.operation].append(explanation_id); explanation = "This weapon's material is ineffective against this target."
+			decisions[explanation_id] = true; _operations[event.operation].append(explanation_id)
+			explanation = "The material of the weapon you are using is ineffective."
 			ineffective_material.emit(explanation)
 	var point: Vector3 = event.get("swing_origin",event.point) if not hit and not parry else event.point
 	if decision.sound != null: _sound(id+":impact",decision.sound,int(_policy.priorities.impact),false,false,point,_policy.get("audio",{}).get("impact","world-impact"),event.get("actor","") if event.get("actor","") != core.player_actor else "")

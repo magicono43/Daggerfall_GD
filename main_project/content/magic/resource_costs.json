@@ -63,12 +63,20 @@
               "b": 1
             }
           },
-          "fixed": 0
+          "fixed": 0,
+          "classic_components": {
+            "magnitude": {
+              "offset": 0,
+              "a": 20,
+              "b": 28
+            }
+          }
         },
         "provenance": {
           "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
           "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
-          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell",
+          "classic_costs": "DFU 1.1.1 SetProperties, MIT. Native costs unchanged."
         }
       }
     },
@@ -132,12 +140,20 @@
               "b": 1
             }
           },
-          "fixed": 0
+          "fixed": 0,
+          "classic_components": {
+            "magnitude": {
+              "offset": 40,
+              "a": 60,
+              "b": 100
+            }
+          }
         },
         "provenance": {
           "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
           "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
-          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell",
+          "classic_costs": "DFU 1.1.1 SetProperties, MIT. Native costs unchanged."
         }
       }
     },
@@ -211,12 +227,25 @@
               "b": 1
             }
           },
-          "fixed": 0
+          "fixed": 0,
+          "classic_components": {
+            "duration": {
+              "offset": 0,
+              "a": 20,
+              "b": 8
+            },
+            "magnitude": {
+              "offset": 0,
+              "a": 40,
+              "b": 28
+            }
+          }
         },
         "provenance": {
           "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
           "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
-          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
+          "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell",
+          "classic_costs": "DFU 1.1.1 SetProperties, MIT. Native costs unchanged."
         }
       }
     },

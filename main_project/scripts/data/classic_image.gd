@@ -24,7 +24,7 @@ func palette(bytes: PackedByteArray, six_bit := false) -> Dictionary:
 			rgb[index] *= 4
 	return {"ok":true,"domain":"palette","rgb":rgb,"entries":256,"component_encoding":"rgb-u8"}
 
-func rgba(image: Dictionary, colors: Dictionary, alpha_index: int) -> Dictionary:
+func rgba(image: Dictionary, colors: Dictionary, alpha_index: int, spectral := false) -> Dictionary:
 	if not image.get("ok",false) or not colors.get("ok",false): return failure("Decoded image and palette required.")
 	if alpha_index < -1 or alpha_index > 255: return failure("Alpha index must be -1 (opaque) or a palette index.")
 	var indices: PackedByteArray = image.indices
@@ -39,6 +39,13 @@ func rgba(image: Dictionary, colors: Dictionary, alpha_index: int) -> Dictionary
 		table[entry*4+1] = rgb[entry*3+1]
 		table[entry*4+2] = rgb[entry*3+2]
 		table[entry*4+3] = 0 if entry == alpha_index else 255
+	# DFU TextureReader.SetSpectral and BaseImageFile.GetColor32. Only
+	# requested classic frames use this lookup. Never edit the shared palette.
+	if spectral:
+		for entry in range(1,256):
+			var mapped := 247 if entry == 14 else (96-entry)&255
+			for channel in 3: table[entry*4+channel] = rgb[mapped*3+channel]
+			table[entry*4+3] = 255 if mapped == 247 else 0 if mapped == 0 else 180
 	var palette_pixels := table.to_int32_array()
 	var output := PackedInt32Array()
 	output.resize(indices.size())

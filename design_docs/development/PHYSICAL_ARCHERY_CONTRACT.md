@@ -1,3 +1,8 @@
+**PH-08 / PH-16, 2026-12-20.** [Knight and Barbarian](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
+use the finite short bow with eight guaranteed arrows plus any ordinary
+loot ammunition. Their bows use archive 488 records 20–24. Spellsword's
+476 spell frames do not grant a physical bow.
+
 # Physical bows and enemy archers — IMP-041
 
 **2026-12-17.** A rendered view draws the shared shaft surface once in a

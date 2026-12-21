@@ -1,3 +1,11 @@
+**PH-08 / PH-16, 2026-12-20.** [Additional sequences](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
+use the existing COMBAT cursor. Centaur secondary commits on displayed
+slots 5 and 10 of 14. Warlord tertiary commits on 2 and 8 of 10. The
+source expression `4 -1` is a displayed 3. No strike is inferred from
+subtraction. Attack media refer to image slots, which may repeat. Reference
+validation follows the winning sequence or mismatched binding separately
+from later unrelated edits.
+
 **2026-12-19 contact work.** Melee and touch test the original nearest
 capsule point before generating the remaining 112 surface samples in
 their original order. A failed first witness cannot rule out a different

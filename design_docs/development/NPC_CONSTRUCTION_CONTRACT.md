@@ -1,3 +1,13 @@
+**PH-08 / PH-16, 2026-12-20.** [Seven additional ambient types](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
+use the existing character, outfit, loot and equipment pipeline. Centaur
+uses variant 1 and Orc Warlord uses variant 2. Spellsword, Knight and
+Barbarian use ordinary player-level class construction. Only the latter
+two carry a required finite bow. Wraith and Vampire use monster HP,
+no outfit and independent keyed treasure. An activated ambient caster
+retains the assigned ID until its book and tactical state are ready.
+Successful retries do not repeat rolls, gear or activation. No construction
+history is needed by SAVE.
+
 **2026-12-19.** [Enemy comparison and verification](evidence/PH-ENEMY-CONSISTENCY-2026-12-19.md).
 A player-level or enemy-level loadout may lead with one `mode: outfit`
 entry referencing an ordered set of `kind: outfit` variant IDs. The NPC

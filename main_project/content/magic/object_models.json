@@ -197,6 +197,10 @@
               "dungeon-skeleton-body": "soul-dungeon-skeleton-body",
               "dungeon-thief-body": "soul-dungeon-thief-body",
               "dungeon-bat-body": "soul-dungeon-bat-body",
+              "dungeon-centaur-body": "soul-dungeon-centaur-body",
+              "dungeon-orc-warlord-body": "soul-dungeon-orc-warlord-body",
+              "dungeon-wraith-body": "soul-dungeon-wraith-body",
+              "dungeon-vampire-body": "soul-dungeon-vampire-body",
               "m2-ground-rat": "soul-m2-ground-rat"
             },
             "unit_ms": 60000,
@@ -1334,6 +1338,62 @@
           "career_sha256": "05def9f51313766880dbf92b4fe75559357df78fb65edeb5932cafb1bf4ec188",
           "license": "DFU MIT, external Bethesda career and art",
           "scope": "Male class, ItemHelper variants 0 and 1, finite bow supply, ordinary loot subset. Optional selection, opening spell tier only."
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-centaur-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {"body":"dungeon-centaur-body","label":"Centaur body","strength":3000},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 8, EnemyEntity, ItemHelper and ENEMY008.CFG",
+          "career_sha256": "9908b4f1a7d3e3aae4ef0cdbd016b152951f96a79d98a07bba4f4280a07c9243",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-orc-warlord-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {"body":"dungeon-orc-warlord-body","label":"Orc Warlord body","strength":1000},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 24, EnemyEntity, ItemHelper and ENEMY024.CFG",
+          "career_sha256": "55805c4ab8e7a84d3c2b6a769caa29711c641fd8384bd60e80a84bfa38c19b34",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Player-level equipment."
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-wraith-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {"body":"dungeon-wraith-body","label":"Wraith body","strength":30000},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 23, EnemyEntity, ItemHelper and ENEMY023.CFG",
+          "career_sha256": "d7d3ecad73d0ce78290fd4213778a81503c70c9c16bd9adeae6baa7a36c230e3",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Spectral flight, zero weight."
+        }
+      }
+    },
+    {
+      "id": "soul-dungeon-vampire-body",
+      "value": {
+        "schema": "magic-objects-v1",
+        "kind": "soul",
+        "value": {"body":"dungeon-vampire-body","label":"Vampire body","strength":70000},
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 28, EnemyEntity, ItemHelper and ENEMY028.CFG",
+          "career_sha256": "ad1291530a5e437a04838e7aa5c8f3996d62f97801db851a2cd5a4054e2b8b08",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Dry dungeon, project capsule. Mobile 28, mixed infection deferred."
         }
       }
     }

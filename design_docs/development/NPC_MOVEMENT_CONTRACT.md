@@ -1,3 +1,10 @@
+**Dry Wraith, 2026-12-20.** [Ambient arrival and restore](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
+use the existing dry flight owner. The sole starts 1.5 m above valid support.
+Full height, radius, bounds, occupants, doors and blocked routes still
+apply. The spectral profile disables force with zero classic weight.
+Other flight profiles retain their own force eligibility. Grounded Vampire
+and airborne Wraith both counter invisibility, chameleon and shadow.
+
 **Search area facing, 2026-12-20.** Reaching an unexpired area clue
 ends translation and discards the old detour. Check arrival again
 after committed travel and contact, before a slide can request a door

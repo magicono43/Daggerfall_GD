@@ -20,9 +20,28 @@
           "dungeon-grizzly-bear": "monster",
           "dungeon-archer": "humanoid",
           "dungeon-imp": "monster",
+          "dungeon-knight": "humanoid",
+          "dungeon-barbarian": "humanoid",
+          "dungeon-centaur": "dungeon-orc",
+          "dungeon-orc-warlord": "dungeon-orc",
+          "dungeon-spellsword": "humanoid",
+          "dungeon-wraith": "dungeon-wraith",
+          "dungeon-vampire": "monster",
           "dungeon-orc-shaman": "dungeon-orc"
         },
         "profiles": {
+          "dungeon-wraith": {
+            "body_fall": [15],
+            "parry": [],
+            "voice_chance": 40,
+            "humanoid": false,
+            "impact": [108,109,110,111,112],
+            "heavy_voice": [],
+            "anatomy": "DFU 1.1.1 Wraith BloodIndex 2, no parry or humanoid pain voice.",
+            "light_voice": [],
+            "blood": {"flashing":false,"archive":380,"size":0.9,"required":false,"fps":10,"blood":true,"record":2},
+            "heavy_threshold": {"numerator":1,"denominator":4}
+          },
           "humanoid": {
             "body_fall": [15],
             "voice_chance": 40,

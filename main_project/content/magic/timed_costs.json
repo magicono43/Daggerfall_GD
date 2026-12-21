@@ -238,11 +238,24 @@
               "b": 1
             }
           },
-          "fixed": 0
+          "fixed": 0,
+          "classic_components": {
+            "duration": {
+              "offset": 0,
+              "a": 28,
+              "b": 100
+            },
+            "chance": {
+              "offset": 0,
+              "a": 28,
+              "b": 100
+            }
+          }
         },
         "provenance": {
           "source": "Authored affordable native training cost; replaceable",
-          "license": "project-authored"
+          "license": "project-authored",
+          "classic_costs": "DFU 1.1.1 SetProperties, MIT. Preserve the native school and training schedule."
         }
       }
     },
@@ -293,11 +306,24 @@
               "b": 1
             }
           },
-          "fixed": 0
+          "fixed": 0,
+          "classic_components": {
+            "duration": {
+              "offset": 0,
+              "a": 20,
+              "b": 100
+            },
+            "chance": {
+              "offset": 0,
+              "a": 20,
+              "b": 100
+            }
+          }
         },
         "provenance": {
           "source": "Authored affordable native training cost; replaceable",
-          "license": "project-authored"
+          "license": "project-authored",
+          "classic_costs": "DFU 1.1.1 SetProperties, MIT. Preserve the native school and training schedule."
         }
       }
     },

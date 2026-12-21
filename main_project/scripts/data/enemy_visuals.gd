@@ -14,6 +14,12 @@ func bundled_contributions() -> Array:
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.has("spectral") or v.has("no_shadow"):
+		if v.get("kind") != "profile" or not v.get("spectral",false) is bool or not v.get("no_shadow",false) is bool:
+			return "Spectral palette and shadow switches require boolean profile values."
+		v = v.duplicate()
+		v.erase("spectral")
+		v.erase("no_shadow")
 	if v.has("audio"):
 		var audio: Variant = v.audio
 		var fields := ["profile","move","bark","attack","move_ns"]

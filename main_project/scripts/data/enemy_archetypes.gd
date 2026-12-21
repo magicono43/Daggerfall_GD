@@ -263,16 +263,26 @@ func validate_references(resources: Dictionary) -> Array:
 			if v.has("corpse") and resources.get("combat.corpses:profiles",{}).get("records",{}).get(v.corpse,{}).get("value",{}).get("kind") != "preparation": issues.append({"source":id,"target":v.corpse,"reason":"Required corpse preparation policy absent."})
 			if v.has("physical") and resources.get("combat.physical:profiles",{}).get("records",{}).get(v.physical,{}).get("value",{}).get("kind") != "model": issues.append({"source":id,"target":v.physical,"reason":"Required physical model absent."})
 			if v.get("visual","none") != "none" and resources.get("av.enemy-visuals:catalog",{}).get("records",{}).get(v.visual,{}).get("value",{}).get("kind") != "profile": issues.append({"source":id,"target":v.visual,"reason":"Required enemy visual profile absent."})
-			var policy: Dictionary = resources.get("combat.enemy-attacks:profiles",{}).get("records",{}).get(v.get("attack","stock"),{}).get("value",{})
-			if policy.get("schema") != "enemy-attacks-v1": issues.append({"source":id,"target":v.get("attack","stock"),"reason":"Required attack profile absent."})
+			var strike: String = v.get("attack","stock")
+			var attack_row: Dictionary = resources.get("combat.enemy-attacks:profiles",{}).get("records",{}).get(strike,{})
+			var policy: Dictionary = attack_row.get("value",{})
+			if policy.get("schema") != "enemy-attacks-v1":
+				issues.append(_reference_issue(records[id],"attack",strike,"Required attack profile absent."))
 			elif policy.has("sequences"):
-				var art: Dictionary = resources.get("av.enemy-visuals:catalog",{}).get("records",{}).get(v.get("visual","none"),{}).get("value",{})
+				var art_row: Dictionary = resources.get("av.enemy-visuals:catalog",{}).get("records",{}).get(v.get("visual","none"),{})
+				var art: Dictionary = art_row.get("value",{})
 				var directions: Array = art.get("states",{}).get("attack",{}).get("directions",[])
 				var slots := 0
 				for sequence in policy.sequences:
 					slots = maxi(slots,1+int(sequence.frames.max()))
 				if directions.is_empty() or directions.any(func(d): return d.images.size() < slots):
-					issues.append({"source":id,"target":v.attack,"reason":"Melee sequence requires matching attack images in every direction."})
+					var reason := "Melee sequence requires matching attack images in every direction."
+					# Follow the actual frame and art fields through unrelated later patches.
+					var issue := _reference_issue(attack_row,"sequences",strike,reason)
+					if not issue.omittable: issue = _reference_issue(records[id],"attack",strike,reason)
+					if not issue.omittable: issue = _reference_issue(records[id],"visual",v.get("visual","none"),reason)
+					if not issue.omittable: issue = _reference_issue(art_row,"states",strike,reason)
+					issues.append(issue)
 			if resources.get("npc.sensing:policies",{}).get("records",{}).get(sensing_id(v),{}).get("value",{}).get("schema") != "npc-sensing-v1": issues.append({"source":id,"target":sensing_id(v),"reason":"Required sensing policy absent."})
 			var profile: String = v.get("movement","stock")
 			var motion_row: Dictionary = resources.get("npc.movement:profiles",{}).get("records",{}).get(profile,{})
@@ -283,7 +293,12 @@ func validate_references(resources: Dictionary) -> Array:
 				issues.append(_reference_issue(records[id],"movement",profile,"Required movement profile absent."))
 			var force: Dictionary = selected_motion.get("knockback",{})
 			if force.get("enabled",false) and force.resistance < 1 and selected_body.get("base_weight_classic") == 0:
-				issues.append(_reference_issue(body_row,"base_weight_classic",profile,"Positive body weight required for eligible knockback."))
+				var reason := "Positive body weight required for eligible knockback."
+				var issue := _reference_issue(body_row,"base_weight_classic",profile,reason)
+				if not issue.omittable: issue = _reference_issue(records[id],"movement",profile,reason)
+				if not issue.omittable: issue = _reference_issue(records[id],"body",v.body,reason)
+				if not issue.omittable: issue = _reference_issue(motion_row,"knockback",v.body,reason)
+				issues.append(issue)
 			if selected_body.get("locomotion") == "flying" or selected_motion.get("mode") == "air":
 				if selected_body.get("locomotion") != "flying" or selected_body.get("water") != "dry" or selected_motion.get("mode") != "air" or not selected_motion.has("flight"):
 					var reason := "Flying body, dry medium and qualified air policy must agree."
