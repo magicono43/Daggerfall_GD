@@ -96,6 +96,20 @@ func _purpose(spell: String) -> Dictionary:
 		if not read.ok or read.record.value.kind != "spell": return fail("npc_spell_purpose_unavailable")
 		_purposes[spell] = read.record.value
 	return {"ok":true,"value":_purposes[spell]}
+## Rest can settle and SAVE before the first eligible AI interval. Materialize
+## actual assigned spells and their zero phase together, without a decision.
+func prepare_ambient(owner: Object, actor: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if owner != c.enemies.ambient or owner._pending.get("actor") != actor or not c.rest.encounter_current(owner,owner._pending.batch):
+		return fail("stale_ambient_grant")
+	var read: Dictionary = c.enemies.spell_assignment(_scope,actor)
+	if not read.ok: return read
+	if read.spells.is_empty() or read.policy == "none": return {"ok":true}
+	if not current() or _busy or not _operation.is_empty(): return fail("unavailable_ambient_grant")
+	_bindings[actor] = read
+	var bound := _binding(actor)
+	return {"ok":true} if bound.ok else bound
+
 func _binding(actor: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	if not _bindings.has(actor):

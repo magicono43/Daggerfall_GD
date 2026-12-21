@@ -190,6 +190,12 @@ authorization.
 
 # Privateer's Hold — unfinished implementation dependencies
 
+**PH-16, 2026-12-20.** The [rest roster expansion](evidence/PH-16-REST-ROSTER-2026-12-20.md)
+joins the delivered IMP-020 residents, IMP-039 dungeon rest and IMP-049
+opportunities to the existing five-block visit. This supplies a focused
+PH-07/08, PH-14, PH-20 and PH-24 check. Eight table positions, higher-level
+rosters and combined continuation remain separate.
+
 **PH-16 R1 bounded contribution, 2026-12-08:** Ordinary PH Rest now has the DFU
 selection/prompt/counter flow, TIME-owned sleep/loiter, CHAR recovery/Medical,
 current NPC/COMBAT guards, scoped future consumers and settled-only continuation.

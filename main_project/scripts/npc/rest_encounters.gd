@@ -64,7 +64,7 @@ func _dispatch() -> Dictionary:
 	var c: RefCounted = _core.get_ref()
 	var request: Dictionary = _pending.request
 	var result := {}
-	if not _pending.get("activated",false):
+	if not _pending.has("actor"):
 		_dispatching = true
 		if permitted(self,request):
 			result = c.enemies.request(self,request)
@@ -73,12 +73,14 @@ func _dispatch() -> Dictionary:
 		else:
 			result = {"ok":false,"kind":"cancelled"}
 		_dispatching = false
-		if result.get("activated",false): _pending.activated = true
-	if _pending.get("activated",false):
+		if result.get("activated",false): _pending.actor = result.actor
+	if _pending.has("actor"):
 		# The player can save before the first physics step. Bind the new
 		# resident and its unassigned COMBAT phase now, without ticking AI.
 		var prepared: Dictionary = c.sensing.relevance.prepare(c.enemies.sensory_roster(request.session))
 		if not prepared.ok: return prepared
+		var spells: Dictionary = c.enemy_spells.prepare_ambient(self,_pending.actor)
+		if not spells.ok: return spells
 		_pending.clear()
 		return {"ok":true,"kind":"encounter"}
 	if result.get("kind") in ["exhausted","rejected","cancelled","retired"]:

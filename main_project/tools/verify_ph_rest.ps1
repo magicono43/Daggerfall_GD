@@ -1,31 +1,45 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('progress-stock','progress-skills','progress-interrupt','progress-stop','progress-safe','progress-live-interrupt','progress-sheet','progress-cost','progress-live','progress-rules','progress-writer','progress-reader','progress-mod','progress-hook','progress-deferred','progress-invalid','preview','polish','followup','ui','behavior','threat','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
+    [ValidateSet('progress-stock','progress-skills','progress-interrupt','progress-stop','progress-safe','progress-live-interrupt','progress-sheet','progress-cost','progress-live','progress-rules','progress-writer','progress-reader','progress-mod','progress-hook','progress-deferred','progress-invalid','preview','polish','followup','ui','behavior','threat','encounter-rules','encounter-warrior','encounter-bear','encounter-rogue','encounter-package','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
     [switch]$Interactive,
+    [switch]$Nightblade,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300
 )
 $ErrorActionPreference='Stop'
+if($Nightblade -and $Stage -ne 'encounter-writer'){throw '-Nightblade requires encounter-writer.'}
+$seeds=@{'encounter'='0c'; 'encounter-writer'='0c'; 'encounter-warrior'='25'; 'encounter-rogue'='03'; 'encounter-bear'='19'}
+if($Nightblade){$seeds['encounter-writer']='46'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.runs/ph-rest-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity['classic_sources']=[ordered]@{}
-foreach($source in @('REST00I0.IMG','REST01I0.IMG','REST02I0.IMG','CHAR02I1.IMG','ART_PAL.COL','FONT0003.FNT','CLASS16.CFG','DAGGER.SND')){
+$identity['selection']=@{stage=$Stage;mode=$Mode;nightblade=[bool]$Nightblade;seed_byte=$seeds[$Stage];max_fps=60}
+foreach($source in @('REST00I0.IMG','REST01I0.IMG','REST02I0.IMG','CHAR02I1.IMG','ART_PAL.COL','FONT0003.FNT','CLASS05.CFG','CLASS08.CFG','CLASS16.CFG','MONSTER.BSA','DAGGER.SND','TEXT.RSC')){
     $sourcePath=Join-Path $ClassicSource $source
     if(Test-Path -LiteralPath $sourcePath){$identity.classic_sources[$source]=(Get-FileHash -LiteralPath $sourcePath).Hash}
 }
-foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/ph_rest_cases.gd","$project/tests/ph_progression_cases.gd","$project/tests/replacement_fixture.gd","$project/content/media/verification/pcm-16-1-22050.wav.bytes","$project/tests/ph_character_sheet_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
+foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/ph_rest_cases.gd","$project/tests/ph_stronghold_cases.gd","$project/tests/ph_progression_cases.gd","$project/tests/replacement_fixture.gd","$project/content/media/verification/pcm-16-1-22050.wav.bytes","$project/tests/ph_character_sheet_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -in @('progress-writer','progress-live') -and !$Interactive){@($Stage,'progress-reader')}elseif($Stage -eq 'progress-mod' -and !$Interactive){@($Stage,'progress-deferred')}elseif($Stage -eq 'encounter-writer' -and !$Interactive){@($Stage,'encounter-reader')}elseif($Stage -in @('writer','threat-writer') -and !$Interactive){@($Stage,'reader')}else{@($Stage)}
+$courses=@($Stage)
+if(!$Interactive){
+    if($Stage -in @('progress-writer','progress-live')){ $courses+='progress-reader' }
+    elseif($Stage -eq 'progress-mod'){ $courses+='progress-deferred' }
+    elseif($Stage -eq 'encounter-writer'){ $courses+='encounter-reader' }
+    elseif($Stage -eq 'encounter-package'){ $courses+=@('encounter-loose','encounter-reader') }
+    elseif($Stage -in @('writer','threat-writer')){ $courses+='reader' }
+}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-rest-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock Rest / focused rest'}}
-    # With zero opening draws the first successful gate is at minute 63,
-    # within the segment ending at minute 70. The reader keeps its own seed.
-    if($course -in @('encounter','encounter-writer')){ $fixture.inputs.seed='0c'+('00'*31) }
+    # Default 0c reaches minute 63 with zero opening draws. Other stock
+    # vectors are checked independently in ph_rest_cases. Readers start fresh.
+    if($seeds.ContainsKey($course)){ $fixture.inputs.seed=$seeds[$course]+('00'*31) }
+    if($Nightblade){ $fixture.inputs.nightblade=$true }
+    if($Stage -eq 'encounter-package'){ $fixture.inputs.package='rest.encounters' }
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
     $start=[Diagnostics.ProcessStartInfo]::new(); $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true; $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden

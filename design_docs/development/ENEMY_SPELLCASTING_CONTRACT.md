@@ -332,6 +332,14 @@ admission/payment or fresh elapsed time, then continues later owners once.
 
 ## Native boundary
 
+For [dungeon rest arrivals](REST_ACTIVITY_CONTRACT.md#random-dungeon-encounters)
+with autonomous spells, settlement initializes the same MAGIC book and NPC
+cadence used by the first eligible tactical interval. This lets an immediate
+save include both even before a physics step. Initial phase is zero. No target,
+opportunity, bow release or spell cost is assigned by this preparation. An
+existing book survives retry and restore with its learned IDs. Ordinary
+marker setup and the existing native formats remain unchanged.
+
 `base/enemy-spells` / `npc-spellcasting-native-v1` stores only actor → fractional
 phase, policy ID and compatibility signature. It links to living saved NPCs,
 their assigned policy and actual assigned MAGIC knowledge. Autonomous grants

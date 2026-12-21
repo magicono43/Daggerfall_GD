@@ -76,15 +76,27 @@ class Due:
 		return pending.duplicate(true)
 	func calendar_due_outcome(_p: Dictionary) -> Dictionary: return pending.duplicate(true)
 	func calendar_release_due(_p: Dictionary) -> Dictionary: pending.clear(); return {"ok":true}
+# Independent level-one stock vectors. Byte, gate minute, percentile, slot, activity.
+const STOCK_ROUTES := {
+	"encounter":["0c",63,12,4,"timed"],
+	"encounter-writer":["0c",63,12,4,"timed"],
+	"nightblade":["46",58,50,5,"timed"],
+	"encounter-warrior":["25",58,4,0,"loiter"],
+	"encounter-rogue":["03",57,70,1,"healed"],
+	"encounter-bear":["19",54,73,3,"timed"]
+}
+var stock_route := []
+
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.get("stage","preview")
-	if stage in ["encounter","encounter-writer"]:
+	stock_route = STOCK_ROUTES.get("nightblade" if stage == "encounter-writer" and fixture.inputs.get("nightblade",false) else stage,[])
+	if not stock_route.is_empty():
 		# The default opening maps positive flags without advancing the ambient
 		# stream. Control only initialization, leaving every real roll intact.
 		core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
 			return preload("res://scripts/rule/seed_derivation.gd").validate_material(fixture.inputs.seed.hex_decode())
 	if stage in ["mod","invalid"]: install_rest_mod(stage == "invalid")
-	if stage in ["encounter-mod","encounter-invalid","encounter-edges","encounter-uncapped"]: install_encounter_mod()
+	if stage in ["encounter-mod","encounter-invalid","encounter-edges","encounter-uncapped","encounter-package"]: install_encounter_mod()
 	var started := Time.get_ticks_usec()
 	host.controller.select_folder(fixture.classic_source)
 	observations.prepare_usec = Time.get_ticks_usec()-started
@@ -92,6 +104,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage in ["invalid","encounter-invalid"]:
 		check("malformed candidate never publishes DATA",true,not host.controller.prepared_content.ok and host.controller.providers.definitions.content_ticket() < 0)
 		if stage == "encounter-invalid":
+			rejected_encounter("missing-monster")
+			var unsuitable: Dictionary = _valid_mod.duplicate(true)
+			unsuitable.entries[0].value.encounters.tables["2"] = ["dungeon-rogue-body"]
+			write(_mod_path,JSON.stringify(unsuitable))
+			host.controller.mods.rescan(); host.controller.check_content()
+			rejected_encounter("dungeon-rogue-body")
 			var bad_mode: Dictionary = _valid_mod.duplicate(true)
 			bad_mode.entries[0].value.encounters.alert_mode = "unknown"
 			write(_mod_path,JSON.stringify(bad_mode))
@@ -100,10 +118,29 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		write(_mod_path,JSON.stringify(_valid_mod))
 		host.controller.mods.rescan(); host.controller.check_content()
 		check("corrected candidate recovers atomically",true,host.controller.prepared_content.ok)
+		if stage == "encounter-invalid" and host.controller.prepared_content.ok:
+			var corrected := candidate_rest()
+			if not corrected.is_empty():
+				check("correction preserves independent odds and original cap",[["dungeon-thief"],1,1,1],
+					[corrected.value.encounters.tables["2"],int(corrected.value.encounters.numerator),int(corrected.value.encounters.denominator),int(corrected.value.encounters.living_limit)])
+				check("recovered providers",["rest.encounters","@loose"],encounter_providers(corrected))
 		observations.invalid_recovered = host.controller.prepared_content.ok
 		return result()
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage == "encounter-package" else "run"); host.render(); shell.synchronize_startup()
+	if fixture.inputs.has("package"):
+		var registry: RefCounted = host.controller.providers.definitions
+		var published: Dictionary = registry.query("time.rest","policies","dungeon")
+		check("published package available",true,published.ok)
+		if not published.ok: return result()
+		table_precedence(published.record)
+		check("no in-session rescan or replacement",true,not host.controller.mods.rescan().ok and registry.preparation_gate().kind == "locked")
+		if not result().ok or stage == "encounter-loose": return result()
+	if stage == "encounter-rules":
+		var read: Dictionary = host.controller.providers.definitions.query("time.rest","policies","dungeon")
+		check("published dungeon policy",true,read.ok)
+		if read.ok: encounter_rules(read.record.value.encounters)
+		return result()
 	var controlled_focus: bool = DisplayServer.get_name() != "headless" and not fixture.get("interactive",false)
 	if controlled_focus:
 		observations.startup_focus_hold = shell._focus_hold != 0
@@ -138,7 +175,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		elif stage == "polish": await polish_checks()
 		elif stage == "followup": await followup_checks()
 		elif stage == "threat": await threat_checks()
-		elif stage in ["encounter","encounter-mod","encounter-writer","encounter-edges","encounter-uncapped"]: await encounter_checks()
+		elif stage.begins_with("encounter"): await encounter_checks()
 		elif stage == "ui": await ui_checks()
 		else:
 			await ui_checks()
@@ -713,6 +750,58 @@ func mod_checks() -> void:
 	check("complete legacy rest override still validates","",policy_class.reason(previous.value))
 	shell.rest_view.close()
 
+func rejected_encounter(target: String) -> void:
+	var controller: RefCounted = host.controller
+	check("no partial publication "+target,true,not controller.prepared_content.ok and controller.providers.definitions.content_ticket() < 0)
+	var matches: Array = controller.prepared_content.get("issues",[]).filter(func(i): return i.get("target") == target)
+	observations[target] = matches
+	check("one reference diagnostic "+target,1,matches.size())
+	if matches.size() == 1:
+		var source: Dictionary = matches[0].get("provider",{})
+		check("bad table attributed despite later loose odds "+target,["rest.encounters","rest.json","time.rest:policies#dungeon/encounters/tables/2"],
+			[source.get("provider"),source.get("file"),matches[0].get("referring")])
+
+func candidate_rest() -> Dictionary:
+	var controller: RefCounted = host.controller
+	var candidate: Dictionary = controller.providers.definitions.candidate_domains(controller.prepared_content.get("ticket",-1),["time.rest"])
+	check("current candidate available",true,candidate.ok)
+	return candidate.resources["time.rest:policies"].records.dungeon if candidate.ok else {}
+
+func encounter_providers(record: Dictionary) -> Array:
+	return ["encounters/tables/2","encounters/numerator"].map(func(path): return record.fields.get(path,{}).get("provider"))
+
+const PACKAGE_TABLE := ["dungeon-nightblade","","dungeon-rogue","dungeon-nightblade"]
+
+const LOOSE_TABLE := ["dungeon-warrior","dungeon-rogue"]
+
+func table_precedence(record: Dictionary) -> void:
+	var loose := stage == "encounter-loose"
+	var path := sandbox.path_join("installed-policy.json")
+	check("ordered table",LOOSE_TABLE if loose else PACKAGE_TABLE,record.value.encounters.tables["2"])
+	check("table and odds sources",["@loose" if loose else "rest.encounters","@loose"],encounter_providers(record))
+	# A cold start with a saved classic path can lock content before run().
+	# Stage external edits for the NEXT process, after menu publication.
+	var override_path: String = host.controller.mods.root.path_join("Overrides/rest.json")
+	if stage == "encounter-package":
+		write(path,JSON.stringify(record.value))
+		var odds := FileAccess.get_file_as_string(override_path)
+		write(sandbox.path_join("odds.json"),odds)
+		var patch: Dictionary = JSON.parse_string(odds)
+		patch.entries[0].value.encounters.tables = {"2":LOOSE_TABLE}
+		write(override_path,JSON.stringify(patch))
+	else:
+		var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+		if loose:
+			expected.encounters.tables["2"] = LOOSE_TABLE
+			write(override_path,FileAccess.get_file_as_string(sandbox.path_join("odds.json")))
+		check("only table 2 replaced" if loose else "installed policy restored on removal",expected,record.value)
+
+func enable_encounter_mod() -> void:
+	var mods: RefCounted = host.controller.mods
+	mods.rescan()
+	if not mods.rows().any(func(row): return row.id == "rest.encounters" and row.enabled):
+		check("enable installed package",true,mods.edit("rest.encounters","toggle").ok)
+
 func install_encounter_mod() -> void:
 	var root: String = host.controller.mods.root
 	var package := manifest("rest.encounters")
@@ -726,6 +815,7 @@ func install_encounter_mod() -> void:
 	write(root.path_join("Mods/Encounter/mod.json"),JSON.stringify(package))
 	var policy := {"period_minutes":1,"window_minutes":1,"tables":{"2":["dungeon-thief"]},"living_limit":1,"numerator":0}
 	if stage == "encounter-mod": policy.alert_mode = "contributors"
+	if stage == "encounter-package": policy.tables = {"2":PACKAGE_TABLE,"3":["dungeon-rat"]}
 	if stage == "encounter-uncapped": policy = {"period_minutes":1,"window_minutes":1,"numerator":0}
 	var patch := {"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"encounters":policy}}]}
 	_mod_path = root.path_join("Mods/Encounter/rest.json")
@@ -734,8 +824,7 @@ func install_encounter_mod() -> void:
 	write(_mod_path,JSON.stringify(patch))
 	patch.entries[0].value.encounters = {"numerator":1,"denominator":1}
 	write(root.path_join("Overrides/rest.json"),JSON.stringify(patch))
-	host.controller.mods.rescan()
-	host.controller.mods.edit("rest.encounters","toggle")
+	enable_encounter_mod()
 
 func encounter_edges(visit: String) -> void:
 	var c: RefCounted = core
@@ -818,7 +907,7 @@ func uncapped_encounters(visit: String, centre: Vector3) -> void:
 	var sense: RefCounted = core.sensing
 	var p: Dictionary = rest.policy.encounters
 	check("odds mod preserves stock capacity and placement budget",[0,48],[int(p.living_limit),int(p.attempts)])
-	check("odds mod keeps stock table",20,p.tables["2"].size())
+	check("odds mod keeps stock table",STRONGHOLD,p.tables["2"])
 	var deadline: int = sense.alert_deadline(scope,visit)
 	@warning_ignore("integer_division")
 	var start_minute: int = int(core.calendar.query().timestamp)/60000
@@ -915,6 +1004,17 @@ func cap_and_release(actor: String, visit: String, contributor: String) -> void:
 	check("final contributor clears without waiting",false,core.sensing.alert(scope,visit).active)
 	core._vital_bindings.erase(damage.get_instance_id())
 
+func item_facts(rows: Array, with_equipment := true) -> Dictionary:
+	var items := {}
+	for item: Dictionary in rows:
+		var key: String = item.id.category+"/"+item.id.number
+		items[key] = [item.profile,item.quantity,item.condition,item.material,item.get("body",""),item.get("style",""),item.get("dye","")]
+		if with_equipment: items[key].append(item.state.equipped)
+	return items
+
+func possessions_of(resident: Dictionary) -> Array:
+	return core.items.collections._records(resident.inventory) if resident.has("inventory") else []
+
 func encounter_facts(actor: String) -> Dictionary:
 	var scope: String = core.snapshot().session
 	var visit: String = core.world.nonmagical_context(scope).visit
@@ -922,7 +1022,35 @@ func encounter_facts(actor: String) -> Dictionary:
 	var r: Dictionary = enemies._residents.get(enemies._actors.get(actor,""),{})
 	if r.is_empty(): return {}
 	var pose: Dictionary = enemies.placement.sensory_pose(scope,actor,core.world._ticket)
-	return {"operation":r.request.operation,"context":r.request.context,"archetype":r.request.archetype,"generation":r.assignment,"health":core.actors.vital_projection(scope,actor).current,"living":enemies.ambient.living(core.world._ticket),"timestamp":str(core.calendar.query().timestamp),"position":str(pose.position),"alert":core.sensing.alert(scope,visit),"deadline":core.sensing.alert_deadline(scope,visit)}
+	var grants := []
+	var book: Dictionary = core.magic._actors.get(actor,{})
+	for id in book.get("order",[]): grants.append([id,book.entries[id].spell])
+	return {"operation":r.request.operation,"context":r.request.context,"archetype":r.request.archetype,
+		"generation":r.assignment,"health":core.actors.vital_projection(scope,actor).current,
+		"living":enemies.ambient.living(core.world._ticket),"timestamp":str(core.calendar.query().timestamp),
+		"position":str(pose.position),"forward":str(pose.forward),"visit":visit,
+		"alert":core.sensing.alert(scope,visit),"deadline":core.sensing.alert_deadline(scope,visit),
+		"inventory":r.get("inventory",{}),"items":item_facts(possessions_of(r)),"grants":grants,
+		"loot":r.get("loot_result",{})}
+
+func ambient_links(actor: String) -> void:
+	var scope: String = core.snapshot().session
+	var before := encounter_facts(actor)
+	var world: Dictionary = core.world.capture_records(core.provider,scope)
+	var npc: Dictionary = core.enemies.persistence.capture_records(core.provider,scope)
+	check("settled diagnostic snapshots available",true,world.ok and npc.ok)
+	if not world.ok or not npc.ok: return
+	check("actual visit accepts ambient binding",true,core.world.population.validate_links(world.payload,npc.payload).ok)
+	var request: Dictionary = npc.payload.records[npc.payload.actors[actor]].request
+	request.slot = "different-slot"
+	check("NPC rejects unrelated slot",false,core.enemies.persistence.save_validate(npc.payload).ok)
+	request.slot = "rest-encounter"
+	request.archetype = "dungeon-thief"
+	check("WORLD rejects actor outside locked table",false,core.world.population.validate_links(world.payload,npc.payload).ok)
+	request.archetype = before.archetype
+	request.layout_ticket.layout = "wrong-interior"
+	check("WORLD rejects wrong ambient layout",false,core.world.population.validate_links(world.payload,npc.payload).ok)
+	check("rejection leaves playable session intact",true,core.snapshot().ready and encounter_facts(actor) == before)
 
 func encounter_reader() -> void:
 	var hold: int = core.gates.acquire("controlled-cold-observation","",["simulation","input"])
@@ -937,8 +1065,13 @@ func encounter_reader() -> void:
 		observations.load_failure = core.snapshot()
 		return
 	var actor: String = branch.actor
-	check("same actor, level, pools, pose, cap and alert after cold restore",branch.facts,encounter_facts(actor))
+	var restored_facts := encounter_facts(actor)
+	observations.restored = restored_facts
+	check("same assignment, grants, current equipment, pools, pose, clock and alert",true,
+		preload("res://scripts/data/actor_input_formats.gd").equal_input(branch.facts,restored_facts))
 	check("RULE-003 load uses fresh stream with no encounter rerolls",0,population_draws())
+	for purpose in ["loot","npc-generation"]:
+		check("no repeat "+purpose,0,core.randomness.snapshot().sources[purpose].logical_count)
 	check("restore emits no fresh ambient activation",0,activations.size())
 	check("one availability with restoration origin",[actor],restored)
 	check("no encounter request resumes",true,core.enemies.ambient._pending.is_empty() and not core.rest.active())
@@ -949,9 +1082,39 @@ func encounter_reader() -> void:
 	check("restored foe joins tactical simulation",true,core.combat._states.has(actor))
 	check("restored foe joins live presentation",true,shell.enemy_visuals.instances.has(actor))
 	check("no repeated encounter during play",0,activations.size())
+	if restored_facts.get("archetype") == "dungeon-nightblade" and result().ok:
+		check("resumed AI keeps original learned IDs",branch.facts.grants,encounter_facts(actor).grants)
+		await fight_and_inspect(actor,"nightblade")
+
+const STRONGHOLD := [
+	"dungeon-warrior","dungeon-rogue","dungeon-rat","dungeon-grizzly-bear","dungeon-archer",
+	"dungeon-nightblade","dungeon-bat","","","",
+	"dungeon-warrior","dungeon-rogue","","","dungeon-archer",
+	"","","dungeon-orc-shaman","dungeon-warrior",""
+]
+
+class WindowDraws:
+	extends RefCounted
+	var values := []
+	var bounds := []
+	func bounded(bound: int) -> Dictionary:
+		bounds.append(bound)
+		if values.is_empty() or values[0] >= bound: return {"ok":false}
+		return {"ok":true,"value":values.pop_front()}
+
+func verify_window(table: Array, level: int, roll: int, slots: Array) -> void:
+	var rule := preload("res://scripts/rule/dungeon_encounter.gd")
+	var label := "level %d roll %d size %d" % [level,roll,table.size()]
+	var expected := slots.map(func(i): return table[i])
+	check(label+" ordered positions",expected,rule.candidates(table,level,roll))
+	for i in maxi(1,slots.size()):
+		var source := WindowDraws.new()
+		source.values = [roll-1] if slots.is_empty() else [roll-1,i]
+		var selected := rule.select(source,table,level)
+		check(label+" pick "+str(i),[true,"" if slots.is_empty() else expected[i],[100] if slots.is_empty() else [100,slots.size()]],
+			[selected.ok,selected.get("archetype"),source.bounds])
 
 func encounter_rules(p: Dictionary) -> void:
-	var rule := preload("res://scripts/rule/dungeon_encounter.gd")
 	var validator := preload("res://scripts/data/rest_policy.gd")
 	for change in [{"numerator":-1},{"denominator":0},{"numerator":37},{"modes":["unknown"]},{"window_minutes":145},{"min_metres":21},{"attempts":0},{"living_limit":-1},{"living_limit":257},{"living_limit":1.5},{"alert_mode":"local"},{"alert_mode":true},{"require_alert":1},{"alert_on_denial":0},{"tables":{"2":[]}},{"tables":{"2":["?"]}}]:
 		check("reject malformed encounter "+str(change),false,validator.encounter_reason(p.merged(change,true)).is_empty())
@@ -962,18 +1125,81 @@ func encounter_rules(p: Dictionary) -> void:
 	check("older complete replacement remains valid","",validator.encounter_reason(previous))
 	check("older complete replacement keeps contributors",false,validator.shared_alerts({"encounters":previous}))
 	var table: Array = p.tables["2"]
-	check("level one uses first six positions",["dungeon-rat","dungeon-archer"],rule.candidates(table,1,80))
-	check("level one narrower band",["dungeon-rat"],rule.candidates(table,1,95))
-	check("full high roll preserves repeated weights",["dungeon-rat","dungeon-archer","dungeon-bat","dungeon-archer","dungeon-orc-shaman"],rule.candidates(table,6,96))
-	check("upper level uses final six",["dungeon-archer","dungeon-orc-shaman"],rule.candidates(table,25,1))
-	check("empty eligible window closes",[],rule.candidates(["",""],1,80))
+	check("DFU Human Stronghold with unavailable positions",STRONGHOLD,table)
+	if table != STRONGHOLD: return
+	var kinds := {}
+	for id in table:
+		if id != "": kinds[id] = true
+	check("populated, distinct, unavailable",[12,8,8],[table.size()-table.count(""),kinds.size(),table.count("")])
+	for vector in [[1,80,range(6)],[1,81,range(3)],[1,95,range(3)],[1,96,range(4)],
+		[5,96,range(7)],[6,96,[0,1,2,3,4,5,6,10,11,14,17,18]],[10,80,[10,11]],[25,1,[14,17,18]]]:
+		verify_window(table,vector[0],vector[1],vector[2])
+	verify_window(["","","","","","","dungeon-rat"],1,80,[])
+	verify_window(["dungeon-rogue","","dungeon-rogue","dungeon-warrior"],25,1,[0,2,3])
 
 var activations := []
 func encounter_notice(fact: Dictionary) -> void:
-	if fact.get("origin") == "ambient-rest": activations.append(fact)
+	if fact.get("origin") != "ambient-rest": return
+	activations.append(fact)
+	if not stock_route.is_empty():
+		var pending: Dictionary = core.enemies.ambient._pending
+		@warning_ignore("integer_division")
+		observations.selection.actual_minute = int(pending.minute)-int(core.rest.projection().start)/60000
 
 func population_draws() -> int:
 	return core.randomness.snapshot().sources["npc-population"].logical_count
+
+func predict_stock() -> void:
+	# Replay only the eligible minute rolls on a detached source. No call to
+	# the production encounter selector or any live stream.
+	var material_hex: String = core.randomness.snapshot().material_hex
+	check("stock fixture material",stock_route[0]+"00".repeat(31),material_hex)
+	var stream: RefCounted = Seeds.derive(material_hex.hex_decode(),"npc-population").source
+	@warning_ignore("integer_division")
+	var start: int = int(core.calendar.query().timestamp)/60000
+	var rolls := []
+	for minute in range(1,66):
+		if (start+minute)%144 >= 12: continue
+		rolls.append(stream.bounded(36).value)
+		if rolls.back() != 0: continue
+		var percentile: int = stream.bounded(100).value+1
+		var slot: int = stream.bounded(6 if percentile <= 80 else 3 if percentile <= 95 else 4).value
+		check("independent first success, percentile and slot",stock_route.slice(1,4),[minute,percentile,slot])
+		observations.selection = {"gates":rolls,"minute":minute,"percentile":percentile,"slot":slot}
+		return
+	check("stock opportunity reached",true,false)
+
+func retry_equipment(operation: String) -> void:
+	var enemies: RefCounted = core.enemies
+	var rest: RefCounted = core.rest
+	var actor: String = enemies._operations[operation].actor
+	var body: Node = enemies.placement._bodies[actor].node
+	enemies.faults.equipment_ack = true
+	var held := {}
+	for attempt in 2:
+		check("retry physical commitment "+str(attempt),true,rest.retry().ok)
+		drive()
+		check("held during equipment delivery","failed",rest.projection().phase)
+		if not enemies._operations.has(operation): break
+		var work: Dictionary = enemies._operations[operation]
+		var facts := {"grant":work.gear.duplicate(true),"items":item_facts(possessions_of(work)),"rng":core.randomness.snapshot(),"time":core.calendar.query().timestamp}
+		if attempt == 0: held = facts
+		else: check("same partial gear, possessions, rolls and clock",true,held == facts and not held.items.is_empty())
+	enemies.faults.erase("equipment_ack")
+	if not enemies._operations.has(operation): return
+	# Simulate a temporarily busy tactics owner after registration. Retry must
+	# finish the single activation, including its book, before SAVE opens.
+	core.enemy_spells._busy = true
+	check("resume equipment",true,rest.retry().ok)
+	drive()
+	core.enemy_spells._busy = false
+	check("one activation awaiting spell setup",true,activations.size() == 1 and rest.projection().phase == "failed" and core.gates.blocked("save"))
+	if not enemies._residents.has(operation): return
+	var items := item_facts(possessions_of(enemies._residents[operation]))
+	var rng: Dictionary = core.randomness.snapshot()
+	check("resume activated foe",true,rest.retry().ok)
+	drive()
+	check("no second body, grant or roll after activation",true,body == enemies.placement._bodies[actor].node and items == item_facts(possessions_of(enemies._residents[operation])) and rng == core.randomness.snapshot())
 
 func encounter_checks() -> void:
 	var scope: String = core.snapshot().session
@@ -981,20 +1207,26 @@ func encounter_checks() -> void:
 	var visit: String = core.world.nonmagical_context(scope).visit
 	var enemies: RefCounted = core.enemies
 	enemies.encounter_activated.connect(encounter_notice)
-	var vanilla := stage in ["encounter","encounter-writer"]
+	var vanilla := not stock_route.is_empty()
 	var p: Dictionary = rest.policy.encounters
 	if vanilla:
-		encounter_rules(p)
+		check("resolved stock order",STRONGHOLD,p.tables["2"])
 		check("stock time window",[144,12],[int(p.period_minutes),int(p.window_minutes)])
+		check("stock chance and opening level",[1,1,2],[int(p.numerator),core.actors.enemy_generation_context(scope,core.player_actor).level,int(core.world.population.state.context.dungeon_type)])
+		predict_stock()
 	check("actual rest encounter capability","dungeon-rest",rest.capabilities.encounters)
 	check("correct probability denominator",36 if vanilla else 1,int(p.denominator))
 	check("fresh dungeon is quiet",false,core.sensing.alert(scope,visit).active)
 	var draws := population_draws()
 	if vanilla: check("classic flag assignments leave the rest stream untouched",0,draws)
+	if not result().ok: return
 	if not vanilla:
 		var read: Dictionary = host.controller.providers.definitions.query("time.rest","policies","dungeon")
 		check("loose encounter patch attribution","@loose",read.record.fields.encounters.provider)
-		if stage != "encounter-uncapped":
+		if stage == "encounter-package":
+			check("published short table reaches TIME",PACKAGE_TABLE,p.tables["2"])
+			verify_window(p.tables["2"],1,15,[0,2,3])
+		elif stage != "encounter-uncapped":
 			check("installed table survives loose odds override",["dungeon-thief"],p.tables["2"])
 		start_owned("loiter")
 		var before := Time.get_ticks_usec()
@@ -1027,16 +1259,32 @@ func encounter_checks() -> void:
 	if stage == "encounter-edges":
 		encounter_edges(visit)
 		return
-	var mode := "timed" if vanilla else "loiter"
-	var started := start_owned(mode,"9" if vanilla else "1")
-	if not started.ok: return
+	var mode: String = stock_route[4] if vanilla else "loiter"
+	var markers: Dictionary = core.world.population.state.sources.duplicate(true)
+	check("all original markers assigned",42,markers.values().filter(func(m): return m.status == "assigned").size())
+	if mode == "healed":
+		var full: int = pools().health
+		controlled_damage(core.player_actor,1)
+		check("real heal-until deficit",full-1,pools().health)
+	var before_pools := pools()
+	var practice := medical()
 	var before_count: int = enemies._actors.size()
+	var controls := stage == "encounter-warrior"
+	if not result().ok: return
+	if controls: await submit_loiter()
+	elif not start_owned(mode,"9" if vanilla else "1").ok: return
+	if not rest.active(): return
+	check("settlement blocks SAVE",true,core.gates.blocked("save"))
 	if not vanilla:
 		# Pause after real physical commitment. Recovery must reuse the chosen
 		# enemy, body, minute and random assignments before any more time passes.
 		enemies.faults.after_physics = true
 	var t := Time.get_ticks_usec()
-	drive()
+	if controls:
+		for i in 600:
+			if not rest.active() or rest.projection().phase == "failed": break
+			await frames(1)
+	else: drive()
 	if not vanilla:
 		enemies.faults.erase("after_physics")
 		check("technical hold before activation","failed",rest.projection().phase)
@@ -1046,8 +1294,11 @@ func encounter_checks() -> void:
 		var pending_id: String = enemies.ambient._pending.request.operation
 		check("pending body is not a living encounter",0,enemies.ambient.living(core.world._ticket))
 		check("no notification before registration",0,activations.size())
-		check("retry acknowledged",true,rest.retry().ok)
-		drive()
+		check("SAVE rejects held construction",false,core.begin_save_capture(core.saves,scope).ok)
+		if stage == "encounter-package": retry_equipment(pending_id)
+		else:
+			check("retry acknowledged",true,rest.retry().ok)
+			drive()
 		check("no second gate, selection or placement roll",assigned_draws,population_draws())
 		check("no additional calendar advance",committed,core.calendar.query().timestamp)
 		check("original selected request settles",true,enemies._residents.has(pending_id))
@@ -1062,23 +1313,40 @@ func encounter_checks() -> void:
 	var distance := Vector2(centre.x,centre.z).distance_to(Vector2(pose.position.x,pose.position.z))
 	observations.encounter.merge({"actor":actor,"archetype":resident.request.archetype,"distance":distance,"position":str(pose.position)})
 	if vanilla:
-		check("fixed seed selects rat","dungeon-rat",resident.request.archetype)
-		check("stock elapsed window across rest segments",4200000,rest.projection().elapsed_ms)
-		check("one completed hour credited before interruption",1,rest.projection().recovered_hours)
+		var original_seed: bool = stock_route[0] == "0c"
+		check("accepted minute matches independent gate",stock_route[1],observations.selection.actual_minute)
+		check("exact fixed-seed stock choice",STRONGHOLD[stock_route[3]],resident.request.archetype)
+		if resident.request.archetype != STRONGHOLD[stock_route[3]]: return
+		check("stock committed segment endpoint",4200000 if original_seed else 3600000,rest.projection().elapsed_ms)
+		check("only earlier hours credited",1 if original_seed else 0,rest.projection().recovered_hours)
+		observations.selection.placement_draws = observations.encounter.draws-observations.selection.gates.size()-2
+		check("bounded placement draws",true,observations.selection.placement_draws in range(2,97))
+		if not original_seed:
+			check("no coincident recovery or Medical practice",[before_pools,practice],[pools(),medical()])
+			verify_resident(resident,pose)
 	check("actual chosen archetype in resolved table",true,resident.request.archetype in p.tables["2"])
 	check("spawned within horizontal band",true,distance >= p.min_metres-0.001 and distance <= p.max_metres+0.001)
 	check("interruption wins","threat",rest.projection().get("reason"))
 	check("settled once",false,rest.active())
 	check("one additional resident",before_count+1,enemies._actors.size())
 	check("no authored marker replaced",42,core.world.population.state.sources.size())
+	check("all original assignments unchanged",true,markers == core.world.population.state.sources)
 	check("construction released",true,enemies._operations.is_empty() and enemies.ambient._pending.is_empty())
 	check("actual NPC participates in sensing",true,actor in enemies.sensory_roster(scope))
 	check("combat actor actually living",true,core.actors.encounter_capabilities(scope,actor).get("living"))
 	if not vanilla:
 		check("first committed segment interrupts loiter",600000,rest.projection().elapsed_ms)
+	if stage == "encounter-package":
+		check("short ordered table selects repeated Nightblade","dungeon-nightblade",resident.request.archetype)
+		if resident.request.archetype == "dungeon-nightblade": verify_resident(resident,pose)
+	if vanilla or stage == "encounter-package": ambient_links(actor)
 	if DisplayServer.get_name() != "headless": await capture(host,"rest-ambient-encounter")
-	if not vanilla: cap_and_release(actor,visit,source.actor)
-	if stage == "encounter-writer":
+	if stage == "encounter-mod": cap_and_release(actor,visit,source.actor)
+	if stage in ["encounter-warrior","encounter-bear","encounter-rogue"]:
+		await dismiss_and_face(actor,controls)
+		if result().ok: await fight_and_inspect(actor,resident.request.archetype.trim_prefix("dungeon-"))
+	if stage in ["encounter-writer","encounter-package"]:
+		if not result().ok: return
 		if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
 		shell.rest_view.close()
 		var saved: Dictionary = core.sensing.native_capture()
@@ -1095,6 +1363,130 @@ func encounter_checks() -> void:
 		check("rest encounter generation saved",false,identity.is_empty())
 		if identity.is_empty(): return
 		write(sandbox.path_join("encounter-native.json"),JSON.stringify({"identity":identity,"actor":actor,"facts":encounter_facts(actor)}))
+
+func controlled_damage(actor: String, amount: int) -> void:
+	var damage := Damage.new()
+	damage.core = core
+	var bound: Dictionary = core._validate_vital_bindings([{"role":"controlled-rest-damage","owner":"COMBAT","provider":damage,"lifetime":"session","ready":true,"vital_intake":"controlled-rest-damage"}])
+	core._vital_bindings.merge(bound.bindings,true)
+	var hit := damage.apply(actor,amount)
+	core._vital_bindings.erase(damage.get_instance_id())
+	check("controlled vital intake "+actor,true,hit.ok)
+
+func verify_resident(r: Dictionary, pose: Dictionary) -> void:
+	var scope: String = core.snapshot().session
+	var id: String = r.request.archetype
+	var kind := id.trim_prefix("dungeon-")
+	var bear := kind == "grizzly-bear"
+	var expected: Array = {
+		"warrior":["knights-and-mages","classic-144-male","human-warrior"],
+		"rogue":["criminals","classic-136-male","human-blade"],
+		"nightblade":["criminals","classic-133-male","human-blade"],
+		"grizzly-bear":["bears","classic-4-male","stock"]
+	}[kind]
+	check("actual team, art and attack",expected,[r.archetype.team,core.enemies.visual_actor(scope,r.actor).profile,r.archetype.get("attack","stock")])
+	check("sensing, physical and remains",["stock",id,id],[r.archetype.sensing,r.archetype.physical,r.archetype.corpse])
+	check("dry supported body",true,r.body.water == "dry" and r.body.locomotion == "ground" and is_equal_approx(pose.shape.height,r.body.height) and is_equal_approx(pose.shape.radius,r.body.radius))
+	var facts := encounter_facts(r.actor)
+	observations.arrival = facts
+	check("class/player or monster level",4 if bear else core.actors.enemy_generation_context(scope,core.player_actor).level,r.assignment.level)
+	check("assigned health in CHAR",r.assignment.health.total,facts.health.health)
+	var rows := possessions_of(r)
+	if bear:
+		check("bear has no gear or treasure",true,rows.is_empty() and not r.has("loot_result") and not r.has("inventory"))
+		check("bear monster health range",true,facts.health.health in range(13,35))
+		return
+	check("keyed treasure and player-aware outfit",[id+"-loot","player-level"],[r.loot_result.profile,r.loadout.quality])
+	check("equipped weapon and finite bow supply",true,rows.any(func(i): return i.kind == "weapon" and i.state.equipped) and rows.any(func(i): return i.profile == "dfu-item-129") and rows.any(func(i): return i.profile == "dfu-item-131" and i.quantity >= 8))
+	var spells := ["classic-spell-015","classic-spell-019"] if kind == "nightblade" else []
+	check("MAGIC grants",spells,facts.grants.map(func(g): return g[1]))
+	if not spells.is_empty():
+		check("newly assigned spell cadence has not advanced",0,core.enemy_spells.native_capture().payload.states.get(r.actor,{}).get("phase_ns",-1))
+	check("single tier remains clamped",spells,preload("res://scripts/data/enemy_archetypes.gd").spells_at(r.archetype,25))
+
+func submit_loiter() -> void:
+	var view: Control = shell.rest_view
+	var art: RefCounted = host.controller.providers.creation_art
+	var clicks: int = art.click_submissions
+	await press(KEY_L)
+	check("Loiter opens focused prompt",true,view.prompt and is_instance_valid(view._edit) and view._edit.has_focus())
+	if not view.prompt: return
+	var typed := InputEventKey.new()
+	typed.physical_keycode = KEY_2; typed.keycode = KEY_2; typed.unicode = 50; typed.pressed = true
+	host.get_viewport().push_input(typed); await frames(2)
+	typed.pressed = false; host.get_viewport().push_input(typed); await frames(2)
+	check("real duration edit","2",view._edit.text)
+	await press(KEY_ENTER)
+	check("stock Submit begins paced loiter",true,core.rest.active() and core.rest.projection().mode == "loiter" and not core.gates.menu_pause_only())
+	check("single selection click",clicks+1,art.click_submissions)
+	if core.rest.active():
+		check("active counter and Stop focus",true,view._counter.text == "2" and view.buttons.stop.has_focus())
+		observations.selection_clicks = art.click_submissions-clicks
+
+func dismiss_and_face(actor: String, controls: bool) -> void:
+	var view: Control = shell.rest_view
+	await frames(4)
+	check("threat result holds play",true,view.active() and core.gates.menu_pause_only() and view.buttons.has("dismiss"))
+	if not view.buttons.has("dismiss"): return
+	# The invisible full-parchment dismiss button owns an empty caption.
+	var labels: Array = view._popup.find_children("*","Label",true,false).filter(func(l): return not l.text.is_empty())
+	check("generic localized warning only",["There are enemies nearby."],labels.map(func(l): return l.text))
+	check("warning focus and disabled Stop",true,view.buttons.dismiss.has_focus() and view.buttons.stop.disabled)
+	# The heal counter shows elapsed hours even when activation preempts recovery.
+	check("settled hour counter","1" if controls or stage == "encounter-rogue" else "8",view._counter.text)
+	var art: RefCounted = host.controller.providers.creation_art
+	var clicks: int = art.click_submissions
+	var attacks: int = core.player_combat._serial
+	await press(KEY_R)
+	check("dismissal click once",clicks+1,art.click_submissions)
+	check("R consumed, play resumes",true,not view.active() and core.gates.simulation() and not core.rest.active() and attacks == core.player_combat._serial)
+	var point: Vector3 = core.enemies.placement.projection(core.snapshot().session,actor).position
+	var direction: Vector3 = (point-shell.view.camera.global_position).normalized()
+	shell.view.place_facing(core.snapshot().session,{"version":1,"yaw":rad_to_deg(atan2(direction.x,-direction.z)),"pitch":-rad_to_deg(asin(direction.y))})
+	await frames(4)
+	check("same enemy enters combat and presentation",true,core.combat._states.has(actor) and shell.enemy_visuals.instances.has(actor))
+	if DisplayServer.get_name() != "headless": await capture(host,"rest-ambient-visible")
+
+# Use the already qualified PH combat lane only after checking actual placement.
+func tick(count: int, delta: float) -> void:
+	for i in count:
+		if shell._focus_hold != 0: shell.focus_changed(true)
+		host._physics_process(delta)
+		await host.get_tree().physics_frame
+
+func fight_and_inspect(actor: String, kind: String) -> void:
+	var lane := preload("res://tests/ph_stronghold_cases.gd")
+	var scope: String = core.snapshot().session
+	var r: Dictionary = core.enemies._residents[core.enemies._actors[actor]]
+	if kind in ["nightblade","grizzly-bear"]:
+		host.set_physics_process(false)
+		var player := Vector3(16,38.4,-19.2)
+		var movement: Node = shell.placement
+		movement._actor.position = player+Vector3.UP*(movement._shape.shape.height*0.5+0.01)
+		movement._state.position = movement._actor.position
+		if kind == "grizzly-bear": await lane.bear_attack(self,actor,player)
+		else:
+			var ammo: int = possessions_of(r).filter(func(i): return i.profile == "dfu-item-131").front().quantity
+			var hostile: bool = await lane.ranged_attack(self,actor,kind,player)
+			check("stock Nightblade hostile for combat check",true,hostile)
+			check("one actual arrow consumed",ammo-1,possessions_of(r).filter(func(i): return i.profile == "dfu-item-131").front().quantity)
+		host.set_physics_process(true)
+	var before := item_facts(possessions_of(r),false)
+	var loot_draws: int = core.randomness.snapshot().sources.loot.logical_count
+	controlled_damage(actor,100000)
+	await frames(6)
+	var corpse: Dictionary = core.corpses.projection(scope,actor)
+	check("settled ambient remains",true,corpse.get("ready",false))
+	if not corpse.get("ready",false): observations.failed_remains = corpse; return
+	check("same remains policy and inventory",[r.request.archetype,r.get("inventory",{})],[corpse.source.policy,corpse.source.inventory])
+	check("empty bear, equipped humans",kind == "grizzly-bear",corpse.empty)
+	check("original inventory relinquished",true,possessions_of(r).is_empty())
+	for i in 2:
+		var access: Dictionary = core.corpses.access(scope,actor)
+		var read: Dictionary = core.items.collections.projection(core.enemies,{"session":scope,"context":access.corpse},access.container)
+		check("inspect remaining IDs and quantities "+str(i),true,read.ok and item_facts(read.entries,false) == before and read.entries.all(func(item): return not item.state.equipped))
+	check("death and inspection draw no loot",loot_draws,core.randomness.snapshot().sources.loot.logical_count)
+	observations.remains = {"actor":actor,"container":corpse.container,"items":before}
 
 func mouse_at(point: Vector2, click := false) -> void:
 	var motion := InputEventMouseMotion.new(); motion.position = point; motion.global_position = point

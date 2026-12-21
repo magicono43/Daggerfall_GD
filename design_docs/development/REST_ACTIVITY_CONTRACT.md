@@ -233,11 +233,26 @@ resolved values. Individual dungeon table keys can also be patched.
 | `living_limit` | Zero by default, with no living population cap. Integers 1–256 set a cap for the visit, counting offscreen ambient foes. Authored residents do not count. |
 | `tables` | Decimal dungeon type keys 0–255. Each list contains 1–256 ordered hostile archetype IDs or empty strings. An absent type has no encounter table. |
 
-Type 2 is Human Stronghold. The 20 stock positions preserve DFU's level
-windows, with only the implemented Rat, Archer, Giant Bat and Orc Shaman
-entries enabled. Repetitions weight selection. Empty slots keep their index
-and are skipped within the chosen level window. An entirely empty window
-produces no foe. Use compatible dry dungeon archetypes with complete gameplay
+Type 2 is Human Stronghold. The [expanded stock table](../../main_project/content/time/rest.json)
+preserves all 20 DFU positions. The numbers below are zero-based.
+
+| Positions | Available actor |
+| --- | --- |
+| 0, 10, 18 | Warrior |
+| 1, 11 | Rogue |
+| 2 | Rat |
+| 3 | Grizzly Bear |
+| 4, 14 | Archer |
+| 5 | Nightblade |
+| 6 | Giant Bat |
+| 17 | Orc Shaman |
+
+Positions 7–9, 12–13, 15–16 and 19 remain empty. Select the inclusive
+window using current CHAR level first, then skip unavailable slots, preserving
+order and duplicates. An empty window spends no pick draw and produces no foe.
+The [opening marker preference](DUNGEON_POPULATION_CONTRACT.md#opening-assignments-2026-12-19)
+does not restrict this table. The Nightblade retains its single opening spell
+tier even at higher levels. Use compatible dry dungeon archetypes with complete gameplay
 and presentation bindings. Existing full policy replacements without
 `encounters` retain their previous behavior. Complete encounter replacements
 omitting `alert_mode` keep the earlier contributor behavior. A partial
@@ -245,10 +260,24 @@ patch inherits the resolved mode. To restore the earlier defaults together,
 patch `"alert_mode":"contributors","living_limit":3`. Either setting can
 also be changed on its own.
 
+An encounter patch replaces the entire list at each supplied table key.
+It preserves other keys, list order, holes and repeated weights. For example,
+an installed patch can set `"tables":{"2":["dungeon-nightblade","","dungeon-rogue","dungeon-nightblade"]}`
+and a loose patch can change only `numerator` and `denominator`. The existing
+`encounters` field tracks the most recent contribution to the group.
+`encounters/tables/2` and `encounters/numerator` identify their individual
+patch winners. A reference error reports the table provider, file, field and
+target even after a valid odds patch. Correct the source and rebuild before
+menu entry. A published session remains locked.
+
 The TIME segment supplies the minute cursor. NPC holds at most one selected
 request, and only during placement or a technical retry. Ordinary placement
 tries are bounded and synchronous. A retry reuses the selected foe and
-settled work. Native capture waits for settlement and saves actual resident
+settled work. After activation, NPC retains that actor ID through relevance
+and assigned spell setup. The [tactics owner](ENEMY_SPELLCASTING_CONTRACT.md#native-boundary)
+binds assigned spells and their initial cadence before releasing TIME, without
+an AI opportunity. A technical retry at this point skips construction and
+activation. Native capture waits for settlement and saves actual resident
 and alert facts. Reload rebuilds living capacity from residents and sends
 restoration availability without a fresh activation or encounter roll.
 
@@ -316,7 +345,7 @@ including hourly Medical and does no additional end check.
 | TIME rest `_work` | One current mode/endpoints, hour count, phase, stop flag, at most one segment/hour/end request and assigned result, finite remaining end purposes; calendar, CHAR and required end owners consume it | Required work and releases finish; then clear. Active/pending capture and lifecycle replacement reject. Never serialized. |
 | TIME rest `_outcome` | One current UI/optional observer delivery with actual elapsed and reason | Dismissal/window close, next opening or session retirement. No gameplay authority and no native record. |
 | NPC player alert | One current start minute and duration. Encounter opportunities consume its deadline. Contributor mode keeps the same pair per visit and hostile. | Expiry, applicable defeat or session retirement. Native restore preserves the original timing without a new sighting. |
-| NPC ambient request | One visit and TIME batch, selected foe, assigned gate and unfinished construction. TIME requires a settled result before further advancement. | Release after activation and relevance binding, exhaustion, cancellation or scope retirement. No saved draw history. |
+| NPC ambient request | One visit and TIME batch, selected foe, assigned gate and unfinished construction or actor setup. TIME requires a settled result before further advancement. | Release after activation, relevance and spell binding, exhaustion, cancellation or scope retirement. No saved draw history. |
 | CHAR rest `pending` | One coherent hourly pool/Medical result awaiting TIME acknowledgement | Exact current TIME release. Other CHAR writes wait; no saved hour/tick receipts. |
 | TIME calendar activity receipt | Exact segment result until the initiating owner accepts it | `release_activity(owner, original_request)` after settlement. Lost release return is idempotent under the same current owner request. |
 | TIME ordinary receipt/cursor | Proof for current interval's real consumers | CORE releases previous delivered interval before minting the next. Native MOVE retains its own necessary performed proof. One scalar delivered cursor rejects obsolete intervals; no per-frame historical set. |

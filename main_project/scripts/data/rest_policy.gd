@@ -27,11 +27,19 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 		var prior: Dictionary = previous.safety
 		if not change.has("pursuit") and change.get("rule",prior.get("rule")) == prior.get("rule"):
 			result.safety = prior.merged(change,true)
+	var paths := fields.keys()
+	if fields.get("encounters") is Dictionary:
+		# Keep the existing top-level attribution and the actual winners when
+		# an unrelated patch changes odds, modes or another dungeon table.
+		for field in fields.encounters:
+			if field == "tables" and fields.encounters.tables is Dictionary:
+				for key in fields.encounters.tables: paths.append("encounters/tables/"+str(key))
+			else: paths.append("encounters/"+str(field))
 	if fields.get("encounters") is Dictionary and previous.get("encounters") is Dictionary:
 		result.encounters = previous.encounters.merged(fields.encounters,true)
 		if fields.encounters.get("tables") is Dictionary:
 			result.encounters.tables = previous.encounters.tables.merged(fields.encounters.tables,true)
-	return {"ok":true,"value":result}
+	return {"ok":true,"value":result,"field_paths":paths}
 static func _radius(value: Variant) -> bool:
 	return (value is int or value is float) and is_finite(value) and value >= 0.1 and value <= 256
 
@@ -103,16 +111,26 @@ static func reason(v: Variant) -> String:
 	return ""
 func validate_record(id: String, value: Dictionary) -> String: return reason(value) if id == "dungeon" else "Only the qualified dungeon rest profile is supported."
 func validate_references(resources: Dictionary) -> Array:
-	var record: Dictionary = resources.get(DOMAIN+":policies",{}).get("records",{}).get("dungeon",{})
+	var resource: Dictionary = resources.get(DOMAIN+":policies",{})
+	var record: Dictionary = resource.get("records",{}).get("dungeon",{})
 	if record.is_empty() or views == null or not views.available(record.value.view): return [{"source":DOMAIN,"reason":"Required dungeon rest policy/view unavailable."}]
 	var catalog: Dictionary = resources.get("npc.archetypes:catalog",{}).get("records",{})
-	for table: Array in record.value.get("encounters",{}).get("tables",{}).values():
-		for id: String in table:
+	var tables: Dictionary = record.value.get("encounters",{}).get("tables",{})
+	for key: String in tables:
+		for id: String in tables[key]:
 			if id.is_empty(): continue
 			var actor: Dictionary = catalog.get(id,{}).get("value",{})
 			if actor.get("kind") != "archetype" or actor.get("reaction") != "hostile":
-				return [{"source":"dungeon","target":id,"reason":"Dungeon encounter requires a resolved hostile archetype."}]
+				return [_table_issue(resource,record,key,id,"Dungeon encounter requires a resolved hostile archetype.")]
 			var body: Dictionary = catalog.get(actor.body,{}).get("value",{})
 			if body.get("kind") != "body" or body.get("water") != "dry" or body.get("locomotion") not in ["ground","flying"]:
-				return [{"source":"dungeon","target":id,"reason":"Rest placement requires a dry ground or flying body."}]
+				return [_table_issue(resource,record,key,id,"Rest placement requires a dry ground or flying body.")]
 	return []
+
+static func _table_issue(resource: Dictionary, record: Dictionary, key: String, id: String, reason: String) -> Dictionary:
+	var path := "encounters/tables/"+key
+	# Complete add/replace contributions precede all surviving leaf patches.
+	var contributors: Array = record.get("contributors",[])
+	var baseline: Dictionary = resource.get("replacement_source",{} if contributors.is_empty() else contributors.front())
+	return {"source":"dungeon","record":"dungeon","target":id,"reason":reason,
+		"referring":DOMAIN+":policies#dungeon/"+path,"provider":record.get("fields",{}).get(path,baseline)}

@@ -56,8 +56,12 @@ loadouts use the matching profiles. Rogue and Nightblade have distinct profiles
 `dungeon-rogue-loot` and `dungeon-nightblade-loot` sharing the Thief and
 Orc Shaman **tables** respectively. Both stock and alternate
 selection use the resolved archetype. [Rest](../time/rest.json) reuses
-the Rat, Bat, Archer and Orc Shaman bindings. The M2 scavenged rat is a
-separate authored encounter.
+the Warrior T, Rogue O, Archer, Nightblade U and Orc Shaman U bindings,
+including their own mobile-specific chances and player-aware outfits where
+applicable. Rat, Giant Bat and Grizzly Bear have no key. A repeated encounter
+slot changes selection weight only. Each arrival makes its own assignment
+once, and its remains receive the surviving possessions. The M2 scavenged
+rat is a separate authored encounter.
 
 [Outfits](../npc/outfits.json) follow `Game/Items/ItemHelper.cs`
 (`AssignEnemyStartingEquipment`). Orc and Shaman use variant 0.

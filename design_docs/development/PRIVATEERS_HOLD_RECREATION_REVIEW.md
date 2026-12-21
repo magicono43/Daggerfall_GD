@@ -659,6 +659,11 @@ they do not waive approved IMP dependency edges.
 
 ### Exploration, items and recovery
 
+**PH-16, 2026-12-20.** Warrior, Rogue, Grizzly Bear and Nightblade can
+interrupt sleep or loitering in the dry dungeon. See the
+[stock routes, mod review and remaining checks](evidence/PH-16-REST-ROSTER-2026-12-20.md).
+The opening preference affects marker selection only. Human review remains open.
+
 **PH-14 / PH-27 implemented for review, 2026-12-20.** The [special loot and
 item use assignment](handoffs/PH-14-PH-27-SPECIAL-LOOT-AND-ITEM-USE-PROMPT.md)
 covers ingredients, religious items, books, maps, recipes, potions and
@@ -763,6 +768,10 @@ a whole later IMP. For example, rest has a later live-encounter integration with
 must still use real required owners and disclose the remaining integration.
 
 ## Suggested delivery order
+
+**Prompt planning, 2026-12-20.** The [planning brief](handoffs/PH-VERTICAL-SLICE-PROMPT-PLANNING.md)
+summarizes delivered features, remaining candidates and open checks at
+`ae1d4b4`. The waves below preserve the original sequence.
 
 | Wave | Deliverable | Work that can be separated after interfaces are agreed |
 | --- | --- | --- |
