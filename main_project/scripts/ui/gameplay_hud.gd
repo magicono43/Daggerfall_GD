@@ -122,15 +122,20 @@ func _condition_symptom(event: Dictionary) -> void:
 		var hold := 2.5 if event.family == "disease" else 1.0
 		if event.text == "You feel unwell.": _feedback(event.session,"condition-symptom",hold,event.text)
 		else: notify(event.session,{"key":"magic.ready","context":"condition-symptom","text":event.text,"group":"condition","hold_scale":hold})
-func _language_pacified(session: String, subject: String, skill: String) -> void:
+func _language_pacified(session: String, subject: String, skill: String, sequence: int) -> void:
+	if scope.is_empty() or session != scope or profile.notices.routes.get("encounter.pacified") == "off": return
 	var definitions: RefCounted = shell.core.actors.definitions
 	var locale: String = shell.host.controller.providers.presentation.locale
-	var line := Text.text(definitions,locale,"encounter.unseen","You have pacified an enemy.",{},"spellbook")
+	var label := ""
 	if not subject.is_empty():
 		var read: Dictionary = definitions.query("char.career","policy","stock")
-		var label: String = read.record.value.skills.get(skill,{}).get("label",skill.capitalize()) if read.ok else skill.capitalize()
+		if read.ok: label = read.record.value.skills.get(skill,{}).get("label","")
+	var line: String
+	if label.strip_edges().is_empty():
+		line = Text.text(definitions,locale,"encounter.unseen","You have pacified an enemy.",{},"spellbook")
+	else:
 		line = Text.text(definitions,locale,"encounter.pacified","Pacified {enemy:string:plain} using {skill:string:plain} skill.",{"enemy":subject,"skill":label},"spellbook")
-	notify(session,{"key":"magic.ready","context":"language","text":line,"group":"magic","hold_scale":5.0})
+	notify(session,{"key":"encounter.pacified","context":"language-"+str(sequence),"text":line,"hold_scale":5.0})
 
 func _health_applied(event: Dictionary) -> void:
 	if event.target != shell.core.player_actor: return
@@ -206,9 +211,7 @@ func retire(session: String) -> void:
 
 func _clear_aim(session: String) -> void:
 	if session != scope: return
-	if notices.announcement.get("aim",false): notices.announcement.clear()
-	if notices.current.get("aim",false): notices.current.clear()
-	notices.queued = notices.queued.filter(func(n): return not n.get("aim",false))
+	notices.clear_aim(Time.get_ticks_msec()/1000.0)
 
 func _door_result(session: String, action: String, result: Dictionary, cast: String) -> void:
 	notify(session,{"key":"magic.door","context":result.kind,"action":action,"order":int(cast.trim_prefix("cast-")),"text":result.get("reason","")})
@@ -231,11 +234,14 @@ func notify(session: String, descriptor: Dictionary) -> String:
 	if session != scope or scope.is_empty(): return "stale"
 	if not descriptor.get("key") is String: return "invalid"
 	var fallback := "off"
-	if descriptor.key in ["character.skills","combat.equipping","combat.equipped"]: fallback = "routine"
+	if descriptor.key in ["character.skills","combat.equipping","combat.equipped","encounter.pacified"]: fallback = "routine"
 	elif descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected"]: fallback = "announcement"
 	var route: String = profile.notices.routes.get(descriptor.key,fallback)
 	if route == "off": return "filtered"
 	descriptor = descriptor.duplicate(true); descriptor.channel = route
+	if descriptor.key == "combat.ammunition":
+		var locale: String = shell.host.controller.providers.presentation.locale
+		descriptor.text = Text.text(shell.core.items.definitions,locale,"combat.ammunition","You have no arrows.",{},"hud")
 	if descriptor.has("casting_result"):
 		var locale: String = shell.host.controller.providers.presentation.locale
 		descriptor.text = Book.casting_line(shell.core.magic.definitions,locale,descriptor.casting_result,descriptor.text)
@@ -253,6 +259,8 @@ func notify(session: String, descriptor: Dictionary) -> String:
 		descriptor.supersedes = "door-cast"
 	elif descriptor.key == "character.skills":
 		descriptor.group = "skills"
+	elif descriptor.key == "encounter.pacified":
+		descriptor.group = "encounter"
 	elif descriptor.key in ["combat.equipping","combat.equipped"]:
 		descriptor.group = "equipment"
 	elif descriptor.key == "magic.choice":

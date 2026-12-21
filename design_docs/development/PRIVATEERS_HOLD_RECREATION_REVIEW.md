@@ -772,6 +772,11 @@ run from exterior door activation through the full fade to playable input.
 The [geometry and population follow-up](evidence/PH-21-CROSSING.md#geometry-and-population-initialization)
 uses the same room and separates actor construction from treasure assignment.
 
+**PH-22 / PH-24, 2026-12-21.** The [encounter and combat feedback review](evidence/PH-22-ENCOUNTER-FEEDBACK-2026-12-21.md)
+covers language success, empty-bow and enemy interactions, hand and material
+messages, and the first visible skill rows after Rest. It includes focused
+mod and cost checks. Human review, whole PH-22, PH-24 and PH-25 remain open.
+
 | ID /work | Required result and review condition | Owners /existing task | PH dependencies |
 | --- | --- | --- | --- |
 | **PH-20 — Full-dungeon native continuation** | Extend each enabled owner's capture/restore as it is introduced: source assignments, living/dead actors, ground/corpse/dropped items and money, door locks/poses, mechanism state, discovery, rest/effects and current player state. Support settled boundaries and only explicitly supported unfinished work. Cold load must reconstruct the same visit and matching preview without reroll, respawn or replay. This is shared work in every stateful package, followed by one composed course, not a last-minute SAVE patch. | SAVE plus each domain; [IMP-023](tasks/IMP-023.md) foundation and relevant later native contracts | Start contract work with PH-01; compose after enabled providers |

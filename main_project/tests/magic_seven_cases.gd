@@ -20,7 +20,11 @@ func result() -> Dictionary:
 func run(h: Control, input: Dictionary) -> Dictionary:
 	configure(h)
 	host.set_physics_process(false)
-	if stage != "seven-book": install_seven()
+	if stage == "seven-approach":
+		core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
+			var material := PackedByteArray(); material.resize(32); material[0] = 109
+			return preload("res://scripts/rule/seed_derivation.gd").validate_material(material)
+	if stage not in ["seven-book","seven-approach"]: install_seven()
 	host.controller.select_folder(input.classic_source)
 	check("validated current providers",stage != "seven-invalid",host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
@@ -31,14 +35,15 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		return result()
 	host.controller.continue_to_menu("save" if stage in ["seven-save","seven-reader","seven-defense","seven-corpse"] else "run")
 	host.render(); shell.synchronize_startup()
-	core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
+	if stage != "seven-approach":
+		core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved)
 	core.casting.started.connect(started)
 	core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
 	if stage in ["seven-reader","seven-corpse"]:
 		await read_seven()
 	else:
-		select_control("Explore Privateer's Hold")
+		select_control("Survey: Upper central hall" if stage == "seven-approach" else "Explore Privateer's Hold")
 		await wait_entry(); await frames(3)
 		check("ordinary PH entry",true,core.snapshot().ready)
 		if not core.snapshot().ready:
@@ -47,6 +52,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		actor = core.player_actor; scope = core.snapshot().session
 		hold = core.gates.acquire("casting-test",scope,["simulation"])
 		if stage == "seven-book": await book()
+		elif stage == "seven-approach": await approach()
 		else: await exercise()
 	if hold != 0: core.gates.release(hold,"casting-test"); hold = 0
 	if core.snapshot().ready or core.snapshot().status == "dead": await return_title()
@@ -297,6 +303,11 @@ func install_seven() -> void:
 	add_content(package,root,"policy","magic.counter","profiles","patch",[{"id":"default","value":{"value":policy}}])
 	if stage in ["seven-save","seven-reader","seven-language"]:
 		add_content(package,root,"vision","npc.sensing","policies","patch",[{"id":"stock","value":{"sight_range":1.5,"stealth_range":0.1,"hearing_range":0.1}}])
+	if stage == "seven-hearing":
+		var language_policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/sensing.json")).entries[0].value.language
+		language_policy.sheathed = 200
+		language_policy.drawn = 200
+		add_content(package,root,"hearing","npc.sensing","policies","patch",[{"id":"stock","value":{"sight_range":0.1,"stealth_range":0.1,"noise_acquisition":true,"language":language_policy}}])
 	write(root.path_join("mod.json"),JSON.stringify(package))
 	host.controller.mods.rescan()
 	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == "seven.fixture" and e.enabled): host.controller.mods.edit("seven.fixture","toggle")
@@ -562,22 +573,36 @@ func read_seven() -> void:
 	check("exact source, power, practice, vitals and relationship restore",expected,encounter_state())
 	check("no synthetic detection or magic roll in the fresh process",[0,0],[draws("npc-perception"),draws()])
 	check("no synthetic cast or application",true,ai_starts.is_empty() and outcomes.is_empty())
+	check("cold load has no encounter notice",[],language_lines())
 	if stage=="seven-corpse":
 		check("one defeat, corpse and captured soul remain",true,core.enemies._defeated.size()==1 and core.corpses._deaths.size()==1 and core.items.utility._stored.size()==1)
 		check("no lethal work replayed",true,core.health_effects._pending.is_empty() and core.object_spells.souls._lethal.is_empty())
 		return
 	var npc: String = core.enemies.sensory_roster(scope)[0]
 	var uses := practice("orcish")
+	check("cold peace starts without targeting, alert or a delivery cursor",[false,{},0],[core.sensing._targets.has(npc),core.sensing._alerts.duplicate(),core.sensing._notice_sequence])
 	check("hydrated traversal flags",true,core.timed_effects.traversal_for(actor).jumping and core.timed_effects.traversal_for(actor).climbing)
 	check("hydrated Shadow and language",true,core.timed_effects.utility.concealment(actor).shadow and core.timed_effects.utility.language_bonus(actor)==200)
 	await until_expiry()
 	check("all current timers expire",{},core.timed_effects._states)
 	check("no stale effect flags",true,not core.timed_effects.traversal_for(actor).jumping and not core.timed_effects.utility.concealment(actor).shadow and core.timed_effects.utility.language_bonus(actor)==0)
 	check("lasting relationship despite expiry",true,core.sensing.protects(npc,actor))
+	check("repeated observation cannot start a protected attack or alert",[false,{},0],[core.sensing._targets.has(npc),core.sensing._alerts.duplicate(),core.sensing._notice_sequence])
 	check("no repeated language draw",0,draws("npc-perception"))
 	check("no repeated practice",uses,practice("orcish"))
 	check("accepted hostile mark after restore",true,shoot(npc,"seven-mark") and core.object_spells.souls._marks.has(npc))
 	check("post-restore hostility ends peace without retry",true,not core.sensing.protects(npc,actor) and core.sensing._language.get(npc)=="broken" and practice("orcish")==uses and draws("npc-perception")==0)
+	check("expiry and broken peace publish nothing",[],language_lines())
+
+func language_lines() -> Array:
+	var notices: RefCounted = shell.gameplay_hud.notices
+	var lines := []
+	for n: Dictionary in [notices.current,notices.announcement]+notices.queued:
+		if n.get("key") == "encounter.pacified": lines.append([n.text,n.channel,n.count,n.hold_scale,n.group])
+	return lines
+
+func named_line(text: String) -> Array:
+	return [[text,"routine",1,5.0,"encounter"]]
 
 func language(npc: String) -> void:
 	var rule := preload("res://scripts/rule/language_pacification.gd")
@@ -600,6 +625,7 @@ func language(npc: String) -> void:
 		for spell in ["starter-climbing","classic-spell-036","classic-spell-037","seven-voice"]:
 			if not await cast_checked(spell): return
 	check("no check before detection",true,not core.sensing._language.has(npc) and draws("npc-perception")==rolls)
+	check("Tongues alone is silent",[],language_lines())
 	if core.sensing._language.has(npc): return
 	point_at(npc)
 	var times := []
@@ -621,8 +647,17 @@ func language(npc: String) -> void:
 	if enabled:
 		var notices: RefCounted = shell.gameplay_hud.notices
 		observations.language_notice = [notices.current,notices.announcement,notices.queued].duplicate(true)
-		check("success feedback reaches HUD",true,str(observations.language_notice).contains("Pacified") and str(observations.language_notice).contains("Orcish"))
-		await frames(2); await shot("pacified")
+		check("one sight popup with the mapped label",named_line("Pacified Orc Shaman using Orcish skill."),language_lines())
+		for i in 2: await host.get_tree().process_frame
+		await shot("pacified")
+		check("actual top stack shows the exact success",1,shell.gameplay_hud.canvas.model.routine_rows.count("Pacified Orc Shaman using Orcish skill."))
+		var capture: Dictionary = core.sensing.native_capture()
+		check("settled language state is capturable",true,capture.ok)
+		if not capture.ok: return
+		var incompatible: Dictionary = capture.payload.duplicate(true)
+		incompatible.policies.stock.language.disclosure = "sight"
+		check("changed language policy rejects restore",false,core.sensing.native_validate(incompatible).ok)
+		check("same policy remains compatible",true,core.sensing.native_validate(capture.payload).ok)
 		for spell in ["classic-spell-042","starter-shadow-true"]:
 			if not await cast_checked(spell): return
 		await write_seven()
@@ -630,6 +665,7 @@ func language(npc: String) -> void:
 		if not await cast_checked("seven-voice"): return
 		check("late buff never retries",true,core.sensing._language[npc]=="failed" and not core.sensing.protects(npc,actor) and practice("orcish")==uses+1 and draws("npc-perception")==rolls+1)
 		await shadow_checks(npc)
+		check("failure, late buff and reacquisition stay silent",[],language_lines())
 
 func sense(npc: String, label: String) -> Dictionary:
 	var base := draws("npc-perception")
@@ -677,6 +713,75 @@ func shadow_checks(npc: String) -> void:
 	var seen := sense(npc,"revealed")
 	check("real sight reacquisition without new language check",true,seen.detected and seen.reason=="accepted-sight" and practice("orcish")==uses and core.sensing._language[npc]=="failed")
 
+func hearing(npc: String) -> void:
+	var hud: Control = shell.gameplay_hud
+	var npc_owner: RefCounted = core.sensing
+	check("current HUD and fresh encounter",[scope,{}],[hud.scope,npc_owner._language])
+	if hud.scope != scope or not npc_owner._language.is_empty(): return
+	var uses := practice("orcish")
+	var before := draws("npc-perception")
+	point_at(npc)
+	core.gates.release(hold,"casting-test"); hold = 0
+	key(KEY_W,true)
+	for i in 12:
+		host._physics_process(1.0/60.0)
+		if npc_owner._language.has(npc): break
+	key(KEY_W,false)
+	var track: Dictionary = npc_owner._tracks.get(npc,{}).get(actor,{})
+	observations.first = [track.get("reason"),npc_owner._language.duplicate(),hud.notices.rows(),hud.notices.timer,draws("npc-perception")-before]
+	check("actual hearing, committed peace",["accepted-hearing","peace"],[track.get("reason"),npc_owner._language.get(npc)])
+	if npc_owner._language.get(npc) != "peace": return
+	check("one draw and practice",[1,uses+3],[draws("npc-perception")-before,practice("orcish")])
+	var line := "Pacified Orc Shaman using Orcish skill."
+	check("nonvisual public name and mapped skill",[line],hud.notices.rows())
+	check("channel and initial hold",[named_line(line),5.0],[language_lines(),hud.notices.timer])
+	check("no sight, destination, target or initial alert",[{}, {},false,{}],[track.visual,track.destination,npc_owner._targets.has(npc),npc_owner._alerts])
+	if not result().ok: return
+	core.casting.ready_cleared.emit(scope)
+	hud._language_pacified("retired","private","orcish",1)
+	host._physics_process(1.0/60.0)
+	shell.ground.retry_activity()
+	hold = core.gates.acquire("casting-test",scope,["simulation"])
+	for i in 2: await host.get_tree().process_frame
+	await shot("heard")
+	check("stale callbacks, aim cancellation and repeat do not affect the row",[[line],1,uses+3],[hud.canvas.model.routine_rows,draws("npc-perception")-before,practice("orcish")])
+	check("visible passive row",[true,line,1],[hud.canvas._routine.is_visible_in_tree(),hud.canvas._routine.text,hud.canvas._routine.get_line_count()])
+	var started: float = hud.notices.current.last
+	hud.notices.advance(started+5.5)
+	check("halfway through outgoing scroll",0.5,hud.notices.scroll_fraction())
+	hud.notices.advance(started+6.0)
+	check("automatic dismissal",[],hud.notices.rows())
+
+func approach() -> void:
+	var sensing: RefCounted = core.sensing
+	var source: Dictionary = core.world.population.state.sources
+	check("stock population",42,source.size())
+	var before := draws("npc-perception")
+	var uses := practice("impish")
+	core.gates.release(hold,"casting-test"); hold = 0
+	if core.player_combat.drawn_intent():
+		key(KEY_X,true); shell.deliver_input(); key(KEY_X,false); shell.deliver_input()
+	check("sheathed with no Tongues",[false,0],[core.player_combat.drawn_intent(),core.timed_effects.utility.language_bonus(actor)])
+	key(KEY_W,true)
+	for i in 80:
+		host._physics_process(1.0/60.0)
+		if "peace" in sensing._language.values(): break
+	key(KEY_W,false)
+	shell.ground.retry_activity()
+	hold = core.gates.acquire("casting-test",scope,["simulation"])
+	observations.opening = {"draws":draws("npc-perception")-before,"lines":language_lines(),"actors":[],"position":str(shell.placement.snapshot().position)}
+	for npc: String in sensing._tracks:
+		var t: Dictionary = sensing._tracks[npc].get(actor,{})
+		observations.opening.actors.append([npc,core.enemies.interaction_subject(scope,npc,false).get("name"),t.get("reason"),t.get("stealth"),sensing._language.get(npc)])
+	var line := "Pacified Imp using Impish skill."
+	check("ordinary upper hall encounter",named_line(line),language_lines())
+	check("one Stealth and one language draw plus real practice",[2,uses+3],[draws("npc-perception")-before,practice("impish")])
+	var seen: Array = observations.opening.actors.filter(func(row): return row[1]=="Imp" and row[2]=="accepted-stealth-clue" and row[4]=="peace")
+	check("Imp failed to overlook the player once",true,seen.size()==1 and seen[0][3].roll.failure)
+	for i in 2: await host.get_tree().process_frame
+	check("ordinary visible row",[line],shell.gameplay_hud.canvas.model.routine_rows)
+	await shot("approach")
+
 func exercise() -> void:
 	var roster: Array = core.enemies.sensory_roster(scope)
 	check("one real shaman",1,roster.size())
@@ -684,6 +789,7 @@ func exercise() -> void:
 	var npc: String = roster[0]
 	observations.start = [str(core.casting.world.context().poses[actor].position),str(core.casting.world.context().poses[npc].position)]
 	if stage=="seven-mod": await mod_checks(npc)
+	if stage=="seven-hearing": await hearing(npc)
 	if stage in ["seven-defense","seven-return"]: await defense(npc)
 	if stage in ["seven-save","seven-language"]: await language(npc)
 	observations.resolutions = resolutions; observations.events = outcomes

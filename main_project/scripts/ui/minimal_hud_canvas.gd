@@ -21,7 +21,7 @@ func _ready() -> void:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.clip_text = true
 		label.add_theme_constant_override("line_spacing",0)
-		label.add_theme_color_override("font_shadow_color",Color(0,0,0,0.9))
+		label.add_theme_color_override("font_shadow_color",Color8(93,77,12))
 		label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		label.name = "Announcement" if id == 17 else "PopupRow"+str(id)
 		if id == 17: add_child(label); _announcement = label

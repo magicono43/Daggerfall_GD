@@ -468,7 +468,11 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	if t.category in ["door","mechanism"] and (selected == "info" or "activate" not in t.capabilities): return _mechanism(t,selected)
 	if describe_enemy or (selected == "info" and t.category == "corpse"): return _describe_actor(t,v)
 	if selected == "info" and not info_pile: return result("handled",v.description[t.category],"description")
-	if t.category not in ["door","mechanism"] and v.modes[selected] == "unavailable": return result("blocked",v.feedback.unavailable,"mode_unavailable")
+	if t.category not in ["door","mechanism"] and v.modes[selected] == "unavailable":
+		# No pickpocket provider. Keep a terminal refusal, with no popup
+		# for the ordinary live enemy. Other refusals still carry feedback.
+		if world_target and t.category == "npc" and selected == "steal": return result("blocked","","mode_unavailable")
+		return result("blocked",v.feedback.unavailable,"mode_unavailable")
 	# Talk/Steal share ordinary loot only for the live WORLD provider. A
 	# controlled trade/private/quest participant cannot inherit this shortcut.
 	if selected in ["talk","steal"] and t.category in ["ordinary","corpse"] and not world_target: return result("blocked",v.feedback.unavailable,"mode_unavailable")

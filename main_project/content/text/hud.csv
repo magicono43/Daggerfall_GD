@@ -2,3 +2,4 @@ schema,codec,collection,locale,key,operation,base,optional,essential,placeholder
 text-catalog-v1,text-token-v1,hud,en,combat.equipping,add,en,false,false,item:string:plain,false,Equipping {item:string:plain}
 text-catalog-v1,text-token-v1,hud,en,combat.equipped.right,add,en,false,false,,false,Right hand equipped.
 text-catalog-v1,text-token-v1,hud,en,combat.equipped.left,add,en,false,false,,false,Left hand equipped.
+text-catalog-v1,text-token-v1,hud,en,combat.ammunition,add,en,false,false,,false,You have no arrows.

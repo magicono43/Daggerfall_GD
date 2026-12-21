@@ -44,8 +44,15 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 func select_and_click(code: Key) -> Dictionary:
 	# This course owns fixed simulation ticks. Deliver the viewport's pending
 	# input edges without advancing the actors between the four observations.
+	var previous: String = core.interactions.mode
+	var prior_count: int = hud.submitted
 	for pressed in [true,false]:
 		key(code,pressed); shell.deliver_input(); await frames(1)
+	var selected: String = core.interactions.mode
+	check("only actual mode changes submit "+selected,prior_count+int(previous!=selected),hud.submitted)
+	if previous != selected:
+		var label := "dialogue" if selected == "talk" else selected
+		check("actual mid-screen mode "+selected,"Interaction is now in "+label+" mode.",hud.notices.announcement.get("text"))
 	var target: Dictionary = core.interactions.target().get("target",{})
 	var submitted: int = hud.submitted
 	for down in [true,false]:
@@ -68,7 +75,8 @@ func punch(down := false) -> void:
 			for code in [KEY_2,KEY_3,KEY_4,KEY_1]:
 				var reply := await select_and_click(code)
 				if code == KEY_1:
-					check("no theft fallback","mode_unavailable",reply.get("notice_key"))
+					check("quiet terminal theft refusal",["blocked","mode_unavailable",""],[reply.get("kind"),reply.get("notice_key"),reply.get("reason")])
+					check("Steal mode announcement survives click","Interaction is now in steal mode.",hud.notices.announcement.get("text"))
 					continue
 				check("live public rat "+str(code),["enemy","You see a Rat."],[reply.get("notice_key"),reply.get("reason")])
 				check("rat reaches actual top popup "+str(code),true,"You see a Rat." in hud.notices.rows())

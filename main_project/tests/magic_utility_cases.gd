@@ -75,6 +75,9 @@ func install_timed() -> void:
 	var dot_model: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed.json")).entries.filter(func(e: Dictionary): return e.id == "damage-health-over-time")[0].value
 	dot_model.value.timing = "gameplay-seconds"; dot_model.value.save_modifier = -10000; dot_model.value.pulse.interval_units = 2
 	var dot_definition: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/timed_spells.json")).entries.filter(func(e: Dictionary): return e.id == "damage-health-over-time")[0].value
+	# This fixture has its own variant and no classic record. The shipped
+	# damage model retains the sole mapping to its original variant.
+	dot_definition.classic = []
 	dot_definition.variants = ["utility-dot.default"]; dot_definition.targets = Magic.TARGETS
 	extra.append({"id":"utility-dot","value":dot_definition})
 	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/definitions.json")).entries.filter(func(e: Dictionary): return e.id == "lesser-damage-health")[0].value
@@ -138,6 +141,7 @@ func install_timed() -> void:
 	write(root.path_join("mod.json"),JSON.stringify(package)); host.controller.mods.rescan()
 	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == "utility.fixture" and e.enabled): host.controller.mods.edit("utility.fixture","toggle")
 func run(h: Control, input: Dictionary) -> Dictionary:
+	if str(input.stage).begins_with("encounter-"): return await preload("res://tests/encounter_feedback_cases.gd").new().run(h,input)
 	if str(input.stage).begins_with("seven-"): return await preload("res://tests/magic_seven_cases.gd").new().run(h,input)
 	configure(h); host.set_physics_process(false); install_timed()
 	host.controller.select_folder(input.classic_source)
@@ -223,16 +227,27 @@ func utility_class_checks() -> void:
 	check("class categorization excludes humanoid-monster profile",false,core.timed_effects.utility.social_eligible(npc,core.health_effects.model("pacify-humanoid").value).eligible)
 	await cast_checked("utility-pacify-area")
 	check("wrong-category real cast leaves enemy class hostile",false,core.sensing.protects(npc,actor))
+	var before: Dictionary = core.sensing._language.duplicate()
 	await cast_checked("utility-charm-area")
 	check("actual Charm establishes enemy-class nonhostility",true,core.sensing.protects(npc,actor))
+	check_spell_peace("Charm",before)
 	await cast_checked("utility-hostile-area")
 	check("accepted hostile effect breaks actual Charm protection",false,core.sensing.protects(npc,actor))
+func check_spell_peace(spell: String, before: Dictionary) -> void:
+	var notices: RefCounted = shell.gameplay_hud.notices
+	var rows: Array = [notices.current,notices.announcement]+notices.queued
+	# A previous interval can have a failed or excluded first encounter.
+	check(spell+" leaves encounter memory unchanged",before,core.sensing._language.duplicate())
+	check(spell+" alone issues no language notice",[0,false],[core.sensing._notice_sequence,rows.any(func(row): return row.get("key")=="encounter.pacified")])
+
 func utility_dot_checks() -> void:
 	var actor: String = core.player_actor; var scope: String = core.snapshot().session
 	var npc: String = core.enemies.sensory_roster(scope)[0]
 	await cast_checked("starter-invisibility-normal")
+	var before: Dictionary = core.sensing._language.duplicate()
 	await cast_checked("utility-pacify-area")
 	check("initial DOT starts with an actual protected target",true,core.sensing.protects(npc,actor))
+	check_spell_peace("Pacify",before)
 	refill(); check("hostile DOT begins through paid production casting",true,begin_spell("utility-dot-area").ok)
 	core.health_effects.faults.after_timed_intake = true
 	check("lost initial source acknowledgement suspends exact delivery",false,tick(200).ok)

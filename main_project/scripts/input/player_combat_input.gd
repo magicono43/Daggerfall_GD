@@ -78,7 +78,7 @@ func edge(e: Dictionary) -> bool:
 	if not ready.ok: last_result = ready; return true
 	if ready.source.get("role","") == "bow":
 		last_result = owner.admit() if ready.available else {"ok":false,"kind":"bow_unavailable"}
-		if last_result.get("kind") == "no_ammunition": routine_notice.emit(e.session,{"key":"combat.ammunition","context":"empty","text":"No eligible arrows."})
+		if last_result.get("kind") == "no_ammunition": routine_notice.emit(e.session,{"key":"combat.ammunition","context":"empty"})
 		return true
 	if not ready.available:
 		last_result = ready

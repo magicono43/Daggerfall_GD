@@ -83,7 +83,7 @@ func equip_bow() -> void:
 	check("normal owner selects actual bow","bow",core.player_combat.source().get("source",{}).get("role"))
 func run(h: Control, input: Dictionary) -> Dictionary:
 	configure(h); host.set_physics_process(false)
-	if stage in ["ammo","mod-review"]: install_ammo_mod()
+	if stage in ["ammo","ammo-text","mod-review"]: install_ammo_mod()
 	if stage == "mod-review": install_archery_review()
 	if stage in ["collision","impact","source-loss"]: install_contact_mod()
 	if stage == "summoned": install_short_creation()
@@ -130,7 +130,8 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		observations.original_archer = archers[0]
 	key(KEY_X,true); await frames(1); key(KEY_X,false); await frames(2)
 	await equip_bow()
-	check("finite arrows in selected normal outfit",6 if stage in ["ammo","mod-review"] else 30,ammunition())
+	check("finite arrows in selected normal outfit",0 if stage == "ammo-text" else 6 if stage in ["ammo","mod-review"] else 30,ammunition())
+	if stage == "ammo-text": await empty_bow("The quiver is empty.",true)
 	if stage == "casting": await BowCasting.run(self)
 	if stage == "spellbook": await BowCasting.spellbook(self)
 	if stage == "casting-writer": await BowCasting.write_save(self)
@@ -161,6 +162,12 @@ func install_ammo_mod() -> void:
 	var outfits: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry.json")).entries[0].value.outfits
 	for outfit: Dictionary in outfits:
 		if outfit.id != "ph-archer-kit": continue
+		if stage == "ammo-text":
+			outfit.kit.entries.remove_at(1)
+			package.content.append("hud.csv")
+			package.capabilities.append("text-catalog-v1")
+			write(root.path_join("hud.csv"),csv([row("combat.ammunition","en","The quiver is empty.","replace","en","",false,false,false,"hud")]))
+			continue
 		outfit.kit.entries[1] = {"id":"arrows","profile":"review-silver-arrow","category":"neutral","body":"female-human","material":"silver","style":"0","quantity":4}
 		outfit.kit.entries.append({"id":"ordinary-arrows","profile":"dfu-item-131","category":"neutral","body":"female-human","style":"0","quantity":2})
 	write(root.path_join("scenario.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"privateers-hold-geometry","value":{"outfits":outfits}}]}))
@@ -261,12 +268,45 @@ func ammunition_checks() -> void:
 	check("exact practice retry never awards twice",trained+6,practice("archery"))
 	check("finite last mixed units are all consumed",0,ammunition())
 	await settle_bow()
+	await empty_bow("You have no arrows.")
+
+func empty_bow(line: String, replenish := false) -> void:
+	var hud: Control = shell.gameplay_hud
+	var notices: RefCounted = hud.notices
+	check("last release or equip is not a refused start",false,notices.announcement.get("key") == "combat.ammunition")
+	var scope: String = core.snapshot().session
+	var fatigue: int = core.actors.vital_projection(scope,"player").current.fatigue
+	var trained := practice("archery")
+	var submitted: int = hud.submitted
 	var count := arrow_cues.filter(func(e): return e.kind == "release").size()
-	await attack_edge(true); await attack_edge(false)
+	await attack_edge(true)
+	check("fresh empty bow refusal","no_ammunition",shell.player_combat_input.last_result.get("kind"))
+	for i in 4: await host.get_tree().process_frame
+	var n: Dictionary = notices.announcement
+	check("one passive mid-screen row",[1,"combat.ammunition",line,1,line,true],[hud.submitted-submitted,n.get("key"),n.get("text"),n.get("count"),hud.canvas._announcement.text,hud.canvas._announcement.is_visible_in_tree()])
+	if n.get("key") != "combat.ammunition": return
+	check("1.5 seconds and no top duplicate",[1.5,false],[n.until-n.last,line in notices.rows()])
+	check("held input spends nothing",[fatigue,trained],[core.actors.vital_projection(scope,"player").current.fatigue,practice("archery")])
+	observations.empty_bow = n.duplicate(true)
+	await shot("no-arrows")
 	check("no ammo start creates no attack",{},core.player_combat._active)
 	check("no ammo start creates no cooldown",false,core.player_combat._cooling())
 	check("no ammo preserves drawn intent",true,core.player_combat._drawn)
 	check("no phantom release",count,arrow_cues.filter(func(e): return e.kind == "release").size())
+	notices.advance(n.until)
+	check("warning expires without dismissal",{},notices.announcement)
+	if replenish:
+		var added := await create_arrows()
+		if not added.ok: return
+		await draw_after_spell()
+		check("replenishment cannot start a held shot",true,ammunition()>0 and core.player_combat._active.is_empty() and core.archery._flights.is_empty())
+	await attack_edge(false)
+	if replenish:
+		await attack_edge(true)
+		check("fresh attack admits after replenishment",true,core.player_combat._active.get("bow",false))
+		await attack_edge(false)
+	else:
+		check("release does not repeat the warning",submitted+1,hud.submitted)
 func lifecycle_checks() -> void:
 	var before := ammunition(); var archery := practice("archery"); var critical := practice("critical-strike")
 	var fatigue: int = core.actors.vital_projection(core.snapshot().session,"player").current.fatigue
@@ -824,6 +864,7 @@ func summoned_checks() -> void:
 	for i in 7:
 		if not advance_ms(50): return
 	check("expiry at release cancels instead of launching",0,core.archery._flights.size())
+	check("loss during draw is not a refused start",false,shell.gameplay_hud.notices.announcement.get("key") == "combat.ammunition")
 	check("no-ammo release starts captured cooldown",true,core.player_combat._cooling())
 	check("no-ammo release adds no fatigue",fatigue,core.actors.vital_projection(core.snapshot().session,"player").current.fatigue)
 	check("no-ammo release adds no practice",trained,practice("archery"))

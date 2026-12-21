@@ -40,6 +40,19 @@ func advance(now: float) -> void:
 		current = queued.pop_front() if not queued.is_empty() else {}
 	if current.is_empty(): timer = 0
 
+func clear_aim(now: float) -> void:
+	if policy.is_empty(): return
+	if current.get("aim",false): advance(now)
+	if announcement.get("aim",false): announcement.clear()
+	queued = queued.filter(func(n: Dictionary): return not n.get("aim",false))
+	if not current.get("aim",false): return
+	current = queued.pop_front() if not queued.is_empty() else {}
+	# Removing a scrolling prompt completes its transition immediately.
+	# Keep the remaining delay requested by messages arriving during scroll.
+	if current.is_empty(): timer = 0
+	elif timer < 0: timer += _next_delay
+	_next_delay = float(policy.scroll_seconds)
+
 func submit(session: String, descriptor: Dictionary, now: float) -> String:
 	if session.is_empty() or session != scope or policy.is_empty(): return "stale"
 	if not descriptor.get("key") is String or descriptor.key.is_empty() or descriptor.key.length() > 256 or not descriptor.get("context") is String or descriptor.context.length() > 512 or not descriptor.get("text") is String or descriptor.text.is_empty() or descriptor.text.length() > 2048 or descriptor.get("channel","routine") not in ["routine","announcement"]: return "invalid"

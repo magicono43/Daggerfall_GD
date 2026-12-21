@@ -16,6 +16,23 @@ delivery keep their existing owners. See the [controlled and ordinary comparison
 
 # NPC sensing and target intent — IMP-020 Increment 2
 
+**PH-22, 2026-12-21.** [NPC-012-D03 as amended](../design/GAMEPLAY_DECISIONS.md#npc-012-interview-decisions)
+applies to successful first detection only. In `npc.sensing:policies` the complete
+`language` field may include `disclosure`. Omitting it or using `"all"` permits
+the public type and skill for sight, accepted hearing and accepted stealth clues.
+`"sight"` preserves the old generic message outside sight. Reject other supplied
+values. Omitting the whole language policy or setting `enabled` false disables
+the attempt. `feedback` false suppresses the signal independently of practice.
+
+Capture the disclosure decision at detection. After cancellation and CHAR
+acknowledgement, remove the pending entry before emitting `language_pacified`
+with session, public type, mapped skill key and a scoped notice sequence.
+Anonymous results carry two empty strings. Read only a current resident's
+optional public label. Do not derive it from private actor data. The cursor
+distinguishes simultaneous successes and ends at session retirement. No UI
+receipt, cursor or popup enters SAVE. Keep the existing resolved-policy
+compatibility check and stock record shape. See [examples and checks](evidence/PH-22-ENCOUNTER-FEEDBACK-2026-12-21.md).
+
 **2026-12-17 PH extension.** On first accepted player detection by a hostile
 observer, resolve a mapped nonquest monster or class language before alert and
 targeting. The published language policy uses live CHAR skill, Personality, weapon

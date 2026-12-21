@@ -15,16 +15,30 @@ func run(owner: RefCounted) -> void:
 	check("draw/sheath never adds DFU popup text",submitted,hud.submitted)
 	await h.press(KEY_3)
 	check("mode feedback uses native mid-screen channel","interaction.mode",hud.notices.announcement.get("key"))
+	check("exact Info wording","Interaction is now in info mode.",hud.canvas._announcement.text)
+	var changed: int = hud.submitted
+	await h.press(KEY_3)
+	check("same mode does not refresh or repeat",changed,hud.submitted)
 	check("mode feedback never enters top popup",{},hud.notices.current)
 	await h.press(KEY_Z)
 	check("hand switching remains native top popup","combat.hand",hud.notices.current.get("key"))
 	await h.press(KEY_Z)
 	check("distinct hand changes accumulate together",2,hud.notices.rows().size())
+	check("exact hand labels in switch order",["Using weapon in left hand.","Using weapon in right hand."],hud.notices.rows())
+	check("FONT0003, stock ink and shadow",["Daggerfall FONT0003","f3ef2c","5d4d0c"],[hud.canvas._routine.get_theme_font("font").get_font_name(),hud.canvas._routine.get_theme_color("font_color").to_html(false),hud.canvas._routine.get_theme_color("font_shadow_color").to_html(false)])
 	if DisplayServer.get_name() != "headless": await h.capture(h.host,"dfu-native-hand-stack")
 	var scope: String = h.core.snapshot().session
 	check("generic Info diagnostic is not native named feedback","filtered",hud.notify(scope,{"key":"interaction.description","context":"controlled-info","text":"A person or creature."}))
 	check("unlocked-door diagnostic is not a native popup","filtered",hud.notify(scope,{"key":"interaction.mechanism.described","context":"unlocked","text":"An unlocked door."}))
 	check("locked-door description keeps native mid-screen route","announcement",hud.notify(scope,{"key":"interaction.mechanism.lock_info","context":"controlled-locked","text":"Controlled lock inspection channel"}))
+	# Real clicks cover the quiet NPC refusal. Exercise the other classified
+	# reasons at the delivery boundary with the published ordinary profile.
+	var interactions: RefCounted = h.core.interactions
+	var feedback: Dictionary = interactions.policy("ordinary").record.value.feedback
+	interactions._feedback(interactions.result("blocked",feedback.unavailable,"mode_unavailable"))
+	check("other unavailable modes still announce",["interaction.mode_unavailable",feedback.unavailable],[hud.notices.announcement.get("key"),hud.notices.announcement.get("text")])
+	interactions._feedback(interactions.result("blocked",feedback.far,"too_far"))
+	check("too-far warning stays mid-screen",["interaction.too_far","You are too far away..."],[hud.notices.announcement.get("key"),hud.notices.announcement.get("text")])
 	hud.notices.current.clear(); hud.notices.queued.clear(); hud.notices.announcement.clear()
 	var now := Time.get_ticks_msec()/1000.0
 	for i in 12: hud.notices.submit(scope,{"key":"controlled.scroll","context":str(i),"text":"Controlled scrolling row %02d" % (i+1)},now)
@@ -52,6 +66,28 @@ func run(owner: RefCounted) -> void:
 	check("legacy complete HUD profile still validates","",data.validate_record("minimal",value))
 	value.notices.scroll_seconds = 0
 	check("invalid scroll speed rejects",false,data.validate_record("minimal",value).is_empty())
+	material_cases(hud)
+
+func material_cases(hud: Control) -> void:
+	# Controlled settled components at the AV boundary. R35/R42 cover real
+	# steel and silver contact. Keep the presentation cursor isolated here.
+	var av: Node = h.shell.combat_feedback
+	var start: int = av._after_cue
+	var submitted: int = hud.submitted
+	var event := {"session":hud.scope,"attack":"material-test","operation":"material-test","target":"controlled","actor":h.core.player_actor,"model":"monster","point":Vector3.ZERO,"source":{"kind":"weapon"},"component":{"kind":"ineffective","actual_loss":0,"id":"one"},"cue_sequence":start+1}
+	av.present(event.merged({"session":"stale"},true))
+	av.present(event.merged({"actor":"controlled","target":h.core.player_actor},true))
+	event.cue_sequence += 1
+	av.present(event.merged({"component":{"kind":"miss","actual_loss":0,"id":"miss"}},true))
+	check("stale, NPC and miss do not report player immunity",submitted,hud.submitted)
+	event.cue_sequence += 1
+	av.present(event); av.present(event)
+	event.cue_sequence += 1; event.component.id = "two"; av.present(event)
+	check("one player attack, one immunity line",[submitted+1,["The material of the weapon you are using is ineffective."]],[hud.submitted,hud.notices.rows()])
+	av.release_operation(event.operation)
+	av.present(event)
+	check("late cue after release stays quiet",submitted+1,hud.submitted)
+	av._after_cue = start
 
 func notice_cases(policy: Dictionary) -> void:
 	var n := preload("res://scripts/ui/hud_notices.gd").new()
@@ -82,6 +118,30 @@ func notice_cases(policy: Dictionary) -> void:
 	n.advance(60); check("all hidden UI work expires",true,n.current.is_empty() and n.queued.is_empty() and n.announcement.is_empty())
 	n.retire("s"); check("retirement releases timing",-1.0,n._last_time)
 	check("stale callbacks cannot add rows","stale",n.submit("s",d,61))
+	var speech := {"key":"encounter.pacified","context":"language-1","text":"Pacified Thief using Streetwise skill.","hold_scale":5.0}
+	n.bind("s",policy)
+	n.submit("s",d,0); n.submit("s",speech,0.5)
+	n.advance(5.5)
+	check("arrival during hold resets to five seconds",[0.0,["One",speech.text]],[n.timer,n.rows()])
+	n.advance(6.5)
+	check("one second scroll then next row",[[speech.text],0.0],[n.rows(),n.timer])
+	n.retire("s"); n.bind("s",policy)
+	n.submit("s",d,0); n.submit("s",speech,1.5)
+	check("arrival during scroll preserves outgoing row",0.5,n.scroll_fraction())
+	n.advance(2)
+	check("remaining four seconds of the deferred delay",[[speech.text],4.0],[n.rows(),n.timer])
+	n.advance(7); check("deferred row released",[],n.rows())
+	n.submit("s",speech,8)
+	check("one outcome merges","merged",n.submit("s",speech,8.1))
+	check("distinct identical success queues","queued",n.submit("s",speech.merged({"context":"language-2"},true),8.1))
+	check("no new relevance on merge",[speech.text+" x2",speech.text],n.rows())
+	n.retire("s"); n.bind("s",policy)
+	n.submit("s",{"key":"magic.ready","context":"ready","text":"Aim","aim":true,"hold_scale":0.4},0)
+	n.submit("s",speech,0.9)
+	n.clear_aim(0.9)
+	check("cancel scrolling aim retains the new result",[[speech.text],4.5],[n.rows(),n.timer])
+	n.advance(6.4)
+	check("promoted result scrolls away once",[],n.rows())
 
 func facts(health: int, maximum := 100) -> Dictionary:
 	return {"current":{"health":health,"fatigue":100,"magicka":100},"maximum":{"health":maximum,"fatigue":100,"magicka":100}}

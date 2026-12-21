@@ -68,6 +68,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await interaction_checks()
 		await controlled_checks()
 	elif stage in ["settled","updates"]: await update_checks()
+	elif stage == "burst": measure_notice_burst()
 	elif stage == "boundaries": await controlled_checks()
 	elif stage == "dfu": await preload("res://tests/hud_dfu_checks.gd").new().run(self)
 	elif stage == "framerate": await preload("res://tests/framerate_counter_cases.gd").new().run(self)
@@ -473,6 +474,25 @@ func update_checks() -> void:
 	if DisplayServer.get_name() != "headless": await capture(host,"hud-moving-mode")
 	await settings_checks()
 	await controlled_checks()
+
+func measure_notice_burst() -> void:
+	var hud: Control = shell.gameplay_hud
+	check("clean notice stack",[],hud.notices.rows())
+	if not result().ok: return
+	var before: int = hud.submitted
+	var start := Time.get_ticks_usec()
+	for i in 12:
+		shell.vitals_view.refresh()
+		hud._process(0.0)
+	observations.idle_12_usec = Time.get_ticks_usec()-start
+	start = Time.get_ticks_usec()
+	for i in 12:
+		hud._language_pacified(hud.scope,"Imp","impish",i+1)
+		shell.vitals_view.refresh()
+		hud._process(0.0)
+	observations.delivery_12_usec = Time.get_ticks_usec()-start
+	observations.burst = [hud.submitted-before,hud.notices.queued.size(),hud.canvas.model.routine_rows.count("Pacified Imp using Impish skill.")]
+	check("twelve distinct deliveries with bounded visible stack",[12,11,8],observations.burst)
 
 func measure_presenters() -> void:
 	var started := Time.get_ticks_usec()

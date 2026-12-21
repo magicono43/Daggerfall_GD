@@ -1,6 +1,6 @@
 extends RefCounted
 ## NPC observation/intent authority. No navigation, hit, death, rest or SAVE authority.
-signal language_pacified(session: String, subject: String, skill: String)
+signal language_pacified(session: String, subject: String, skill: String, sequence: int)
 const Language = preload("res://scripts/rule/language_pacification.gd")
 const Policy = preload("res://scripts/data/sensing_policy.gd")
 const E = preload("res://scripts/data/enemy_archetypes.gd")
@@ -25,6 +25,7 @@ var _targets := {}
 var _retaliation := {}
 var _language := {} # First encounter and current protection for this NPC lifetime.
 var _language_pending := [] # Only this interval's undelivered cancellations / practice.
+var _notice_sequence := 0 # Session-local presentation identity, never a SAVE fact.
 var _peace := {} # Current NPC -> protected caster relationships, no timed expiry.
 var _outcomes := {}
 var _alert_minute := -1
@@ -333,7 +334,8 @@ func _first_detection(observer: String, target: String, sight: bool) -> Dictiona
 		track.erase("prediction"); track.visual_sequence = false
 		_revision += 1
 	if success or amount > 0:
-		_language_pending.append({"actor":observer,"target":target,"skill":mapping.skill,"amount":amount,"cancel":success,"feedback":success and policy.feedback,"sight":sight})
+		var disclose: bool = sight or policy.get("disclosure","all") == "all"
+		_language_pending.append({"actor":observer,"target":target,"skill":mapping.skill,"amount":amount,"cancel":success,"feedback":success and policy.feedback,"disclose":disclose})
 	return {"ok":true,"pacified":success}
 
 func language_cancellation_current(actor: String, target: String) -> bool:
@@ -360,9 +362,16 @@ func _settle_encounters() -> Dictionary:
 			var reported := _deliver_practice()
 			if not reported.ok: return reported
 		_language_pending.pop_front()
-		if work.feedback:
-			var subject: Dictionary = core.enemies.interaction_subject(_scope,work.actor,false) if work.sight else {}
-			language_pacified.emit(_scope,subject.get("name",""),work.skill)
+		# Consume before callbacks. Neither a retry nor a second identical
+		# public type may reuse this notice. Anonymous outcomes reveal no skill.
+		if work.feedback and _current():
+			var subject := ""
+			if work.disclose:
+				var public_type: Dictionary = core.enemies.interaction_subject(_scope,work.actor,false)
+				if public_type.is_empty(): continue # No longer a current resident.
+				subject = public_type.name
+			_notice_sequence += 1
+			language_pacified.emit(_scope,subject,work.skill if not subject.is_empty() else "",_notice_sequence)
 	return {"ok":true}
 
 func pacify(owner: Object, scope: String, request: Dictionary) -> Dictionary:
@@ -634,7 +643,7 @@ func _observe(observer: String, target: String, geometry: Dictionary, minute: in
 ## CORE supplies a unique accounted eligible interval after TIME commits. Retrying
 ## this packet recovers practice only; it never resamples poses or redraws.
 func advance(packet: Dictionary) -> Dictionary:
-	if _busy or not _current() or not _core.get_ref().gates.simulation(): return failure("ineligible_or_stale")
+	if _busy or _practice_delivering or not _current() or not _core.get_ref().gates.simulation(): return failure("ineligible_or_stale")
 	if not _core.get_ref().calendar.ordinary_interval_settled(packet): return failure("clock_interval_unsettled")
 	if packet == _last_packet:
 		if not _practice_pending.is_empty() or not _language_pending.is_empty():
@@ -1173,6 +1182,7 @@ func retire_scope(scope: String) -> void:
 	_practice_cursor = 0
 	_next_reassessment.clear()
 	_language_pending.clear()
+	_notice_sequence = 0
 	for dictionary in [_policy,_policies,_profiles,_tracks,_targets,_retaliation,_peace,_language,_outcomes,_alerts,_practice_pending,_operation,_last_packet,_last_result]: dictionary.clear()
 	_retired_interval.clear()
 

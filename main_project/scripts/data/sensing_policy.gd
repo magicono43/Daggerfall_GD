@@ -12,6 +12,10 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: retur
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.has("language"):
 		var p: Variant = v.language
+		if p is Dictionary and p.has("disclosure"):
+			if p.disclosure not in ["all","sight"]: return "Language disclosure must be all or sight."
+			p = p.duplicate()
+			p.erase("disclosure")
 		if not E.keys(p,["enabled","feedback","break_on_hostile","sheathed","drawn","social_skill_divisor","social_personality_divisor","personality_divisor","success","failure","social_failure"]): return "Complete language encounter policy required."
 		for field in ["enabled","feedback","break_on_hostile"]:
 			if not p[field] is bool: return "Explicit language permission required."

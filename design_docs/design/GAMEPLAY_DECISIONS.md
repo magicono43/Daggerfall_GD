@@ -1506,6 +1506,7 @@ The user answered “Yes” to each of the three interview recommendations.
 - **NPC-012-D01 — 2026-11-11.** Successful language pacification lasts and covers the player and eligible player allies. Use the agreed qualifying hostile-action break rule. Player companions are a future mod use case, outside this feature's base gameplay scope.
 - **NPC-012-D02 — 2026-11-11.** Resolve first-detection language pacification before a new attack or the observer's initial dungeon alert contribution. Success prevents that contribution and preserves alert from other observers.
 - **NPC-012-D03 — 2026-11-11.** Default to success feedback naming the enemy and skill when the enemy is identifiable. Use generic success feedback otherwise and keep failures silent. Mods can disable or replace feedback.
+- **NPC-012-D03 amendment — 2026-12-21.** The user superseded only the hidden-enemy default. On every successful first-detection language check, including accepted hearing and stealth clues, announce the public enemy type and mapped skill as in DFU. Use localized generic text for an unnamed type. Preserve the earlier sight-only option for mods, replacement, suppression and silent failures. This grants no other knowledge of hidden actors or effects. See [NPC-012](systems/NPC/NPC-012.md) and the [PH-22 evidence](../development/evidence/PH-22-ENCOUNTER-FEEDBACK-2026-12-21.md).
 
 ## NPC-011 interview decisions
 

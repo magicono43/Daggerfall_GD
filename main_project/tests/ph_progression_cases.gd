@@ -70,7 +70,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	elif stage == "progress-sheet": await sheet_route()
 	elif stage in ["progress-interrupt","progress-stop","progress-safe","progress-live-interrupt"]: await interrupt_route()
 	elif stage in ["progress-mod","progress-hook"]: await mod_route()
-	elif stage in ["progress-writer","progress-stock"]: await stock_route(stage == "progress-writer")
+	elif stage in ["progress-writer","progress-stock"]: await stock_progression_route(stage == "progress-writer")
 	if not core.actors.rewards.active() and not core.rest.active(): await return_title()
 	return result()
 
@@ -435,6 +435,7 @@ func skill_only_route() -> void:
 	var projection: Dictionary = core.actors.level_projection(core.snapshot().session,core.player_actor)
 	if not projection.ok: check("skill costs available",true,false); return
 	var recent := {}
+	var hud: Control = shell.gameplay_hud
 	for batch in [["alteration","restoration","destruction"],["illusion"]]:
 		await press(KEY_R)
 		if not shell.rest_view.active(): check("Rest opens",true,false); return
@@ -442,17 +443,30 @@ func skill_only_route() -> void:
 			p.practice[id] = projection.view.requirements[id].raw
 			recent[id] = true
 		player().revision += 1
+		check("practice alone never queues a gain",{},hud._pending_skills)
 		if not start_owned("timed","7").ok: return
 		drive()
 		await frames(3)
 		check("unseen skills accumulate across rests",[recent.duplicate(),[],0],[p.get("recent_skills",{}),p.pending,draws()])
 		if core.rest.active() or not p.pending.is_empty(): check("rest settled without leveling",true,false); return
+		check("exact pending skill set while covered",true,hud._pending_skills.size()==batch.size() and hud._pending_skills.has_all(batch))
+		# Observe the first actual UI submission after the Rest cover lifts.
+		# A later frame cannot mask a missing first-frame notification.
+		var first := []
+		var observe := func():
+			if first.is_empty() and hud.visible and not hud.canvas.model.get("vitals_only",true):
+				first.append(hud.canvas.model.routine_rows.duplicate())
+		if DisplayServer.get_name() != "headless": RenderingServer.frame_pre_draw.connect(observe)
 		if host.fixture.get("interactive",false):
 			while is_instance_valid(host): await host.get_tree().process_frame
 		await click_reward(shell.rest_view.buttons.dismiss)
 		# click_reward waits for physics ticks. They can run back-to-back
 		# before the HUD's first _process after a synchronous Rest drive.
 		for i in 2: await host.get_tree().process_frame
+		if DisplayServer.get_name() != "headless":
+			RenderingServer.frame_pre_draw.disconnect(observe)
+			var expected := ["Your Destruction skill has improved.","Your Restoration skill has improved.","Your Alteration skill has improved."] if batch.size()==3 else ["Your Illusion skill has improved."]
+			check("new gains on first drawable frame",true,first.size()==1 and first[0].slice(-expected.size()) == expected)
 		if shell.rest_view.active() or shell.character_view.active() or not shell.gameplay_hud.visible:
 			check("dismissal returns to the visible HUD",true,false)
 			return
@@ -541,7 +555,7 @@ func pending_route(scope: String, start: int, rows: Array) -> void:
 	await press(KEY_N)
 	check("safe deliberate N allocates under no-pause profile",true,v.progression.inline_active())
 
-func stock_route(save: bool) -> void:
+func stock_progression_route(save: bool) -> void:
 	var v: Control = shell.character_view
 	await press(KEY_N)
 	if not v.active(): check("ordinary sheet opens",true,false); return

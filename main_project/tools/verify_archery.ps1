@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','casting','spellbook','casting-native','settings-reader','ammo','summoned','collision','impact','npc','npc-native','source-loss','native','native-reader','mod-review')][string]$Stage='basic',
+    [ValidateSet('basic','casting','spellbook','casting-native','settings-reader','ammo','ammo-text','summoned','collision','impact','npc','npc-native','source-loss','native','native-reader','mod-review')][string]$Stage='basic',
     [switch]$Interactive,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',

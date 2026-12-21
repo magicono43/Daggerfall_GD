@@ -94,6 +94,14 @@ comparisons](evidence/PH-PLAYTEST-FOLLOWUP-2026-12-15.md).
 
 ## Player ordering and release commitment
 
+**PH-22, 2026-12-21.** A fresh player attack refused with `no_ammunition`
+emits `combat.ammunition` once. Stock HUD resolves the matching `hud` text
+key to “You have no arrows.” for a 1.5-second announcement. Keep drawn
+intent under COMBAT-007-D10/D15. No attack, cost, practice or cooldown
+starts. Holding through replenishment cannot retry. Last-arrow release,
+loss after draw admission and NPC ammunition use their own outcomes.
+See [input and localization checks](evidence/PH-22-ENCOUNTER-FEEDBACK-2026-12-21.md).
+
 Stock settings expose independent press-to-fire and hold-and-release modes.
 Logical input order is authoritative. A deliberate Attack release closes held
 cancellation immediately. While Attack is still held, a fresh Activate normally

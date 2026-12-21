@@ -190,6 +190,12 @@ Corpse retrieval uses 3.75 m for Grab, Talk and Steal. Corpse Info and
 current hit. The point of contact determines distance, independent of the
 target's centre.
 
+**PH-22, 2026-12-21.** A current living WORLD NPC without a Steal route
+still returns `blocked` with reason `mode_unavailable` to the caller. Leave
+its feedback empty. Suppress no other target, too-far warning or supported
+route. Preserve corpse Steal and actual mode announcements. See the
+[focused interaction checks](evidence/PH-22-ENCOUNTER-FEEDBACK-2026-12-21.md).
+
 For `move.interactions:profiles`, patch the complete `info_reach` group on
 `npc-visible` for living subjects (`npc`) and `ordinary` for stock remains
 (`corpse`). Additional corpse profiles supply their own `info_reach.corpse`.

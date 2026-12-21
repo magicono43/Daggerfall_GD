@@ -166,8 +166,11 @@ create a required view rejects HUD preparation, leaving CORE recovery in charge.
 ## Notices and message classification
 
 MOVE emits `routine_notice(scope, descriptor)` only from actual mode commitment or
-completed activation input. PLAYER input emits it only after accepted ready/hand
-owner requests. The shell submits committed native-load success (and quicksave
+completed activation input. The blocked Steal route on a living WORLD enemy
+has an empty reason, so it leaves the mode announcement alone. Other refusals
+retain their own feedback. PLAYER input reports accepted ready/hand changes
+and fresh player `no_ammunition` refusals. HUD resolves the latter through
+`hud:combat.ammunition` for the mid-screen route. The shell submits committed native-load success (and quicksave
 success). No retained result is polled for notification. Redraw, rebind, same-mode
 selection and native hydration emit no new mode notice.
 
@@ -198,8 +201,11 @@ is deliberately absent. Distinct announcements do not replace each other: they q
 Replacing a current routine/announcement requires an explicit matching supersession
 group; superseded waiting entries are released too.
 
-`notices.routes` maps stable owner keys to `routine|announcement|off`; unlisted
-keys default off. Stock top popups include hand changes, native load/save success,
+`notices.routes` maps stable owner keys to `routine|announcement|off`. Unlisted
+keys default off except for additive defaults in `gameplay_hud.notify`.
+Skill gains, equipping, equipped and language success default to routine.
+Door magic, spell choice and protected mechanisms default to announcement.
+Stock top popups include hand changes, native load/save success,
 pick results, empty remains, arrow transfers and the disclosed `interaction.enemy`
 and `interaction.body` descriptions. Each fresh named click can append a row.
 The corpse owner suppresses further responses after an empty loot attempt.
@@ -211,6 +217,18 @@ inspection, restricted retries and direct prepared door outcomes use the
 makes a newer interaction replace obsolete mid-screen feedback. Generic blocked,
 unimplemented and diagnostic outcome strings do not enter the native popup.
 Required owner surfaces remain independently available.
+
+**PH-22, 2026-12-21.** NPC supplies a committed public type, mapped skill key
+and session-local sequence under the [sensing contract](../../../design_docs/development/NPC_SENSING_CONTRACT.md).
+The top route `encounter.pacified` uses group `encounter`, context
+`language-<sequence>` and a fivefold initial hold. The existing spellbook text
+keys `encounter.pacified` and `encounter.unseen` select the typed named line
+or localized anonymous fallback. Use the published career label. Never
+invent a label or expose a raw key. Legacy profiles without this route
+also use routine. Disable it explicitly with `"off"`. Changing `magic.ready`
+or clearing an aim prompt cannot suppress the language line. When canceling
+a scrolling prompt, promote the waiting row with its remaining delay.
+Retain neither presentation cursor nor queue in SAVE. See [tested examples](../../../design_docs/development/evidence/PH-22-ENCOUNTER-FEEDBACK-2026-12-21.md).
 
 Legacy complete v1 notice records receive optional scrolling/routing defaults
 without altering published DATA. A supplied routes map replaces that map, allowing
