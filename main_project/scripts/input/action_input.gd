@@ -89,7 +89,12 @@ func dispose() -> void:
 		for connection: Dictionary in event.get_connections(): event.disconnect(connection.callable)
 
 func _context_key() -> String:
-	return "%s:%d:%s" % [core.gates.session, windows.context_generation, core.gates.gameplay_input()]
+	# A short streaming hold pauses delivery. Preserve already delivered
+	# holds and observe releases. Focus, menu and replacement still invalidate.
+	var admitted: bool = core.gates.gameplay_input()
+	if not admitted and core.gates.ready and core.gates.safe and not core.gates.session.is_empty():
+		admitted = not core.gates.blocked_except("input","world-stream",core.gates.session)
+	return "%s:%d:%s" % [core.gates.session, windows.context_generation, admitted]
 
 func _state_changed(_old: Dictionary, _new: Dictionary, _reason: String) -> void:
 	_boundary_changed()

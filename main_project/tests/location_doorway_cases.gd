@@ -11,16 +11,8 @@ class ChangedDoorways extends RefCounted:
 	func assembly_inputs(_registry: RefCounted, _query: Dictionary) -> Dictionary:
 		return {"ok":true,"layout_inputs":input,"compatibility":[],"proposals":[],"blocks":{}}
 
-func publish(cases: RefCounted, entries: Array, mods: RefCounted) -> void:
+func authored_pair(cases: RefCounted, entries: Array) -> Dictionary:
 	observation = JSON.parse_string(FileAccess.get_file_as_string("res://tests/location_doorway_observation.json"))
-	for variant in ["reordered","bad-guard","wrong-building"]:
-		var classic: Dictionary = preload("res://scripts/data/layout_inputs.gd").value("layout",{"mode":"authored","location":"packs/classic#place-00001","placements":[{"id":observation.declaration.interiors[0].placement,"context":"exterior","block":"packs/classic#"+observation.block,"transform":cases.source_pose()}],"location_assembly":cases.declarations()})
-		classic.data.location_assembly.doorways = observation.declaration.duplicate(true)
-		var alias: Dictionary = classic.data.location_assembly.doorways.links[-1]
-		if variant == "reordered": classic.data.location_assembly.doorways.links.reverse()
-		if variant == "bad-guard": alias.exterior.guard.model_sha256 = "0".repeat(64)
-		if variant == "wrong-building": alias.entry_alias_of = "home-east"
-		entries.append({"id":"tavern-alias-"+variant,"value":classic})
 	var block := preload("res://scripts/data/layout_inputs.gd").value("block",{"mode":"authored","format":"RMB","records":[],"structure":{"ground":{"header":"00".repeat(8),"tiles":"00".repeat(256),"scenery":"ff".repeat(256)},"automap":"00".repeat(4096),"buildings":[],"misc":[]}})
 	var records: Array = block.data.records
 	for side in ["front","back"]:
@@ -60,6 +52,23 @@ func publish(cases: RefCounted, entries: Array, mods: RefCounted) -> void:
 	# value() copies inputs, so publish the completed declaration explicitly.
 	layout.data.location_assembly = declarations.duplicate(true)
 	entries.append({"id":"doorways","value":layout})
+	return {"block":block,"layout":layout,"declarations":declarations}
+
+func publish(cases: RefCounted, entries: Array, mods: RefCounted) -> void:
+	observation = JSON.parse_string(FileAccess.get_file_as_string("res://tests/location_doorway_observation.json"))
+	for variant in ["reordered","bad-guard","wrong-building"]:
+		var classic: Dictionary = preload("res://scripts/data/layout_inputs.gd").value("layout",{"mode":"authored","location":"packs/classic#place-00001","placements":[{"id":observation.declaration.interiors[0].placement,"context":"exterior","block":"packs/classic#"+observation.block,"transform":cases.source_pose()}],"location_assembly":cases.declarations()})
+		classic.data.location_assembly.doorways = observation.declaration.duplicate(true)
+		var alias: Dictionary = classic.data.location_assembly.doorways.links[-1]
+		if variant == "reordered": classic.data.location_assembly.doorways.links.reverse()
+		if variant == "bad-guard": alias.exterior.guard.model_sha256 = "0".repeat(64)
+		if variant == "wrong-building": alias.entry_alias_of = "home-east"
+		entries.append({"id":"tavern-alias-"+variant,"value":classic})
+	var pair := authored_pair(cases,entries)
+	var block: Dictionary = pair.block
+	var records: Array = block.data.records
+	var layout: Dictionary = pair.layout
+	var declarations: Dictionary = pair.declarations
 	var raised_block := block.duplicate(true)
 	for record: Dictionary in raised_block.data.records:
 		if record.id == "marker-front": record.transform.position[1] = -3

@@ -1,6 +1,9 @@
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
-M2 requires no further work on the old runner. M3 awaits user direction.
+M2 requires no further work on the old runner. In M3, the user accepted
+[IMP-025 Increment 1](tasks/IMP-025.md) on 2026-12-22.
+[Increment 2](evidence/IMP-025-2-RESIDENCY-2026-12-22.md) is implemented
+for bounded exteriors. User acceptance, Increment 3, IMP-025 and M3 remain open.
 Earlier pending statuses reflect the scope at the time.
 
 **2026-12-03.** The user [accepted P5 and closed the Persistent Playable Build Plan](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md)
@@ -594,8 +597,9 @@ authorization**.
 ## M3
 
 M2 prerequisites are satisfied for the [first wave](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order).
-Implementation awaits user direction. The full [campaign opening](tasks/IMP-036.md)
-depends on later M3 work.
+[World coordinates and floating origin](evidence/IMP-025-1-ORIGIN-2026-12-22.md)
+are accepted. The [residency and activation assignment](handoffs/IMP-025-INCREMENT-2-PROMPT.md)
+is prepared. The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **New character, settlement and quest.** Exercise approved creation, required starting grants, optional tutorial and main-story opening in both approved start contexts. Traverse a settled area and quest site, talk to a relevant actor, fight or obtain a resource, settle a supported reward and restore the quest, discovered world and associated state. Verify the quest fault/retry scenario and prove previously committed effects occur once. Inject missing required placement and opening records. Exercise terrain seams and restore gates in the rendered run. Enable cross-owner quest actions as each owner contract and outcome is integrated.
 

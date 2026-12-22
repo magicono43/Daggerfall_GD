@@ -1,3 +1,24 @@
+**IMP-025 Increment 2, 2026-12-22.** [Exterior residency](../../main_project/scripts/world/ARRIVALS.md#bounded-exterior-residency)
+is derived. The effective area group version joins the existing required
+paired route versions. Standalone mapped exteriors instead require
+`spatial.coverage` for their independent frame and dependencies. Preflight
+compares those versions, the site and the saved inverse pose before
+replacement. Unmapped legacy rooms keep their local-only profile.
+Entry, arrival and required streaming waits block ordinary capture.
+Pending requests, callbacks, frame generations, activation handles and
+collision nodes never enter the owner payload.
+
+WORLD reconstructs the authored demand for the saved capsule, current
+pile supports and supported live deliveries before MOVE placement. SAVE
+projects only validated MAGIC and arrow flight positions and radii under
+the current WORLD geometry packet. Discard these projections when that
+phase ends. MAGIC and archery hydrate their own unfinished deliveries.
+WORLD keeps current geographical facts and visit disposition until changed
+or consumed. ITEM keeps custody and expiry until transfer or disposition.
+Recheck actual collision, pose and scope at reveal. A failure after
+replacement remains covered in CORE recovery. No cold activation replays
+a paid cast, departure, reset, arrival, discovery or movement event.
+
 **IMP-025 Increment 1, 2026-12-22.** In mapped sessions
 `base/world` in `world-local-native-v1` carries current `geography` and
 `spatial` even before the first exit. See the

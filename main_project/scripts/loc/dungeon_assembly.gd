@@ -124,6 +124,10 @@ func audio_path(ticket: Dictionary, start: Vector3, end: Vector3, excluded: Arra
 	var view := _view(ticket)
 	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
 	var key := _hit_record(hit.collider,int(hit.shape))
+	if hit.collider.has_meta("exterior_area") and self == core.world._assembly():
+		var area: Dictionary = core.world.residency.contact(ticket,hit)
+		if not area.is_empty():
+			return {"supported":true,"blocked":true,"provider":"LOC-static-audio-ray","record":area.record}
 	if root == null or not root.is_ancestor_of(hit.collider) or not view.get("bindings",{}).has(key): return {"supported":false,"kind":"foreign-obstruction"}
 	var binding: Dictionary = view.bindings[key]
 	var mechanisms := mechanism_owner(ticket)
@@ -526,6 +530,7 @@ func step(ticket: Dictionary) -> Dictionary:
 	return {"ok":true,"kind":"staged" if _stage.next == _stage.placements.size() else "staging","blocks":_stage.next,"destination_ready":false}
 
 static func _hit_record(body: CollisionObject3D, shape_index: int) -> String:
+	if body.has_meta("exterior_area"): return ""
 	var owner_id := body.shape_find_owner(shape_index)
 	var shape_owner: Object = body.shape_owner_get_owner(owner_id)
 	return str(shape_owner.get_meta("scoped_record","")) if shape_owner != null else ""
@@ -765,6 +770,8 @@ func finish(ticket: Dictionary) -> Dictionary:
 		candidate.context_version = Hash.digest({"layout":candidate.layout_version,"definition":definition,"palette":_stage.palette.version,"assets":_stage.materials.asset_version(),"material_profile":preload("res://scripts/av/replacement_instances.gd").DUNGEON_SURFACE_PROFILE,"variant":candidate.variant_version,"environment":candidate.environment_version})
 	candidate.layout_provenance = {"winner":_stage.input.winner.duplicate(true),"contributors":_stage.input.contributors.duplicate(true),"content_context":_stage.input.content_context.duplicate(true)}
 	_candidate_extension(candidate)
+	# Current physics witnesses stay private to the incarnation.
+	_stage.map_runtime.collision = _stage.body_nodes.values()
 	measurements = {"assembly_usec":Time.get_ticks_usec()-_stage.started,"blocks":_stage.next,"unique_block_decodes":_stage.blocks.size(),"unique_resource_decodes":_stage.resource_decodes,"unique_geometry_builds":_stage.geometry_cache.size(),"geometry_instances":_stage.geometry_instances,"physics_bodies":_stage.body_nodes.size(),"physics_body_limit":_stage.body_limit,"triangles":_stage.triangles}
 	measurements.unique_image_resources = _stage.materials.reads
 	measurements.reused_models = _stage.reused_models
@@ -1020,6 +1027,21 @@ func layout_offset(ticket: Dictionary) -> Vector3:
 	if is_instance_valid(_live) and _committed.get("ticket") == ticket: return _live.position
 	return Vector3.ZERO
 
+func area_root(ticket: Dictionary) -> Node3D:
+	if _prepared.get("ticket") == ticket: return _prepared_root
+	if _committed.get("ticket") == ticket: return _live
+	return null
+
+func registered(ticket: Dictionary) -> bool:
+	var root := area_root(ticket)
+	if not is_instance_valid(root) or not root.is_inside_tree(): return false
+	var space := root.get_world_3d().space
+	var runtime := _prepared_map_runtime if root == _prepared_root else _map_runtime
+	if not runtime.has("collision") or runtime.collision.is_empty(): return false
+	for body: StaticBody3D in runtime.collision:
+		if not is_instance_valid(body) or body.collision_layer == 0 or PhysicsServer3D.body_get_space(body.get_rid()) != space or PhysicsServer3D.body_get_shape_count(body.get_rid()) < 1: return false
+	return true
+
 func frame_current(ticket: Dictionary, expected: Vector3) -> bool:
 	return is_instance_valid(_live) and _live.is_inside_tree() and _live.transform == Transform3D(Basis.IDENTITY,expected) and _committed.get("ticket") == ticket and _suspended.is_empty() and geometry_context(ticket).get("collision_ready",false)
 
@@ -1070,12 +1092,18 @@ func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Arra
 	var key := _hit_record(hit.collider,hit.shape)
 	var view := _view(ticket)
 	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
+	if hit.collider.has_meta("exterior_area") and self == core.world._assembly():
+		var area: Dictionary = core.world.residency.contact(ticket,hit)
+		if not area.is_empty():
+			return area.merged({"ok":true,"found":true,"position":hit.position,"normal":hit.normal,
+				"face":int(hit.get("face_index",-1)),"ticket":ticket.duplicate(true),"distance":from.distance_to(hit.position)})
 	if not root.is_ancestor_of(hit.collider) or not view.bindings.has(key): return _result("foreign_geometry","Query hit geometry outside this assembly.")
 	return {"ok":true,"found":true,"position":hit.position,"normal":hit.normal,"record":view.bindings[key].identity.duplicate(true),"face":int(hit.get("face_index",-1)),"ticket":ticket.duplicate(true)}
 
 func automap_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID]) -> Dictionary:
 	var hit := geometry_ray(ticket,from,to,excluded)
 	if not hit.get("found",false): return hit
+	if hit.has("exterior_area"): return {"ok":false}
 	var pose := automap_transform(ticket,record_key(hit.record.placement,hit.record.record))
 	if not pose.ok: return {"ok":false}
 	hit.local_position = pose.transform.affine_inverse()*hit.position
@@ -1186,6 +1214,10 @@ func attack_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	if view.is_empty() or not is_instance_valid(hit.get("collider")) or not hit.get("collider") is StaticBody3D: return _result("foreign_attack_geometry")
 	var key := _hit_record(hit.collider,int(hit.get("shape",-1)))
 	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
+	if hit.collider.has_meta("exterior_area") and self == core.world._assembly():
+		var area: Dictionary = core.world.residency.contact(ticket,hit)
+		if not area.is_empty():
+			return {"ok":true,"id":"surface-"+Hash.digest(area.record),"kind":"solid","targetable":true,"handling":"static-impact","record":area.record}
 	if root == null or not root.is_ancestor_of(hit.collider) or not view.bindings.has(key): return _result("foreign_attack_geometry")
 	return {"ok":true,"id":"surface-"+Hash.digest([view.layout_version,key]),"kind":"solid","targetable":true,"handling":view.bindings[key].get("attack_handling","owner-required"),"record":view.bindings[key].identity.duplicate(true)}
 

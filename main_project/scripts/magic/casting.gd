@@ -124,6 +124,17 @@ func rest_current(scope: String, version: int) -> bool:
 	return version == 1 and c.snapshot().session == scope and c.snapshot().ready and c.magic.definitions != null
 func rest_quiet() -> bool:
 	return not _busy and _casts.is_empty() and _flights.is_empty() and _work.is_empty() and _step.is_empty() and _immediate.is_empty() and _hold == 0
+func exterior_sweeps(seconds: float) -> Array:
+	return flight_demand(_flights,seconds)
+
+func flight_demand(flights: Dictionary, seconds: float) -> Array:
+	var result := []
+	for active: Dictionary in flights.values():
+		var f: Dictionary = active.flight
+		result.append({"position":preload("res://scripts/data/layout_geometry_frame.gd").vector(f.position),
+			"radius":f.radius+f.speed*seconds+float(f.get("area_radius",0))})
+	return result
+
 func frame_ready() -> bool:
 	return not _busy and _work.is_empty() and _step.is_empty() and _immediate.is_empty() and _hold == 0 and _flights.values().all(func(f: Dictionary): return not f.has("impact"))
 

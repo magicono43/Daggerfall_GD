@@ -618,8 +618,20 @@ func bind_ground(owner: RefCounted) -> bool:
 ## DATA placement corrections. It never restores old resources or world state.
 func recall_arrival(owner: RefCounted, anchor: Dictionary) -> Dictionary:
 	if core.recall != owner or not owner.arrival_current(anchor) or _committing or core.gates.simulation() or _actor_scope != core.snapshot().session or _ground_owner == null or _ground_owner.get_ref() == null or not preload("res://scripts/magic/recall.gd")._valid_anchor(anchor): return {"ok":false,"reason":"Current gated Recall arrival required."}
+	if core.world.spatial.active() and not core.world.residency.ready(ContextVector(anchor.position),4.0):
+		return {"ok":false,"reason":"Recall destination collision unavailable."}
+	return _arrive(anchor,true)
+
+func local_arrival(owner: RefCounted, ticket: Dictionary, target: Dictionary) -> Dictionary:
+	if owner != core.world.crossing or not owner.placing(ticket,target) or _actor_scope != ticket.scope or _committing or core.gates.simulation():
+		return {"ok":false,"reason":"Current gated WORLD landing required."}
+	return _arrive(target,false)
+
+## Same-layout requests share the active physical policy, traversal support,
+## facing and displacement commit. Only Recall permits fresh unsupported air.
+func _arrive(anchor: Dictionary, recall: bool) -> Dictionary:
 	var ground: RefCounted = _ground_owner.get_ref()
-	if ground._busy or not ground._pending.is_empty() or not ground._after_pending.is_empty() or not air.pending.is_empty() or not ground._air_sources.is_empty() or not ground._platform.is_empty() or not ground.mechanisms.attachment.is_empty() or not ground.crush_pending.is_empty() or not ground.crush_outcomes.is_empty() or not ground._jump_debt.is_empty(): return {"ok":false,"reason":"Settle physical movement/support providers before Recall arrival."}
+	if ground._busy or not ground._pending.is_empty() or not ground._after_pending.is_empty() or not air.pending.is_empty() or not ground._air_sources.is_empty() or not ground._platform.is_empty() or not ground.mechanisms.attachment.is_empty() or not ground.crush_pending.is_empty() or not ground.crush_outcomes.is_empty() or not ground._jump_debt.is_empty(): return {"ok":false,"reason":"Settle physical movement/support providers before arrival."}
 	# A registered PH source bridge is present even far from its moving
 	# supports. Validate that bridge at this gated displacement only.
 	if ground.mechanisms.provider != null:
@@ -655,11 +667,13 @@ func recall_arrival(owner: RefCounted, anchor: Dictionary) -> Dictionary:
 		p.height = traversal_policy.swim_height if swimming else land_height
 		shape = _capsule(p)
 		if not _volume(space,shape,position,p) or not _current_actor_volume(shape,position,p.margin): continue
-		if index > 0 and not _route(space,shape,intended,position,p): continue
+		if index > 0 and (not _route(space,shape,intended,position,p) or not _current_actor_route(shape,intended,position,p.margin)): continue
+		if not recall and not caps.levitation and not swimming and not _support(space,shape,position,p).ok: continue
+		if anchor.has("bounds") and not anchor.bounds.has_point(position-core.world.spatial.translation): continue
 		selected_mode = "levitation" if caps.levitation else "swimming" if swimming else ""
 		selected_posture = "swimming" if swimming else desired
 		selected = position; found = true; correction = index; break
-	if not found: return {"ok":false,"reason":"Recall destination and declared bounded corrections are obstructed; anchor retained."}
+	if not found: return {"ok":false,"unplaceable":true,"reason":"Recall destination and declared bounded corrections are obstructed; anchor retained." if recall else "No clear, supported landing within the declared correction policy."}
 	if not core.world.spatial.accepts_placement(_actor_scope,_state.ticket,selected):
 		return {"ok":false,"reason":"Recall is outside the current geographic assignment."}
 	if not ground.view.place_facing(_actor_scope,anchor.facing): return {"ok":false,"reason":"Recall facing owner unavailable; anchor retained."}
@@ -681,7 +695,7 @@ func recall_arrival(owner: RefCounted, anchor: Dictionary) -> Dictionary:
 	_ground_sequence = 0; _ground_last.clear(); _takeoff_receipt.clear()
 	_committing = false
 	pose_committed.emit(snapshot())
-	return {"ok":true,"kind":"recall-arrived","placement":"exact" if correction == 0 else "corrected","position":preload("res://scripts/save/native_context.gd").vector(selected),"correction":correction}
+	return {"ok":true,"kind":"recall-arrived" if recall else "arrived","placement":"exact" if correction == 0 else "corrected","position":preload("res://scripts/save/native_context.gd").vector(selected),"correction":correction,"displacement":selected-intended}
 
 static func ContextVector(value: Array) -> Vector3: return Vector3(float(value[0]),float(value[1]),float(value[2]))
 

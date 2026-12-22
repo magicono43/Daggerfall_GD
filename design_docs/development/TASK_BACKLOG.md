@@ -1,6 +1,9 @@
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
-M2 requires no further work on the old runner. M3 awaits user direction.
+M2 requires no further work on the old runner. In M3, the user accepted
+[IMP-025 Increment 1](tasks/IMP-025.md) on 2026-12-22.
+[Increment 2](evidence/IMP-025-2-RESIDENCY-2026-12-22.md) is implemented
+for bounded exteriors. User acceptance, Increment 3, IMP-025 and M3 remain open.
 Earlier pending statuses reflect the scope at the time.
 
 **Periodic health delivered for review, 2026-12-09:** regeneration and damage over

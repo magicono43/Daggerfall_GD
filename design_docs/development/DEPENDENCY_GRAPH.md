@@ -1,6 +1,9 @@
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
-M2 requires no further work on the old runner. M3 awaits user direction.
+M2 requires no further work on the old runner. In M3, the user accepted
+[IMP-025 Increment 1](tasks/IMP-025.md) on 2026-12-22.
+[Increment 2](evidence/IMP-025-2-RESIDENCY-2026-12-22.md) is implemented
+for bounded exteriors. User acceptance, Increment 3, IMP-025 and M3 remain open.
 Earlier pending statuses reflect the scope at the time.
 
 **2026-12-03.** The user [accepted P5 and closed the Persistent Playable Build Plan](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md)
@@ -29,9 +32,10 @@ The user accepted the complete P1 → P2 → P3 → P4 → P5 sequence and
 [closed the M2 integrations](evidence/M2-ACCEPTANCE-2026-12-22.md), including
 IMP-023 and IMP-024 agreement on the saved scene and its preview.
 IMP-024 now satisfies its prerequisite for IMP-025. All direct edges
-remain in place for traceability. The initial M3 tasks IMP-025, IMP-028,
-IMP-032 and IMP-033 have their listed prerequisite contributions and
-await user direction on scope.
+remain in place for traceability. The [second assignment](handoffs/IMP-025-INCREMENT-2-PROMPT.md)
+has reached targeted verification.
+IMP-028, IMP-032 and IMP-033 have their listed prerequisite contributions
+and await user direction on scope.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.
 

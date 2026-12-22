@@ -36,8 +36,9 @@ require a wider WORLD residency and disposition owner.
 pixel and local height using `world-rmb-pixel-metres-v1`. The exterior tile
 origin is measured from the southwest. The indoor geographic point stays
 anchored to the site. See [origin policy and override](../../content/scenarios/DUNGEON_CROSSINGS.md#floating-origin)
-and [political coverage](../data/GEOGRAPHY_INPUTS.md). Streaming, neighbor
-rings, ready terrain seams and distant weather remain open.
+and [political coverage](../data/GEOGRAPHY_INPUTS.md). Bounded authored
+areas use the host floor. Terrain windows, real terrain seams and distant
+weather remain open.
 
 ## Current frame
 
@@ -82,6 +83,85 @@ and spatial generations. On success it installs the verified actual landing
 before membership notification. An invalidated or cancelled lease cannot
 revoke another assignment. Retirement drops the view, provider references
 and coverage cache.
+
+## Bounded exterior residency
+
+[WORLD](exterior_residency.gd) has one table per current host and a
+separate table during a provisional destination. New Game, door activation
+and native Load Game all recheck the joint registered LOC assignment and
+MOVE pose before control. An explicit dry frame can anchor a layout without
+an arch. Only a paired dungeon has a visit disposition. A host is the
+committed layout, even when several sites inside it have live targets.
+See [authored areas](../../content/scenarios/DUNGEON_CROSSINGS.md#bounded-exterior-areas).
+
+Before input delivery, TIME, NPC and flight advancement and MOVE, the stock
+physics callback asks WORLD to cover the player's swept reach, active actor
+routes and live delivery envelopes. A grid in authored metres narrows the
+work to intersecting footprints. The extra 8 m band starts preparation
+early. It grants no authority to enter an unfinished footprint. One advance
+can start one full LOC assembly or a small batch of simple boxes. Demand
+has priority over lookahead. The host floor and boundary remain live.
+This provider supports dry static additions. The underlying owner keeps
+moving supports, actors and unsettled deliveries. Supplemental triggers,
+population, treasure and action bindings without their providers fail closed.
+
+On a missing required dependency, WORLD owns just the `world-stream`
+simulation, input and save hold. The same check advances preparation while
+waiting. It leaves unrelated gates intact. Held movement can continue
+after release. Time, momentum, fall history and pending casts stay with
+their original owners. The HUD displays `play.streaming` while held.
+Lost mandatory collision, refusal or timeout at a live seam goes to CORE
+recovery. A failed destination instead returns to the still-qualified
+source. The 30 s safety deadline uses monotonic wall time.
+
+An assignment identifies the session, enclosing operation if any, host
+and layout serial, locked content ticket, effective area version, frame
+and local serial. A scheduler can only admit or refuse work. LOC must
+actually construct, attach and prove registration in the parent's physics
+space. A rebase translates the host once and discards unfinished old-frame
+preparations. A changed frame invalidates external handles even when the
+body remains. Dropping demand first removes the lookup, then releases the
+occurrence and any private preparation. Static entrances hold no open
+container or gameplay lease. Host pile custody and expiry do not depend
+on their presence. No activation counter, stale result or job is durable.
+
+Use `world.residency.handle(area_id)` and `door(token, entrance_id)` for
+current targets. A definition can exist before either succeeds.
+`path_ready(token, start, end, radius)` tests coverage of a local sweep.
+MOVE still checks actual clearance. A building entrance is distinct from
+an arch. Its interaction reports unavailable until its interior owner is
+delivered. Activating a neighbor changes no discovery, political region,
+visit, reset or location membership.
+
+## Local arrival requests
+
+The composed route owner calls `world.crossing.teleport(core.provider,
+request, access)` for the **current exterior host**. Include the current
+`session`, `layout` and spatial `generation` plus one of the following.
+
+* `"intent":"coordinate"` with `"point":{"position":[63,0.91,-68],"yaw":0}`
+  names an authored capsule centre in metres and facing in degrees.
+* `"intent":"general"` with `"site":"packs/hamlets#west"` selects that
+  site's ordered DATA markers. No hint means the first marker. No approach
+  hints are accepted by this profile. Only an unplaceable general landing
+  advances to a backup. Invalid references fail publication. A lost
+  provider or revoked permission ends the request.
+
+The authority callback receives a copy of the ticket, site and marker
+(empty strings for a coordinate). It must return true for the current
+candidate and at commit. A false or expired callback denies the request.
+MAGIC calls `recall` with its exact paid choice and live anchor instead.
+There is no fare, journey time or new player travel control.
+
+Immediate completion returns the result directly. A pending request
+retains its source, covers presentation and retries on the physics clock.
+For each admitted request `finished` emits once, including cancellation
+and terminal recovery. A synchronous return and signal describe the same
+outcome. The result includes the operation ticket, intent and, on success,
+actual position, exact/corrected placement and correction index. Local
+arrivals also report displacement, site, marker and zero-based backup
+index. A door reports the matched doorway. A refused admission owns no
+work. Cancellation drops only this assignment's retry and preparation.
 
 ## Destination readiness
 

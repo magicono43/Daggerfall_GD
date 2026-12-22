@@ -483,6 +483,14 @@ func _settle_one() -> Dictionary:
 	reason = "Mechanism acknowledgment pending; performed carriage retained." if not mechanisms.pending_commit.is_empty() else ""
 	return result
 
+## Cover even a new direction before action dispatch. Include inherited
+## velocity, ground queries and the full one-metre maximum capsule radius.
+func exterior_reach(seconds: float) -> float:
+	var speed := maxf(profile.maximum,placement.air.velocity.length())
+	if not _platform.is_empty(): speed += _platform.velocity.length()
+	if mechanisms.provider != null: speed += 1000.0
+	return maxf(3.0,1.25+seconds*(speed+air_policy.boost_speed*air_policy.metres_per_reference_unit))
+
 func physics_step(delta: Variant) -> Dictionary:
 	if _busy: return {"ok":false,"reason":"Ground physics reentrant."}
 	if scope.is_empty(): return {"ok":false,"reason":reason}

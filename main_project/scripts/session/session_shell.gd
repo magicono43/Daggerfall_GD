@@ -612,6 +612,7 @@ func translate_presentation(delta: Vector3, offset: Vector3) -> void:
 func sync_magic_choices() -> void:
 	if not core.snapshot().ready or core.busy() or core.player_actor.is_empty(): return
 	var read: Dictionary = core.health_effects.counter.choice_projection(core.snapshot().session,core.player_actor)
+	if core.world.crossing.busy(): return
 	var recall_choice: Dictionary = core.recall.choice_projection()
 	var object_choice: Dictionary = core.object_spells.choice_projection()
 	if not read.ok or not object_choice.ok or (read.get("operation","").is_empty() and not recall_choice.get("active",false) and not object_choice.get("active",false)): return
@@ -628,6 +629,10 @@ func _magic_text(key: String, fallback: String, values := {}) -> String:
 func _choice_notice(session: String, kind: String, text: String) -> void:
 	if not text.is_empty(): gameplay_hud.notify(session,{"key":"magic.choice","context":kind,"text":text})
 
+func _recall_resolved(session: String, result: Dictionary) -> void:
+	if result.get("reason") != "cancelled":
+		_choice_notice(session,result.feedback,_magic_text("recall."+result.feedback,"Recall unavailable."))
+
 func respond_magic_choice(top: Dictionary, selected: String) -> Dictionary:
 	if windows.top().get("id") != top.get("id"): return {"ok":false,"reason":"This choice is no longer current."}
 	if top.data.kind in ["identify","create-item","door"]: return respond_object_choice(top,[] if selected.is_empty() else [selected],selected.is_empty())
@@ -638,6 +643,9 @@ func respond_magic_choice(top: Dictionary, selected: String) -> Dictionary:
 	if r.ok or (top.data.kind == "recall" and not core.recall.choice_projection().get("active",false)):
 		windows.close(top.id,true); _magic_choice_layer = ""; action_input.native_handoff()
 		if top.data.kind == "recall":
+			if r.get("kind") == "pending":
+				schedule_render()
+				return r
 			var outcome: String = r.get("feedback",r.get("kind",""))
 			message = "" if selected.is_empty() else _magic_text("recall."+outcome,r.get("reason","Recall unavailable."))
 			_choice_notice(top.scope,outcome,message)
@@ -1476,6 +1484,7 @@ func synchronize_startup() -> void:
 		dungeon_assembly.presentation = host.controller.providers.world_materials
 		dungeon_assembly.core = core
 		core.world.crossing.bind(self)
+		core.recall.arrival_resolved.connect(_recall_resolved)
 		host.add_child(dungeon_assembly)
 		core.retiring.connect(dungeon_assembly.retire_scope)
 		core.terminal.connect(dungeon_assembly.operation_terminal)
@@ -1599,6 +1608,7 @@ func save_outcome(value: Dictionary) -> String:
 
 func _session_state_changed(_old: Dictionary, current: Dictionary, _reason: String) -> void:
 	if not current.session.is_empty(): _title_focus = "new_game"
+	if current.application == "recovery" and core.world.residency.failed: message = ""
 	if core.last_intent.get("selection",{}).get("schema") == "native-load-selection-v1":
 		if current.phase == "preflight": message = save_outcome({"kind":"pending"})
 		elif current.phase in ["confirmation","disclosure"]:
@@ -2089,7 +2099,10 @@ func render() -> void:
 		return
 	if state.application == "recovery":
 		if not state.session.is_empty():
-			host.label(recovery.label("service","A required game service stopped. Return to the title screen to start again or load a save."))
+			if core.world.residency.failed:
+				host.label(recovery.label("arrival_failed","Location unavailable. Load a saved game from the title screen."))
+			else:
+				host.label(recovery.label("service","A required game service stopped. Return to the title screen to start again or load a save."))
 			host.button(recovery.label("title","Return to Title"),func(): request("return"))
 		else:
 			host.label(save_text("load.recovery","Session unavailable. Safe recovery required. Retry starts a fresh request."))

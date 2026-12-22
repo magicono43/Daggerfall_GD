@@ -6,6 +6,21 @@ const GROUND_UV_PROFILE = "rmb-ground-top-left-uv-v1"
 const Routes = preload("res://scripts/world/arrival_routes.gd")
 const Traversal = preload("res://scripts/loc/dungeon_traversal.gd")
 var _directories := {}
+# Only private child assemblers borrow a qualified host floor.
+var _floor_host: WeakRef
+
+func prepare_occurrence(owner: RefCounted, ticket: Dictionary) -> Node:
+	if owner == null or core == null or (owner != core.world.residency and not core.world.crossing.owns_residency(owner)): return null
+	if not owner.owns_area(self,ticket): return null
+	var unit: Node = get_script().new()
+	unit._floor_host = weakref(self)
+	unit.core = core
+	unit.layouts = layouts
+	unit.registry = registry
+	unit.geography = geography
+	unit.variants = variants
+	unit.presentation = presentation
+	return unit
 
 func _has_arrivals(input: Dictionary, request: Dictionary) -> bool:
 	if not request.has("area"): return super._has_arrivals(input,request)
@@ -139,6 +154,7 @@ func _after_block(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionar
 	if area.kind == "interior":
 		if not _records(block,p).any(func(r: Dictionary): return r.type == "model"): return _result("missing","Interior has no required models.")
 		return {"ok":true}
+	if _floor_host != null: return {"ok":true}
 	return _ground(block,p,placed)
 
 static func _marker_roles(record: Dictionary, context: String) -> Array:
@@ -248,6 +264,12 @@ func _doors() -> Dictionary:
 		if not routes.is_empty():
 			var traversal := Traversal.prepare(self,_stage,routes,side)
 			if not traversal.ok: return traversal
+		elif side == "exterior" and _floor_host == null:
+			var frames := Routes.new(registry).anchors(request.layout,side)
+			if not frames.is_empty():
+				var bounded := Traversal._bound_exterior(_stage,frames[0].extent)
+				if not bounded.ok: return bounded
+				_stage.exterior_frame = frames[0].coverage
 	if not _rmb(): return super._doors()
 	var started := Time.get_ticks_usec()
 	var prepared := _prepare_doorways()
@@ -326,9 +348,10 @@ func _candidate_extension(candidate: Dictionary) -> void:
 	if candidate.area.kind == "exterior":
 		candidate.ground_uv_profile = GROUND_UV_PROFILE
 		candidate.geometry_version = Hash.digest([candidate.geometry_version,GROUND_UV_PROFILE])
-		if candidate.has("traversal"):
+		if candidate.has("traversal") or _stage.has("exterior_frame"):
 			candidate.environment_version = Hash.digest([Traversal.PROFILE,candidate.actor_environment])
 			candidate.context_version = Hash.digest([candidate.context_version,candidate.environment_version])
+		if candidate.has("traversal"):
 			candidate.marker_ready = true
 			candidate.marker_version = candidate.traversal.version
 			for door: Dictionary in candidate.traversal.doors.values():
@@ -635,7 +658,7 @@ static func _on_triangle(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> 
 
 func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	var hit := super.geometry_ray(ticket,from,to,excluded)
-	if not hit.get("found",false): return hit
+	if not hit.get("found",false) or hit.has("exterior_area"): return hit
 	var view := _view(ticket)
 	if view.has("traversal"): hit.distance = from.distance_to(hit.position)
 	if view.get("schema") != "location-assembly-v1": return hit
@@ -678,7 +701,7 @@ func traversal_contact(ticket: Dictionary, origin: Vector3, hit: Dictionary) -> 
 
 ## Accept a first contact only on a bound, front-facing source triangle.
 func traversal_hit(ticket: Dictionary, hit: Dictionary) -> Dictionary:
-	if not hit.get("found",false) or hit.get("ticket") != ticket or not hit.has_all(["normal","record","position","distance"]):
+	if hit.has("exterior_area") or not hit.get("found",false) or hit.get("ticket") != ticket or not hit.has_all(["normal","record","position","distance"]):
 		return {"ok":false,"reason":"No scoped static hit."}
 	var view := _view(ticket)
 	var graph: Dictionary = view.get("traversal",{})

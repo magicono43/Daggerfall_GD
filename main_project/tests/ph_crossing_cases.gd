@@ -22,6 +22,7 @@ var last_frame := 0
 var measure_next := false
 var fade_read := false
 var origin_cases: RefCounted
+var edge_delay_ms := 0
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h
@@ -29,13 +30,14 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core = shell.core
 	sandbox = fixture.sandbox
 	stage = fixture.stage
+	edge_delay_ms = int(fixture.get("edge_delay_ms",0))
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
-	if stage in ["reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage.begins_with("area-") or stage in ["reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if case_mode.begins_with("origin"):
-		origin_cases = load("res://tests/world_origin_cases.gd").new()
+		origin_cases = load("res://tests/exterior_area_cases.gd" if case_mode.begins_with("origin-areas") else "res://tests/world_origin_cases.gd").new()
 		if not origin_cases.install(self): return result()
 	if case_mode.begins_with("expiry-"):
 		disposition = load("res://tests/outdoor_drop_cases.gd").new()
@@ -90,7 +92,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("classic sources and setup ready",true,false)
 		observations.failure = selected
 		return result()
-	if stage == "origin-review" and not origin_cases.recover(self): return result()
+	if stage in ["origin-review","origin-areas-review"] and not origin_cases.recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
@@ -103,12 +105,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if case_mode in Poison.MODES and not Poison.published(self): return result()
 	if elevated != null and not await elevated.configure(self): return result()
 	if origin_cases != null: origin_cases.observe_session(self)
+	if case_mode.begins_with("origin-areas") and not origin_cases.publication(self): return result()
 	core.saves.terminal.connect(_record_save_terminal)
 	core.world.boundary_changed.connect(_boundary)
 	core.world.crossing.finished.connect(_finished)
 	core.world.crossing.observer = _mark
 	host.get_tree().process_frame.connect(_sample_frame)
-	if stage in ["reader","outside","returned","origin-view","origin-reload"]:
+	if stage.begins_with("area-") or stage in ["reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -150,7 +153,7 @@ func _boundary(previous: Dictionary, current: Dictionary) -> void:
 
 func _finished(value: Dictionary) -> void:
 	outcomes.append(value.merged({"time":core.calendar.query().timestamp}))
-	measure_next = value.ok
+	measure_next = value.ok and not current_sample.is_empty()
 	_progress("terminal "+str(value))
 	if not current_sample.is_empty(): samples.append(current_sample)
 	current_sample = {}
@@ -220,6 +223,9 @@ func _sample_frame() -> void:
 		measure_next = false
 		sample.first_playable = now-start_time
 		sample.gates_released = core.gates.gameplay_input() and core.gates.simulation()
+		if rendered and stage in ["origin-areas","outside"]:
+			check("uncovered first playable frame",true,sample.gates_released and not is_instance_valid(shell._arrival_cover) and shell.windows.top().is_empty())
+			_read_frame("first-"+stage)
 		return
 	if not sample.has("released") or not is_instance_valid(shell._arrival_cover): return
 	var alpha: float = shell._arrival_cover.color.a
@@ -793,8 +799,8 @@ func _save(label: String) -> bool:
 	return true
 
 func _reader() -> void:
-	if stage in ["origin-view","origin-reload"]:
-		check("origin exterior generation required",true,expected.mode == "origin" and expected.has("outside"))
+	if stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
+		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas"] and expected.has("outside"))
 		if not result().ok: return
 		expected[stage] = expected.outside
 	check("writer generation present",true,expected.has(stage))
@@ -851,7 +857,7 @@ func _reader() -> void:
 		if result().ok: check("cold outdoor custody",true,await disposition.read_back())
 		disposition = null
 		return
-	if stage in ["outside","origin-view","origin-reload"]:
+	if stage.begins_with("area-") or stage in ["outside","origin-view","origin-reload"]:
 		if rendered: await capture(host,"restored-exterior")
 		if origin_cases != null and not await origin_cases.reader(self): return
 		if case_mode == "high-poison":
@@ -975,15 +981,21 @@ func _lost_source() -> void:
 	# session must stay covered until the explicit discard handoff.
 	core.world._ticket = {}
 	crossing.cancel(delayed.lease.ticket)
+	await confirm_lost_source(true)
+
+func confirm_lost_source(door: bool) -> void:
+	var crossing: RefCounted = core.world.crossing
 	check("failed source recovery retains hold",true,crossing.phase() == "recovery" and not core.gates.simulation() and core.gates.blocked("save"))
 	if crossing.phase() != "recovery": return
 	var choices: Array = shell._arrival_cover.find_children("*","Button",true,false)
 	check("only the explicit discard choice",1,choices.size())
 	if choices.size() != 1: return
+	check("recovery choice receives focus",true,choices[0].has_focus())
+	if rendered and stage in ["area-loss","area-local-loss"]: await capture(host,"arrival-recovery")
 	choices[0].pressed.emit()
 	await frames(8)
 	await wait_entry()
-	check("explicit recovery closes the failed session",true,core.snapshot().session.is_empty() and not core.busy() and not crossing.busy() and delayed.releases == 1)
+	check("explicit recovery closes the failed session",true,core.snapshot().session.is_empty() and not core.busy() and not crossing.busy() and (not door or delayed.releases == 1))
 
 func _held() -> RefCounted:
 	delayed = Held.new()

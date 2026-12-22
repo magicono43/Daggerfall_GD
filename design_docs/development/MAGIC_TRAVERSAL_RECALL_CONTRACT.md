@@ -79,6 +79,17 @@ application order. Derived projection queries themselves never refill breath.
 
 ## Recall interaction and placement
 
+**IMP-025 Increment 2.** A paid teleport choice on a mapped layout asks
+[WORLD](../../main_project/scripts/world/ARRIVALS.md#local-arrival-requests)
+for exclusive coverage under that exact choice. The active anchor, payment
+and recovery remain MAGIC facts. The picker closes on dispatch. A deferred
+arrival owns its own cover and deadline and sends the final localized
+notice once. A duplicate choice cannot consume or move again. Only a
+successful MOVE commit may consume the anchor. A blocked, cancelled or
+unsupported destination leaves it intact. The unmapped local-only profile
+keeps the same qualified MOVE route. IMP-040 still owns cross-location
+Recall.
+
 **IMP-025 Increment 1.** Record the anchor in authored layout metres.
 Subtract the live WORLD translation on capture and add the current one on
 arrival. Check coverage and local safety before committing the new pose.

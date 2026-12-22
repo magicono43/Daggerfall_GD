@@ -43,6 +43,7 @@ var npc_setting_message := "":
 var fps_counter: Label
 var fps_setting_message := ""
 var physics_probe: RefCounted # Opt-in observer. No profiler preload on ordinary launch.
+var coverage_probe_usec := -1 # Timed only by the exterior course.
 var play_capture: RefCounted
 
 func _ready() -> void:
@@ -782,6 +783,12 @@ func _physics_process(_delta: float) -> void:
 	if session_shell != null:
 		var started := Time.get_ticks_usec() if physics_probe != null else 0
 		session_shell.refresh_control_labels()
+		var before_coverage := Time.get_ticks_usec() if coverage_probe_usec >= 0 else 0
+		var eligible: bool = session_shell.core.world.residency.before_step(_delta)
+		if coverage_probe_usec >= 0: coverage_probe_usec = Time.get_ticks_usec()-before_coverage
+		if not eligible:
+			if physics_probe != null: physics_probe.observe(started,session_shell)
+			return
 		# Controlled scheduler profiles have no qualified MOVE/CHAR interval bridge.
 		# Account/settle before any consequential input; independent recovery/menu
 		# input still uses _unhandled_input and the normal stock handlers.

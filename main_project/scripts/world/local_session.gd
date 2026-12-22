@@ -22,6 +22,9 @@ var visit: RefCounted
 var readables: RefCounted
 var _source := {} # Retain the source through provisional activation and rollback.
 var spatial: RefCounted
+const Residency = preload("res://scripts/world/exterior_residency.gd")
+var residency: RefCounted
+var area_scheduler := Callable() # Optional bounded preparation dispatch, never a readiness provider.
 signal pixel_changed(previous: Array, current: Array)
 signal region_changed(previous: String, current: String)
 signal origin_shifted(change: Dictionary)
@@ -29,6 +32,7 @@ signal boundary_changed(previous: Dictionary, current: Dictionary)
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
+	residency = Residency.new(self)
 	spatial = preload("res://scripts/world/spatial_frame.gd").new(self)
 	population = preload("res://scripts/world/dungeon_population.gd").new(self)
 	piles = preload("res://scripts/world/ground_piles.gd").new(self)
@@ -48,6 +52,8 @@ func initialize_local(owner: Object, scope: String, state: Dictionary, geometry_
 	if not checked.ok: return checked
 	var ready: Dictionary = _assembly().readiness(geometry_ticket)
 	if not ready.get("collision_ready",false) or geometry_ticket.request.layout != state.layout: return fail("Actual matching LOC geometry required.")
+	if not routes().anchors(state.layout,state.area.kind).is_empty():
+		return fail("A mapped exterior needs gated reconstruction before play.")
 	_scope = scope
 	_state = state.duplicate(true)
 	_ticket = geometry_ticket.duplicate(true)
@@ -64,7 +70,7 @@ func initialize_fresh(owner: Object, ticket: Dictionary, state: Dictionary, geom
 	_scope = ticket.scope
 	_state = state.duplicate(true)
 	_ticket = geometry_ticket.duplicate(true)
-	return {"ok":true}
+	return residency.configure(_ticket,spatial.generation())
 
 func entry_access(candidate: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
@@ -100,6 +106,14 @@ func routes() -> RefCounted:
 
 func geography(scope: String) -> Dictionary:
 	return spatial.context(scope)
+
+## Recheck the actual joint assignment at each final release boundary.
+## A legacy unmapped room has only its own registered LOC host.
+func playable(scope: String) -> bool:
+	if scope != _scope or _ticket.is_empty() or not _assembly().registered(_ticket): return false
+	if not spatial.active(): return not _state.has("traversal") and routes().anchors(_state.layout,_state.area.kind).is_empty()
+	var placement: Node3D = _core.get_ref().placement
+	return spatial.current(placement) and residency.ready(placement.frame_position()-spatial.translation)
 
 func placed(state: Dictionary) -> void:
 	if _source.is_empty() and spatial.active() and state.get("session") == _scope:
@@ -151,6 +165,9 @@ func finish_boundary(owner: Object, success: bool) -> void:
 		_state = previous.state
 		_ticket = previous.layout
 		return
+	residency.retire()
+	residency = crossing.destination_residency()
+	residency.publish(spatial.generation()+1)
 	spatial.install(crossing.landing(),_core.get_ref().placement.placement_serial(),true)
 	boundary_changed.emit(_membership(previous.state),_membership(_state))
 
@@ -263,13 +280,14 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	if owner != core.provider or scope != _scope or not core.snapshot().ready or core.gates.simulation() or geometry(scope).is_empty(): return fail("Settled gated local WORLD context required.")
 	if readables.busy(): return fail("Finish reading the map before saving.")
 	var payload := _state.duplicate(true)
+	if residency.waiting(): return fail("Wait for the surrounding area to load before saving.")
 	if crossing.busy() or not _source.is_empty() or visit.reserving(): return fail("Finish the crossing before saving.")
 	if not visit.dormant.is_empty(): payload["dormant"] = visit.dormant.duplicate(true)
 	if spatial.active():
-		if not spatial.current(core.placement): return fail("WORLD and MOVE have no settled joint frame.")
+		if not spatial.current(core.placement) or not residency.ready(core.placement.frame_position()-spatial.translation): return fail("WORLD and MOVE have no settled joint frame.")
 		payload["spatial"] = spatial.durable()
 		payload["geography"] = spatial.point()
-	elif payload.has("traversal") or not _route_versions(payload.layout).is_empty():
+	elif payload.has("traversal") or not routes().anchors(payload.layout,payload.area.kind).is_empty():
 		return fail("Missing current position and origin.")
 	if payload.has("scenario"):
 		var required := _route_versions(payload.get("traversal",{}).get("dungeon",payload.layout))
@@ -311,16 +329,18 @@ func _route_versions(layout: String) -> Dictionary:
 
 func _validate_spatial(payload: Dictionary, dungeon: bool) -> Dictionary:
 	var saved: Variant = payload.get("spatial")
-	if not saved is Dictionary or saved.size() != 5 or saved.get("frame") != Routes.FRAME or not Context.finite_vector(saved.get("translation"),Routes.Frame.MAX_LOCAL_METRES) or not payload.get("geography") is Dictionary:
+	if not saved is Dictionary or saved.size() != 5+int(saved.has("coverage")) or saved.get("frame") != Routes.FRAME or not Context.finite_vector(saved.get("translation"),Routes.Frame.MAX_LOCAL_METRES) or not payload.get("geography") is Dictionary:
 		return fail("Complete WORLD position, conversion and origin required.")
 	var offset := Context.unpack(saved.translation)
 	if offset.snapped(Vector3.ONE*0.25) != offset or not N.equal_input(saved.translation,Context.vector(offset)): return fail("Invalid local origin.")
 	var side := "dungeon" if dungeon else "exterior"
-	var candidates: Array = routes().for_layout(payload.layout,side)
+	var candidates: Array = routes().anchors(payload.layout,side)
 	if candidates.is_empty(): return fail("Missing WORLD anchor.")
 	var point: Dictionary = payload.geography
 	if point.size() != 5 or point.get("ok") != true: return fail("Noncanonical saved position.")
 	for r: Dictionary in candidates:
+		if r.has("coverage") != saved.has("coverage") or r.get("coverage") != saved.get("coverage"):
+			return fail("Exterior area dependencies changed.")
 		var anchor := Routes.geography(r,Vector3.ZERO,"dungeon")
 		if r.site != payload.location or r.site_region != saved.get("site_region") or not N.equal_input(saved.get("anchor"),anchor):
 			return fail("Required site, region or anchor changed.")
@@ -423,9 +443,16 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 			return fail("Saved movement and origin disagree.")
 	elif world.has("routes") and payloads.get("base/movement",{}).get("player",{}).get("air",{}).get("origin_y") != 0:
 		return fail("Legacy route saves require an unshifted pose.")
-	if world.has("traversal") and world.area.kind == "exterior":
-		var route: Dictionary = routes().resolve(world.location,world.traversal.doorway,"enter")
-		if not route.ok: return fail("Missing saved exterior route.")
+	if world.area.kind == "exterior" and not world.has("traversal") and not world.has("spatial") and not routes().anchors(world.layout,"exterior").is_empty():
+		return fail("Mapped exterior requires a saved position and matching area coverage.")
+	if world.area.kind == "exterior" and (world.has("spatial") or world.has("traversal")):
+		var route := {}
+		if world.has("traversal"):
+			route = routes().resolve(world.location,world.traversal.doorway,"enter")
+		else:
+			var frames: Array = routes().anchors(world.layout,"exterior")
+			if frames.size() == 1 and frames[0].has("coverage"): route = {"ok":true,"route":frames[0]}
+		if not route.get("ok",false): return fail("Missing saved exterior route.")
 		var restored := Routes.local_position(route.route,world.geography,offset)
 		var point: Variant = payloads.get("base/movement",{}).get("player",{}).get("position")
 		if not restored.ok or not Context.finite_vector(point,Routes.Frame.MAX_LOCAL_METRES) or restored.position.distance_to(Context.unpack(point)) > 0.001 or Routes.geography(route.route,Context.unpack(point),"exterior",offset).get("pixel") != world.geography.pixel: return fail("Saved exterior position and MOVE pose disagree.")
@@ -551,6 +578,25 @@ func _build_geometry(packet: Dictionary) -> void:
 			assembly.set_layout_offset(spatial.translation)
 		# Wait for actual physics-server registration before querying its space.
 		await assembly.get_tree().physics_frame
+		if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
+		result = residency.configure(_ticket,spatial.generation())
+		if result.ok and outdoors() and packet.payload.has("spatial"):
+			var routes_: Array = routes().anchors(_state.layout,"exterior")
+			var point := Routes.local_position(routes_[0],packet.payload.geography) if not routes_.is_empty() else fail("Lost saved exterior frame.")
+			var demand: Dictionary = core.reconstruction.exterior_demand(self,packet)
+			result = demand if point.ok else point
+			if result.ok:
+				for sweep: Dictionary in demand.sweeps: sweep.position -= spatial.translation
+				# Pile support is revalidated at link even for a distant drop.
+				for pile: Dictionary in piles.records.values():
+					if pile.layout == _state.layout:
+						demand.sweeps.append({"position":Context.unpack(pile.placement),"radius":1.0})
+			while result.ok:
+				result = residency.destination(point.position,3.0,{},demand.sweeps)
+				if not result.get("pending",false): break
+				await assembly.get_tree().physics_frame
+				if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
+		if not result.ok: _ticket = {}
 	if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
 	_geometry_work.clear()
 	var ready := geometry(packet.ticket.scope)
@@ -561,6 +607,8 @@ func _build_geometry(packet: Dictionary) -> void:
 func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	crossing.retire(scope)
+	residency.retire()
+	residency = Residency.new(self)
 	spatial.retire()
 	readables.retire()
 	visit.retire()

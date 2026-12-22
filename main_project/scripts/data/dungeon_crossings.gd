@@ -14,6 +14,8 @@ const ROOT := "res://content/scenarios"
 var _ticket := -1
 var _doors := {}
 var _layouts := {}
+const Areas = preload("res://scripts/data/exterior_areas.gd")
+var _areas := Areas.new()
 
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,LAYOUT,Geo.DOMAIN],
@@ -45,6 +47,7 @@ static func _keys(value: Variant, fields: Array) -> bool:
 	return value is Dictionary and value.size() == fields.size() and value.has_all(fields)
 
 func validate_record(_id: String, v: Dictionary) -> String:
+	if v.get("schema") == Areas.VERSION: return Areas.validate(v)
 	if not _keys(v,["schema","site","dungeon","exterior","doorway","arrival","tile_origin","exit","entrance","outside_offset","retention","fade","blocked","provenance"]) or v.schema != VERSION:
 		return "Complete versioned crossing required."
 	if not Geo.valid_ref(v.site) or not Geo.valid_ref(v.dungeon) or not Geo.valid_ref(v.exterior) or not Door.stable_id(v.doorway) or not Door.stable_id(v.arrival):
@@ -80,7 +83,9 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 	var targets := {}
 	for row: Dictionary in _records(resources):
 		var v: Dictionary = row.value
-		if domain == Geo.DOMAIN: targets[v.site] = true
+		if v.schema == Areas.VERSION:
+			for ref_: String in Areas.references(v,domain): targets[ref_] = true
+		elif domain == Geo.DOMAIN: targets[v.site] = true
 		else:
 			for key: String in [v.dungeon,v.exterior,v.exit.block,v.entrance.block]: targets[key] = true
 	return targets.keys()
@@ -98,6 +103,9 @@ func nested_reference_targets(domain: String, resources: Dictionary) -> Array:
 	if domain == LAYOUT:
 		for row: Dictionary in _records(resources):
 			var v: Dictionary = row.value
+			if v.schema == Areas.VERSION:
+				for block: String in Areas.blocks(resources,v,_value): targets[block] = true
+				continue
 			var marker := _start(_value(resources,LAYOUT,v.dungeon).get("data",{}),v.arrival)
 			if not marker.is_empty(): targets[marker.guard.block] = true
 	return targets.keys()
@@ -175,9 +183,14 @@ func validate_references(resources: Dictionary) -> Array:
 	var issues := []
 	var seen := {}
 	var origins := {}
+	var anchors := {}
 	var policies := {}
 	var pairs := {}
 	for row: Dictionary in _records(resources):
+		if row.value.schema == Areas.VERSION:
+			var area_issue := Areas.check(resources,row,_value,_issue,seen)
+			if not area_issue.is_empty(): issues.append(area_issue)
+			continue
 		var error := _link_error(resources,row)
 		if not error.is_empty():
 			issues.append(error)
@@ -202,7 +215,21 @@ func validate_references(resources: Dictionary) -> Array:
 				issues.append(_issue(row,field,"Current visit provider requires one pair of layouts.",counterpart))
 			pairs[counterpart] = v[field]
 		origins[v.exterior] = v.tile_origin
+		anchors[v.exterior] = v
 		policies[v.dungeon] = v.retention
+	for row: Dictionary in _records(resources):
+		var v: Dictionary = row.value
+		if v.schema != Areas.VERSION: continue
+		if v.kind == "frame" and origins.has(v.host):
+			issues.append(_issue(row,"host","Door-linked host already declares its frame.",v.host))
+		elif v.kind != "frame":
+			var anchor: Dictionary = anchors.get(v.host,seen.get("frame/"+v.host,{}).get("value",{}))
+			if anchor.is_empty():
+				issues.append(_issue(row,"host","Unanchored exterior layout.",v.host))
+			elif v.kind == "town":
+				var point: Variant = _value(resources,Geo.DOMAIN,anchor.site).get("data",{}).get("position")
+				if anchor.site == v.site or point != _value(resources,Geo.DOMAIN,v.site).get("data",{}).get("position"):
+					issues.append(_issue(row,"site","A distinct site in the host pixel is required.",v.site))
 	return issues
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
@@ -213,12 +240,15 @@ func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> v
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_doors.clear()
 	_layouts.clear()
+	_areas = Areas.new()
 	if not valid: return
+	_areas.publish(resources,_records(resources).filter(func(r: Dictionary): return r.value.schema == Areas.VERSION),_value)
 	# Build only on a validated final candidate. No full catalog reads while
 	# aiming, no scene handles or installed paths in the compatibility key.
 	var versions := {}
 	for row: Dictionary in _records(resources):
 		var v: Dictionary = row.value
+		if v.schema == Areas.VERSION: continue
 		var route := v.duplicate(true)
 		route.id = row.identity.local
 		route.identity = row.identity.duplicate(true)
@@ -237,6 +267,8 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 				var binding: Dictionary = resources[domain+":"+target.get_slice("#",0)].records[target.get_slice("#",1)]
 				versions[key] = Hash.digest_plain([binding.identity,binding.value])
 			bindings.append(versions[key])
+		var coverage := _areas.version(v.exterior)
+		if not coverage.is_empty(): bindings.append(coverage)
 		route.version = Hash.digest_plain([Registry.persistence_record(row),bindings,Routes.FRAME])
 		_doors[v.site+"/"+v.doorway] = route
 		for side: String in ["dungeon","exterior"]:
@@ -248,7 +280,8 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	# Registry detaches this result. No external callers should retain the index.
-	if ticket != _ticket or _doors.is_empty(): return {"ok":false,"reason":"Published route index required."}
+	if ticket != _ticket or _areas == null: return {"ok":false,"reason":"Published route index required."}
+	if context.get("host") is String: return _areas.query(context)
 	if context.has_all(["layout","side"]) and context.side in ["dungeon","exterior"] and context.layout is String:
 		return {"ok":true,"routes":_layouts.get(context.side+":"+context.layout,[])}
 	if context.get("site") is String and context.get("doorway") is String:

@@ -10,6 +10,7 @@ var _host: WeakRef
 var events := []
 var shifts := 0
 var samples := {}
+var coverage_samples := {}
 var group := ""
 var prior := 0
 
@@ -85,12 +86,17 @@ func observe(start: int, _shell: RefCounted) -> void:
 	var label := group+("-shift" if shifts != prior else "")
 	prior = shifts
 	if not samples.has(label): samples[label] = []
-	if samples[label].size() < 90: samples[label].append(elapsed)
+	if samples[label].size() < 90:
+		if not coverage_samples.has(label): coverage_samples[label] = []
+		samples[label].append(elapsed)
+		coverage_samples[label].append(_host.get_ref().host.coverage_probe_usec)
 
 func finish(h) -> void:
 	h.host.physics_probe = null
+	h.host.coverage_probe_usec = -1
 	h.observations.spatial_events = events
 	h.observations.physics_usec = samples
+	h.observations.coverage_usec = coverage_samples
 	h.core.world.origin_shifted.disconnect(_shift)
 	h.core.world.pixel_changed.disconnect(_changed.bind("pixel"))
 	h.core.world.region_changed.disconnect(_changed.bind("region"))
@@ -122,6 +128,7 @@ func indoor(h) -> bool:
 		h.check("bounded precision below collision margin",true,h.observations.steps_m["512"] < h.shell.ground.profile.surface.motion_margin)
 	if h.stage == "origin-review": return false
 	prior = shifts
+	h.host.coverage_probe_usec = 0
 	h.host.physics_probe = self
 	group = "indoor"
 	await h.frames(20)
@@ -355,6 +362,9 @@ func _seam_setup(name: String, time: int) -> void:
 	if name in ["placement","reset","release"]:
 		h.check("no premature landing "+name,true,_context(h).area == "dungeon" and events.is_empty())
 
+func _before_reverse(_h) -> void:
+	pass
+
 func _edge(h) -> void:
 	_coordinates(h)
 	if not h.result().ok: return
@@ -393,6 +403,7 @@ func _edge(h) -> void:
 	if not h.result().ok: return
 	# Make both axes due on the reverse step in this synthetic assignment.
 	s._policy = s._policy.merged({"horizontal_m":2.0,"vertical_m":0.5},true)
+	_before_reverse(h)
 	h.key(KEY_S,true)
 	await h.frames(1)
 	h.key(KEY_S,false)

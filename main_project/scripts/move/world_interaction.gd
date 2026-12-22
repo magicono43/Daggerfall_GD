@@ -30,7 +30,7 @@ func mechanism_request_current(target: Dictionary, selected: String) -> bool:
 	return not _mechanism_request.is_empty() and target == _mechanism_request.target and selected == _mechanism_request.mode and _current(target,_mechanism_request.inspection)
 func _reach_key(target: Dictionary) -> String:
 	# Existing DATA defines the same reach for all placed mechanism targets.
-	return "door" if target.category in ["mechanism","passage"] else target.category
+	return "door" if target.category in ["mechanism","passage","entrance"] else target.category
 
 func register_mechanism(owner: Node, key: String) -> bool:
 	var assembly: Node = _core.get_ref().placement.assembly
@@ -216,6 +216,7 @@ func target() -> Dictionary:
 	var area_hit: Dictionary = physics.space.intersect_ray(areas)
 	if not area_hit.is_empty() and (hit.is_empty() or ray.origin.distance_squared_to(area_hit.position) < ray.origin.distance_squared_to(hit.position)): hit = area_hit
 	if hit.is_empty(): return result("not_applicable")
+	if not _core.get_ref().world.residency.sight_ready(physics.ticket,ray.origin,hit.position): return result("blocked")
 	var s: Dictionary = _targets.get(hit.collider.get_instance_id(),{})
 	if s.is_empty():
 		var core: RefCounted = _core.get_ref()
@@ -223,6 +224,14 @@ func target() -> Dictionary:
 		if not actor.ok:
 			# Never skip the nearest wall, a nearer target area or an NPC.
 			if not shell.view.ray_context_current(ray) or not hit.collider is StaticBody3D: return result("blocked")
+			if hit.collider.has_meta("exterior_area"):
+				if _provider == null or _provider.get_ref() != core.world: return result("blocked")
+				var entry: Dictionary = core.world.residency.contact(physics.ticket,hit).get("entrance",{})
+				if not entry.get("ok",false) or ray.direction.dot(entry.normal) >= 0.0: return result("blocked")
+				return {"ok":true,"target":{"category":"entrance","session":_scope,"geometry_serial":physics.serial,
+					"ticket":physics.ticket,"policy":"ordinary","site":entry.site,"area":entry.area,"id":entry.entrance,
+					"building":entry.building,"placement":entry.placement,"return_id":entry.return_id,"interior":entry.interior,
+					"distance":ray.origin.distance_to(hit.position),"hit":[hit.position.x,hit.position.y,hit.position.z]}}
 			return _passage(physics,ray.origin,query.to,hit.position,hit)
 		var npc: Dictionary = core.enemies.sensory_actor(_scope,actor.actor)
 		if not npc.ok or not npc.activated: return result("blocked")
@@ -321,6 +330,7 @@ func spell_admission(t: Dictionary, action: String) -> String:
 	return _core.get_ref().placement.assembly.mechanism_owner().magic_admission(t,action,true)
 
 func _current(t: Dictionary, inspection := false) -> bool:
+	if t.get("category") == "entrance": return target().get("target") == t
 	if t.get("category") == "passage": return passage_current(t)
 	var physics := _physics()
 	if not physics.ok or t.get("session") != _scope or t.get("ticket") != physics.ticket or t.get("geometry_serial") != physics.serial: return false
@@ -441,6 +451,10 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var reach: float = (v.info_reach if inspection else v.reach)[_reach_key(t)]
 	var core: RefCounted = _core.get_ref()
 	var world_target: bool = _provider != null and _provider.get_ref() == core.world
+	if t.category == "entrance":
+		# The building interior transition owner is not delivered yet.
+		if t.distance > reach: return result("blocked",v.feedback.far,"too_far")
+		return result("blocked",v.feedback.unavailable,"mode_unavailable")
 	if t.category == "passage":
 		if t.distance > v.reach.door: return result("blocked",v.feedback.far,"too_far")
 		if not world_target or not _access(t).ok: return result("blocked",v.feedback.unavailable)

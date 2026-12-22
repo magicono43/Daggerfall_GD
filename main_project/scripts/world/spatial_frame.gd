@@ -69,7 +69,7 @@ func initialize(scope: String) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	if scope != w._scope or active(): return refuse("Expected new scoped spatial assignment.")
 	var s: Dictionary = w._state
-	var candidates: Array = w.routes().for_layout(s.layout,s.area.kind)
+	var candidates: Array = w.routes().anchors(s.layout,s.area.kind)
 	if candidates.is_empty() and not s.has("traversal"):
 		# Older standalone M2 rooms have no exterior mapping.
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
@@ -86,7 +86,9 @@ func initialize(scope: String) -> Dictionary:
 	if not pose.ok or pose.ticket != w._ticket: return refuse("Placement and WORLD layout disagree.")
 	var candidate := prepare(route,s.area.kind,pose.position,w._assembly().layout_offset(w._ticket))
 	if not candidate.ok: return candidate
+	if not w.residency.ready(pose.position-candidate.offset): return refuse("Missing required surrounding collision.")
 	install(candidate,pose.serial,false)
+	w.residency.publish(_generation)
 	return {"ok":true}
 
 ## Same-layout teleports can be refused before MOVE mutates its facing
@@ -95,7 +97,7 @@ func accepts_placement(scope: String, ticket: Dictionary, pose: Vector3) -> bool
 	if not active(): return true
 	var w: RefCounted = _world.get_ref()
 	if scope != w._scope or ticket != w._ticket or not safe(pose) or not current(w._core.get_ref().placement): return false
-	return resolve(w._assembly().registry,_route,Routes.geography(_route,pose,_view.area,translation),_coverage).ok
+	return w.residency.ready(pose-translation) and resolve(w._assembly().registry,_route,Routes.geography(_route,pose,_view.area,translation),_coverage).ok
 
 func install(candidate: Dictionary, serial: int, notify: bool) -> void:
 	_generation += 1
@@ -128,8 +130,11 @@ func current(placement: Node3D) -> bool:
 
 func durable() -> Dictionary:
 	if not active(): return {}
-	return {"frame":Routes.FRAME,"translation":Context.vector(translation),"site_region":_view.site_region,
+	var saved := {"frame":Routes.FRAME,"translation":Context.vector(translation),"site_region":_view.site_region,
 		"region":_view.region,"anchor":Routes.geography(_route,Vector3.ZERO,"dungeon")}
+	# Paired exteriors carry this evidence in their required door versions.
+	if _route.has("coverage"): saved["coverage"] = _route.coverage
+	return saved
 
 func point() -> Dictionary:
 	return {"ok":true,"frame":Routes.FRAME,"pixel":_view.pixel.duplicate(),"offset":_view.offset.duplicate(),"height":_view.height}
@@ -231,6 +236,7 @@ func _shift(w: RefCounted, c: RefCounted, delta: Vector3, movement: Dictionary) 
 	_pose += delta
 	_serial = applied.serial
 	_generation += 1
+	w.residency.rebase(_generation)
 	shell.translate_presentation(delta,next)
 	_pending = {}
 	c.gates.end_origin(hold)

@@ -1,0 +1,165 @@
+extends RefCounted
+## Supplemental dry areas on a bounded, continuous RMB host floor. The
+## placement, site and host are independent identities. No terrain inferred.
+const VERSION := "exterior-area-v1"
+const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
+const Door = preload("res://scripts/data/location_doorway_schema.gd")
+const Geo = preload("res://scripts/data/geography_inputs.gd")
+const N = preload("res://scripts/data/actor_input_formats.gd")
+const Registry = preload("res://scripts/data/definition_registry.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const CELL := 8.0
+var _hosts := {}
+var _frames := {}
+var _areas := {}
+var _sites := {}
+
+static func _number(n: Variant) -> bool:
+	return (n is float or n is int) and is_finite(float(n)) and absf(n) <= Frame.MAX_LOCAL_METRES
+
+static func validate(v: Dictionary) -> String:
+	if not Geo.valid_ref(v.get("host")) or not v.get("provenance") is Dictionary or v.provenance.is_empty():
+		return "Expected an exterior host layout and provenance."
+	match v.get("kind"):
+		"frame":
+			if v.size() != 6 or not Geo.valid_ref(v.get("site")) or not v.get("tile_origin") is Array or v.tile_origin.size() != 2 or not N.integer(v.tile_origin[0],0,127) or not N.integer(v.tile_origin[1],0,127):
+				return "Expected one site and southwest tile origin."
+			return ""
+		"town":
+			if v.size() != 9 or not Geo.valid_ref(v.get("site")) or not Geo.valid_ref(v.get("layout")) or v.host == v.layout or not v.get("markers") is Array or v.markers.is_empty():
+				return "Town requires a distinct layout, geographic site and ordered arrival markers."
+		"feature":
+			if v.size() != 6+int(v.has("tint")): return "Independent features take center, size and optional tint."
+			if v.has("tint"):
+				if not Door.vector(v.tint): return "Expected an RGB tint."
+				for channel: Variant in v.tint:
+					if not _number(channel) or channel < 0 or channel > 1: return "Expected RGB channels from zero to one."
+		_: return "Unsupported exterior area kind."
+	if not Door.vector(v.get("center")) or not Door.vector(v.get("size")): return "Expected center and size in metres."
+	for axis in 3:
+		if not _number(v.center[axis]) or not _number(v.size[axis]) or v.size[axis] < 0.05: return "Unsafe exterior area dimensions."
+	if v.kind == "feature": return ""
+	var ids := {}
+	for m: Variant in v.markers:
+		if not m is Dictionary or m.size() != 3 or not Door.stable_id(m.get("id")) or ids.has(m.id) or not Door.vector(m.get("position")) or not _number(m.get("yaw")) or absf(m.yaw) > 180.0:
+			return "Expected distinct arrival IDs, capsule centers and yaw in degrees."
+		ids[m.id] = true
+		if not box(v).has_point(Frame.vector(m.position)): return "Arrival leaves its authored area."
+	return ""
+
+static func box(v: Dictionary) -> AABB:
+	var size := Frame.vector(v.size)
+	return AABB(Frame.vector(v.center)-size*0.5,size)
+
+static func references(v: Dictionary, domain: String) -> Array:
+	if domain == Geo.DOMAIN: return [v.site] if v.has("site") else []
+	return [v.host,v.layout] if v.has("layout") else [v.host]
+
+static func blocks(resources: Dictionary, v: Dictionary, lookup: Callable) -> Array:
+	var result := []
+	for layout: String in references(v,"layout.inputs"):
+		for p: Dictionary in lookup.call(resources,"layout.inputs",layout).get("data",{}).get("placements",[]):
+			if p.context == "exterior": result.append(p.block)
+	return result
+
+static func check(resources: Dictionary, row: Dictionary, lookup: Callable, issue: Callable, seen: Dictionary) -> Dictionary:
+	var v: Dictionary = row.value
+	var host: Dictionary = lookup.call(resources,"layout.inputs",v.host)
+	var env: Dictionary = host.get("data",{}).get("location_assembly",{}).get("actor_environment",{})
+	if host.get("kind") != "layout" or env.get("water") != "dry" or not env.has("bounds"):
+		return issue.call(row,"host","Bounded dry RMB host required.",v.host)
+	var lo := Frame.vector(env.bounds.minimum)
+	var hi := Frame.vector(env.bounds.maximum)
+	var side := Frame.point([4096,0,0]).x
+	if hi.x-lo.x > side or hi.z-lo.z > side: return issue.call(row,"host","Extent exceeds the single qualified RMB floor.",v.host)
+	if v.kind != "frame":
+		var b := box(v)
+		if not b.position.is_finite() or not b.end.is_finite() or not AABB(lo,hi-lo).encloses(b):
+			# A later unrelated field edit must not take the blame. Walk the
+			# actual contributor order back to the last changed bound.
+			var field := "center"
+			for source: Dictionary in row.contributors:
+				if source == row.fields.center: field = "center"
+				elif source == row.fields.size: field = "size"
+			return issue.call(row,field,"Area outside bounded host collision.",v.host)
+	if v.kind == "feature": return {}
+	var site: Dictionary = lookup.call(resources,Geo.DOMAIN,v.site)
+	if site.get("kind") != "location": return issue.call(row,"site","Unknown exterior site.",v.site)
+	var key: String = "frame/"+v.host if v.kind == "frame" else "town/"+v.host+"/"+v.site
+	if seen.has(key): return issue.call(row,"site","Ambiguous area binding.",key)
+	seen[key] = row
+	if v.kind == "frame":
+		if host.data.location != v.site: return issue.call(row,"site","Frame site differs from host.",v.site)
+		for p in [lo,hi]:
+			var local := Vector2(v.tile_origin[0]*6.4+p.x,(128-v.tile_origin[1])*6.4+p.z)
+			if local.x < 0 or local.y < 0 or maxf(local.x,local.y) >= 819.2: return issue.call(row,"tile_origin","Frame exceeds its prepared pixel.",v.host)
+		return {}
+	var layout: Dictionary = lookup.call(resources,"layout.inputs",v.layout)
+	if layout.get("kind") != "layout" or layout.data.location != v.site or not layout.data.get("location_assembly",{}).has("doorways") or layout.data.placements.is_empty():
+		return issue.call(row,"layout","Town requires its own linked RMB building layout.",v.layout)
+	for p: Dictionary in layout.data.placements:
+		var block: Dictionary = lookup.call(resources,"layout.inputs",p.block)
+		if p.context != "exterior" or block.get("kind") != "block" or block.data.format != "RMB" or block.data.mode != "authored":
+			return issue.call(row,"layout","Authored exterior RMB occurrences required.",v.layout)
+	return {}
+
+static func cell(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x/CELL),floori(p.z/CELL))
+
+func publish(resources: Dictionary, rows: Array, lookup: Callable) -> void:
+	var versions := {}
+	for row: Dictionary in rows:
+		var a: Dictionary = row.value.duplicate(true)
+		a.id = row.identity.local
+		var inputs := [Registry.persistence_record(row)]
+		var layouts := references(a,"layout.inputs")+blocks(resources,a,lookup)
+		for ref_: String in layouts+references(a,Geo.DOMAIN):
+			var domain := "layout.inputs" if ref_ in layouts else Geo.DOMAIN
+			var key := domain+":"+ref_
+			if not versions.has(key):
+				var target: Dictionary = resources[domain+":"+ref_.get_slice("#",0)].records[ref_.get_slice("#",1)]
+				versions[key] = Hash.digest_plain(Registry.persistence_record(target))
+			inputs.append(versions[key])
+		a.version = Hash.digest_plain(inputs)
+		if not _hosts.has(a.host): _hosts[a.host] = {"ids":{},"grid":{},"bounds":{}}
+		var group: Dictionary = _hosts[a.host]
+		group.ids[a.id] = a.version
+		if a.kind == "frame":
+			var site: Dictionary = lookup.call(resources,Geo.DOMAIN,a.site).data
+			a.pixel = site.position.duplicate()
+			a.site_region = site.region
+			a.extent = lookup.call(resources,"layout.inputs",a.host).data.location_assembly.actor_environment.bounds.duplicate(true)
+			_frames[a.host] = a
+			continue
+		if a.kind == "town": _sites[a.host+"/"+a.site] = a.id
+		var bounds := box(a)
+		group.bounds[a.id] = bounds
+		var first := cell(bounds.position)
+		var last := cell(bounds.end)
+		for x in range(first.x,last.x+1):
+			for z in range(first.y,last.y+1):
+				var k := Vector2i(x,z)
+				if not group.grid.has(k): group.grid[k] = []
+				group.grid[k].append(a.id)
+		_areas[a.id] = a
+	for group: Dictionary in _hosts.values():
+		group.version = Hash.digest_plain(group.ids)
+		group.erase("ids")
+		for ids: Array in group.grid.values(): ids.sort()
+
+func version(host: String) -> String:
+	return _hosts.get(host,{}).get("version","")
+
+func query(q: Dictionary) -> Dictionary:
+	var host: String = q.host
+	match q.get("op"):
+		"frame":
+			var route: Dictionary = _frames.get(host,{})
+			return {"ok":true,"route":route.merged({"coverage":version(host)}) if not route.is_empty() else {}}
+		"coverage": return {"ok":true,"version":version(host),"grid":_hosts.get(host,{}).get("grid",{}),"bounds":_hosts.get(host,{}).get("bounds",{})}
+		"area":
+			var id: Variant = q.get("id","")
+			if q.get("site") is String: id = _sites.get(host+"/"+q.site,"")
+			if id is String and _areas.has(id) and _areas[id].host == host:
+				return {"ok":true,"area":_areas[id]}
+	return {"ok":false,"reason":"Required exterior identity unavailable."}

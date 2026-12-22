@@ -62,11 +62,139 @@ func request(owner: Object, target: Dictionary) -> Dictionary:
 	var provider: RefCounted = _factory.call() if _factory.is_valid() else Local.new()
 	_work = {"ticket":ticket,"phase":"black","intent":intent,"target":target.duplicate(true),"route":route,
 		"revision":world().interaction_revision(),"lease":lease,"request":request_data,"provider":provider,
+		"source_pose":c.placement.frame_position(),"source_serial":c.placement.placement_serial(),
 		"kind":"exterior" if intent == "exit" else "dungeon"}
 	_mark("accepted")
 	shell().begin_crossing()
 	_prepare.call_deferred(lease)
 	return {"ok":true,"kind":"pending","ticket":ticket.duplicate()}
+
+## Only the current composed route owner can request a local teleport.
+## Positions are authored layout metres. General routes resolve from locked
+## DATA, never caller-supplied markers. No-hint selects the declared default.
+func teleport(owner: Object, request_data: Dictionary, access: Callable) -> Dictionary:
+	var w := world()
+	var denied := {"ok":false,"reason":"Current route authority and exterior required."}
+	if busy() or owner != core().provider or not access.is_valid() or not w.outdoors() or not w.spatial.current(core().placement): return denied
+	if request_data.size() != 5 or request_data.get("session") != w._scope or request_data.get("layout") != w._state.layout or request_data.get("generation") != w.spatial.generation(): return denied
+	var targets := []
+	var intent: Variant = request_data.get("intent")
+	var site := ""
+	if intent == "general" and request_data.get("site") is String:
+		site = request_data.site
+		var result: Dictionary = w.residency.site(site)
+		if not result.ok: return result
+		for marker: Dictionary in result.area.markers:
+			targets.append({"layout":w._state.layout,"position":marker.position,"marker":marker.id,
+				"bounds":preload("res://scripts/data/exterior_areas.gd").box(result.area),
+				"facing":{"version":1,"yaw":marker.yaw,"pitch":0.0}})
+	elif intent == "coordinate" and request_data.get("point") is Dictionary:
+		var point: Dictionary = request_data.point
+		if point.size() != 2 or not preload("res://scripts/save/native_context.gd").finite_vector(point.get("position"),Frame.MAX_LOCAL_METRES): return denied
+		if not (point.get("yaw") is float or point.get("yaw") is int) or not is_finite(float(point.yaw)) or absf(point.yaw) > 180: return denied
+		targets.append({"layout":w._state.layout,"position":point.position.duplicate(),"marker":"",
+			"facing":{"version":1,"yaw":point.yaw,"pitch":0.0}})
+	else: return denied
+	return _local_request(intent,targets,access,site)
+
+func recall(owner: Object, anchor: Dictionary) -> Dictionary:
+	var c := core()
+	if owner != c.recall or not c.recall.arrival_current(anchor) or anchor.layout != world()._state.layout: return {"ok":false}
+	# Legacy unmapped rooms still use their qualified MOVE-only placement.
+	if not world().spatial.active(): return c.placement.recall_arrival(owner,anchor)
+	return _local_request("recall",[anchor.duplicate(true)],Callable(),"")
+
+func _local_request(intent: String, targets: Array, access: Callable, site: String) -> Dictionary:
+	var c := core()
+	var w := world()
+	var refused := {"ok":false,"reason":"Arrival source unavailable."}
+	if busy() or _shell == null or targets.is_empty() or not _permitted() or w.residency.waiting() or not w.spatial.current(c.placement): return refused
+	if not shell().ground.retry_activity().ok or not shell().ground.crossing_ready(w._scope) or not c.interactions.crossing_ready(): return refused
+	if not c.archery.crossing_ready() or not c.casting.frame_ready() or not c.player_combat.native_capture().ok: return refused
+	var ticket: Dictionary = c.admit_crossing(self,w._scope,targets[0] if intent == "recall" else {})
+	if ticket.is_empty(): return refused
+	_residency += 1
+	var lease := {"ticket":ticket,"assignment":_residency,"spatial":w.spatial.generation(),"frame":_frame,"content":c.actors.definitions.content_ticket()}
+	_work = {"ticket":ticket,"lease":lease,"phase":"preparing","intent":intent,"targets":targets,"index":0,"access":access,"site":site,
+		"source_pose":c.placement.frame_position(),"source_serial":c.placement.placement_serial(),"revision":w.interaction_revision(),
+		"deadline_ms":Time.get_ticks_msec()+30000,"deferred":false}
+	return _advance_local(ticket)
+
+func _authorized(ticket: Dictionary, target: Dictionary) -> bool:
+	if not current(ticket) or not _source_current() or not world().playable(ticket.scope) or world().interaction_revision() != _work.revision: return false
+	if _work.intent == "recall": return core().recall.arrival_current(target)
+	var access: Callable = _work.access
+	if not access.is_valid(): return false
+	var allowed: Variant = access.call(ticket.duplicate(),_work.site,target.marker)
+	return allowed is bool and allowed and current(ticket) and _source_current() and world().playable(ticket.scope) and world().interaction_revision() == _work.revision
+
+func placing(ticket: Dictionary, target: Dictionary) -> bool:
+	return phase() == "placing" and current(ticket) and _work.targets[_work.index] == target and _source_current()
+
+func _detach_retry() -> void:
+	if not _work.has("retry"): return
+	var tick: Signal = shell().host.get_tree().physics_frame
+	if tick.is_connected(_work.retry): tick.disconnect(_work.retry)
+	_work.erase("retry")
+
+func _advance_local(ticket: Dictionary) -> Dictionary:
+	if _work.get("ticket") != ticket: return {"ok":false,"reason":"Obsolete assignment."}
+	_detach_retry()
+	var w := world()
+	var c := core()
+	while _work.get("ticket") == ticket:
+		var target: Dictionary = _work.targets[_work.index]
+		if Time.get_ticks_msec() >= _work.deadline_ms: return _end_local(ticket,{"ok":false,"reason":"Destination preparation timed out."})
+		if not _authorized(ticket,target): return _end_local(ticket,{"ok":false,"reason":"Destination access revoked."})
+		var point := Frame.vector(target.position)
+		if not Routes.geography(w.spatial._route,point,w._state.area.kind).ok: return _end_local(ticket,{"ok":false,"reason":"Outside the supported destination."})
+		var status: Dictionary = w.residency.destination(point,4.0,ticket)
+		if _work.get("ticket") != ticket: return {"ok":false,"reason":"Superseded."}
+		if not status.ok: return _end_local(ticket,status)
+		if status.pending:
+			if not _work.deferred:
+				_work.deferred = true
+				shell().begin_crossing()
+			_work.retry = _advance_local.bind(ticket)
+			shell().host.get_tree().physics_frame.connect(_work.retry,CONNECT_ONE_SHOT)
+			return {"ok":true,"kind":"pending","ticket":ticket.duplicate()}
+		if not _authorized(ticket,target) or not w.residency.ready(point,4.0): return _end_local(ticket,{"ok":false,"reason":"Access or coverage changed."})
+		_work.phase = "placing"
+		var result: Dictionary
+		if _work.intent == "recall": result = c.placement.recall_arrival(c.recall,target)
+		else: result = c.placement.local_arrival(self,ticket,target)
+		if _work.get("ticket") != ticket: return {"ok":false,"reason":"Arrival scope retired."}
+		if result.ok:
+			result.site = _work.site
+			result.marker = target.get("marker",target.get("id",""))
+			result.backup = _work.index
+			return _end_local(ticket,result)
+		if not result.get("unplaceable",false) or _work.intent != "general" or _work.index+1 >= _work.targets.size(): return _end_local(ticket,result)
+		_work.index += 1
+		_work.phase = "preparing"
+	return {"ok":false,"reason":"Obsolete assignment."}
+
+func _end_local(ticket: Dictionary, result: Dictionary) -> Dictionary:
+	if _work.get("ticket") != ticket: return {"ok":false,"reason":"Obsolete arrival."}
+	_detach_retry()
+	result = result.duplicate(true)
+	result.ticket = ticket.duplicate()
+	result.intent = _work.intent
+	# A still-registered floor alone cannot qualify a lost source occurrence.
+	if not world().playable(ticket.scope) or (not result.ok and not _source_current()):
+		if not _work.deferred: shell().begin_crossing()
+		_recovery("Local placement or source lost.")
+		return {"ok":false,"reason":"Arrival recovery required."}
+	_work.phase = "releasing"
+	world().residency.end_arrival(ticket,result.ok)
+	var deferred: bool = _work.deferred
+	if deferred: shell().end_crossing("")
+	var anchor: Dictionary = _work.targets[0] if result.intent == "recall" else {}
+	_work = {}
+	if not anchor.is_empty(): result = core().recall.arrived(self,anchor,result,deferred)
+	core().finish_crossing(self,ticket)
+	finished.emit(result.duplicate(true))
+	return result
 
 func _settled(scope: String) -> bool:
 	var c := core()
@@ -119,11 +247,25 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if not binding.ok or binding.route.version != lease.version: return _fail("Unmatched arrival binding.")
 	_mark("collision")
 	var candidate: Dictionary = loc.marker_candidate(_work.layout,_work.route.arrival)
+	if not candidate.get("ok",false): return _fail("Destination marker unavailable.")
+	var areas := preload("res://scripts/world/exterior_residency.gd").new(world())
+	_work.areas = areas
+	var coverage := areas.configure(_work.layout,lease.spatial)
+	if not coverage.ok: return _fail(coverage.reason)
+	while true:
+		coverage = areas.destination(candidate.position,5.0)
+		if not coverage.ok: return _fail(coverage.reason)
+		if not coverage.pending: break
+		await loc.get_tree().physics_frame
+		if phase() != "checking" or _work.lease != lease: return
+		if not current(ticket): return _fail("Area assignment changed.")
+	_mark("coverage")
 	var checked: Dictionary = core().placement.validate(candidate,PHYSICAL)
 	if checked.get("kind") not in ["exact","corrected"]: return _fail("Arrival clearance: "+str(checked.get("reason","missing")))
 	var projected: Dictionary = world().spatial.prepare(_work.route,_work.kind,checked.position)
 	if not projected.ok: return _fail(projected.get("reason","Destination geography unavailable."))
 	_work.landing = projected
+	_work.placement = {"placement":checked.kind,"correction":checked.provenance.candidate,"position":checked.position,"doorway":_work.route.doorway}
 	_mark("placement")
 	# Separate collision, resource qualification and covered construction.
 	# No inactive owner may start simulation between these frames.
@@ -142,9 +284,18 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	var definition := Hash.digest(input.data)
 	var access: Dictionary = world().interaction_access({"session":ticket.scope,"actor":core().player_actor,"target":_work.target})
 	if not current(ticket) or not world().spatial.current(core().placement) or not access.ok or not access.allowed or _work.revision != access.revision or not _settled(ticket.scope): return _fail("Source permission or placement changed.")
+	if not _source_current() or not world().playable(ticket.scope) or not areas.ready(checked.position): return _fail("Arrival source or coverage changed.")
 	_mark("join")
 	_commit(ticket,checked,definition)
 
+func _source_current() -> bool:
+	var placement: Node3D = core().placement
+	return world().spatial.current(placement) and placement.frame_position() == _work.source_pose and placement.placement_serial() == _work.source_serial
+
+func owns_residency(owner: RefCounted) -> bool:
+	return phase() == "checking" and _work.get("areas") == owner and current(_work.ticket)
+
+func destination_residency() -> RefCounted: return _work.areas
 func landing() -> Dictionary: return _work.landing
 
 func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> void:
@@ -156,6 +307,7 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	var live: Dictionary = loc.activate_provisional(layout)
 	if not live.get("activated",false): return _fail(live.get("reason","Activation failed."))
 	_work.provisional = true
+	if not loc.registered(layout) or not _work.areas.ready(checked.position): return _fail("Live collision registration failed.")
 	if not world().stage_boundary(self,ticket,layout,_work.route,definition): return _fail("Destination context changed.")
 	var value: Dictionary = loc.marker_candidate(layout,_work.route.arrival)
 	# The activation session is part of the handoff. Reissue its proof against
@@ -205,12 +357,15 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	_mark("reveal")
 	await shell().reveal_arrival(duration)
 	if _work.get("ticket") != ticket: return
+	if not current(ticket) or not world().playable(ticket.scope): return _recovery("Lost destination before control release.")
 	_mark("playable")
 	_finish(true,"")
 
 func cancel(ticket: Dictionary) -> bool:
 	if _work.get("ticket") != ticket or phase() not in ["black","preparing","checking","constructing"]: return false
-	_fail("cancelled")
+	if _work.has("targets"):
+		_end_local(ticket,{"ok":false,"reason":"cancelled"})
+	else: _fail("cancelled")
 	return true
 
 func dismiss() -> bool:
@@ -234,12 +389,14 @@ func _fail(reason: String) -> void:
 	world().finish_boundary(self,false)
 	if _work.get("provisional",false) and not loc.finish_provisional(_work.layout,false).ok: return _recovery(reason)
 	_release_provider(false)
-	if world().geometry(ticket.scope).is_empty() or not core().placement.ground_context(ticket.scope).ok: return _recovery(reason)
+	if _work.has("areas"): _work.areas.retire()
+	if world().geometry(ticket.scope).is_empty() or not core().placement.ground_context(ticket.scope).ok or not _source_current() or not world().playable(ticket.scope): return _recovery(reason)
 	_finish(false,reason)
 
 func _finish(success: bool, reason: String) -> void:
 	var ticket: Dictionary = _work.ticket
 	var result := {"ok":success,"intent":_work.intent,"reason":reason,"ticket":ticket.duplicate()}
+	if success: result.merge(_work.placement)
 	var message: String = "" if success or reason == "cancelled" else _work.route.blocked
 	_work = {}
 	shell().end_crossing(message)
@@ -248,9 +405,13 @@ func _finish(success: bool, reason: String) -> void:
 	finished.emit(result)
 
 func _recovery(reason: String) -> void:
+	if phase() == "recovery": return
+	_detach_retry()
+	var result := {"ok":false,"recovery":true,"ticket":_work.ticket.duplicate(),"intent":_work.intent,"reason":reason}
 	_work.phase = "recovery"
 	shell().crossing_recovery()
 	core().diagnostic.emit(reason)
+	finished.emit(result)
 
 func _release_provider(committed: bool) -> void:
 	var provider: RefCounted = _work.get("provider")
@@ -277,15 +438,20 @@ func restored_outside() -> void:
 
 func retire(scope: String) -> void:
 	if busy() and _work.ticket.scope == scope:
+		var notify := phase() != "recovery"
+		var result := {"ok":false,"ticket":_work.ticket.duplicate(),"intent":_work.intent,"reason":"retired"}
+		_detach_retry()
 		_stop_deadline()
 		if phase() == "constructing":
 			world().visit.cancel(_work.ticket)
 			core().placement.finish_crossing(self,_work.layout,false)
 			world().finish_boundary(self,false)
 			world()._assembly().finish_provisional(_work.layout,false)
+		if _work.has("areas") and world().residency != _work.areas: _work.areas.retire()
 		_release_provider(false)
 		core().finish_crossing(self,_work.ticket)
 		shell().end_crossing("")
 		_work = {}
+		if notify: finished.emit(result)
 	_outside_initialized = false
 	_frame += 1

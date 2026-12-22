@@ -1,5 +1,16 @@
 # Location doorway bindings — IMP-013 increments 2/3
 
+## Concurrent authored entrances
+
+[WORLD residency](../world/ARRIVALS.md#bounded-exterior-residency) returns
+a live occurrence handle separately from the reusable building definition.
+The nearest actual shape, scoped record and triangle must resolve uniquely
+on that occurrence. The outward normal excludes a back-face approach.
+The site, building, placement, entrance, interior and return identity travel
+together. Never resolve the same record key on the host or another town.
+Static impact is supported. Building interiors, access decisions and
+transfers still require their own provider.
+
 ## PH-21 dungeon crossings
 
 [WORLD arrivals](../world/arrival_routes.gd) select a separately guarded RDB

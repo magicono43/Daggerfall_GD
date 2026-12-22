@@ -1,0 +1,144 @@
+extends RefCounted
+## One disposable LOC representation. Isolate collision until WORLD admits
+## the exact assignment. The live root then follows the host frame directly.
+const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
+const Geometry = preload("res://scripts/loc/dungeon_geometry.gd")
+const Areas = preload("res://scripts/data/exterior_areas.gd")
+var definition: Dictionary
+var root: Node3D
+var bodies := []
+var _shapes: Array[CollisionShape3D] = []
+var doors := {}
+var _viewport: SubViewport
+var _offset := Vector3.ZERO
+var _closed := false
+var _presentation: RefCounted
+var _block: MeshInstance3D
+
+func _failed(reason: String) -> Dictionary:
+	return {"ok":false,"reason":reason}
+
+func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -> Dictionary:
+	definition = area
+	_offset = Frame.vector(area.center)
+	if area.kind == "feature":
+		root = Node3D.new()
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Frame.vector(area.size)
+		shape.shape = box
+		var visual := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = box.size
+		visual.mesh = mesh
+		root.add_child(body)
+		body.add_child(shape)
+		root.add_child(visual)
+		_presentation = host.presentation
+		_block = visual
+		bodies.append(body)
+		_shapes.append(shape)
+		return {"ok":true}
+	_offset.y = 0
+	var worker: Node = host.prepare_occurrence(owner,lease)
+	if worker == null: return _failed("Unowned exterior assignment.")
+	_viewport = SubViewport.new()
+	_viewport.own_world_3d = true
+	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_viewport.size = Vector2i(16,16)
+	host.add_child(_viewport)
+	_viewport.add_child(worker)
+	var request := {"id":"area-"+str(lease.assignment),"requester":"world-area","session":lease.session,
+		"core_ticket":lease.operation,"content_ticket":lease.content,"preparation":area.version,
+		"layout":area.layout,"area":{"kind":"exterior"}}
+	var result: Dictionary = worker.begin(request)
+	var layout: Dictionary = result.get("ticket",{})
+	while result.get("kind") == "staging":
+		result = worker.step(layout)
+		if result.get("kind") == "staging":
+			await host.get_tree().process_frame
+			if _closed: return _failed("Retired area.")
+	if result.get("kind") == "staged": result = await worker.finish(layout)
+	if _closed or not result.get("ok",false): return result
+	if not result.get("binding_ready",false) or not result.pending_action_bindings.is_empty() or not result.pending_door_bindings.is_empty() or not result.population.is_empty() or not result.treasure.is_empty():
+		return _failed("Required door, actor, trigger or item owner unavailable.")
+	root = worker.area_root(layout)
+	if not worker.registered(layout): return _failed("Unregistered RMB occurrence.")
+	var bounds := Areas.box(area).grow(0.001)
+	for node: CollisionShape3D in root.find_children("*","CollisionShape3D",true,false):
+		if node.disabled: continue
+		_shapes.append(node)
+		var local: Transform3D = root.global_transform.affine_inverse()*node.global_transform
+		var extent: AABB = local*node.shape.get_debug_mesh().get_aabb()
+		extent.position += _offset
+		if not bounds.encloses(extent): return _failed("Town collision exceeds its declared footprint: "+str(extent))
+	for body: StaticBody3D in root.find_children("*","StaticBody3D",true,false): bodies.append(body)
+	for id: String in result.doorway_links:
+		var link: Dictionary = result.doorway_links[id]
+		var door: Dictionary = result.doors.get(link.exterior.id,{})
+		if not door.get("binding_ready",false) or link.exterior.location != area.site: return _failed("Unbound live entrance.")
+		doors[id] = {"surface":door,"entrance":link.exterior,"interior":link.interior,"return_id":link.get("entry_alias_of",id)}
+	return {"ok":not bodies.is_empty() and not doors.is_empty()}
+
+func activate(parent: Node3D) -> bool:
+	if _closed or not is_instance_valid(root) or not is_instance_valid(parent) or not parent.is_inside_tree(): return false
+	if root.get_parent() != null: root.get_parent().remove_child(root)
+	root.position = _offset
+	for body: StaticBody3D in bodies: body.set_meta("exterior_area",definition.id)
+	parent.add_child(root)
+	root.force_update_transform()
+	if _block != null and _presentation != null:
+		_presentation.bind_exterior_block(_block,definition.get("tint",[0.63,0.55,0.45]))
+		_presentation = null
+	for body: StaticBody3D in bodies: body.force_update_transform()
+	if is_instance_valid(_viewport):
+		Geometry.release(_viewport)
+		_viewport = null
+	return registered(parent)
+
+func registered(parent: Node3D) -> bool:
+	if not is_instance_valid(root) or root.get_parent() != parent or not root.is_inside_tree() or root.transform != Transform3D(Basis.IDENTITY,_offset): return false
+	for shape in _shapes:
+		if not is_instance_valid(shape) or shape.disabled or shape.shape == null or not shape.is_inside_tree(): return false
+	var space := parent.get_world_3d().space
+	for body: StaticBody3D in bodies:
+		if not is_instance_valid(body) or body.collision_layer == 0 or PhysicsServer3D.body_get_space(body.get_rid()) != space or PhysicsServer3D.body_get_shape_count(body.get_rid()) == 0: return false
+	return not bodies.is_empty()
+
+## Validate the exact physics owner. A matching source record in a
+## different occurrence (or the host) is never a hit on this one.
+func contact(host: Node, hit: Dictionary) -> Dictionary:
+	var body: StaticBody3D = hit.collider
+	var index: int = hit.get("shape",-1)
+	if body not in bodies or not root.is_ancestor_of(body) or index < 0 or index >= PhysicsServer3D.body_get_shape_count(body.get_rid()): return {}
+	var shape: Object = body.shape_owner_get_owner(body.shape_find_owner(index))
+	if not shape is CollisionShape3D or shape.disabled: return {}
+	if definition.kind == "feature": return {"key":"box"}
+	var key: String = shape.get_meta("scoped_record","")
+	if key.is_empty(): return {}
+	var surface := {"key":key}
+	if not hit.has("position"): return surface
+	var point: Vector3 = root.to_local(hit.position)
+	var found: Array[String] = []
+	for id: String in doors:
+		var plane: Dictionary = doors[id].surface
+		if host.record_key(plane.identity.placement,plane.identity.record) != key: continue
+		var t: PackedVector3Array = plane.triangles
+		for i in range(0,t.size(),3):
+			if host._on_triangle(point,t[i],t[i+1],t[i+2]):
+				found.append(id)
+				break
+	if found.size() == 1: surface.entrance = found[0]
+	return surface
+
+func close() -> void:
+	if _closed: return
+	_closed = true
+	doors.clear()
+	bodies.clear()
+	_shapes.clear()
+	if is_instance_valid(_viewport):
+		Geometry.release(_viewport)
+	elif is_instance_valid(root):
+		Geometry.release(root)

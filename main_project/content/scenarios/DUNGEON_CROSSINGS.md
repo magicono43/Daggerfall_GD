@@ -13,6 +13,89 @@ DFU 1.1.1 supplies the reference interpretation under its
 [MIT license](../layouts/DFU_LICENSE.txt). Persistent state and
 the reset rules follow the [project decisions](../../../design_docs/design/systems/LOC/LOC-013.md).
 
+## Bounded exterior areas
+
+Under `world.arrivals`, the additional `exterior-area-v1` schema uses
+the same ordered package capability and stable `packs/<package>#<record>`
+identities. A package may add records in its own namespace. Patches
+replace whole fields. Loose additions use `packs/loose`. The following
+original example works on the existing dry PH host without a town or any
+new classic files. Enable the package before publication.
+
+`Mods/boundary/mod.json`
+
+```json
+{
+  "manifest_version": 1, "id": "boundary", "name": "Boundary stone",
+  "version": "1.0.0", "capabilities": ["data.dungeon-crossing-v1"],
+  "content": ["stone.json"]
+}
+```
+
+`Mods/boundary/stone.json`
+
+```json
+{
+  "domain": "world.arrivals", "path": "packs/boundary", "operation": "add",
+  "entries": [{
+    "id": "stone",
+    "value": {
+      "schema": "exterior-area-v1", "kind": "feature",
+      "host": "packs/ph#exterior", "center": [58.5, 1, -63.6],
+      "size": [2, 2, 2], "tint": [0.63, 0.55, 0.45],
+      "provenance": {"source": "Original dry masonry example"}
+    }
+  }]
+}
+```
+
+An optional later `Overrides/stone.json` can change just this occurrence.
+
+```json
+{
+  "domain": "world.arrivals", "path": "packs/boundary", "operation": "patch",
+  "entries": [{"id": "stone", "value": {"size": [1.5, 2, 1.5]}}]
+}
+```
+
+Each record requires a nonempty provenance object, a host layout and one
+explicit kind. Axes are east, up and south in **authored host metres**,
+before WORLD translation. The zone is bounded by a real dry RMB floor
+and its LOC fence. At PH the inclusive bounds are (0, −2, −102.4) to
+(102.4, 32, 0). A centre and full size specify an axis-aligned box.
+All components must be finite within ±8192 m. Dimensions are at least
+0.05 m. The full box must fit the host.
+
+* `feature` adds a solid box, with an optional RGB `tint` from 0 to 1.
+  The example uses the default. AV supplies original pixel masonry and
+  the selected world material preset. No geography record is inferred.
+* `frame` anchors a dry host without a paired door. Supply `site` matching
+  the layout's geographic location and `tile_origin` as two integer southwest
+  tile coordinates from 0 to 127. Omit centre and size. The 6.4 m tile
+  conversion must keep the entire extent inside the declared map pixel.
+  A paired host already has its anchor. A frame grants no travel action.
+* `town` supplies its own distinct geographic `site` in the host pixel,
+  an authored RMB `layout` at that site, the box and a nonempty ordered
+  `markers` array. Each marker has a unique stable `id`, a capsule centre
+  `position` inside the box and `yaw` in degrees from −180 to 180.
+  For example, `{"id":"square","position":[50,0.91,-56],"yaw":90}`.
+  The first is the default, subsequent entries are ordered backups.
+  Placement translates the child layout by centre X/Z and preserves
+  its authored floor datum. Centre Y bounds geometry only. The measured
+  collision and [door links](../../scripts/loc/LOCATION_DOORWAYS.md)
+  must qualify. Active triggers, actor or loot records requiring missing
+  owners, arbitrary terrain, interior transfer and special axes of travel
+  are outside this static profile.
+
+The [two-town installer](../../tests/exterior_area_cases.gd) is a runnable
+example with additional `data.geography-inputs-v1` and `data.layout-inputs-v1`
+capabilities. It builds two guarded occurrences from the
+[authored hall fixture](../../tests/location_doorway_cases.gd) and patches
+only west's ordered markers in `Overrides/hamlets.json`. Source model
+guards use the player's pinned classic edition. No artwork is redistributed.
+Changing effective area, site, host or referenced block content invalidates
+an incompatible native generation. See [WORLD requests and lifetime](../../scripts/world/ARRIVALS.md#bounded-exterior-residency).
+
 ## Change the landing and abandoned drops
 
 An installed mod declares capability `data.dungeon-crossing-v1` and lists

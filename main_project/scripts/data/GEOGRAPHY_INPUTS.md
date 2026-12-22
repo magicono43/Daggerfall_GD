@@ -1,5 +1,12 @@
 # Geographic inputs and coordinate handoff — v1
 
+**IMP-025 Increment 2.** Query `geography.inputs` with
+`{"op":"sites","pixel":[109,158]}` for sorted candidate IDs and an
+explicit ambiguity flag. Names and list positions never select a site.
+The result excludes independent features. See the separate
+[bounded area index](../../content/scenarios/DUNGEON_CROSSINGS.md#bounded-exterior-areas).
+It neither determines political coverage nor grants discovery.
+
 **IMP-025, 2026-12-22.** The locked point query
 `{"op":"political","pixel":[109,158]}` on `geography.inputs` accepts only
 integral pixels inside validated, nonoverlapping coverage. The classic

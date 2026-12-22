@@ -279,6 +279,8 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		_mark("view")
 		core.automap.finish_fresh_index(self,ticket,result.ok)
 		_mark("map_join")
+		if result.ok and not core.world.playable(ticket.scope):
+			result = {"ok":false,"reason":"Required opening collision or placement changed."}
 		if result.ok:
 			_m2_scope = ticket.scope
 			var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()

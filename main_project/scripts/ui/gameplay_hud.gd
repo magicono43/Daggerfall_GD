@@ -354,6 +354,7 @@ func _process(_delta: float) -> void:
 	if not vitals_only and not _pending_skills.is_empty(): _show_skill_gains()
 	var routine_rows := notices.rows()
 	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":vitals,"vital_config":config,"effects":ui.passive_effects if config.get("effects_visible",true) else [],"effect_total":ui._order.size(),"textures":_textures,"routine":routine_rows[0] if not routine_rows.is_empty() else "","announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
+	if core.world.residency.waiting(): packet.announcement = core.world.residency.loading
 	packet.labeled_rect = ui.get_global_rect() if not minimal else Rect2()
 	packet.vitals_only = vitals_only
 	if packet.vitals_only: packet.crosshair = false; packet.compass = false

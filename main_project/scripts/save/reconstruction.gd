@@ -228,6 +228,17 @@ func result(ticket: Dictionary) -> Dictionary:
 func participant_current(owner: Object, packet: Dictionary) -> bool:
 	return Thread.is_main_thread() and _current() and not _work.awaiting.is_empty() and _work.awaiting.owner == owner and _work.awaiting.request == packet and _work.awaiting.dispatched
 
+## WORLD needs the current in-flight positions before geometry is sealed.
+## Project only owner-validated, unfinished work from this reconstruction.
+func exterior_demand(owner: Object, packet: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner != core.world or packet.phase != "geometry" or not participant_current(owner,packet):
+		return failure("stale_candidate","Stale exterior geometry request.")
+	var records: Dictionary = _work.input.payloads
+	var arrows: Dictionary = records.get("base/arrows",{}).get("flights",{})
+	var spells: Dictionary = records.get("base/magic",{}).get("casting",{}).get("flights",{})
+	return {"ok":true,"sweeps":core.archery.flight_demand(arrows,0.0)+core.casting.flight_demand(spells,0.0)}
+
 func early_ready(ticket: Dictionary) -> bool:
 	return _current() and _work.ticket == ticket and _work.phase == 1 and _work.next == 0 and _work.awaiting.is_empty()
 

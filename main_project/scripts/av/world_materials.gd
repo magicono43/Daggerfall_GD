@@ -186,6 +186,34 @@ func apply_preset(id: String) -> Dictionary:
 	for update in views: update.view.publish_preset(update.candidate,id)
 	_billboards = retained_views; _applying = false
 	return {"ok":true,"preset":id,"bindings":updates.size()}
+# Original dry masonry for authored box features. Share just the pixel
+# source while it has a consumer. No file I/O, actor RNG or gameplay state.
+var _masonry: WeakRef
+
+func bind_exterior_block(node: MeshInstance3D, tint: Array) -> Dictionary:
+	var texture: Texture2D = _masonry.get_ref() if _masonry != null else null
+	if texture == null:
+		var pixels := Image.create(64,64,false,Image.FORMAT_RGB8)
+		for y in 64:
+			var row := y / 8
+			for x in 64:
+				var u := (x+row*9)%64
+				var stone := (row*7+u/16*11)%13
+				var speckle := (x*41+y*89+x*y*13)%29
+				var grey := 156+stone*4+speckle
+				if y%8 == 7 or u%16 == 15: grey = 63+speckle
+				elif y%8 == 0 or u%16 == 0: grey += 18
+				elif y%8 == 6 or u%16 == 14: grey -= 26
+				pixels.set_pixel(x,y,Color8(grey,grey,grey))
+		texture = ImageTexture.create_from_image(pixels)
+		_masonry = weakref(texture)
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = texture
+	material.albedo_color = Color(tint[0],tint[1],tint[2])
+	material.uv1_scale = Vector3(3,2,1) # BoxMesh lays out its six faces in a 3x2 atlas.
+	node.material_override = material
+	return bind_root(node,{"space":"exterior"})
+
 func bind_root(root: Node, context: Dictionary = {}) -> Dictionary:
 	if _applying: return {"ok":false,"kind":"presentation_busy"}
 	if not is_instance_valid(root) or not valid_context(context): return {"ok":false,"kind":"invalid_presentation_context"}

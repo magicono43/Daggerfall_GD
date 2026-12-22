@@ -1,3 +1,15 @@
+# Exterior placement — IMP-025 Increment 2
+
+[WORLD](../world/ARRIVALS.md#local-arrival-requests) obtains coverage
+before MOVE may try a teleport. The coordinate names the capsule centre.
+Rotate declared correction offsets in the requested facing. Test exact,
+then the declared order with the current posture, physical shape, actor
+clearance, correction path and support or permitted movement volume.
+A general marker must also stay inside its declared bounds. Only Recall
+can restart an unsupported fall. Fail on outstanding motion, attachments
+or owner work. No mutation precedes the final frame and facing checks.
+Native loading keeps its own saved-pose rules.
+
 # Native saved placement — IMP-023 Increment 2
 
 **IMP-042 D1, 2026-12-03:** [LOC mechanisms](../loc/MECHANISMS.md) hydrate their

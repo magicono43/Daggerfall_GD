@@ -216,9 +216,12 @@ func fresh_entry_current(owner: Object, value: Dictionary) -> bool:
 var _crossing := {}
 var _crossing_hold := 0
 
-func admit_crossing(owner: Object, scope: String) -> Dictionary:
+func admit_crossing(owner: Object, scope: String, anchor := {}) -> Dictionary:
 	if owner != world.crossing or not _crossing.is_empty() or busy() or _blocked or _publishing or _finishing or _save_capture or saves.pending() or saves.restore.busy() or rest.pending(): return {}
-	if not _state.ready or _state.session != scope or _state.status != "alive" or not gates.simulation() or not gates.gameplay_input() or gates.blocked("save"): return {}
+	if not _state.ready or _state.session != scope or _state.status != "alive" or not gates.safe: return {}
+	if anchor.is_empty():
+		if not gates.simulation() or not gates.gameplay_input() or gates.blocked("save"): return {}
+	elif not recall.arrival_current(anchor) or gates.simulation(): return {}
 	_serial += 1
 	_crossing = {"id":"crossing-"+str(_serial),"scope":scope,"generation":_serial}
 	_crossing_hold = gates.acquire(_crossing.id,scope,["simulation","input","save","music"])

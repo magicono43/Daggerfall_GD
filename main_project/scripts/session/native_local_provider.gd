@@ -211,6 +211,7 @@ func save_complete(packet: Dictionary) -> Dictionary:
 		"ui": result = shell.prepare_native_ui(self,packet,{"session":packet.ticket.scope,"context":_inventory.context,"actor":_player,"layout":_inventory.layout,"inventory":_inventory.inventory})
 		"input": result = shell.prepare_native_input(self,packet)
 		"presentation":
+			if not core.world.playable(packet.ticket.scope): return unavailable("Restored area or placement changed before reveal.")
 			result = shell.prepare_native_presentation(self,packet)
 			if result.ok and _bow_adjustment.get("adjusted",false): shell.message = "Bow equipment adjusted to your current hand setting. All possessions and recovery were preserved."
 			if result.ok: _bow_adjustment.clear()

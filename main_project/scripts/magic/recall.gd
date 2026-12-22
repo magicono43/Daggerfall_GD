@@ -15,6 +15,7 @@ var _pending := {}
 var _hold := 0
 var _published := {}
 signal changed()
+signal arrival_resolved(session: String, result: Dictionary)
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"recall_unavailable","reason":reason}
 func bind(scope: String) -> void: _scope = scope
@@ -49,12 +50,20 @@ func choose(token: Dictionary, action: String) -> Dictionary:
 			elif world.state.layout != _anchor.layout: result = fail("Recall to another location is currently unavailable. Your anchor remains set.").merged({"feedback":"location"})
 			else:
 				_pending.phase = "arriving"
-				result = c.placement.recall_arrival(self,_anchor)
+				result = c.world.crossing.recall(self,_anchor)
+				if result.get("kind") == "pending" or _pending.is_empty(): return result
 				if _pending.get("token") != token or _scope != c.snapshot().session: return fail("The Recall arrival's session retired.")
-				if result.ok and _pending.policy.consume: _anchor.clear()
-				result["feedback"] = "arrived" if result.ok else "blocked"
+				return arrived(c.world.crossing,_anchor,result,false)
 	_close()
 	return result
+func arrived(owner: Object, anchor: Dictionary, result: Dictionary, deferred: bool) -> Dictionary:
+	if owner != _core.get_ref().world.crossing or not arrival_current(anchor): return fail("Retired Recall choice.")
+	if result.ok and _pending.policy.consume: _anchor.clear()
+	result.feedback = "arrived" if result.ok else "blocked"
+	_close()
+	if deferred: arrival_resolved.emit(_scope,result.duplicate(true))
+	return result
+
 func arrival_current(anchor: Dictionary) -> bool:
 	return not _pending.is_empty() and _pending.get("phase") == "arriving" and _pending.token.session == _scope and _scope == _core.get_ref().snapshot().session and not _anchor.is_empty() and anchor == _anchor
 func _capture() -> Dictionary:

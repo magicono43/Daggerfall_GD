@@ -178,6 +178,15 @@ func translate_frame(delta: Vector3) -> void:
 		flight.position = Geometry.vector(Geometry.point(flight.position)+delta)
 
 func rest_quiet() -> bool: return _flights.is_empty() and _release.is_empty() and _step.is_empty()
+func exterior_sweeps(seconds: float) -> Array:
+	return flight_demand(_flights,seconds)
+
+func flight_demand(flights: Dictionary, seconds: float) -> Array:
+	var result := []
+	for f: Dictionary in flights.values():
+		result.append({"position":Geometry.point(f.position),"radius":f.policy.radius+f.policy.speed*seconds})
+	return result
+
 func crossing_ready() -> bool:
 	return _release.is_empty() and _step.is_empty() and _hold == 0 and _flights.values().all(func(f: Dictionary): return f.impact.is_empty())
 func leave_geometry(owner: Object, ticket: Dictionary) -> void:

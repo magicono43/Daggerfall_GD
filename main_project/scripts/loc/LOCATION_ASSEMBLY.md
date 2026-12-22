@@ -1,5 +1,15 @@
 # Location assembly — IMP-013 increments 1–3
 
+**IMP-025 Increment 2.** [Exterior occurrences](exterior_occurrence.gd)
+borrow one qualified dry host floor. Each town stages an independent
+authored RMB layout in a private physics space. Its building records,
+linked static planes, prepared collision extents and effective owner
+bindings must qualify before attachment. The parent move carries every
+active child exactly once. Features are solid static boxes. Retain body
+witnesses only while the corresponding prepared or live root exists.
+Check the physics space and actual shape count before accepting a landing.
+See [residency](../world/ARRIVALS.md#bounded-exterior-residency).
+
 **PH-21 bounded exterior.** A [dungeon crossing](LOCATION_DOORWAYS.md#ph-21-dungeon-crossings)
 uses the normal isolated preparation and one reversible activation under
 CORE's hold. `activate_provisional` detaches the source before connecting

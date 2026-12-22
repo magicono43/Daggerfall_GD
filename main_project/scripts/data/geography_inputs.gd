@@ -46,6 +46,13 @@ func _political(pixel: Variant) -> Dictionary:
 	return Formats.fail("missing","Missing political coverage.")
 
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
+	if context.get("op") == "sites" and ticket == _index_ticket and _index.get("ok",false):
+		var pixel: Variant = context.get("pixel")
+		if not pixel is Array or pixel.size() != 2 or not Common.integer(pixel[0],-1000000,1000000) or not Common.integer(pixel[1],-1000000,1000000) or not contains(_index.context.bounds,int(pixel[0]),int(pixel[1])):
+			return Formats.fail("out_of_bounds","Expected an integral pixel in active geography.")
+		var ids: Array = _index.pixels.get("%d,%d" % [int(pixel[0]),int(pixel[1])],[]).duplicate()
+		ids.sort()
+		return {"ok":true,"sites":ids,"ambiguous":ids.size() > 1}
 	if context.get("op") == "political" and ticket == _index_ticket and _index.get("ok",false):
 		return _political(context.get("pixel"))
 	if ticket != _index_ticket or not _index.get("ok",false) or context.get("op") != "map-sites" or not valid_ref(context.get("region")): return Formats.fail("before_readiness","Current region and geographic index required.")

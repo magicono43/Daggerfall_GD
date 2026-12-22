@@ -23,6 +23,13 @@ func resolve(site: String, doorway: String, intent: String) -> Dictionary:
 	result.intent = intent
 	return result
 
+func anchors(layout: String, side: String) -> Array:
+	var routes := for_layout(layout,side)
+	if side == "exterior" and routes.is_empty():
+		var frame: Dictionary = _registry.point_query(DOMAIN,{"op":"frame","host":layout})
+		if frame.ok and not frame.route.is_empty(): routes.append(frame.route)
+	return routes
+
 ## Only for assembly/preflight. Gameplay targets use resolve after a guarded hit.
 func for_layout(layout: String, side: String) -> Array:
 	var result: Dictionary = _registry.point_query(DOMAIN,{"layout":layout,"side":side})

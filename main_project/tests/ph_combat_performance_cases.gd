@@ -44,6 +44,8 @@ func population_gameplay() -> void:
 	measuring = true
 	if host.fixture.get("capture_performance",false):
 		host.physics_probe = load("res://scripts/performance/physics_probe.gd").new()
+		host.coverage_probe_usec = 0
+		observations.reversals = []
 	_gear.key(KEY_SHIFT,true)
 	for i in 256:
 		if not core.snapshot().ready or not core.gates.simulation() or core.snapshot().status == "dead": break
@@ -62,8 +64,20 @@ func population_gameplay() -> void:
 			var desired := Vector2(rad_to_deg(atan2(delta.x,-delta.z)),rad_to_deg(atan2(shell.view.camera.global_position.y-target.y,Vector2(delta.x,delta.z).length())))
 			var look := InputEventMouseMotion.new(); look.position = host.get_viewport_rect().get_center()
 			look.relative = Vector2(wrapf(desired.x-shell.view.facing.x,-180,180)/float(shell.view._response.mouse_x),(desired.y-shell.view.facing.y)/float(shell.view._response.mouse_y))
+			# Diagnose a first divergent strafe without changing the gameplay
+			# trace or input. Eight records outside the measured host callback.
+			var inspect: bool = host.physics_probe != null and i % 64 in [31,32]
+			var sample := {}
+			if inspect:
+				sample = {"index":i,"process":Engine.get_process_frames(),"actor":actor,
+					"before":shell.view.facing.x,"desired":desired.x,"fence":shell.view._fence,
+					"eligible":core.gates.gameplay_input(),"gestures":shell.view._gestures.size()}
 			host.get_viewport().push_input(look)
+			if inspect: sample.received = shell.view._mouse_received
 			shell.view.advance(1.0/60.0) # Consume this fixed look packet before MOVE.
+			if inspect:
+				sample.applied = shell.view.facing.x
+				observations.reversals.append(sample)
 		var distance := Vector2(origin.x-target.x,origin.z-target.z).length()
 		_gear.key(KEY_W,distance > 1.25); _gear.key(KEY_S,distance < 0.85)
 		_gear.key(KEY_A,distance >= 0.85 and distance <= 1.25 and i % 64 < 32)
@@ -77,6 +91,7 @@ func population_gameplay() -> void:
 			gesture.position = host.get_viewport_rect().get_center()
 			host.get_viewport().push_input(gesture)
 		await tick(1,1.0/60.0)
+		if host.physics_probe != null: samples.back().coverage_usec = host.coverage_probe_usec
 		# The release is queued by push_input. Only deliver_input inside the
 		# host tick releases the gesture and sets the view fence. A draw may
 		# already have consumed it, or catch-up may run the next tick first.
@@ -98,6 +113,7 @@ func population_gameplay() -> void:
 	if host.physics_probe != null:
 		observations.profile = host.physics_probe.samples.stop()
 		host.physics_probe = null
+		host.coverage_probe_usec = -1
 	if RenderingServer.frame_post_draw.is_connected(observe_rendered_frame): RenderingServer.frame_post_draw.disconnect(observe_rendered_frame)
 	core.physical.component_settled.disconnect(contact)
 	for code: Key in [KEY_W,KEY_S,KEY_A,KEY_D,KEY_SHIFT]: _gear.key(code,false)
