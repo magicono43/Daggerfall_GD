@@ -2,6 +2,7 @@ extends RefCounted
 ## WORLD resolves named two-way routes from the locked DATA index. Neither
 ## map pixel nor a resident object is a route key. No request/visit state here.
 const DOMAIN := "world.arrivals"
+const N = preload("res://scripts/data/actor_input_formats.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const FRAME := "world-rmb-pixel-metres-v1"
 const TILE_METRES := 256.0 * Frame.CLASSIC_METRES
@@ -31,38 +32,76 @@ func for_layout(layout: String, side: String) -> Array:
 ## The authored tile origin is measured from the southwest corner, as in DFU.
 ## Use scalar doubles so converting a far-away pixel cannot swallow small steps.
 ## origin_shift is the local position of the original layout origin after a rebase.
-static func geography(route: Dictionary, local: Vector3, side := "exterior", origin_shift := Vector3.ZERO) -> Dictionary:
-	if side not in ["exterior","dungeon"] or not local.is_finite() or not origin_shift.is_finite() or not route.has_all(["pixel","extent","tile_origin"]):
-		return {"ok":false,"reason":"Coherent WORLD route, pose and origin required."}
-	var point := local - origin_shift if side == "exterior" else Vector3.ZERO
-	if side == "exterior":
-		for axis in 3:
-			if point[axis] < float(route.extent.minimum[axis]) or point[axis] > float(route.extent.maximum[axis]):
-				return {"ok":false,"reason":"Pose outside prepared exterior extent."}
-	var east := float(route.tile_origin[0]) * TILE_METRES + point.x
-	var south := PIXEL_METRES - float(route.tile_origin[1]) * TILE_METRES + point.z
-	var dx := floori(east / PIXEL_METRES)
-	var dy := floori(south / PIXEL_METRES)
-	return {"ok":true,"frame":FRAME,"pixel":[int(route.pixel[0])+dx,int(route.pixel[1])+dy],
-		"offset":[east-dx*PIXEL_METRES,south-dy*PIXEL_METRES],"height":point.y}
+## One axis, positive east or south. Rounding the authored seam and then
+## translating can differ from rounding once in local space. Both represent
+## the same half-open edge. Use their exact bounds, with no fixed epsilon.
+static func _axis(local: float, translation: float, tiles: int) -> Array:
+	var metres := (local-translation)+tiles*TILE_METRES
+	var seam := roundi(metres/PIXEL_METRES)
+	var edge := (seam*128-tiles)*TILE_METRES
+	var direct := Vector2(edge+translation,0).x
+	var shifted := Vector2(Vector2(edge,0).x+translation,0).x
+	if local >= minf(direct,shifted) and local <= maxf(direct,shifted):
+		return [seam,0.0]
+	var cell := floori(metres/PIXEL_METRES)
+	return [cell,metres-cell*PIXEL_METRES]
 
-## Inverse for settled exterior poses only. An indoor anchor never supplies MOVE's pose.
-static func local_position(route: Dictionary, position: Dictionary, origin_shift := Vector3.ZERO) -> Dictionary:
-	if position.get("frame") != FRAME or not position.get("pixel") is Array or position.pixel.size() != 2 or not position.get("offset") is Array or position.offset.size() != 2 or not position.has("height") or not route.has_all(["pixel","tile_origin","extent"]):
-		return {"ok":false,"reason":"Matching exterior conversion required."}
-	for value: Variant in position.pixel+position.offset+[position.height]:
-		if (not value is float and not value is int) or not is_finite(float(value)): return {"ok":false,"reason":"Non-numeric world component."}
+static func _valid_anchor(anchor: Dictionary) -> bool:
+	if anchor.get("frame",FRAME) != FRAME: return false
+	for field: String in ["pixel","tile_origin"]:
+		var pair: Variant = anchor.get(field)
+		if not pair is Array or pair.size() != 2: return false
+		for n: Variant in pair:
+			if not N.integer(n,0 if field == "tile_origin" else -1000000,127 if field == "tile_origin" else 999999): return false
+	return true
+
+## A layout-sized offset is always separate from the integer map pixel.
+## DATA owns classic longitude, reversed latitude and their tile remainders.
+static func project(anchor: Dictionary, local: Vector3, origin_shift := Vector3.ZERO) -> Dictionary:
+	if not _valid_anchor(anchor) or not Frame.bounded(local) or not Frame.bounded(origin_shift):
+		return {"ok":false,"reason":"Invalid geographic conversion, anchor or local pose."}
+	var x := _axis(local.x,origin_shift.x,int(anchor.tile_origin[0]))
+	var y := _axis(local.z,origin_shift.z,128-int(anchor.tile_origin[1]))
+	var pixel := [int(anchor.pixel[0])+x[0],int(anchor.pixel[1])+y[0]]
+	for value: int in pixel:
+		if value < -1000000 or value >= 1000000: return {"ok":false,"reason":"Unsupported geographic domain."}
+	return {"ok":true,"frame":FRAME,"pixel":pixel,"offset":[x[1],y[1]],"height":local.y-origin_shift.y}
+
+static func geography(route: Dictionary, local: Vector3, side := "exterior", origin_shift := Vector3.ZERO) -> Dictionary:
+	if not Frame.bounded(local) or not Frame.bounded(origin_shift): return {"ok":false,"reason":"Invalid pose or origin."}
+	if side == "dungeon": return project(route,Vector3.ZERO)
+	var extent: Variant = route.get("extent")
+	if side != "exterior" or not extent is Dictionary or not extent.get("minimum") is Array or not extent.get("maximum") is Array or extent.minimum.size() != 3 or extent.maximum.size() != 3:
+		return {"ok":false,"reason":"Required exterior extent unavailable."}
+	for axis in 3:
+		var point: float = local[axis]-origin_shift[axis]
+		var lo: Variant = extent.minimum[axis]
+		var hi: Variant = extent.maximum[axis]
+		if not _number(lo) or not _number(hi) or point < lo or point > hi: return {"ok":false,"reason":"Pose outside prepared exterior extent."}
+	return project(route,local,origin_shift)
+
+static func _number(n: Variant) -> bool:
+	return (n is float or n is int) and is_finite(float(n))
+
+static func unproject(route: Dictionary, position: Dictionary, origin_shift := Vector3.ZERO) -> Dictionary:
+	if not _valid_anchor(route) or not Frame.bounded(origin_shift) or position.get("frame") != FRAME or not position.get("pixel") is Array or position.pixel.size() != 2 or not position.get("offset") is Array or position.offset.size() != 2 or not _number(position.get("height")):
+		return {"ok":false,"reason":"Matching geographic conversion required."}
 	for axis in 2:
-		if position.offset[axis] < 0 or position.offset[axis] >= PIXEL_METRES or position.pixel[axis] != roundf(position.pixel[axis]):
+		if not N.integer(position.pixel[axis],-1000000,999999) or not _number(position.offset[axis]) or position.offset[axis] < 0 or position.offset[axis] >= PIXEL_METRES:
 			return {"ok":false,"reason":"Noncanonical world position."}
-	var point := Vector3(
-		(float(position.pixel[0])-route.pixel[0])*PIXEL_METRES+position.offset[0]-route.tile_origin[0]*TILE_METRES,
-		position.height,
-		(float(position.pixel[1])-route.pixel[1])*PIXEL_METRES+position.offset[1]-PIXEL_METRES+route.tile_origin[1]*TILE_METRES)
-	var local := point+origin_shift
-	var check := geography(route,local,"exterior",origin_shift)
+	var local := Vector3(
+		(float(position.pixel[0])-route.pixel[0])*PIXEL_METRES+position.offset[0]-route.tile_origin[0]*TILE_METRES+origin_shift.x,
+		position.height+origin_shift.y,
+		(float(position.pixel[1])-route.pixel[1])*PIXEL_METRES+position.offset[1]-(128-route.tile_origin[1])*TILE_METRES+origin_shift.z)
+	var check := project(route,local,origin_shift)
 	if not check.ok: return check
 	for axis in 2:
 		if check.pixel[axis] != position.pixel[axis] or absf(check.offset[axis]-position.offset[axis]) > Frame.POSITION_TOLERANCE: return {"ok":false,"reason":"Inexact world conversion."}
 	if absf(check.height-position.height) > Frame.POSITION_TOLERANCE: return {"ok":false,"reason":"Inexact world height."}
 	return {"ok":true,"position":local}
+
+static func local_position(route: Dictionary, position: Dictionary, origin_shift := Vector3.ZERO) -> Dictionary:
+	var result := unproject(route,position,origin_shift)
+	if not result.ok: return result
+	var check := geography(route,result.position,"exterior",origin_shift)
+	return result if check.ok else check

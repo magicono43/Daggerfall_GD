@@ -283,7 +283,7 @@ func utility_subjects(scope: String, ticket: Dictionary) -> Dictionary:
 		if not read.ok: return read
 		if int(read.count) == 0: continue
 		var p: Array = s.placement.position
-		result.append({"id":s.corpse,"kind":"loot","position":Vector3(p[0],p[1],p[2]),"treasure":true})
+		result.append({"id":s.corpse,"kind":"loot","position":Vector3(p[0],p[1],p[2])+_core.get_ref().world.spatial.translation,"treasure":true})
 	return {"ok":true,"subjects":result}
 
 func bind_services(scope: String, services: Array) -> Dictionary:

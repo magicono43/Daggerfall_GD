@@ -132,22 +132,39 @@ func _inherit_platform(detach := true) -> Vector3:
 	if detach: mechanisms.detach()
 	return inherited
 
+func frame_ready() -> bool:
+	if _busy or _attempted or not _after_pending.is_empty() or not crush_pending.is_empty() or not placement.air.pending.is_empty() or not _jump_debt.is_empty() or not climbing.pending.is_empty(): return false
+	if mechanisms.provider == null: return true
+	var bridge: RefCounted = preload("res://scripts/move/source_support_native.gd").bridge(placement,self)
+	return bridge != null and not mechanisms._busy and mechanisms.pending_commit.is_empty() and not mechanisms.reconstruction_required and not bridge.mechanism_checkpoint().is_empty()
+
 func origin_shift(provider: RefCounted, r: Dictionary) -> Dictionary:
-	if mechanisms.provider != null: return {"ok":false,"reason":"Bound mechanism origin transfer requires the real WORLD/LOC reconstruction joint check."}
-	if _busy or r.size() != 5 or r.get("session") != scope or typeof(r.get("revision")) != TYPE_INT or r.revision < 1 or r.revision > 1000000000 or r.get("placement_serial") != placement.snapshot().get("serial") or not r.get("delta") is Vector3 or not r.delta.is_finite() or not core.activity_owner(scope,provider,str(r.get("source","")),"motion") or not provider.has_method("air_transition_current") or core.gates.simulation(): return {"ok":false,"reason":"Bound gated coherent-origin adapter required."}
-	_busy = true
-	var valid: Variant = provider.air_transition_current(r.duplicate(true))
-	_busy = false
-	if typeof(valid) != TYPE_BOOL or not valid or not core.activity_owner(scope,provider,r.source,"motion"): return {"ok":false,"reason":"Origin provider failed attestation."}
-	var result: Dictionary = placement.rebase_air(self,scope,r.delta)
-	if result.ok:
-		_view_base_y = NAN
-		_physical_base_y = NAN
-		_platform.clear()
-		mechanisms.detach()
-		feedback.reset(scope,placement.snapshot().serial,_sequence)
-		view.reset_feedback()
-		presentation_reset.emit(scope,placement.snapshot().serial,feedback.cue_sequence)
+	if _busy or r.get("session") != scope or r.get("placement_serial") != placement.placement_serial() or not r.get("delta") is Vector3 or not r.delta.is_finite() or core.gates.simulation():
+		return {"ok":false,"reason":"Bound gated coherent-origin adapter required."}
+	if provider == core.world.spatial:
+		if not provider.authorizes(r) or not placement.frame_matches(scope,core.world._ticket,r.placement_serial,r.pose) or not frame_ready():
+			return {"ok":false,"reason":"Spatial placement or mechanism changed."}
+	else:
+		# Legacy isolated air owner. Never bypass the active WORLD frame.
+		if core.world.spatial.active() or mechanisms.provider != null or r.size() != 5 or typeof(r.get("revision")) != TYPE_INT or r.revision < 1 or r.revision > 1000000000 or not core.activity_owner(scope,provider,str(r.get("source","")),"motion") or not provider.has_method("air_transition_current"):
+			return {"ok":false,"reason":"Bound isolated origin provider required."}
+		_busy = true
+		var valid: Variant = provider.air_transition_current(r.duplicate(true))
+		_busy = false
+		if typeof(valid) != TYPE_BOOL or not valid or not core.activity_owner(scope,provider,r.source,"motion"): return {"ok":false,"reason":"Origin provider failed attestation."}
+	var delta: Vector3 = r.delta
+	var result: Dictionary = placement.rebase_air(self,scope,delta)
+	if not result.ok: return result
+	_view_base_y += delta.y
+	_physical_base_y += delta.y
+	if not _platform.is_empty():
+		_platform.request.placement_serial = result.serial
+		_platform.request.center += delta
+		_platform.request.point += delta
+	if mechanisms.attachment.has("center"): mechanisms.attachment.center += delta
+	if mechanisms.previous.has("to"): mechanisms.previous.to.origin += delta
+	climbing.translate_frame(delta)
+	feedback.serial = result.serial
 	return result
 
 func _init(lifecycle: SessionLifecycle, actions: RefCounted, facing: RefCounted, body: Node3D) -> void:
@@ -546,6 +563,10 @@ func physics_step(delta: Variant) -> Dictionary:
 		result.ok = false
 		result.reason = result.continuation_error
 		result.performed_prefix = true
+	# Synchronize after every physical slice and settlement, once per tick.
+	if core.world.spatial.active():
+		core.world.spatial.synchronize(placement,result)
+		if not core.gates.safe or not _scope_current(step_scope): return _retired_result()
 	last = result.duplicate(true)
 	if _pending.is_empty() and _jump_debt.is_empty(): last.erase("activity"); last.erase("activity_operation")
 	_busy = true

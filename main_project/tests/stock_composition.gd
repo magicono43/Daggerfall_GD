@@ -75,6 +75,7 @@ const EXPECTED := {
 	"ui.spellbook":{"profiles":1},
 	"ui.status":{"profiles":1},
 	"world.arrivals":{"packs/ph":1},
+	"world.origin":{"policy":1},
 	"world.variants":{"packs/project":1},
 }
 

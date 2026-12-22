@@ -166,6 +166,7 @@ func enable_layout_inputs(required_resource_sources: Array = []) -> Dictionary:
 	if registered.ok: layouts = candidate
 	if registered.ok and production_m2:
 		registered = register_content_adapter(preload("res://scripts/data/dungeon_crossings.gd").new(),"",[])
+		if registered.ok: registered = register_content_adapter(preload("res://scripts/data/origin_policy.gd").new(),"",[])
 	return registered
 
 func enable_geography_inputs() -> Dictionary:

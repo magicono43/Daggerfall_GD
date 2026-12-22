@@ -223,7 +223,9 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		route.id = row.identity.local
 		route.identity = row.identity.duplicate(true)
 		route.extent = _value(resources,LAYOUT,v.exterior).data.location_assembly.actor_environment.bounds.duplicate(true)
-		route.pixel = _value(resources,Geo.DOMAIN,v.site).data.position.duplicate()
+		var site: Dictionary = _value(resources,Geo.DOMAIN,v.site).data
+		route.pixel = site.position.duplicate()
+		route.site_region = site.region
 		var bindings := []
 		var targets := [v.site,v.dungeon,v.exterior,v.exit.block,v.entrance.block]
 		var marker := _start(_value(resources,LAYOUT,v.dungeon).data,v.arrival)

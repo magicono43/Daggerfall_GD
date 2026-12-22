@@ -125,6 +125,20 @@ func attack_intent(actor: String) -> Dictionary:
 	# Awareness is a decision input, never proof of current physical contact.
 	return {"ok":true,"available":true,"intent":{"actor":actor,"source":chosen.source.duplicate(true),"target":intent.target,"purpose":"actor-melee","door_revision":0}}
 
+func frame_ready() -> bool:
+	if _busy or not retired_contacts.is_empty() or not falls.pending.is_empty(): return false
+	for state: Dictionary in _states.values():
+		if not state.pending.is_empty() or not state.pending_media.is_empty(): return false
+	return true
+
+func translate_frame(delta: Vector3) -> void:
+	for state: Dictionary in _states.values():
+		state.erase("preparation")
+		if state.has_route: state.route += delta
+		if state.has("air_route"):
+			for i in state.air_route.size(): state.air_route[i] += delta
+	for history: RefCounted in falls.active.values(): history.origin_y -= delta.y
+
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	falls = preload("res://scripts/move/npc_falls.gd").new(core)

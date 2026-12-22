@@ -131,6 +131,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if stage == "casting": await BowCasting.run(self)
 	if stage == "spellbook": await BowCasting.spellbook(self)
 	if stage == "casting-writer": await BowCasting.write_save(self)
+	if stage == "origin": await origin_flights()
 	if stage == "basic": await lifecycle_checks()
 	if stage == "native": await arrow_native()
 	if stage == "ammo": await ammunition_checks()
@@ -146,6 +147,64 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if is_instance_valid(geometry_view): geometry_view.free()
 	core.gates.release(hold,"casting-test"); hold = 0
 	await return_title(); return result()
+
+## Control only the target pose and trigger distance. All release, swept
+## contact, settlement, practice and cue consumers remain live.
+func _flight_shift(vertical: bool) -> Vector3:
+	var s: RefCounted = core.world.spatial
+	var old: Vector3 = s.translation
+	var rules: Dictionary = s._policy
+	s._policy = rules.merged({"vertical_m":0.5} if vertical else {"horizontal_m":1.25},true)
+	core.gates.release(hold,"casting-test")
+	s.synchronize(shell.placement,{"position":shell.placement.snapshot().position})
+	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
+	s._policy = rules
+	var delta: Vector3 = s.translation-old
+	# The controlled contact view lives outside the active LOC tree.
+	for pose: Dictionary in controlled_world.fixed.poses.values():
+		pose.position += delta
+		pose.eye += delta
+	return delta
+
+func origin_flights() -> void:
+	var geometry := preload("res://scripts/combat/magic_contact_world.gd")
+	var target: String = core.enemies.sensory_roster(core.snapshot().session)[0]
+	await isolated_geometry(target,8.0)
+	var count := ammunition()
+	var trained := practice("archery")
+	check("real release and live arrow",true,await fire_at_marker() and core.archery._flights.size() == 1)
+	if not result().ok: return
+	var flight: Dictionary = core.archery._flights.values()[0]
+	var old: Vector3 = geometry.point(flight.position)
+	var delta := _flight_shift(false)
+	check("one horizontal translation in flight",true,delta.length() > 1 and geometry.point(flight.position).distance_to(old+delta) < 0.001)
+	if not advance_ms(350): return
+	check("single actor contact and released arrow",true,core.archery._flights.is_empty() and physical_events.size() == 1 and physical_events[0].target == target)
+	check("one unit, one award, two cues",true,ammunition() == count-1 and practice("archery") == trained+1 and arrow_cues.map(func(e): return e.kind) == ["release","impact"])
+	await settle_bow()
+	if not result().ok: return
+	var spells := []
+	var on_cue := func(e): spells.append(e.duplicate(true))
+	core.casting.presentation_cue.connect(on_cue)
+	observations.spell_cues = spells
+	refill()
+	var initial := mana()
+	if not await BowCasting.Book.select_spell(self,"starter-fire-dart"): return
+	await pointer(host.get_viewport_rect().get_center())
+	shell.deliver_input()
+	if not advance_ms(200): return
+	check("released dart airborne",1,core.casting._flights.size())
+	if core.casting._flights.is_empty(): return
+	var dart: Dictionary = core.casting._flights.values()[0].flight
+	old = geometry.point(dart.position)
+	delta = _flight_shift(true)
+	check("vertical translation in flight",true,delta.y != 0 and geometry.point(dart.position).distance_to(old+delta) < 0.001)
+	for i in 12:
+		if not advance_ms(100): return
+		if core.casting._flights.is_empty(): break
+	core.casting.presentation_cue.disconnect(on_cue)
+	check("single paid spell impact",true,core.casting._flights.is_empty() and mana() == initial-5 and spells.map(func(e): return e.kind) == ["release","impact"])
+
 func install_ammo_mod() -> void:
 	var root: String = host.controller.mods.root.path_join("Mods/Archery")
 	var package := manifest("archery.fixture")

@@ -158,7 +158,39 @@ continuous offset from the northwest corner. Height is relative to the
 prepared datum. Indoors, report the geographic site origin regardless of
 MOVE's pose. Native exterior restore verifies the inverse and placement
 against ready geometry. A change of origin alone has zero geographic
-effect. Full terrain seams and the world-scale shift policy remain open.
+effect. Real terrain seams remain open.
+
+## Floating origin
+
+[Stock policy](origin.json) supplies `world.origin`, path `policy`, stable
+ID `active`, schema `world-origin-v1`. The installed manifest capability
+is `data.world-origin-v1`. Put this minimal patch in a declared package
+content file or in the selected profile's `Overrides/origin.json`.
+
+```json
+{
+  "domain": "world.origin",
+  "path": "policy",
+  "operation": "patch",
+  "entries": [{"id": "active", "value": {"horizontal_m": 96, "vertical_m": 48}}]
+}
+```
+
+`horizontal_m` is radial XZ distance, 0.5 through 256 metres inclusive.
+`vertical_m` is absolute Y, 0.5 through 128 metres inclusive. Stock uses
+256 and 128. Both must be finite numbers. A complete replacement must keep
+the ID, schema and nonempty string `provenance`. The ordinary ordered MOD
+intake applies installed packages followed by captured loose files. Patch
+only the keys you own. DATA retains winners per field and locks the published
+ticket. A changed distance first affects a new publication and never moves
+a saved position in preflight. A changed anchor or missing required coverage
+can invalidate a save. Restore the matching definitions to recover it.
+
+WORLD corrects each due axis group to the nearest quarter metre in one
+operation. Large interiors use the same policy. Very low settings increase
+transform work and are useful for local testing. Mods cannot raise the fixed
+512 m radial or 256 m vertical safety limits, bypass capsules or change the
+conversion, authorization, settlement or timing. No script hook is needed.
 
 See [the DATA checks](../../../design_docs/development/evidence/PH-21-ARRIVAL-DATA-2026-12-20.md)
 and [the PH-21 delivery record](../../../design_docs/development/evidence/PH-21-CROSSING.md)

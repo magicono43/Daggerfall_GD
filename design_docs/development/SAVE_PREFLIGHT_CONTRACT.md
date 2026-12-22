@@ -1,5 +1,10 @@
 # SAVE exact-generation preflight v1
 
+For mapped sessions, [WORLD and MOVE](SAVE_NATIVE_OWNER_CONTRACT.md)
+validate the same anchor, political lookup, compensation and settled capsule
+before replacement. A changed route or inconsistent subpixel point cannot
+be repaired by moving an incoming character after teardown.
+
 **Increment-3 integration, 2026-12-01:** Stock native requests qualify the actual
 [completion composition](SAVE_COMPLETION_CONTRACT.md) before outgoing teardown.
 Required unsupported runtime/effect obligations reject at admission. The retained

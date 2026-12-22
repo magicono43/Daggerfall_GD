@@ -11,6 +11,18 @@ var intended_rate := 1.0
 var hud_preference := true
 var hud_bound := false
 
+## Synchronous physics commit only. Keep the exact requester token private
+## to this call stack. No changed notification can interrupt held input,
+## advance a calendar boundary or expose an intermediate frame.
+func begin_origin(scope: String) -> int:
+	if scope != session or not simulation(): return 0
+	_next += 1
+	_holds[_next] = {"owner":"world-origin","scope":scope,"channels":["simulation","save","input"]}
+	return _next
+
+func end_origin(token: int) -> void:
+	if _holds.get(token,{}).get("owner") == "world-origin": _holds.erase(token)
+
 func acquire(owner: String, scope: String, channels: Array) -> int:
 	_next += 1
 	# Observers may synchronously acquire another hold or retire this scope.

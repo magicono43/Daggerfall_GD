@@ -1,0 +1,14 @@
+{
+  "domain": "world.origin",
+  "path": "policy",
+  "operation": "add",
+  "entries": [{
+    "id": "active",
+    "value": {
+      "schema": "world-origin-v1",
+      "horizontal_m": 256,
+      "vertical_m": 128,
+      "provenance": "Project-authored WORLD-002 thresholds for the Godot metre frame."
+    }
+  }]
+}

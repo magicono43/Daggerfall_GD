@@ -567,6 +567,7 @@ var _world_preset_ticket := -1
 var _attack_recovery_hold := 0
 var _attack_recovery_packet := {}
 var player_combat_input: RefCounted
+var arrow_visuals: Node3D
 var corpse_visuals: Node3D
 var interaction_targets: Node3D
 var enemy_visuals: Node3D
@@ -575,6 +576,36 @@ var local_audio: Node3D
 var spell_presentation: Node3D
 var utility_presentation: Node3D
 var _magic_choice_layer := ""
+
+func presentation_frame_ready() -> bool:
+	for root: Node in [view_camera,interaction_targets,local_audio,arrow_visuals,enemy_visuals,corpse_visuals,spell_presentation,utility_presentation,combat_feedback]:
+		if not is_instance_valid(root) or not root.is_inside_tree(): return false
+	return true
+
+## These roots are independent of LOC and of each other. Camera children
+## (including held light) inherit the corrected eye. Preserve playback time.
+func translate_presentation(delta: Vector3, offset: Vector3) -> void:
+	for root: Node3D in [interaction_targets,arrow_visuals,enemy_visuals,corpse_visuals,spell_presentation,utility_presentation,combat_feedback]:
+		for child: Node in root.get_children():
+			if child is Node3D:
+				child.global_position += delta
+				child.force_update_transform()
+				child.reset_physics_interpolation()
+	for cue: Dictionary in spell_presentation.pending_audio: cue.point += delta
+	for subject: Dictionary in utility_presentation._subjects: subject.position += delta
+	for voice: Dictionary in local_audio.voices.values():
+		if voice.node is AudioStreamPlayer3D:
+			voice.point += delta
+			voice.node.global_position = voice.point
+			voice.node.reset_physics_interpolation()
+	if is_instance_valid(movement_audio): movement_audio.placement_serial = placement.placement_serial()
+	var light: Node = core.provider._lighting
+	if is_instance_valid(light) and light.has_method("update_anchor"):
+		light.position = offset
+		light.reset_physics_interpolation()
+	view.committed_eye += delta
+	view_camera.global_position += delta
+	view_camera.reset_physics_interpolation()
 
 ## Only committed paid choices are offered here. Owner operation IDs, never
 ## row indexes, fence stale controls. The required layer owns UI suspension.
@@ -1292,7 +1323,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	combat_feedback.bind(core,host.controller.providers)
 	spell_presentation = preload("res://scripts/av/spell_presentation.gd").new()
 	host.add_child(spell_presentation); spell_presentation.bind(core,host.controller.providers,local_audio)
-	var arrow_visuals := preload("res://scripts/av/arrow_visuals.gd").new()
+	arrow_visuals = preload("res://scripts/av/arrow_visuals.gd").new()
 	host.add_child(arrow_visuals); arrow_visuals.bind(core)
 	utility_presentation = preload("res://scripts/av/utility_magic.gd").new()
 	host.add_child(utility_presentation); utility_presentation.bind(core,self)
@@ -1499,6 +1530,7 @@ func synchronize_startup() -> void:
 		ground.failed.connect(func(result: Dictionary):
 			core.diagnostic.emit(result.reason)
 			schedule_render())
+		placement.pose_committed.connect(core.world.placed)
 		placement.pose_committed.connect(func(state: Dictionary):
 			view.place_facing(state.session,{"version":1,"yaw":rad_to_deg(atan2(state.forward.x,-state.forward.z)),"pitch":0.0})
 			view.place_origin(ground.placement_view_position(state))

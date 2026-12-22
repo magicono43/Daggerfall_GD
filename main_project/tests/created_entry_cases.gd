@@ -691,6 +691,9 @@ func passage() -> bool:
 	var before := possessions().duplicate(true)
 	var events := []
 	core.world.crossing.finished.connect(func(r: Dictionary): events.append(r))
+	var frame: Dictionary = core.world.geography(core.gates.session)
+	check("created character acquired indoor anchor",true,frame.ok and frame.area == "dungeon" and frame.doorway.is_empty() and frame.pixel == [109,158] and core.world.spatial.current(shell.placement))
+	if not frame.ok: return false
 	check("controlled source capsule",true,await doors._approach())
 	for direction in ["exit","enter"]:
 		var ready := await doors._aim_door()
@@ -707,7 +710,12 @@ func passage() -> bool:
 		check("live created player "+direction,true,core.actors.projection(core.snapshot().session,"player").record.identity == original and core.saves.current_character() == character and core.gates.gameplay_input())
 		check("personal equipment survives "+direction,true,possessions() == before)
 		if not check_crossing(direction): return false
-		if direction == "exit": check("ordinary exterior movement",true,await doors._walk_outside())
+		var landing: Dictionary = core.world.geography(core.gates.session)
+		check("created player landing "+direction,true,landing.ok and landing.site == frame.site and landing.doorway == doors.doorway and landing.area == ("exterior" if direction == "exit" else "dungeon") and core.world.spatial.current(shell.placement))
+		if direction == "exit":
+			check("ordinary exterior movement",true,await doors._walk_outside())
+			check("created player walks through world",true,landing.offset != core.world.geography(core.gates.session).offset)
+		else: check("restored site anchor",frame.offset,landing.offset)
 	return true
 
 func quit_during_intro() -> bool:

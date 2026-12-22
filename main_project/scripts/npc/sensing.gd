@@ -541,6 +541,21 @@ func _fallback_usable(track: Dictionary, target: String, geometry: Dictionary, c
 	if target == _core.get_ref().player_actor and _policy.slow_even_minutes and context.speed_fraction < float(_policy.slow_threshold) and minute%2 != 0: return track.get("detected",false)
 	return true
 
+func translate_frame(delta: Vector3) -> void:
+	# Visual, observation and destination may alias. Replace each projection
+	# instead of mutating shared samples (and moving the same point twice).
+	for row: Dictionary in _tracks.values():
+		for track: Dictionary in row.values():
+			for key: String in ["visual","previous_visual","observation","destination","prediction"]:
+				var sample: Dictionary = track.get(key,{})
+				if sample.is_empty(): continue
+				var relocated := sample.duplicate()
+				if sample.has("position"): relocated.position += delta
+				if sample.has("centre"): relocated.centre += delta
+				track[key] = relocated
+	_read_epoch += 1
+	_revision += 1
+
 func _observation(sense: String, precision: String, position: Vector3, minute: int, listener: Variant = null) -> Dictionary:
 	if precision == "area": return _area(sense,position,minute,_policy,listener)
 	var result := {"sense":sense,"precision":precision,"session":_scope,"simulation_ns":_elapsed,"game_minute":minute}
@@ -548,6 +563,9 @@ func _observation(sense: String, precision: String, position: Vector3, minute: i
 	return result
 
 func _area(sense: String, position: Vector3, minute: int, profile: Dictionary, listener: Variant = null) -> Dictionary:
+	var translation: Vector3 = _core.get_ref().world.spatial.translation
+	position -= translation
+	if listener is Vector3: listener -= translation
 	var grid: float = profile.hearing_grid
 	var radius: float = profile.hearing_radius
 	var centre := Vector3(roundf(position.x/grid)*grid,roundf(position.y/grid)*grid,roundf(position.z/grid)*grid)
@@ -566,7 +584,7 @@ func _area(sense: String, position: Vector3, minute: int, profile: Dictionary, l
 				var nearby := Vector3(roundf(projected.x/grid)*grid,centre.y,roundf(projected.z/grid)*grid)
 				if nearby.distance_squared_to(position) <= radius*radius and nearby.distance_squared_to(listener) <= radius*radius:
 					centre = nearby
-	return {"sense":sense,"precision":"area","session":_scope,"simulation_ns":_elapsed,"game_minute":minute,"centre":centre,"radius":radius}
+	return {"sense":sense,"precision":"area","session":_scope,"simulation_ns":_elapsed,"game_minute":minute,"centre":centre+translation,"radius":radius}
 
 func _accept(track: Dictionary, observation: Dictionary, observer_pose: Dictionary = {}) -> void:
 	track.prior = true

@@ -274,6 +274,9 @@ func passage_current(t: Dictionary) -> bool:
 	areas.collide_with_areas = true
 	return physics.space.intersect_ray(areas).is_empty()
 
+func translate_frame(delta: Vector3) -> void:
+	for binding: Dictionary in _bindings.values(): binding.position += delta
+
 func crossing_ready() -> bool:
 	return not _busy and not _following and _lease.is_empty() and pending.is_empty() and _moves.is_empty() and _permit.is_empty()
 
@@ -351,7 +354,7 @@ func _current(t: Dictionary, inspection := false) -> bool:
 	if t.category == "ordinary" and core.world.treasure.target_current(t):
 		# A cosmetic billboard/query box can project in front of a barrier. Reach
 		# and sight must also reach the actual source, independent of its artwork.
-		point = Vector3(t.position[0],t.position[1]+0.08,t.position[2])
+		point = Vector3(t.position[0],t.position[1]+0.08,t.position[2])+core.world.spatial.translation
 		if aim.origin.distance_to(point) > float((p.record.value.info_reach if inspection else p.record.value.reach)[_reach_key(t)])+0.00001: return false
 	if t.category == "corpse":
 		# A nonblocking query sphere can protrude through a wall. The contact
@@ -597,7 +600,7 @@ func dropped_inventory(owner: Object, id: String) -> Dictionary:
 	var target: Dictionary = _targets.get(collider.get_instance_id(),{}).duplicate(true)
 	if target.is_empty(): return {"ok":false,"kind":"stale_world_access"}
 	var p: Array = target.position
-	target["hit"] = [p[0],p[1]+0.08,p[2]]; target["geometry_serial"] = physics.serial
+	target["hit"] = preload("res://scripts/save/native_context.gd").vector(Vector3(p[0],p[1]+0.08,p[2])+core.world.spatial.translation); target["geometry_serial"] = physics.serial
 	var accessed := _access(target)
 	if not accessed.ok: return accessed
 	_serial += 1

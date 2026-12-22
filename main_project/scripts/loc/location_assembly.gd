@@ -643,7 +643,7 @@ func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Arra
 	for id: String in view.door_index.get(record_key(hit.record.placement,hit.record.record),[]):
 		var door: Dictionary = view.doors[id]
 		for at in range(0,door.triangles.size(),3):
-			if _on_triangle(hit.position,door.triangles[at],door.triangles[at+1],door.triangles[at+2]):
+			if _on_triangle(hit.position-layout_offset(ticket),door.triangles[at],door.triangles[at+1],door.triangles[at+2]):
 				candidates.append(id)
 				break
 	candidates.sort()
@@ -674,7 +674,7 @@ func traversal_contact(ticket: Dictionary, origin: Vector3, hit: Dictionary) -> 
 	if root == null or not root.is_ancestor_of(body): return {"ok":false}
 	var key := _hit_record(body,hit.shape)
 	if not view.bindings.has(key): return {"ok":false}
-	return _traversal_surface(view.traversal,key,hit,origin.distance_to(hit.position))
+	return _traversal_surface(view.traversal,key,hit,origin.distance_to(hit.position),root.position)
 
 ## Accept a first contact only on a bound, front-facing source triangle.
 func traversal_hit(ticket: Dictionary, hit: Dictionary) -> Dictionary:
@@ -684,16 +684,16 @@ func traversal_hit(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	var graph: Dictionary = view.get("traversal",{})
 	if graph.is_empty(): return {"ok":false,"reason":"No doorway declaration."}
 	var key := record_key(hit.record.placement,hit.record.record)
-	return _traversal_surface(graph,key,hit,hit.distance)
+	return _traversal_surface(graph,key,hit,hit.distance,layout_offset(ticket))
 
-static func _traversal_surface(graph: Dictionary, key: String, hit: Dictionary, distance: float) -> Dictionary:
+static func _traversal_surface(graph: Dictionary, key: String, hit: Dictionary, distance: float, translation := Vector3.ZERO) -> Dictionary:
 	var selected := ""
 	for name_: String in graph.surfaces.get(key,[]):
 		var door: Dictionary = graph.doors[name_]
 		if hit.normal.dot(door.normal) < 0.999: continue
 		var triangles: PackedVector3Array = door.triangles
 		for at in range(0,triangles.size(),3):
-			if _on_triangle(hit.position,triangles[at],triangles[at+1],triangles[at+2]):
+			if _on_triangle(hit.position-translation,triangles[at],triangles[at+1],triangles[at+2]):
 				if not selected.is_empty(): return {"ok":false,"reason":"Ambiguous doorway hit."}
 				selected = name_
 				break
@@ -703,7 +703,12 @@ static func _traversal_surface(graph: Dictionary, key: String, hit: Dictionary, 
 
 func traversal_binding(ticket: Dictionary, doorway: String) -> Dictionary:
 	var door: Dictionary = _view(ticket).get("traversal",{}).get("doors",{}).get(doorway,{})
-	return door.duplicate(true) if not door.is_empty() else _result("missing_binding","No qualified doorway in the selected layout.")
+	if door.is_empty(): return _result("missing_binding","No qualified doorway in the selected layout.")
+	var result := door.duplicate(true)
+	var offset := layout_offset(ticket)
+	result.position += offset
+	for i in result.triangles.size(): result.triangles[i] += offset
+	return result
 
 func binding(ticket: Dictionary, placement: String, record: String) -> Dictionary:
 	var result := super.binding(ticket,placement,record)

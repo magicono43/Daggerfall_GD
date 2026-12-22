@@ -35,11 +35,53 @@ require a wider WORLD residency and disposition owner.
 [Arrival routes](arrival_routes.gd) project east/south metres within the map
 pixel and local height using `world-rmb-pixel-metres-v1`. The exterior tile
 origin is measured from the southwest. The indoor geographic point stays
-anchored to the site. A floating origin provider supplies the same shift to
-the projection and its inverse. Do not move the player or advance game time
-to rebase. The local provider uses zero shift. Its frame generation scopes
-outstanding preparation only. Actual streamed rebase, neighbor rings, seams
-and distant weather remain open.
+anchored to the site. See [origin policy and override](../../content/scenarios/DUNGEON_CROSSINGS.md#floating-origin)
+and [political coverage](../data/GEOGRAPHY_INPUTS.md). Streaming, neighbor
+rings, ready terrain seams and distant weather remain open.
+
+## Current frame
+
+[Spatial frame](spatial_frame.gd) belongs to the WORLD session. New placement
+and native completion install it before reveal. Read `world.geography(scope)`
+for a detached committed snapshot. It includes session, layout, generation,
+area, site, return doorway if any, frame, pixel, offset, height, origin,
+political region, site region and terrain availability. Unsupported coverage
+or a stale assignment fails explicitly. Indoor movement preserves the site
+point, including before any return reference exists. The doorway never
+selects a site by proximity. Legacy standalone rooms without routes retain
+their local-only contract.
+
+The active layout's authored zero is at local `origin`. Add that vector to
+authored points, subtract it from physical points and leave directions alone.
+For a shift add the same delta to origin and live local points. General
+`project` and `unproject` use signed integer pixels and double scalar metre
+offsets. The bounded exterior wrappers also check the unshifted LOC extent.
+Offsets are half-open [0, 819.2). Round a seam in the local frame and also
+translate the float32 authored seam. Their inclusive range represents the
+edge, preserving the side when a large coordinate cancels during a shift.
+Inverse agreement requires the same pixel and at most
+1 mm error. Neither operation accumulates successive movement deltas.
+
+After actor and flight work, MOVE settles the physics step before movement
+listeners, survey and render. A successful same-layout placement refreshes
+the point immediately. Translation waits for an eligible physics boundary.
+WORLD checks policy, assignment, content, accepted pose, readiness and
+precision. A quiet CORE hold fences simulation, input and capture during
+the synchronous transform. Flush LOC and actor collision before MOVE tests
+the whole translated capsule. Refusal restores those transforms and enters
+CORE recovery. Pending work can defer in an intact frame within the hard
+envelope. Each eligible step recomputes the request. No queue survives it.
+
+The first callback can read the complete new frame. `origin_shifted(change)`
+includes session, layout, previous and current generation, delta and origin.
+`pixel_changed(previous,current)` and `region_changed(previous,current)`
+follow only on actual changes. Initialization, reconstruction and a pure
+recenter publish no movement or membership events. Crossing retains its
+old committed view through provisional placement and checks both preparation
+and spatial generations. On success it installs the verified actual landing
+before membership notification. An invalidated or cancelled lease cannot
+revoke another assignment. Retirement drops the view, provider references
+and coverage cache.
 
 ## Destination readiness
 

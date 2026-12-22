@@ -2,6 +2,10 @@
 
 # SAVE settled capture and generation format v1
 
+The [mapped WORLD extension](SAVE_NATIVE_OWNER_CONTRACT.md) adds current
+point and origin to the existing owner payload and revision fence.
+The outer generation format and settled capture restrictions are unchanged.
+
 **M2 P2 integration, 2026-12-02:** P2 adds typed, optional `save_prepare_capture({session}) -> Dictionary` before the settled fence. The actual MOVE owner may deliver already-performed activity/landing/crush custody through existing retry APIs; it cannot run physics, advance TIME, clear debt/history or release independent holds. SAVE rechecks the original CORE/provider/root, then uses the existing ready/alive/save gate and detached capture/publication protocol. See the
 [P2 owner contract](M2_WALKING_PERSISTENCE_CONTRACT.md) for compatibility and the linked focused evidence.
 This extends the accepted component scope without accepting IMP-024/M2 or

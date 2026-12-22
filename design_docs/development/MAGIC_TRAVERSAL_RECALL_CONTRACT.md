@@ -79,6 +79,12 @@ application order. Derived projection queries themselves never refill breath.
 
 ## Recall interaction and placement
 
+**IMP-025 Increment 1.** Record the anchor in authored layout metres.
+Subtract the live WORLD translation on capture and add the current one on
+arrival. Check coverage and local safety before committing the new pose.
+Successful placement refreshes the [current frame](../../main_project/scripts/world/ARRIVALS.md#current-frame).
+Refusal retains the anchor under the existing choice contract.
+
 `recall.gd` owns one current anchor, one current paid interaction and an anchor
 identity cursor. A successful normal self cast opens the stock paid cancelable
 choice through `magic.counter` action `recall`. The model explicitly declares

@@ -43,7 +43,7 @@ static func install_markers(test: RefCounted, mods: RefCounted, markers: Diction
 		block.structure.roots[0].append(key)
 		data.arrivals.landings.append({"id":key,"placement":"border-markers","record":key,"purpose":"geometry-review","frame":pose.frame,
 			"forward":[direction.x,0,-direction.z],"guard":{"block":ref,"transform":pose},"provenance":{"review":id}})
-		var route: Dictionary = data.arrivals.routes[1].duplicate(true)
+		var route: Dictionary = data.arrivals.routes.filter(func(row): return row.id == "survey-1" and row.kind == "general").front().duplicate(true)
 		route.id = key
 		route.default = key
 		data.arrivals.routes.append(route)

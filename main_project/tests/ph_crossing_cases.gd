@@ -21,6 +21,7 @@ var rendered := false
 var last_frame := 0
 var measure_next := false
 var fade_read := false
+var origin_cases: RefCounted
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h
@@ -30,9 +31,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	stage = fixture.stage
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
-	if stage in ["reader","outside","returned","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed"]:
+	if stage in ["reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
+	if case_mode.begins_with("origin"):
+		origin_cases = load("res://tests/world_origin_cases.gd").new()
+		if not origin_cases.install(self): return result()
 	if case_mode.begins_with("expiry-"):
 		disposition = load("res://tests/outdoor_drop_cases.gd").new()
 		if not disposition.install(self,fixture): return result()
@@ -86,23 +90,25 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("classic sources and setup ready",true,false)
 		observations.failure = selected
 		return result()
+	if stage == "origin-review" and not origin_cases.recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[host.controller.prepared_content.get("kind","unavailable")])
 		return result()
-	host.controller.continue_to_menu("save" if elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
+	host.controller.continue_to_menu("save" if origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
 	if case_mode in Poison.MODES and not Poison.published(self): return result()
 	if elevated != null and not await elevated.configure(self): return result()
+	if origin_cases != null: origin_cases.observe_session(self)
 	core.saves.terminal.connect(_record_save_terminal)
 	core.world.boundary_changed.connect(_boundary)
 	core.world.crossing.finished.connect(_finished)
 	core.world.crossing.observer = _mark
 	host.get_tree().process_frame.connect(_sample_frame)
-	if stage in ["reader","outside","returned"]:
+	if stage in ["reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -114,12 +120,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("ordinary usable entry",true,core.snapshot().ready and core.gates.simulation())
 			if core.snapshot().ready:
 				player = core.saves.current_character()
-				check("opening cave",true,shell.placement.snapshot().position.distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
+				check("opening cave",true,(shell.placement.snapshot().position-core.world.spatial.translation).distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed"]: await _incompatible()
+				if stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
+	if origin_cases != null: origin_cases.finish(self)
 	core.world.crossing.observer = Callable()
 	host.get_tree().process_frame.disconnect(_sample_frame)
 	if core.snapshot().ready and not core.world.crossing.busy(): await return_title()
@@ -254,8 +261,9 @@ func _approach(opening := false) -> bool:
 	var scope: String = core.snapshot().session
 	var door := _door()
 	if not door.ok: return false
-	var point: Vector3 = door.position+door.normal*1.45
+	var point: Vector3 = door.position-core.world.spatial.translation+door.normal*1.45
 	point.y = 39.32
+	if stage == "origin-physical": point = Vector3(42.25,26.52,-27.86)
 	if opening: point = Vector3(12.75,0.91,-41.8)
 	if stage == "room": point = Vector3(26.17,39.32,-21.62)
 	if stage == "bend": point = Vector3(33.14,39.32,-3.42)
@@ -419,6 +427,7 @@ func _play() -> void:
 		disposition = load("res://tests/ph_visit_checks.gd").new()
 		if not await disposition.setup(self): return
 		if not checks.all(func(row): return row.expected == row.actual): return
+	if origin_cases != null and not await origin_cases.indoor(self): return
 	var approached := await _approach()
 	check("controlled or walked arch approach",true,approached)
 	if not approached:
@@ -430,6 +439,9 @@ func _play() -> void:
 	if stage in ["trip","growth"]: await _observe_frames("approach")
 	if rendered: await capture(host,"approach")
 	if stage in ["smoke","bend","upper","corridor"]: return
+	if origin_cases != null:
+		await origin_cases.play(self)
+		return
 	if stage in ["writer","special","special-mod"]:
 		if not await _save("reader"): return
 	if stage == "disposition":
@@ -781,6 +793,10 @@ func _save(label: String) -> bool:
 	return true
 
 func _reader() -> void:
+	if stage in ["origin-view","origin-reload"]:
+		check("origin exterior generation required",true,expected.mode == "origin" and expected.has("outside"))
+		if not result().ok: return
+		expected[stage] = expected.outside
 	check("writer generation present",true,expected.has(stage))
 	if not expected.has(stage): return
 	var before: Dictionary = expected[stage].state
@@ -835,14 +851,16 @@ func _reader() -> void:
 		if result().ok: check("cold outdoor custody",true,await disposition.read_back())
 		disposition = null
 		return
-	if stage == "outside":
+	if stage in ["outside","origin-view","origin-reload"]:
 		if rendered: await capture(host,"restored-exterior")
+		if origin_cases != null and not await origin_cases.reader(self): return
 		if case_mode == "high-poison":
 			if not await Poison.reenter(self): return
 		elif elevated != null:
 			if not await elevated.enter(self): return
 		elif not await _cross("enter"): return
 		if case_mode in ["special","special-mod"]: disposition.check_return(self)
+		if origin_cases != null: origin_cases.returned(self)
 		check("native exterior loads rebuild model inputs",0,shell.dungeon_assembly.measurements.reused_models)
 		if case_mode in ["installed","loose"]:
 			var witness: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join(case_mode+"-result.json"))).observations.visit_setup
@@ -853,6 +871,11 @@ func _reader() -> void:
 			check("saved door reset after actual return",false,shell.dungeon_assembly.mechanism_owner().snapshot().records[witness.door].open)
 			check("saved note survives actual return",true,core.automap.ensure().ok and core.automap.memory.current().notes.has(witness.note))
 	else:
+		if origin_cases != null:
+			check("restored pre-exit anchor, origin and support",true,origin_cases.events.is_empty() and after.geography.doorway.is_empty() and after.geography.origin == Context.unpack(expected.indoor_origin) and not shell.placement.air.airborne)
+			if case_mode == "origin-physical":
+				if result().ok: await origin_cases.restore_rider(self)
+				return
 		check("settled indoor presence has a working arch",true,await _aim_door())
 		if stage == "reader" and case_mode == "high-poison" and result().ok:
 			await preload("res://tests/ph_weapon_duels.gd").new().run(self)
@@ -872,6 +895,10 @@ func _incompatible() -> void:
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	if stage == "origin-changed":
+		check("incompatible anchor rejected by WORLD","invalid_local_world",observations.incompatible.get("result",{}).get("failure_kind"))
+		check("incompatible anchor preserves live facts and streams",true,before == _facts() and random == core.randomness.snapshot().sources)
+		return
 	if stage == "expiry-changed":
 		check("changed lifetime leaves session, clocks and streams intact",true,before == _facts() and random == core.randomness.snapshot().sources)
 		check("changed lifetime rejected at content preflight","unavailable_content",observations.incompatible.get("result",{}).get("failure_kind"))

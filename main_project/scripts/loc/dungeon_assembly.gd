@@ -892,9 +892,10 @@ func dungeon_light_sources(ticket: Dictionary) -> Dictionary:
 	var lights: Array[Dictionary] = []
 	var fixtures: Array[Dictionary] = []
 	# The actor envelope alone need not enclose every modded model or flat.
-	# Include the committed world-space geometry in this one-time projection.
+	# Keep both the envelope and fixtures in authored metres under the light root.
 	var environment := _environment_facts(view)
 	var extent: AABB = environment.get("bounds",AABB())
+	extent.position -= layout_offset(ticket)
 	for id: String in view.bindings:
 		var binding: Dictionary = view.bindings[id]
 		var record: Dictionary = binding.record
@@ -1013,6 +1014,24 @@ func activation_current(ticket: Dictionary) -> bool:
 func activation_scope(ticket: Dictionary) -> String:
 	return _view(ticket).get("activation_session","")
 
+## The staged viewport and the parked rollback root retain independent
+## transforms. Authored declarations, indices and shape IDs never move.
+func layout_offset(ticket: Dictionary) -> Vector3:
+	if is_instance_valid(_live) and _committed.get("ticket") == ticket: return _live.position
+	return Vector3.ZERO
+
+func frame_current(ticket: Dictionary, expected: Vector3) -> bool:
+	return is_instance_valid(_live) and _live.is_inside_tree() and _live.transform == Transform3D(Basis.IDENTITY,expected) and _committed.get("ticket") == ticket and _suspended.is_empty() and geometry_context(ticket).get("collision_ready",false)
+
+func set_layout_offset(offset: Vector3) -> void:
+	_live.position = offset
+	_live.force_update_transform()
+	# Static bodies can otherwise reach the physics server one frame late.
+	# Flush existing nodes, never reparent or reconstruct collision resources.
+	for body: CollisionObject3D in _live.find_children("*","CollisionObject3D",true,false):
+		body.force_update_transform()
+	_live.reset_physics_interpolation()
+
 ## Static authored environmental qualification, separate from collision. The
 ## general WORLD/water providers are not inferred from a ready floor or texture.
 func actor_environment(ticket: Dictionary) -> Dictionary:
@@ -1023,7 +1042,7 @@ func actor_environment(ticket: Dictionary) -> Dictionary:
 	var high: Array = environment.bounds.maximum
 	var minimum := Vector3(low[0],low[1],low[2])
 	var maximum := Vector3(high[0],high[1],high[2])
-	return {"ok":true,"ticket":ticket.duplicate(true),"water":environment.water,"bounds":AABB(minimum,maximum-minimum),"provenance":environment.provenance.duplicate(true)}
+	return {"ok":true,"ticket":ticket.duplicate(true),"water":environment.water,"bounds":AABB(minimum+layout_offset(view.ticket),maximum-minimum),"provenance":environment.provenance.duplicate(true)}
 
 ## Narrow current facts for movement. No copied ticket/provenance on a hot point
 ## read; the exact same LOC view fences still apply to every invocation.
@@ -1035,7 +1054,7 @@ func _environment_facts(view: Dictionary) -> Dictionary:
 	if environment.is_empty(): return _result("actor_environment_unavailable")
 	var low: Array = environment.bounds.minimum; var high: Array = environment.bounds.maximum
 	var minimum := Vector3(low[0],low[1],low[2]); var maximum := Vector3(high[0],high[1],high[2])
-	return {"ok":true,"water":environment.water,"bounds":AABB(minimum,maximum-minimum)}
+	return {"ok":true,"water":environment.water,"bounds":AABB(minimum+layout_offset(view.ticket),maximum-minimum)}
 
 func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	# The stock pure composition needs the collision fence, not a detached full
@@ -1195,11 +1214,18 @@ func _climb_surface_binding(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	var binding: Dictionary = current.bindings[key]
 	var collision: Object = body.shape_owner_get_owner(body.shape_find_owner(int(hit.get("shape",-1))))
 	if not collision is CollisionShape3D or collision.disabled or collision.shape == null or collision.shape.get_instance_id() != binding.get("geometry_probe",{}).get("immutable_shape") or not collision.shape.get_meta("climb_pristine",false): return {"ok":false}
-	return {"ok":true,"binding":binding,"collision":collision}
+	return {"ok":true,"binding":binding,"collision":collision,"root":root}
 
 func _climb_surface_identity(prepared: Dictionary) -> Dictionary:
 	var binding: Dictionary = prepared.binding
-	return {"ok":true,"record":binding.identity.duplicate(true),"definition":Hash.digest([binding.identity,preload("res://scripts/loc/mechanisms.gd").resource_identity(binding.get("geometry_provenance",{})),prepared.collision.global_transform])}
+	# Recompose from child transforms to avoid roundoff in a durable hash.
+	var node: Node3D = prepared.collision
+	var pose := node.transform
+	node = node.get_parent_node_3d()
+	while node != null and node != prepared.root:
+		pose = node.transform*pose
+		node = node.get_parent_node_3d()
+	return {"ok":true,"record":binding.identity.duplicate(true),"definition":Hash.digest([binding.identity,preload("res://scripts/loc/mechanisms.gd").resource_identity(binding.get("geometry_provenance",{})),pose])}
 
 func climb_contact(ticket: Dictionary, hit: Dictionary, center: Vector3, radius: float, wall_y: float) -> Dictionary:
 	if prepared_actor_queries():
@@ -1245,7 +1271,7 @@ func ground_surface(ticket: Dictionary, hit: Dictionary) -> bool:
 	if current.is_empty() or not current.bindings.has(str(shape_owner.get_meta("scoped_record",""))): return false
 	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
 	if root == null or not root.is_ancestor_of(body): return false
-	return preload("res://scripts/data/steep_connector_policy.gd").permits(shape_owner,int(hit.get("face_index",-1)),hit.get("normal",Vector3.ZERO),hit.get("position",Vector3.INF))
+	return preload("res://scripts/data/steep_connector_policy.gd").permits(shape_owner,int(hit.get("face_index",-1)),hit.get("normal",Vector3.ZERO),hit.get("position",Vector3.INF),root.position)
 
 ## Stable original imported/authored static support. Mechanism/platform owners
 ## must supply a separate declared attachment contract before they can support remains.
@@ -1279,7 +1305,12 @@ func spatial_context(ticket: Dictionary, frame: String, position: Vector3, exclu
 	if frame != Frame.FRAME: return _result("invalid_frame","Checked local dungeon frame required.")
 	var environment: RefCounted = _prepared_environment if _prepared.get("ticket") == ticket else _environment
 	if environment == null: return _result("unsupported_context","No qualified environmental extents for this layout.")
-	var result: Dictionary = environment.query(position,func(from: Vector3,to: Vector3): return geometry_ray(ticket,from,to,excluded))
+	var offset := layout_offset(ticket)
+	var result: Dictionary = environment.query(position-offset,func(from: Vector3,to: Vector3): return geometry_ray(ticket,from+offset,to+offset,excluded))
+	if result.ok and not result.water.is_empty():
+		result.water.surface += offset.y
+		for corner: Array in result.water.bounds:
+			for axis in 3: corner[axis] += offset[axis]
 	var latest := _view(ticket)
 	if latest.is_empty(): return _result("stale")
 	result.ticket = ticket.duplicate(true)

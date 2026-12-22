@@ -68,7 +68,7 @@ func _capture() -> Dictionary:
 	var facing: Dictionary = ground.view.capture_facing(_scope)
 	if not facing.ok: return fail("Current authoritative facing unavailable; old anchor retained.")
 	facing.erase("ok")
-	var candidate: Dictionary = Plain.normalize({"id":"anchor-"+str(_serial+1),"actor":c.player_actor,"layout":world.state.layout,"frame":Frame.FRAME,"position":Context.vector(pose.position),"facing":facing,"effect":_pending.effect,"signature":_pending.signature})
+	var candidate: Dictionary = Plain.normalize({"id":"anchor-"+str(_serial+1),"actor":c.player_actor,"layout":world.state.layout,"frame":Frame.FRAME,"position":Context.vector(pose.position-c.world.spatial.translation),"facing":facing,"effect":_pending.effect,"signature":_pending.signature})
 	if not _valid_anchor(candidate): return fail("Captured destination is invalid; old anchor retained.")
 	_serial += 1; _anchor = candidate
 	return {"ok":true,"kind":"anchor-set","anchor":candidate.duplicate(true)}

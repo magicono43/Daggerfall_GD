@@ -29,7 +29,7 @@ func bind(controller: RefCounted, factory := Callable()) -> bool:
 func busy() -> bool: return not _work.is_empty()
 func phase() -> String: return _work.get("phase","idle")
 func current(ticket: Dictionary) -> bool:
-	return _work.get("ticket") == ticket and core().crossing_current(ticket) and _work.lease.content == core().actors.definitions.content_ticket() and _work.lease.frame == _frame and _work.lease.assignment == _residency and _permitted()
+	return _work.get("ticket") == ticket and core().crossing_current(ticket) and _work.lease.content == core().actors.definitions.content_ticket() and _work.lease.frame == _frame and _work.get("committed_frame",_work.lease.spatial) == world().spatial.generation() and _work.lease.assignment == _residency and _permitted()
 func _permitted() -> bool:
 	var state: Dictionary = world()._state
 	return not state.is_empty() and state.access.permitted and state.access.barriers.is_empty() and state.claims.is_empty() and state.ownership.claims.is_empty()
@@ -50,11 +50,11 @@ func request(owner: Object, target: Dictionary) -> Dictionary:
 	if not selected.ok or selected.source != world()._state.layout or selected.route.version != target.version or target.site != world()._state.location: return {"ok":false}
 	var route: Dictionary = selected.route
 	var refused := {"ok":false,"reason":route.blocked}
-	if not _permitted() or not shell().ground.retry_activity().ok or not _settled(target.session): return refused
+	if not world().spatial.current(c.placement) or not _permitted() or not shell().ground.retry_activity().ok or not _settled(target.session): return refused
 	var ticket: Dictionary = c.admit_crossing(self,target.session)
 	if ticket.is_empty(): return refused
 	_residency += 1
-	var lease := {"ticket":ticket,"assignment":_residency,"frame":_frame,"conversion":Routes.FRAME,"content":c.actors.definitions.content_ticket(),"version":route.version}
+	var lease := {"ticket":ticket,"assignment":_residency,"frame":_frame,"spatial":world().spatial.generation(),"conversion":Routes.FRAME,"content":c.actors.definitions.content_ticket(),"version":route.version}
 	var request_data := {"id":ticket.id,"requester":"world-arrival","session":ticket.scope,"core_ticket":ticket,
 		"content_ticket":lease.content,"preparation":"world-arrival-v1","layout":selected.destination,
 		"arrival":{"kind":"doorway","route":route.arrival,"doorway":route.doorway}}
@@ -121,8 +121,9 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	var candidate: Dictionary = loc.marker_candidate(_work.layout,_work.route.arrival)
 	var checked: Dictionary = core().placement.validate(candidate,PHYSICAL)
 	if checked.get("kind") not in ["exact","corrected"]: return _fail("Arrival clearance: "+str(checked.get("reason","missing")))
-	var projected := Routes.geography(_work.route,checked.position,_work.kind)
-	if not projected.ok: return _fail(projected.reason)
+	var projected: Dictionary = world().spatial.prepare(_work.route,_work.kind,checked.position)
+	if not projected.ok: return _fail(projected.get("reason","Destination geography unavailable."))
+	_work.landing = projected
 	_mark("placement")
 	# Separate collision, resource qualification and covered construction.
 	# No inactive owner may start simulation between these frames.
@@ -140,9 +141,11 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if not input.ok or input.data.location != _work.route.site: return _fail("Destination changed.")
 	var definition := Hash.digest(input.data)
 	var access: Dictionary = world().interaction_access({"session":ticket.scope,"actor":core().player_actor,"target":_work.target})
-	if not current(ticket) or not access.ok or not access.allowed or _work.revision != access.revision or not _settled(ticket.scope): return _fail("Source permission or placement changed.")
+	if not current(ticket) or not world().spatial.current(core().placement) or not access.ok or not access.allowed or _work.revision != access.revision or not _settled(ticket.scope): return _fail("Source permission or placement changed.")
 	_mark("join")
 	_commit(ticket,checked,definition)
+
+func landing() -> Dictionary: return _work.landing
 
 func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> void:
 	# Only a parked, unpublished return can yield. Keep the final join synchronous.
@@ -186,8 +189,9 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	c.interactions.retire_geometry(_work.target.ticket)
 	shell().ground.crossed(self,ticket)
 	if not loc.finish_provisional(layout,true).ok or not c.placement.finish_crossing(self,layout,true): return _recovery("Location publication failed.")
-	world().visit.notify_committed(ticket)
 	world().finish_boundary(self,true)
+	_work.committed_frame = world().spatial.generation()
+	world().visit.notify_committed(ticket)
 	_release_provider(true)
 	var shown: Dictionary = shell().present_arrival(ticket,_work.kind,layout)
 	if not shown.ok: return _recovery(shown.get("reason","Arrival presentation failed."))

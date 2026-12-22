@@ -24,7 +24,7 @@ func capture_death(owner: RefCounted, scope: String, actor: String, ticket: Dict
 	if owner != core.corpses or not core.actors.terminal_projection(scope,actor).get("dead",false): return failure("unconfirmed_death")
 	var pose := sensory_pose(scope,actor,ticket)
 	if not pose.ok: return failure("death_pose_unavailable")
-	var sole: Vector3 = pose.position-Vector3.UP*(float(pose.shape.height)*0.5+0.01)
+	var sole: Vector3 = pose.position-assembly.layout_offset(ticket)-Vector3.UP*(float(pose.shape.height)*0.5+0.01)
 	var node: CharacterBody3D = _bodies[actor].node
 	# Living collision is retired only after the actual current pose is captured.
 	node.collision_layer = 0; node.collision_mask = 0
@@ -40,7 +40,7 @@ func native_validate_corpse(owner: Object, packet: Dictionary, s: Dictionary) ->
 	var ticket: Dictionary = s.source.layout_ticket
 	var ready: Dictionary = assembly.readiness(ticket)
 	if not ready.get("collision_ready",false) or not ready.get("activated",false): return failure("native_corpse_geometry_unavailable")
-	var position := Vector3(s.placement.position[0],s.placement.position[1],s.placement.position[2])
+	var position: Vector3 = Vector3(s.placement.position[0],s.placement.position[1],s.placement.position[2])+assembly.layout_offset(s.source.layout_ticket)
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(float(s.policy.radius)*2,float(s.policy.height),float(s.policy.radius)*2)
 	var environment: Dictionary = assembly.actor_environment(ticket)
@@ -71,7 +71,7 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	if s.source.body.locomotion not in ["ground","flying"] or s.source.body.water != "dry": return failure("corpse_support_provider_unavailable")
 	var pose: Dictionary = s.source.pose
 	if not pose.get("ok",false): return failure("death_pose_unavailable")
-	var sole := Vector3(pose.sole[0],pose.sole[1],pose.sole[2])
+	var sole: Vector3 = Vector3(pose.sole[0],pose.sole[1],pose.sole[2])+assembly.layout_offset(ticket)
 	if not Frame.bounded(sole): return failure("invalid_death_pose")
 	var policy: Dictionary = s.policy
 	var shape := BoxShape3D.new()
@@ -99,7 +99,7 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	if not assembly.has_method("corpse_support"): return failure("corpse_support_identity_unavailable")
 	var support_identity: Dictionary = assembly.corpse_support(ticket,contact)
 	if not support_identity.get("ok",false): return failure(support_identity.get("kind","corpse_support_identity_unavailable"))
-	var position: Vector3 = centre+Vector3.DOWN*float(policy.drop)*cast[0]
+	var position: Vector3 = centre+Vector3.DOWN*float(policy.drop)*cast[0]-assembly.layout_offset(ticket)
 	return {"ok":true,"position":[position.x,position.y,position.z],"sole":[position.x,position.y-float(policy.height)*0.5,position.z],"layout_ticket":ticket.duplicate(true),"content":s.source.content,"support":support_identity,"correction_metres":float(policy.drop)*cast[0],"shape":{"radius":policy.radius,"height":policy.height},"blocking":false,"targeting":"increment-3"}
 
 func _notification(what: int) -> void:
@@ -446,6 +446,27 @@ func presentation_changes(scope: String, after_revision: int) -> Array:
 		if _pose_versions[actor] > after_revision and _bodies[actor].session == scope:
 			changed.append(actor)
 	return changed
+
+func in_flight() -> bool:
+	return _busy or _bodies.values().any(func(body): return not body.last.is_empty())
+
+func frame_ready(scope: String, ticket: Dictionary, delta: Vector3) -> bool:
+	if _busy or not is_inside_tree(): return false
+	for s: Dictionary in _bodies.values():
+		if s.session != scope or s.layout_ticket != ticket or not s.last.is_empty(): return false
+		if not is_instance_valid(s.node) or not s.node.is_inside_tree() or s.node.get_parent() != self or not Frame.bounded(s.node.global_position+delta): return false
+		if not is_instance_valid(s.motor._shape) or s.motor._shape.disabled: return false
+	return true
+
+func translate_bodies(delta: Vector3) -> void:
+	for actor: String in _bodies:
+		var s: Dictionary = _bodies[actor]
+		s.node.global_position += delta
+		s.node.force_update_transform()
+		s.node.reset_physics_interpolation()
+		s.position = s.node.global_position
+		_index_body(actor)
+		_invalidate_pose(actor)
 
 func _invalidate_pose(actor: String) -> void:
 	_pose_revision += 1

@@ -71,7 +71,7 @@ func _process(delta: float) -> void:
 	if assembly.activation_scope(_ticket) != _scope or not is_instance_valid(playback.listener):
 		retire(_scope)
 		return
-	_sample(playback.listener.global_position)
+	_sample(playback.listener.global_position-assembly.layout_offset(_ticket))
 
 func _sample(position: Vector3, measure_work := false, observation: Variant = null) -> int:
 	var started := Time.get_ticks_usec() if observation != null else 0
@@ -116,7 +116,7 @@ func _sample(position: Vector3, measure_work := false, observation: Variant = nu
 			continue
 		var source: Dictionary = desired[id]
 		if diagnostics.has(source.clip_key): continue
-		var result: Dictionary = playback.play_background_loop(_scope,id,source.sound,source.profile_id,source.position)
+		var result: Dictionary = playback.play_background_loop(_scope,id,source.sound,source.profile_id,source.position+assembly.layout_offset(_ticket))
 		if result.ok:
 			_playing[id] = true
 		elif result.kind not in ["audio-budget-omitted","retired-source","stale-source"]:

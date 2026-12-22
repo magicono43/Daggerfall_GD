@@ -1,5 +1,10 @@
 # Privateer's Hold entry after PH-22
 
+**IMP-025 Increment 1.** Both fresh paths bind [WORLD's current frame](../world/ARRIVALS.md#current-frame)
+after the actual capsule commits. Native completion joins the accepted
+restore pose to the already translated geometry before reveal. A missing
+required PH anchor fails entry. The old standalone rooms remain local.
+
 On the [current title](../startup/README.md#after-continue), Load Game
 continues a compatible native character. New Game → Overview → OK admits
 one CHAR submission to CORE. A separate `privateers-hold-grants` record

@@ -15,6 +15,12 @@ var crouch_consumed := false # Current held release edge, never an input history
 var release_posture := "standing"
 func _init(coordinator: RefCounted) -> void: owner = weakref(coordinator)
 func active() -> bool: return state.mode in ["secure","slipping","rappel","top-out"]
+func translate_frame(delta: Vector3) -> void:
+	if not state.contact.is_empty(): state.contact.point += delta
+	if rappel.has("target"): rappel.target.point += delta
+	if rappel.has("points"):
+		for i in rappel.points.size(): rappel.points[i] += delta
+
 func retire() -> void:
 	work = null
 	var g: RefCounted = owner.get_ref()

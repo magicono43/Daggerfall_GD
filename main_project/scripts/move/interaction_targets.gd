@@ -38,7 +38,7 @@ func synchronize() -> void:
 			area.monitoring = false; area.monitorable = false
 			var collision := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3(width,height,width)
 			collision.shape = box; area.add_child(collision); add_child(area)
-			area.global_position = Vector3(r.placement[0],r.placement[1]-0.04+height*0.5,r.placement[2])
+			area.global_position = core.world.spatial.translation+Vector3(r.placement[0],r.placement[1]-0.04+height*0.5,r.placement[2])
 			var target := {"session":core.snapshot().session,"id":r.id,"category":"ordinary","container":r.container.duplicate(true),"ticket":ticket,"position":r.placement.duplicate(),"context":r.id,"policy":"ordinary"}
 			if core.interactions.register_container(core.world,area,target).ok:
 				instances[r.id] = area
@@ -74,7 +74,7 @@ func synchronize() -> void:
 			box.size = Vector3(radius*2,height,radius*2)
 			shape.shape = box
 		area.add_child(shape); add_child(area)
-		area.global_position = Vector3(s.placement.position[0],s.placement.position[1]+centre,s.placement.position[2])
+		area.global_position = core.world.spatial.translation+Vector3(s.placement.position[0],s.placement.position[1]+centre,s.placement.position[2])
 		if core.interactions.register_corpse(area,s): instances[s.corpse] = area
 		else: area.free()
 	for id in instances.keys():

@@ -222,18 +222,17 @@ CORE suspension/zero intended rate advance no motion, view transition or elapsed
 activity, and add no catch-up. Restrictions are separate from suspension.
 Same-session doorway placement rejects unresolved airborne/landing state instead
 of clearing it. Advanced teleport/native restore transfer remains its owner gate.
-The delivered CORE placement operations initialize replacement sessions; they do
-not implement live same-session location transit. That future join must preserve
-current flight identity and unfinished delivery before enabling placement,
-rather than replaying initialization's fresh-session reset.
-
-`origin_shift` accepts a current bound provider's `{session,source,revision,
-placement_serial,delta}` only while simulation is gated. Geometry must already
-have coherently rebased and the new full capsule must be clear. The physical owner
-shifts local pose and subtracts delta Y from `origin_y`, retaining absolute peak,
-velocity and any unfinished landing. The serial changes and stale support samples expire.
-The maintained fixture shifts real geometry/body ±100 m under this interface;
-real WORLD residency/rebase composition remains open.
+[WORLD](../world/ARRIVALS.md#current-frame) now supplies a synchronous
+`origin_shift` request scoped to session, layout, generation, accepted pose,
+placement serial and delta. The generic motion provider is retained only
+for isolated rooms without a live assignment or bound mechanism. MOVE
+requires translated collision, clear full capsule and the current gate.
+It subtracts delta Y from `origin_y` and preserves absolute peak, velocities,
+mode and active protection. Pending landing settlement defers translation.
+NPC falls keep the same absolute datum and encode the peak relative to
+the saved frame. Recall anchors stay in authored metres. Arrival restores
+the current compensation before the next fall. A shift increments the
+placement serial without placing a new character or starting a fall.
 
 `capture_air_state` / `restore_air_state` implement a settled, gated **in-memory
 owner checkpoint**, not native SAVE or arbitrary reconstruction. They retain

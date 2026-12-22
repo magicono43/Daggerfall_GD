@@ -173,6 +173,10 @@ func visible_flights() -> Dictionary:
 		if f.impact.is_empty(): result[id] = {"position":f.position.duplicate(),"direction":f.direction.duplicate(),"visual":f.policy.visual.duplicate()}
 	return result
 func requires_actor_boundary() -> bool: return not _flights.is_empty() or not _release.is_empty()
+func translate_frame(delta: Vector3) -> void:
+	for flight: Dictionary in _flights.values():
+		flight.position = Geometry.vector(Geometry.point(flight.position)+delta)
+
 func rest_quiet() -> bool: return _flights.is_empty() and _release.is_empty() and _step.is_empty()
 func crossing_ready() -> bool:
 	return _release.is_empty() and _step.is_empty() and _hold == 0 and _flights.values().all(func(f: Dictionary): return f.impact.is_empty())

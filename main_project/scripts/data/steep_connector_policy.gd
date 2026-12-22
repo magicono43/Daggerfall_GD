@@ -59,10 +59,10 @@ static func attach(collision: CollisionShape3D, prototype: Dictionary, row: Dict
 		if is_instance_valid(node) and node.has_meta("ground_connector"): node.remove_meta("ground_connector")
 	)
 
-static func permits(collision: CollisionShape3D, face: int, normal: Vector3, position: Vector3) -> bool:
+static func permits(collision: CollisionShape3D, face: int, normal: Vector3, position: Vector3, translation := Vector3.ZERO) -> bool:
 	if collision == null or not collision.has_meta("ground_connector"): return false
 	var bound: Dictionary = collision.get_meta("ground_connector")
-	if collision.shape != bound.shape or collision.global_transform.origin.distance_to(bound.pose.origin) > Frame.POSITION_TOLERANCE: return false
+	if collision.shape != bound.shape or collision.global_transform.origin.distance_to(bound.pose.origin+translation) > Frame.POSITION_TOLERANCE: return false
 	for axis in 3:
 		if collision.global_transform.basis[axis].distance_to(bound.pose.basis[axis]) > 0.000001: return false
 	if face >= 0 and (face >= bound.planes.size() or bound.planes[face] != bound.floor): return false
@@ -72,7 +72,7 @@ static func permits(collision: CollisionShape3D, face: int, normal: Vector3, pos
 	# Jolt may omit ray face indices. Resolve only the selected, immutable source
 	# triangles by local point containment plus geometric normal, never an AABB
 	# or model-wide grant. This also checks an engine-provided face index.
-	var local: Vector3 = bound.pose.affine_inverse()*position
+	var local: Vector3 = bound.pose.affine_inverse()*(position-translation)
 	for at in range(0,bound.points.size(),3):
 		var a: Vector3 = bound.points[at]
 		var ab: Vector3 = bound.points[at+1]-a

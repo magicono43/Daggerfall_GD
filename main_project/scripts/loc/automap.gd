@@ -127,6 +127,14 @@ func current(scope: String) -> bool:
 	if scope != _scope or scope != c.snapshot().session or _index == null or not c.world.layout_ticket_matches(memory.state.active.get("layout",""),_ticket) or c.actors.definitions.content_ticket() != _content: return false
 	var committed: Dictionary = c.world.automap_context(scope)
 	return committed.get("ok",false) and committed.context == memory.state.active and _assembly().geometry_context(_ticket).get("ok",false)
+func translate_frame(delta: Vector3) -> void:
+	if _ticket.is_empty(): return
+	# The pending bearing/survey owns only an eye and stable candidates.
+	# Rebuild any detached geometry projection on its next reader request.
+	if not _fan.is_empty(): _fan.eye += delta
+	if not _survey.is_empty(): _survey.eye += delta
+	revision += 1
+
 func _cancel_scan() -> void:
 	_elapsed = 0.0
 	_fan.clear()
@@ -262,7 +270,8 @@ func _discover(id: String, eye: Vector3) -> bool:
 	var piece: Dictionary = segment.piece
 	if piece.members.size() < 2: return changed
 	var box: AABB = piece.bounds
-	var farthest := (box.get_center()-eye).abs()+box.size*0.5
+	var authored_eye: Vector3 = eye-_core.get_ref().world.spatial.translation
+	var farthest := (box.get_center()-authored_eye).abs()+box.size*0.5
 	var limit := float(_policy.scan.range_m)
 	if farthest.length_squared() > limit*limit: return changed
 	# A familiar hit may belong to a partially explored save, or a piece
@@ -473,7 +482,7 @@ func projection(scope: String, geometry = true, previous: Dictionary = {}) -> Di
 				read.unchanged = true
 			else:
 				read.pose_only = true
-				read.micromap = {"player":Index.half_block(pose.position)}
+				read.micromap = {"player":Index.half_block(pose.position-c.world.spatial.translation)}
 			return read
 	var m: Dictionary = memory.current(); var entries = []; var transforms = {}
 	for id: String in m.discovery:
@@ -498,13 +507,13 @@ func projection(scope: String, geometry = true, previous: Dictionary = {}) -> Di
 		notes.append(n.merged({"position":transforms[s.source].transform*C.unpack(n.anchor)},true).duplicate(true))
 	var entrance := {}
 	# The full coarse footprint is independent of the earned 3D entries above.
-	var micro := {"cells":_index.cells.duplicate(),"player":Index.half_block(pose.position)}
+	var micro := {"cells":_index.cells.duplicate(),"player":Index.half_block(pose.position-c.world.spatial.translation)}
 	var e: Dictionary = m.entrance
 	if not e.is_empty() and _index.segments.has(e.segment) and memory.disclosed(e.segment,e.compatibility):
 		var source: String = _index.segments[e.segment].source
 		if _index.segments[e.segment].compatibility == e.compatibility and transforms.get(source,{}).get("ok",false):
 			entrance = {"position":transforms[source].transform*C.unpack(e.anchor)}
-			micro.entrance = Index.half_block(entrance.position)
+			micro.entrance = Index.half_block(entrance.position-c.world.spatial.translation)
 	read.entries = entries
 	read.notes = notes
 	read.entrance = entrance

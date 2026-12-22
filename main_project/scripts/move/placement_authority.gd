@@ -266,6 +266,12 @@ func ground_base(scope: String) -> Dictionary:
 	if not ready.ok: return ready
 	return {"ok":true,"y":_actor.position.y-_state.shape.height*0.5}
 
+func frame_position() -> Vector3:
+	return _state.get("position",Vector3.INF)
+
+func frame_matches(scope: String, ticket: Dictionary, serial: int, pose: Vector3) -> bool:
+	return not _committing and _provisional.is_empty() and _actor_scope == scope and _serial == serial and _state.get("ticket") == ticket and is_instance_valid(_actor) and _actor.is_inside_tree() and _actor.position == pose and _state.position == pose
+
 func placement_serial() -> int:
 	return _state.serial
 
@@ -589,12 +595,18 @@ func rebase_air(owner: RefCounted, scope: String, delta: Vector3) -> Dictionary:
 	var context := ground_context(scope)
 	if not context.ok: return context
 	var p: Dictionary = _receipts[_state.handoff_id].policy.duplicate()
-	if not _volume(_actor.get_world_3d().direct_space_state,_shape.shape,_actor.position+delta,p): return {"ok":false,"reason":"Rebased collision capsule unavailable."}
+	if core.world.spatial.active():
+		if not core.world.spatial.authorized_pose(scope,_serial,_actor.position,delta): return {"ok":false,"reason":"Current WORLD transaction required."}
+		p.margin = owner.profile.surface.motion_margin
+	if not _volume(_actor.get_world_3d().direct_space_state,_shape.shape,_actor.position+delta,p) or not _current_actor_volume(_shape.shape,_actor.position+delta,p.margin): return {"ok":false,"reason":"Rebased collision capsule unavailable."}
 	_actor.position += delta
 	air.origin_y -= delta.y
 	_serial += 1
 	_state.serial = _serial
-	_publish_air()
+	_actor.force_update_transform()
+	_actor.reset_physics_interpolation()
+	_state.position = _actor.position
+	if not _state.physical.fall_history.is_empty(): _state.physical.fall_history.origin_y = air.origin_y
 	return {"ok":true,"serial":_serial}
 
 func bind_ground(owner: RefCounted) -> bool:
@@ -623,7 +635,7 @@ func recall_arrival(owner: RefCounted, anchor: Dictionary) -> Dictionary:
 	var land_height: float = p.height
 	var caps: Dictionary = preload("res://scripts/magic/traversal.gd").capabilities(core.timed_effects,core.player_actor)
 	var traversal_policy: Dictionary = core.actors.definitions.query("move.traversal","policy","player").record.value
-	var intended := ContextVector(anchor.position)
+	var intended: Vector3 = ContextVector(anchor.position)+core.world.spatial.translation
 	var forward := Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(-float(anchor.facing.yaw)))
 	var right := forward.cross(Vector3.UP)
 	var positions: Array[Vector3] = [intended]
@@ -648,19 +660,21 @@ func recall_arrival(owner: RefCounted, anchor: Dictionary) -> Dictionary:
 		selected_posture = "swimming" if swimming else desired
 		selected = position; found = true; correction = index; break
 	if not found: return {"ok":false,"reason":"Recall destination and declared bounded corrections are obstructed; anchor retained."}
+	if not core.world.spatial.accepts_placement(_actor_scope,_state.ticket,selected):
+		return {"ok":false,"reason":"Recall is outside the current geographic assignment."}
 	if not ground.view.place_facing(_actor_scope,anchor.facing): return {"ok":false,"reason":"Recall facing owner unavailable; anchor retained."}
 	_committing = true
 	_actor.position = selected; _actor.velocity = Vector3.ZERO; _actor.basis = Basis.looking_at(forward,Vector3.UP)
 	_shape.shape = shape; _state.shape.height = shape.height; _state.physical.posture = selected_posture; _state.pending_stand = false
 	if ground.climbing.active(): ground.climbing.release()
 	ground.mechanisms.detach(); ground._platform.clear()
-	air.velocity = Vector3.ZERO; air.pending.clear(); air.takeoff.clear(); air.protections.clear(); air.origin_y = 0.0
-	air.segment += 1; air.peak = selected.y-p.height*0.5
+	air.velocity = Vector3.ZERO; air.pending.clear(); air.takeoff.clear(); air.protections.clear(); air.origin_y = -core.world.spatial.translation.y
+	air.segment += 1; air.peak = selected.y-p.height*0.5+air.origin_y
 	var support := _ground_support(space,selected,p,ground.profile.surface,ground.profile.surface.contact_gap*3)
 	air.airborne = not selected_mode.is_empty() or not support.ok
-	if caps.levitation: air.protection("@effect/levitation",true,air.peak)
-	if selected_mode == "swimming": air.protection("@move/swimming",true,air.peak)
-	if caps.slow_fall: air.protection("@effect/slow-fall",true,air.peak)
+	if caps.levitation: air.protection("@effect/levitation",true,air.peak-air.origin_y)
+	if selected_mode == "swimming": air.protection("@move/swimming",true,air.peak-air.origin_y)
+	if caps.slow_fall: air.protection("@effect/slow-fall",true,air.peak-air.origin_y)
 	_state.forward = forward; _serial += 1; _state.serial = _serial
 	_publish_air()
 	if not selected_mode.is_empty(): _state.physical.mode = selected_mode
@@ -703,6 +717,7 @@ func prepare_ground_pile(owner: Object, scope: String) -> Dictionary:
 	var ray := PhysicsRayQueryParameters3D.create(eye,Vector3(checked.position[0],checked.position[1]+0.04,checked.position[2]),0xFFFFFFFF & ~(1<<20),[pose.rid])
 	var hit: Dictionary = assembly.placement_space(_state.ticket).intersect_ray(ray)
 	if not hit.is_empty() and eye.distance_to(hit.position)+0.002 < eye.distance_to(ray.to): return {"ok":false,"kind":"ground_drop_rejected","reason":"The drop position is blocked."}
+	checked.position = preload("res://scripts/save/native_context.gd").vector(ContextVector(checked.position)-assembly.layout_offset(_state.ticket))
 	checked.serial = _serial
 	checked.ticket = _state.ticket.duplicate(true)
 	return checked
@@ -733,7 +748,7 @@ func _ground_pile_support(ticket: Dictionary, centre: Vector3, depth: float, exc
 func validate_ground_pile(owner: Object, scope: String, ticket: Dictionary, record: Dictionary) -> Dictionary:
 	if owner != core.world or core.world._scope != scope: return {"ok":false,"kind":"ground_drop_rejected"}
 	var p: Array = record.placement
-	var checked := _ground_pile_support(ticket,Vector3(p[0],p[1],p[2]),0.02,[])
+	var checked := _ground_pile_support(ticket,Vector3(p[0],p[1],p[2])+assembly.layout_offset(ticket),0.02,[])
 	if checked.ok: checked.support.erase("ticket")
 	return {"ok":true} if checked.ok and checked.support == record.support else {"ok":false,"kind":"ground_drop_rejected","reason":"Saved ground-pile support changed."}
 
@@ -746,10 +761,12 @@ func prepare_dungeon_treasure(owner: Object, scope: String, ticket: Dictionary, 
 	var policy: Dictionary = source.declaration.placement_policy
 	var up: Vector3 = source.basis*Vector3.UP
 	if up.distance_to(Vector3.UP) > 0.0001: return {"ok":false,"kind":"unsupported_treasure_tilt"}
-	var centre: Vector3 = source.position+Vector3.UP*(float(policy.lift)+0.04-float(policy.bottom_offset))
+	var centre: Vector3 = source.position+assembly.layout_offset(ticket)+Vector3.UP*(float(policy.lift)+0.04-float(policy.bottom_offset))
 	var excluded: Array[RID] = []
 	if is_instance_valid(_actor): excluded.append(_actor.get_rid())
-	return _ground_pile_support(ticket,centre,float(policy.depth),excluded)
+	var result := _ground_pile_support(ticket,centre,float(policy.depth),excluded)
+	if result.ok: result.position = preload("res://scripts/save/native_context.gd").vector(ContextVector(result.position)-assembly.layout_offset(ticket))
+	return result
 
 ## Detached posture preparation, revalidated after all external preflight callbacks.
 ## The existing placement capsule supplies standing dimensions. No pose is changed.

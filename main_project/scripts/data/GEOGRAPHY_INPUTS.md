@@ -1,5 +1,17 @@
 # Geographic inputs and coordinate handoff — v1
 
+**IMP-025, 2026-12-22.** The locked point query
+`{"op":"political","pixel":[109,158]}` on `geography.inputs` accepts only
+integral pixels inside validated, nonoverlapping coverage. The classic
+provider reads POLITIC.PAK at [x+1,y] as in the existing sample adapter.
+Code 64 gives the empty region ID. Codes from 128 resolve through the
+selected classic region mapping for code minus 128. Missing mappings,
+unsupported custom tiles without a political channel, bad bytes and
+out-of-coverage points fail. The authored site's region remains independent.
+WORLD keeps one covered pixel with its assignment and locked ticket.
+Optional terrain classification stays unavailable without a ready provider.
+See [live conversion](../world/ARRIVALS.md#current-frame).
+
 **PH-21 bounded consumer, 2026-12-20.** [WORLD's named crossings](../../content/scenarios/DUNGEON_CROSSINGS.md)
 join the effective geographic site to the prepared RMB origin and MOVE pose.
 The geographic adapter still supplies pixels, never a nearby door. WORLD's
@@ -165,9 +177,11 @@ Positive integer division floors: pixel X=longitude/128, Y=499-latitude/128.
 remainder in `classic-map-tile-north-up-v1`; `source_from_pixel` reconstructs the
 source exactly (zero tolerance). The remainder is retained separately so a caller
 cannot accidentally floor a reversed continuous Y and choose a different pixel.
-No Godot scale, axis-to-motor transform, sea level or placement correction is
-chosen. Any requested engine/local physics conversion returns
-`unsupported_conversion`; real WORLD/LOC/MOVE fixture gates remain unavailable.
+This DATA adapter leaves scale, placement and sea level to their owners.
+Requests for local physics conversion here still return `unsupported_conversion`.
+The [live WORLD frame](../world/ARRIVALS.md#current-frame) provides the
+metre conversion and current position for mapped PH sessions. General
+residency and real terrain seams remain open.
 
 `sample(registry,x,y)` rejects ordinary outside queries. Explicit
 `clamp_edges=true` is only for interpolation neighbors and reports requested vs

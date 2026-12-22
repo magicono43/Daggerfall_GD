@@ -1,3 +1,26 @@
+**IMP-025 Increment 1, 2026-12-22.** In mapped sessions
+`base/world` in `world-local-native-v1` carries current `geography` and
+`spatial` even before the first exit. See the
+[current frame](../../main_project/scripts/world/ARRIVALS.md#current-frame).
+The latter contains the conversion version, exact quarter-metre translation,
+site anchor, effective site region and resolved political region. Traversal
+identifies the actual return door separately. The WORLD revision covers
+generation and durable view, the MOVE revision covers player, actors and
+supporting motion. Existing capture fencing requires both to remain settled
+and unchanged. Preflight checks binding versions, canonical projection,
+coverage, compensated fall datum and the exterior inverse against the saved
+capsule within 1 mm. MOVE compares rider support to LOC geometry in the
+same frame. An incompatible anchor fails before replacing a live session.
+
+Early restoration retains owner facts only. WORLD applies translation to
+the activated LOC root before physics or interaction hydration. Movement
+restores local poses and current histories. Completion joins the actual
+accepted pose and locked definitions before reveal. Existing unshifted
+route records without `spatial` imply zero translation and compensation.
+Pre-exit legacy records derive the anchor from the same locked route set.
+Ordinary version, content and recovery restrictions still apply. No session
+generation, callback, shift history, gate token or pending crossing is saved.
+
 **PH-22 / IMP-036, 2026-12-21.** See [created entry](evidence/PH-22-CREATED-ENTRY-2026-12-21.md).
 CHAR saves the current player, resolved history, portrait set, progression
 policy and starting skill values, supported biography modifiers, addressed

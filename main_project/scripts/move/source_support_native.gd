@@ -61,6 +61,7 @@ static func validate_links(a: Node, payloads: Dictionary) -> Dictionary:
 	var prepared: Dictionary = native.source_geometry(loc)
 	if not prepared.ok: return prepared
 	for g: Dictionary in prepared.geometry.values():
+		if world.has("spatial"): g.pose.origin += C.unpack(world.spatial.translation)
 		var policy: Dictionary = a.assembly.registry.query("move.mechanism","policy",g.motion.policy)
 		if not policy.ok or not E.N.equal_input(policy.record.value,value.policy): return fail("Effective source motion policy changed.")
 	var climb: Dictionary = movement.player.get("climb",{})

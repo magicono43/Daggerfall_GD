@@ -1,3 +1,7 @@
+**IMP-025 Increment 1.** The runtime join initializes [WORLD geography](SAVE_NATIVE_OWNER_CONTRACT.md)
+from the active geometry and placed player. Failure keeps the session
+covered. Success emits no arrival, shift or political change on restore.
+
 **PH-22 / IMP-036, 2026-12-21.** See [created entry](evidence/PH-22-CREATED-ENTRY-2026-12-21.md).
 Restore pairs the created WORLD origin with the saved CHAR player.
 The initial rank uses that character's validated starting skills and

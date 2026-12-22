@@ -138,6 +138,7 @@ func _exit_tree() -> void:
 		_camera.far = _original_far
 
 func update_anchor(position: Vector3) -> void:
+	position -= self.position
 	var moved := position.distance_squared_to(_last_sample)
 	if not position.is_finite() or moved < RESAMPLE_METRES**2: return
 	_last_sample = position

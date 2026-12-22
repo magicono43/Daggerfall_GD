@@ -5,6 +5,13 @@ loot ammunition. Their bows use archive 488 records 20–24. Spellsword's
 
 # Physical bows and enemy archers — IMP-041
 
+**IMP-025 Increment 1.** An active arrow stores a local point in the
+[current WORLD frame](../../main_project/scripts/world/ARRIVALS.md#current-frame).
+Translate that point once with the actor capsules and collision. Keep
+direction, payload, source and remaining interval. Unfinished release
+or frozen impact must settle first. Presentation follows the translated
+flight without a second release, cost, award or impact.
+
 **2026-12-17.** A rendered view draws the shared shaft surface once in a
 private 32 × 32 viewport at setup. Release it after drawing. The view uses
 the published dimensions and tint only for real flights. Headless runs

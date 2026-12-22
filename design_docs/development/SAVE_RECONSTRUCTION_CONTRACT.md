@@ -1,3 +1,7 @@
+**IMP-025 Increment 1.** Apply the validated [saved origin](SAVE_NATIVE_OWNER_CONTRACT.md)
+when LOC activates the layout, before registering query targets, actors
+or player collision. Rejoin the actual accepted pose before reveal.
+
 **PH-21 settled presence, 2026-12-20.** [Routed WORLD state](SAVE_NATIVE_OWNER_CONTRACT.md)
 validates the original scenario, both route directions, content versions,
 inactive associations, reset eligibility and MOVE position before replacing

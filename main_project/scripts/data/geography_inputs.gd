@@ -27,7 +27,27 @@ func finish_candidate(_resources: Dictionary, valid: bool) -> void:
 		_index.clear()
 		_map_sites.clear()
 
+## Only an integral covered pixel can supply political membership. Custom
+## height tiles have no political channel in v1. Never infer it from a site.
+func _political(pixel: Variant) -> Dictionary:
+	if not pixel is Array or pixel.size() != 2 or not pixel[0] is int or not pixel[1] is int or not contains(_index.context.bounds,pixel[0],pixel[1]):
+		return Formats.fail("out_of_bounds","Expected an integral pixel inside published coverage.")
+	for tile: Dictionary in _index.coverage:
+		if not contains(tile.bounds,pixel[0],pixel[1]): continue
+		if not tile.classic or classic == null:
+			return Formats.fail("unsupported","Required political coverage unavailable.")
+		var read: Dictionary = classic.read_record("POLITIC.PAK",[pixel[0]+1,pixel[1]])
+		if not read.ok: return read
+		if read.value == 64: return {"ok":true,"region":"","code":64}
+		var mapping := "selected-classic-v1/region/"+str(int(read.value)-128)
+		if read.value < 128 or not _index.mappings.has(mapping):
+			return Formats.fail("unsupported","Unmapped political cell.")
+		return {"ok":true,"region":_index.mappings[mapping],"code":int(read.value)}
+	return Formats.fail("missing","Missing political coverage.")
+
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
+	if context.get("op") == "political" and ticket == _index_ticket and _index.get("ok",false):
+		return _political(context.get("pixel"))
 	if ticket != _index_ticket or not _index.get("ok",false) or context.get("op") != "map-sites" or not valid_ref(context.get("region")): return Formats.fail("before_readiness","Current region and geographic index required.")
 	return {"ok":true,"sites":_map_sites.get(context.region,[]).duplicate()}
 
@@ -300,6 +320,11 @@ static func map_eligible(v: Dictionary) -> bool:
 
 func validate_references(resources: Dictionary) -> Array:
 	_index = indexes(resources)
+	_index.coverage = []
+	if _index.ok:
+		for id: String in _index.context.tiles:
+			var tile: Dictionary = _index.records[id].value
+			_index.coverage.append({"bounds":tile.data.bounds.duplicate(),"classic":tile.kind == "classic_samples"})
 	_map_sites.clear()
 	for key: String in _index.records:
 		var value: Dictionary = _index.records[key].value

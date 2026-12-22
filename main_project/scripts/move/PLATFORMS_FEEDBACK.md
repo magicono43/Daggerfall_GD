@@ -4,6 +4,16 @@
 
 # IMP-012 increment 4 — platforms and feedback
 
+**IMP-025, 2026-12-22.** A [WORLD shift](../world/ARRIVALS.md#current-frame)
+requires a settled source driver and a valid mechanism checkpoint before
+and after translating LOC collision. Preserve the support incarnation,
+local point, velocity, angular motion and clock. Translate world centres,
+support sample and grip points, pending rappel geometry and the view
+baseline. Derive climb surface fingerprints in the layout frame. Carry
+feedback and movement audio to the new placement serial without another
+landing, cue or step. Source support validation projects the detached
+LOC poses into the saved frame before comparing contacts.
+
 **Acceptance update, 2026-11-25:** All seven human checks passed and the user
 accepted increment 4 and parent IMP-012 as complete; see
 [acceptance](../../../design_docs/development/evidence/IMP-012-ACCEPTANCE-2026-11-25.md).

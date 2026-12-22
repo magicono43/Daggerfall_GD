@@ -67,7 +67,7 @@ func _create(s: Dictionary) -> void:
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED; label.position.y = 0.45
 	label.outline_size = 8; label.no_depth_test = false; root.add_child(label)
 	add_child(root)
-	root.global_position = Vector3(s.placement.position[0],s.placement.position[1],s.placement.position[2])
+	root.global_position = _core.get_ref().world.spatial.translation+Vector3(s.placement.position[0],s.placement.position[1],s.placement.position[2])
 	var core: RefCounted = _core.get_ref()
 	if not core.corpses.current(s.session,s.actor): root.free(); return
 	instances[s.actor] = {"root":root,"label":label,"art":selected,"fallback":not art.get("ok",false),"corpse":s.corpse}

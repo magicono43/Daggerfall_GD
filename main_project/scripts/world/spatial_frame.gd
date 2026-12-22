@@ -1,0 +1,237 @@
+extends RefCounted
+## One current geographic view per live assignment. During a covered
+## replacement the candidate is private until the accepted landing commits.
+const Routes = preload("res://scripts/world/arrival_routes.gd")
+const Policy = preload("res://scripts/data/origin_policy.gd")
+const Context = preload("res://scripts/save/native_context.gd")
+const Geo = preload("res://scripts/data/geography_inputs.gd")
+const N = preload("res://scripts/data/actor_input_formats.gd")
+var _world: WeakRef
+var _route := {}
+var _policy := {}
+var _coverage := {}
+var _ticket := -1
+var _generation := 0
+var _pose := Vector3.ZERO
+var _serial := -1
+var _pending := {} # Only during synchronous application, never captured.
+var _view := {}
+var translation := Vector3.ZERO # Authored layout origin in physics metres.
+
+func _init(owner: RefCounted) -> void:
+	_world = weakref(owner)
+
+func active() -> bool: return not _view.is_empty()
+func generation() -> int: return _generation
+
+func retire() -> void:
+	_generation += 1
+	_route = {}
+	_policy = {}
+	_view = {}
+	_pending = {}
+	_coverage = {}
+	translation = Vector3.ZERO
+	_ticket = -1
+	_serial = -1
+
+static func refuse(reason: String) -> Dictionary:
+	return {"ok":false,"reason":reason}
+
+func context(scope: String) -> Dictionary:
+	if _view.get("session") != scope or scope.is_empty() or _ticket != _world.get_ref()._assembly().registry.content_ticket():
+		return refuse("No current geographic assignment.")
+	return _view.duplicate(true)
+
+## Coverage is bound to a single published ticket and a single current pixel.
+static func resolve(registry: RefCounted, route: Dictionary, point: Dictionary, cached := {}) -> Dictionary:
+	if not point.ok: return point
+	var coverage := cached
+	if cached.get("pixel") != point.pixel:
+		coverage = registry.point_query(Geo.DOMAIN,{"op":"political","pixel":point.pixel})
+		if not coverage.ok: return coverage
+		coverage.pixel = point.pixel
+	return {"ok":true,"coverage":coverage,"point":point,"region":coverage.region,
+		"site_region":route.site_region,"terrain":{"available":false}}
+
+func prepare(route: Dictionary, side: String, pose: Vector3, offset := Vector3.ZERO) -> Dictionary:
+	var w: RefCounted = _world.get_ref()
+	var registry: RefCounted = w._assembly().registry
+	var policy: Dictionary = registry.query(Policy.DOMAIN,"policy","active")
+	if not policy.ok: return policy
+	var resolved := resolve(registry,route,Routes.geography(route,pose,side,offset))
+	if not resolved.ok: return resolved
+	if not safe(pose): return refuse("Landing outside verified local precision.")
+	return {"ok":true,"route":route,"policy":policy.record.value,"ticket":registry.content_ticket(),
+		"offset":offset,"resolved":resolved,"pose":pose,"side":side}
+
+func initialize(scope: String) -> Dictionary:
+	var w: RefCounted = _world.get_ref()
+	if scope != w._scope or active(): return refuse("Expected new scoped spatial assignment.")
+	var s: Dictionary = w._state
+	var candidates: Array = w.routes().for_layout(s.layout,s.area.kind)
+	if candidates.is_empty() and not s.has("traversal"):
+		# Older standalone M2 rooms have no exterior mapping.
+		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
+		return refuse("Missing required dungeon anchor.") if s.get("scenario",{}).get("key") == scenarios.ENTRY_KEY else {"ok":true}
+	var route := {}
+	for r: Dictionary in candidates:
+		if r.site != s.location: continue
+		if s.has("traversal") and s.traversal.doorway != r.doorway: continue
+		if not route.is_empty() and (r.pixel != route.pixel or r.tile_origin != route.tile_origin or r.site_region != route.site_region):
+			return refuse("Ambiguous WORLD site anchor.")
+		route = r
+	if route.is_empty(): return refuse("Required geographic site unavailable.")
+	var pose: Dictionary = w._core.get_ref().placement.ground_context(scope)
+	if not pose.ok or pose.ticket != w._ticket: return refuse("Placement and WORLD layout disagree.")
+	var candidate := prepare(route,s.area.kind,pose.position,w._assembly().layout_offset(w._ticket))
+	if not candidate.ok: return candidate
+	install(candidate,pose.serial,false)
+	return {"ok":true}
+
+## Same-layout teleports can be refused before MOVE mutates its facing
+## or capsule. The subsequent placement signal still checks the actual pose.
+func accepts_placement(scope: String, ticket: Dictionary, pose: Vector3) -> bool:
+	if not active(): return true
+	var w: RefCounted = _world.get_ref()
+	if scope != w._scope or ticket != w._ticket or not safe(pose) or not current(w._core.get_ref().placement): return false
+	return resolve(w._assembly().registry,_route,Routes.geography(_route,pose,_view.area,translation),_coverage).ok
+
+func install(candidate: Dictionary, serial: int, notify: bool) -> void:
+	_generation += 1
+	_route = candidate.route
+	_policy = candidate.policy
+	_ticket = candidate.ticket
+	translation = candidate.offset
+	_pose = candidate.pose
+	_serial = serial
+	_publish(candidate.resolved,notify,{})
+
+func _publish(resolved: Dictionary, notify: bool, shift: Dictionary) -> void:
+	var w: RefCounted = _world.get_ref()
+	var previous := _view
+	_coverage = resolved.coverage
+	_view = resolved.point.merged({"session":w._scope,"layout":w._state.layout,"site":_route.site,
+		"area":w._state.area.kind,"site_region":resolved.site_region,"region":resolved.region,
+		"terrain":resolved.terrain,"origin":translation,"generation":_generation,"doorway":w._state.get("traversal",{}).get("doorway","")})
+	if not notify or previous.is_empty(): return
+	var published := _view
+	if not shift.is_empty(): w.origin_shifted.emit(shift.duplicate(true))
+	if is_same(published,_view) and previous.pixel != published.pixel:
+		w.pixel_changed.emit(previous.pixel.duplicate(),published.pixel.duplicate())
+	if is_same(published,_view) and previous.region != published.region:
+		w.region_changed.emit(previous.region,published.region)
+
+func current(placement: Node3D) -> bool:
+	var w: RefCounted = _world.get_ref()
+	return _pending.is_empty() and active() and _view.session == w._scope and _view.layout == w._state.layout and _ticket == w._assembly().registry.content_ticket() and placement.frame_matches(w._scope,w._ticket,_serial,_pose) and w._assembly().layout_offset(w._ticket) == translation
+
+func durable() -> Dictionary:
+	if not active(): return {}
+	return {"frame":Routes.FRAME,"translation":Context.vector(translation),"site_region":_view.site_region,
+		"region":_view.region,"anchor":Routes.geography(_route,Vector3.ZERO,"dungeon")}
+
+func point() -> Dictionary:
+	return {"ok":true,"frame":Routes.FRAME,"pixel":_view.pixel.duplicate(),"offset":_view.offset.duplicate(),"height":_view.height}
+
+static func safe(p: Vector3) -> bool:
+	return p.is_finite() and p.x*p.x+p.z*p.z <= Policy.LIMIT_XZ*Policy.LIMIT_XZ and absf(p.y) <= Policy.LIMIT_Y
+
+static func delta_for(p: Vector3, policy: Dictionary) -> Vector3:
+	# Binary quarter metres keep the accumulated origin exact. Only correct
+	# axes that are due, leaving at most 0.177 m horizontal or 0.125 m vertical.
+	var delta := Vector3.ZERO
+	if p.x*p.x+p.z*p.z >= policy.horizontal_m*policy.horizontal_m:
+		delta.x = -snappedf(p.x,0.25)
+		delta.z = -snappedf(p.z,0.25)
+	if absf(p.y) >= policy.vertical_m: delta.y = -snappedf(p.y,0.25)
+	return delta
+
+func _recover(reason: String) -> void:
+	var w: RefCounted = _world.get_ref()
+	_pending = {}
+	w._core.get_ref().required_service_lost(w._scope,"WORLD frame: "+reason)
+
+## Recall and other accepted same-layout placements publish at commitment.
+## Only ordinary completed physics steps can perform a translation.
+func synchronize(placement: Node3D, movement: Dictionary = {}) -> void:
+	var w: RefCounted = _world.get_ref()
+	if not active() or not w._source.is_empty() or not _pending.is_empty(): return
+	var c: RefCounted = w._core.get_ref()
+	var pose: Vector3 = placement.frame_position()
+	var serial: int = placement.placement_serial()
+	if not placement.frame_matches(w._scope,w._ticket,serial,pose) or not safe(pose) or _ticket != w._assembly().registry.content_ticket() or w._assembly().layout_offset(w._ticket) != translation:
+		return _recover("Inconsistent or unsafe committed pose.")
+	var changed := pose != _pose or serial != _serial
+	var delta := delta_for(pose,_policy) if not movement.is_empty() else Vector3.ZERO
+	if not changed and delta == Vector3.ZERO: return
+	_pose = pose
+	_serial = serial
+	if _view.area == "dungeon" and delta == Vector3.ZERO: return
+	var resolved := resolve(w._assembly().registry,_route,Routes.geography(_route,pose,_view.area,translation),_coverage)
+	if not resolved.ok: return _recover(resolved.get("reason","Invalid geographic point."))
+	var shift := {}
+	if delta != Vector3.ZERO and c.gates.effective_rate() > 0.0 and not w.crossing.busy() and not c.busy():
+		var result := _shift(w,c,delta,movement)
+		if not result.ok: return _recover(result.reason)
+		shift = result.get("event",{})
+	_publish(resolved,true,shift)
+
+func authorizes(request: Dictionary) -> bool:
+	return not _pending.is_empty() and request == _pending and _pending.generation == _generation
+
+func authorized_pose(scope: String, serial: int, pose: Vector3, delta: Vector3) -> bool:
+	return not _pending.is_empty() and _pending.session == scope and _pending.generation == _generation and _pending.layout == _view.layout and _pending.placement_serial == serial and _pending.pose == pose and _pending.delta == delta
+
+func _shift(w: RefCounted, c: RefCounted, delta: Vector3, movement: Dictionary) -> Dictionary:
+	var shell: RefCounted = w.crossing.shell()
+	var loc: Node = w._assembly()
+	var actors: Node3D = c.enemies.placement
+	var next := translation+delta
+	if not Routes.Frame.bounded(next) or not loc.frame_current(w._ticket,translation):
+		return refuse("Layout or collision unavailable.")
+	var target := Routes.geography(_route,_pose+delta,_view.area,next)
+	var source := Routes.geography(_route,_pose,_view.area,translation)
+	if not target.ok or not source.ok or target.pixel != source.pixel or absf(target.height-source.height) > 0.001 or absf(target.offset[0]-source.offset[0]) > 0.001 or absf(target.offset[1]-source.offset[1]) > 0.001:
+		return refuse("Recenter would alter geography.")
+	if not is_instance_valid(actors) or not shell.presentation_frame_ready():
+		return refuse("Required spatial participant unavailable.")
+	# Retry only settled work on the intact frame. No queued request survives a tick.
+	if not shell.ground.frame_ready() or not c.archery.crossing_ready() or not c.casting.frame_ready() or not c.interactions.crossing_ready() or not c.movement.frame_ready() or c.sensing._busy or c._save_capture:
+		return {"ok":true}
+	if not actors.frame_ready(w._scope,w._ticket,delta):
+		if not actors.in_flight(): return refuse("Missing or stale actor collision.")
+		return {"ok":true}
+	if not current(c.placement): return refuse("Pose changed during preparation.")
+	var hold: int = c.gates.begin_origin(w._scope)
+	if hold == 0: return {"ok":true}
+	_pending = {"session":w._scope,"layout":_view.layout,"generation":_generation,"placement_serial":_serial,"pose":_pose,"delta":delta}
+	# No observer, deferred work or yield between the first transform and
+	# publication. Roll back collision on refusal before touching live facts.
+	loc.set_layout_offset(next)
+	actors.translate_bodies(delta)
+	var applied: Dictionary = shell.ground.origin_shift(self,_pending)
+	if not applied.ok:
+		actors.translate_bodies(-delta)
+		loc.set_layout_offset(translation)
+		_pending = {}
+		c.gates.end_origin(hold)
+		return refuse(applied.get("reason","Failed spatial application."))
+	c.automap.translate_frame(delta)
+	c.sensing.translate_frame(delta)
+	c.movement.translate_frame(delta)
+	c.archery.translate_frame(delta)
+	c.casting.translate_frame(delta)
+	c.interactions.translate_frame(delta)
+	for key: String in ["position","base","view_position"]:
+		if movement.has(key): movement[key] += delta
+	movement.placement_serial = applied.serial
+	var event := {"session":w._scope,"layout":_view.layout,"previous":_generation,"current":_generation+1,"delta":delta,"origin":next}
+	translation = next
+	_pose += delta
+	_serial = applied.serial
+	_generation += 1
+	shell.translate_presentation(delta,next)
+	_pending = {}
+	c.gates.end_origin(hold)
+	return {"ok":true,"event":event}

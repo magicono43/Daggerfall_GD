@@ -212,6 +212,9 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		var physical := {"intent":"doorway","mode":"standing","transport":"foot","effects":[],"fall_history":{},"velocity":Vector3.ZERO,"posture":"standing"}
 		var checked: Dictionary = shell.placement.validate(candidate,physical)
 		result = shell.placement.commit(candidate,checked,core.world.entry_access) if checked.kind in ["exact","corrected"] else {"ok":false,"reason":"M2 capsule placement failed: "+str(checked.get("reason",checked.kind)),"placement":checked.duplicate(true)}
+		if result.get("placement_committed",false):
+			var frame: Dictionary = core.world.spatial.initialize(ticket.scope)
+			if not frame.ok: result = frame
 		_mark("placement")
 	if result.get("placement_committed",false):
 		# No yield or early return before the matching join, including failures.
@@ -328,6 +331,7 @@ func _prepare_lighting(policy: Dictionary, layout: Dictionary, scope: String) ->
 			return unavailable("Dungeon lighting requires its current profile and activated LOC sources.")
 		var lighting := DungeonLighting.new()
 		lighting.name = "DungeonLighting"
+		lighting.position = shell.dungeon_assembly.layout_offset(layout)
 		lighting.prepare(data.record.value,sources)
 		_lighting = lighting
 		shell.host.add_child(lighting)

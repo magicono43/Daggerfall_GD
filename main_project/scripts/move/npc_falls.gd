@@ -49,6 +49,7 @@ func _begin(actor: String, base: float) -> Dictionary:
 		if not read.ok: return read
 		_policy = read.record.value
 	var history := History.new()
+	history.origin_y = -_core.get_ref().world.spatial.translation.y
 	history.begin(base,Vector3.ZERO,{})
 	active[actor] = history
 	return {"ok":true}
@@ -104,7 +105,7 @@ func native_rows() -> Dictionary:
 	var rows := {}
 	for actor: String in active:
 		var history: RefCounted = active[actor]
-		rows[actor] = {"peak":history.peak,"down_speed":-history.velocity.y}
+		rows[actor] = {"peak":history.peak-history.origin_y,"down_speed":-history.velocity.y}
 	return rows
 
 func native_capture() -> Dictionary:
@@ -118,6 +119,9 @@ func restore_placed(owner: Object, packet: Dictionary, actor: String) -> Diction
 		return {"ok":false,"kind":"unauthorized_npc_fall_restore"}
 	var row: Dictionary = packet.payload.npc_falls.actors[actor]
 	var started := _begin(actor,float(row.peak))
+	if started.ok:
+		active[actor].origin_y = -core.placement.assembly.layout_offset(core.world._ticket).y
+		active[actor].peak = float(row.peak)+active[actor].origin_y
 	if not started.ok: return started
 	active[actor].velocity.y = -float(row.down_speed)
 	return {"ok":true}

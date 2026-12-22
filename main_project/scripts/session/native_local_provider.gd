@@ -170,6 +170,8 @@ func save_complete(packet: Dictionary) -> Dictionary:
 	var result := {"ok":false}
 	match packet.phase:
 		"runtime":
+			var spatial: Dictionary = core.world.spatial.initialize(packet.ticket.scope)
+			if not spatial.ok: return unavailable(spatial.get("reason","Native geographic context unavailable."))
 			var stage := "motion proof binding"
 			motion = preload("res://scripts/session/native_local_motion.gd").new(core,shell)
 			result = motion.bind(packet.ticket.scope,_player)

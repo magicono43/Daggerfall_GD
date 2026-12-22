@@ -34,13 +34,18 @@ func install() -> void:
 		mods.rescan()
 		check("player marker profile saved",true,mods.save_profile().ok)
 		return
-	if stage in ["fall-force","fall-air-push"]:
+	if stage in ["fall-force","fall-air-push","fall-origin","fall-origin-base"]:
 		# The stock attack recovery can outlast the whole push. Leave
 		# enough supported travel for the ordinary settled SAVE boundary.
 		var profiles: Array = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries
 		var force: Dictionary = profiles.filter(func(r): return r.id == "door-capable")[0].value.knockback
-		force.decay = 5.0 if stage == "fall-force" else 13.0
-		force.speed_cap = 1.0 if stage == "fall-force" else 3.25
+		if stage in ["fall-origin","fall-origin-base"]:
+			# Keep the identical seeded 11-point thrust and give it enough
+			# run-out to land beyond 2.25 m face-only spacing on both runs.
+			force.decay = 10.0
+		else:
+			force.decay = 5.0 if stage == "fall-force" else 13.0
+			force.speed_cap = 1.0 if stage == "fall-force" else 3.25
 		write(mods.root.path_join("Overrides/remaining.json"),JSON.stringify({"domain":"npc.movement","path":"profiles","operation":"patch","entries":[{"id":"door-capable","value":{"knockback":force}}]}))
 	preload("res://tests/ph_border_slopes.gd").install_markers(self,mods,{"throne":[arrival+Vector3.RIGHT*1.45,Vector3.LEFT]})
 	var layout_path: String = mods.root.path_join("Overrides/border-layout.json")
@@ -282,7 +287,9 @@ func attack(body: Dictionary, start: Vector3) -> void:
 	observations.strike = hit_events
 	observations.landings = landings
 	observations.impulse = force
-	var admitted: bool = hit_events.size() == 1 and hit_events[0].Dp == 16 and hit_events[0].actual_loss == 16 and hit_events[0].knockback.kind == "replaced" and hp() == initial-16 and hp() > 0 and not force.is_empty()
+	# Pin the current seeded opening strike independently for the origin case.
+	var damage := 11 if stage in ["fall-origin","fall-origin-base"] else 16
+	var admitted: bool = hit_events.size() == 1 and hit_events[0].Dp == damage and hit_events[0].actual_loss == damage and hit_events[0].knockback.kind == "replaced" and hp() == initial-damage and hp() > 0 and not force.is_empty()
 	check("Daedric hit accepted and survived",true,admitted)
 	if admitted:
 		if stage in ["fall-flight","fall-effects"]: await flight(body,start,force)
@@ -368,6 +375,19 @@ func observe_push(body: Dictionary, start: Vector3, force: Dictionary) -> void:
 				check("gravity after decay has an independent scheduler obligation "+str(i),true,opponent in movement.required_updates())
 			if not paused and i >= 8:
 				paused = true
+				if stage == "fall-origin":
+					var s: RefCounted = core.world.spatial
+					var prior: Dictionary = movement.falls.active[opponent].snapshot()
+					var rules: Dictionary = s._policy
+					s._policy = rules.merged({"horizontal_m":1.0,"vertical_m":0.5},true)
+					s.synchronize(shell.placement,{"position":shell.placement.snapshot().position})
+					s._policy = rules
+					var shift: Vector3 = s.translation
+					observations.shift = shift
+					var active: RefCounted = movement.falls.active[opponent]
+					check("push, velocity and absolute height across combined shift",true,shift.x != 0 and shift.y != 0 and active.velocity == prior.velocity and active.peak == prior.peak and active.origin_y == -shift.y and (point+shift).distance_to(body.node.global_position)<0.001)
+					point += shift
+					start += shift
 				check("live descent allows motion capture",true,movement.native_capture().ok)
 				var before: Dictionary = movement.falls.active[opponent].snapshot()
 				var left: float = movement._impulses[opponent].strength
@@ -420,6 +440,9 @@ func observe_push(body: Dictionary, start: Vector3, force: Dictionary) -> void:
 		check("one real loot collection",true,corpse_contents(opponent).ok and not corpse_contents(opponent).entries.is_empty())
 	else:
 		observations.resumed = [body.node.global_position,movement._states[opponent].result.kind]
+		if stage in ["fall-origin","fall-origin-base"]:
+			observations.pursuit = core.sensing.movement_intent(scope,opponent).get("destination",{}).duplicate(true)
+			observations.last_move = movement._states[opponent].result.duplicate(true)
 		check("voluntary pursuit resumes on new floor",true,body.node.global_position.x > landing.position.x+0.1 and absf(body.node.global_position.y-landing.position.y)<0.05)
 	check("settled motion can save",true,movement.native_capture().ok)
 	if stage in ["fall-airborne","fall-air-push"]:
@@ -435,7 +458,7 @@ func observe_push(body: Dictionary, start: Vector3, force: Dictionary) -> void:
 			writer.remains = core.corpses.projection(scope,opponent).placement
 			writer.items = corpse_contents(opponent).entries
 		write(sandbox.path_join("population-expected.json"),Bundle.json_bytes(writer).get_string_from_utf8())
-	elif stage != "fall-mod": await save_landing(dead)
+	elif stage not in ["fall-mod","fall-origin","fall-origin-base"]: await save_landing(dead)
 
 func save_descent(point: Vector3) -> Dictionary:
 	var motion: RefCounted = core.movement
