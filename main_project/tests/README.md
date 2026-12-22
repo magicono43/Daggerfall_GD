@@ -33,6 +33,16 @@ failure, `created-exit` uses a controlled source approach after the real spawn,
 and `created-repeat` compares three entries with no image captures. Use
 rendered mode for actual frames and headless mode for focused owner checks.
 
+For [provisional terrain](../scripts/world/TERRAIN.md), select one
+`-Focus` with `verify_ph_crossing.ps1`. Start with `terrain-smoke` for
+source pins and the stock cell. Use `terrain-cells` for borders and water,
+`terrain-growth` for the extra seasonal rule, `terrain-review` for
+publication failures or `origin-areas-fit` for uneven support. The short
+actual exit is `origin-stock`. A modded `origin-areas-terrain` writer
+records an outdoor generation for separate `area-terrain` or
+`area-recolor` readers. Pass the matching writer directory via
+`-ReadRun`. See the [commands and retained generations](../../design_docs/development/evidence/IMP-057-1-TERRAIN-2026-12-22.md#commands-and-run-identities).
+
 For world setup, inherit [m2_entry_cases.gd](m2_entry_cases.gd) after
 real menu commitment. Use `start_scenario()` for the cave or e.g.
 `start_scenario("survey-1","ph-archer-kit","live-ranked-v1")` and

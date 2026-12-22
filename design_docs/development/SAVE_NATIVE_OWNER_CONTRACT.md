@@ -1,3 +1,12 @@
+**IMP-057 Increment 1, 2026-12-22.** [Provisional terrain](../../main_project/scripts/world/TERRAIN.md)
+is derived during exterior reconstruction from the restored frame, current
+locked DATA and restored calendar. The validated route, coverage, inverse
+pose and placement remain required. Check terrain support and clearance
+before first ready. Reject an incompatible fit through covered recovery.
+No grid, plant list, generation receipt, seasonal cursor or new compatibility
+key enters SAVE. A cosmetic change can regenerate without replaying entry.
+Review gameplay compatibility when supporting terrain becomes installable.
+
 **IMP-025 Increment 3, 2026-12-22.** [Settlement and proximity](../../main_project/scripts/world/ARRIVALS.md#settlement-presence-and-delivery)
 are derived. Effective footprints, priorities, concealment and optional
 areas participate in the existing paired route or standalone coverage

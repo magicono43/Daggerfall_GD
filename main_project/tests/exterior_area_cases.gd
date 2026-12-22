@@ -39,6 +39,9 @@ func install(h) -> bool:
 	h.stage = prior
 	if not active: return false
 	var mods: RefCounted = h.host.controller.mods
+	if h.case_mode in ["origin-areas-terrain","origin-areas-fit"]:
+		var terrain := preload("res://tests/terrain_cases.gd")
+		if not terrain.garden(mods,false,prior.begins_with("area-"),prior == "area-recolor",true,prior == "origin-areas-fit"): return false
 	var folder: String = mods.root.path_join("Mods/hamlets")
 	var manifest := {"manifest_version":1,"id":"hamlets","version":"1.0.0","name":"Twin towns",
 		"capabilities":["data.dungeon-crossing-v1","data.layout-inputs-v1","data.geography-inputs-v1"],
@@ -76,7 +79,7 @@ func install(h) -> bool:
 			var extra := _feature([65.2+0.24*(i%4),0.1,-69.1-0.24*floori(i/4.0)])
 			extra.size = [0.15,0.2,0.15]
 			areas.append({"id":"near-"+str(i),"value":extra})
-	if h.stage == "origin-areas-smoke":
+	if h.stage == "origin-areas-smoke" or h.case_mode in ["origin-areas-terrain","origin-areas-fit"]:
 		var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry_layout.json"))
 		var dry: Dictionary = source.entries.filter(func(e): return e.id == "exterior")[0].value
 		dry.data.location = WEST
@@ -158,6 +161,21 @@ func recover(h) -> bool:
 
 func publication(h) -> bool:
 	var registry: RefCounted = h.host.controller.providers.definitions
+	if h.case_mode in ["origin-areas-fit","origin-areas-terrain"]:
+		var dry := BASE+"#dry"
+		var anchors := Routes.new(registry).anchors(dry,"exterior")
+		var cell := preload("res://scripts/world/terrain_cell.gd").new()
+		var built := cell.generate(registry,[109,158],"winter",registry.content_ticket())
+		h.check("terrain and second dry anchor",true,built.ok and anchors.size() == 1)
+		if not h.result().ok: return false
+		var point := Routes.geography(anchors[0],Vector3(80,0.91,-68))
+		var fit := cell.fit(dry,WEST,point,{})
+		h.observations.dry_fit = fit
+		h.check("authored margin rechecked against separate host",h.stage != "origin-areas-fit",fit.ok)
+		if h.stage == "origin-areas-fit":
+			h.check("uneven support refused before placement",true,fit.get("reason","").contains("dry floor"))
+			return false
+		if not h.result().ok: return false
 	var sites: Dictionary = registry.point_query("geography.inputs",{"op":"sites","pixel":[109,158]})
 	h.check("multiple same-pixel identities, no feature membership",true,sites.ok and sites.ambiguous and WEST in sites.sites and EAST in sites.sites and ROCK not in sites.sites)
 	var a: Dictionary = registry.point_query(Mods.DOMAIN,{"host":FLOOR,"op":"area","site":WEST})
@@ -254,14 +272,17 @@ func _standalone(h) -> void:
 	h.check("another assignment cannot supply footprints",false,w.spatial.prepare(anchors[0],"exterior",pose).ok)
 	h.check("standalone assignment prepared",true,assignment.configure(ticket,1).ok)
 	var stage: Dictionary = w.spatial.prepare(anchors[0],"exterior",pose,Vector3.ZERO,assignment)
+	if not stage.ok: h.observations.standalone_failure = stage
 	h.check("standalone placement resolves independently",true,stage.ok and stage.resolved.point.pixel == [109,158] and stage.resolved.membership.town == EAST)
 	if stage.ok:
+		h.check("independent host has its own terrain fit, no invented door",true,assignment._fit.host == id and assignment._fit.entrances.is_empty() and assignment._terrain != w.residency._terrain)
 		var saved := {"layout":id,"location":WEST,"geography":stage.resolved.point,"spatial":{"frame":Routes.FRAME,"translation":[0,0,0],
 			"site_region":anchors[0].site_region,"region":stage.resolved.region,"anchor":Routes.geography(anchors[0],Vector3.ZERO,"dungeon"),"coverage":anchors[0].coverage}}
 		h.check("standalone native compatibility",true,w._validate_spatial(saved,false).ok)
 		saved.spatial.coverage = "stale"
 		h.check("standalone changed assignment rejected",false,w._validate_spatial(saved,false).ok)
 	assignment.retire()
+	h.check("standalone retirement drops provisional terrain",true,assignment._terrain == null and assignment._fit.is_empty())
 	loc.cancel(ticket)
 	h.core.finish_crossing(w.crossing,operation)
 	h.check("no assignment or control loss after preparation",true,w.playable(w._scope) and not loc.registered(ticket))
@@ -285,6 +306,12 @@ func play(h) -> void:
 	if h.stage == "origin-areas-smoke":
 		await _standalone(h)
 		return
+	if h.stage == "origin-areas-terrain":
+		await _standalone(h)
+		if not h.result().ok: return
+		h.expected.terrain = preload("res://tests/terrain_cases.gd").live(h)
+		if not h.result().ok: return
+		if h.rendered: await h.capture(h.host,"terrain-after-walk")
 	if h.stage == "origin-areas-live":
 		var count := 0
 		for i in 16: count += int(h.core.world.residency.handle(BASE+"#near-"+str(i)).ok)
@@ -298,6 +325,17 @@ func play(h) -> void:
 
 func reader(h) -> bool:
 	if not _live(h): return false
+	if h.stage in ["area-terrain","area-recolor"]:
+		var witness := preload("res://tests/terrain_cases.gd").live(h)
+		var expected: Dictionary = h.expected.terrain.duplicate(true)
+		if h.stage == "area-recolor":
+			h.check("new appearance invalidates old generation only",true,witness.revision != expected.revision and witness.material != expected.material)
+			for key: String in ["material","revision"]:
+				witness.erase(key)
+				expected.erase(key)
+		h.check("cold owner data including all placements and heights",true,Routes.N.equal_input(expected,witness))
+		if not h.result().ok or h.stage == "area-recolor": return false
+		return await super.reader(h)
 	if authored:
 		h.check("restored presence without an entry",true,changes.is_empty() and offers.is_empty() and _context(h).town.is_empty())
 		if not h.result().ok: return false

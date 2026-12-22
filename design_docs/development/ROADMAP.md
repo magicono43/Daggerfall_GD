@@ -1,11 +1,12 @@
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
-M2 requires no further work on the old runner. On 2026-12-22 the user accepted
-[IMP-025 Increment 1](evidence/IMP-025-1-ORIGIN-2026-12-22.md) and
-[Increment 2](evidence/IMP-025-2-RESIDENCY-2026-12-22.md) for bounded exteriors.
-[Increment 3](evidence/IMP-025-3-BOUNDS-2026-12-22.md) implements the
-[bounds and queries assignment](handoffs/IMP-025-INCREMENT-3-PROMPT.md) and awaits user review.
-IMP-025 and M3 remain open.
+M2 requires no further work on the old runner.
+
+**2026-12-22 · IMP-025 complete.** The user accepted [Increment 3 and IMP-025](tasks/IMP-025.md)
+following [Increment 1](evidence/IMP-025-1-ORIGIN-2026-12-22.md) and
+[Increment 2](evidence/IMP-025-2-RESIDENCY-2026-12-22.md).
+The [acceptance record](evidence/IMP-025-3-BOUNDS-2026-12-22.md#parent-acceptance-coverage)
+identifies the remaining integrations for M3. M3 remains open.
 Earlier pending statuses reflect the scope at the time.
 
 **Climbing handoff prepared, 2026-12-03:** The user selects bounded PH-28 /
@@ -39,10 +40,12 @@ and [M2](evidence/M2-ACCEPTANCE-2026-12-22.md) are accepted. The [playable plan]
 connected entry, movement, combat, loot, audio and native continuation.
 New Game now starts the player's created character in Privateer's Hold.
 
-The next [M3 wave](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order)
-covers world coordinates and exterior activation, quest execution, factions
-and the remaining spell delivery scope. [IMP-025](tasks/IMP-025.md) has all
-listed prerequisites. The full [opening](tasks/IMP-036.md) still needs
+With [IMP-025](tasks/IMP-025.md) accepted, [terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md)
+is ready for user review. [IMP-057](tasks/IMP-057.md) still needs scheduling
+and installation. Other [M3 work](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order)
+eligible to start includes [civilian and service population](tasks/IMP-027.md)
+and [climate, light and ambience](tasks/IMP-035.md), alongside quest execution,
+factions and remaining spell delivery. The full [opening](tasks/IMP-036.md) still needs
 campaign providers. CORE-009 and DEV-007 retain their existing deferrals.
 Comprehensive checkpoints and Windows exports require explicit authorization.
 

@@ -4,6 +4,10 @@ extends RefCounted
 const Areas = preload("res://scripts/data/exterior_areas.gd")
 const Occurrence = preload("res://scripts/loc/exterior_occurrence.gd")
 const Routes = preload("res://scripts/world/arrival_routes.gd")
+const Terrain = preload("res://scripts/world/terrain_cell.gd")
+const Calendar = preload("res://scripts/time/calendar.gd")
+var _terrain: RefCounted
+var _fit := {}
 const Frame = Routes.Frame
 const LOOKAHEAD := 8.0
 const IMMEDIATE := 3.0
@@ -63,8 +67,51 @@ func configure(ticket: Dictionary, generation: int) -> Dictionary:
 	_exterior = true
 	return {"ok":true}
 
+## One candidate belongs to this same LOC assignment, outside the copied
+## spatial view. The existing crossing lease guards the synchronous join.
+func prepare_terrain(route: Dictionary, point: Dictionary, offset: Vector3) -> Dictionary:
+	if not _exterior or _live or _terrain != null or not _valid() or not Routes.N.equal_input(point.pixel,route.pixel):
+		return _error("Expected an uncommitted matching terrain assignment.")
+	var loc := _loc()
+	var doors := {}
+	for r: Dictionary in Routes.new(loc.registry).for_layout(_host,"exterior"):
+		var binding: Dictionary = loc.traversal_binding(_ticket,r.doorway)
+		if not binding.ok or binding.route.version != r.version or r.site != route.site: return _error("Terrain entrance binding changed.")
+		var entrance := Routes.geography(r,binding.position,"exterior",offset)
+		if not entrance.ok: return entrance
+		doors[r.doorway] = entrance
+	if route.has("doorway") and not doors.has(route.doorway): return _error("Required terrain entrance unavailable.")
+	var now: Dictionary = _core().calendar.query()
+	if not now.ok or now.session != _scope: return _error("Missing exterior season.")
+	var cell := Terrain.new()
+	var built := cell.generate(loc.registry,point.pixel,now.calendar.season,_content)
+	if not built.ok: return built
+	var fit := cell.fit(_host,route.site,point,doors)
+	if not fit.ok: return fit
+	if not _valid(): return _error("Terrain assignment superseded.")
+	_terrain = cell
+	_fit = fit
+	return {"ok":true}
+
+## Narrow detached reads for the assigned cell. No installation or demand.
+func terrain(scope: String, frame: int, sample: Variant = null) -> Dictionary:
+	if _terrain == null or not _live or scope != _scope or frame != _frame or not _valid():
+		return _error("No current terrain data.")
+	if sample == null: return _terrain.summary().merged({"fit":_fit.duplicate(true)})
+	if not sample is Vector2i: return _error("Expected an integer sample.")
+	return _terrain.vertex(sample.x,sample.y)
+
+func _calendar_committed(change: Dictionary) -> void:
+	if change.session != _scope or change.old/Calendar.DAY == change.new/Calendar.DAY: return
+	if _terrain == null or not _valid(): return
+	var now: Dictionary = _core().calendar.query()
+	if not now.ok or not _terrain.refresh_season(_loc().registry,_content,now.calendar.season):
+		_recover("Terrain season unavailable.")
+
 func publish(generation: int) -> void:
 	_live = true
+	if _terrain != null and _terrain._source.seasonal:
+		_core().calendar.committed.connect(_calendar_committed)
 	_operation = {}
 	_frame = generation
 	for j: Dictionary in _jobs.values():
@@ -286,6 +333,10 @@ func _release() -> void:
 	if held != 0: _core().gates.release(held,"world-stream")
 
 func retire() -> void:
+	if _terrain != null and _core().calendar.committed.is_connected(_calendar_committed):
+		_core().calendar.committed.disconnect(_calendar_committed)
+	_terrain = null
+	_fit = {}
 	revision += 1
 	_presence = {}
 	_ticket = {}

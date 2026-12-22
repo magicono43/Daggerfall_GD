@@ -22,6 +22,7 @@ var last_frame := 0
 var measure_next := false
 var fade_read := false
 var origin_cases: RefCounted
+var terrain_candidate: WeakRef
 var edge_delay_ms := 0
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
@@ -33,6 +34,10 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	edge_delay_ms = int(fixture.get("edge_delay_ms",0))
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
+	var terrain: RefCounted
+	if stage.begins_with("terrain-"):
+		terrain = load("res://tests/terrain_cases.gd").new()
+		if not terrain.install(self): return result()
 	if stage.begins_with("area-") or stage in ["reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
@@ -93,6 +98,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		observations.failure = selected
 		return result()
 	if stage in ["origin-review","origin-areas-review"] and not origin_cases.recover(self): return result()
+	if stage == "terrain-review" and not terrain.recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
@@ -102,6 +108,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.controller.continue_to_menu("save" if origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
+	if terrain != null:
+		terrain.published(self)
+		return result()
 	if case_mode in Poison.MODES and not Poison.published(self): return result()
 	if elevated != null and not await elevated.configure(self): return result()
 	if origin_cases != null: origin_cases.observe_session(self)
@@ -165,6 +174,10 @@ func _mark(name: String, usec: int) -> void:
 		fade_read = false
 		current_sample = {"time":core.calendar.query().timestamp,"before":_counts()}
 	current_sample[name] = usec-start_time
+	if name == "placement" and stage == "origin-areas-terrain":
+		terrain_candidate = weakref(core.world.crossing.destination_residency()._terrain)
+	if name == "placement" and stage == "area-terrain":
+		check("source terrain survives pending return",true,core.world.residency.terrain(core.gates.session,core.world.spatial.generation()).ok)
 	if name == "population":
 		current_sample.slices = {"pauses":0,"frames":0,"max_sources":0,"sources":0,"work_usec":0,"max_usec":0,"max_frame_usec":0,"isolated":true}
 	if name == "population_step_done":
@@ -223,7 +236,7 @@ func _sample_frame() -> void:
 		measure_next = false
 		sample.first_playable = now-start_time
 		sample.gates_released = core.gates.gameplay_input() and core.gates.simulation()
-		if rendered and stage in ["origin-areas","outside"]:
+		if rendered and stage in ["origin-areas","origin-areas-terrain","origin-stock","outside"]:
 			check("uncovered first playable frame",true,sample.gates_released and not is_instance_valid(shell._arrival_cover) and shell.windows.top().is_empty())
 			_read_frame("first-"+stage)
 		return
@@ -800,7 +813,7 @@ func _save(label: String) -> bool:
 
 func _reader() -> void:
 	if stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
-		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence"] and expected.has("outside"))
+		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence","origin-areas-terrain"] and expected.has("outside"))
 		if not result().ok: return
 		expected[stage] = expected.outside
 	check("writer generation present",true,expected.has(stage))
@@ -810,6 +823,9 @@ func _reader() -> void:
 	var restored := func(_previous: Dictionary, state: Dictionary, _reason: String):
 		if state.ready and state.phase == "ready" and observed.is_empty():
 			observed.append(_facts())
+			if stage in ["area-terrain","area-recolor"]:
+				var terrain: Dictionary = core.world.residency.terrain(state.session,core.world.spatial.generation())
+				check("reconstructed provisional data at first ready",true,terrain.ok and terrain.fit.floor_m == 318 and not observed[0].geography.terrain.available)
 			if case_mode == "origin-areas-presence":
 				observations.ready_indicators = shell.utility_presentation.markers.size()
 				check("presence and detector prepared before first ready callback",true,observed[0].geography.ok and observed[0].geography.law == ["packs/hamlets#west"] and observations.ready_indicators == 1)
@@ -864,6 +880,7 @@ func _reader() -> void:
 	if stage.begins_with("area-") or stage in ["outside","origin-view","origin-reload"]:
 		if rendered: await capture(host,"restored-exterior")
 		if origin_cases != null and not await origin_cases.reader(self): return
+		if stage == "area-terrain": terrain_candidate = weakref(core.world.residency._terrain)
 		if case_mode == "high-poison":
 			if not await Poison.reenter(self): return
 		elif elevated != null:
@@ -871,6 +888,8 @@ func _reader() -> void:
 		elif not await _cross("enter"): return
 		if case_mode in ["special","special-mod"]: disposition.check_return(self)
 		if origin_cases != null: origin_cases.returned(self)
+		if stage == "area-terrain":
+			check("retired exterior released, no indoor grid",true,terrain_candidate.get_ref() == null and not core.world.residency.terrain(core.gates.session,core.world.spatial.generation()).ok)
 		check("native exterior loads rebuild model inputs",0,shell.dungeon_assembly.measurements.reused_models)
 		if case_mode in ["installed","loose"]:
 			var witness: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join(case_mode+"-result.json"))).observations.visit_setup

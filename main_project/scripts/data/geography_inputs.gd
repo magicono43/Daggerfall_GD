@@ -15,17 +15,23 @@ var _source_layout := {}
 var _baseline := PackedByteArray()
 var _index_ticket := -1
 var _index := {}
+var _tiles := [] # Borrow only validated sample rows, never copy authored arrays into an index.
 var _map_sites := {} # Validated regional candidates, without names or content copies.
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_index_ticket = ticket
+	_tiles.clear()
 	_index.clear()
 	_map_sites.clear()
 
-func finish_candidate(_resources: Dictionary, valid: bool) -> void:
+func finish_candidate(resources: Dictionary, valid: bool) -> void:
+	_tiles.clear()
 	if not valid:
 		_index.clear()
 		_map_sites.clear()
+	elif _index.get("ok",false):
+		for id: String in _index.context.tiles:
+			_tiles.append(resources[DOMAIN+":"+id.get_slice("#",0)].records[id.get_slice("#",1)])
 
 ## Only an integral covered pixel can supply political membership. Custom
 ## height tiles have no political channel in v1. Never infer it from a site.
@@ -46,6 +52,8 @@ func _political(pixel: Variant) -> Dictionary:
 	return Formats.fail("missing","Missing political coverage.")
 
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
+	if context.get("op") == "terrain" and ticket == _index_ticket and _index.get("ok",false):
+		return _neighborhood(context.get("pixel"))
 	if context.get("op") == "sites" and ticket == _index_ticket and _index.get("ok",false):
 		var pixel: Variant = context.get("pixel")
 		if not pixel is Array or pixel.size() != 2 or not Common.integer(pixel[0],-1000000,1000000) or not Common.integer(pixel[1],-1000000,1000000) or not contains(_index.context.bounds,int(pixel[0]),int(pixel[1])):
@@ -382,6 +390,58 @@ static func search(registry: RefCounted, query: Variant, mode := "pixel") -> Dic
 		result.append(read.record)
 	return {"ok":true,"records":result,"physics_ready":false}
 
+## Nine lattice inputs in north-down order. Duplicate edge taps reuse the
+## same decode. Only interpolation neighbors may clamp. No political read.
+func _neighborhood(pixel: Variant) -> Dictionary:
+	var bounds_: Array = _index.context.bounds
+	if not pixel is Array or pixel.size() != 2 or not pixel[0] is int or not pixel[1] is int or not contains(bounds_,pixel[0],pixel[1]):
+		return Formats.fail("out_of_bounds","Expected an integral destination inside geographic coverage.")
+	var taps := []
+	var read := {}
+	for dy in range(-1,2):
+		for dx in range(-1,2):
+			var x := clampi(pixel[0]+dx,bounds_[0],int(bounds_[2])-1)
+			var y := clampi(pixel[1]+dy,bounds_[1],int(bounds_[3])-1)
+			var key := Vector2i(x,y)
+			if not read.has(key):
+				for row: Dictionary in _tiles:
+					var tile: Dictionary = row.value
+					if not contains(tile.data.bounds,x,y): continue
+					var point := _read_height(tile,x,y)
+					if not point.ok: return point
+					var samples := []
+					if tile.kind == "classic_samples":
+						var inner := detail_neighborhood(point.detail)
+						if not inner.ok: return inner
+						# Classic inner rows run northward. WORLD uses southward rows.
+						samples = inner.samples.slice(6)+inner.samples.slice(3,6)+inner.samples.slice(0,3)
+					else:
+						for j in [6,7,8,11,12,13,16,17,18]: samples.append(point.detail[j])
+					read[key] = {"pixel":[x,y],"coarse":point.value,"inner":samples,"climate":point.climate,
+						"tile":row.identity.local,"provider":row.fields.data.provider,"source":point.get("sha256","authored"),
+						"climate_source":point.get("climate_sha256","authored")}
+					break
+			if not read.has(key): return Formats.fail("missing","Missing interior terrain sample.")
+			taps.append(read[key])
+	return {"ok":true,"frame":Formats.FRAME,"unit":"classic-height-u8","bounds":bounds_,"taps":taps,"reads":read.size()}
+
+func _read_height(tile: Dictionary, x: int, y: int) -> Dictionary:
+	if tile.kind == "classic_samples":
+		if classic == null: return Formats.fail("source_unavailable","Application classic reader provider unavailable.")
+		var result: Dictionary = classic.read_record("WOODS.WLD",[x,y])
+		if not result.ok: return result
+		var climate: Dictionary = classic.read_record("CLIMATE.PAK",[x+1,y])
+		if not climate.ok: return climate
+		if not tile.data.climates.has(str(climate.value)): return Formats.fail("unsupported","Required climate code has no mapping.",climate.source,climate.value)
+		result.climate = tile.data.climates[str(climate.value)]
+		result.climate_raw_code = climate.value
+		result.climate_source_pixel = [x+1,y]
+		result.climate_sha256 = climate.sha256
+		result.source_input = {"source":result.source,"sha256":result.sha256,"detail_offset":result.offset,"climate":{"source":climate.source,"sha256":climate.sha256,"pixel":[x+1,y]}}
+		return result
+	var i: int = (y-int(tile.data.bounds[1]))*int(tile.data.bounds[2]-tile.data.bounds[0])+x-int(tile.data.bounds[0])
+	return {"ok":true,"value":tile.data.heights[i],"detail":tile.data.detail[i].duplicate(),"climate":tile.data.climates[i],"unit":tile.data.unit}
+
 func sample(registry: RefCounted, x: Variant, y: Variant, clamp_edges := false) -> Dictionary:
 	# Validate before conversion: GDScript's float-to-int argument coercion must
 	# not silently choose a different source pixel for a fractional request.
@@ -404,24 +464,14 @@ func sample(registry: RefCounted, x: Variant, y: Variant, clamp_edges := false) 
 		if not tile_read.ok: return tile_read
 		var tile: Dictionary = tile_read.record.value
 		if not contains(tile.data.bounds,x,y): continue
-		var result: Dictionary
+		var result := _read_height(tile,x,y)
+		if not result.ok: return result
 		if tile.kind == "classic_samples":
-			if classic == null: return Formats.fail("source_unavailable","Application classic reader provider unavailable.")
-			result = classic.read_record("WOODS.WLD",[x,y])
-			if not result.ok: return result
-			var climate: Dictionary = classic.read_record("CLIMATE.PAK",[x+1,y])
-			if not climate.ok: return climate
 			var politic: Dictionary = classic.read_record("POLITIC.PAK",[x+1,y])
 			if not politic.ok: return politic
-			if not tile.data.climates.has(str(climate.value)): return Formats.fail("unsupported","Required climate code has no mapping.",climate.source,climate.value)
-			result.climate = tile.data.climates[str(climate.value)]
-			result.climate_raw_code = climate.value
-			result.climate_source_pixel = [x+1,y]
+			result.erase("climate_sha256")
 			result.politic_raw_code = politic.value
-			result.source_input = {"source":result.source,"sha256":result.sha256,"detail_offset":result.offset,"climate":{"source":climate.source,"sha256":climate.sha256,"pixel":[x+1,y]},"politic":{"source":politic.source,"sha256":politic.sha256,"pixel":[x+1,y]}}
-		else:
-			var i: int = (y-int(tile.data.bounds[1]))*int(tile.data.bounds[2]-tile.data.bounds[0])+x-int(tile.data.bounds[0])
-			result = {"ok":true,"value":tile.data.heights[i],"detail":tile.data.detail[i].duplicate(),"climate":tile.data.climates[i],"unit":tile.data.unit}
+			result.source_input.politic = {"source":politic.source,"sha256":politic.sha256,"pixel":[x+1,y]}
 		result.requested = requested
 		result.pixel = [x,y]
 		result.clamped = requested != [x,y]

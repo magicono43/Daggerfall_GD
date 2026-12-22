@@ -179,18 +179,29 @@ func play(h) -> void:
 	if h.stage == "origin-installed":
 		h.expected.indoor_origin = Context.vector(source.origin)
 		if not await h._save("reader"): return
-	if h.stage == "origin":
+	if h.stage in ["origin","origin-areas-terrain"]:
 		w.visit.faults.exit = true
 		if not await h._cross("exit",false): return
 		w.visit.faults.clear()
 		h.check("refused exit kept committed frame",true,source == _context(h) and count == events.size())
+		if h.stage == "origin-areas-terrain":
+			h.check("refusal discarded destination terrain",true,h.terrain_candidate != null and h.terrain_candidate.get_ref() == null and not w.residency.terrain(source.session,source.generation).ok)
+			if not h.result().ok: return
 	if not await h._cross("exit"): return
 	await h.frames(5)
 	var start := _context(h)
 	h.observations.landing = start
 	if h.stage == "origin-stock": _legacy(h,"exterior")
 	h.check("actual outdoor landing",true,start.area == "exterior" and start.pixel == source.pixel and start.region == source.region and start.doorway == h.doorway and w.spatial.current(h.shell.placement))
+	var provisional: Dictionary = w.residency.terrain(start.session,start.generation)
+	h.observations.terrain = provisional
+	h.check("provisional data at actual landing",true,provisional.ok and provisional.pixel == [109,158] and not provisional.installed and not start.terrain.available and provisional.fit.stencil > 0 and provisional.fit.landing.offset_m == start.offset and provisional.fit.entrances.has(h.doorway))
 	if not h.result().ok: return
+	var cell: WeakRef = weakref(w.residency._terrain)
+	h.check("dry and clear entrance",true,provisional.fit.landing.water.is_empty() and provisional.fit.landing.excluded and provisional.fit.entrances[h.doorway].excluded and provisional.fit.landing.height_m == provisional.fit.floor_m)
+	if h.stage == "origin-stock":
+		h.check("stock approach datum independent of capsule",true,provisional.fit.floor_m == 312 and start.height < 1.0 and provisional.placements > 0)
+		h.observations.unedited_m = w.residency.terrain(start.session,start.generation,Vector2i(10,12)).height_m
 	prior = shifts
 	group = "idle"
 	await h.frames(32)
@@ -228,6 +239,15 @@ func play(h) -> void:
 	h.check("same translated Area3D",true,target == h.shell.interaction_targets.instances.get(h.expected.pile.id) and (target.global_position-end.origin).distance_to(offset) < 0.001)
 	h.check("same live item target after walk",true,await _aim(h,target))
 	h.check("no spurious pixel or region event",shifts,events.size())
+	var retained: Dictionary = w.residency.terrain(end.session,end.generation)
+	h.check("same assignment through idle, ordinary walks and shifts",true,cell.get_ref() != null and cell.get_ref() == w.residency._terrain and retained == provisional)
+	h.check("stale frame cannot observe terrain",false,w.residency.terrain(end.session,end.generation-1).ok)
+	if not h.result().ok: return
+	var states: Dictionary = h.core.randomness.snapshot()
+	var sample: Dictionary = w.residency.terrain(end.session,end.generation,Vector2i(0,0))
+	sample.surface = "mutated"
+	var again: Dictionary = w.residency.terrain(end.session,end.generation,Vector2i(0,0))
+	h.check("detached vertex and no gameplay draw",true,again.ok and again.surface != "mutated" and states == h.core.randomness.snapshot())
 	if not h.result().ok or h.stage != "origin": return
 	h.expected.origin = Context.vector(end.origin)
 	if not await h._save("outside"): return

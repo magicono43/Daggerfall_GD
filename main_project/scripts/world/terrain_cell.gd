@@ -1,0 +1,298 @@
+extends RefCounted
+## One synchronous, world-coordinate data build. No engine-local pose,
+## generation lease, gameplay stream, engine noise state or scene handles.
+const Inputs = preload("res://scripts/data/terrain_inputs.gd")
+const Schema = Inputs.Schema
+const Geo = Inputs.Geo
+const Hash = Inputs.Hash
+const VERSION := "world-terrain-1"
+const SIDE := Schema.SIDE
+const STEP := Schema.STEP
+const STRIDE := SIDE+3 # Shared endpoints plus one neighbor on each side.
+const COUNT := STRIDE*STRIDE
+const NEIGHBORS := [-STRIDE,1,STRIDE,-1] # N,E,S,W
+var _pixel: Vector2i
+var _source := {}
+var _heights := PackedFloat64Array()
+var _surface := PackedStringArray()
+var _visual := PackedStringArray()
+var _water := []
+var _excluded := PackedByteArray()
+var _art := {}
+var _nature := {}
+var _revision := ""
+var _season := ""
+var _hosts := {}
+var _climate := ""
+
+static func fail(reason: String) -> Dictionary:
+	return {"ok":false,"reason":reason}
+
+static func index(x: int, y: int) -> int:
+	return (y+1)*STRIDE+x+1
+
+## Stateless coordinate variation. Keep the mixer inside signed int64.
+static func noise(x: int, y: int, salt: int) -> float:
+	var n := (x*73856093 ^ y*19349663 ^ salt*83492791) & 0x7fffffff
+	n = ((n ^ (n >> 16))*73244475) & 0x7fffffff
+	n = ((n ^ (n >> 16))*73244475) & 0x7fffffff
+	return float(n ^ (n >> 16))/2147483648.0
+
+func generate(registry: RefCounted, pixel: Array, season: String, ticket: int) -> Dictionary:
+	if not _source.is_empty() or ticket < 0 or ticket != registry.content_ticket() or season not in Schema.SEASONS:
+		return fail("Current terrain request and season required.")
+	var grid: Dictionary = registry.point_query(Geo.DOMAIN,{"op":"terrain","pixel":pixel})
+	if not grid.ok: return grid
+	if grid.get("frame") != Geo.Formats.FRAME or grid.get("unit") != "classic-height-u8" or grid.get("taps",[]).size() != 9:
+		return fail("Required geography neighborhood missing.")
+	_pixel = Vector2i(pixel[0],pixel[1])
+	_climate = grid.taps[4].climate
+	var data: Dictionary = registry.point_query(Inputs.DOMAIN,{"pixel":pixel,"climate":_climate})
+	if not data.ok: return data
+	_art = data.appearances
+	_heights.resize(COUNT)
+	_surface.resize(COUNT)
+	_visual.resize(COUNT)
+	_water.resize(COUNT)
+	_water.fill({})
+	_excluded.resize(COUNT)
+	_interpolate(grid.taps,data.profile)
+	_apply_edits(data,grid.taps)
+	_classify(data)
+	var ids := []
+	for effect: Dictionary in data.effects: ids.append(effect.id)
+	_source = {"version":VERSION,"pixel":pixel.duplicate(),"bounds":grid.bounds,"spacing_m":STEP,
+		"intervals":SIDE,"seed":data.profile.seed,"profile":data.version,"climate":_climate,
+		"geography":Hash.digest_plain([grid.frame,grid.unit,grid.taps]),"source_reads":grid.reads,
+		"tile":grid.taps[4].tile,"effects":ids,"edits":Hash.digest_plain(data.effects),"seasonal":data.seasonal}
+	_populate(data,season)
+	return {"ok":true} if registry.content_ticket() == ticket else fail("Terrain inputs superseded.")
+
+## Pixel-center coarse samples and three equally spaced subpixel centers.
+## Express fractions as integer lattice offsets before converting to doubles.
+## Thus (cell,32) and (cell+1,0) share the very same taps and fractions.
+static func _bilinear(values: PackedFloat64Array, width: int, u: float, v: float) -> float:
+	var x := floori(u)
+	var y := floori(v)
+	var i := y*width+x
+	return lerpf(lerpf(values[i],values[i+1],u-x),lerpf(values[i+width],values[i+width+1],u-x),v-y)
+
+func _interpolate(taps: Array, profile: Dictionary) -> void:
+	var coarse := PackedFloat64Array()
+	var detail := PackedFloat64Array()
+	detail.resize(81)
+	for k in 9:
+		coarse.append(taps[k].coarse)
+		for j in 9:
+			detail[(floori(k/3.0)*3+floori(j/3.0))*9+(k%3)*3+j%3] = taps[k].inner[j]
+	var seed: int = profile.seed
+	var sea: float = profile.sea_m
+	var base: float = profile.coarse_m
+	var local: float = profile.local_m
+	var amplitude: float = profile.detail_m
+	for y in range(-1,SIDE+2):
+		var v := float(y)/SIDE
+		for x in range(-1,SIDE+2):
+			var u := float(x)/SIDE
+			var broad := _bilinear(coarse,3,0.5+u,0.5+v)
+			var fine := _bilinear(detail,9,2.5+3*u,2.5+3*v)
+			var shore := broad*(base+local)-sea
+			var height := broad*base+fine*local
+			var variation := noise(_pixel.x*SIDE+x,_pixel.y*SIDE+y,seed)*2.0-1.0
+			height += variation*amplitude*smoothstep(0.0,12.8,absf(shore))
+			# Preserve coarse shoreline connectivity even beside steep cliffs.
+			_heights[index(x,y)] = minf(height,sea) if shore <= 0 else maxf(height,sea+0.001)
+
+static func _distance(x: float, y: float, b: Array) -> float:
+	return maxf(maxf(b[0]-x,x-b[2]),maxf(b[1]-y,y-b[3]))
+
+func _apply_edits(data: Dictionary, taps: Array) -> void:
+	var sums := {}
+	var p: Dictionary = data.profile
+	# A dry host protects the complete support stencil and blends into its
+	# surroundings. Multiple protected margins compose by weighted mean.
+	for e: Dictionary in data.effects:
+		if e.kind == "edit": continue
+		var dx := _pixel.x-int(e.pixel[0])
+		var dy := _pixel.y-int(e.pixel[1])
+		var b: Array = e.rect_m
+		var pad := maxf(p.clearance_m,STEP+p.blend_m)
+		var tap: Dictionary = taps[(1-dy)*3+1-dx]
+		var floor_m: float = tap.coarse*p.coarse_m+tap.inner[4]*p.local_m
+		if e.kind == "host" and dx == 0 and dy == 0: _hosts[e.id] = e
+		for y in range(maxi(-1,ceili((b[1]-pad)/STEP)-dy*SIDE),mini(SIDE+2,floori((b[3]+pad)/STEP)-dy*SIDE+1)):
+			for x in range(maxi(-1,ceili((b[0]-pad)/STEP)-dx*SIDE),mini(SIDE+2,floori((b[2]+pad)/STEP)-dx*SIDE+1)):
+				var d := _distance((dx*SIDE+x)*STEP,(dy*SIDE+y)*STEP,b)
+				var i := index(x,y)
+				if d <= p.clearance_m or (e.kind == "host" and d <= STEP): _excluded[i] = 1
+				if e.kind != "host" or d > STEP+p.blend_m: continue
+				var alpha := 1.0 if d <= STEP else 1.0-smoothstep(STEP,STEP+p.blend_m,d)
+				if alpha <= 0.0: continue
+				var weights: Array = sums.get(i,[0.0,0.0,0.0])
+				weights[0] += floor_m*alpha
+				weights[1] += alpha
+				weights[2] = maxf(weights[2],alpha)
+				sums[i] = weights
+	for i: int in sums:
+		var w: Array = sums[i]
+		_heights[i] = lerpf(_heights[i],w[0]/w[1],w[2])
+	# Authored channels have explicit precedence over procedural fitting.
+	for e: Dictionary in data.effects:
+		if e.kind == "edit": _edit(e)
+
+func _edit(e: Dictionary) -> void:
+	var dx := (_pixel.x-int(e.pixel[0]))*SIDE
+	var dy := (_pixel.y-int(e.pixel[1]))*SIDE
+	var b: Array = e.rect_m
+	var pad: float = e.blend_m
+	var c: Dictionary = e.channels
+	for y in range(maxi(-1,floori((b[1]-pad)/STEP)-dy),mini(SIDE+2,ceili((b[3]+pad)/STEP)-dy+1)):
+		for x in range(maxi(-1,floori((b[0]-pad)/STEP)-dx),mini(SIDE+2,ceili((b[2]+pad)/STEP)-dx+1)):
+			var east := (dx+x)*STEP
+			var south := (dy+y)*STEP
+			var i := index(x,y)
+			var inside: bool = east >= b[0] and east < b[2] and south >= b[1] and south < b[3]
+			if c.has("height_m"):
+				if inside: _heights[i] = c.height_m
+				elif pad > 0: _heights[i] = lerpf(_heights[i],c.height_m,1.0-smoothstep(0.0,pad,_distance(east,south,b)))
+			if not inside: continue
+			if c.has("surface"): _surface[i] = c.surface
+			if c.has("appearance"): _visual[i] = c.appearance
+			if c.has("water"): _water[i] = c.water
+			if c.has("exclude"): _excluded[i] = 1
+
+func _classify(data: Dictionary) -> void:
+	var p: Dictionary = data.profile
+	var ocean := {"reference":"ocean","mode":"surface-only","level_m":p.sea_m}
+	for i in COUNT:
+		var h := _heights[i]
+		if _water[i].is_empty() and h <= p.sea_m: _water[i] = ocean
+		if not _water[i].is_empty() and h > _water[i].level_m: _water[i] = {}
+		if _surface[i].is_empty():
+			if not _water[i].is_empty(): _surface[i] = p.water
+			elif h <= p.sea_m+p.beach_m: _surface[i] = p.beach
+			elif h >= p.rock_m: _surface[i] = p.rock
+			else: _surface[i] = p.land
+		if _visual[i].is_empty(): _visual[i] = data.surfaces[_surface[i]]
+
+func _shore(i: int) -> bool:
+	for n: int in NEIGHBORS:
+		if _water[i].is_empty() != _water[i+n].is_empty(): return true
+	return false
+
+func _slope(i: int) -> float:
+	var rise := 0.0
+	for n: int in NEIGHBORS:
+		rise = maxf(rise,absf(_heights[i+n]-_heights[i]))
+	return rad_to_deg(atan(rise/STEP))
+
+## Each cell owns its west and north edges, excluding the opposite ends.
+## An exact shared corner belongs to the cell starting at that corner.
+func _populate(data: Dictionary, season: String) -> void:
+	var pool := []
+	for plant: Dictionary in data.plants:
+		if not plant.climates.is_empty() and _climate not in plant.climates: continue
+		if not plant.seasons.is_empty() and season not in plant.seasons: continue
+		pool.append(plant.merged({"salt":int(plant.id.hash()) ^ int(_source.seed)}))
+	_season = season if data.seasonal else ""
+	_revision = Hash.digest_plain([_source,_season])
+	_nature = {}
+	if pool.is_empty(): return
+	for y in SIDE:
+		for x in SIDE:
+			var i := index(x,y)
+			if _excluded[i]: continue
+			var wx := _pixel.x*SIDE+x
+			var wy := _pixel.y*SIDE+y
+			var wet: bool = not _water[i].is_empty()
+			var elevation: float = _water[i].level_m if wet else _heights[i]
+			var slope := -1.0
+			var weight := 0
+			var choice := {}
+			for rule: Dictionary in pool:
+				if wet != (rule.habitat == "aquatic"): continue
+				if elevation < rule.height_m[0] or elevation > rule.height_m[1]: continue
+				if not rule.surfaces.is_empty() and _surface[i] not in rule.surfaces: continue
+				if noise(wx,wy,rule.salt) >= rule.density: continue
+				if rule.habitat == "shore" and not _shore(i): continue
+				if slope < 0.0: slope = _slope(i)
+				if slope > rule.max_slope_deg: continue
+				# Weighted reservoir in stable ID order. No temporary candidate list.
+				weight += int(rule.weight)
+				if noise(wx,wy,rule.salt ^ 0x5313)*weight < rule.weight: choice = rule
+			if choice.is_empty(): continue
+			var variant := floori(noise(wx,wy,choice.salt ^ 0x1623)*choice.variants)
+			_nature[i] = {"id":"%s@%d,%d" % [choice.id,wx,wy],"plant":choice.id,"variant":variant,
+				"offset_m":[x*STEP,y*STEP],"elevation_m":elevation,"anchor":_water[i].reference if wet else "terrain",
+				"surface":_surface[i],"behavior":"decorative"}
+
+func refresh_season(registry: RefCounted, ticket: int, season: String) -> bool:
+	if ticket < 0 or registry.content_ticket() != ticket or season not in Schema.SEASONS: return false
+	if not _source.seasonal or season == _season: return true
+	var data: Dictionary = registry.point_query(Inputs.DOMAIN,{"pixel":_source.pixel,"climate":_climate})
+	if not data.ok or data.version != _source.profile or Hash.digest_plain(data.effects) != _source.edits: return false
+	_populate(data,season)
+	return true
+
+func summary() -> Dictionary:
+	return _source.merged({"ok":true,"revision":_revision,"season":_season,
+		"placements":_nature.size(),"vertices":(SIDE+1)*(SIDE+1),"installed":false}).duplicate(true)
+
+## Evaluate the visual edge assignments from the resolved halo. Both
+## endpoints use the dry material's shoreline rule, even on direct edges.
+func vertex(x: int, y: int) -> Dictionary:
+	if x < 0 or x > SIDE or y < 0 or y > SIDE or _revision.is_empty(): return fail("Outside generated lattice.")
+	var i := index(x,y)
+	var transitions := []
+	for n: int in NEIGHBORS:
+		var j := i+n
+		if _visual[i] == _visual[j] and _water[i].is_empty() == _water[j].is_empty():
+			transitions.append({})
+			continue
+		var dry: int = j if not _water[i].is_empty() else i
+		var boundary: bool = _water[i].is_empty() != _water[j].is_empty()
+		transitions.append({"to":_visual[j],"shore":boundary,
+			"rule":_art[_visual[dry]].transition if boundary else _art[_visual[j]].transition})
+	var art: Dictionary = _art[_visual[i]]
+	return {"ok":true,"revision":_revision,"height_m":_heights[i],"slope_deg":_slope(i),
+		"surface":_surface[i],"appearance":_visual[i],"tile":art.tile,"turns":art.turns,"material":art.material,
+		"transitions":transitions,"water":_water[i].duplicate(),"excluded":bool(_excluded[i]),
+		"placement":_nature.get(i,{}).duplicate(true)}
+
+## LOC owns its floor and doorway poses. Sample that floor's support stencil
+## at the projected destination. No use of the actor's vertical coordinate.
+func _point(offset: Array) -> Dictionary:
+	var u: float = offset[0]/STEP
+	var v: float = offset[1]/STEP
+	var result := vertex(roundi(u),roundi(v))
+	result.erase("revision")
+	result.height_m = _bilinear(_heights,STRIDE,u+1,v+1)
+	result.offset_m = offset.duplicate()
+	return result
+
+func fit(host: String, site: String, point: Dictionary, entrances: Dictionary) -> Dictionary:
+	var area: Dictionary = _hosts.get(host,{})
+	if area.is_empty() or area.site != site or area.water != "dry" or point.pixel != _source.pixel:
+		return fail("Required dry host or matching terrain point is absent.")
+	var b: Array = area.rect_m
+	var x0 := floori(b[0]/STEP)
+	var y0 := floori(b[1]/STEP)
+	var floor_m := _heights[index(x0,y0)]
+	var checked := 0
+	for y in range(y0,ceili(b[3]/STEP)+1):
+		for x in range(x0,ceili(b[2]/STEP)+1):
+			var i := index(x,y)
+			if not _water[i].is_empty() or absf(_heights[i]-floor_m) > 0.001:
+				return fail("Terrain edit would flood or break the supported dry floor.")
+			if _nature.has(i): return fail("Vegetation obstructs the protected approach.")
+			checked += 1
+	var doors := {}
+	for id: String in entrances:
+		var door: Dictionary = entrances[id]
+		if door.pixel != _source.pixel: return fail("Entrance outside prepared cell.")
+		doors[id] = _point(door.offset)
+		if not doors[id].water.is_empty() or not doors[id].excluded: return fail("Invalid entrance clearance.")
+	var landing := _point(point.offset)
+	if not landing.water.is_empty() or not landing.excluded: return fail("Invalid landing clearance.")
+	return {"ok":true,"host":host,"floor_m":floor_m,"stencil":checked,
+		"landing":landing,"entrances":doors,"footprint_m":b.duplicate()}

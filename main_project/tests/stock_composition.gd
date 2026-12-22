@@ -76,6 +76,7 @@ const EXPECTED := {
 	"ui.status":{"profiles":1},
 	"world.arrivals":{"packs/ph":1},
 	"world.origin":{"policy":1},
+	"world.terrain":{"packs/stock":11},
 	"world.variants":{"packs/project":1},
 }
 

@@ -1,5 +1,14 @@
 # Randomness contract
 
+## IMP-057 provisional terrain — 2026-12-22
+
+[WORLD terrain](../../main_project/scripts/world/TERRAIN.md) uses a
+versioned stateless integer mixer on the signed sample address and
+published seed. Stable plant IDs distinguish density, weighted selection
+and variant trials. Resolve in ID order. Eligibility may depend on the
+committed TIME season. Rebuilding, reordering definitions, rebasing or
+reading samples consumes no gameplay stream and creates no SAVE cursor.
+
 ## PH-14 discovery maps — 2026-12-20
 
 The local WORLD owner alone leases `world-discovery`. A valid random map

@@ -175,6 +175,16 @@ their supported extents and climate semantics before gameplay readiness.
 
 ## Coordinate and sampling handoff
 
+The [WORLD terrain sampler](../world/TERRAIN.md) requests
+`point_query("geography.inputs",{"op":"terrain","pixel":[x,y]})`.
+Its integral centre is mandatory. The nine taps run west to east,
+north to south, with duplicate outer taps read once. Each carries its
+actual pixel, coarse byte, southward inner rows, stable climate, winning
+tile, provider and source identity. Classic rows reverse the northward
+helper result. Authored tiles retain their own axis. DATA borrows validated
+tile rows for the index lifetime. Only the detached taps cross the boundary.
+This read supplies no political coverage, gameplay height or travel rights.
+
 Frame `geography-pixel-north-down-v1`, unit `map-pixel`: X east, Y south, integral
 pixel queries, active data-defined half-open bounds. Classic adapter bounds are
 [0,0,1000,500]. Raw longitude/latitude frame `classic-longitude-latitude-v1`,
@@ -215,7 +225,7 @@ the inspected DFRegion enum; its type 13 is Coven, not a verified forgotten-grav
 mapping. No executable behavior evidence establishes a further automatic correction,
 so none is invented.
 Reads/rebuilds do not change character history. Real WORLD/UI discovery policy,
-SAVE restoration/new-content handling, physics, terrain generation, layout/door/
+SAVE restoration/new-content handling, physics, installed terrain, layout/door/
 marker/action decoding, variants and quest execution remain with later owners.
 
 ## Dungeon presentation consumer

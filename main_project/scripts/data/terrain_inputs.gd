@@ -1,0 +1,239 @@
+extends RefCounted
+## Ordered DATA adapter. Build a small spatial index only for authored
+## influences. Unoccupied geography costs no terrain storage at startup.
+const Schema = preload("res://scripts/data/terrain_schema.gd")
+const Geo = Schema.Geo
+const Routes = Schema.Routes
+const Crossings = preload("res://scripts/data/dungeon_crossings.gd")
+const Hash = preload("res://scripts/data/variant_resolution.gd")
+const DOMAIN := "world.terrain"
+const ACTIVE := "packs/stock#active"
+const ROOT := "res://content/geography"
+const WIDTH := Routes.PIXEL_METRES
+var _ticket := -1
+var _common := {}
+var _cells := {}
+var _bounds := []
+
+func declaration() -> Dictionary:
+	return {"id":Schema.VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],
+		"reference_domains":[DOMAIN,Routes.DOMAIN,Geo.DOMAIN,Crossings.LAYOUT],
+		"reference_projection":{Geo.DOMAIN:"selected_values",Crossings.LAYOUT:"selected_values"},
+		"required_resources":["packs/stock"],"capabilities":["data."+Schema.VERSION]}
+
+func bundled_contributions() -> Array:
+	return [{"root":ROOT,"file":"terrain.json","version":Schema.VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+"/terrain.json")}]
+
+func validate_resource_path(path: String) -> String:
+	return "" if path.get_slice_count("/") == 2 and path.begins_with("packs/") and Schema.IDs.valid_id(path.get_slice("/",1)) else "Use packs/<origin package ID>."
+
+func validate_source_record(_id: String, v: Dictionary, _fields: Dictionary, path: String, source: Dictionary, identity: Dictionary) -> Dictionary:
+	if (identity.local == ACTIVE) != (v.kind == "profile"): return {"ok":false,"reason":"Only packs/stock#active selects the terrain profile."}
+	if identity.package == source.provider and not str(source.provider).begins_with("@shipped/") and path != "packs/"+("loose" if source.provider == "@loose" else str(source.provider)):
+		return {"ok":false,"reason":"Terrain additions require their origin namespace."}
+	return {"ok":true}
+
+func validate_replace(previous: Dictionary, entries: Array) -> Dictionary:
+	var required: Dictionary = previous.records.duplicate()
+	for entry: Variant in entries:
+		if not entry is Dictionary or not entry.get("value") is Dictionary: continue
+		if required.has(entry.get("id")) and required[entry.id].value.kind == entry.value.get("kind"): required.erase(entry.id)
+	return {"ok":required.is_empty(),"reason":"Keep each terrain identity and type."}
+
+func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
+	return {"ok":fields.get("kind",previous.kind) == previous.kind,"value":previous.merged(fields,true),"reason":"Terrain type changes require a new ID."}
+
+func validate_record(_id: String, value: Dictionary) -> String:
+	return Schema.validate(value)
+
+static func _rows(resources: Dictionary) -> Dictionary:
+	var rows := {}
+	for key: String in resources:
+		if not key.begins_with(DOMAIN+":"): continue
+		for row: Dictionary in resources[key].records.values(): rows[row.identity.local] = row
+	return rows
+
+func reference_targets(domain: String, resources: Dictionary) -> Array:
+	var targets := {}
+	if domain == Geo.DOMAIN:
+		targets[Geo.ref("extent")] = true
+		for row: Dictionary in _rows(resources).values():
+			for climate: String in row.value.get("climates",[]): targets[climate] = true
+			if row.value.get("site","") != "": targets[row.value.site] = true
+	for row: Dictionary in Crossings._records(resources):
+		var v: Dictionary = row.value
+		if domain == Geo.DOMAIN:
+			if v.has("site"): targets[v.site] = true
+		else: targets[v.get("host",v.get("exterior"))] = true
+	return targets.keys()
+
+static func _ref(issues: Array, rows: Dictionary, row: Dictionary, field: String, target: String, kind: String) -> void:
+	if rows.get(target,{}).get("value",{}).get("kind") != kind:
+		issues.append(Crossings._issue(row,field,"Missing typed terrain "+kind+".",target))
+
+## Compare influences in one local frame. Blend margins affect height only.
+static func _conflict(a: Dictionary, b: Dictionary) -> String:
+	if a.priority != b.priority: return ""
+	for key: String in a.channels:
+		if key == "exclude" or not b.channels.has(key): continue
+		var pad: float = a.blend_m+b.blend_m if key == "height_m" else 0.0
+		var intersect := true
+		for i in 2:
+			var delta: float = (b.pixel[i]-a.pixel[i])*WIDTH
+			if a.rect_m[i+2]+pad <= b.rect_m[i]+delta or b.rect_m[i+2]+delta+pad <= a.rect_m[i]: intersect = false
+		if intersect: return key
+	return ""
+
+static func _overlap_issue(row: Dictionary, other: Dictionary, channel: String) -> Dictionary:
+	# A patch can move an earlier record onto a later one. Prefer the
+	# winning geometry/channel patch to either original declaration.
+	var fields := ["pixel","rect_m","channels","priority"]
+	if channel == "height_m": fields.append("blend_m")
+	var reason := "Overlapping "+channel+" channel requires distinct priority."
+	for candidate: Dictionary in [row,other]:
+		for i in range(candidate.contributors.size()-1,0,-1):
+			for key: String in fields:
+				if candidate.fields[key] == candidate.contributors[i]:
+					return Crossings._issue(candidate,key,reason,other.identity.local if is_same(candidate,row) else row.identity.local)
+	return Crossings._issue(row,"priority",reason,other.identity.local)
+
+func validate_references(resources: Dictionary) -> Array:
+	var rows := _rows(resources)
+	var issues := []
+	if not rows.has(ACTIVE): return [{"source":DOMAIN,"reason":"Required terrain profile missing."}]
+	var context := Crossings._value(resources,Geo.DOMAIN,Geo.ref("extent"))
+	if context.get("kind") != "context": return [{"source":DOMAIN,"reason":"Terrain requires geographic extent."}]
+	var edits := {}
+	for row: Dictionary in rows.values():
+		var v: Dictionary = row.value
+		match v.kind:
+			"profile":
+				for key: String in Schema.SURFACES: _ref(issues,rows,row,key,v[key],"surface")
+			"surface": _ref(issues,rows,row,"appearance",v.appearance,"appearance")
+			"plant":
+				for id: String in v.surfaces: _ref(issues,rows,row,"surfaces",id,"surface")
+				for id: String in v.climates:
+					if Crossings._value(resources,Geo.DOMAIN,id).get("kind") != "climate":
+						issues.append(Crossings._issue(row,"climates","Unknown plant climate.",id))
+			"edit":
+				if not Geo.contains(context.data.bounds,int(v.pixel[0]),int(v.pixel[1])):
+					issues.append(Crossings._issue(row,"pixel","Terrain edit outside coverage.",row.identity.local))
+				if v.site != "":
+					var site := Crossings._value(resources,Geo.DOMAIN,v.site)
+					if site.get("kind") != "location" or not Schema.N.equal_input(site.data.position,v.pixel):
+						issues.append(Crossings._issue(row,"site","Expected a location in the edit pixel.",v.site))
+				for key: String in ["surface","appearance"]:
+					if v.channels.has(key): _ref(issues,rows,row,"channels",v.channels[key],key)
+				var p := Vector2i(v.pixel[0],v.pixel[1])
+				# Two maximum margins can span one intervening pixel.
+				for x in range(p.x-2,p.x+3):
+					for y in range(p.y-2,p.y+3):
+						for other: Dictionary in edits.get(Vector2i(x,y),[]):
+							var channel := _conflict(v,other.value)
+							if not channel.is_empty(): issues.append(_overlap_issue(row,other,channel))
+				if not edits.has(p): edits[p] = []
+				edits[p].append(row)
+	return issues
+
+func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
+	_ticket = ticket
+	_common = {}
+	_cells = {}
+	_bounds = []
+
+func _index(effect: Dictionary, margin: float) -> void:
+	# Include the one-vertex halo used for transitions and slope.
+	var b: Array = effect.rect_m
+	for x in range(-1,2):
+		for y in range(-1,2):
+			var pad := margin+Schema.STEP
+			if b[2]+pad < x*WIDTH or b[0]-pad > (x+1)*WIDTH or b[3]+pad < y*WIDTH or b[1]-pad > (y+1)*WIDTH: continue
+			var key := Vector2i(effect.pixel[0]+x,effect.pixel[1]+y)
+			if not _cells.has(key): _cells[key] = []
+			_cells[key].append(effect)
+
+func _hosts(resources: Dictionary) -> void:
+	var hosts := {}
+	var areas := []
+	for row: Dictionary in Crossings._records(resources):
+		var v: Dictionary = row.value
+		if v.has("kind") and v.kind != "frame":
+			areas.append(row)
+			continue
+		var host: String = v.get("host",v.get("exterior"))
+		if hosts.has(host): continue
+		var env: Dictionary = Crossings._value(resources,Crossings.LAYOUT,host).data.location_assembly.actor_environment
+		var site: Dictionary = Crossings._value(resources,Geo.DOMAIN,v.site).data
+		var x: float = v.tile_origin[0]*Routes.TILE_METRES
+		var y: float = (128-v.tile_origin[1])*Routes.TILE_METRES
+		var b: Dictionary = env.bounds
+		var rect := [x+b.minimum[0],y+b.minimum[2],x+b.maximum[0],y+b.maximum[2]]
+		var fit := {"id":host,"kind":"host","pixel":site.position,"rect_m":rect,"origin":[x,y],"site":v.site,"water":env.water}
+		hosts[host] = fit
+		_index(fit,maxf(_common.profile.blend_m+Schema.STEP,_common.profile.clearance_m))
+	for row: Dictionary in areas:
+		var a: Dictionary = row.value
+		var host: Dictionary = hosts[a.host]
+		var b := Crossings.Areas.box(a)
+		var x: float = host.origin[0]
+		var y: float = host.origin[1]
+		_index({"id":row.identity.local,"kind":a.kind,"pixel":host.pixel,
+			"rect_m":[x+b.position.x,y+b.position.z,x+b.end.x,y+b.end.z]},_common.profile.clearance_m)
+
+func finish_candidate(resources: Dictionary, valid: bool) -> void:
+	_common = {}
+	_cells = {}
+	_bounds = []
+	if not valid: return
+	var rows := _rows(resources)
+	var keys := rows.keys()
+	_bounds = Crossings._value(resources,Geo.DOMAIN,Geo.ref("extent")).data.bounds
+	keys.sort()
+	_common = {"profile":rows[ACTIVE].value,"pools":{"":[]},"surfaces":{},"appearances":{}}
+	for id: String in keys:
+		var v: Dictionary = rows[id].value
+		match v.kind:
+			"surface": _common.surfaces[id] = v.appearance
+			"appearance": _common.appearances[id] = v
+			"plant":
+				var plant := v.merged({"id":id})
+				for climate: String in ([""] if v.climates.is_empty() else v.climates):
+					if not _common.pools.has(climate): _common.pools[climate] = []
+					_common.pools[climate].append(plant)
+			"edit": _index(v.merged({"id":id}),v.blend_m)
+	_hosts(resources)
+	for values: Array in _cells.values():
+		values.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
+			var first: int = a.get("priority",-32769)
+			var second: int = b.get("priority",-32769)
+			return first < second or (first == second and a.id < b.id))
+
+func point_query(ticket: int, request: Dictionary) -> Dictionary:
+	var pixel: Variant = request.get("pixel")
+	if ticket != _ticket or _common.is_empty() or not pixel is Array or pixel.size() != 2 or not pixel[0] is int or not pixel[1] is int or not Geo.contains(_bounds,pixel[0],pixel[1]):
+		return {"ok":false,"reason":"Current terrain profile and integral covered pixel required."}
+	# Registry detaches the projection. Select first, so unrelated mod
+	# catalogs and unrelated seasonal rules never reach the cell.
+	var climate: Variant = request.get("climate")
+	if not Geo.valid_ref(climate): return {"ok":false,"reason":"Resolved geographic climate required."}
+	var effects: Array = _cells.get(Vector2i(pixel[0],pixel[1]),[])
+	var surfaces := {}
+	var art := {}
+	for key: String in Schema.SURFACES:
+		var id: String = _common.profile[key]
+		surfaces[id] = _common.surfaces[id]
+	for effect: Dictionary in effects:
+		var c: Dictionary = effect.get("channels",{})
+		if c.has("surface"): surfaces[c.surface] = _common.surfaces[c.surface]
+		if c.has("appearance"): art[c.appearance] = _common.appearances[c.appearance]
+	for id: String in surfaces.values(): art[id] = _common.appearances[id]
+	var plants := []
+	var seasonal := false
+	for pool: Array in [_common.pools[""],_common.pools.get(climate,[])]:
+		for plant: Dictionary in pool:
+			if not plant.surfaces.is_empty() and not plant.surfaces.any(func(id: String) -> bool: return surfaces.has(id)): continue
+			plants.append(plant)
+			if not plant.seasons.is_empty(): seasonal = true
+	plants.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.id < b.id)
+	var selected := {"profile":_common.profile,"plants":plants,"surfaces":surfaces,"appearances":art,"seasonal":seasonal}
+	return selected.merged({"ok":true,"effects":effects,"version":Hash.digest_plain(selected)})

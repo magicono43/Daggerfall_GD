@@ -1,12 +1,18 @@
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
-M2 requires no further work on the old runner. On 2026-12-22 the user accepted
-[IMP-025 Increment 1](evidence/IMP-025-1-ORIGIN-2026-12-22.md) and
-[Increment 2](evidence/IMP-025-2-RESIDENCY-2026-12-22.md) for bounded exteriors.
-[Increment 3](evidence/IMP-025-3-BOUNDS-2026-12-22.md) implements the
-[bounds and queries assignment](handoffs/IMP-025-INCREMENT-3-PROMPT.md) and awaits user review.
-IMP-025 and M3 remain open.
+M2 requires no further work on the old runner.
+
+**2026-12-22 · IMP-025 complete.** The user accepted [Increment 3 and IMP-025](tasks/IMP-025.md)
+following [Increment 1](evidence/IMP-025-1-ORIGIN-2026-12-22.md) and
+[Increment 2](evidence/IMP-025-2-RESIDENCY-2026-12-22.md).
+The [acceptance record](evidence/IMP-025-3-BOUNDS-2026-12-22.md#parent-acceptance-coverage)
+identifies the remaining integrations for M3. M3 remains open.
 Earlier pending statuses reflect the scope at the time.
+
+**2026-12-22 · IMP-057 Increment 1 delivered for review.** WORLD checks
+[provisional terrain](evidence/IMP-057-1-TERRAIN-2026-12-22.md) on exterior
+assignment and load. User acceptance is pending. [IMP-057](tasks/IMP-057.md)
+and M3 remain open through terrain scheduling, installation and traversal.
 
 **Periodic health delivered for review, 2026-12-09:** regeneration and damage over
 time now use real casting, HUD hands, elemental feedback and shared enemy AI/API,

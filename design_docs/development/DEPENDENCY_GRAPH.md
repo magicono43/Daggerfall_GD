@@ -1,11 +1,12 @@
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
-M2 requires no further work on the old runner. On 2026-12-22 the user accepted
-[IMP-025 Increment 1](evidence/IMP-025-1-ORIGIN-2026-12-22.md) and
-[Increment 2](evidence/IMP-025-2-RESIDENCY-2026-12-22.md) for bounded exteriors.
-[Increment 3](evidence/IMP-025-3-BOUNDS-2026-12-22.md) implements the
-[bounds and queries assignment](handoffs/IMP-025-INCREMENT-3-PROMPT.md) and awaits user review.
-IMP-025 and M3 remain open.
+M2 requires no further work on the old runner.
+
+**2026-12-22 · IMP-025 complete.** The user accepted [Increment 3 and IMP-025](tasks/IMP-025.md)
+following [Increment 1](evidence/IMP-025-1-ORIGIN-2026-12-22.md) and
+[Increment 2](evidence/IMP-025-2-RESIDENCY-2026-12-22.md).
+The [acceptance record](evidence/IMP-025-3-BOUNDS-2026-12-22.md#parent-acceptance-coverage)
+identifies the remaining integrations for M3. M3 remains open.
 Earlier pending statuses reflect the scope at the time.
 
 **2026-12-03.** The user [accepted P5 and closed the Persistent Playable Build Plan](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md)
@@ -33,9 +34,10 @@ before further milestone progression.
 The user accepted the complete P1 → P2 → P3 → P4 → P5 sequence and
 [closed the M2 integrations](evidence/M2-ACCEPTANCE-2026-12-22.md), including
 IMP-023 and IMP-024 agreement on the saved scene and its preview.
-IMP-024 now satisfies its prerequisite for IMP-025. All direct edges
-remain in place for traceability. [IMP-025](tasks/IMP-025.md) has one
-remaining increment, bounds and queries. Its dependency edges are unchanged.
+[IMP-025 acceptance](tasks/IMP-025.md) satisfies the last listed prerequisite
+for [IMP-027](tasks/IMP-027.md), [IMP-035](tasks/IMP-035.md) and
+[IMP-057](tasks/IMP-057.md). [IMP-026](tasks/IMP-026.md) still needs IMP-057.
+All direct edges remain in place for traceability.
 IMP-028, IMP-032 and IMP-033 have their listed prerequisite contributions
 and await user direction on scope.
 

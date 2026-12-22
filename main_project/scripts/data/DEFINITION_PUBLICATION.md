@@ -1,5 +1,14 @@
 # Definition publication — IMP-005 increment 3
 
+**IMP-057 Increment 1, 2026-12-22.** [Terrain inputs](terrain_inputs.gd)
+join the production arrival composition under `world.terrain`. Require
+`packs/stock#active`, typed surface, appearance and climate references,
+in-bounds edits and explicit channel priorities for conflicting margins.
+Final validation uses selected site and layout values. The committed index
+returns the profile, possible appearances, eligible climate pools and local
+effects for a covered pixel. Failed candidates publish nothing. See
+[authoring](../../content/geography/TERRAIN.md) and the [WORLD consumer](../world/TERRAIN.md).
+
 **PH ground policy, 2026-12-12.** DATA's ordered movement and surface
 limits are immutable script constants. The shared surface validator
 also serves NPC movement. All resolved fields, including patched values,

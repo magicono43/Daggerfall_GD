@@ -233,6 +233,13 @@ work. Cancellation drops only this assignment's retry and preparation.
 
 ## Destination readiness
 
+[Provisional terrain](TERRAIN.md) belongs to the exterior assignment.
+After MOVE accepts placement, `spatial_frame.prepare` checks the generated
+floor, water and exclusions at the actual landing and qualified entrances.
+Native initialization uses the same fit. Failure rejects the destination
+before join. Keep the old assignment until commit. Only LOC provides live
+support. The ordinary geographic view keeps terrain unavailable.
+
 Configure `core.world.crossing.bind(shell, factory)` while idle. The factory
 returns one provider per admitted operation. The default
 [local implementation](local_arrival.gd) begins the actual LOC request and

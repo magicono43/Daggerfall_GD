@@ -70,6 +70,9 @@ func prepare(route: Dictionary, side: String, pose: Vector3, offset := Vector3.Z
 		return refuse("Required exterior membership assignment unavailable.")
 	resolved.membership = Location.at(areas._presence,pose,offset) if side == "exterior" else Location.empty()
 	if not resolved.membership.ok: return resolved.membership
+	if side == "exterior":
+		var fit: Dictionary = areas.prepare_terrain(route,resolved.point,offset)
+		if not fit.ok: return fit
 	if side == "dungeon": resolved.membership.interior = [route.dungeon]
 	return {"ok":true,"route":route,"policy":policy.record.value,"ticket":registry.content_ticket(),
 		"offset":offset,"resolved":resolved,"pose":pose,"side":side}

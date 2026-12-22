@@ -15,6 +15,13 @@ the reset rules follow the [project decisions](../../../design_docs/design/syste
 
 ## Bounded exterior areas
 
+WORLD projects the dry host and physical area bounds into the
+[provisional terrain cell](../../scripts/world/TERRAIN.md). A town's
+presence rectangle controls membership independently. Use explicit
+[terrain edits](../geography/TERRAIN.md) for a raised approach, pavement,
+water or road exclusions. Check the whole support grid of every affected
+host. Crossing and native placement still use real LOC geometry.
+
 Under `world.arrivals`, the additional `exterior-area-v1` schema uses
 the same ordered package capability and stable `packs/<package>#<record>`
 identities. A package may add records in its own namespace. Patches

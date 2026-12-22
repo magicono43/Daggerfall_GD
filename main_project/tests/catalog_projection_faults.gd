@@ -12,6 +12,7 @@ static func cases() -> Dictionary:
 		"readables.works": _map_rule,
 		"world.variants": _variant,
 		"world.arrivals": _remove_geography,
+		"world.terrain": _remove_geography,
 		"rule.holidays": _holiday,
 		"npc.archetypes": _slot,
 		"session.scenarios": _scenario,

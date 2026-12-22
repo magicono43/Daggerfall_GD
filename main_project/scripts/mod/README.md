@@ -1,5 +1,10 @@
 # MOD package, profile and dependency contracts — IMP-005
 
+IMP-057 adds [terrain, surface, water and nature examples](../../content/geography/TERRAIN.md)
+under `data.terrain-v1`. Packages and captured loose files contribute
+data through the menu lock. No package code executes. WORLD rechecks the
+effective dry floor, landing and doorway clearances on exterior entry and load.
+
 PH-21 adds [named dungeon crossings and a mod example](../../content/scenarios/DUNGEON_CROSSINGS.md)
 under `data.dungeon-crossing-v1`. Packages can change landing offsets, door
 bindings, ordinary drop retention and presentation. Replacing an arrival

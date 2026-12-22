@@ -1,0 +1,136 @@
+# Authoring terrain, surfaces and plants
+
+Use the existing [MOD intake](../../scripts/mod/README.md) and
+[DATA publication](../../scripts/data/DEFINITION_PUBLICATION.md).
+The shipped [terrain.json](terrain.json) is the complete default.
+The [schema](../../scripts/data/terrain_schema.gd) defines numeric bounds.
+See [WORLD terrain](../../scripts/world/TERRAIN.md) for units, sample
+spacing, ownership and the limits of provisional data.
+
+## A working package
+
+In the selected disposable profile, put these files together under
+`Mods/garden/`. Enable the package before menu entry. Changes after
+publication require restart. The stock schema has no script permission.
+
+**mod.json**
+
+```json
+{
+  "manifest_version": 1, "id": "garden", "name": "Winter garden",
+  "version": "1.0.0", "capabilities": ["data.terrain-v1"],
+  "content": ["plant.json", "hue.json"]
+}
+```
+
+**plant.json**
+
+```json
+{
+  "domain": "world.terrain", "path": "packs/garden", "operation": "add",
+  "entries": [
+    {
+      "id": "frost",
+      "value": {
+        "schema": "terrain-v1", "kind": "plant", "behavior": "decorative",
+        "habitat": "land", "climates": ["packs/classic#climate-231"],
+        "surfaces": ["packs/stock#grass"], "height_m": [0, 1000],
+        "max_slope_deg": 35, "density": 0.25, "weight": 3, "variants": 4,
+        "seasons": ["winter"], "provenance": "Winter garden"
+      }
+    },
+    {
+      "id": "floor",
+      "value": {
+        "schema": "terrain-v1", "kind": "edit", "pixel": [109, 158],
+        "site": "packs/classic#place-04310", "rect_m": [450, 310, 615, 520],
+        "priority": 1, "blend_m": 12.8, "channels": {"height_m": 318},
+        "provenance": "Raise the complete approach and its support vertices"
+      }
+    },
+    {
+      "id": "path",
+      "value": {
+        "schema": "terrain-v1", "kind": "edit", "pixel": [109, 158],
+        "site": "", "rect_m": [590, 400, 690, 425], "priority": 1,
+        "blend_m": 0, "channels": {"surface": "packs/stock#stone", "exclude": true},
+        "provenance": "Independent stone path outside the clearing"
+      }
+    }
+  ]
+}
+```
+
+**hue.json**
+
+```json
+{
+  "domain": "world.terrain", "path": "packs/stock", "operation": "patch",
+  "entries": [{"id": "meadow", "value": {"material": "winter", "turns": 1}}]
+}
+```
+
+**Overrides/hue.json** can supply just a later color name. Keep this
+file under the profile root, outside `Mods/garden`.
+
+```json
+{
+  "domain": "world.terrain", "path": "packs/stock", "operation": "patch",
+  "entries": [{"id": "meadow", "value": {"material": "amber"}}]
+}
+```
+
+The material becomes `amber`, the package's one quarter turn survives,
+and stock grass keeps its surface ID. These are data outputs. No art,
+collision or extra path appears in this increment. The opening climate
+in the separate [integration fixture](../../tests/terrain_cases.gd)
+is intentionally remapped to 232, so its frost rule also selects 232.
+
+## Supported changes
+
+- References are exact `packs/<origin>#<id>`. Add under your package ID
+  or `packs/loose` for direct loose additions. Replacements preserve all
+  existing IDs and types. Patch replaces supplied top-level fields as
+  wholes, including `channels` and eligibility arrays. An unrelated later
+  field keeps its own winner. Read the definition to inspect each source.
+- `packs/stock#active` selects the seed, coarse and local scales, detail
+  amplitude, ocean level, beach band, rock threshold, host blend and
+  nature clearance in metres. Its four surface references each resolve
+  to a `surface` with a default `appearance`. An appearance names an
+  integer visual slot, quarter turns, material and transition rule.
+  These symbolic presentation mappings need no installed AV assets yet.
+  MOVE owns any future changes to traction or gait.
+- Rectangles use half-open west, north, east, south offsets in metres
+  within one pixel. Split a crossing footprint into pieces. Include every
+  lattice point you intend to change. A very narrow rectangle can miss
+  every vertex at the current 25.6 m spacing. Margins can extend outside
+  the pixel. A settlement edit names its same-pixel location. An empty
+  site makes an independent feature. Omit the height channel to keep the
+  underlying ground. An empty set of edits is valid.
+- Priority is an integer from −32768 through 32767. Higher values apply
+  last per channel. Equal priorities on overlapping channels, including
+  height margins, fail publication. Exclusions compose by union.
+  `appearance` can override just the art. `surface` assigns gameplay
+  identity and uses its default art unless an explicit appearance wins.
+  Use `exclude: true` for roads and other clearances. Maintain dry,
+  level support at all bounded floors. Check neighboring layouts as well
+  as the target. A blend reaching their support can refuse the assignment.
+- A water channel takes an object such as
+  `{"reference":"inlet","level_m":55,"mode":"depth-enabled"}`.
+  Its plane uses the same datum as the bed. Stock ocean uses
+  `surface-only`. A depth-capable plane by itself gives no movement,
+  fall protection or breathing permissions. A bridge on actual dry
+  support retains the MOVE contact rules.
+- Plant habitats are `land`, `shore` and `aquatic`. Empty climates,
+  surfaces or seasons mean unrestricted on that axis. Use exact typed
+  references, inclusive elevation band and maximum slope in degrees,
+  probability from 0 to 1, positive integral weight and variant count.
+  Seasons are winter, spring, summer and fall. The grid has one candidate
+  per owned vertex. Stock placement ignores season and visual quality.
+  Rules can vary eligibility. V1 accepts only decorative behavior.
+  Unsupported required dependencies fail during intake.
+- For altered source samples or extensions, follow
+  [geography](../../scripts/data/GEOGRAPHY_INPUTS.md). Its separate
+  `data.geography-inputs-v1` capability requires complete, nonoverlapping
+  height, detail and climate data. Authored tiles have no political
+  channel in v1. Geography and terrain edits cannot grant travel rights.
