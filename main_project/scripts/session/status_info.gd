@@ -106,6 +106,7 @@ func query(locale: String) -> Dictionary:
 	if location.kind != "known" and not entries.has("location") and not _binding_error:
 		var world: Dictionary = c.world.status_context(scope)
 		if world.ok and profile.locations.has(world.location): location = profile.locations[world.location].merged({"kind":"known"})
+		elif world.ok and Data.words(world.get("name")): location = {"kind":"known","name":world.name,"region":""}
 	var lines: Array[String] = []
 	lines.append(text(profile,definitions,locale,"location_region" if location.get("region","") != "" else "location",{"location":location.get("name",""),"region":location.get("region","")} ) if location.kind == "known" else text(profile,definitions,locale,"unknown_location"))
 	var clock: Dictionary = c.calendar.query()

@@ -1,3 +1,19 @@
+**IMP-025 Increment 3, 2026-12-22.** [Settlement and proximity](../../main_project/scripts/world/ARRIVALS.md#settlement-presence-and-delivery)
+are derived. Effective footprints, priorities, concealment and optional
+areas participate in the existing paired route or standalone coverage
+version. Legacy definitions without these fields keep their prior
+identity. Active timed models require the exact effective detector options
+and signature. Refuse changed required mappings before replacement.
+
+Reconstruct WORLD membership silently from the registered assignment
+and accepted saved pose and origin. During the covered presentation
+phase, query current subjects from the reconstructed owners and rebuild
+markers before the first ready callback. Failure follows ordinary CORE
+completion recovery. Retain current contributions, loot, actor absence
+and supported owner work only. Membership snapshots, transition IDs,
+spatial indexes, query bindings, displayed subjects and crossing offers
+are transient. No discovery, effect admission or action settlement replays.
+
 **IMP-025 Increment 2, 2026-12-22.** [Exterior residency](../../main_project/scripts/world/ARRIVALS.md#bounded-exterior-residency)
 is derived. The effective area group version joins the existing required
 paired route versions. Standalone mapped exteriors instead require

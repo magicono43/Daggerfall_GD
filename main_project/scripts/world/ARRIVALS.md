@@ -133,6 +133,74 @@ an arch. Its interaction reports unavailable until its interior owner is
 delivered. Activating a neighbor changes no discovery, political region,
 visit, reset or location membership.
 
+## Settlement presence and delivery
+
+A town is a geographic site with an explicit [authored rectangle](../../content/scenarios/DUNGEON_CROSSINGS.md#town-footprints).
+Use `world.presence(scope)` for the detached committed view, including
+`towns` (all sites in key order), `town` (highest priority or the empty
+string), `town_region`, `hidden`, `overlap`, `building`, `interior`,
+`law`, `ambience`, `discovery` and `eligible`. These are internal owner
+facts. Player-facing Status uses `status_context`, with a validated
+known map mark required for a hidden name. A public fallback uses the
+political region. The durable host site, its region, the visit, the
+physical assignment and the town are independent. Unsupported geography
+fails the read. Ambiguous equal-priority matches fail single selection.
+
+[SpatialFrame](spatial_frame.gd) prepares against the actual target
+assignment. MOVE's final pose and origin determine the point. Door
+commit installs the new layout and holds the original public context
+until the cutover. Walking, coordinate arrival, general arrival and local
+Recall synchronize the same point. A pure rebase republishes the frame
+without changing the place. Initial placement, native hydration and
+neighbour activation emit no entries. No position history is kept.
+
+On a logical boundary, WORLD installs the view before sending
+`context_changed(change)`. The detached envelope has session, transition,
+cause, entrance (if verified), previous/current, changed fields, ordered
+reactions and eligible offers. The same session/transition identifies
+`scope_changed` exits before entries and `discovery_entry` offers.
+Observers can reread immediately. A repeated endpoint has no second
+delta. The session cursor dies with the frame. There is no queue of
+receipts. The existing `boundary_changed` doorway contract, pixel, region
+and origin signals retain their own conditions. A new town grants no
+quest, legal status, map knowledge or interior access.
+
+`world.containment(scope, area_token, entrance_id)` checks LOC's current
+door and parent membership. Its child view preserves the towns and keys
+the building by site, layout, placement and building, extending that
+key with the interior ID. A dungeon instead uses its anchored layout
+and has no outdoor town. No child can be entered via this read. Real
+building traversal, further discovery policy and persistence are later joins.
+
+## Nearby subjects
+
+[NearbyObjects](nearby_objects.gd) serves one synchronous MAGIC read.
+It uses the live sorted NPC roster, MOVE poses and current magical
+eligibility or ITEM summaries for local loot, piles and ready corpses.
+Each requested profile gets detached kind, ID and current position.
+The query checks current session, content, layout ticket, activation,
+MOVE placement, origin generation and relevant owner revisions. A valid
+empty list differs from an invalid request, expired binding or unavailable
+required coverage. Optional sight requires a covered ray with observer
+and subject bodies excluded. An obstruction excludes that subject.
+No read starts a job, grants targeting or returns container contents.
+
+Passive bindings include the requested filters, strict 3D metre range,
+observation point and eligible interval. Only AV retains a sample.
+Replace it on invalidation or expiry and retire it on session release.
+The presentation shell translates cached positions once during rebasing.
+The frame change then requires a fresh sample. MAGIC combines matching
+categories and representations. HUD consumes direction and tint.
+Banishment always requests a fresh observation before NPC protection
+checks and initial assignment. Discard that query immediately. Only
+the remaining targets, pending decision, cursor and running result for
+the unfinished cast survive retry. Completion releases them.
+
+SAVE checks effective dependency versions and active MAGIC models.
+Rebuild the grid, current membership, targets and indicators under the
+new session before reveal. No index, observation, generation counter,
+activation lease, event or indicator belongs in a save.
+
 ## Local arrival requests
 
 The composed route owner calls `world.crossing.teleport(core.provider,

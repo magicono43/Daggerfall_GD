@@ -358,6 +358,8 @@ func _process(_delta: float) -> void:
 	packet.labeled_rect = ui.get_global_rect() if not minimal else Rect2()
 	packet.vitals_only = vitals_only
 	if packet.vitals_only: packet.crosshair = false; packet.compass = false
+	if packet.compass and is_instance_valid(shell.utility_presentation):
+		packet.tracking = shell.utility_presentation.markers
 	packet.routine_rows = routine_rows; packet.routine_scroll = notices.scroll_fraction()
 	packet.vital_layers = vital_animation.projection()
 	# Configuration, decoded art and effect details aren't copied/rebuilt per frame.

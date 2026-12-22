@@ -25,6 +25,9 @@ static func ids(value: Variant, empty := false) -> bool:
 		if not D.IDs.valid_id(id) or seen.has(id): return false
 		seen[id] = true
 	return true
+static func banish_valid(o: Variant) -> bool:
+	return preload("res://scripts/data/utility_rules.gd").scoped(o,["groups","radius","line_of_sight"]) and D.strings(o.groups,GROUPS) and Casting.number(o.radius,0.001,8192) and o.line_of_sight is bool
+
 func validate_record(id: String, record: Dictionary) -> String:
 	if not D.keys(record,["schema","kind","value","provenance"]) or record.schema != VERSION or not record.provenance is Dictionary or record.provenance.is_empty(): return "Complete object schema and provenance required."
 	var p: Variant = record.value
@@ -55,7 +58,7 @@ func validate_record(id: String, record: Dictionary) -> String:
 			for body in o.souls:
 				if not D.IDs.valid_id(body) or not D.IDs.valid_id(o.souls[body]): return "Stable soul body mapping required."
 		"banish":
-			if not D.keys(o,["groups","radius","line_of_sight"]) or not D.strings(o.groups,GROUPS) or not Casting.number(o.radius,0.001,8192) or not o.line_of_sight is bool: return "Explicit banishment groups, metre radius and obstruction policy required."
+			if not banish_valid(o): return "Explicit banishment scope, groups, metre radius and obstruction policy required."
 	return ""
 func validate_references(resources: Dictionary) -> Array:
 	var rows: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{})

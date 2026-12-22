@@ -14,6 +14,7 @@ var _work_scope := ""
 var faults := {} # Failure-only DEV seam; cannot authorize work.
 var persistence: RefCounted
 signal changed(fact: Dictionary)
+var utility_revision := 0
 ## Live false->ready transition only. Native hydration never emits a death cue.
 signal remains_ready(fact: Dictionary)
 func _init(core: RefCounted) -> void:
@@ -176,6 +177,7 @@ func _advance(s: Dictionary) -> Dictionary:
 	if not contents.ok: return _pending(s,contents.kind)
 	s.empty = contents.entries.is_empty()
 	s.ready = true; s.state = "ready"; s.reason = ""; s.revision += 1
+	utility_revision += 1
 	# These were only continuation decisions. Actual current equipment/custody
 	# and the ready association now prove the resulting state.
 	for stage: String in s.cleanup:
@@ -236,6 +238,7 @@ func refresh_empty(scope: String, actor: String) -> void:
 	var empty: bool = count.count == 0
 	if empty == s.empty: return
 	s.presentation.erase("empty_dismissed")
+	utility_revision += 1
 	s.empty = empty; s.revision += 1; changed.emit(projection(scope,actor))
 func attach_visuals(owner: Object) -> bool:
 	if _visuals != null and _visuals.get_ref() != null and _visuals.get_ref() != owner: return false
@@ -283,7 +286,11 @@ func utility_subjects(scope: String, ticket: Dictionary) -> Dictionary:
 		if not read.ok: return read
 		if int(read.count) == 0: continue
 		var p: Array = s.placement.position
-		result.append({"id":s.corpse,"kind":"loot","position":Vector3(p[0],p[1],p[2])+_core.get_ref().world.spatial.translation,"treasure":true})
+		result.append({"id":s.corpse,"kind":"corpse","position":Vector3(p[0],p[1],p[2])+_core.get_ref().world.spatial.translation,"treasure":true})
+	# Hydration can enumerate deaths differently from live confirmation.
+	# Order only the admitted projection. Never rearrange owner work.
+	if result.size() > 1:
+		result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
 	return {"ok":true,"subjects":result}
 
 func bind_services(scope: String, services: Array) -> Dictionary:

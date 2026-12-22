@@ -131,6 +131,9 @@ func _authorized(ticket: Dictionary, target: Dictionary) -> bool:
 func placing(ticket: Dictionary, target: Dictionary) -> bool:
 	return phase() == "placing" and current(ticket) and _work.targets[_work.index] == target and _source_current()
 
+func placement_cause() -> String:
+	return _work.intent if phase() == "placing" else "placement"
+
 func _detach_retry() -> void:
 	if not _work.has("retry"): return
 	var tick: Signal = shell().host.get_tree().physics_frame
@@ -262,7 +265,7 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	_mark("coverage")
 	var checked: Dictionary = core().placement.validate(candidate,PHYSICAL)
 	if checked.get("kind") not in ["exact","corrected"]: return _fail("Arrival clearance: "+str(checked.get("reason","missing")))
-	var projected: Dictionary = world().spatial.prepare(_work.route,_work.kind,checked.position)
+	var projected: Dictionary = world().spatial.prepare(_work.route,_work.kind,checked.position,Vector3.ZERO,areas)
 	if not projected.ok: return _fail(projected.get("reason","Destination geography unavailable."))
 	_work.landing = projected
 	_work.placement = {"placement":checked.kind,"correction":checked.provenance.candidate,"position":checked.position,"doorway":_work.route.doorway}

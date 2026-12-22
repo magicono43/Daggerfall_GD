@@ -91,10 +91,60 @@ The [two-town installer](../../tests/exterior_area_cases.gd) is a runnable
 example with additional `data.geography-inputs-v1` and `data.layout-inputs-v1`
 capabilities. It builds two guarded occurrences from the
 [authored hall fixture](../../tests/location_doorway_cases.gd) and patches
-only west's ordered markers in `Overrides/hamlets.json`. Source model
+west's ordered markers in `Overrides/hamlets.json`. Source model
 guards use the player's pinned classic edition. No artwork is redistributed.
 Changing effective area, site, host or referenced block content invalidates
 an incompatible native generation. See [WORLD requests and lifetime](../../scripts/world/ARRIVALS.md#bounded-exterior-residency).
+
+## Town footprints
+
+In the [Twin Falls fixture](../../tests/exterior_area_cases.gd), enable
+`hamlets` followed by `limits`. This complete loose contribution to
+`Overrides/hamlets.json` demonstrates a west edge and three independent
+policy rectangles. Preserve any marker edits in the same override.
+
+```json
+{
+  "domain": "world.arrivals", "path": "packs/hamlets", "operation": "patch",
+  "entries": [{
+    "id": "west",
+    "value": {
+      "footprint": {"bounds": [35, -95, 64, -45], "priority": 0, "hidden": false},
+      "areas": {
+        "law": [35, -95, 65.5, -45],
+        "ambience": [35, -95, 62, -45],
+        "discovery": [36, -94, 63, -46]
+      }
+    }
+  }]
+}
+```
+
+* Coordinates are horizontal host metres before origin translation,
+  in the order minimum X, minimum Z, maximum X, maximum Z. Positive X
+  points east and negative Z north. Include the minimum edges, exclude
+  the maxima. Height does not select a town. Both dimensions must be
+  finite, at least 0.05 m, and wholly on the prepared floor.
+* The 8 m cells shortlist candidates. Compare scalar endpoints at MOVE
+  precision. At a translated boundary the earlier of direct and
+  translated float32 roundings belongs to the positive side. No margin
+  or camera offset applies. The same host can supply both sides of a
+  pixel seam where supported. The single-pixel production guard remains.
+* Omit `footprint` for a legacy occurrence without ordinary membership.
+  Preparation distance, collision box, marker, doorway and feature
+  overlap never imply presence. Keep all applicable sites. Highest
+  integer priority (−32768 through 32767) wins a single lookup.
+  Overlapping rectangles of equal priority fail publication. Distinct
+  display names are optional. Site identities must be distinct.
+* Optional `areas` replaces the entire policy object. Each listed
+  rectangle applies only to its named policy. A public town offers
+  discovery on entry to the intersection with its discovery rectangle,
+  defaulting to the full footprint. A hidden one makes no automatic
+  offer. Status reveals a hidden name only from current authorized
+  knowledge. Neither mechanism creates a map mark.
+* Effective footprint and area edits participate in the required
+  host version. Restore the original providers to load an incompatible
+  generation. The prepared definitions stay locked for a live session.
 
 ## Change the landing and abandoned drops
 

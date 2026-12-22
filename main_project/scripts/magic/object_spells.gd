@@ -320,24 +320,11 @@ func _banish(payload: Dictionary, entry: Dictionary, operation: String) -> Dicti
 	if _banishing.is_empty():
 		var read := model(entry.effect)
 		if not read.ok: return read
-		var location: Dictionary = c.world.encounter_context(_scope)
-		if not location.ok: return location
-		var ticket: Dictionary = c.world.native_layout_ticket(location.layout)
-		var context: Dictionary = c.sensing._pose(payload.caster,ticket)
-		if not context.ok: return context
+		var observed: Dictionary = c.world.nearby.banish(self,_scope,payload.caster,read.value.options)
+		if not observed.ok: return observed
 		var targets := []
-		for actor: String in c.enemies.sensory_roster(_scope):
-			var facts: Dictionary = c.enemies.utility_actor(_scope,actor)
-			if not facts.ok: return facts
-			if not facts.categories.any(func(group): return group in read.value.options.groups): continue
-			if facts.layout_ticket != ticket: continue
-			var pose: Dictionary = c.sensing._pose(actor,ticket)
-			if not pose.ok: return pose
-			if context.position.distance_to(pose.position) >= float(read.value.options.radius): continue
-			if read.value.options.line_of_sight:
-				var path: Dictionary = c.enemies.placement.assembly.sensory_path(facts.layout_ticket,context.eye,pose.position,[],false)
-				if not path.ok: return path
-				if not path.clear: continue
+		for subject: Dictionary in observed.matches[0]:
+			var actor: String = subject.id
 			var eligible: Dictionary = c.enemies.banish_eligibility(self,_scope,actor)
 			if not eligible.ok: return eligible
 			if eligible.eligible: targets.append(actor)
@@ -349,6 +336,7 @@ func _banish(payload: Dictionary, entry: Dictionary, operation: String) -> Dicti
 			var rolled := roll(int(_banishing.chance))
 			if not rolled.ok: return rolled
 			_banishing.accepted[actor] = rolled.success
+			if _fault("banish_after_roll"): return fail("Assigned banishment awaits delivery.")
 		if _banishing.accepted[actor]:
 			var removed: Dictionary = c.enemies.banish(self,_scope,actor,operation)
 			if not removed.ok: return removed

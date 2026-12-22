@@ -825,6 +825,8 @@ func prepare_native_presentation(owner: Object, packet: Dictionary) -> Dictionar
 	if is_instance_valid(corpse_visuals): corpse_visuals.synchronize()
 	var art: Dictionary = first_person_visuals.prepare_native(owner,packet)
 	if not art.ok: return art
+	var utility: Dictionary = utility_presentation.prepare_native(packet)
+	if not utility.ok: return utility
 	_native_reveal_scope = packet.ticket.scope
 	return {"ok":core.completion.attest(self,packet)}
 func _prepare_combat_media(scope: String) -> void:

@@ -2,6 +2,8 @@ extends RefCounted
 ## One current geographic view per live assignment. During a covered
 ## replacement the candidate is private until the accepted landing commits.
 const Routes = preload("res://scripts/world/arrival_routes.gd")
+const Location = preload("res://scripts/world/location_context.gd")
+var _transition := 0
 const Policy = preload("res://scripts/data/origin_policy.gd")
 const Context = preload("res://scripts/save/native_context.gd")
 const Geo = preload("res://scripts/data/geography_inputs.gd")
@@ -25,6 +27,7 @@ func active() -> bool: return not _view.is_empty()
 func generation() -> int: return _generation
 
 func retire() -> void:
+	_transition = 0
 	_generation += 1
 	_route = {}
 	_policy = {}
@@ -54,7 +57,7 @@ static func resolve(registry: RefCounted, route: Dictionary, point: Dictionary, 
 	return {"ok":true,"coverage":coverage,"point":point,"region":coverage.region,
 		"site_region":route.site_region,"terrain":{"available":false}}
 
-func prepare(route: Dictionary, side: String, pose: Vector3, offset := Vector3.ZERO) -> Dictionary:
+func prepare(route: Dictionary, side: String, pose: Vector3, offset := Vector3.ZERO, areas: RefCounted = null) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	var registry: RefCounted = w._assembly().registry
 	var policy: Dictionary = registry.query(Policy.DOMAIN,"policy","active")
@@ -62,6 +65,12 @@ func prepare(route: Dictionary, side: String, pose: Vector3, offset := Vector3.Z
 	var resolved := resolve(registry,route,Routes.geography(route,pose,side,offset))
 	if not resolved.ok: return resolved
 	if not safe(pose): return refuse("Landing outside verified local precision.")
+	if areas == null: areas = w.residency
+	if side == "exterior" and (not areas._exterior or areas._host != route.get("exterior",route.get("host")) or areas._content != registry.content_ticket()):
+		return refuse("Required exterior membership assignment unavailable.")
+	resolved.membership = Location.at(areas._presence,pose,offset) if side == "exterior" else Location.empty()
+	if not resolved.membership.ok: return resolved.membership
+	if side == "dungeon": resolved.membership.interior = [route.dungeon]
 	return {"ok":true,"route":route,"policy":policy.record.value,"ticket":registry.content_ticket(),
 		"offset":offset,"resolved":resolved,"pose":pose,"side":side}
 
@@ -107,17 +116,34 @@ func install(candidate: Dictionary, serial: int, notify: bool) -> void:
 	translation = candidate.offset
 	_pose = candidate.pose
 	_serial = serial
-	_publish(candidate.resolved,notify,{})
+	_publish(candidate.resolved,notify,{},"door")
 
-func _publish(resolved: Dictionary, notify: bool, shift: Dictionary) -> void:
+func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: String) -> void:
 	var w: RefCounted = _world.get_ref()
 	var previous := _view
 	_coverage = resolved.coverage
-	_view = resolved.point.merged({"session":w._scope,"layout":w._state.layout,"site":_route.site,
+	_view = resolved.point.merged({"session":w._scope,"layout":w._state.layout,"site":_route.site,"visit":w._state.visit.id,
 		"area":w._state.area.kind,"site_region":resolved.site_region,"region":resolved.region,
 		"terrain":resolved.terrain,"origin":translation,"generation":_generation,"doorway":w._state.get("traversal",{}).get("doorway","")})
+	_view.merge(resolved.membership)
 	if not notify or previous.is_empty(): return
 	var published := _view
+	# On an unpopulated floor only a pixel/region or layout change can
+	# change the geographic context. Keep ordinary pose updates cheap.
+	var change := {}
+	if cause == "door" or not w.residency._presence.is_empty() or previous.pixel != published.pixel or previous.region != published.region:
+		change = Location.change(previous,published,cause,_transition+1,published.doorway if cause == "door" else "")
+	if not change.is_empty():
+		_transition += 1
+		w.context_changed.emit(change.duplicate(true))
+		var source := {"session":w._scope,"transition":_transition,"cause":cause,"entrance":change.entrance}
+		for reaction: Dictionary in change.reactions:
+			if not is_same(published,_view): return
+			w.scope_changed.emit(source.merged(reaction).duplicate(true))
+		for site: String in change.offers:
+			if not is_same(published,_view): return
+			w.discovery_entry.emit(source.merged({"site":site}))
+	if not is_same(published,_view): return
 	if not shift.is_empty(): w.origin_shifted.emit(shift.duplicate(true))
 	if is_same(published,_view) and previous.pixel != published.pixel:
 		w.pixel_changed.emit(previous.pixel.duplicate(),published.pixel.duplicate())
@@ -175,12 +201,18 @@ func synchronize(placement: Node3D, movement: Dictionary = {}) -> void:
 	if _view.area == "dungeon" and delta == Vector3.ZERO: return
 	var resolved := resolve(w._assembly().registry,_route,Routes.geography(_route,pose,_view.area,translation),_coverage)
 	if not resolved.ok: return _recover(resolved.get("reason","Invalid geographic point."))
+	if _view.area == "exterior":
+		resolved.membership = Location.at(w.residency._presence,pose,translation)
+		if not resolved.membership.ok: return _recover("Ambiguous settlement membership.")
+	else:
+		resolved.membership = Location.empty()
+		resolved.membership.interior = _view.interior
 	var shift := {}
 	if delta != Vector3.ZERO and c.gates.effective_rate() > 0.0 and not w.crossing.busy() and not c.busy():
 		var result := _shift(w,c,delta,movement)
 		if not result.ok: return _recover(result.reason)
 		shift = result.get("event",{})
-	_publish(resolved,true,shift)
+	_publish(resolved,true,shift,"movement" if not movement.is_empty() else w.crossing.placement_cause())
 
 func authorizes(request: Dictionary) -> bool:
 	return not _pending.is_empty() and request == _pending and _pending.generation == _generation

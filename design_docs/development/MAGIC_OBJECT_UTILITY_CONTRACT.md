@@ -161,12 +161,25 @@ callback is introduced here.
 
 ## Banishment
 
-Dispel Undead/Daedra use a dedicated loaded-location query: strict distance <14
-metres in the shipped DFU world-unit baseline, matching NPC groups, through walls.
+Dispel Undead/Daedra request a fresh [WORLD observation](../../main_project/scripts/world/ARRIVALS.md#nearby-subjects)
+at initial assignment. Shipped profiles use strict 3D distance below 14
+metres in the loaded location, matching NPC groups, through walls.
 Range, group and line-of-sight policy are resolved DATA. They do not borrow detection
 buffs or automatically add ordinary per-target spell defenses. Each eligible actor
 receives one independent retained roll in stable identity order. No recipient cap
 silently drops actors.
+
+An `options` replacement inside a complete `magic.objects` profile value
+can use `{"groups":["undead"],"scope":"interior","radius":8,"line_of_sight":true}`.
+Radius is 0.001–8192 m. Use a nonempty unique selection of `humanoid`,
+`animals`, `undead`, `daedra` and `none`. Only NPC-supplied groups match.
+The optional [scope](MAGIC_UTILITY_SOCIAL_CONTRACT.md#detection-and-illumination-consumers)
+has the same loaded default as detection. NPC protection and admission
+still apply. Ignore passive lists even when sampled on this tick. Discard
+the observation after assigning the stable list. Each delivered decision
+and recipient is cleared as the cursor advances. A retry finishes the
+pending roll and remaining assignments without widening or paying again.
+Active banishment work remains outside supported SAVE boundaries.
 
 The actual unclaimed PH provider proves the supported absence of quest claims.
 Claimed actors require a real QUEST banishment outcome and stay protected when it

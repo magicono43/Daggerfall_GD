@@ -26,8 +26,17 @@ static func validate(v: Dictionary) -> String:
 				return "Expected one site and southwest tile origin."
 			return ""
 		"town":
-			if v.size() != 9 or not Geo.valid_ref(v.get("site")) or not Geo.valid_ref(v.get("layout")) or v.host == v.layout or not v.get("markers") is Array or v.markers.is_empty():
+			if v.size() != 9+int(v.has("footprint"))+int(v.has("areas")) or not Geo.valid_ref(v.get("site")) or not Geo.valid_ref(v.get("layout")) or v.host == v.layout or not v.get("markers") is Array or v.markers.is_empty():
 				return "Town requires a distinct layout, geographic site and ordered arrival markers."
+			if v.has("footprint"):
+				var f: Variant = v.footprint
+				if not f is Dictionary or f.size() != 3 or not _rectangle(f.get("bounds")) or not N.integer(f.get("priority"),-32768,32767) or not f.get("hidden") is bool:
+					return "footprint requires ordered X/Z bounds, integer priority and explicit hidden flag."
+			if v.has("areas"):
+				if not v.areas is Dictionary or not v.has("footprint"): return "areas require a town footprint."
+				for policy: String in v.areas:
+					if policy not in ["law","ambience","discovery"] or not _rectangle(v.areas[policy]):
+						return "areas requires independent law, ambience or discovery X/Z bounds."
 		"feature":
 			if v.size() != 6+int(v.has("tint")): return "Independent features take center, size and optional tint."
 			if v.has("tint"):
@@ -46,6 +55,34 @@ static func validate(v: Dictionary) -> String:
 		ids[m.id] = true
 		if not box(v).has_point(Frame.vector(m.position)): return "Arrival leaves its authored area."
 	return ""
+
+static func _rectangle(bounds: Variant) -> bool:
+	if not bounds is Array or bounds.size() != 4: return false
+	for n: Variant in bounds:
+		if not _number(n): return false
+	return bounds[2]-bounds[0] >= 0.05 and bounds[3]-bounds[1] >= 0.05
+
+## Half-open rectangles in authored host metres. Use scalar endpoints, not
+## Rect2.end (another float32 addition can move an otherwise shared edge).
+static func _overlap(a: Array, b: Array) -> bool:
+	return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+static func _check_presence(row: Dictionary, lo: Vector3, hi: Vector3, seen: Dictionary, issue: Callable) -> Dictionary:
+	var v: Dictionary = row.value
+	var f: Dictionary = v.footprint
+	for bounds: Array in [f.bounds]+v.get("areas",{}).values():
+		if bounds[0] < lo.x or bounds[1] < lo.z or bounds[2] > hi.x or bounds[3] > hi.z:
+			return issue.call(row,"footprint" if is_same(bounds,f.bounds) else "areas","Presence outside prepared host.",v.host)
+	var group: String = "presence/"+v.host+"/"+str(int(f.priority))
+	if not seen.has(group): seen[group] = []
+	for other: Dictionary in seen[group]:
+		if _overlap(f.bounds,other.value.footprint.bounds):
+			var previous: Dictionary = other.fields.footprint
+			var changed_here: bool = row.fields.footprint != row.contributors.front()
+			var blame: Dictionary = other if previous.provider == "@loose" or (not changed_here and previous != other.contributors.front()) else row
+			return issue.call(blame,"footprint","Overlapping towns require distinct priorities.",other.value.site if blame == row else v.site)
+	seen[group].append(row)
+	return {}
 
 static func box(v: Dictionary) -> AABB:
 	var size := Frame.vector(v.size)
@@ -101,10 +138,24 @@ static func check(resources: Dictionary, row: Dictionary, lookup: Callable, issu
 		var block: Dictionary = lookup.call(resources,"layout.inputs",p.block)
 		if p.context != "exterior" or block.get("kind") != "block" or block.data.format != "RMB" or block.data.mode != "authored":
 			return issue.call(row,"layout","Authored exterior RMB occurrences required.",v.layout)
+	if v.has("footprint"): return _check_presence(row,lo,hi,seen,issue)
 	return {}
 
 static func cell(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x/CELL),floori(p.z/CELL))
+
+static func _index_presence(grid: Dictionary, a: Dictionary, region: String) -> void:
+	if not a.has("footprint"): return
+	var policies: Dictionary = a.get("areas",{}).merged({"town":a.footprint.bounds})
+	for policy: String in policies:
+		var b: Array = policies[policy]
+		var area := {"policy":policy,"site":a.site,"region":region,"bounds":b,"priority":int(a.footprint.priority),
+			"hidden":a.footprint.hidden,"separate_discovery":policies.has("discovery")}
+		for x in range(floori(b[0]/CELL),floori(b[2]/CELL)+1):
+			for z in range(floori(b[1]/CELL),floori(b[3]/CELL)+1):
+				var k := Vector2i(x,z)
+				if not grid.has(k): grid[k] = []
+				grid[k].append(area)
 
 func publish(resources: Dictionary, rows: Array, lookup: Callable) -> void:
 	var versions := {}
@@ -121,7 +172,7 @@ func publish(resources: Dictionary, rows: Array, lookup: Callable) -> void:
 				versions[key] = Hash.digest_plain(Registry.persistence_record(target))
 			inputs.append(versions[key])
 		a.version = Hash.digest_plain(inputs)
-		if not _hosts.has(a.host): _hosts[a.host] = {"ids":{},"grid":{},"bounds":{}}
+		if not _hosts.has(a.host): _hosts[a.host] = {"ids":{},"grid":{},"bounds":{},"presence":{}}
 		var group: Dictionary = _hosts[a.host]
 		group.ids[a.id] = a.version
 		if a.kind == "frame":
@@ -131,7 +182,9 @@ func publish(resources: Dictionary, rows: Array, lookup: Callable) -> void:
 			a.extent = lookup.call(resources,"layout.inputs",a.host).data.location_assembly.actor_environment.bounds.duplicate(true)
 			_frames[a.host] = a
 			continue
-		if a.kind == "town": _sites[a.host+"/"+a.site] = a.id
+		if a.kind == "town":
+			_sites[a.host+"/"+a.site] = a.id
+			_index_presence(group.presence,a,lookup.call(resources,Geo.DOMAIN,a.site).data.region)
 		var bounds := box(a)
 		group.bounds[a.id] = bounds
 		var first := cell(bounds.position)
@@ -156,7 +209,7 @@ func query(q: Dictionary) -> Dictionary:
 		"frame":
 			var route: Dictionary = _frames.get(host,{})
 			return {"ok":true,"route":route.merged({"coverage":version(host)}) if not route.is_empty() else {}}
-		"coverage": return {"ok":true,"version":version(host),"grid":_hosts.get(host,{}).get("grid",{}),"bounds":_hosts.get(host,{}).get("bounds",{})}
+		"coverage": return {"ok":true,"version":version(host),"grid":_hosts.get(host,{}).get("grid",{}),"bounds":_hosts.get(host,{}).get("bounds",{}),"presence":_hosts.get(host,{}).get("presence",{})}
 		"area":
 			var id: Variant = q.get("id","")
 			if q.get("site") is String: id = _sites.get(host+"/"+q.site,"")

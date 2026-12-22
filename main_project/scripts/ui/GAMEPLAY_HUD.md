@@ -109,8 +109,14 @@ identity or eligibility. Geometry is shared with independent input mapping tests
 
 Heading is `atan2(actual_camera_forward.x, -actual_camera_forward.z)`, clockwise
 from project north -Z toward east +X. It includes actual parent rotation, uses
-current camera state after load and adds no detection markers or map discovery.
+current camera state after load and grants no map discovery.
 The classic compass strip is one 258-pixel revolution plus a 64-pixel wrap window.
+When the compass is visible, [utility presentation](../av/utility_magic.gd)
+supplies normalized horizontal bearings and authorized tints for current
+detectors. Straight ahead is centred. Left and right clamp at ±90°.
+The canvas draws an original five-by-three pointer directly above the
+box at its actual scale. Topic icons, descriptions and hit areas are
+absent. HUD retirement and source expiry remove these passive pointers.
 
 The passive HUD may use a transparent sampled SubViewport with input disabled;
 the same canvas-coordinate rectangles survive sampling. Menus and details remain

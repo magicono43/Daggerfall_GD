@@ -7,6 +7,12 @@ const FLOOR := "packs/ph#exterior"
 const WEST := BASE+"#west"
 const EAST := BASE+"#east"
 const ROCK := BASE+"#rock"
+const HIDDEN := BASE+"#hidden"
+const Location = preload("res://scripts/world/location_context.gd")
+var changes := []
+var reactions := []
+var offers := []
+var authored := false
 var pending := []
 var delay := ""
 var notice := "Please wait..."
@@ -24,6 +30,7 @@ func _feature(center: Array) -> Dictionary:
 	return {"schema":Areas.VERSION,"host":FLOOR,"kind":"feature","center":center,"size":[2,2,2],"provenance":{"fixture":"bounded rock"}}
 
 func install(h) -> bool:
+	authored = h.case_mode in ["origin-areas-presence","origin-areas-edge","origin-areas-review"]
 	if h.stage == "outside": return true
 	var prior: String = h.stage
 	if prior == "origin-changed": h.stage = "origin-areas"
@@ -40,8 +47,8 @@ func install(h) -> bool:
 	var locations := []
 	var layouts := [{"id":"hall","value":pair.block}]
 	var areas := [{"id":"rock","value":_feature([58.5,1,-63.6])}]
-	for key: String in ["west","east"]:
-		var x := 49.0 if key == "west" else 81.0
+	for key: String in (["west","east","hidden"] if authored else ["west","east"]):
+		var x := 49.0 if key == "west" else (81.0 if key == "east" else 17.0)
 		var site := BASE+"#"+key
 		locations.append({"id":key,"value":{"schema":"geography-inputs-v1","kind":"location","mappings":[],
 			"data":{"name":"Twin Falls","region":"packs/classic#region-17","position":[109,158],"type":0,"dungeon":2,
@@ -55,6 +62,12 @@ func install(h) -> bool:
 		layouts.append({"id":key+"-layout","value":layout})
 		var town := {"schema":Areas.VERSION,"kind":"town","host":FLOOR,"site":site,"layout":site+"-layout",
 			"center":[x,10,-70],"size":[29,23.8,50],"markers":[_marker("square",x,-56)],"provenance":{"fixture":"two guarded building links"}}
+		if authored:
+			var edge: bool = h.stage == "origin-areas-edge"
+			var bounds := [35,-95,63,-45] if key == "west" else [64 if edge else 65,-95,96,-45]
+			if key == "hidden": bounds = [63.5,-95,64.5,-45] if edge else [64.25,-59,64.75,-52]
+			town.footprint = {"bounds":bounds,"priority":-1 if key == "hidden" else 0,"hidden":key == "hidden"}
+			if key == "west": town.areas = {"law":[35,-95,63,-45],"ambience":[35,-95,62,-45]}
 		areas.append({"id":key,"value":town})
 	if h.stage == "origin-areas-live":
 		# Short, off-path live boxes around the same landing. Only
@@ -70,6 +83,10 @@ func install(h) -> bool:
 		layouts.append({"id":"dry","value":dry})
 		areas.append({"id":"dry-frame","value":{"schema":Areas.VERSION,"kind":"frame","host":BASE+"#dry",
 			"tile_origin":[50,40],"site":WEST,"provenance":{"fixture":"independent dry layout"}}})
+		var dry_town: Dictionary = areas[2].value.duplicate(true)
+		dry_town.host = BASE+"#dry"
+		dry_town.footprint = {"bounds":[65,-95,96,-45],"priority":0,"hidden":false}
+		areas.append({"id":"dry-east","value":dry_town})
 	if h.stage == "origin-areas-growth":
 		for i in 128:
 			var extra := _feature([3+(i%16)*2,1,-5-floori(i/16.0)*2])
@@ -82,6 +99,11 @@ func install(h) -> bool:
 	if not Mods._put(folder.path_join("layouts.json"),Mods.envelope("layout.inputs",BASE,"add",layouts)): return false
 	if not Mods._put(folder.path_join("areas.json"),Mods.envelope("world.arrivals",BASE,"add",areas)): return false
 	if h.stage == "origin-areas-review":
+		manifest.content.append_array(["overlap.json","extent.json","reference.json"])
+		var bad := {"overlap":{"footprint":{"bounds":[60,-95,90,-45],"priority":-1,"hidden":false}},
+			"extent":{"areas":{"law":[-1,-95,90,-45]}},"reference":{"site":BASE+"#absent"}}
+		for file: String in bad:
+			if not Mods._put(folder.path_join(file+".json"),Mods.envelope(Mods.DOMAIN,BASE,"patch",[{"id":"east","value":bad[file]}])): return false
 		manifest.content.append_array(["duplicate.json","unsafe.json","broken.json"])
 		var bad_ids := [{"id":"repeat","value":_feature([14,1,-60])},{"id":"repeat","value":_feature([20,1,-60])}]
 		if not Mods._put(folder.path_join("duplicate.json"),Mods.envelope(Mods.DOMAIN,BASE,"add",bad_ids)): return false
@@ -89,8 +111,18 @@ func install(h) -> bool:
 		if not Mods._put(folder.path_join("broken.json"),Mods.envelope(Mods.DOMAIN,BASE,"patch",[{"id":"west","value":{"layout":BASE+"#absent"}}])): return false
 	if not Mods._put(folder.path_join("mod.json"),manifest) or not Mods._enable(mods,"hamlets"): return false
 	var replacement := [_marker("square",50,-56),_marker("bridge",51,-56)]
-	if prior == "origin-changed": replacement[0].position[0] = 52
+	if prior == "origin-changed" and not authored: replacement[0].position[0] = 52
 	var patch := [{"id":"west","value":{"markers":replacement}}]
+	if authored:
+		var next: String = mods.root.path_join("Mods/limits")
+		var second := {"manifest_version":1,"id":"limits","version":"1.0.0","name":"Town limits",
+			"dependencies":[{"id":"hamlets","version":"1.0.0"}],"capabilities":["data.dungeon-crossing-v1"],"content":["limits.json"]}
+		var policies := {"law":[35,-95,65.5,-45],"ambience":[35,-95,62,-45]}
+		var installed := [{"id":"west","value":{"areas":policies,"footprint":{"bounds":[35,-95,63.5,-45],"priority":0,"hidden":false}}}]
+		if not Mods._put(next.path_join("limits.json"),Mods.envelope(Mods.DOMAIN,BASE,"patch",installed)): return false
+		if not Mods._put(next.path_join("mod.json"),second) or not Mods._enable(mods,"limits"): return false
+		patch[0].value.footprint = {"bounds":[35,-95,63.75 if prior == "origin-changed" else 64,-45],"priority":0,"hidden":false}
+		patch.append({"id":"east","value":{"markers":[_marker("square",81,-56),_marker("second",82,-56)]}})
 	if not Mods._put(mods.root.path_join("Overrides/hamlets.json"),Mods.envelope(Mods.DOMAIN,BASE,"patch",patch)): return false
 	if prior == "area-flight":
 		var csv := FileAccess.open(mods.root.path_join("Overrides/streaming.csv"),FileAccess.WRITE)
@@ -105,9 +137,9 @@ func install(h) -> bool:
 func recover(h) -> bool:
 	var controller: RefCounted = h.host.controller
 	var registry: RefCounted = controller.providers.definitions
-	var expected := {"broken.json":"layout","unsafe.json":"size","duplicate.json":""}
+	var expected := {"broken.json":"layout","unsafe.json":"size","duplicate.json":"","extent.json":"areas","reference.json":"site","overlap.json":"footprint"}
 	h.observations.rejected = []
-	for step in 3:
+	for step in expected.size():
 		var failed: Dictionary = controller.prepared_content
 		h.check("bad candidate prevents publication "+str(step),true,not failed.ok and registry.content_ticket() < 0 and not registry.check_commit(failed.ticket,controller.mods).ok)
 		if not h.result().ok or failed.get("issues",[]).is_empty(): return false
@@ -133,7 +165,12 @@ func publication(h) -> bool:
 	h.check("both scoped sites",true,a.ok and b.ok and a.area.id == WEST and b.area.id == EAST)
 	if not h.result().ok: return false
 	h.check("unrelated entrance unchanged",81.0,b.area.markers[0].position[0])
-	h.check("selected loose marker",52.0 if h.stage == "origin-changed" else 50.0,a.area.markers[0].position[0])
+	h.check("selected loose marker",52.0 if h.stage == "origin-changed" and not authored else 50.0,a.area.markers[0].position[0])
+	if authored:
+		h.check("ordered package policy and later loose marker survive",true,a.area.areas.law[2] == 65.5 and b.area.markers[1].id == "second")
+		h.check("loose footprint independent of unchanged collision",true,a.area.footprint.bounds[2] == (63.75 if h.stage == "origin-changed" else 64.0) and a.area.center[0] == 49)
+		_bounds_checks(h,a.area,b.area)
+		if not h.result().ok: return false
 	var bad := {"schema":Areas.VERSION,"kind":"town","host":FLOOR,"site":WEST,"layout":WEST+"-layout",
 		"center":[49,10,-70],"size":[29,23.8,50],"markers":[_marker("a",49,-56),_marker("a",50,-56)],"provenance":{"fixture":"duplicates"}}
 	h.check("duplicate marker IDs refused",true,not Areas.validate(bad).is_empty())
@@ -212,14 +249,19 @@ func _standalone(h) -> void:
 		h.core.finish_crossing(w.crossing,operation)
 		h.observations.standalone_failure = build.get("reason",build.get("kind",""))
 		return
-	var stage: Dictionary = w.spatial.prepare(anchors[0],"exterior",Vector3(63,0.91,-68))
-	h.check("standalone placement resolves independently",true,stage.ok and stage.resolved.point.pixel == [109,158])
+	var assignment := preload("res://scripts/world/exterior_residency.gd").new(w)
+	var pose := Vector3(80,0.91,-68)
+	h.check("another assignment cannot supply footprints",false,w.spatial.prepare(anchors[0],"exterior",pose).ok)
+	h.check("standalone assignment prepared",true,assignment.configure(ticket,1).ok)
+	var stage: Dictionary = w.spatial.prepare(anchors[0],"exterior",pose,Vector3.ZERO,assignment)
+	h.check("standalone placement resolves independently",true,stage.ok and stage.resolved.point.pixel == [109,158] and stage.resolved.membership.town == EAST)
 	if stage.ok:
 		var saved := {"layout":id,"location":WEST,"geography":stage.resolved.point,"spatial":{"frame":Routes.FRAME,"translation":[0,0,0],
 			"site_region":anchors[0].site_region,"region":stage.resolved.region,"anchor":Routes.geography(anchors[0],Vector3.ZERO,"dungeon"),"coverage":anchors[0].coverage}}
 		h.check("standalone native compatibility",true,w._validate_spatial(saved,false).ok)
 		saved.spatial.coverage = "stale"
 		h.check("standalone changed assignment rejected",false,w._validate_spatial(saved,false).ok)
+	assignment.retire()
 	loc.cancel(ticket)
 	h.core.finish_crossing(w.crossing,operation)
 	h.check("no assignment or control loss after preparation",true,w.playable(w._scope) and not loc.registered(ticket))
@@ -230,6 +272,11 @@ func play(h) -> void:
 		await _edge(h)
 		if h.result().ok and _live(h):
 			h.check("same-step activation survives combined shift",true,h.core.world.residency.handle(ROCK).ok and events[4].tick == h.observations.combined_tick)
+			var crossings := changes.filter(func(e): return "pixel" in e.fields and e.cause == "movement")
+			h.check("both real seam crossings, no event for rebase",true,crossings.size() == 2 and crossings[0].from == EAST and crossings[0].to == WEST and crossings[1].from == WEST and crossings[1].to == EAST and crossings[1].generation == _context(h).generation)
+			if not h.result().ok: return
+			h.check("overlap spans seam with stable public winner",true,HIDDEN in _context(h).towns and _context(h).town == EAST and HIDDEN not in offers)
+			h.check("one ordered shared-edge reaction",true,reactions.slice(-2) == [["exit",WEST,crossings.back().transition],["entry",EAST,crossings.back().transition]])
 		return
 	delay = ROCK
 	await super.play(h)
@@ -244,11 +291,17 @@ func play(h) -> void:
 		h.observations.live_features = count
 		h.check("all near features live",16,count)
 		return
+	if authored:
+		if not await _save_edge(h): return
 	if not await h._save("outside"): return
 	h.check("exterior writer with two live towns",true,h.expected.has("outside"))
 
 func reader(h) -> bool:
 	if not _live(h): return false
+	if authored:
+		h.check("restored presence without an entry",true,changes.is_empty() and offers.is_empty() and _context(h).town.is_empty())
+		if not h.result().ok: return false
+		if h.stage in ["outside","area-presence"]: return await _read_edge(h)
 	if h.stage.begins_with("area-"):
 		if h.stage == "area-routes": await _routes(h)
 		elif h.stage == "area-loss": await _lost(h)
@@ -260,7 +313,7 @@ func reader(h) -> bool:
 func review_outdoors(h) -> void:
 	# Loaded only by the rendered disposable reader. Keep the ordinary
 	# gameplay loop and input devices in control for a short human check.
-	await _look_out(h)
+	if not authored: await _look_out(h)
 	var release_at := 0
 	var end := Time.get_ticks_msec()+25000
 	while Time.get_ticks_msec() < end and h.core.snapshot().ready and h.core.world.outdoors():
@@ -465,6 +518,9 @@ func _routes(h) -> void:
 	var x: RefCounted = w.crossing
 	var start := _position(h)
 	var saved_visit: Dictionary = w.visit.dormant.duplicate(true)
+	if authored:
+		_profile_presence(h,r._presence)
+		if not h.result().ok: return
 	var request := {"session":w._scope,"generation":w.spatial.generation(),"intent":"general","layout":FLOOR,"site":WEST}
 	h.check("foreign requester denied",false,x.teleport(self,request,_access).ok)
 	request.generation -= 1
@@ -477,6 +533,14 @@ func _routes(h) -> void:
 	var moved := await _complete(h,_teleport(h,approach))
 	h.check("clear authored building approach",true,moved.ok)
 	if not h.result().ok: return
+	if authored:
+		var parent := _context(h)
+		var child: Dictionary = w.containment(w._scope,r.handle(WEST),front.entrance)
+		h.check("controlled LOC child of verified occurrence",true,child.ok and child.town == WEST and child.building == [WEST,front.layout,"a","hall"] and child.interior == child.building+[front.interior])
+		if not h.result().ok: return
+		var nested := Location.change(parent,child,"door",1,front.entrance)
+		h.check("nested door changes child without crossing parent",true,nested.entrance == "a-front" and not nested.fields.has("towns") and nested.offers.is_empty() and nested.reactions.size() == 2)
+		h.check("unavailable building and unrelated site stay unbound",true,not w.containment(w._scope,{},"a-front").ok and not w.containment(w._scope,r.handle(EAST),"a-front").ok)
 	await h.frames(4)
 	h.aim(r.door(r.handle(WEST),"a-front").position)
 	await h.frames(3)
@@ -491,21 +555,32 @@ func _routes(h) -> void:
 	h.check("ready coordinate exact",true,exact.ok and exact.get("placement") == "exact" and _position(h).distance_to(Vector3(63,0.91,-68)) < 0.001)
 	var corrected := _teleport(h,Vector3(63,0.97,-68))
 	h.check("bounded ordered correction",true,corrected.ok and corrected.get("placement") == "corrected" and corrected.correction == 1 and absf(corrected.displacement.y+0.025) < 0.00001)
+	if authored:
+		h.check("corrected geography matches accepted capsule",true,absf(_context(h).height-_position(h).y) < 0.0001 and _context(h).town == WEST)
 	h.check("no added travel time",now,c.calendar.query().timestamp)
 	if not h.result().ok: return
 	var before := _position(h)
+	var before_failures := changes.size()
 	var blocked := await _complete(h,_teleport(h,Vector3(58.5,0.91,-63.6)))
 	h.check("specific obstruction retains exact source",true,not blocked.ok and blocked.get("unplaceable",false) and before == _position(h))
 	h.check("absent general site explicitly refused",false,_teleport(h,BASE+"#absent").ok)
+	h.check("no failed placement event",before_failures,changes.size())
 	var anchor := await _recall(h,"anchor")
 	h.check("real paid Recall anchor",true,anchor.ok and c.recall.current_anchor().has("position"))
 	if not h.result().ok: return
 	var recorded: Dictionary = c.recall.current_anchor()
+	if authored:
+		var hidden := await _complete(h,_teleport(h,Vector3(64.5,0.91,-56)))
+		h.check("hidden presence does not authorize disclosure",true,hidden.ok and _context(h).town == HIDDEN and HIDDEN not in offers and w.status_context(w._scope).location == _context(h).region)
+		if not h.result().ok or not await _status(h,"Daggerfall","status-hidden"): return
 	var landing := await _complete(h,_teleport(h,WEST))
 	h.check("effective overridden default",true,landing.ok and landing.marker == "square" and landing.backup == 0 and _position(h).distance_to(Vector3(50,0.91,-56)) < 0.002)
 	if not h.result().ok: return
 	await h.frames(5)
 	h.check("retired other town and stale live entrance",true,not r.handle(EAST).ok and not r.door(first_east,"a-front").ok and r.handle(WEST).ok)
+	if authored:
+		h.check("unloaded occurrence supplies no subject or live child",true,r.subject_coverage(Vector3(81,1,-56)) == "unloaded" and not w.containment(w._scope,first_east,"a-front").ok)
+		_coverage_probe(h,false)
 	h.check("old aimed hit invalid",false,c.interactions._current(entrance))
 	var obstruction := _block(h,Context.unpack(recorded.position))
 	await h.frames(2)
@@ -532,10 +607,13 @@ func _routes(h) -> void:
 	if not h.result().ok: return
 	await h.frames(5)
 	delay = EAST
+	var previous_context := _context(h)
+	var before_east := changes.size()
 	var old := _teleport(h,EAST)
 	h.check("unready area admitted under exclusive hold",true,old.get("kind") == "pending" and not pending.is_empty() and c.gates.blocked("save") and not _teleport(h,WEST).ok)
 	if not h.result().ok: return
 	h.check("west still usable during east construction",true,r.door(r.handle(WEST),"a-front").ok and not r.handle(EAST).ok)
+	if authored: _coverage_probe(h,false,true)
 	var obsolete: Dictionary = pending.back()
 	var event_count: int = h.outcomes.size()
 	before = _position(h)
@@ -558,11 +636,21 @@ func _routes(h) -> void:
 	obsolete.callback.call(obsolete.lease,true)
 	await h.frames(3)
 	h.check("two stale completions cannot publish or release",true,x.current(fresh.ticket) and not c.gates.simulation() and not r.handle(EAST).ok and before == _position(h) and event_count+1 == h.outcomes.size())
+	h.check("pending, cancelled, revoked and stale preserve public source",true,changes.size() == before_east and _context(h) == previous_context)
 	delay = ""
 	current.callback.call(current.lease,true)
 	current.callback.call(current.lease,true)
 	var destination := await _complete(h,fresh)
 	h.check("only B commits to its own unchanged marker",true,destination.ok and destination.site == EAST and event_count+2 == h.outcomes.size() and _position(h).distance_to(Vector3(81,0.91,-56)) < 0.05)
+	if authored and destination.ok:
+		_coverage_probe(h,true)
+		h.check("old instance still stale at the same site",false,w.containment(w._scope,first_east,"a-front").ok)
+		h.check("teleport skips intervening site",true,changes.size() == before_east+1 and changes.back().from == WEST and changes.back().to == EAST and changes.back().cause == "general")
+		var serial: int = changes.back().transition
+		h.check("ordered dispatch with matching transition",true,reactions.slice(-2) == [["exit",WEST,serial],["entry",EAST,serial]] and offers.back() == EAST and HIDDEN not in offers)
+		w.placed(c.placement.snapshot())
+		current.callback.call(current.lease,true)
+		h.check("repeated pose and completion never redispatch",before_east+1,changes.size())
 	if not h.result().ok: return
 	var populations := []
 	for n in 4:
@@ -576,6 +664,50 @@ func _routes(h) -> void:
 	h.observations.live_bodies = populations
 	h.check("bounded repeated release",true,populations[0] == populations[2] and populations[1] == populations[3])
 	h.check("no visit, pile, boundary or reset replay",true,w.visit.dormant == saved_visit and w.piles.records.has(h.expected.pile.id) and h.boundaries.is_empty() and not r.door(first_east,"a-front").ok and start != _position(h))
+
+## Opt-in point-query cost, outside ordinary frame measurements. Increase
+## only distant definitions. No additional scene or content publication.
+func _profile_presence(h, grid: Dictionary) -> void:
+	var offset: Vector3 = h.core.world.spatial.translation
+	var p := Vector3(63.9,0.91,-69.25)+offset
+	var more := grid.duplicate(true)
+	for i in 128:
+		var x := 2+2*(i%16)
+		var z := -5-2*floori(i/16.0)
+		Areas._index_presence(more,{"site":"remote-"+str(i),"footprint":{"bounds":[x,z,x+1,z+1],"priority":0,"hidden":false}},"region")
+	var view: Dictionary = _context(h)
+	var cost := {}
+	for label: String in ["empty","active","remote"]:
+		var selected: Dictionary = {} if label == "empty" else grid if label == "active" else more
+		var last := {}
+		var start := Time.get_ticks_usec()
+		for i in 256: last = Location.at(selected,p,offset)
+		cost[label] = Time.get_ticks_usec()-start
+		h.check("same point with "+label+" definitions","" if label == "empty" else WEST,last.town)
+	var next := view.duplicate(true)
+	var start := Time.get_ticks_usec()
+	var delta := {}
+	for i in 256: delta = Location.change(view,next,"movement",1)
+	cost.unchanged = Time.get_ticks_usec()-start
+	h.check("new coordinate sample without a boundary",{},delta)
+	h.observations.presence_256_usec = cost
+
+## Controlled occurrence subject on the real registered host. No spawn,
+## demand, inventory grant or new controller for this policy probe.
+func _coverage_probe(h, loaded: bool, preparing := false) -> void:
+	var w: RefCounted = h.core.world
+	var profile: Dictionary = h.core.timed_effects.model("detect-treasure").value.detector.duplicate(true)
+	profile.range = 50
+	var scoped := profile.duplicate(true)
+	scoped.scope = "same-settlement"
+	var origin := {"position":h.shell.placement.frame_position()}
+	var candidate := {"position":Vector3(81,1,-56)+w.spatial.translation,"id":"probe","kind":"pile","treasure":true}
+	var jobs: Array = w.residency._jobs.keys()
+	var observed := preload("res://scripts/world/nearby_objects.gd")._filter(w,origin,w._ticket,[profile,scoped],[candidate,candidate])
+	if preparing:
+		h.check("requested subject coverage unavailable without demand",true,not observed.ok and observed.kind == "unavailable" and jobs == w.residency._jobs.keys())
+		return
+	h.check("active occurrence and duplicate identity "+str(loaded),true,observed.ok and observed.matches[0].size() == int(loaded) and observed.matches[1].size() == int(loaded) and jobs == w.residency._jobs.keys())
 
 func _local_loss(h) -> void:
 	var w: RefCounted = h.core.world
@@ -604,3 +736,202 @@ func _local_loss(h) -> void:
 func _lost(h) -> void:
 	await h._lost_source()
 	h.check("one terminal recovery outcome",true,h.outcomes.size() == 1 and h.outcomes[0].get("recovery",false))
+
+func observe_session(h) -> void:
+	super.observe_session(h)
+	h.core.world.context_changed.connect(_context_change)
+	h.core.world.scope_changed.connect(_reaction)
+	h.core.world.discovery_entry.connect(_offer)
+
+func finish(h) -> void:
+	h.core.world.context_changed.disconnect(_context_change)
+	h.core.world.scope_changed.disconnect(_reaction)
+	h.core.world.discovery_entry.disconnect(_offer)
+	h.observations.context_changes = changes
+	h.observations.discovery_offers = offers
+	super.finish(h)
+
+func _context_change(change: Dictionary) -> void:
+	var h = _host.get_ref()
+	var w: RefCounted = h.core.world
+	var pose: Vector3 = h.shell.placement.frame_position()
+	var current: Dictionary = w.presence(w._scope)
+	var expected := Routes.geography(w.spatial._route,pose,current.area,current.origin)
+	h.check("first callback reads matching frame and MOVE pose",true,current == change.current and w.spatial.current(h.shell.placement) and expected.ok and expected.pixel == current.pixel and expected.offset == current.offset)
+	h.check("monotone transition in this session",true,changes.is_empty() or changes.back().session != change.session or change.transition > changes.back().transition)
+	changes.append({"session":change.session,"transition":change.transition,"from":change.previous.town,"to":current.town,"fields":change.fields,"cause":change.cause,"entrance":change.entrance,"ordered":change.reactions,"generation":current.generation})
+	change.current.towns.clear()
+	h.check("detached reentrant presence",current,w.presence(w._scope))
+
+func _reaction(event: Dictionary) -> void:
+	if event.scope == "towns": reactions.append([event.phase,event.id,event.transition])
+
+func _offer(event: Dictionary) -> void:
+	offers.append(event.site)
+
+func _bounds_checks(h, a: Dictionary, b: Dictionary) -> void:
+	var grid := {}
+	var west := a.duplicate(true)
+	var east := b.duplicate(true)
+	west.footprint.bounds[2] = 64
+	east.footprint.bounds[0] = 64
+	for area: Dictionary in [west,east]: Areas._index_presence(grid,area,"region")
+	var p := Vector3(64,0.91,-70)
+	h.check("half-open exact shared edge",EAST,Location.at(grid,p,Vector3.ZERO).town)
+	h.check("above and below shared edge",[WEST,EAST],[Location.at(grid,p-Vector3.RIGHT*0.0001,Vector3.ZERO).town,Location.at(grid,p+Vector3.RIGHT*0.0001,Vector3.ZERO).town])
+	west.footprint.bounds[2] = 66
+	for order: Array in [[east,west],[west,east]]:
+		grid.clear()
+		for area: Dictionary in order: Areas._index_presence(grid,area,"region")
+		h.check("ambiguous single answer fails","ambiguous",Location.at(grid,p,Vector3.ZERO).get("kind"))
+		west.footprint.priority = 1
+		grid.clear()
+		for area: Dictionary in order: Areas._index_presence(grid,area,"region")
+		var resolved := Location.at(grid,p,Vector3.ZERO)
+		h.check("all matches with explicit winner after reorder",true,resolved.overlap and resolved.towns == [EAST,WEST] and resolved.town == WEST)
+		west.footprint.priority = 0
+	grid.clear()
+	west.areas.discovery = [61,-90,62,-55]
+	Areas._index_presence(grid,west,"region")
+	var before := Location.at(grid,Vector3(60.99,1,-70),Vector3.ZERO)
+	var eligible := Location.at(grid,Vector3(61,1,-70),Vector3.ZERO)
+	var after := Location.at(grid,Vector3(62,1,-70),Vector3.ZERO)
+	h.check("optional discovery gates only the offer",true,before.town == WEST and before.eligible.is_empty() and eligible.town == WEST and eligible.eligible == [WEST] and after.town == WEST and after.eligible.is_empty())
+	h.check("optional ambience ends separately from law",true,before.ambience == [WEST] and after.ambience.is_empty() and after.law == [WEST])
+	for bounds: Array in [[NAN,0,1,1],[0,0,INF,1],[1,0,0,1],[0,0,0,1]]:
+		var bad := a.duplicate(true)
+		bad.erase("id")
+		bad.erase("version")
+		bad.footprint.bounds = bounds
+		h.check("unsafe footprint rejected",true,Areas.validate(bad).contains("footprint"))
+	h.check("missing pose distinct from empty","unavailable",Location.at({},Vector3(INF,0,0),Vector3.ZERO).kind)
+
+func _press(h, code: Key) -> void:
+	h.key(code,true)
+	await h.frames(2)
+	h.key(code,false)
+	await h.frames(2)
+
+func _status(h, expected: String, label: String) -> bool:
+	var w: RefCounted = h.core.world
+	var knowledge: Dictionary = w._state.knowledge.duplicate(true)
+	var before := changes.size()
+	await _press(h,KEY_H)
+	var view: Control = h.shell.status_view
+	var line: String = view.model.get("summary","").get_slice("\n",0)
+	h.observations[label] = line
+	h.check("actual H summary "+label,true,view.active() and line == "You are in "+expected+".")
+	if not view.active(): return false
+	if h.rendered: await h.capture(h.host,label)
+	await _press(h,KEY_H)
+	h.check("H advances to health "+label,true,view.active() and view._panels.size() == 2)
+	await _press(h,KEY_H)
+	h.check("H closes without entry or disclosure",true,not view.active() and knowledge == w._state.knowledge and before == changes.size())
+	return h.result().ok
+
+func _save_edge(h) -> bool:
+	var w: RefCounted = h.core.world
+	h.check("arch only, no live initialization",true,not changes.is_empty() and changes[0].cause == "door" and changes[0].entrance == h.doorway and h.boundaries.size() == 1)
+	if not h.result().ok: return false
+	var edge := await _complete(h,_teleport(h,Vector3(64,0.91,-69.25)))
+	h.check("accepted edge has independent law but no town",true,edge.ok and _context(h).town.is_empty() and _context(h).law == [WEST])
+	if not h.result().ok or not await _cast(h,"starter-detect-treasure"): return false
+	await h.frames(32)
+	var av: Node3D = h.shell.utility_presentation
+	av.refresh()
+	h.observations.edge_detector = {"diagnostics":av.diagnostics.duplicate(true),"subjects":av._subjects.duplicate(true),"point":_position(h)}
+	h.check("one live pile on the ready neighbor",true,av._subjects.size() == 1 and av._subjects[0].kind == "pile" and av._subjects[0].id == h.expected.pile.id and av.markers.size() == 1)
+	if not h.result().ok: return false
+	h.expected.origin = Context.vector(_context(h).origin)
+	h.expected.active = h.core.timed_effects._states[h.core.player_actor].keys()
+	h.check("unrelated host visit still current",true,w._state.location == _context(h).site and w._state.visit.reset_due_after_departure)
+	return h.result().ok
+
+func _walk_to(h, direction: Key, town: String) -> bool:
+	h.key(direction,true)
+	for tick in 55:
+		await h.frames(1)
+		if _context(h).town == town: break
+	h.key(direction,false)
+	await h.frames(2)
+	h.check("walking selects "+town,true,_context(h).town == town and _context(h).pixel == [109,158] and h.boundaries.is_empty())
+	return h.result().ok
+
+func _read_edge(h) -> bool:
+	var w: RefCounted = h.core.world
+	var av: Node3D = h.shell.utility_presentation
+	var target: Area3D = h.shell.interaction_targets.instances.get(h.expected.pile.id)
+	var view := _context(h)
+	var near: Dictionary = h.core.timed_effects.model("detect-treasure").value.detector.duplicate(true)
+	var restricted := near.duplicate(true)
+	restricted.scope = "same-settlement"
+	var observed: Dictionary = w.nearby.detect(h.core.timed_effects.utility,w._scope,h.core.player_actor,[near,restricted])
+	h.check("loaded seam and empty settlement scope",true,observed.ok and observed.matches[0].size() == 1 and observed.matches[1].is_empty())
+	h.check("cold edge without replay",true,events.is_empty() and view.origin == Context.unpack(h.expected.origin) and view.law == [WEST] and _position(h).x == 64.0)
+	h.check("same active contribution and rebuilt HUD",true,h.core.timed_effects._states.get(h.core.player_actor,{}).keys() == h.expected.active and av.markers.size() == 1 and av._subjects[0].id == h.expected.pile.id)
+	if not h.result().ok: return false
+	var direction: float = av.markers.values()[0].fraction
+	h.check("north-facing pile ahead and right",true,direction > 0.65 and direction < 0.8)
+	h.check("quarter turns centre and clamp",true,av.bearing(Vector3.RIGHT,Vector3.RIGHT) == 0.5 and av.bearing(Vector3.FORWARD,Vector3.LEFT) == 0 and av.bearing(Vector3.FORWARD,Vector3.RIGHT) == 1)
+	if h.rendered: await h.capture(h.host,"edge-compass")
+	if not await _status(h,"Daggerfall","status-gap"): return false
+	if not await _walk_to(h,KEY_A,WEST): return false
+	h.check("loose bound crossed before package bound",true,_position(h).x > 63.5 and _context(h).ambience.is_empty())
+	if not await _status(h,"Twin Falls","status-west"): return false
+	if not await _walk_to(h,KEY_D,"") or not await _walk_to(h,KEY_D,EAST): return false
+	h.check("separate IDs and ordered discovery",true,offers == [WEST,EAST] and _context(h).law == [WEST] and w._state.location != EAST)
+	if not await _status(h,"Twin Falls","status-east"): return false
+	h.check("walking east centres the same pointer",true,av.markers.size() == 1 and absf(av.markers.values()[0].fraction-0.5) < 0.08)
+	if not h.result().ok: return false
+	var initial: Dictionary = av._binding
+	var count := changes.size()
+	var shifted := []
+	var on_shift := func(event: Dictionary):
+		var position: Vector3 = Context.unpack(w.piles.records[h.expected.pile.id].placement)+event.origin
+		shifted.append(av._subjects.size() == 1 and av._subjects[0].id == h.expected.pile.id and av._subjects[0].position.distance_to(position) < 0.001 and not w.nearby.current(initial))
+	w.origin_shifted.connect(on_shift)
+	h.key(KEY_D,true)
+	for i in 24:
+		await h.frames(1)
+		if not shifted.is_empty(): break
+	h.key(KEY_D,false)
+	w.origin_shifted.disconnect(on_shift)
+	av.refresh()
+	h.check("active pile translated once at shift callback",[true],shifted)
+	h.check("one current indicator across a real origin shift",true,changes.size() == count and av.markers.size() == 1 and av._binding.get("frame") == w.spatial.generation() and av._binding.frame != initial.frame)
+	if not h.result().ok: return false
+	var old: Dictionary = av._binding
+	var landing := await _complete(h,_teleport(h,Vector3(64.25,0.91,-69.5)))
+	h.check("placement invalidates old observation",true,landing.ok and not w.nearby.current(old))
+	if not h.result().ok: return false
+	await h.frames(4)
+	h.check("real pile ray after rebase",true,is_instance_valid(target) and await _aim(h,target))
+	if not h.result().ok: return false
+	h.check("single translation",true,av._subjects.size() == 1 and av._subjects[0].position.distance_to(Context.unpack(w.piles.records[h.expected.pile.id].placement)+w.spatial.translation) < 0.001)
+	var rows: Array = h.core.items.collections._records(h.expected.pile.container)
+	h.check("current nonempty pile",1,rows.size())
+	if not h.result().ok: return false
+	# Same Grab key and centre click as the arch, from the accepted eye.
+	# Never place a synthetic eye inside the pile's reach.
+	await h.activate_door(KEY_2)
+	var ui: RefCounted = h.shell.inventory_view
+	h.check("actual Grab on "+h.expected.pile.id,true,ui.active() and ui.context.has("remote"))
+	if not h.result().ok:
+		h.observations.activation = h.core.interactions.last_result
+		return false
+	var before: int = h.core.sensing._elapsed
+	var taken: Dictionary = ui.activate(ui._capture(rows[0],ui.context.remote),int(rows[0].quantity))
+	h.check("actual transfer from "+h.expected.pile.id,true,taken.ok)
+	if not taken.ok:
+		h.observations.transfer = taken
+		return false
+	av.refresh()
+	h.check("last pickup clears indicator before timeout",true,h.core.sensing._elapsed == before and av.markers.is_empty() and av._subjects.is_empty() and av.diagnostics.is_empty())
+	h.check("open inventory still holds the empty pile",true,w.piles.records.has(h.expected.pile.id) and h.core.items.collections.contents_summary(w._scope,h.expected.pile.container).count == 0)
+	if not ui.feedback.is_empty(): ui.dismiss_feedback()
+	ui.close()
+	h.shell.render()
+	await h.frames(3)
+	h.check("closing inventory releases pile without rediscovery",true,not w.piles.records.has(h.expected.pile.id) and not is_instance_valid(target) and av.markers.is_empty())
+	if h.rendered: await h.capture(h.host,"edge-empty")
+	return h.result().ok

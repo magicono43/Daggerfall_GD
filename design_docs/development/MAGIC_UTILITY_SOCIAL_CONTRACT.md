@@ -86,7 +86,7 @@ remain independently authorized information and cannot make an attack eligible.
 `utility.presentation(scope,actor)` returns detached current `lights`, `subjects`
 and `refresh_ms`, or an explicit failed required-provider query. Enemy membership
 uses current class/monster construction, independently of hostility. Magic uses
-current active timed effects. Treasure uses current ITEM collection membership for
+current active timed effects or a live soul mark. Treasure uses current ITEM collection membership for
 WORLD dungeon treasure, ground piles and ready corpse containers; empty containers
 and defeated actor representations are excluded. Every candidate belongs to the
 current ready loaded location. No unloaded map/room discovery or inventory access
@@ -98,6 +98,37 @@ color and any combination of `compass` and `aura` representations. NPC body
 `detection_tags` supplies authoritative custom tags. The compatibility default is
 `undead` for body group Undead and `life` otherwise, explicitly replaceable by data.
 No new Life/Undead spell is silently unlocked.
+
+[WORLD proximity](../../main_project/scripts/world/ARRIVALS.md#nearby-subjects)
+runs a shared scan for the effective detectors. A detector can add
+`scope` to its existing model. The default `loaded` includes admitted
+subjects in this layout across a ready seam. `interior` and `exterior`
+limit the side. `same-settlement` requires the same nonempty selected
+town outdoors. A valid mismatch yields no matches. A missing required
+provider yields unavailable. Stock uses strict three-dimensional
+distance below 14 m, 100 ms of eligible time and no sight test.
+
+For example, replace the complete `detector` inside a copy of the
+[shipped model](../../main_project/content/magic/utility_models.json)
+and patch its enclosing `value` field in `magic.timed` / `profiles`.
+The [utility fixture](../../main_project/tests/magic_utility_cases.gd)
+includes the spell, cost, grant and loose override for a new ID.
+
+```json
+{
+  "scope": "interior", "category": "custom-life", "filter": "tags",
+  "tags": ["life"], "range": 40, "line_of_sight": false,
+  "refresh_ms": 60, "presentations": ["compass", "aura"], "color": [1, 0.5, 0.25]
+}
+```
+
+Range is 0.01–512 m, refresh is an integer 1–1000 ms and each RGB
+component is 0–1. A tag filter needs at least one valid tag. With
+`line_of_sight` true, a blocked ray suppresses that contribution alone.
+The shortest active interval schedules the shared sample. Incompatible
+bindings invalidate it immediately. A failed read clears pointers and
+auras and reports unavailable until a successful refresh. A saved active
+source requires the same effective model, including any explicit scope.
 
 Equivalent subject/category results deduplicate with stable source order; requested
 representations compose. The stock AV consumer implements directional markers and

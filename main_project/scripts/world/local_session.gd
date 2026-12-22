@@ -22,6 +22,7 @@ var visit: RefCounted
 var readables: RefCounted
 var _source := {} # Retain the source through provisional activation and rollback.
 var spatial: RefCounted
+var nearby: RefCounted
 const Residency = preload("res://scripts/world/exterior_residency.gd")
 var residency: RefCounted
 var area_scheduler := Callable() # Optional bounded preparation dispatch, never a readiness provider.
@@ -29,11 +30,15 @@ signal pixel_changed(previous: Array, current: Array)
 signal region_changed(previous: String, current: String)
 signal origin_shifted(change: Dictionary)
 signal boundary_changed(previous: Dictionary, current: Dictionary)
+signal context_changed(change: Dictionary)
+signal scope_changed(reaction: Dictionary)
+signal discovery_entry(offer: Dictionary)
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
 	residency = Residency.new(self)
 	spatial = preload("res://scripts/world/spatial_frame.gd").new(self)
+	nearby = preload("res://scripts/world/nearby_objects.gd").new(self)
 	population = preload("res://scripts/world/dungeon_population.gd").new(self)
 	piles = preload("res://scripts/world/ground_piles.gd").new(self)
 	treasure = preload("res://scripts/world/dungeon_treasure.gd").new(self)
@@ -107,6 +112,16 @@ func routes() -> RefCounted:
 func geography(scope: String) -> Dictionary:
 	return spatial.context(scope)
 
+func presence(scope: String) -> Dictionary:
+	return spatial.context(scope)
+
+## Preview the parent/child relationship using a current LOC binding.
+## Building traversal is a separate owner operation.
+func containment(scope: String, area: Dictionary, entrance: String) -> Dictionary:
+	var parent := presence(scope)
+	if not parent.ok or not outdoors() or not _source.is_empty(): return {"ok":false,"kind":"unavailable"}
+	return preload("res://scripts/world/location_context.gd").contained(parent,residency.door(area,entrance))
+
 ## Recheck the actual joint assignment at each final release boundary.
 ## A legacy unmapped room has only its own registered LOC host.
 func playable(scope: String) -> bool:
@@ -176,7 +191,22 @@ func _membership(state: Dictionary) -> Dictionary:
 
 func status_context(scope: String) -> Dictionary:
 	if scope != _scope or _state.is_empty() or scope != _core.get_ref().snapshot().session: return fail("Current WORLD identity unavailable.")
-	return {"ok":true,"session":scope,"location":_state.location,"layout":_state.layout}
+	var state: Dictionary = _source.get("state",_state)
+	if state.area.kind != "exterior":
+		return {"ok":true,"session":scope,"location":state.location,"layout":state.layout}
+	var view := presence(scope)
+	if not view.ok: return view
+	var known: bool = not view.hidden
+	if not known:
+		for mark: Dictionary in state.knowledge.map_records:
+			if mark.site.local == view.town:
+				known = true
+				break
+	var key: String = view.town if known and not view.town.is_empty() else view.region
+	if key.is_empty(): return fail("No public location.")
+	var read: Dictionary = _assembly().registry.query("geography.inputs",key.get_slice("#",0),key.get_slice("#",1))
+	if not read.ok: return fail("Public location unavailable.")
+	return {"ok":true,"session":scope,"layout":state.layout,"location":key,"name":read.record.value.data.name}
 
 ## Actual committed dungeon visit, without contents, timestamps or entry replay.
 func automap_context(scope: String) -> Dictionary:
@@ -223,7 +253,7 @@ func utility_loot(scope: String, ticket: Dictionary) -> Dictionary:
 			if not summary.ok: return summary
 			if int(summary.count) == 0: continue
 			var p: Array = r.placement
-			result.append({"id":id,"kind":"loot","position":Vector3(p[0],p[1],p[2])+spatial.translation,"treasure":true})
+			result.append({"id":id,"kind":"pile" if is_same(records,piles.records) else "loot","position":Vector3(p[0],p[1],p[2])+spatial.translation,"treasure":true})
 	var remains: Dictionary = c.corpses.utility_subjects(scope,ticket)
 	if not remains.ok: return remains
 	result.append_array(remains.subjects)

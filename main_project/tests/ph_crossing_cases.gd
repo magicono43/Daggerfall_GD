@@ -800,7 +800,7 @@ func _save(label: String) -> bool:
 
 func _reader() -> void:
 	if stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
-		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas"] and expected.has("outside"))
+		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence"] and expected.has("outside"))
 		if not result().ok: return
 		expected[stage] = expected.outside
 	check("writer generation present",true,expected.has(stage))
@@ -808,7 +808,11 @@ func _reader() -> void:
 	var before: Dictionary = expected[stage].state
 	var observed := []
 	var restored := func(_previous: Dictionary, state: Dictionary, _reason: String):
-		if state.ready and state.phase == "ready" and observed.is_empty(): observed.append(_facts())
+		if state.ready and state.phase == "ready" and observed.is_empty():
+			observed.append(_facts())
+			if case_mode == "origin-areas-presence":
+				observations.ready_indicators = shell.utility_presentation.markers.size()
+				check("presence and detector prepared before first ready callback",true,observed[0].geography.ok and observed[0].geography.law == ["packs/hamlets#west"] and observations.ready_indicators == 1)
 	core.state_changed.connect(restored)
 	var started := Time.get_ticks_usec()
 	await load_slot(expected[stage].identity)

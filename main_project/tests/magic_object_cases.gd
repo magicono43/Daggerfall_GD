@@ -1,6 +1,12 @@
 extends "res://tests/magic_timed_cases.gd"
 ## Real production owners and stock modal handlers; only authored fixtures and
 ## initial pools/clock/input are controlled. No replacement door/item/death owner.
+## Only for permuting detached projection inputs after a real death. Never
+## installed in CORE. Uses the same readable nonempty ITEM summary for both.
+class RemainsOrder extends "res://scripts/combat/corpse_preparation.gd":
+	func current(scope: String, actor: String) -> bool:
+		return _deaths.has(actor) and _deaths[actor].session == scope
+
 func result() -> Dictionary:
 	var r := super.result(); r.fixture = "magic-objects-v1"; return r
 func install_objects() -> void:
@@ -30,6 +36,18 @@ func install_objects() -> void:
 	host.controller.mods.rescan()
 	if not host.controller.mods.pending().entries.any(func(e): return e.id == "objects.fixture" and e.enabled): host.controller.mods.edit("objects.fixture","toggle")
 func install_object_encounter(root: String, package: Dictionary) -> void:
+	if stage == "banish-live":
+		# Keep the actual PH population, including all of its admission guards.
+		package.content.append("dispel.json")
+		package.capabilities.append("data.magic-objects-v1")
+		var row: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/object_models.json")).entries.filter(func(e): return e.id == "dispel-undead")[0]
+		var model: Dictionary = row.value.value
+		model.options = {"groups":["animals","undead","daedra","humanoid"],"scope":"interior","radius":5,"line_of_sight":false}
+		var patch := {"domain":"magic.objects","path":"profiles","operation":"patch","entries":[{"id":"dispel-undead","value":{"value":model}}]}
+		write(root.path_join("dispel.json"),JSON.stringify(patch))
+		model.options.radius = 8
+		write(host.controller.mods.root.path_join("Overrides/dispel.json"),JSON.stringify(patch))
+		return
 	package.content.append_array(["layout.json","scenario.json","actors.json","slots.json","melee.json","motion.json","object-models.json","reach.json"])
 	package.capabilities.append_array(["data.layout-inputs-v1","data.m2-scenario-v1","data.npc-archetypes-v1","data.enemy-attacks-v1","data.npc-movement-v1","data.magic-objects-v1","data.world-interaction-v1"])
 	var layout: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry_layout.json")).entries[0].value.data
@@ -46,7 +64,7 @@ func install_object_encounter(root: String, package: Dictionary) -> void:
 		var id: String = "objects-actor-"+str(index)
 		var actor: Dictionary = actor_records.filter(func(r): return r.id == source)[0].value.duplicate(true)
 		actor.attack = "objects-melee"; actor.spells = {"mode":"explicit","entries":[],"tiers":[]}; actor.spellcasting = "none"
-		if stage == "mod-review": actor.loadout = "dungeon-skeleton-loadout" # Explicit actual carried-loot context for the competing caster.
+		if stage in ["mod-review","souls"]: actor.loadout = "dungeon-skeleton-loadout" # Actual carried loot for competing casters and corpse detection.
 		if actor.body != "dungeon-imp-body": actor.movement = "objects-motion"
 		actors.append({"id":id,"value":actor})
 		var placed: Dictionary = slot.duplicate(true)
@@ -213,6 +231,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	elif stage == "items": await item_objects()
 	elif stage in ["souls","soul-empty"]: await soul_objects()
 	elif stage in ["banishment","banish-daedra"]: await banish_objects()
+	elif stage == "banish-live": await live_banishment()
 	elif stage == "native": await object_native_checks()
 	elif stage == "mod-review": await mod_object_checks()
 	else: await basic_objects()
@@ -458,6 +477,17 @@ func soul_objects() -> void:
 	var records: Dictionary = core.object_spells.souls._marks.get(target,{})
 	check("one current claim survives after payload release",1,records.size())
 	if records.is_empty(): observations.mark_failure = {"outcomes":outcomes,"resolutions":resolutions}; return
+	var av: Node3D = shell.utility_presentation
+	var before_death := {}
+	if stage == "souls":
+		for spell: String in ["starter-detect-enemy","starter-detect-magic","starter-detect-treasure"]:
+			if not await cast_checked(spell): return
+		av.refresh()
+		before_death = av._binding
+		var categories: Array = av._subjects.filter(func(s): return s.kind == "actor" and s.id == target).map(func(s): return s.category)
+		categories.sort()
+		check("marked live monster has two independent indicators",["enemy","magic"],categories)
+		if not result().ok: return
 	var old: Dictionary = records.values()[0].duplicate(true)
 	var draws: Dictionary = core.randomness.snapshot()
 	var bundles: Dictionary = core.health_effects.counter.bundles(core.snapshot().session,target)
@@ -517,7 +547,89 @@ func soul_objects() -> void:
 		check("actual death retires its magical marks",false,core.object_spells.souls._marks.has(target))
 		check("fulfilled capture releases lethal decisions",{},core.object_spells.souls._lethal)
 		check("real death creates a corpse through its ordinary owner",true,core.corpses._deaths.has(target))
+		if not result().ok: return
+		var death: Dictionary = core.corpses._deaths[target]
+		av.refresh()
+		check("no treasure before preparation",true,death.ready or not av._subjects.any(func(s): return s.kind == "corpse"))
+		# Normal preparation is deferred. A simulated spell tick alone
+		# never runs the deferred placement and inventory callbacks.
+		for i in 30:
+			if death.ready: break
+			await frames(1)
+		av.refresh()
+		observations.after_death = {"ready":death.ready,"empty":death.empty,"reason":death.reason,"subjects":av._subjects.duplicate(true)}
+		check("death invalidates observation and both actor categories",true,not core.world.nearby.current(before_death) and not av._subjects.any(func(s): return s.kind == "actor" and s.id == target))
+		check("one ready nonempty corpse replaces its victim",true,death.ready and not death.empty and av._subjects.filter(func(s): return s.kind == "corpse" and s.id == death.corpse and s.category == "treasure").size() == 1)
+		if not result().ok: return
+		for order: Array in [["z","a"],["a","z"]]:
+			var probe := RemainsOrder.new(core)
+			for id: String in order:
+				probe._deaths[id] = death.merged({"actor":id,"corpse":"corpse-"+id},true)
+			var subjects := probe.utility_subjects(death.session,death.source.layout_ticket)
+			check("corpse projection stable across provider order "+str(order),["corpse-a","corpse-z"],subjects.get("subjects",[]).map(func(s): return s.id))
 	check("all delivered soul operations are released",{},core.object_spells._results)
+func live_banishment() -> void:
+	var scope: String = core.snapshot().session
+	var roster: Array = core.enemies.sensory_roster(scope)
+	var settings: Dictionary = core.object_spells.model("dispel-undead").value.options
+	var eligible := []
+	for actor: String in roster:
+		var facts: Dictionary = core.enemies.utility_actor(scope,actor)
+		if facts.categories.any(func(group): return group in settings.groups): eligible.append(actor)
+	check("real mixed population, package groups, loose radius",true,roster.size() == 42 and eligible.size() >= 4 and settings.radius == 8 and settings.scope == "interior")
+	if eligible.size() < 4: return
+	var bodies: Dictionary = core.enemies.placement._bodies
+	var origin: Vector3 = shell.placement.frame_position()
+	var chosen: Array = eligible.slice(0,2)
+	var old: String = eligible[2]
+	var later: String = eligible[3]
+	var poses := {}
+	for id: String in eligible: poses[id] = bodies[id].node.global_position
+	if not await cast_checked("starter-detect-enemy"): return
+	bodies[old].node.global_position = origin+Vector3.RIGHT*3
+	var av: Node3D = shell.utility_presentation
+	av._stamp = -1
+	av.refresh()
+	check("real passive sample before changing eligibility",true,av._subjects.size() == 1 and av._subjects[0].id == old)
+	if av._subjects.size() != 1: return
+	var stale: Dictionary = av._binding
+	refill()
+	var pool := mana()
+	check("paid Dispel begins",true,begin_spell("starter-dispel-undead").ok)
+	bodies[old].node.global_position = poses[old]
+	bodies[chosen[0]].node.global_position = origin+Vector3.UP*6
+	bodies[chosen[1]].node.global_position = origin+Vector3.RIGHT*7
+	bodies[later].node.global_position = origin+Vector3.LEFT*10
+	var started_at := Time.get_ticks_usec()
+	var observed := {}
+	for i in 10:
+		observed = core.world.nearby.banish(core.object_spells,scope,core.player_actor,settings)
+	observations.assignment_10_usec = Time.get_ticks_usec()-started_at
+	check("ten fresh assignments stable",true,observed.ok and observed.matches[0].map(func(s): return s.id) == chosen)
+	check("immediate reads never become passive grants",false,core.world.nearby.current(observed.get("binding",{})))
+	core.object_spells.faults.banish_after_roll = true
+	var first := tick(200)
+	var assigned: Dictionary = core.object_spells._banishing.duplicate(true)
+	observations.first_delivery = {"assigned":assigned,"message":shell.message}
+	check("fresh commitment includes both newcomers in order, stale subject omitted",true,not first.ok and assigned.get("targets",[]) == chosen and assigned.get("accepted",{}) == {chosen[0]:true})
+	if first.ok or assigned.get("targets",[]) != chosen: return
+	var paid := mana()
+	check("one actual debit",true,paid < pool)
+	bodies[later].node.global_position = origin+Vector3.BACK*2
+	core.object_spells.faults.banish_after_roll = true
+	var second: Dictionary = core.casting.retry_timing()
+	check("only the second roll remains",true,not second.ok and core.object_spells._banishing.cursor == 1 and core.object_spells._banishing.accepted == {chosen[1]:true} and core.enemies._banished.has(chosen[0]))
+	var draws: Dictionary = core.randomness.snapshot().sources.magic
+	var completed: Dictionary = core.casting.retry_timing()
+	check("no reroll or widening on retry",true,completed.ok and draws == core.randomness.snapshot().sources.magic and core.enemies._banished.keys() == chosen and mana() == paid)
+	check("no duplicate recipient, loot or unfinished work",true,core.enemies._actors.has(old) and core.enemies._actors.has(later) and core.corpses._deaths.is_empty() and core.object_spells._banishing.is_empty() and core.enemies._banishment.is_empty())
+	check("stale observation invalid even before passive refresh",false,core.world.nearby.current(stale))
+	bodies[later].node.global_position = poses[later]
+	av.refresh()
+	check("banished targets gone",true,av._subjects.is_empty())
+	shell.message = ""
+	check("one settled cast",true,tick(100).ok and mana() == paid)
+
 func banish_objects() -> void:
 	var target := object_target()
 	if target.is_empty(): return

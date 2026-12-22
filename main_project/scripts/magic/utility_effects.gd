@@ -112,9 +112,13 @@ func physical_outcome(event: Dictionary) -> Dictionary:
 	var peace: Dictionary = c.sensing.break_peace(self,event.session,event.target,event.actor)
 	if not peace.ok: return peace
 	return break_concealment(event.actor,event.operation,"physical")
-func presentation(scope: String, actor: String) -> Dictionary:
+func magical(actor: String) -> bool:
+	return not _timed.get_ref()._states.get(actor,{}).is_empty() or not _core.get_ref().object_spells.souls._marks.get(actor,{}).is_empty()
+
+func presentation(scope: String, actor: String, restoration := {}) -> Dictionary:
 	var c: RefCounted = _core.get_ref(); var t: RefCounted = _timed.get_ref()
-	if scope != c.snapshot().session or not c.snapshot().ready: return fail("Current ready utility scope required.")
+	if scope != c.snapshot().session or (not c.snapshot().ready and (restoration.is_empty() or not c.completion.participant_current(c.provider,restoration,"presentation"))):
+		return fail("Current ready utility scope required.")
 	if faults.get("projection",false): return fail("Required current detection query unavailable.")
 	var lights := []; var detectors := []; var records: Dictionary = t._states.get(actor,{})
 	var families := {}
@@ -126,37 +130,18 @@ func presentation(scope: String, actor: String) -> Dictionary:
 	if detectors.is_empty(): return {"ok":true,"lights":lights,"subjects":[],"refresh_ms":100}
 	var refresh_ms := 1000
 	for d: Dictionary in detectors: refresh_ms = mini(refresh_ms,int(d.refresh_ms))
-	var current: Dictionary = c.world.encounter_context(scope)
-	if not current.ok: return current
-	var ticket: Dictionary = c.world.native_layout_ticket(current.layout)
-	var origin: Dictionary = c.sensing._pose(actor,ticket)
-	if not origin.ok: return origin
-	var subjects := []; var seen := {}
-	var candidates := []
-	for id: String in c.enemies.sensory_roster(scope):
-		if id == actor: continue
-		var npc: Dictionary = c.enemies.utility_actor(scope,id)
-		if not npc.ok: return npc
-		if npc.layout_ticket != ticket: continue
-		var pose: Dictionary = c.sensing._pose(id,ticket)
-		if not pose.ok: return pose
-		candidates.append({"id":id,"position":pose.position,"kind":"actor","enemy":npc.enemy,"tags":npc.tags,"magic":not t._states.get(id,{}).is_empty() or not c.object_spells.souls._marks.get(id,{}).is_empty()})
-	var loot_query: Dictionary = c.world.utility_loot(scope,ticket)
-	if not loot_query.ok: return loot_query
-	candidates.append_array(loot_query.subjects)
-	for detector: Dictionary in detectors:
-		for subject: Dictionary in candidates:
-			if origin.position.distance_to(subject.position) >= float(detector.range): continue
-			var eligible: bool = subject.get(detector.filter,false) if detector.filter != "tags" else subject.get("tags",[]).any(func(tag): return tag in detector.tags)
-			if not eligible: continue
-			if detector.line_of_sight:
-				var path: Dictionary = c.enemies.placement.assembly.sensory_path(ticket,origin.eye,subject.position,[],false)
-				if not path.ok: return path
-				if not path.clear: continue
-			var key: String = subject.id+"/"+detector.category
+	var observed: Dictionary = c.world.nearby.detect(self,scope,actor,detectors)
+	if not observed.ok: return observed
+	var subjects := []
+	var seen := {}
+	for i in detectors.size():
+		var detector: Dictionary = detectors[i]
+		for subject: Dictionary in observed.matches[i]:
+			var key: String = subject.kind+"/"+subject.id+"/"+detector.category
 			if not seen.has(key):
-				seen[key] = subjects.size(); subjects.append({"id":subject.id,"category":detector.category,"position":subject.position,"presentations":detector.presentations.duplicate(),"color":detector.color.duplicate()})
+				seen[key] = subjects.size()
+				subjects.append(subject.merged({"category":detector.category,"presentations":detector.presentations.duplicate(),"color":detector.color.duplicate()}))
 			else:
 				for representation: String in detector.presentations:
 					if representation not in subjects[seen[key]].presentations: subjects[seen[key]].presentations.append(representation)
-	return {"ok":true,"lights":lights,"subjects":subjects,"refresh_ms":refresh_ms}
+	return {"ok":true,"lights":lights,"subjects":subjects,"refresh_ms":refresh_ms,"binding":observed.binding}

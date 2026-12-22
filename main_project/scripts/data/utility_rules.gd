@@ -19,5 +19,15 @@ static func reason(p: Dictionary) -> String:
 		if not D.keys(p.concealment,["tier","break_physical","break_magic"]) or p.concealment.tier not in ["normal","true"] or typeof(p.concealment.break_physical) != TYPE_BOOL or typeof(p.concealment.break_magic) != TYPE_BOOL: return "Explicit concealment tier and offensive break predicates required."
 	elif p.action == "detection":
 		var v: Variant = p.detector
-		if not D.keys(v,["category","filter","tags","range","line_of_sight","presentations","color","refresh_ms"]) or not D.IDs.valid_id(v.category) or v.filter not in ["enemy","magic","treasure","tags"] or not D.ids(v.tags) or (v.filter == "tags" and v.tags.is_empty()) or not preload("res://scripts/data/enemy_archetypes.gd").number(v.range,0.01,512) or typeof(v.line_of_sight) != TYPE_BOOL or not D.strings(v.presentations,["compass","aura"]) or v.presentations.is_empty() or not color(v.color) or not D.N.integer(v.refresh_ms,1,1000): return "Explicit detector eligibility, disclosure, eligible-gameplay cadence and representation profile required."
+		if not detector_valid(v): return "Explicit detector scope, eligibility, disclosure, eligible-gameplay cadence and representation profile required."
 	return ""
+
+static func scoped(v: Variant, fields: Array) -> bool:
+	if not v is Dictionary or v.get("scope","loaded") not in ["loaded","interior","exterior","same-settlement"]: return false
+	return D.keys(v,fields+["scope"] if v.has("scope") else fields)
+
+static func detector_valid(v: Variant) -> bool:
+	if not scoped(v,["category","filter","tags","range","line_of_sight","presentations","color","refresh_ms"]): return false
+	if not D.IDs.valid_id(v.category) or v.filter not in ["enemy","magic","treasure","tags"] or not D.ids(v.tags) or (v.filter == "tags" and v.tags.is_empty()): return false
+	if not preload("res://scripts/data/enemy_archetypes.gd").number(v.range,0.01,512) or not v.line_of_sight is bool: return false
+	return D.strings(v.presentations,["compass","aura"]) and color(v.color) and D.N.integer(v.refresh_ms,1,1000)

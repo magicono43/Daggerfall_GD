@@ -917,6 +917,25 @@ func encounter_language(scope: String, actor: String) -> Dictionary:
 func utility_actor(scope: String, actor: String) -> Dictionary:
 	var current := sensory_actor(scope,actor,true)
 	if not current.ok: return current
+	return _utility_view(actor,current)
+
+## The stock roster already checked the requester and current operation for
+## each member in this synchronous read. Preserve custom per-actor dispatch.
+func utility_candidates(scope: String, ticket: Dictionary, observer: String) -> Dictionary:
+	var members := {}
+	var prepared := _prepared_residency_queries(_core.get_ref())
+	for actor: String in sensory_roster(scope):
+		if observer == actor: continue
+		if prepared:
+			if _residents[_actors[actor]].request.layout_ticket == ticket:
+				members[actor] = _utility_view(actor,{})
+		else:
+			var facts := utility_actor(scope,actor)
+			if not facts.ok: return facts
+			if facts.layout_ticket == ticket: members[actor] = facts
+	return {"ok":true,"members":members}
+
+func _utility_view(actor: String, current: Dictionary) -> Dictionary:
 	var s: Dictionary = _residents[_actors[actor]]
 	var categories: Array = ["class"] if s.archetype.policy in ["class","watch"] else [s.body.group] if s.body.group != "none" else []
 	var tags: Array = s.body.get("detection_tags",["undead"] if s.body.group == "undead" else ["life"]).duplicate()
@@ -947,6 +966,7 @@ func banish(owner: Object, scope: String, actor: String, operation: String) -> D
 		var resident: Dictionary = _residents[_actors[actor]]
 		_banishment = {"actor":actor,"operation":operation,"resident":resident,"phase":"retire"}
 		_banished[actor] = {"actor":actor,"request":resident.request.duplicate(true),"definition":resident.definition.duplicate(true)}
+		_visual_revision += 1 # Ineligible even if a later retirement phase stalls.
 		_banished_slots[resident.request.layout_ticket.request.layout+":"+claim_id(resident.request)] = actor
 	elif _banishment.actor != actor or _banishment.operation != operation: return failure("banishment_recovery","Finish the accepted banishment first.")
 	var resident: Dictionary = _banishment.resident

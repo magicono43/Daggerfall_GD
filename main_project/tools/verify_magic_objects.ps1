@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('authoring','contacts','control','growth','direct','touch','flight','flight-reader','billing','conflict','starter','publication','basic','doors','items','souls','soul-empty','banishment','banish-daedra','native','native-reader','mod-review','invalid')][string]$Stage='basic',
+    [ValidateSet('authoring','contacts','control','growth','direct','touch','flight','flight-reader','billing','conflict','starter','publication','basic','doors','items','souls','soul-empty','banishment','banish-live','banish-daedra','native','native-reader','mod-review','invalid')][string]$Stage='basic',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240

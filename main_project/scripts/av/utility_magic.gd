@@ -12,6 +12,7 @@ var _scope := ""
 var _stamp := -1
 var _next_query := -1
 var _subjects := []
+var _binding := {}
 var _canvas: CanvasLayer
 var _panel: Control
 var _status: Label
@@ -23,26 +24,47 @@ func bind(owner: RefCounted, session: RefCounted) -> void:
 	core.retiring.connect(retire)
 func retire(scope: String) -> void:
 	if scope != _scope: return
-	for directory: Dictionary in [lights,auras,markers]:
+	for directory: Dictionary in [lights,auras]:
 		for node: Node in directory.values(): node.free()
 		directory.clear()
-	_scope = ""; _subjects.clear(); diagnostics.clear(); _stamp = -1; _next_query = -1
+	_scope = ""; _subjects.clear(); markers = {}; _binding = {}; diagnostics.clear(); _stamp = -1; _next_query = -1
 	if is_instance_valid(_status): _status.hide()
+## Restore derived results only after the accepted MOVE pose, WORLD frame,
+## owner records and runtime bindings agree. No effect is admitted here.
+func prepare_native(packet: Dictionary) -> Dictionary:
+	if not core.completion.participant_current(core.provider,packet,"presentation"): return {"ok":false}
+	var scope: String = packet.ticket.scope
+	var restored: Dictionary = core.timed_effects.utility.presentation(scope,core.player_actor,packet)
+	if not restored.ok: return restored
+	retire(_scope)
+	_scope = scope
+	_accept(restored,core.sensing._elapsed)
+	_stamp = core.timed_effects._revision
+	_render_subjects()
+	return {"ok":true}
+
+func _accept(projected: Dictionary, now: int) -> void:
+	diagnostics.erase("detector")
+	_subjects = projected.subjects
+	_binding = projected.get("binding",{})
+	_status.hide()
+	_next_query = now+int(projected.refresh_ms)*1000000
+
 func refresh() -> void:
 	if core == null or not core.snapshot().ready or shell.view_camera == null: return
 	var scope: String = core.snapshot().session
 	if _scope != scope: retire(_scope); _scope = scope
 	var utility: RefCounted = core.timed_effects.utility
 	var now: int = core.sensing._elapsed
-	if _stamp != core.timed_effects._revision or now >= _next_query:
+	if _stamp != core.timed_effects._revision or now >= _next_query or (not _binding.is_empty() and not core.world.nearby.current(_binding)):
 		var projected: Dictionary = utility.presentation(scope,core.player_actor)
 		if not projected.ok:
 			diagnostics["detector"] = projected; _subjects.clear()
+			_binding = {}
+			_next_query = -1
 			_status.show()
 		else:
-			diagnostics.erase("detector"); _subjects = projected.subjects
-			_status.hide()
-			_next_query = now+int(projected.refresh_ms)*1000000
+			_accept(projected,now)
 		_stamp = core.timed_effects._revision
 	var had_lights := not lights.is_empty()
 	var alive := {}
@@ -97,11 +119,14 @@ func _light() -> Node3D:
 	flame.material_override = material; candle.add_child(flame)
 	return root
 func _render_subjects() -> void:
+	if _subjects.is_empty() and markers.is_empty() and auras.is_empty(): return
 	var alive := {}; var compass := {}
 	var camera: Camera3D = shell.view_camera
-	var viewport_size: Vector2 = shell.host.get_viewport().get_visible_rect().size
+	var facing := -camera.global_basis.z
+	facing.y = 0
+	var player: Vector3 = core.placement.frame_position()
 	for subject: Dictionary in _subjects:
-		var key: String = subject.id+"/"+subject.category
+		var key: String = subject.kind+"/"+subject.id+"/"+subject.category
 		var color := Color(subject.color[0],subject.color[1],subject.color[2],0.5)
 		if "aura" in subject.presentations:
 			alive[key] = true
@@ -111,15 +136,17 @@ func _render_subjects() -> void:
 				mesh.material_override = material; add_child(mesh); auras[key] = mesh
 			auras[key].global_position = subject.position; auras[key].material_override.albedo_color = color
 		if "compass" in subject.presentations:
-			compass[key] = true
-			if not markers.has(key):
-				var label := Label.new(); label.text = "◆"; label.mouse_filter = Control.MOUSE_FILTER_IGNORE; _panel.add_child(label); markers[key] = label
-			var delta: Vector3 = subject.position-camera.global_position
-			var local: Vector3 = camera.global_basis.inverse()*delta
-			var angle := atan2(local.x,-local.z)
-			markers[key].position = Vector2(viewport_size.x*0.5+angle/PI*viewport_size.x*0.25,18)
-			markers[key].modulate = Color(color.r,color.g,color.b,1)
-	for directory: Dictionary in [auras,markers]:
-		var present: Dictionary = alive if is_same(directory,auras) else compass
-		for key: String in directory.keys():
-			if not present.has(key): directory[key].free(); directory.erase(key)
+			compass[key] = {"fraction":bearing(facing,subject.position-player),"color":Color(color.r,color.g,color.b)}
+	markers = compass
+	for key: String in auras.keys():
+		if not alive.has(key):
+			auras[key].free()
+			auras.erase(key)
+
+## Horizontal bearing only. The forward half-turn spans the compass box.
+static func bearing(facing: Vector3, delta: Vector3) -> float:
+	var ahead := Vector2(facing.x,facing.z)
+	var toward := Vector2(delta.x,delta.z)
+	if toward == Vector2.ZERO: return 0.5
+	var angle := ahead.angle_to(toward)
+	return clampf(0.5+angle/PI,0.0,1.0)

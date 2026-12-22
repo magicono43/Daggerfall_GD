@@ -196,3 +196,10 @@ func draw_compass(rect: Rect2) -> void:
 		draw_rect(rect,Color(0.20,0.14,0.07,0.94))
 		draw_rect(rect,Color(0.6,0.48,0.16),false,2)
 		draw_text(model.cardinal,rect.grow(-4),Color(0.95,0.83,0.48),maxi(12,roundi(9*model.scale)))
+	# A directional pointer in the compass's own scale and coordinate space.
+	# Only a normalized bearing and authorized tint reach the HUD.
+	var unit: Vector2 = rect.size/Vector2(frame.get_size()) if frame != null else Vector2.ONE*model.scale
+	for marker: Dictionary in model.get("tracking",{}).values():
+		var tip: Vector2 = rect.position+Vector2((rect.size.x-5*unit.x)*marker.fraction,-3*unit.y)
+		for row in 3:
+			draw_rect(Rect2((tip+unit*row).round(),Vector2((5-2*row)*unit.x,unit.y).ceil()),marker.color)

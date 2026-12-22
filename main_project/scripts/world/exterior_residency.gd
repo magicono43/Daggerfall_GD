@@ -12,6 +12,8 @@ var _world: WeakRef
 var _ticket := {}
 var _content := -1
 var _grid := {}
+var _presence := {}
+var revision := 0 # Live activation membership, invalidates passive observations.
 var _bounds := {}
 var _first := Vector2i.ZERO
 var _last := Vector2i.ZERO
@@ -50,6 +52,7 @@ func configure(ticket: Dictionary, generation: int) -> Dictionary:
 	var coverage: Dictionary = _loc().registry.point_query(Routes.DOMAIN,{"op":"coverage","host":_host})
 	if not coverage.ok: return coverage
 	_grid = coverage.grid
+	_presence = coverage.presence
 	_bounds = coverage.bounds
 	if not _grid.is_empty():
 		_first = _grid.keys()[0]
@@ -125,6 +128,7 @@ func admit(lease: Dictionary, available: bool) -> void:
 
 func _drop(id: String) -> void:
 	var j: Dictionary = _jobs[id]
+	if j.phase == "ready": revision += 1
 	_jobs.erase(id)
 	if j.has("unit"): j.unit.close()
 
@@ -162,6 +166,7 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 					job.reason = "Unregistered live geometry."
 				else:
 					job.phase = "ready"
+					revision += 1
 					job.erase("started")
 			if job.phase == "ready":
 				if required and not job.unit.registered(_loc().area_root(_ticket)): return _error("Lost area "+id)
@@ -205,6 +210,19 @@ func ready(p: Vector3, radius := IMMEDIATE) -> bool:
 
 func _usable(id: String) -> bool:
 	return _jobs.get(id,{}).get("phase") == "ready" and _jobs[id].unit.registered(_loc().area_root(_ticket))
+
+## Read-only, without demand. An absent optional occurrence is outside
+## the loaded set. A requested or broken occurrence cannot certify it.
+func subject_coverage(p: Vector3) -> String:
+	if not _live or not _valid(): return "unavailable"
+	if _grid.is_empty(): return "ready"
+	var demand := {}
+	_collect(p,0.0,0.0,demand)
+	var unloaded := false
+	for id: String in demand:
+		if not _jobs.has(id): unloaded = true
+		elif not _usable(id): return "unavailable"
+	return "unloaded" if unloaded else "ready"
 
 func handle(id: String) -> Dictionary:
 	if not _live or not _valid() or not _usable(id):
@@ -268,6 +286,8 @@ func _release() -> void:
 	if held != 0: _core().gates.release(held,"world-stream")
 
 func retire() -> void:
+	revision += 1
+	_presence = {}
 	_ticket = {}
 	_live = false
 	for id: String in _jobs.keys(): _drop(id)
