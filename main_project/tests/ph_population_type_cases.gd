@@ -32,7 +32,7 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 	write(host.controller.mods.root.path_join("Overrides/population-type-layout.json"),JSON.stringify({"domain":"layout.inputs","path":"packs/ph","operation":"patch","entries":[{"id":"privateers-hold","value":{"data":data}}]}))
 	write(host.controller.mods.root.path_join("Overrides/population-type-scenario.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"privateers-hold-geometry","value":{"review_routes":[{"id":route.id,"label":"P1 skeleton source"}]}}]}))
 	return true
-func population_entry_label() -> String: return "Survey: P1 skeleton source"
+func population_route() -> String: return "population-skeleton-review"
 func population_gameplay() -> void:
 	play_doors = shell.dungeon_assembly.mechanism_owner(); play_doors.set_physics_process(false)
 	await equip_population_armor(); await equip_population_weapon("dfu-item-122")

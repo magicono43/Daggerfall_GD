@@ -12,7 +12,7 @@ $run=Join-Path $project ('tests/.checks/ph-combat-'+$Mode+'-'+[Guid]::NewGuid().
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $extra=@('tests/ph_geometry_cases.gd','tests/ph_door_cases.gd','tests/ph_combat_cases.gd','tests/ph_material_cases.gd','tests/ph_material_review_cases.gd','tests/ph_armor_cases.gd','tests/item_equipment_cases.gd','tests/item_equipment_mod_cases.gd','content/text/weapon_materials.csv.import','tests/weapon_material_observation.json','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/dungeon_opening_geometry_observation.json','tools/verify_ph_geometry.ps1','tools/verify_ph_combat.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
-$extra+=@('tests/ph_armor_review_cases.gd')
+$extra+=@('tests/ph_armor_review_cases.gd','tests/starting_coins_fixture.gd')
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.csv')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
@@ -44,7 +44,7 @@ try {
         # package must be selected before content locks, not installed into a
         # process that automatically reopened the first variant's saved menu.
         if($Focus -eq 'hands' -or $stage -eq 'materials-mod' -or $stage -eq 'materials-review-definitions' -or $stage -eq 'armor-review-definitions'){$stageRoot=Join-Path $run $stage;New-Item -ItemType Directory -Path $stageRoot | Out-Null}
-        $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-combat-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
+        $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-combat-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence="checked PH fixture / kit, combat or native continuation / $stage"}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()

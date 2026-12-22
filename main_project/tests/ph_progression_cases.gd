@@ -1,5 +1,5 @@
 extends "res://tests/ph_rest_cases.gd"
-## Disposable Explore PH fixture. Each stage uses the production session.
+## Disposable PH fixture. Each stage uses the production session.
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	if stage == "progress-sheet": install_sheet_override()
@@ -48,12 +48,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var preview: Dictionary = v.owner.attribute_preview(core,v.owner.token(),Scenario.captured_actor({"actor":actor}).attributes,{"numerator":1,"denominator":1},v.inputs.numeric.progression.reward)
 		check("creation preview and actual HP modifier agree",_first_gain()-20,preview.get("values",{}).get("growth"))
 		v.exit(); shell.render()
-	if stage in ["progress-live","progress-live-interrupt"]:
-		var mode: OptionButton = host.panel.find_child("FreshAdvancement",true,false)
-		check("fresh mode selector available",true,mode != null)
-		if mode == null: return result()
-		mode.select(1); mode.item_selected.emit(1)
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	var mode := "live-ranked-v1" if stage in ["progress-live","progress-live-interrupt"] else ""
+	if not start_scenario("","",mode): return result()
+	await wait_entry(); await frames(5)
 	check("PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.state = core.snapshot(); return result()
 	shell.focus_changed(true)

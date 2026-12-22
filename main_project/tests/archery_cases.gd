@@ -112,13 +112,9 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("fresh process restores effective bow preference","hold",host.controller.controls.effective().response.bow_mode)
 		check("fresh process configures actual bow consumer","hold",core.player_combat.bow_mode)
 		return result()
-	var controls: Array = host.find_children("FreshEntryOutfit","OptionButton",true,false)
-	check("stock outfit choice is available",true,not controls.is_empty())
-	if not controls.is_empty():
-		for i in controls[0].item_count:
-			if controls[0].get_item_text(i) == "Bow and arrows": controls[0].select(i); controls[0].item_selected.emit(i); break
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
-	check("ordinary Explore PH enters",true,core.snapshot().ready)
+	if not start_scenario("","ph-archer-kit"): return result()
+	await wait_entry(); await frames(3)
+	check("PH fixture enters",true,core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.entry = {"state":core.snapshot(),"message":shell.message,"receipt":core._receipts.get(core.last_intent.get("id",""),{})}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

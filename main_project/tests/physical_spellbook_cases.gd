@@ -145,7 +145,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await native_reader()
 		if core.snapshot().ready: await return_title()
 		return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(4)
+	start_scenario(); await wait_entry(); await frames(4)
 	check("ordinary PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.entry_failure = shell.message

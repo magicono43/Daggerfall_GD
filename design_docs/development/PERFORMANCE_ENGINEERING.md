@@ -409,6 +409,13 @@ wall and engine reports. For a small tooling example use
 `& ./main_project/tools/verify_performance.ps1 -Case report` twice and
 compare the two `report.json` files.
 
+After [PH-22](evidence/PH-22-MAIN-MENU-2026-12-21.md), the launch pair checks the
+focused New Game button at the menu marker. The subsequent PH entry uses
+a test fixture. `scenario_dispatch_usec` covers checked preset dispatch.
+`scenario_to_draw_usec` includes the wait for the first PH frame. Profiles
+use `title-scenario-fixture-<stage>` and `scenario_to_draw`. Keep these
+separate from earlier Explore timings and from player character creation.
+
 The [offline comparator](../../main_project/tools/compare_performance.ps1)
 requires complete performance-v1 reports with matching environment, work,
 checks, useful outcomes, metrics, units and counts. Review machine and

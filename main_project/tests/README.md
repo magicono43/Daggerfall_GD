@@ -1,3 +1,31 @@
+# Title and PH fixtures
+
+Run either focused check from the repository root. Use `-Mode rendered`
+separately for actual frames. The two stages have independent roots.
+
+```powershell
+& ./main_project/tools/profile_launch.ps1 -Mode headless -Stage title
+& ./main_project/tools/profile_launch.ps1 -Mode headless -Stage title-mod
+```
+
+`title` runs a setup and Controls writer followed by a direct-launch reader
+in another process. It checks the four actions, creation exit, native
+selection, return, input, Pause and shutdown. For one side use
+`-Stage title-write` or `-Stage title-read -TitleSeed <writer-root>`
+with that writer's title-save.json, user/settings and user/saves intact.
+The reader copies those inputs into a new root. `title-mod` checks package
+recovery, live text, a preference editor, large labels, a modded PH start
+and compatible native restore. See [PH-22](../../design_docs/development/evidence/PH-22-MAIN-MENU-2026-12-21.md).
+
+For world setup, inherit [m2_entry_cases.gd](m2_entry_cases.gd) after
+real menu commitment. Use `start_scenario()` for the cave or e.g.
+`start_scenario("survey-1","ph-archer-kit","live-ranked-v1")` and
+`await wait_entry()`. Assert the actual readiness and result. Use
+`request_scenario` for a test expecting refusal. The helpers take stable
+IDs and retain provider and CORE gates. Never treat this as the player
+New Game path. See the [player route](../scripts/startup/README.md#after-continue).
+The P1–P4 instructions below record earlier deliveries.
+
 **IMP-003 local profiling, December 2026.** See
 [Local profiling](../../design_docs/development/PERFORMANCE_ENGINEERING.md#local-profiling)
 for opt-in ordinary play, matched combat and startup reports, growth checks
@@ -34,9 +62,12 @@ Use an independent `-Mode rendered` command for the affected presentation scope.
 See the [execution/review/deferred ledger](../../design_docs/development/evidence/IMP-041-ARCHERY-2026-12-10.md).
 These commands do not authorize a comprehensive matrix or exports.
 
-# Current P4 ordinary encounter and focused checks
+# Historical P4 ordinary encounter and focused checks
 
-Start the normal project and choose **Start M2 Encounter**. Defeat the rat, aim at its remains in Grab, retrieve through stock inventory, close, Save, quit normally and cold Load Game. The scavenged loot is this encounter's explicit DATA profile. New Game/full character entry remains M3. See the [P4 contract](../../design_docs/development/M2_CUSTODY_PERSISTENCE_CONTRACT.md), [execution/deferred ledger](../../design_docs/development/evidence/M2-PLAYABLE-P4-2026-12-02.md) and [human review](../../design_docs/development/evidence/M2-PLAYABLE-P4-REVIEW-2026-12-02.md).
+The P4 fixture exercised rat loot, Grab, Save and a cold load. See the
+[P4 contract](../../design_docs/development/M2_CUSTODY_PERSISTENCE_CONTRACT.md),
+[execution ledger](../../design_docs/development/evidence/M2-PLAYABLE-P4-2026-12-02.md)
+and [human review](../../design_docs/development/evidence/M2-PLAYABLE-P4-REVIEW-2026-12-02.md).
 
 Current narrow commands (isolated `.checks`; no comprehensive/export scope):
 
@@ -49,7 +80,7 @@ Each runs a stock writer → normal exit → separate cold reader, testing livin
 
 P4 physical-device review/user acceptance, P5, formal M2/IMP-024 gates, broad matrices/corpus sweeps and Windows exports remain separate. Comprehensive checks/exports are deferred awaiting explicit user instruction and scope authorization.
 
-# Ordinary M2 play and focused P1/P2 verification
+# Historical M2 play and focused P1/P2 verification
 
 P2 extends the same normal path with stock Save/Quicksave and native dungeon
 Load Game. CHAR allocates durable characters; ITEM starts with a real empty
@@ -85,24 +116,7 @@ Its cold reader also tests the first standing Jump with a low new-process input
 serial, unique charged jump identity, another standing jump and held-Space
 quarantine across replacement followed by a fresh press.
 
-Open `main_project/project.godot` normally in Godot 4.7.2, complete setup with the
-classic source and choose **Start M2 Encounter**. The authored Explorer can walk
-and look in the textured opening block, pause/settings/resume and return/re-enter.
-Combat, opponents, loot and dungeon save/load remain pending. New Game still
-opens the creator. Ordinary storage follows the existing development policy.
-
-Focused independent production-entry checks (no historical course or exports):
-
-```powershell
-& ./main_project/tools/verify_m2_entry.ps1 -Mode headless
-& ./main_project/tools/verify_m2_entry.ps1 -Mode rendered
-& ./main_project/tools/verify_m2_entry.ps1 -Mode headless -InvalidReference
-```
-
-The launcher uses isolated roots/fixed inputs, selects the real title/provider,
-guards classic sources and records source identities/results/captures. The
-invalid-reference process separately verifies captured loose publication rejection.
-Ordinary play needs no fixture flag or `.runs` content. See the
+The P1 entry launcher is retired. For the earlier scope see the
 [production contract](../scripts/session/M2_ENTRY.md), [delivery ledger](../../design_docs/development/evidence/M2-PLAYABLE-P1-2026-12-02.md)
 and [human checklist](../../design_docs/development/evidence/M2-PLAYABLE-P1-REVIEW-2026-12-02.md).
 Comprehensive checks/exports require their own explicit scope authorization.

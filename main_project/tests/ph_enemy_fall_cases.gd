@@ -117,7 +117,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage in ["fall-reader","fall-changed"]:
 		await read_landing()
 		return finish_population()
-	select_control("Survey: border-0"); await wait_entry(); await frames(3)
+	start_scenario("border-0"); await wait_entry(); await frames(3)
 	check("checked local arrival",true,core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.failure = {"core":core._receipts.get(core.last_intent.id,{}),"provider":core.provider.timings,"message":shell.message}
@@ -620,7 +620,7 @@ func read_landing() -> void:
 	if expected.has("death_setting"):
 		var pref: RefCounted = host.controller.providers.combat_preferences
 		check("saved death message choice at fresh launch",expected.death_setting,pref.value(pref.DEATH_TEXT))
-		select_control("Survey: border-0")
+		start_scenario("border-0")
 		await wait_entry()
 		check("fresh entry with saved preference",true,core.snapshot().ready)
 		if not core.snapshot().ready: return

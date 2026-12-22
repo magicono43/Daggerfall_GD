@@ -9,7 +9,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not controller.prepared_content.ok: return result()
 	controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	if stage == "save-regression-reader": return await cold_walkoff_reader()
-	select_control("Start M2 Encounter"); await wait_entry(); await frames(3)
+	start_scenario(); await wait_entry(); await frames(3)
 	check("ordinary fresh entry ready",true,core.snapshot().ready)
 	var first := await save_named("Immediate fresh save")
 	observations.first_save_diagnostic = shell.save_picker.feedback_diagnostic

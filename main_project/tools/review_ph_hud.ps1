@@ -41,7 +41,7 @@ try {
     }
     $stages=if($Stage -eq 'subjects'){@('subjects','subjects-reader')}elseif($Stage -eq 'locks-feedback'){@('locks-feedback','locks-reader')}elseif($Stage -eq 'framerate' -and !$Interactive){@('framerate','framerate-reader')}elseif($Stage -eq 'check' -and !$Interactive){@('check','reader')}elseif($Stage -eq 'mod' -and !$Interactive){@('mod','invalid')}else{@($Stage)}
     foreach($course in $stages){
-    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-hud-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / Explore PH / focused HUD'}}
+    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-hud-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / checked PH fixture / focused HUD'}}
     $fixture.profile_functions=($ProfilePort -ne 0 -and $ProfileKind -eq 'functions')
     $fixture.detail_frames=[bool]$DetailedTimings
     $fixture.ai_details=[bool]$AIDetails

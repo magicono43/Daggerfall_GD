@@ -59,8 +59,8 @@ static func launch(fixture: Dictionary, result: Dictionary) -> Dictionary:
 		stamps.elapsed_us("duration","input_response",o.response_tick_usec-o.action_tick_usec)
 	else:
 		stamps.elapsed_us("offset","ph",o.ph_frame_tick_usec)
-		stamps.elapsed_us("duration","play_to_draw",o.play_to_draw_usec)
-	var workload := {"input":"ordinary-"+fixture.stage,"data":fixture.profile_data,"population":o.records,
+		stamps.elapsed_us("duration","scenario_to_draw",o.scenario_to_draw_usec)
+	var workload := {"input":"ordinary-controls" if fixture.stage == "controls" else "title-scenario-fixture-"+fixture.stage,"data":fixture.profile_data,"population":o.records,
 		"cache":"geography=%s layout=%s" % [cache.get("geography.inputs",{}).get("hit","unknown"),cache.get("layout.inputs",{}).get("hit","unknown")],
 		"pacing":"project-capped","capture":"launch-markers-50ms","operations":1}
 	var useful := JSON.stringify([o.domains,o.resources,o.records,o.has("ph_frame_tick_usec"),o.has("response_tick_usec")])

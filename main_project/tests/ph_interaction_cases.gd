@@ -1,5 +1,5 @@
 extends "res://tests/ph_population_opening_cases.gd"
-## Short Explore walk, input at the live rat and its own corpse, cold reload.
+## Short cave walk, input at the live rat and its own corpse, cold reload.
 ## Retain the population fixture's fixed simulation ticks for reproducible aim.
 var inspected := ""
 var hud: Control
@@ -30,8 +30,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("restored dismissal belongs to saved death",true,core.corpses.empty_dismissed(core.snapshot().session,saved.actor))
 		await check_silence(saved.actor)
 	else:
-		select_control(population_entry_label()); await wait_entry(); await frames(5)
-		check("stock Explore ready",true,core.snapshot().ready)
+		start_scenario(population_route(),population_outfit); await wait_entry(); await frames(5)
+		check("stock scenario ready",true,core.snapshot().ready)
 		if not core.snapshot().ready: return result()
 		hud = shell.gameplay_hud
 		await tick(32)

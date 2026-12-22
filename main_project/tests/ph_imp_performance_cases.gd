@@ -125,7 +125,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok: return result()
 	host.controller.continue_to_menu("save"); host.render(); shell.synchronize_startup()
 	var resume: Dictionary = fixture.get("resume",{})
-	if resume.is_empty(): select_control("Explore Privateer's Hold"); await wait_entry()
+	if resume.is_empty(): start_scenario(); await wait_entry()
 	else: await load_slot(resume.slot)
 	await frames(12)
 	check("ordinary PH entry ready",true,core.snapshot().ready)

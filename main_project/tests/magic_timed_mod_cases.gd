@@ -93,7 +93,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if stage == "native-reader":
 		await review_reader()
 	else:
-		select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
+		start_scenario(); await wait_entry(); await frames(3)
 		check("ordinary modded PH enters",true,core.snapshot().ready)
 		if not core.snapshot().ready: observations.entry_failure = {"state":core.snapshot(),"message":shell.message}; return result()
 		hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

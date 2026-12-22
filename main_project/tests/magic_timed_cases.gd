@@ -253,7 +253,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		core.gates.release(hold,"casting-test"); hold = 0
 		if core.snapshot().ready: await return_title()
 		return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
+	start_scenario(); await wait_entry(); await frames(3)
 	check("normal PH geometry enters with isolated encounter",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry_failure = {"state":core.snapshot(),"timings":core.provider.timings,"message":shell.message,"reason":observations.get("entry_reason","")}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

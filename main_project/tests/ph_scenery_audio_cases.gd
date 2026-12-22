@@ -1,5 +1,5 @@
 extends "res://tests/ph_geometry_cases.gd"
-## Real Explore PH activation, classic fixtures, view, gates and local mixer.
+## Real PH fixture activation, classic fixtures, view, gates and local mixer.
 const AudioPolicy = preload("res://scripts/data/local_audio_policy.gd")
 const Ambience = preload("res://tests/dungeon_ambience_cases.gd")
 const Costs = preload("res://tests/scenery_cost_cases.gd")
@@ -41,11 +41,11 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var identity: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("scenery-slot.json")))
 		await load_slot(identity)
 	else:
-		select_control("Start M2 Encounter")
+		start_scenario()
 		check("no emitter during covered entry preparation",true,_audio.voices.is_empty())
 		await wait_entry()
 	if shell._focus_hold != 0: shell.focus_changed(true)
-	check("ordinary Explore PH commits",true,core.snapshot().ready)
+	check("PH fixture commits",true,core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.entry = core.snapshot()
 		return result()

@@ -25,9 +25,9 @@ foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='magic-utility-v1';stage=$course;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary PH / real paid casts and impacts / explicit scoped COMBAT and MOVE consumers'}}
     if($course -eq 'seven-approach'){
         $fixture.inputs.seed='6d then 31 zero bytes'
-        $fixture.inputs.input_sequence='Stock Survey upper central hall / sheathed W approach'
+        $fixture.inputs.input_sequence='PH fixture survey-1 / sheathed W approach'
     }
-    if($course.StartsWith('encounter-')){$fixture.inputs.input_sequence='Explore PH / controlled resident poses and language scores / real NPC intervals'}
+    if($course.StartsWith('encounter-')){$fixture.inputs.input_sequence='checked PH fixture / controlled resident poses and language scores / real NPC intervals'}
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
     $start=[Diagnostics.ProcessStartInfo]::new();$start.FileName=$Godot;$start.UseShellExecute=$false;$start.CreateNoWindow=$true;$start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden

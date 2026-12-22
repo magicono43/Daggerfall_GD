@@ -43,7 +43,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if stage in ["seven-reader","seven-corpse"]:
 		await read_seven()
 	else:
-		select_control("Survey: Upper central hall" if stage == "seven-approach" else "Explore Privateer's Hold")
+		start_scenario("survey-1" if stage == "seven-approach" else "")
 		await wait_entry(); await frames(3)
 		check("ordinary PH entry",true,core.snapshot().ready)
 		if not core.snapshot().ready:

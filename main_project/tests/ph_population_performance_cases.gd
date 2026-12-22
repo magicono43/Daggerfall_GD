@@ -51,8 +51,8 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 		write(host.controller.mods.root.path_join("Overrides/performance-ranges.json"),JSON.stringify({"domain":"npc.sensing","path":"policies","operation":"patch","entries":[{"id":"stock","value":{"sight_range":6.5,"hearing_range":70,"stealth_range":2.25,"full_cone_degrees":60}}]}))
 	return true
 
-func population_entry_label() -> String:
-	return "Survey: Upper central hall" if active_profile() else super.population_entry_label()
+func population_route() -> String:
+	return "survey-1" if active_profile() else super.population_route()
 
 func before_population_entry() -> void:
 	if stage in ["performance-active","relevance-mod"]:
@@ -62,6 +62,7 @@ func before_population_entry() -> void:
 	_gear = preload("res://tests/ph_population_play_cases.gd").new()
 	_gear.host = host; _gear.shell = shell; _gear.core = core; _gear.sandbox = sandbox
 	_gear.before_population_entry()
+	population_outfit = _gear.population_outfit
 
 func finish_population() -> Dictionary:
 	_gear = null

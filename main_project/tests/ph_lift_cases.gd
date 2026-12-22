@@ -67,7 +67,7 @@ func result() -> Dictionary:
 func content_profile_choice() -> String: return "save" if lift_stage in ["mod-review","mod-speed"] else "run"
 
 func incompatible_native() -> void:
-	select_control("Survey: Upper central hall"); await wait_entry(); await frames(3)
+	start_scenario("survey-1"); await wait_entry(); await frames(3)
 	check("incompatible override has an ordinary outgoing session",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	shell.pause(); await frames(2)
@@ -394,7 +394,7 @@ func mechanism_probe() -> void:
 		await incompatible_native()
 		return
 	var survey := lift_stage in ["source","mod-review","mod-speed","interaction"]
-	select_control("Survey: Upper central hall" if survey else "Explore Privateer's Hold"); await wait_entry()
+	start_scenario("survey-1" if survey else ""); await wait_entry()
 	if lift_stage in ["source","writer"] and core.snapshot().ready:
 		# wait_entry returns on a render frame. A slow first frame can have
 		# already delivered several physics intervals to the live actors.
@@ -424,7 +424,7 @@ func mechanism_probe() -> void:
 		observations.route_pools = []
 		for waypoint: Vector3 in [Vector3(23.4,0.92,-19.2),Vector3(18.5,7.32,-16),Vector3(3.2,13.72,-11.7),Vector3(25,13.72,-25.6),Vector3(38.8,26.52,-25.6)]:
 			var reached := await ordinary_approach(waypoint)
-			check("ordinary Explore approach "+str(waypoint),true,reached)
+			check("fixture cave approach "+str(waypoint),true,reached)
 			if not reached: await return_title(); return
 			observations.route_pools.append(core.actors.vital_projection(core.snapshot().session,core.player_actor).current.duplicate())
 			# The extended approach and obstruction probes both expose

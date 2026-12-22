@@ -30,8 +30,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.ends_with("reader"):
 		await armor_reader()
 		return finish_course()
-	var choices: Array = core.provider.scenario().record.value.outfits
-	if DisplayServer.get_name() != "headless": await capture(host,"armor-title-outfits")
+	var choices: Array = core.provider.scenario().record.value.outfits.filter(func(choice):
+		return choice.kit.entries.any(func(entry): return entry.get("category","weapon") not in ["weapon","neutral"]))
 	check("twelve authored armor outfits",12,choices.size())
 	if stage == "armor-mod-writer": choices = choices.filter(func(c): return c.id in ["ph-armor-leather","ph-armor-steel"])
 	if stage == "armor-save-writer": choices = choices.filter(func(c): return c.id == "ph-armor-daedric")
@@ -50,25 +50,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			await armor_cosmetic_save()
 		await return_title()
 	if stage == "armor-writer":
-		# Default entry is still the C2 weapon kit through the same title control.
+		# Default entry is still the C2 weapon kit through the same fixture request.
 		await choose_outfit("")
-		check("default weapon kit retained",13,kit_entries().size())
+		check("default weapon kit retained",13,gear_entries().size())
 		await return_title()
 	check("retirement releases outfit work",{},core.items._fresh_inventory)
 	return finish_course()
 
 func choose_outfit(id: String) -> void:
-	shell.render()
-	var control := host.panel.find_child("FreshEntryOutfit",true,false) as OptionButton
-	check("ordinary outfit control reachable",true,is_instance_valid(control))
-	if not is_instance_valid(control): return
-	var choices: Array = [{"id":""}]+core.provider.scenario().record.value.outfits
-	var index := choices.find_custom(func(c): return c.id == id)
-	check("ordinary outfit identity reachable "+id,true,index >= 0)
-	if index < 0: return
-	control.select(index); control.item_selected.emit(index)
 	selected_outfit = id
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	if not start_scenario("",id): return
+	await wait_entry(); await frames(5)
 	check("ordinary selected outfit enters "+id,true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry_failure = {"result":core._receipts.get(core.last_intent.id,{}),"timings":core.provider.timings}; return
 	observations["entry-"+id] = core.provider.timings.duplicate(true)
@@ -85,9 +77,13 @@ func change_equipment(record: Dictionary, action := "equip", slot := "", displac
 	if result.ok: check("equipment delivery released",true,core.items.equipment.release_delivery(core.provider,request).ok)
 	return result
 
+func gear_entries() -> Array:
+	# Count the chosen kit's gear separately from supplies and world loot.
+	return kit_entries().filter(func(r): return r.state.get("provenance",{}).has("slice-kit"))
+
 func armor_outfit(choice: Dictionary) -> void:
-	var records := kit_entries()
-	check("outfit has twelve current possessions "+choice.id,12,records.size())
+	var records := gear_entries()
+	check("outfit has twelve gear entries "+choice.id,12,records.size())
 	check("fresh outfit work released",{},core.items._fresh_inventory)
 	check("fresh construction receipts released",{},core.items._receipts)
 	var view: RefCounted = shell.inventory_view
@@ -359,8 +355,8 @@ func armor_cosmetic_save() -> void:
 	for query in 1000: view._name(changed.record)
 	observations.name_cache_1000_usec = Time.get_ticks_usec()-started
 	write(sandbox.path_join("expected-armor.json"),Bundle.json_bytes({"identity":identity,"state":saved,"outfit":selected_outfit,"worn":changed.record}).get_string_from_utf8())
-	# An independent cold reader also changes the title choice before loading.
-	shell._m2_outfit = "ph-armor-leather"
+	# The native request must ignore a different valid fresh selection.
+	check("alternative fresh choice validates independently",true,not core.provider.selection("","ph-armor-leather").is_empty())
 	var hold: int = core.gates.acquire("armor-load-observation","",["simulation","input"])
 	await load_slot(identity)
 	check("same-process armor load ready",true,core.snapshot().ready)
@@ -369,14 +365,14 @@ func armor_cosmetic_save() -> void:
 		var actual := snapshot()
 		write(sandbox.path_join("same-process-item.json"),JSON.stringify(actual.item))
 		check("same-process current ITEM exact",true,Equal.equal_input(saved.item.payload,actual.item.get("payload")))
-		check("load cannot grant menu outfit",12,core.items._possessions.size())
+		check("load cannot grant a fresh outfit",12,gear_entries().size())
 	core.gates.release(hold,"armor-load-observation")
 
 func armor_reader() -> void:
 	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("expected-armor.json")))
 	check("independent writer evidence exists",true,not expected.is_empty())
 	if expected.is_empty(): return
-	shell._m2_outfit = "ph-armor-leather"
+	check("alternative fresh choice validates independently",true,not core.provider.selection("","ph-armor-leather").is_empty())
 	var hold: int = core.gates.acquire("armor-load-observation","",["simulation","input"])
 	await load_slot(expected.identity)
 	check("cold armor load ready",true,core.snapshot().ready)
@@ -385,7 +381,7 @@ func armor_reader() -> void:
 	var actual := snapshot()
 	write(sandbox.path_join("cold-item.json"),JSON.stringify(actual.item))
 	check("cold current ITEM exact",true,Equal.equal_input(expected.state.item.payload,actual.item.get("payload")))
-	check("cold restore has twelve possessions",12,core.items._possessions.size())
+	check("cold restore has twelve gear entries",12,gear_entries().size())
 	check("saved outfit compatibility independent of menu",expected.outfit,core.world.projection(core.snapshot().session).state.scenario.outfit)
 	check("worn cosmetic armor exact",true,Equal.equal_input(expected.worn,core.items.inspect(core.snapshot().session,expected.worn.id).record))
 	check("cold load never regrants",{},core.items._fresh_inventory)
@@ -451,7 +447,7 @@ func armor_definitions() -> void:
 		check("authored outfit validates "+choice.id,"",Kit.reason(choice.kit))
 		check("all construction refs resolve "+choice.id,"",Kit.reference_reason(resources,choice.kit))
 		check("actual Warrior career eligible "+choice.id,"",Kit.actor_reason(resources,choice.kit,career))
-	var kit: Dictionary = scenario.outfits[0].kit.duplicate(true)
+	var kit: Dictionary = scenario.outfits.filter(func(o): return o.id == "ph-armor-leather")[0].kit.duplicate(true)
 	for field in ["category","body","style"]:
 		var invalid := kit.duplicate(true); invalid.entries[0].erase(field)
 		check("missing explicit armor "+field+" rejects",false,Kit.reason(invalid).is_empty())
@@ -461,7 +457,8 @@ func armor_definitions() -> void:
 	check("leather empty material field rejects",false,Kit.reason(kit).is_empty())
 	kit.entries[0].material = "steel"
 	check("leather fabricated material rejects",false,Kit.reference_reason(resources,kit).is_empty())
-	kit = scenario.outfits[3].kit.duplicate(true); kit.entries[0].erase("material")
+	kit = scenario.outfits.filter(func(o): return o.id == "ph-armor-steel")[0].kit.duplicate(true)
+	kit.entries[0].erase("material")
 	check("plate missing material rejects",false,Kit.reference_reason(resources,kit).is_empty())
 	kit = scenario.requirements.possessions.duplicate(true); kit.entries[0].profile = "dfu-item-129"
 	check("armor extension preserves existing bow exclusion",false,Kit.reference_reason(resources,kit).is_empty())

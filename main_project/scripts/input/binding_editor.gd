@@ -45,6 +45,7 @@ static func identity(value: Dictionary) -> String:
 func stop_capture() -> void:
 	capture.clear()
 	_waiting.clear()
+	_triggers.clear()
 	_modifiers.clear()
 	_modifier_candidate.clear()
 	input.invalidate("capture ended")
@@ -115,6 +116,10 @@ func route(event: InputEvent) -> bool:
 	return true
 
 func render(host: Control) -> void:
+	# Direct widget signals need the same lifetime as the shell's buttons.
+	var generation: int = host.render_generation
+	var current := func() -> bool:
+		return generation == host.render_generation and shell.quit_phase.is_empty() and shell.windows.top().get("window") == "controls"
 	host.label("Controls · staged application preferences",24)
 	host.label("Reserved recovery: Escape and controller Menu / Start. Bindings use physical keys; labels follow the keyboard layout.",15)
 	for notice: String in owner.notices: host.label(notice,15)
@@ -135,7 +140,10 @@ func render(host: Control) -> void:
 		selector.add_item(id.capitalize().replace("_"," "))
 		if id == action: selector.select(selector.item_count-1)
 	host.panel.add_child(selector)
-	selector.item_selected.connect(func(index: int): action = Configuration.inventory()[index]; shell.schedule_render())
+	selector.item_selected.connect(func(index: int):
+		if not current.call(): return
+		action = Configuration.inventory()[index]
+		shell.schedule_render())
 	var draft: Dictionary = owner.draft()
 	for family: String in Configuration.FAMILIES:
 		if Configuration.context(action) == "ui" and family == "keyboard": continue
@@ -158,7 +166,10 @@ func render(host: Control) -> void:
 		choice.select(analog[field])
 		host.panel.add_child(choice)
 		# Swapping the pair is one coherent edit, never an invalid intermediate map.
-		choice.item_selected.connect(func(index: int): owner.set_analog({field:index,"look_pair" if field == "movement_pair" else "movement_pair":1-index}); shell.schedule_render())
+		choice.item_selected.connect(func(index: int):
+			if not current.call(): return
+			owner.set_analog({field:index,"look_pair" if field == "movement_pair" else "movement_pair":1-index})
+			shell.schedule_render())
 	for field: String in ["movement_deadzone","look_deadzone"]:
 		var spin := SpinBox.new()
 		spin.min_value = 0.0
@@ -167,13 +178,15 @@ func render(host: Control) -> void:
 		spin.prefix = field.capitalize().replace("_"," ") + " "
 		spin.value = analog[field]
 		host.panel.add_child(spin)
-		spin.value_changed.connect(func(value: float): owner.set_analog({field:value}))
+		spin.value_changed.connect(func(value: float):
+			if current.call(): owner.set_analog({field:value}))
 	for field: String in ["movement_invert","look_invert"]:
 		var check := CheckBox.new()
 		check.text = field.capitalize().replace("_"," ") + " Y"
 		check.button_pressed = analog[field]
 		host.panel.add_child(check)
-		check.toggled.connect(func(value: bool): owner.set_analog({field:value}))
+		check.toggled.connect(func(value: bool):
+			if current.call(): owner.set_analog({field:value}))
 	host.label("View and cursor · live on Apply. Smoothing time is seconds.",16)
 	for field: String in Configuration.editable_response():
 		if field == "bow_mode":
@@ -182,14 +195,16 @@ func render(host: Control) -> void:
 			choice.add_item("Bow: Press-to-fire"); choice.add_item("Bow: Hold-and-release")
 			choice.selected = 0 if draft.response[field] == "press" else 1
 			host.panel.add_child(choice)
-			choice.item_selected.connect(func(index: int): owner.set_response({field:"press" if index == 0 else "hold"}))
+			choice.item_selected.connect(func(index: int):
+				if current.call(): owner.set_response({field:"press" if index == 0 else "hold"}))
 		elif field == "melee_mode":
 			var choice := OptionButton.new()
 			choice.name = field
 			for title in ["Melee: Gesture","Melee: Press-once","Melee: Hold-to-repeat"]: choice.add_item(title)
 			choice.selected = ["gesture","press","repeat"].find(draft.response[field])
 			host.panel.add_child(choice)
-			choice.item_selected.connect(func(index: int): owner.set_response({field:["gesture","press","repeat"][index]}))
+			choice.item_selected.connect(func(index: int):
+				if current.call(): owner.set_response({field:["gesture","press","repeat"][index]}))
 		elif draft.response[field] is String:
 			var choice := OptionButton.new()
 			choice.name = field
@@ -197,14 +212,16 @@ func render(host: Control) -> void:
 			choice.add_item(field.capitalize().replace("_"," ")+": Toggle")
 			choice.selected = 0 if draft.response[field] == "hold" else 1
 			host.panel.add_child(choice)
-			choice.item_selected.connect(func(index: int): owner.set_response({field:"hold" if index == 0 else "toggle"}))
+			choice.item_selected.connect(func(index: int):
+				if current.call(): owner.set_response({field:"hold" if index == 0 else "toggle"}))
 		elif draft.response[field] is bool:
 			var check := CheckBox.new()
 			check.name = field
 			check.text = field.capitalize().replace("_"," ")
 			check.button_pressed = draft.response[field]
 			host.panel.add_child(check)
-			check.toggled.connect(func(value: bool): owner.set_response({field:value}))
+			check.toggled.connect(func(value: bool):
+				if current.call(): owner.set_response({field:value}))
 		else:
 			var spin := SpinBox.new()
 			spin.name = field
@@ -215,10 +232,11 @@ func render(host: Control) -> void:
 			spin.prefix = field.capitalize().replace("_"," ") + (" (0 = Off) " if field.ends_with("_percent") else " ")
 			spin.value = draft.response[field]
 			host.panel.add_child(spin)
-			spin.value_changed.connect(func(value: float): owner.set_response({field:value}))
+			spin.value_changed.connect(func(value: float):
+				if current.call(): owner.set_response({field:value}))
 	host.button("Reset This Action",func(): owner.reset_action(action); shell.schedule_render())
 	host.button("Reset All Controls",func(): owner.reset_all(); shell.schedule_render())
 	host.button("Apply Controls",func(): owner.apply(); shell.schedule_render())
 	host.button("Retry Save Controls",func(): owner.retry_save(); shell.schedule_render())
 	host.button("Cancel / Close Controls",shell.close_controls)
-	host.button("Quit",shell.request_quit)
+	host.essential_button("quit",shell.request_quit)

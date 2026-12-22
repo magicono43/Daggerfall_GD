@@ -1,5 +1,5 @@
 extends "res://tests/ph_population_play_cases.gd"
-## Stock Explore and live PH actors. Shorten the journey by staging the two
+## Stock scenario and live PH actors. Shorten the journey by staging the two
 ## initial poses in the same clear upper corridor as ph_stronghold_cases.
 const SOURCES := {
 	"thief":["00001","00002"], "archer":["00001","00005"],
@@ -29,7 +29,7 @@ var expected := {}
 var started := 0
 
 func before_population_entry() -> void: pass
-func population_entry_label() -> String: return "Explore Privateer's Hold"
+func population_route() -> String: return ""
 func population_previews() -> void: pass
 
 func before_population_prepare(_fixture: Dictionary) -> bool:

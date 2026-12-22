@@ -48,7 +48,7 @@ func movement_review() -> void:
 	if stage == "movement-contact-reader":
 		await climbing_reader()
 		return
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
+	start_scenario(); await wait_entry(); await frames(6)
 	check("ordinary PH climbing entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	if movement_focus == "casting":

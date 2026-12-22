@@ -129,7 +129,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if mode == "alternate" and not await preload("res://tests/ph_population_setting_cases.gd").configure(self,true): return result()
 		meter.samples.clear()
 		meter.enemy_template_reads = 0
-		if not select_control("Explore Privateer's Hold"): return result()
+		if not start_scenario(): return result()
 		await wait_entry()
 		check(mode+" ready",true,core.snapshot().ready)
 		if not core.snapshot().ready:

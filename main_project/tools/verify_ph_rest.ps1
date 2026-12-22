@@ -36,7 +36,7 @@ if(!$Interactive){
     elseif($Stage -in @('writer','threat-writer')){ $courses+='reader' }
 }
 foreach($course in $courses){
-    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-rest-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock Rest / focused rest'}}
+    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-rest-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture / stock Rest / focused rest'}}
     # Default 0c reaches minute 63 with zero opening draws. Other stock
     # vectors are checked independently in ph_rest_cases. Readers start fresh.
     if($seeds.ContainsKey($course)){ $fixture.inputs.seed=$seeds[$course]+('00'*31) }

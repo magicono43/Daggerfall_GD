@@ -56,8 +56,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("Stock optional rows Gold retains denomination filter",true,view.category == "gold" and view.quantity_draft.is_empty() and view.buttons.has("item-carried-stack-"+record.id.number))
 		await close_inventory_gold()
 		return finish_course()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
-	check("Stock Explore PH ready",true,core.snapshot().ready)
+	start_scenario(); await wait_entry(); await frames(3)
+	check("Stock PH fixture ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts; return result()
 	check("Stock requested primary denomination",coin_profile,shell.inventory_view.currency_policy().primary)
 	if stage.begins_with("equip-"):
@@ -187,12 +187,8 @@ func starting_gold_focus() -> void:
 	key(KEY_B,true); await frames(2); key(KEY_B,false); shell.render(); await frames(2)
 	check("Native load restores spent purse without regrant",135,Currency.snapshot(view).quantity)
 	await close_inventory_gold(); await return_title()
-	var outfits := host.panel.find_child("FreshEntryOutfit",true,false) as OptionButton
-	var choices: Array = [{"id":""}]+core.provider.scenario().record.value.outfits
-	var index := choices.find_custom(func(c): return c.id == "ph-armor-steel")
-	check("Kit armor choice available",true,index >= 0 and is_instance_valid(outfits))
-	if index >= 0 and is_instance_valid(outfits):
-		outfits.select(index); outfits.item_selected.emit(index); select_control("Explore Privateer's Hold"); await wait_entry(); await frames(2)
+	if start_scenario("","ph-armor-steel"):
+		await wait_entry(); await frames(2)
 		check("Kit armor entry ready",true,core.snapshot().ready)
 		if not core.snapshot().ready: return
 		view = shell.inventory_view

@@ -27,7 +27,7 @@ try {
     $fixtureId=if($Focus -eq 'textures'){'ph-textures-v1'}else{'ph-geometry-v1'}
     $stages=if($Focus -eq 'textures'){@('texture-review','reader')}else{@('review','reader')}
     foreach($stage in $stages){
-        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
+        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence="checked PH fixture / selected geometry, placement and native continuation / $stage"}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()

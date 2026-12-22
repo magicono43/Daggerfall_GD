@@ -29,7 +29,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok: return finish_population()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	host.set_physics_process(false)
-	if not select_control(population_entry_label()): return finish_population()
+	if not start_scenario(population_route(),population_outfit): return finish_population()
 	await wait_entry(); await frames(3)
 	check("ordinary PH entry readiness",true,core.snapshot().ready)
 	if not core.snapshot().ready: return finish_population()

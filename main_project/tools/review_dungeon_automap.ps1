@@ -34,8 +34,8 @@ try {
     }
     $stages=if($Stage -eq 'writer' -and !$Interactive){@('writer','reader')}else{@($Stage)}
     foreach($course in $stages){
-        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-automap-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / Explore PH / focused automap'}}
-        if($Stage -eq 'room'){$fixture.inputs.input_sequence='isolated marker-only Survey / lower pillar room / V'}
+        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-automap-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / checked PH fixture / focused automap'}}
+        if($Stage -eq 'room'){$fixture.inputs.input_sequence='PH fixture border-0 / lower pillar room / V'}
         $fixture.capture_performance=[bool]$CapturePerformance
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath

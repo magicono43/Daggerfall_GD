@@ -390,7 +390,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		await real_cold_reader(); core.gates.release(hold,"casting-test")
 		if core.snapshot().ready: await return_title()
 		return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	start_scenario(); await wait_entry(); await frames(5)
 	check("ordinary PH with starter kit enters",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = {"state":core.snapshot(),"timings":core.provider.timings,"intent":core.last_intent,"receipt":core._receipts.get(core.last_intent.get("id",""),{}),"message":shell.message}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
@@ -443,7 +443,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if not case_spells.is_empty() and stage != "absorption" and core.snapshot().ready: death_checks()
 	observations.effects = outcomes.duplicate(true)
 	if input.get("interactive",false):
-		core.gates.release(hold,"casting-test"); await return_title(); select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3); await press(KEY_F)
+		core.gates.release(hold,"casting-test"); await return_title(); start_scenario(); await wait_entry(); await frames(3); await press(KEY_F)
 		while is_instance_valid(host): await host.get_tree().process_frame
 	core.gates.release(hold,"casting-test"); await return_title()
 	return result()

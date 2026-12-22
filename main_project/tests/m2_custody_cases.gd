@@ -205,7 +205,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		var continued := await record_branch("continued")
 		check("P4 cold continued generation saves",true,not continued.is_empty())
 	else:
-		select_control("Start M2 Encounter"); await wait_entry()
+		start_scenario(); await wait_entry()
 		check("P4 ordinary title encounter ready",true,core.snapshot().ready)
 		if not core.snapshot().ready:
 			observations.entry = core.snapshot(); observations.message = shell.message; observations.terminal = core._receipts; observations.timings = core.provider.timings; return result()

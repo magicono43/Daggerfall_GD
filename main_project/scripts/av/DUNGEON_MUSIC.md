@@ -1,6 +1,6 @@
 # Dungeon music
 
-The stock **Explore Privateer's Hold** entry and native load select dungeon music
+The checked Privateer's Hold fixture and native load select dungeon music
 after CORE publishes a playable session and WORLD reports a committed dungeon
 site with live LOC geometry. Other dungeon interiors can use the same requester
 when their gameplay paths publish that context. AV music has no gameplay or

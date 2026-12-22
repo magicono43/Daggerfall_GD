@@ -33,6 +33,7 @@ func bind(shell: Control) -> void:
 		background.set_content_margin(side, 20)
 	add_theme_stylebox_override("panel", background)
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	var box := VBoxContainer.new()
@@ -43,6 +44,7 @@ func bind(shell: Control) -> void:
 	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(title)
 	workspace = line(box, "Workspace stable ID (under selected root/Authoring)", "translation-work")
+	workspace.grab_focus()
 	collection = line(box, "Collection stable ID", "messages")
 	locale = line(box, "Exact target locale", "en")
 	stable_key = line(box, "Explicit stable key", "message")
@@ -90,7 +92,9 @@ func button(box: VBoxContainer, text: String, action: Callable) -> void:
 	control.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	control.custom_minimum_size.y = 42
 	box.add_child(control)
-	control.pressed.connect(action)
+	control.pressed.connect(func():
+		if not is_queued_for_deletion() and host.session_shell.windows.top().get("id") == layer_id:
+			action.call())
 
 func get_service() -> bool:
 	if not preload("res://scripts/mod/package_library.gd").valid_id(workspace.text):
@@ -255,6 +259,7 @@ func render_sample() -> void:
 	state_label.text = "Pure sample · explicit authored variant " + str(decoded.variant_ids[ordinal])
 
 func close() -> void:
+	if is_queued_for_deletion(): return
 	host.session_shell.core.gates.release(gate, "translation-authoring")
 	host.session_shell.windows.close(layer_id, true)
 	host.authoring_view = null

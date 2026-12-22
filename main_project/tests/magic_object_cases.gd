@@ -198,7 +198,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		if hold != 0: core.gates.release(hold,"casting-test"); hold = 0
 		if core.snapshot().ready: await return_title()
 		return result()
-	select_control("Survey: Physical lock — review landing" if stage in ["touch","authoring"] else "Survey: Upper central hall" if stage in ["doors","direct","flight","contacts"] else "Explore Privateer's Hold"); await wait_entry(); await frames(3)
+	start_scenario("survey-lock" if stage in ["touch","authoring"] else "survey-1" if stage in ["doors","direct","flight","contacts"] else ""); await wait_entry(); await frames(3)
 	check("ordinary PH enters through real owners",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry_failure = {"state":core.snapshot(),"message":shell.message,"timings":core.provider.timings,"reason":observations.get("entry_reason","")}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

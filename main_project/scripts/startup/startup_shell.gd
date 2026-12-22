@@ -2,6 +2,11 @@ extends Control
 ## Asset-independent normal startup entry. Fixture contexts are explicitly isolated.
 const Controller = preload("res://scripts/startup/startup_controller.gd")
 const SESSION_SCRIPT := "res://scripts/session/session_shell.gd"
+const MENU_TEXT := {
+	"heading":"Daggerfall GD", "new_game":"New Game", "load_game":"Load Game",
+	"settings":"Settings / Setup", "controls":"Controls", "controller":"Select Controller",
+	"preferences":"Mod Preferences", "translations":"Translation Import / Export"
+}
 const POPULATION_TEXT := {
 	"label":"Alternate Random Enemy Selection",
 	"tooltip":"Create random enemies in dungeons with more variability.",
@@ -26,6 +31,7 @@ var render_generation := 0
 var locale_editor: OptionButton
 var locale_status: Label
 var locale_notice: Label
+var _setup_draft := {} # Staged widgets survive Controls and redraws until leaving setup.
 var preference_view: Control
 var authoring_view: Control
 var npc_status: Label
@@ -328,6 +334,8 @@ func launch_inputs() -> Dictionary:
 
 func clear() -> void:
 	render_generation += 1
+	panel.alignment = BoxContainer.ALIGNMENT_BEGIN
+	panel.size_flags_vertical = Control.SIZE_FILL
 	for child in panel.get_children():
 		panel.remove_child(child)
 		child.queue_free()
@@ -345,7 +353,7 @@ func label(text: String, size := 18) -> void:
 		item.add_theme_font_override("font",controller.providers.presentation.font(role))
 	panel.add_child(item)
 
-func button(text: String, action: Callable, container: Node = null) -> void:
+func button(text: String, action: Callable, container: Node = null) -> Button:
 	var item := Button.new()
 	item.text = text
 	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -359,9 +367,22 @@ func button(text: String, action: Callable, container: Node = null) -> void:
 	item.custom_minimum_size.y = 40*view_scale
 	var generation := render_generation
 	item.pressed.connect(func():
-		if generation == render_generation:
+		if generation == render_generation and not is_instance_valid(preference_view) and not is_instance_valid(authoring_view):
 			action.call())
 	(panel if container == null else container).add_child(item)
+	return item
+
+func menu_text(key: String) -> String:
+	var presentation: RefCounted = controller.providers.get("presentation")
+	var locale: String = presentation.locale if presentation != null else "en"
+	var value := preload("res://scripts/save/presentation.gd").text(controller.providers.get("definitions"),locale,key,MENU_TEXT[key],{},"main-menu")
+	return MENU_TEXT[key] if value.strip_edges().is_empty() else value
+
+func menu_button(key: String, action: Callable) -> Button:
+	var item := button(menu_text(key),action)
+	item.set_meta("menu_key",key)
+	item.set_meta("focus_id",key)
+	return item
 
 func essential_button(key: String, action: Callable, container: Node = null) -> void:
 	if controller.providers.get("presentation") != null:
@@ -391,14 +412,23 @@ func render() -> void:
 		theme.default_font = controller.providers.presentation.font()
 	session_shell._render_pending = false
 	session_shell.synchronize_startup()
-	if controller.route == "main_menu" or not session_shell.quit_phase.is_empty():
+	var settings_page := controller.menu_entered and controller.route == "optional_setup"
+	if not settings_page: _setup_draft.clear()
+	if controller.route == "main_menu" or not session_shell.quit_phase.is_empty() or (settings_page and session_shell.windows.top().get("window") == "controls"):
 		session_shell.render()
 		call_deferred("restore_session_focus", render_generation)
 		return
 	clear()
-	label("Daggerfall GD · Startup", 30)
+	panel.get_parent().get_parent().show()
 	var route := controller.route
-	label(route.replace("_", " ").capitalize(), 24)
+	if settings_page:
+		label(menu_text("settings"),30)
+		panel.get_child(-1).set_meta("menu_key","settings")
+		_setup_button("controls",session_shell.open_controls)
+		session_shell.show_controller_choices()
+	else:
+		label("Daggerfall GD · Startup", 30)
+		label(route.replace("_", " ").capitalize(), 24)
 	logging_status = Label.new()
 	logging_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	panel.add_child(logging_status)
@@ -410,7 +440,8 @@ func render() -> void:
 	for text: String in controller.warnings:
 		label(text)
 	var result := controller.result
-	label(str(result.get("reason", result.get("detail", ""))))
+	var detail := str(result.get("reason", result.get("detail", "")))
+	if not detail.is_empty(): label(detail)
 	if result.has("path"):
 		label("%s: %s" % [result.get("operation", "Access"), result.path])
 	match route:
@@ -434,10 +465,15 @@ func render() -> void:
 			if controller.settings != null and controller.settings.accepted != null:
 				var check := CheckBox.new()
 				check.text = "Show setup at startup (takes effect next launch)"
-				check.button_pressed = controller.settings.value(controller.settings.accepted, "startup/show_setup")
+				check.button_pressed = _setup_draft.get("startup",controller.settings.value(controller.settings.accepted, "startup/show_setup"))
+				if settings_page:
+					var generation := render_generation
+					check.toggled.connect(func(value: bool):
+						if generation == render_generation: _setup_draft.startup = value)
 				panel.add_child(check)
 				button("Apply startup preference", func():
 					var saved := controller.settings.apply({"startup/show_setup": check.button_pressed})
+					_setup_draft.erase("startup")
 					controller.result = {"detail": "Saved; pending next launch." if saved.ok else "Accepted, not saved. Retry saving preferences."}
 					render())
 				essential_button("retry_save", func():
@@ -445,9 +481,6 @@ func render() -> void:
 					if saved.ok: npc_setting_message = ""
 					controller.result = {"detail": "Saved." if saved.ok else "Accepted, not saved."}
 					render())
-		"main_menu":
-			label("Main menu ready.")
-			button("Settings / Setup", func(): controller.open_setup(); render())
 		"menu_recovery":
 			essential_button("retry", func(): controller.continue_to_menu(); render())
 			essential_button("return_setup", func(): controller.open_setup(); render())
@@ -457,8 +490,8 @@ func render() -> void:
 	if controller.providers.get("presentation") != null and controller.menu_entered:
 		show_language_settings()
 	if controller.menu_entered and controller.providers.get("preferences") != null:
-		button("Mod Preferences", open_preferences)
-		button("Translation Import / Export", open_authoring)
+		_setup_button("preferences", open_preferences)
+		_setup_button("translations", open_authoring)
 	if controller.menu_entered:
 		show_npc_settings()
 		show_fps_setting()
@@ -545,10 +578,17 @@ func apply_npc_setting(id: String, value: bool) -> Dictionary:
 		npc_status.show()
 	return saved
 
+func _setup_button(key: String, action: Callable) -> void:
+	var item := menu_button(key,func():
+		_setup_draft.focus = key
+		action.call())
+	if _setup_draft.get("focus","controls") == key: item.grab_focus()
+
 func open_preferences() -> void:
 	if is_instance_valid(preference_view) or is_instance_valid(authoring_view):
 		return
 	preference_view = preload("res://scripts/mod/preferences_view.gd").new()
+	panel.get_parent().get_parent().hide()
 	add_child(preference_view)
 	preference_view.bind(self, controller.providers.preferences, controller.providers.presentation)
 
@@ -556,6 +596,7 @@ func open_authoring() -> void:
 	if is_instance_valid(preference_view) or is_instance_valid(authoring_view):
 		return
 	authoring_view = preload("res://scripts/data/translation_view.gd").new()
+	panel.get_parent().get_parent().hide()
 	add_child(authoring_view)
 	authoring_view.bind(self)
 
@@ -569,8 +610,12 @@ func show_language_settings() -> void:
 	locale_editor = OptionButton.new()
 	for id: String in owner.available():
 		locale_editor.add_item(id)
-		if id == owner.locale:
+		if id == _setup_draft.get("language",owner.locale):
 			locale_editor.select(locale_editor.item_count - 1)
+	if controller.route == "optional_setup":
+		var generation := render_generation
+		locale_editor.item_selected.connect(func(index: int):
+			if generation == render_generation: _setup_draft.language = locale_editor.get_item_text(index))
 	panel.add_child(locale_editor)
 	button("Apply language", apply_language)
 	button("Cancel language edit", cancel_language)
@@ -581,6 +626,7 @@ func show_language_settings() -> void:
 func apply_language() -> Dictionary:
 	var selected := locale_editor.get_item_text(locale_editor.selected)
 	var saved := controller.settings.apply({"presentation/locale":selected},controller.providers.presentation.apply)
+	_setup_draft.erase("language")
 	update_language_status()
 	label("Language rejected; previous presentation retained." if not saved.rejected.is_empty() else "Applied and saved." if saved.ok else "Applied, not saved. Retry saving language.")
 	return saved
@@ -593,6 +639,7 @@ func update_language_status() -> void:
 		locale_notice.visible = not locale_notice.text.is_empty()
 
 func cancel_language() -> void:
+	_setup_draft.erase("language")
 	for index in locale_editor.item_count:
 		if locale_editor.get_item_text(index) == controller.providers.presentation.locale:
 			locale_editor.select(index)
@@ -607,6 +654,8 @@ func refresh_language_controls() -> void:
 
 func refresh_language_children(parent: Node) -> void:
 	for child in parent.get_children():
+		if child.has_meta("menu_key"):
+			child.text = menu_text(child.get_meta("menu_key")) + child.get_meta("menu_suffix","")
 		if child is CheckBox and child.get_meta("focus_id","") == Controller.ALTERNATE_RANDOM_ENEMY_SELECTION:
 			child.text = _population_text("label")
 			child.tooltip_text = _population_text("tooltip")

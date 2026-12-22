@@ -73,7 +73,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "back-rooms-reader":
 		await load_stealth()
 		return finish_population()
-	select_control("Survey: border-0"); await wait_entry(); await frames(3)
+	start_scenario("border-0"); await wait_entry(); await frames(3)
 	check("checked local arrival",true,core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.failure = {"core":core._receipts.get(core.last_intent.id,{}),"provider":core.provider.timings,"message":shell.message}

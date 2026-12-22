@@ -24,7 +24,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe)
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(4)
+	start_scenario(); await wait_entry(); await frames(4)
 	check("ordinary PH entry for casting hands",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

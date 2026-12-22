@@ -6,7 +6,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("Treasure native failure composition prepares",true,host.controller.prepared_content.get("ok",false))
 	if not host.controller.prepared_content.get("ok",false): observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(2)
+	start_scenario(); await wait_entry(); await frames(2)
 	check("Treasure real outgoing session ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	shell.pause(); shell.render()

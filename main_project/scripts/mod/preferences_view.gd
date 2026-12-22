@@ -32,6 +32,7 @@ func bind(shell: Control, preferences: RefCounted, text_owner: RefCounted) -> vo
 		background.set_content_margin(side, 20)
 	add_theme_stylebox_override("panel", background)
 	var scroll := ScrollContainer.new()
+	scroll.follow_focus = true
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	add_child(scroll)
 	box = VBoxContainer.new()
@@ -49,6 +50,7 @@ func bind(shell: Control, preferences: RefCounted, text_owner: RefCounted) -> vo
 		mods.add_item(id)
 	box.add_child(mods)
 	mods.item_selected.connect(func(index: int): selected = ids[index]; rebuild())
+	mods.grab_focus()
 	var language_row := HBoxContainer.new()
 	box.add_child(language_row)
 	language_choice = OptionButton.new()

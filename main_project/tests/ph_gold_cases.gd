@@ -1,5 +1,5 @@
 extends "res://tests/ph_material_cases.gd"
-## PH-14 G1: actual Explore PH, stock inventory, current ITEM and native owners.
+## PH-14 G1: actual PH fixture, stock inventory, current ITEM and native owners.
 var gold_serial := 0
 var coin_profile := "gold"
 func check(id: String, expected: Variant, actual: Variant) -> void:
@@ -25,21 +25,15 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.ends_with("reader"):
 		await gold_reader()
 		return finish_course()
-	if stage == "armor":
-		var outfit := host.panel.find_child("FreshEntryOutfit",true,false) as OptionButton
-		var choices: Array = [{"id":""}]+core.provider.scenario().record.value.outfits
-		var index := choices.find_custom(func(c): return c.id == "ph-armor-steel")
-		check("G1 stock armor outfit choice remains available",true,is_instance_valid(outfit) and index >= 0)
-		if not is_instance_valid(outfit) or index < 0: return result()
-		outfit.select(index); outfit.item_selected.emit(index)
 	if stage == "unavailable": core.enemies.faults.money_unavailable = true
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(4)
+	if not start_scenario("","ph-armor-steel" if stage == "armor" else ""): return result()
+	await wait_entry(); await frames(4)
 	if stage == "unavailable":
 		check("G1 missing selected money authority rejects readiness",false,core.snapshot().ready)
 		check("G1 missing money authority publishes no partial reward",true,core.items._possessions.is_empty() and core.items.loot._assigned.is_empty())
 		check("G1 missing monetary provider reports actual boundary","required_money_provider",core.provider.timings.get("initialization_failure",{}).get("kind"))
 		return result()
-	check("G1 ordinary Explore PH reveals",true,core.snapshot().ready)
+	check("G1 PH fixture reveals",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts.get(core.last_intent.id,{}); observations.initialization = core.provider.timings; return result()
 	observations.entry_timings = core.provider.timings.duplicate(true)
 	if stage == "writer":

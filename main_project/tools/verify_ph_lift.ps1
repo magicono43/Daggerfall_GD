@@ -41,7 +41,7 @@ try {
     }
     $stages=if($Focus -eq 'source'){@('source','reader')}elseif($Focus -in @('reader','interaction','incompatible')){@($Focus)}elseif($Focus -eq 'mods'){@('mod-review','reader')}elseif($Focus -eq 'speed'){@('mod-speed','reader')}else{@('writer','reader')}
     foreach($stage in $stages){
-        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-lift-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
+        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-lift-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence="checked PH fixture / lift and movement state / $stage"}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new()

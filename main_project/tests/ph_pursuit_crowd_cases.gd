@@ -43,11 +43,7 @@ func before_population_entry() -> void:
 	if not stair_course: super.before_population_entry(); return
 	# Stock review equipment prevents a successful pursuit from terminating the
 	# twenty-second benchmark through player death. Enemy stats remain stock.
-	var control := host.panel.find_child("FreshEntryOutfit",true,false) as OptionButton
-	var choices: Array = [{"id":""}]+core.provider.scenario().record.value.outfits
-	var index := choices.find_custom(func(c: Dictionary): return c.id == "ph-armor-daedric")
-	check("stair crowd stock armor outfit exists",true,control != null and index >= 0)
-	if control != null and index >= 0: control.select(index); control.item_selected.emit(index)
+	population_outfit = "ph-armor-daedric"
 func end_physics(delta: float) -> void:
 	super.end_physics(delta)
 	if not stair_course or not collecting: return

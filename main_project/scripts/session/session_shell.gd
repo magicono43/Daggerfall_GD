@@ -21,8 +21,7 @@ var quit_phase := ""
 var quit_consent_scope := ""
 var setup_pending := false
 var message := ""
-var _advancement := ""
-var _m2_outfit := "" # Title-only choice; captured by CORE, never used by native load.
+var _title_focus := "new_game" # Used until the title and its children give way to a session.
 var _save_feedback_text := ""
 var _save_diagnostic := ""
 var _render_pending := false
@@ -492,16 +491,6 @@ func crossing_recovery() -> void:
 	button.pressed.connect(func(): core.world.crossing.return_to_title(),CONNECT_DEFERRED)
 	panel.add_child(button)
 	button.grab_focus()
-
-func start_m2(route := "") -> Dictionary:
-	if not core.provider.has_method("selection"): return {"kind":"unavailable","reason":"M2 entry provider unavailable."}
-	var selected: Dictionary = core.provider.selection(route,_m2_outfit,_advancement)
-	if selected.is_empty():
-		message = "Required M2 scenario content is unavailable. Repair content and restart."
-		schedule_render()
-		return {"kind":"unavailable","reason":message}
-	message = ""
-	return request("new",selected)
 
 func prepare_fresh_entry(owner: Object, ticket: Dictionary, actor: String, layout: Dictionary, appearance: RefCounted) -> Dictionary:
 	if not core.fresh_entry_current(owner,ticket) or not core.world.projection(ticket.scope).get("ok",false) or not placement.placement_ready(layout,ticket.scope) or not ground.reason.is_empty(): return {"ok":false,"reason":"Actual fresh WORLD, MOVE and runtime readiness required."}
@@ -1185,21 +1174,33 @@ func refresh_control_labels() -> void:
 		schedule_render()
 
 func open_controls() -> void:
+	if windows.top().get("window") == "controls" or not quit_phase.is_empty(): return
+	if binding_editor == null:
+		binding_editor = preload("res://scripts/input/binding_editor.gd").new(host.controller.controls,action_input,self)
 	host.controller.controls.begin()
 	windows.open("controls",core.snapshot().session)
+	if host.controller.route == "optional_setup": host.clear()
 
 func close_controls() -> void:
+	if windows.top().get("window") != "controls": return
 	if binding_editor != null: binding_editor.stop_capture()
 	host.controller.controls.cancel()
-	if windows.top().get("window") == "controls": windows.close(windows.top().id,true)
+	windows.close(windows.top().id,true)
+	host.clear()
 
 func route_controls(event: InputEvent) -> bool:
+	if event is InputEventKey and event.echo and event.is_action("ui_accept") and _on_title(): return true
 	if binding_editor != null and windows.top().get("window") == "controls" and binding_editor.route(event):
 		if event is InputEventJoypadButton or (event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]):
 			var value: Dictionary = binding_editor.event_value(event)
 			var identity := "%d:%s:%d" % [value.device,value.kind,value.code]
 			if value.pressed: _ui_controller_down[identity] = {"consumed":true}
 			else: _ui_controller_down.erase(identity)
+		return true
+	# Capture gets first refusal. Otherwise reserve Back before a focused
+	# binding widget can consume it without leaving the editor.
+	if event is InputEventKey and event.keycode == KEY_ESCAPE and windows.top().get("window") == "controls" and quit_phase.is_empty():
+		capture_recovery(event.pressed,event.echo)
 		return true
 	# Controller UI mappings do not alter Godot's global InputMap or text entry.
 	# Intercept legacy Confirm/Back as well, so cleared slots stay cleared.
@@ -1231,7 +1232,10 @@ func route_controls(event: InputEvent) -> bool:
 	if inventory_view != null and inventory_view.has_method("set_navigation") and windows.top().get("window") in ["inventory","inventory-quantity"]: inventory_view.set_navigation(true)
 	if action.is_empty() and not (kind == "button" and code in [JOY_BUTTON_A,JOY_BUTTON_B]): return false
 	_ui_controller_down[identity].consumed = true
-	if action == "ui_back": options()
+	if _focus_hold != 0: return true
+	if action_input.selected_controller >= 0 and event.device != action_input.selected_controller and core.gates.session.is_empty(): return true
+	if action == "ui_back":
+		if not host.close_editor(): options()
 	elif action == "ui_confirm":
 		var focused := host.get_viewport().gui_get_focus_owner()
 		if focused is Button and not focused.disabled: focused.pressed.emit()
@@ -1350,7 +1354,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	core.retiring.connect(vitals_view.retire)
 	core.retiring.connect(death_view.retire)
 	Input.joy_connection_changed.connect(controller_connection_changed)
-	action_input.controller_changed.connect(schedule_render)
+	action_input.controller_changed.connect(_controller_changed)
 	action_input.cancelled.connect(func(report: Dictionary): gameplay_cancelled.emit(report))
 	action_input.failure.connect(func(report: Dictionary):
 		core.diagnostic.emit(report.reason)
@@ -1562,6 +1566,7 @@ func save_outcome(value: Dictionary) -> String:
 	return _save_feedback_text
 
 func _session_state_changed(_old: Dictionary, current: Dictionary, _reason: String) -> void:
+	if not current.session.is_empty(): _title_focus = "new_game"
 	if core.last_intent.get("selection",{}).get("schema") == "native-load-selection-v1":
 		if current.phase == "preflight": message = save_outcome({"kind":"pending"})
 		elif current.phase in ["confirmation","disclosure"]:
@@ -1692,9 +1697,30 @@ func dispose() -> void:
 		windows.changed.disconnect(connection.callable)
 	core.dispose()
 
+func _controller_changed() -> void:
+	# Selection/reconnection can prime held hardware without a preceding UI press.
+	for value: Dictionary in action_input.physical_down():
+		if value.device >= 0:
+			_ui_controller_down["%d:%s:%d" % [value.device,value.kind,value.code]] = {"consumed":true}
+	if not _on_title(): schedule_render()
+
 func controller_connection_changed(device: int, connected: bool) -> void:
 	action_input.connection_changed(device,connected)
+	# Before explicit device selection, any controller can operate startup.
+	# ActionInput primes the selected device only. Fence other held UI inputs
+	# until their up event as well, without polling hardware on idle frames.
+	if connected and action_input.selected_controller < 0 and Input.get_connected_joypads().has(device):
+		for code in JOY_BUTTON_MAX:
+			if Input.is_joy_button_pressed(device,code):
+				_ui_controller_down["%d:button:%d" % [device,code]] = {"consumed":true}
+		for axis: int in [JOY_AXIS_TRIGGER_LEFT,JOY_AXIS_TRIGGER_RIGHT]:
+			if Input.get_joy_axis(device,axis) > 0.45:
+				_ui_controller_down["%d:trigger:%d" % [device,axis]] = {"consumed":true}
+				_ui_triggers["%d:trigger:%d" % [device,axis]] = true
 	if not connected:
+		for table: Dictionary in [_ui_controller_down,_ui_triggers]:
+			for key: String in table.keys():
+				if key.begins_with("%d:" % device): table.erase(key)
 		for identity: String in _recovery_inputs.keys():
 			if identity.begins_with("joy:%d:" % device): capture_recovery(false,false,identity)
 
@@ -1829,6 +1855,10 @@ func options() -> void:
 	if top.get("window") == "controls":
 		close_controls()
 		return
+	if top.is_empty() and host.controller.menu_entered and host.controller.route == "optional_setup" and quit_phase.is_empty():
+		host.controller.cancel_setup()
+		host.render()
+		return
 	if not top.is_empty():
 		if top.window == "prompt":
 			var response := "cancel" if top.data.get("responses", []).has("cancel") else "ok" if top.data.get("kind") == "information" else ""
@@ -1840,6 +1870,59 @@ func options() -> void:
 				windows.open("discard_settings", core.snapshot().session, {"required_choice": true})
 	else:
 		pause()
+
+func _on_title() -> bool:
+	return host.controller.route == "main_menu" and windows.top().is_empty() and quit_phase.is_empty() and not core.busy() and core.snapshot().application == "menu"
+
+func show_controller_choices() -> void:
+	for device: int in action_input.controllers():
+		if device != action_input.selected_controller:
+			var name := Input.get_joy_name(device)
+			var suffix := " %d" % device
+			if not name.is_empty(): suffix += " · "+name
+			var item: Button = host.menu_button("controller",func(): action_input.select_controller(device))
+			item.set_meta("focus_id","controller-%d" % device)
+			item.set_meta("menu_suffix",suffix)
+			item.text += suffix
+
+func _activate_title(key: String, context: int) -> void:
+	# Windows change synchronously, before deferred paint removes the old buttons.
+	if context != windows.context_generation or not _on_title() or _focus_hold != 0: return
+	_title_focus = key
+	match key:
+		"new_game": open_creation()
+		"load_game": open_save_picker("load")
+		"settings":
+			host.controller.open_setup()
+			host.render()
+		"quit": request_quit()
+
+func _render_title(view_scale: float) -> void:
+	# Center in the existing focus-following scroll parent, allowing overflow.
+	host.panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	host.panel.alignment = BoxContainer.ALIGNMENT_CENTER
+	host.label(host.menu_text("heading"),36)
+	var heading: Label = host.panel.get_child(-1)
+	heading.set_meta("menu_key","heading")
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# ScrollContainer reveals the control rect, excluding the stock focus
+	# style's outer expansion. Keep the whole ring inside at either limit.
+	var outline := host.get_theme_stylebox("focus","Button") as StyleBoxFlat
+	if outline != null:
+		outline = outline.duplicate()
+		outline.set_expand_margin_all(0)
+	for key: String in ["new_game","load_game","settings","quit"]:
+		var action := _activate_title.bind(key,windows.context_generation)
+		if key == "quit": host.essential_button("quit",action)
+		else: host.menu_button(key,action)
+		var item: Button = host.panel.get_child(-1)
+		if outline != null: item.add_theme_stylebox_override("focus",outline)
+		item.set_meta("title_action",key)
+		item.set_meta("focus_id",key)
+		item.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		# Leave room for the focus outline and scrollbar at 640 px minimum.
+		item.custom_minimum_size = Vector2(minf(372*view_scale,528),46*view_scale)
+		item.add_theme_font_size_override("font_size",ceili(18*view_scale))
 
 func render() -> void:
 	# Reconcile against the current owner state, never the callback that
@@ -1884,7 +1967,8 @@ func render() -> void:
 	host.panel.add_theme_constant_override("separation",0 if showing_inventory else roundi(14*view_scale))
 	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else (16 if showing_creation else 36)))
 	for side in ["left","right"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else 36))
-	if not showing_creation and not showing_inventory and not showing_picker: host.label("Daggerfall GD", 30)
+	var title := _on_title()
+	if not title and not showing_creation and not showing_inventory and not showing_picker: host.label("Daggerfall GD", 30)
 	host.logging_status = Label.new()
 	host.logging_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	host.panel.add_child(host.logging_status)
@@ -1895,8 +1979,6 @@ func render() -> void:
 		host.controller.controls.attach(action_input)
 		host.controller.controls.attach(view)
 		host.controller.controls.attach(player_combat_input)
-		if binding_editor == null:
-			binding_editor = preload("res://scripts/input/binding_editor.gd").new(host.controller.controls,action_input,self)
 	if not message.is_empty() and not showing_inventory and not showing_picker and windows.top().get("window") != recovery.WINDOW:
 		host.label(message)
 		if not _save_feedback_text.is_empty() and message.begins_with(_save_feedback_text): host.panel.get_child(host.panel.get_child_count()-1).tooltip_text = _save_diagnostic
@@ -1908,10 +1990,8 @@ func render() -> void:
 		if picker_on_top and not core.busy() and quit_phase.is_empty():
 			view._sync()
 			return
-	elif action_input.controllers().size() > 0:
-		for device: int in action_input.controllers():
-			if device != action_input.selected_controller:
-				host.button("Select Controller %d · %s" % [device,Input.get_joy_name(device)], func(): action_input.select_controller(device))
+	elif not title and top_window != "controls":
+		show_controller_choices()
 	if not quit_phase.is_empty():
 		render_quit()
 		return
@@ -1992,38 +2072,10 @@ func render() -> void:
 			creation_view.render()
 			host.essential_button("quit",request_quit)
 			return
-		host.label("Main menu ready.")
-		host.button("Explore Privateer's Hold",start_m2)
-		if core.provider.has_method("scenario"):
-			var scenario: Dictionary = core.provider.scenario()
-			if scenario.ok:
-				var mode := OptionButton.new()
-				mode.name = "FreshAdvancement"
-				mode.add_item("Skill gains on rest")
-				mode.add_item("Live skill gains")
-				mode.tooltip_text = "Choose before starting. Saved characters keep their own setting."
-				var modes := preload("res://scripts/rule/progression.gd").MODES
-				mode.select(modes.find(scenario.record.value.actor.policy.mode if _advancement.is_empty() else _advancement))
-				mode.item_selected.connect(func(index: int): _advancement = modes[index])
-				host.panel.add_child(mode)
-				if scenario.record.value.has("outfits"):
-					var outfits: Array = [{"id":"","label":"Weapon materials (default)"}]+scenario.record.value.outfits
-					host.label("Fresh-entry outfit",15)
-					var outfit := OptionButton.new()
-					outfit.name = "FreshEntryOutfit"
-					outfit.tooltip_text = "Fresh entry only. All declared items start carried; use B → Equip to dress the explorer. Loading restores saved possessions."
-					for choice: Dictionary in outfits:
-						outfit.add_item(choice.label)
-						if choice.id == _m2_outfit: outfit.select(outfit.item_count-1)
-					outfit.item_selected.connect(func(index: int): _m2_outfit = outfits[index].id)
-					host.panel.add_child(outfit)
-				host.label(scenario.record.value.description,15)
-				for review: Dictionary in scenario.record.value.get("review_routes",[]):
-					host.button("Survey: "+review.label,func(): start_m2(review.id))
-		host.button("New Game", open_creation)
-		host.button("Load Game",func(): open_save_picker("load"))
-		host.button("Settings / Setup", func(): host.controller.open_setup(); host.render())
-		host.button("Controls",open_controls)
+		_render_title(view_scale)
+		restore_focus()
+		view._sync()
+		return
 	else:
 		if not showing_inventory:
 			host.label("Active session", 18)
@@ -2123,6 +2175,7 @@ func restore_focus() -> void:
 	if windows.top().get("window") == "prompt":
 		return # Prompt owns its safe choice, unarmed choice or active text field.
 	var focus_id := str(windows.top().get("focus", ""))
+	if _on_title(): focus_id = _title_focus
 	var layer_id := str(windows.top().get("id", ""))
 	var fallback: Control
 	var candidates: Array = host.panel.get_children()
@@ -2136,7 +2189,10 @@ func restore_focus() -> void:
 				fallback = child
 			if not child.has_meta("focus_bound"):
 				child.set_meta("focus_bound", true)
-				child.focus_entered.connect(func(): windows.remember_focus(layer_id, identity))
+				if child.has_meta("title_action"):
+					child.focus_entered.connect(func(): _title_focus = identity)
+				else:
+					child.focus_entered.connect(func(): windows.remember_focus(layer_id, identity))
 	if fallback != null:
 		fallback.grab_focus()
 
@@ -2253,7 +2309,7 @@ func render_settings(top: Dictionary) -> void:
 	flashing.item_selected.connect(func(index: int):
 		message = combat_preferences.message(combat_preferences.select(combat_preferences.FLASH,flash_values[index])); schedule_render())
 	host.label("Settings · startup", 24)
-	host.button("Controls",open_controls)
+	host.menu_button("controls",open_controls)
 	var check := CheckBox.new()
 	check.text = "Show setup at startup (next launch)"
 	check.button_pressed = top.data.get("draft", host.controller.settings.value(host.controller.settings.accepted, "startup/show_setup"))

@@ -129,9 +129,9 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 		else: layouts.append(record.value.layout)
 	return layouts
 
-func _career_issue(record: Dictionary, provider: Dictionary, message: String) -> Dictionary:
+func _reference_issue(record: Dictionary, provider: Dictionary, target: String, message: String) -> Dictionary:
 	var token: String = provider.get("token","")
-	return {"source":str(provider.provider)+"/"+str(provider.get("file","")),"target":record.value.actor.career,
+	return {"source":str(provider.provider)+"/"+str(provider.get("file","")),"target":target,
 		"reason":message,"referring":record.identity,"provider":provider,"token":token,
 		"omittable":not token.is_empty() and not str(provider.provider).begins_with("@shipped/")}
 
@@ -141,7 +141,8 @@ func validate_references(resources: Dictionary) -> Array:
 		var record: Dictionary = resources[DOMAIN+":catalog"].records[id]
 		var v: Dictionary = record.value
 		var parts: PackedStringArray = v.layout.split("#")
-		var layout: Dictionary = resources.get("layout.inputs:"+parts[0],{}).get("records",{}).get(parts[1] if parts.size() == 2 else "",{}).get("value",{})
+		var layout_record: Dictionary = resources.get("layout.inputs:"+parts[0],{}).get("records",{}).get(parts[1] if parts.size() == 2 else "",{})
+		var layout: Dictionary = layout_record.get("value",{})
 		var career: Dictionary = resources.get("actor.inputs:catalog",{}).get("records",{}).get(v.actor.get("career",""),{}).get("value",{})
 		var policy: Dictionary = resources.get("actor.baseline:policy",{}).get("records",{}).get("player",{}).get("value",{})
 		var reason := ""
@@ -184,7 +185,7 @@ func validate_references(resources: Dictionary) -> Array:
 			var provider: Dictionary = record.fields.actor
 			if str(provider.provider).begins_with("@shipped/"):
 				provider = catalog.get("records",{}).get(v.actor.career,{}).get("fields",{}).get("kind",catalog.get("replacement_source",provider))
-			issues.append(_career_issue(record,provider,"Required playable career absent."))
+			issues.append(_reference_issue(record,provider,v.actor.career,"Required playable career absent."))
 		else:
 			if policy.has("progression"):
 				var error := preload("res://scripts/data/progression_policy.gd").career_error(policy,career.data)
@@ -192,7 +193,7 @@ func validate_references(resources: Dictionary) -> Array:
 					var source: Dictionary = resources["actor.inputs:catalog"].records[v.actor.career].fields.data
 					var tuning: Dictionary = resources["actor.baseline:policy"].records.player.fields.progression
 					if error.begins_with("Unsupported") and not str(tuning.provider).begins_with("@shipped/"): source = tuning
-					issues.append(_career_issue(record,source,error))
+					issues.append(_reference_issue(record,source,v.actor.career,error))
 			for group in ["attributes","skills"]:
 				var bounds: Dictionary = policy.get(group,{})
 				if v.actor[group].size() != bounds.size(): reason = "Actor assignment identities differ from CHAR policy."
@@ -201,7 +202,15 @@ func validate_references(resources: Dictionary) -> Array:
 			var arrivals: Dictionary = layout.data.get("arrivals",{})
 			if arrivals.get("routes",[]).filter(func(r: Dictionary): return r.id == v.route and r.kind == "opening").size() != 1: reason = "Required explicit opening route absent."
 			for review: Dictionary in v.get("review_routes",[]):
-				if arrivals.get("routes",[]).filter(func(r: Dictionary): return r.id == review.id and r.kind == "general").size() != 1: reason = "Required explicit survey route absent."
+				if arrivals.get("routes",[]).filter(func(r: Dictionary): return r.id == review.id and r.kind == "general").size() == 1: continue
+				# Unrelated later fields (e.g. description) cannot author this link.
+				# For an unchanged stock link identify the changed layout instead.
+				var source: Dictionary = record.fields.review_routes
+				if str(source.provider).begins_with("@shipped/"):
+					source = record.fields.layout
+					if str(source.provider).begins_with("@shipped/"):
+						source = layout_record.get("fields",{}).get("data",source)
+				issues.append(_reference_issue(record,source,review.id,"Required explicit survey route absent."))
 		if not reason.is_empty(): issues.append({"source":DOMAIN+":catalog","target":id,"reason":reason,"referring":record.identity,"provider":record.winner,"omittable":false})
 		var profile: String = v.lighting.get("profile","")
 		var profiles: Dictionary = resources.get(Lighting.DOMAIN+":"+Lighting.PATH,{})

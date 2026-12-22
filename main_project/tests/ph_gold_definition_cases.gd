@@ -43,7 +43,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("G1 integral monetary definitions publish independently of source amount",true,host.controller.prepared_content.get("ok",false))
 	if not host.controller.prepared_content.get("ok",false): return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
-	select_control("Explore Privateer's Hold"); await wait_entry()
+	start_scenario(); await wait_entry()
 	check("G1 nonintegral selected gold rejects entry",false,core.snapshot().ready)
 	check("G1 nonintegral source never publishes a shortened reward",true,core.items._possessions.is_empty() and core.items.loot._assigned.is_empty())
 	check("G1 conversion reports truthful failure","unrepresentable_loot_gold",core.provider.timings.get("initialization_failure",{}).get("kind"))

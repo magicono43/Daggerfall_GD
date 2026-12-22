@@ -217,6 +217,11 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	await wait_route()
 	check("required providers load",false,flow._failed)
 	if flow._failed: return result()
+	if fixture.stage.begins_with("title-"):
+		var course := "res://tests/title_mod_cases.gd" if fixture.stage == "title-mod" else "res://tests/title_cases.gd"
+		await load(course).new().exercise(self)
+		check("title course reached terminal assertion",true,observations.get("title_complete",false))
+		return result()
 	if cache_case != null:
 		if fixture.stage == "cache-seed":
 			check("select installed mod",true,c.mods.edit("launch.audit","toggle").ok)
@@ -344,6 +349,9 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	observations.menu_frame_tick_usec = Time.get_ticks_usec()
 	sample()
 	marker("menu")
+	var first := control("New Game")
+	check("focused usable title before fixture dispatch",true,first != null and first.is_visible_in_tree() and first.has_focus() and not first.disabled)
+	if first == null or not first.has_focus(): return result()
 	observations.menu_scripts = count_scripts()
 	if fixture.stage == "controls":
 		observations.launch_input = {"responses":responses,"worst_gap_usec":max_gap}
@@ -355,9 +363,9 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	play.core = core
 	play.checks = checks
 	var entry_started := Time.get_ticks_usec()
-	observations.play_action_tick_usec = entry_started
-	if not play.select_control("Explore Privateer's Hold"): return result()
-	observations.play_dispatch_usec = Time.get_ticks_usec()-entry_started
+	observations.scenario_request_tick_usec = entry_started
+	if not play.start_scenario(): return result()
+	observations.scenario_dispatch_usec = Time.get_ticks_usec()-entry_started
 	await play.wait_entry()
 	check("real PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
@@ -367,7 +375,7 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	await host.get_tree().process_frame
 	if DisplayServer.get_name() != "headless": await RenderingServer.frame_post_draw
 	observations.ph_frame_tick_usec = Time.get_ticks_usec()
-	observations.play_to_draw_usec = observations.ph_frame_tick_usec-entry_started
+	observations.scenario_to_draw_usec = observations.ph_frame_tick_usec-entry_started
 	marker("ph")
 	observations.automap = core.automap.measurements.duplicate(true)
 	var art: RefCounted = shell.enemy_visuals.resources

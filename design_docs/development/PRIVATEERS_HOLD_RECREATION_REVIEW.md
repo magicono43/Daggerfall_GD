@@ -750,6 +750,11 @@ Player review and parent AV/IMP-035 gates remain open.
 
 ### Continuation, usability and acceptance
 
+**PH-22 / PH-24, 2026-12-21.** The [four-action title](evidence/PH-22-MAIN-MENU-2026-12-21.md)
+keeps native continuation and routes New Game to creation. Preset entry
+is confined to test setup. Player-created world entry, human review,
+whole PH-22, PH-24 and PH-25 remain open.
+
 **PH-21 / PH-24, 2026-12-21.** [Separate-process checks](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md)
 cover level 16 before departure, in the clearing and after return with
 the other setting selected at load. Combined PH-20 continuation remains open.

@@ -22,7 +22,7 @@ foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -R
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $courses=@($Stage)
 foreach($course in $courses){
-    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-weapon-draw-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock Inventory equip / X Ready Weapon / actual optional AV playback'}}
+    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-weapon-draw-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture / stock Inventory equip / X Ready Weapon / actual optional AV playback'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
     $start=[Diagnostics.ProcessStartInfo]::new(); $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true; $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden

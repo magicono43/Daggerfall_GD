@@ -13,7 +13,7 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 		var entry := fixed_weapon()
 		write(host.controller.mods.root.path_join("Overrides/bat-possession.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-bat-loadout","value":{"entries":[entry]}}]}))
 	return true
-func population_entry_label() -> String: return "Survey: Upper central hall"
+func population_route() -> String: return "survey-1"
 func population_gameplay() -> void:
 	play_doors = shell.dungeon_assembly.mechanism_owner(); play_doors.set_physics_process(false)
 	await equip_population_weapon("dfu-item-122")
@@ -105,7 +105,7 @@ func population_gameplay() -> void:
 	check("remaining residents continue living",core.enemies._actors.size()-1,core.enemies.sensory_roster(scope).size())
 	await save_branch("airborne-bat-remains")
 	if DisplayServer.get_name() != "headless": await population_corpse_previews("flying-bat")
-	await approach_empty_remains()
+	await approach_remains()
 	if populated_bat_loot:
 		check("stock player opens authored bat possessions",true,await open_population_remains(review_actor))
 		if shell.inventory_view.active():

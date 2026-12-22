@@ -20,9 +20,6 @@ func result() -> Dictionary:
 	r.fixture = "ph-geometry-v1"
 	return r
 
-func select_control(text: String) -> bool:
-	return super.select_control("Explore Privateer's Hold" if text == "Start M2 Encounter" else text)
-
 func record_order(_old: Dictionary, current: Dictionary, _reason: String) -> void:
 	if core.last_intent.get("mode") == "new" and current.phase in ["preflight","baseline","initializing"]:
 		_entry_order.append(not core.gates.simulation() and (not current.ready or current.phase == "preflight"))
@@ -125,7 +122,7 @@ func boundary_checks() -> void:
 		check("failure keeps other hold "+fault,true,core.gates._holds.has(hold))
 	core.gates.release(hold,"PH-boundary")
 	# Real original-operation preparation coexists with the outgoing geometry.
-	shell.start_m2(); await wait_entry()
+	request_scenario(); await wait_entry()
 	check("replacement preparation asks before retiring live session","confirmation",core.snapshot().phase)
 	check("prepared replacement retains original live geometry",live,assembly._committed.ticket)
 	if core.snapshot().phase == "confirmation":
@@ -246,7 +243,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("loose presentation attribution","@loose",core.provider.scenario().record.fields.lighting.provider)
 		check("unlisted review route rejected",{},core.provider.selection("absent"))
 		core.state_changed.connect(record_order)
-		select_control("Explore Privateer's Hold"); await host.get_tree().process_frame
+		start_scenario(); await host.get_tree().process_frame
 		var cancelled: Dictionary = core.ticket()
 		core.cancel(cancelled); await frames(3)
 		check("cancelled entry leaves title",true,not core.busy() and core.snapshot().session.is_empty())
@@ -254,7 +251,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("late readiness rejected",false,core.complete_readiness(cancelled,{"ok":true,"services":[]}))
 		shell.render()
 		if DisplayServer.get_name() != "headless": await capture(host,"ph-title")
-		select_control("Explore Privateer's Hold"); await wait_entry()
+		start_scenario(); await wait_entry()
 		check("ordinary entry ready",true,core.snapshot().ready)
 		observations.entry_timings = core.provider.timings.duplicate(true)
 		if not core.snapshot().ready:
@@ -296,14 +293,15 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("title retires audio",true,shell.local_audio.voices.is_empty())
 		check("title releases geometry receipts",true,shell.dungeon_assembly._receipts.is_empty())
 		for review: Dictionary in core.provider.scenario().record.value.review_routes:
-			select_control("Survey: "+review.label); await wait_entry()
+			start_scenario(review.id); await wait_entry()
 			check("checked survey ready "+review.id,true,core.snapshot().ready)
 			observations[review.id] = {"state":core.snapshot(),"timings":core.provider.timings.duplicate(true)}
 			if core.snapshot().ready:
 				await frames(12)
 				observations[review.id].pose = shell.placement.snapshot()
 				var input: Dictionary = shell.dungeon_assembly.layouts.location_inputs(core.actors.definitions,"packs/ph#privateers-hold")
-				var landing: Dictionary = input.data.arrivals.landings.filter(func(l: Dictionary): return l.id == review.id)[0]
+				var route: Dictionary = input.data.arrivals.routes.filter(func(r: Dictionary): return r.id == review.id)[0]
+				var landing: Dictionary = input.data.arrivals.landings.filter(func(l: Dictionary): return l.id == route.default)[0]
 				check("survey facing follows published definition "+review.id,true,shell.placement.snapshot().forward.distance_to(Frame.normal(landing.forward)) < 0.0001)
 				check("player and 42 PH capsules after reentry "+review.id,43,shell.placement.find_children("*","CharacterBody3D",true,false).size())
 				check("player and 42 PH actors after reentry "+review.id,43,core.actors._actors.size())

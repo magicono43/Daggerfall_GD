@@ -49,6 +49,9 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	await flush(shell)
 	press(shell,"Settings")
 	await flush(shell)
+	var opener := events.find_button(shell,"Controls")
+	check("controls belong to Pause settings",opener != null and stock.windows.top().get("window") == "settings")
+	if opener != null: opener.grab_focus()
 	press(shell,"Controls")
 	await flush(shell)
 	var editor: RefCounted = stock.binding_editor
@@ -158,6 +161,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	press(shell,"Cancel / Close Controls")
 	await flush(shell)
 	check("stock close discards unapplied draft",owner.draft().is_empty() and owner.effective() == live_before)
+	check("controls restore originating Pause settings focus",stock.windows.top().get("window") == "settings" and shell.get_viewport().gui_get_focus_owner() == events.find_button(shell,"Controls"))
 	stock.open_controls()
 	await flush(shell)
 	owner.propose("jump","keyboard",0,{})

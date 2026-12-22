@@ -39,19 +39,19 @@ func texture_checks(label: String) -> void:
 	observations[label] = {"palette":a._committed.palette.duplicate(true),"bindings_checked":checked,"materials":receipts.duplicate(true),"geometry_version":a._committed.geometry_version,"context_version":a._committed.context_version,"measurements":a.measurements.duplicate(true)}
 
 func texture_review() -> void:
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
+	start_scenario(); await wait_entry(); await frames(6)
 	check("ordinary texture review entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	texture_checks("opening")
 	await labelled_capture("textures-opening","Privateer's Hold — source-seeded dungeon textures")
 	shell.pause(); await save_checks()
 	await return_title()
-	for route: String in ["Upper central hall","Physical lock — review landing"]:
-		select_control("Survey: "+route); await wait_entry(); await frames(6)
+	for route: String in ["survey-1","survey-lock"]:
+		start_scenario(route); await wait_entry(); await frames(6)
 		check("actual texture survey ready "+route,true,core.snapshot().ready)
 		if not core.snapshot().ready: return
 		texture_checks(route)
-		if route.begins_with("Physical"):
+		if route == "survey-lock":
 			var door: Dictionary = shell.dungeon_assembly.mechanism_owner()._states["placement-00001/record-00284"]
 			var d: Vector3 = (door.node.global_transform*door.centre-shell.view.combat_aim(core.snapshot().session).origin).normalized()
 			shell.view.place_facing(core.snapshot().session,{"version":1,"yaw":rad_to_deg(atan2(d.x,-d.z)),"pitch":-rad_to_deg(asin(d.y))})
@@ -60,7 +60,7 @@ func texture_review() -> void:
 				var input := InputEventMouseButton.new(); input.button_index = MOUSE_BUTTON_LEFT; input.pressed = pressed; input.position = host.get_viewport().get_visible_rect().get_center(); host.get_viewport().push_input(input); await frames(1)
 			check("stock Info still reaches actual physical door","handled",core.interactions.last_result.kind)
 			check("Info keeps physical source lock",2,door.lock)
-		await labelled_capture("textures-"+("hall" if route.begins_with("Upper") else "door"),route+" — source-seeded materials")
+		await labelled_capture("textures-"+("hall" if route == "survey-1" else "door"),route+" — source-seeded materials")
 		await return_title()
 
 func restored_boundary_checks(_expected: Dictionary) -> void:

@@ -8,7 +8,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("P5 defeat complete ordinary composition publishes",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok: return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
-	select_control("Start M2 Encounter"); await wait_entry()
+	start_scenario(); await wait_entry()
 	check("P5 defeat ordinary encounter ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	var scope: String = core.snapshot().session
@@ -39,7 +39,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	shell.render()
 	check("P5 existing optional-video bypass reaches title",true,core.snapshot().session.is_empty() and not core.busy())
 	check("P5 defeat retirement releases all local playback",true,shell.local_audio.voices.is_empty() and shell.local_audio.diagnostics.is_empty())
-	select_control("Start M2 Encounter"); await wait_entry()
+	start_scenario(); await wait_entry()
 	check("P5 re-entry after defeat remains usable",true,core.snapshot().ready and core.snapshot().session != scope)
 	await return_title()
 	shell.request_quit(); shell.render()

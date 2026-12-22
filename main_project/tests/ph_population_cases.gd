@@ -2,6 +2,7 @@ extends "res://tests/m2_custody_cases.gd"
 ## Focused reusable population entry and independent native continuation course.
 const Stronghold = preload("res://tests/ph_stronghold_cases.gd")
 const Selection = preload("res://tests/ph_population_setting_cases.gd")
+var population_outfit := ""
 func result() -> Dictionary:
 	var r := super.result(); r.fixture = "ph-population-v1"; return r
 func run(h: Control, fixture: Dictionary) -> Dictionary:
@@ -37,7 +38,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await population_reader()
 		return finish_population()
 	before_population_entry()
-	select_control(population_entry_label()); await wait_entry(); await frames(3)
+	start_scenario(population_route(),population_outfit); await wait_entry(); await frames(3)
 	check("ordinary PH entry readiness",expected_population_ready(),core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.failure = {"core":core._receipts.get(core.last_intent.id,{}),"provider":core.provider.timings}
@@ -135,7 +136,7 @@ func motion_restore() -> void:
 		if not expected.has("identity"): return
 		await load_slot(expected.identity)
 	else:
-		select_control(population_entry_label()); await wait_entry(); await frames(3)
+		start_scenario(population_route(),population_outfit); await wait_entry(); await frames(3)
 	check("actual motion entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	var context := {"session":core.snapshot().session,"actor":core.player_actor}
@@ -226,7 +227,7 @@ func before_population_prepare(_fixture: Dictionary) -> bool: return true
 func enabled_population_count() -> int:
 	return shell.dungeon_assembly._committed.population.values().filter(func(s: Dictionary): return s.declaration.enabled and s.declaration.selection.kind != "excluded").size()
 func before_population_entry() -> void: pass
-func population_entry_label() -> String: return "Explore Privateer's Hold"
+func population_route() -> String: return ""
 func expected_population_ready() -> bool: return true
 func population_failure_checks() -> void: pass
 func population_gameplay() -> void: pass

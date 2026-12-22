@@ -165,7 +165,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	if stage != "preview": core.provider = ReviewEntry.new(shell)
 	if stage == "native-reader": await cold_knowledge_reader(); return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	start_scenario(); await wait_entry(); await frames(5)
 	check("ordinary PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	var registry: RefCounted = core.magic.definitions

@@ -348,6 +348,7 @@ func shell_cases(shell: Control, fixture: Dictionary) -> void:
 	# existing controlled lifecycle directly; creation-draft separately exercises
 	# the real New Game button and validated UI/CHAR/CORE route.
 	check("reachable stock control New Game", find_button(shell,"New Game") != null)
+	check("fresh menu starts on New Game",shell.get_viewport().gui_get_focus_owner() == find_button(shell,"New Game"))
 	ui.request("new")
 	await shell.get_tree().process_frame
 	check("controlled shell request routes to CORE provider and readiness", ui.core.snapshot().ready and provider.initializations == 1)
@@ -385,6 +386,7 @@ func shell_cases(shell: Control, fixture: Dictionary) -> void:
 	await shell.get_tree().process_frame
 	await shell.get_tree().process_frame
 	check("reachable stock control New Game", find_button(shell,"New Game") != null)
+	check("session retirement returns focused title",shell.get_viewport().gui_get_focus_owner() == find_button(shell,"New Game") and find_button(shell,"Load Game") != null and find_button(shell,"Controls") == null)
 	ui.request("new")
 	await shell.get_tree().process_frame
 	ui.request_quit()

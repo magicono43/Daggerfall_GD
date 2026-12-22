@@ -92,7 +92,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	return result()
 
 func landing() -> bool:
-	select_control("Survey: Physical lock — review landing")
+	start_scenario("survey-lock")
 	await wait_entry(); await frames(12)
 	await settle_view()
 	check("source landing ready",true,core.snapshot().ready)
@@ -511,7 +511,7 @@ func pick_success() -> void:
 	check("held lock remains",20,door.lock)
 
 func explore() -> void:
-	select_control("Explore Privateer's Hold")
+	start_scenario()
 	await wait_entry(); await frames(12); await settle_view()
 	check("ordinary title enters PH",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
@@ -565,7 +565,7 @@ func explore() -> void:
 		check("no automatic taking",prior,core.items.collections._records(pile.container))
 		await tap(KEY_ESCAPE)
 	await return_title()
-	select_control("Survey: Upper central hall"); await wait_entry(); await frames(12)
+	start_scenario("survey-1"); await wait_entry(); await frames(12)
 	if not core.snapshot().ready: check("control entry",true,false); return
 	loc = shell.dungeon_assembly.mechanism_owner()
 	var control: Dictionary = loc._states["placement-00001/record-00231"]

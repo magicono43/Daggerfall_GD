@@ -47,7 +47,7 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 	write(host.controller.mods.root.path_join("Overrides/rat-kiting-scenario.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"privateers-hold-geometry","value":{"review_routes":[{"id":route.id,"label":"Rat room kiting"}]}}]}))
 	return true
 func before_population_entry() -> void: pass
-func population_entry_label() -> String: return "Survey: Rat room kiting"
+func population_route() -> String: return "rat-room-review"
 func population_checks() -> void:
 	var expected := baseline_population_count()-(1 if stage == "kiting-one" else 0)
 	check("rat comparison retains all other residents",expected,core.enemies._actors.size())

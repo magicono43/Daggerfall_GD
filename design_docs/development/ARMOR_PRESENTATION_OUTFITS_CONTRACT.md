@@ -29,8 +29,9 @@ Explicit style, body, category, equipment and material references validate befor
 candidate publication, including the actual scenario career's restrictions.
 An explicit unsupported style rejects; no source clamping is adopted.
 
-The title's outfit selector affects fresh Explore PH and its existing survey
-routes. CORE's selection captures content ticket, complete scenario record
+The [PH test fixture](../../main_project/tests/README.md#title-and-ph-fixtures)
+can specify a fresh outfit by ID for the cave or a review route. The title
+has no preset controls. CORE's selection captures content ticket, complete scenario record
 digest, route and outfit identity. The provider rejects changed, stale, malformed
 or missing choices before entry. It binds only the chosen kit's sorted distinct
 template pool. The default remains the thirteen-item C2 weapon kit.
@@ -112,7 +113,7 @@ native identity; the prior default requirements and originating fields remain.
 All other existing saved-content/provider fingerprints continue to apply.
 
 Native completion resolves the saved outfit through current DATA before checking
-the saved construction pool. It never reads the title's current choice, reconstructs
+the saved construction pool. It never reads a fresh outfit choice, reconstructs
 the suit, regrants possessions, heals condition or reruns equipment transitions.
 Current ITEM facts remain authoritative even when a saved outfit is no longer
 worn or its items have moved within supported custody. No old-save migration.

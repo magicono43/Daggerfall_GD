@@ -1,5 +1,5 @@
 extends "res://tests/ph_geometry_cases.gd"
-## Ordinary title/Explore entry, independent engine mixer output and native SAVE.
+## Checked scenario fixture, independent engine mixer output and native SAVE.
 const Fixtures = preload("res://tests/ph_music_fixtures.gd")
 const Music = preload("res://scripts/av/dungeon_music.gd")
 const Policy = preload("res://scripts/data/dungeon_music_policy.gd")
@@ -78,7 +78,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if not slot is Dictionary: return result()
 		await load_slot(slot)
 	else:
-		if not select_control("Start M2 Encounter"): return result()
+		if not start_scenario(): return result()
 		check("covered entry starts no track",{},_playback.projection())
 		await wait_entry()
 	if shell._focus_hold != 0: shell.focus_changed(true)
@@ -371,11 +371,11 @@ func _fallback(opening: Dictionary) -> void:
 	check("diagnosed silence leaves gameplay ready without retries",[true,silent.attempt],[core.snapshot().ready,_music.projection().attempt])
 
 func _fresh_replacement(previous: Dictionary) -> void:
-	if not select_control("Start M2 Encounter"): return
+	if not start_scenario(): return
 	await wait_entry()
 	await _wait_for_track()
 	var current: Dictionary = _music.projection()
-	check("new Explore owns a fresh scoped playback in the same process",true,
+	check("new scenario owns a fresh scoped playback in the same process",true,
 		current.track == Wav and current.session != previous.session and current.id != previous.id and _playback.is_active(current.id))
 	await return_title()
 	var settled: Dictionary = await _playback.settle()

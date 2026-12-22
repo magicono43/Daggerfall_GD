@@ -201,7 +201,7 @@ func consumers() -> void:
 func review_reader() -> void:
 	var expected: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("expected-review.json")))
 	var hold: int = core.gates.acquire("armor-review-load","",["simulation","input"])
-	shell._m2_outfit = "ph-armor-leather"
+	check("alternative fresh choice validates independently",true,not core.provider.selection("","ph-armor-leather").is_empty())
 	await load_slot(expected.identity)
 	check("review cold reader enters",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts.get(core.last_intent.id,{}); return

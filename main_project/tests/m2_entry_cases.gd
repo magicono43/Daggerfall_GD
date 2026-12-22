@@ -1,6 +1,6 @@
 extends "res://tests/text_cases.gd"
-## Tests select the stock provider and actual menu. Only roots/seed and explicit
-## failure-boundary inputs are controlled; no successful entry provider is injected.
+## Select the checked scenario only from tests, after ordinary menu publication.
+## Native loads and player New Game never use this setup path.
 var host: Control
 var shell: RefCounted
 var core: RefCounted
@@ -18,6 +18,20 @@ func select_control(text: String) -> bool:
 	if not is_instance_valid(control): return false
 	control.pressed.emit()
 	return true
+
+func request_scenario(route := "", outfit := "", advancement := "") -> Dictionary:
+	if not host.controller.menu_entered or host.controller.route != "main_menu" or not core.provider.has_method("selection"):
+		return {"kind":"unavailable"}
+	var selected: Dictionary = core.provider.selection(route,outfit,advancement)
+	if selected.is_empty(): return {"kind":"invalid_selection"}
+	return shell.request("new",selected)
+
+func start_scenario(route := "", outfit := "", advancement := "") -> bool:
+	var response := request_scenario(route,outfit,advancement)
+	var admitted: bool = response.get("kind") in ["pending","Succeeded"]
+	check("fixture scenario admitted [%s / %s / %s]" % [route,outfit,advancement],true,admitted)
+	return admitted
+
 func wait_entry() -> void:
 	for frame in 18000:
 		await host.get_tree().process_frame
@@ -63,7 +77,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core.state_changed.connect(func(_old: Dictionary, state: Dictionary, reason: String):
 		ordering.append({"phase":state.phase,"ready":state.ready,"simulation":core.gates.simulation(),"placed":shell.placement.snapshot().get("placement_committed",false),"reason":reason}))
 	if DisplayServer.get_name() != "headless": await capture(host,"m2-title")
-	select_control("Start M2 Encounter")
+	start_scenario()
 	check("selection covered before work",true,core.busy() and not core.snapshot().ready and not core.gates.simulation())
 	host.render()
 	check("loading shows cancellation",true,is_instance_valid(button("Cancel")))
@@ -151,7 +165,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	var classic: RefCounted = controller.providers.classic
 	var source: RefCounted = classic._active["ARCH3D.BSA"]
 	classic._active.erase("ARCH3D.BSA") # Controlled loss at the real reader boundary; bytes remain read-only.
-	shell.start_m2(); await wait_entry()
+	request_scenario(); await wait_entry()
 	classic._active["ARCH3D.BSA"] = source
 	if core.snapshot().phase == "confirmation": core.confirm(core.ticket(),false)
 	check("missing geometry resource preserves live session",true,core.snapshot().session == scope and core.snapshot().ready and core._receipts[core.last_intent.id].result.kind == "Failed")
@@ -159,13 +173,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	check("return retires actor",false,core.actors.projection(scope,"player").ok)
 	check("return retires geometry",true,shell.dungeon_assembly._committed.is_empty())
 	check("return retires motion",true,core.provider.motion == null)
-	select_control("Start M2 Encounter")
+	start_scenario()
 	var cancelled: Dictionary = core.ticket()
 	core.cancel(cancelled)
 	await host.get_tree().process_frame
 	check("cancelled entry stays at title",true,not core.busy() and core.snapshot().session.is_empty())
 	check("obsolete readiness rejects",false,core.complete_readiness(cancelled,{"ok":true,"services":[]}))
-	shell.render(); select_control("Start M2 Encounter"); await wait_entry()
+	shell.render(); start_scenario(); await wait_entry()
 	check("fresh re-entry ready",true,core.snapshot().ready and core.snapshot().session != scope)
 	check("fresh re-entry has one actor",1,core.actors._actors.size())
 	check("fresh re-entry has one capsule",1,shell.placement.find_children("*","CharacterBody3D",true,false).size())
@@ -181,7 +195,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if blocker.get_parent() == null:
 			host.add_child(blocker); blocker.position = Vector3(12.75,1.5,-41.8)
 	shell.dungeon_assembly.geometry_committed.connect(inject)
-	select_control("Start M2 Encounter"); await wait_entry()
+	start_scenario(); await wait_entry()
 	shell.dungeon_assembly.geometry_committed.disconnect(inject); blocker.free(); shell.render()
 	check("real blocked placement enters safe recovery","recovery",core.snapshot().application)
 	check("failed placement cannot reveal gameplay",false,core.snapshot().ready)

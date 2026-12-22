@@ -104,10 +104,10 @@ func _enter() -> bool:
 	for field in ["peak_worker_microseconds","peak_prepare_microseconds","peak_request_microseconds"]:
 		playback.measurements[field] = 0
 	capture.clear_buffer()
-	if not t.select_control("Start M2 Encounter"): return false
+	if not t.start_scenario(): return false
 	await t.wait_entry()
 	if t.shell._focus_hold != 0: t.shell.focus_changed(true)
-	t.check("Explore publishes ready PH",true,ready_us > 0 and t.core.snapshot().ready)
+	t.check("Scenario publishes ready PH",true,ready_us > 0 and t.core.snapshot().ready)
 	if not t.result().ok: return false
 	for frame in 60:
 		if playback.preparing_music(): break
@@ -263,7 +263,7 @@ func _voices() -> void:
 	_memory("title_before")
 	# Hold only music to get a zero-voice control in the same ready room.
 	var hold: int = t.core.gates.acquire("mix-probe","",["music"])
-	if not t.select_control("Start M2 Encounter"): return
+	if not t.start_scenario(): return
 	await t.wait_entry()
 	if t.shell._focus_hold != 0: t.shell.focus_changed(true)
 	await t.frames(12)

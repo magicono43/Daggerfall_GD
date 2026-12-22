@@ -62,7 +62,7 @@ $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-iden
 $fixtureId=if($Stage -eq 'item-use-refusal'){'inventory-use-v1'}elseif($Stage.StartsWith('item-use')){'physical-spellbook-v1'}else{'magic-selection-v1'}
 $courses=if($Stage -eq 'native'){@('native','native-reader')}elseif($Stage -eq 'appearance-native'){@('appearance-native','appearance-reader')}elseif($Stage -eq 'packs-native'){@('packs-native','packs-reader','packs-missing')}elseif($Stage -eq 'item-use-native'){@('item-use-native','item-use-reader')}else{@($Stage)}
 foreach($course in $courses){
-    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock spellbook / affected controls'}}
+    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture / stock spellbook / affected controls'}}
     if($CheckFocus){
         $fixture.check_focus=$true
         $fixture.inputs.focus=if($nativeFocus){'Windows focus peer, then overlapping menu notifications'}else{'application notifications'}

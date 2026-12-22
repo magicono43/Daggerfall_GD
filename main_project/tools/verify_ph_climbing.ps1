@@ -38,7 +38,7 @@ try {
     $fixtureId='ph-climbing-v1'
     $stages=if($Route -eq 'native'){@('movement-review','movement-contact-reader')}else{@('movement-review')}
     foreach($stage in $stages){
-        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$stage;movement_focus=$Route;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; full capsule; stock WALK/Activate; selected source stair routes'}}
+        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$stage;movement_focus=$Route;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; checked PH fixture; full capsule; stock WALK/Activate; selected source stair routes'}}
         if($Route -eq 'cave'){
             $fixture.play_seconds=$PlaySeconds
             $fixture.inputs.input_sequence='PH west cave marker, stock Walk, W / idle / ceiling / S / A / D / W+A'

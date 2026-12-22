@@ -189,6 +189,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var gameplay := Owner.new()
 	core.provider = gameplay
 	shell.render()
+	check("language editor stays off the idle title",false,shell.panel.find_children("*","Button",true,false).any(func(item): return item.text == "Apply language"))
+	check("localized shell retains title identities",["new_game","load_game","settings","quit"],shell.panel.find_children("*","Button",true,false).map(func(item): return item.get_meta("title_action","")))
 	check("production shell controlled session starts","Succeeded",session.request("new").kind)
 	var granted: Dictionary = core.randomness.source(core.snapshot().session,gameplay,"quest")
 	gameplay.prepare_reward("pending-font-choice",granted.source)

@@ -27,7 +27,7 @@ foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -R
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $courses=if($Stage -eq 'native'){@('native','native-reader')}elseif($Stage -eq 'mod-native'){@('mod-native','mod-native-reader')}else{@($Stage)}
 foreach($course in $courses){
-    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='spell-presentation-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary Explore PH / stock spellbook / affected controls'}}
+    $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='spell-presentation-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture / stock spellbook / affected controls'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')
     $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
     $start=[Diagnostics.ProcessStartInfo]::new(); $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true; $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden

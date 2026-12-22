@@ -54,7 +54,7 @@ try {
     }
     $stages=@($Focus)
     foreach($stage in $stages){
-        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-crossing-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='Explore Privateer''s Hold, selected crossing and native owner assertions'}}
+        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-crossing-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='checked PH fixture, selected crossing and native owner assertions'}}
         if($stage -eq 'reader'){
             $saved=Get-Content -LiteralPath (Join-Path $run 'crossing.json') -Raw | ConvertFrom-Json -AsHashtable
             if($saved.mode -eq 'lights-mod'){$fixture.portable_views=$true}

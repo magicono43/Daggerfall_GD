@@ -63,7 +63,7 @@ func mechanism_probe() -> void:
 		await after_save_boundary_checks()
 		await return_title()
 		return
-	select_control("Survey: Upper central hall"); await wait_entry(); await frames(12)
+	start_scenario("survey-1"); await wait_entry(); await frames(12)
 	check("mechanism probe ordinary entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	var a: Node = shell.dungeon_assembly; var owner: Node = a.mechanism_owner()
@@ -174,7 +174,7 @@ func changed_boundary_checks() -> void:
 	# The independent wall test finishes on a steep collision face. Use
 	# ordinary entry again so the door course starts on supported ground.
 	if not passage_only: await return_title()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
+	start_scenario(); await wait_entry(); await frames(6)
 	check("ordinary cave door entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	var owner: Node = shell.dungeon_assembly.mechanism_owner()
@@ -260,7 +260,7 @@ func after_save_boundary_checks() -> void:
 	check("full capsule crossed the source doorway",true,shell.placement.snapshot().position.x > 22.9)
 	await frames(3)
 	check("ordinary doorway occupancy released",false,s.pending)
-	await labelled_capture("door-cave-exited","On foot beyond source cave door — ordinary Explore entry")
+	await labelled_capture("door-cave-exited","On foot beyond source cave door — fixture cave entry")
 	shell.pause(); await frames(2)
 
 func save_checks() -> void:
@@ -396,7 +396,7 @@ func survey_boundary_checks(review: Dictionary) -> void:
 				if preload("res://scripts/rule/random_mapping.gd").percentile(5,random).success: break
 			host.fixture["actor_material_hex"] = material.hex_encode()
 			observations.pick_success_material = material.hex_encode()
-			select_control("Survey: Physical lock — review landing"); await wait_entry(); await frames(12)
+			start_scenario("survey-lock"); await wait_entry(); await frames(12)
 			check("fresh source lock review ready",true,core.snapshot().ready)
 			if not core.snapshot().ready: return
 			owner = shell.dungeon_assembly.mechanism_owner(); locked = owner._states["placement-00001/record-00284"]

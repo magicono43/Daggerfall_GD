@@ -2,7 +2,7 @@ extends "res://tests/ph_population_play_cases.gd"
 ## Ordinary unmodified opening, actual cave traversal, source rat and empty native
 ## remains. No player review landing or alternate armor outfit is selected.
 func before_population_entry() -> void: pass
-func population_entry_label() -> String: return "Explore Privateer's Hold"
+func population_route() -> String: return ""
 func equip_population_armor() -> void: pass
 func desired_population_kills() -> int: return 1
 func population_target_supported(archetype: String) -> bool: return archetype == "dungeon-rat"

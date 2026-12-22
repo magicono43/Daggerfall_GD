@@ -127,7 +127,7 @@ func facing(direction: Vector3) -> Dictionary:
 
 func arrive(id: String, sole: Vector3, direction: Vector3, report: Dictionary) -> bool:
 	var key := "border-"+str(FLOORS.keys().find(id))
-	var entry: Dictionary = t.shell.start_m2(key)
+	var entry: Dictionary = t.request_scenario(key)
 	t.check("test arrival selected "+id,"pending",entry.get("kind"))
 	if entry.get("kind") != "pending": return false
 	await t.wait_entry()

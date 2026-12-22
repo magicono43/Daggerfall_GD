@@ -10,7 +10,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.get("ok",false): observations.failure = host.controller.prepared_content; return result()
 	if stage == "incompatible": check("G1 incompatible weight is actually published",5000000,host.controller.providers.definitions.query("item.capacity-tender","profiles","gold").record.value.nanokg)
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
-	select_control("Explore Privateer's Hold"); await wait_entry()
+	start_scenario(); await wait_entry()
 	check("G1 real outgoing session ready before incompatible load",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	shell.pause(); shell.render()

@@ -11,6 +11,24 @@ Quit works before session construction. Focus loss during loading carries into
 the session's normal focus gate. No play/load action is available until the
 controller has committed the checked menu transaction.
 
+### After Continue
+
+Both Continue and direct launch open the same title. New Game has focus and
+opens character creation. Begin Game still reports that entry is unavailable
+and keeps the choices for review. Exit returns here. Load Game opens the
+native picker with no save selected. Use a compatible save to play for now.
+Settings / Setup contains Controls, device selection when applicable,
+language, mod preferences, translation tools, NPC and FPS options. Close
+Controls to resume the settings edit. Cancel returns to the title. Applied
+preferences remain applied. Quit saves preferences before shutdown.
+
+The active classic source and published content stay locked. Use pre-menu
+setup on a later launch to change the active profile. See the
+[PH-22 review](../../../design_docs/development/evidence/PH-22-MAIN-MENU-2026-12-21.md)
+for text overrides, focused checks and the remaining fresh-start work.
+
+### Preparation ownership
+
 The main thread owns controls, provider registration, trusted factory calls,
 companion staging, session construction and publication. One request at a time
 owns unpublished classic checks, DATA preparation or input rechecking. During

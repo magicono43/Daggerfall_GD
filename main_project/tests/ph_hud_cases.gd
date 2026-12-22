@@ -46,7 +46,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await reader_checks(); await return_title()
 		if DisplayServer.get_name() != "headless": RenderingServer.frame_pre_draw.disconnect(observe_hud_draw)
 		return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(12)
+	start_scenario(); await wait_entry(); await frames(12)
 	check("ordinary PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	if stage.begins_with("concealment-"):
@@ -101,7 +101,7 @@ func interaction_checks() -> void:
 	await press(KEY_3)
 	var mechanisms: Node = shell.dungeon_assembly.mechanism_owner()
 	# Reuse only the maintained real-capsule walking helper to reach the cave
-	# door from Explore PH. No door qualification course or teleport is run.
+	# door from PH fixture. No door qualification course or teleport is run.
 	var walking := preload("res://tests/ph_door_cases.gd").new()
 	walking.host = host; walking.shell = shell; walking.core = core; walking.sandbox = sandbox
 	var cave: Dictionary = mechanisms._states["placement-00001/record-00091"]
@@ -109,7 +109,7 @@ func interaction_checks() -> void:
 	var route: Array = walking.plan(Vector3(centre.x,0.92,centre.z))
 	check("HUD interaction route uses actual capsule",true,not route.is_empty())
 	if route.is_empty(): return
-	check("HUD interaction physically walks from Explore PH",true,await walking.walk_path(route))
+	check("HUD interaction physically walks from PH fixture",true,await walking.walk_path(route))
 	observations.walk = walking.observations
 	await press(KEY_3)
 	var candidates: Array = mechanisms._states.values()

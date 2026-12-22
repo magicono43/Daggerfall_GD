@@ -16,7 +16,7 @@ static func install(test: RefCounted, mods: RefCounted) -> void:
 	preload("res://tests/ph_border_slopes.gd").install_markers(test,mods,{CAVE:[SOLE,WEST.normalized()]})
 
 func arrive() -> bool:
-	var entry: Dictionary = t.shell.start_m2("border-0")
+	var entry: Dictionary = t.request_scenario("border-0")
 	t.check("marker selected","pending",entry.get("kind"))
 	if entry.get("kind") != "pending": return false
 	await t.wait_entry()

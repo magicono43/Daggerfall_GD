@@ -357,7 +357,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("P5 cold load replays no completed sounds",0,shell.local_audio.voices.size())
 			close_picker(); await tick(2)
 	else:
-		select_control("Start M2 Encounter"); await wait_entry()
+		start_scenario(); await wait_entry()
 		check("P5 ordinary encounter ready",true,core.snapshot().ready)
 		if not core.snapshot().ready: observations.entry = core._receipts; return result()
 		await audio_checks()

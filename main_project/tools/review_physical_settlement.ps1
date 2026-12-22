@@ -23,7 +23,7 @@ $ErrorActionPreference = 'Stop'
 # Lifetime qualification is explicit. The original review/feedback/native-room
 # courses assert retired histories and are not current acceptance templates.
 if (!$Transient -and !$ImpactTransient) {
-    throw 'Choose -Transient (optionally -PoolsOnly) or -ImpactTransient (optionally -ImpactDeath). Original review/feedback/native-room courses require rebuilding for current lifetimes; do not restore completed histories to make them pass. Use stock Start M2 Encounter for ordinary human play.'
+    throw 'Choose -Transient (optionally -PoolsOnly) or -ImpactTransient (optionally -ImpactDeath). Original review/feedback/native-room courses require rebuilding for current lifetimes; do not restore completed histories to make them pass. Use Load Game with a compatible native save.'
 }
 if ($Feedback -or $ModSupport -or $NativeRoom -or $NativeCompletion -or $WalkingRoom -or $SmokeTest -or $DefeatSmokeTest) { throw 'Historical course switches cannot be combined with current lifetime qualification.' }
 if ($Transient -and $ImpactTransient) { throw 'Select one focused owner course.' }

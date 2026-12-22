@@ -178,7 +178,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await encounter_reader(); await return_title(); return result()
 	if stage == "reader":
 		await native_reader(); await return_title(); return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	start_scenario(); await wait_entry(); await frames(5)
 	check("ordinary PH ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.state = core.snapshot(); return result()
 	# Rendered automation can start in a background window. Exercise the

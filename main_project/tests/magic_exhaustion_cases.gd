@@ -64,7 +64,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	core.provider = HealthEntry.new(shell); core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved); core.casting.started.connect(started)
 	core.state_changed.connect(entry_state)
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
+	start_scenario(); await wait_entry(); await frames(3)
 	check("PH enters with actual consequence adapters",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry_failure = {"state":core.snapshot(),"message":shell.message}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

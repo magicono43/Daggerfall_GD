@@ -389,7 +389,7 @@ func rest_admission_checks() -> void:
 	check("actual condition expiry restores rest","allowed",core.rest.query("loiter").get("kind"))
 	core.gates.release(hold,"casting-test"); hold = 0
 	await return_title()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
+	start_scenario(); await wait_entry(); await frames(3)
 	check("another ordinary fresh session is ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])
@@ -478,7 +478,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		core.gates.release(hold,"casting-test"); hold = 0
 		if core.snapshot().ready: await return_title()
 		return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
+	start_scenario(); await wait_entry(); await frames(3)
 	check("ordinary entry with periodic providers",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry_failure = {"state":core.snapshot(),"message":shell.message}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

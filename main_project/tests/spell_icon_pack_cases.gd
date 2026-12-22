@@ -89,7 +89,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		check("locked loose edit does not change active pack","Loose Arcana",core.magic.definitions.point_query(Packs.DOMAIN,{"op":"packs"}).packs.filter(func(p: Dictionary): return p.id == PACK)[0].label)
 	check("modded native spell defaults accept stable custom reference",CHOICE,core.magic.definition("review-icon-default").spell.icon)
 	if stage == "packs-scale": measure_points()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(4)
+	start_scenario(); await wait_entry(); await frames(4)
 	check("ordinary PH is ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	var hold: int = core.gates.acquire("icon-packs",core.snapshot().session,["simulation"])

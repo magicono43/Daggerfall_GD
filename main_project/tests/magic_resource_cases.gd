@@ -368,7 +368,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved); core.casting.started.connect(started)
 	core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
 	if stage == "native-reader": await native_checks(true); return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
+	start_scenario(); await wait_entry(); await frames(3)
 	check("ordinary PH enters with resource owners",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry_failure = {"state":core.snapshot(),"message":shell.message}; return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

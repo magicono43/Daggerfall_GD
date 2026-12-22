@@ -59,7 +59,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "reader":
 		await kit_reader()
 		return finish_course()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(8)
+	start_scenario(); await wait_entry(); await frames(8)
 	check("ordinary PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.failure = {"core":core._receipts.get(core.last_intent.id,{}),"provider":core.provider.timings}; return result()

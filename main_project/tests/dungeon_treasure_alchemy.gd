@@ -1,5 +1,5 @@
 extends RefCounted
-## Controlled assignments at survey-lock use normal Explore PH grants and
+## Controlled assignments at survey-lock use normal PH fixture grants and
 ## player controls. No enemy, receiver, collection or save provider doubles.
 const Alchemy = preload("res://scripts/data/alchemy.gd")
 const Bundle = preload("res://scripts/save/generation_bundle.gd")

@@ -14,7 +14,7 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 	weapon.material_accuracy.steel = 200
 	write(host.controller.mods.root.path_join("Overrides/stair-death-weapon.json"),JSON.stringify({"domain":"combat.physical","path":"profiles","operation":"patch","entries":[{"id":"dfu-item-122","value":{"range":[100,100],"material_accuracy":weapon.material_accuracy}}]}))
 	return true
-func population_entry_label() -> String: return "Survey: Upper central hall"
+func population_route() -> String: return "survey-1"
 func population_gameplay() -> void:
 	await preload("res://tests/enemy_slice_feedback_cases.gd").new().run(self)
 	play_doors = shell.dungeon_assembly.mechanism_owner(); play_doors.set_physics_process(false)

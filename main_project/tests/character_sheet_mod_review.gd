@@ -77,7 +77,7 @@ func run(fixture: Dictionary) -> Dictionary:
 	h.check("combined review package publishes",true,h.host.controller.prepared_content.ok)
 	if not h.host.controller.prepared_content.ok: h.observations.failure = h.host.controller.prepared_content; return h.result()
 	h.host.controller.continue_to_menu("run"); h.host.render(); h.shell.synchronize_startup()
-	h.select_control("Explore Privateer's Hold"); await h.wait_entry(); await h.frames(5)
+	h.start_scenario(); await h.wait_entry(); await h.frames(5)
 	h.check("real PH ready with replacement Inventory",true,h.core.snapshot().ready)
 	if not h.core.snapshot().ready: return h.result()
 	var scope: String = h.core.snapshot().session

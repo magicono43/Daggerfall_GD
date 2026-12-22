@@ -185,15 +185,15 @@ try {
     $stages=@(if($Focus -eq 'native'){'writer';'reader'}elseif($Focus -eq 'loot-native'){'loot-writer';'loot-reader'}elseif($Focus -eq 'loot-mod'){'loot-mod';'loot-mod-reader'}elseif($Focus -eq 'motion'){'motion-writer';'motion-reader'}elseif($Focus -eq 'stairs'){'stairs-writer';'stairs-reader'}else{$Focus})
     foreach($stage in $stages){
         $stageRoot=$run
-        $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage.StartsWith('fall-')){'0c hex followed by 31 zero bytes'}elseif($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -in @('types','stronghold')){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence='ordinary title; capsule checks; source geometry; WALK/look/settings; save; survey entries; separate process load'}}
+        $fixture=@{sandbox=$stageRoot.Replace('\','/');mode='m2-entry';fixture='ph-population-v1';stage=$stage;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed=$(if($stage.StartsWith('fall-')){'0c hex followed by 31 zero bytes'}elseif($stage -eq 'doors'){'14 hex followed by 31 zero bytes'}elseif($stage -in @('types','stronghold')){'01 hex followed by 31 zero bytes'}else{'fixed-32-zero-bytes'});clock='DATA opening';input_sequence="checked PH fixture / resident population and owner boundaries / $stage"}}
         $fixturePath=Join-Path $run ($stage+'-fixture.json')
         if($stage -in @('shaman','shaman-quiet','shaman-mod','shaman-independent','shaman-ranged','shaman-expanded','shaman-uniform','shaman-wounded','shaman-melee','shaman-cost','shaman-pair','shaman-pair-cost','shaman-pair-blocked','shaman-pair-custom','shaman-pair-stock','shaman-pair-classic','shaman-pair-imp')){
             $fixture.inputs.seed=('00'*31)+'83'
             $fixture.inputs.input_sequence=if($stage -eq 'shaman-pair-imp'){'Fixed Imp at 50 magicka beside weighted Shaman at zero'}elseif($stage.StartsWith('shaman-pair')){'Checked arrival, both resident Shamans placed in close combat'}else{'Checked room arrival, stationary facing Shaman'}
             $fixture.interactive=[bool]$Interactive
         }
-        if($stage.StartsWith('loot')){$fixture.inputs.input_sequence='Explore PH; controlled lane; walk; stock dagger gesture; Grab; Remove; reopen; optional separate native continuation'}
-        if($stage -eq 'loot-equip'){$fixture.inputs.input_sequence='Explore PH; controlled lane; walk; stock dagger gesture; Grab Thief remains; Equip remote weapon; Remove remaining loot; close'}
+        if($stage.StartsWith('loot')){$fixture.inputs.input_sequence='checked PH fixture; controlled lane; walk; stock dagger gesture; Grab; Remove; reopen; optional separate native continuation'}
+        if($stage -eq 'loot-equip'){$fixture.inputs.input_sequence='checked PH fixture; controlled lane; walk; stock dagger gesture; Grab Thief remains; Equip remote weapon; Remove remaining loot; close'}
         if($stage -eq 'rear-hit'){$fixture.inputs.input_sequence='Stationary rear weapon contact on an unaware Skeletal Warrior in the upper hall'}
         if($stage -eq 'door-crowd'){$fixture.inputs.input_sequence='Three orcs pursue one historical point through placement 1 door 199 at 60 Hz'}
         if($stage -eq 'bear-stairs'){$fixture.inputs.input_sequence='Checked B0000006 arrival, walk up the slope and stairs toward door 51'}

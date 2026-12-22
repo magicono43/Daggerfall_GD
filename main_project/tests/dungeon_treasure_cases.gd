@@ -24,8 +24,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.ends_with("reader"):
 		await treasure_reader()
 		return finish_course()
-	if stage == "entry": select_control("Explore Privateer's Hold")
-	else: shell.start_m2("survey-lock") # Existing guarded production source route.
+	start_scenario("" if stage == "entry" else "survey-lock")
 	await wait_entry(); await frames(3)
 	if stage == "blocked":
 		check("Treasure required blocked placement rejects",false,core.snapshot().ready)

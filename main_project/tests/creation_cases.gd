@@ -376,6 +376,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("stock restart clears values",{},view.owner.projection().selections)
 	check("stock exit actual handler",true,await control(shell,"Exit creation"))
 	check("stock exit clears draft",{},view.owner.projection())
+	var returned := shell.get_viewport().gui_get_focus_owner()
+	check("creation returns to focused New Game",true,returned != null and returned.get_meta("title_action","") == "new_game")
 	view.open(Inputs.new())
 	var route_guard := 20
 	while view.navigation.step().hook != "name" and route_guard > 0:
@@ -491,7 +493,7 @@ func result(fixture: Dictionary) -> Dictionary:
 	return {"ok":checks.all(func(item): return item.expected == item.actual),"checks":checks,"count":checks.size(),"fixture":fixture.fixture,"engine":Engine.get_version_info(),"display":DisplayServer.get_name(),"measurements":measurements,"human_pass":false}
 
 func publication(_shell: Control, fixture: Dictionary, record: Dictionary) -> void:
-	var Controller = preload("res://scripts/startup/startup_controller.gd")
+	const Controller = preload("res://scripts/startup/startup_controller.gd")
 	var app := Controller.new()
 	app.providers.enable_media_replacements()
 	app.providers.enable_actor_inputs()

@@ -1,6 +1,6 @@
 # Dungeon ambience
 
-Explore Privateer's Hold uses the [dungeon program](../../content/av/dungeon_ambience.json)
+Privateer's Hold uses the [dungeon program](../../content/av/dungeon_ambience.json)
 with the [local mixer profiles](../../content/av/local_audio.json). Examples
 include dripping water, a distant door, wind, coins and a roar. These sounds
 have no effect on doors, enemies, hearing, loot, alerts or resting.

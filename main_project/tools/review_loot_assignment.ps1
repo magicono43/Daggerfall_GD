@@ -37,7 +37,7 @@ if($focused){
     $selector=if($Samples){'samples'}elseif($Special){'special'}elseif($Armor){'armor'}elseif($Weapons){'weapons'}else{'clothing'}
     $fixture.stage="ph-$selector"
     $fixture.interactive_review=$false
-    $fixture.inputs.input_sequence=if($Samples){'Explore PH, alternate population and controlled isolated loot diagnostics'}elseif($Special){"Assigned special items, late rejection and recovery"}else{"Controlled $selector constructors and stock inventory icons"}
+    $fixture.inputs.input_sequence=if($Samples){'checked PH fixture, alternate population and controlled isolated loot diagnostics'}elseif($Special){"Assigned special items, late rejection and recovery"}else{"Controlled $selector constructors and stock inventory icons"}
 }
 $fixturePath=Join-Path $run 'fixture.json'
 $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath

@@ -1,3 +1,19 @@
+# Privateer's Hold entry after PH-22
+
+On the [current title](../startup/README.md#after-continue), Load Game
+continues a compatible native character. New Game enters the creator only.
+There is no fresh playable shortcut. The dated entry instructions below
+record the state at each delivery.
+
+The checked preset remains `session.scenarios` / `catalog` /
+`privateers-hold-geometry`. The test fixture can select its default cave,
+six review routes and fourteen alternatives to the default kit by ID.
+Mods can change the published choices. The provider checks the current
+content ticket, digest, route, outfit and advancement before CORE entry.
+Restore uses the saved identity and current possessions. It never needs
+a fresh selection or grants. See [fixture use](../../tests/README.md#title-and-ph-fixtures)
+and [delivery evidence](../../../design_docs/development/evidence/PH-22-MAIN-MENU-2026-12-21.md).
+
 **2026-12-05 PH-15 C2:** PH-15 C2 retains the four steel weapon families and adds nine explicit material dagger variants (13 possessions, kit cap 16). Fresh grants use normal ITEM admission; native load restores current possessions only. See [material contract](../../../design_docs/development/WEAPON_MATERIAL_PRESENTATION_CONTRACT.md).
 
 **PH-15 C1, 2026-12-04:** Explore PH declares a versioned replaceable pre-M3 melee
@@ -38,7 +54,7 @@ and [targeted evidence](../../../design_docs/development/evidence/ACTIVITY-SIMPL
 the current lifetime contract; P3 user review
 and all comprehensive/export/parent gates remain separate.
 
-# Current PH-01 entry and historical M2 integration
+# Historical PH-01 entry and M2 integration
 
 PH-01 replaces the title default with `privateers-hold-geometry` /
 `dungeon-geometry-native-v1`, label **Explore Privateer's Hold**, layout
@@ -193,9 +209,9 @@ stock gates. Recovery controls remain independent. Session retirement releases
 geometry, capsule, actor, motion proofs, lighting and scoped callbacks. Retry
 starts a new request. No alternate controller or second owner store exists.
 
-## Verification boundary
+## Historical verification boundary
 
-`tools/verify_m2_entry.ps1 -Mode headless` and `-Mode rendered` independently select
+The P1 entry launcher is retired. Its headless and rendered modes used to select
 the real title action/provider using isolated storage and fixed RNG material.
 `-InvalidReference -Mode headless` checks invalid loose references in a separate
 process because loose inputs are captured for the application. Controlled failures

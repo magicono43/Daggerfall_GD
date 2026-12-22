@@ -7,10 +7,11 @@ authored player and ordinary level rewards.
 
 ## Player route
 
-Select **Skill gains on rest** or **Live skill gains** on the title screen
-before choosing Explore Privateer's Hold, including a review route or outfit.
-The scenario supplies the initial default. The selection travels with the fresh
-entry intent. Load uses the saved mode. N opens the Character Sheet. Level
+Load Game continues the saved mode. The [PH-22 title](evidence/PH-22-MAIN-MENU-2026-12-21.md)
+has no scenario selectors. The checked PH test fixture accepts
+`vanilla-ranked-v1` or `live-ranked-v1` in the fresh intent and otherwise
+uses the scenario default. A genuine player choice before creating a character
+remains part of the next fresh-start assignment. N opens the Character Sheet. Level
 normally shows a single parchment line with the percentage toward the next
 unearned level, rounded down. Current practice stays private.
 

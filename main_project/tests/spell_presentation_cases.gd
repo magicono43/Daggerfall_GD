@@ -362,7 +362,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if stage == "native-reader":
 		await cold_reader()
 	else:
-		select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+		start_scenario(); await wait_entry(); await frames(5)
 		check("ordinary PH is ready",true,core.snapshot().ready)
 		if not core.snapshot().ready: return result()
 		host.set_physics_process(false)
@@ -401,6 +401,6 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	check("scope retires all impact visuals",{},shell.spell_presentation.impacts)
 	check("scope releases pending audio",[],shell.spell_presentation.pending_audio)
 	if input.get("interactive",false):
-		select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3); await press(KEY_F)
+		start_scenario(); await wait_entry(); await frames(3); await press(KEY_F)
 		while is_instance_valid(host): await host.get_tree().process_frame
 	return result()

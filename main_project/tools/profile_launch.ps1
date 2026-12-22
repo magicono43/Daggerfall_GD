@@ -1,11 +1,12 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','title','title-write','title-read','title-mod')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
     [switch]$CapturePerformance,
-    [switch]$CountInputs
+    [switch]$CountInputs,
+    [string]$TitleSeed
 )
 # The first two timing launches preserve the original setup and direct-menu pair.
 # Two fresh processes then isolate each route with the opposite cache state.
@@ -23,6 +24,26 @@ $run=Join-Path $project ('tests/.runs/launch-audit-'+$Mode+'-'+[Guid]::NewGuid()
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
+if($Stage.StartsWith('title')){
+    foreach($path in @('tests/title_cases.gd','tests/m2_persistence_cases.gd')){
+        $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
+    }
+    if($Stage -eq 'title-mod'){
+        foreach($path in @('tests/title_mod_cases.gd','tests/controlled_preference_consumer.gd')){
+            $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
+        }
+    }
+}
+if($Stage -eq 'title-read'){
+    if(!$TitleSeed){throw 'Supply the exact title writer root with -TitleSeed.'}
+    $members=@('title-save.json','user/settings','user/saves')
+    if(Test-Path -LiteralPath (Join-Path $TitleSeed 'title-controls.json')){ $members+='title-controls.json' }
+    foreach($relative in $members){
+        $destination=Join-Path $run $relative
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
+        Copy-Item -Recurse -LiteralPath (Join-Path $TitleSeed $relative) -Destination $destination
+    }
+}
 if($Stage -in 'stock','compatibility'){
     $identity.files['tests/catalog_projection_faults.gd']=(Get-FileHash -LiteralPath "$project/tests/catalog_projection_faults.gd").Hash
 }
@@ -53,7 +74,7 @@ try {
         $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "Launch audit source changed: $($entry.Name)"}
     }
-    $stages=switch ($Stage){ 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
+    $stages=switch ($Stage){ 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
     $scripts=@($identity.files.Keys | Where-Object {$_ -like 'scripts\*.gd'} | ForEach-Object {'res://'+$_.Replace('\','/')})
     foreach($course in $stages){
         $caseRoot=$run
@@ -71,7 +92,14 @@ try {
                 Copy-Item -LiteralPath "$run/user/cache/$file" -Destination "$caseRoot/user/cache/$file"
             }
         }
-        $fixture=@{sandbox=$caseRoot.Replace('\','/');mode='m2-entry';fixture='launch-audit-v1';stage=$course;scripts=$scripts;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / Explore PH / focused HUD'}}
+        $sequence=switch($course){
+            'title-write' {'Continue / four title actions / Controls / test PH cave / native save'}
+            'title-read' {'Direct title / Load Game / native restore / Return to Title / Quit'}
+            'title-mod' {'Rejected and corrected mods / language and preferences / PH fixture / native picker'}
+            {$_ -in 'fresh','saved','setup-hit','saved-miss','capture'} {'ordinary title / checked PH fixture / focused HUD'}
+            default {"launch audit $course"}
+        }
+        $fixture=@{sandbox=$caseRoot.Replace('\','/');mode='m2-entry';fixture='launch-audit-v1';stage=$course;scripts=$scripts;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence=$sequence}}
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         if($Stage -eq 'capture'){$fixture.play_control=$true}
         if($CountInputs){$fixture.count_inputs=$true}

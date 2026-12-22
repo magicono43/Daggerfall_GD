@@ -158,10 +158,10 @@ func adapters() -> void:
 	file.close()
 	var fixture := {"sandbox":root_path,"stage":"fresh","fixture":"stub","inputs":{"seed":"fixed","clock":"opening"},"profile_data":"test"}
 	var result := {"count":1,"observations":{"menu_preparation":{},"launch":{"first_draw_usec":0,"worst_frame_gap_usec":11},
-		"menu_frame_tick_usec":100,"ph_frame_tick_usec":200,"play_to_draw_usec":50,"records":1,"domains":1,"resources":1}}
+		"menu_frame_tick_usec":100,"ph_frame_tick_usec":200,"scenario_to_draw_usec":50,"records":1,"domains":1,"resources":1}}
 	var report := profiles.launch(fixture,result)
 	check("awaits launcher validation","pending",report.outcome)
-	check("offset vs duration",[200.0,50.0],[report.metrics["engine/launch/offset/ph/elapsed"].mean,report.metrics["engine/launch/duration/play_to_draw/elapsed"].mean])
+	check("offset vs duration",[200.0,50.0],[report.metrics["engine/launch/offset/ph/elapsed"].mean,report.metrics["engine/launch/duration/scenario_to_draw/elapsed"].mean])
 	fixture.stage = "controls"
 	result.observations.merge({"response_tick_usec":50,"action_tick_usec":25})
 	report = profiles.launch(fixture,result)

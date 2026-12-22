@@ -112,7 +112,7 @@ func run(t: RefCounted, fixture: Dictionary) -> bool:
 	if t.stage == "validation":
 		t.observations.owner = await preload("res://tests/ordinary_activity_cases.gd").new().run(t,t.host)
 		if t.observations.owner.has("failed") or not t.core.snapshot().session.is_empty(): return false
-	if not t.select_control(route.population_entry_label()): return false
+	if not t.start_scenario(route.population_route()): return false
 	await t.wait_entry()
 	await t.frames(3)
 	t.check("PH ready",true,t.core.snapshot().ready)

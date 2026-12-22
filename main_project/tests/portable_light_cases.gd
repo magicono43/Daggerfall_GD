@@ -26,20 +26,6 @@ func install(test, _fixture: Dictionary) -> bool:
 	test.check("portable inputs prepared",true,ready)
 	return ready
 
-func choose(test, label: String) -> bool:
-	test.shell.render()
-	var control := test.host.panel.find_child("FreshEntryOutfit",true,false) as OptionButton
-	test.check("title outfit selector",true,is_instance_valid(control))
-	if not is_instance_valid(control): return false
-	for index in control.item_count:
-		if control.get_item_text(index) == label:
-			control.select(index)
-			control.item_selected.emit(index)
-			test.check("selected "+label,label,control.get_item_text(control.selected))
-			return true
-	test.check("available outfit",label,"missing")
-	return false
-
 func _ok() -> bool:
 	return h.checks.all(func(row): return row.expected == row.actual)
 
@@ -94,8 +80,7 @@ func play(test) -> bool:
 	if h.stage == "lights-owner": return _owner_case()
 	if h.stage == "lights-smoke":
 		await h.return_title()
-		if not choose(h,"Weapon materials (default)"): return false
-		if not h.select_control("Explore Privateer's Hold"): return false
+		if not h.start_scenario(): return false
 		await h.wait_entry()
 		h.check("original default ready",true,c.snapshot().ready)
 		if not c.snapshot().ready: return false
@@ -103,8 +88,7 @@ func play(test) -> bool:
 		h.check("default roster unchanged",true,entries().size() == 16 and entries("dfu-item-113").size() == 10 and entries("dfu-item-124").size() == 1 and entries("dfu-item-127").size() == 1 and entries("dfu-item-122").size() == 1 and entries("gold").front().quantity == 150 and entries(Mods.LAMP).is_empty())
 		if not _ok(): return false
 		await h.return_title()
-		if not choose(h,"Bow and arrows"): return false
-		if not h.select_control("Explore Privateer's Hold"): return false
+		if not h.start_scenario("","ph-archer-kit"): return false
 		await h.wait_entry()
 		h.check("prior outfit ready",true,c.snapshot().ready)
 		if not c.snapshot().ready: return false

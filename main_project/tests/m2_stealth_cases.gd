@@ -28,7 +28,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await report_roll(read.value.opponent)
 		check("same minute after actual Load cannot reaward",before,core.actors._actors.player.record.progression.practice.stealth)
 	else:
-		select_control("Start M2 Encounter"); await wait_entry()
+		start_scenario(); await wait_entry()
 		check("actual encounter ready",true,core.snapshot().ready)
 		if not core.snapshot().ready: observations.entry = core.snapshot(); return result()
 		var opponent: String = core.enemies.sensory_roster(core.snapshot().session)[0]

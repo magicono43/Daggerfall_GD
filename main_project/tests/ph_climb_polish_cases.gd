@@ -4,7 +4,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	observations.chance_control = "Unmodified shipped vertical-slice probabilities; all real checks/RNG/practice remain active."
 	return await super.run(h,fixture)
 func movement_review() -> void:
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
+	start_scenario(); await wait_entry(); await frames(6)
 	check("ordinary polish entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	for field: String in ["start_chance","continue_chance","grab_chance","recovery_chance"]:

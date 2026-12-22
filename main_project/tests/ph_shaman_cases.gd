@@ -78,7 +78,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	host.set_physics_process(false)
-	select_control("Survey: border-0"); await wait_entry(); await frames(3)
+	start_scenario("border-0"); await wait_entry(); await frames(3)
 	check("checked arrival",true,core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.failure = {"core":core._receipts.get(core.last_intent.id,{}),"message":shell.message}

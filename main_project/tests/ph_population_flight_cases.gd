@@ -10,7 +10,7 @@ func before_population_prepare(_fixture: Dictionary) -> bool:
 	if stage == "flight-doors":
 		write(host.controller.mods.root.path_join("Overrides/flight-lock.json"),JSON.stringify({"domain":"loc.mechanisms","path":"layouts","operation":"patch","entries":[{"id":"privateers-hold","value":{"overrides":{"placement-00001/record-00072":{"model":55003,"raw_lock":0,"lock":2}}}}]}))
 	return true
-func population_entry_label() -> String: return "Explore Privateer's Hold"
+func population_route() -> String: return ""
 func before_population_entry() -> void:
 	core.enemies.faults.before_commit = func():
 		var bindings: Dictionary = shell.dungeon_assembly._committed.bindings

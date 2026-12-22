@@ -108,7 +108,7 @@ func continuous(label: String, target: Vector3, running := false, jumping := fal
 
 func movement_review() -> void:
 	if movement_focus == "probes":
-		select_control("Survey: Upper central hall"); await wait_entry(); await frames(6)
+		start_scenario("survey-1"); await wait_entry(); await frames(6)
 		var space: PhysicsDirectSpaceState3D = shell.placement._actor.get_world_3d().direct_space_state
 		var hits := []
 		for x in [35.0,30.0,26.2]:
@@ -125,7 +125,7 @@ func movement_review() -> void:
 		return
 	shell.ground.committed.connect(observe_motion)
 	shell.ground.landed.connect(record_landing)
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
+	start_scenario(); await wait_entry(); await frames(6)
 	check("ordinary source entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	await support_boundary_checks()
@@ -149,7 +149,7 @@ func movement_review() -> void:
 	await return_title()
 	check("retired MOVE releases performed motion projection",true,shell.ground.last.is_empty())
 	if movement_focus == "jumps": return
-	select_control("Survey: Upper central hall"); await wait_entry(); await frames(6)
+	start_scenario("survey-1"); await wait_entry(); await frames(6)
 	var approach := plan(Vector3(31.2,32.92,-40),0.16,0.2)
 	check("bookcase stair top reached",true,not approach.is_empty() and await walk_path(approach,0.07))
 	await continuous("bookcase run down",Vector3(39,26.52,-40),true)
@@ -247,7 +247,7 @@ func support_boundary_checks() -> void:
 
 func seam_review() -> void:
 	if DisplayServer.get_name() != "headless": await atlas_boundary_probe()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
+	start_scenario(); await wait_entry(); await frames(6)
 	var path := plan(Vector3(13.2,0.92,-19.2),0.14,0.2)
 	check("cave turn reached",true,not path.is_empty() and await walk_path(path,0.07))
 	aim(Vector3(10.6,1.6,-19.2)); await frames(2)

@@ -1,7 +1,7 @@
 extends "res://tests/ph_climb_polish_cases.gd"
 ## Repeated stock-input grips at the right throne wall and offset collar starts.
 func movement_review() -> void:
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
+	start_scenario(); await wait_entry(); await frames(6)
 	check("ordinary repeated-grip entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	await source_collar_witness()

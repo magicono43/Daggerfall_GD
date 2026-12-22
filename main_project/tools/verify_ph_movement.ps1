@@ -63,7 +63,7 @@ try {
     $stages=@('movement-review')
     if($Route -in @('all','contact')){$stages+=,'movement-contact-reader'}
     foreach($stage in $stages){
-        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$stage;movement_focus=$Route;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; full capsule; stock WALK/Activate; selected source stair routes'}}
+        $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture=$fixtureId;stage=$stage;movement_focus=$Route;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title; checked PH fixture; full capsule; stock WALK/Activate; selected source stair routes'}}
         if($Route -like 'border-*'){$fixture.inputs.input_sequence="Checked local arrival, stock Walk on PH $Route"}
         if($PlaySeconds -gt 0){
             $fixture.play_seconds=$PlaySeconds

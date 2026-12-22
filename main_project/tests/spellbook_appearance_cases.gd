@@ -60,7 +60,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
 	if stage == "appearance-reader": await cold_appearance_reader(); return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(4)
+	start_scenario(); await wait_entry(); await frames(4)
 	check("ordinary PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	var hold: int = core.gates.acquire("appearance-review",core.snapshot().session,["simulation"])

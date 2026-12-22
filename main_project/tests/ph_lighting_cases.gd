@@ -93,13 +93,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		saved = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("lighting-slot.json")))
 		await load_slot(saved.identity)
 	elif stage in ["range","gpu"]:
-		check("checked gallery marker accepted","pending",shell.start_m2("border-0").get("kind"))
+		check("checked gallery marker accepted","pending",request_scenario("border-0").get("kind"))
 		await wait_entry()
 	elif stage == "survey":
-		check("authored upper hall arrival accepted","pending",shell.start_m2("survey-1").get("kind"))
+		check("authored upper hall arrival accepted","pending",request_scenario("survey-1").get("kind"))
 		await wait_entry()
 	else:
-		select_control("Start M2 Encounter")
+		start_scenario()
 		await wait_entry()
 	core.state_changed.disconnect(_observe_first_view)
 	if shell._focus_hold != 0: shell.focus_changed(true)

@@ -52,7 +52,7 @@ real-owner integration obligations. See the [execution ledger](evidence/PH-16-R1
 
 ## Normal entry and authority
 
-Explore Privateer's Hold uses the stock remappable `rest` action (R). UI opens a
+Privateer's Hold uses the stock remappable `rest` action (R). UI opens a
 selection window; no time, healing, Medical, placement or encounter roll is caused
 by opening, querying or cancelling it. The three modes are `timed`, `healed` and
 `loiter`. Numeric modes accept whole hours, with zero cancelling. Stock limits

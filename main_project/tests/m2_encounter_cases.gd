@@ -145,7 +145,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("P3 changed fresh grant retry rejects",false,core.initialize_enemy_entry(core.provider,core.ticket(),[requester],"player").ok)
 		lease[0] = core.enemy_random_source(core.enemies,core.snapshot().session)
 	core.enemies.actor_available.connect(probe)
-	select_control("Start M2 Encounter"); await wait_entry()
+	start_scenario(); await wait_entry()
 	core.enemies.actor_available.disconnect(probe)
 	check("P3 covered entry ready",true,core.snapshot().ready)
 	observations.entry = core.snapshot(); observations.message = shell.message; observations.timings = core.provider.timings
@@ -201,7 +201,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("P3 death save limitation explicit",true,not terminals.is_empty() and str(terminals[-1].get("reason","")).contains("opponent defeat"))
 		observations.death_save = {"result":terminals[-1] if not terminals.is_empty() else {},"message":shell.message,"corpse":core.corpses.projection(scope,opponent)}
 		close_picker(); await return_title()
-		select_control("Start M2 Encounter"); await wait_entry()
+		start_scenario(); await wait_entry()
 		check("P3 fresh encounter after defeat ready",true,core.snapshot().ready)
 		for i in 6000:
 			if core.snapshot().status == "dead" or not core.gates.simulation(): break

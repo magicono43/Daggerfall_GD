@@ -96,7 +96,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	core.health_effects.applied.connect(observe); core.state_changed.connect(hold_native)
 	if stage == "native-reader":
 		await real_cold_reader(); core.gates.release(hold,"casting-test"); await return_title(); return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	start_scenario(); await wait_entry(); await frames(5)
 	check("actual modded PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

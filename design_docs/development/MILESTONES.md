@@ -564,8 +564,8 @@ Parent IMP-024/M2 joint gates remain open.
 
 | Loop connection | Current production path / readiness | Remaining gate |
 | --- | --- | --- |
-| Launch/setup → title | Existing full adapter publication and persistent development storage; discoverable Start M2 Encounter; P1 accepted | Broader M2 joint gates remain |
-| Title → bounded room | Captured DATA scenario; real CORE/TIME/CHAR/WORLD/LOC/MOVE; covered preparation, capsule commitment and checked HUD/view reveal; P1 accepted | Full dungeon actions/connections outside P1 |
+| Launch/setup → title | Full publication and persistent development storage. P1 accepted in its original scope. [PH-22](evidence/PH-22-MAIN-MENU-2026-12-21.md) now exposes New Game, Load Game, Settings / Setup and Quit. | Created-character world entry and broader M2 joint gates remain |
+| Checked preset → bounded room | P1 accepted with DATA, CORE, TIME, CHAR, WORLD, LOC and MOVE, checked capsule placement and HUD reveal. Preset dispatch is now test-only. | Full dungeon actions/connections outside P1 |
 | Walk/look → pause/settings/resume/title/re-entry | Same stock input, camera, capsule, gates and cleanup; focused independent checks and reviewed captures; P1 accepted | Unreported physical-device results are not inferred |
 | Room → save/quit/load | P2 user-accepted, including walk-off capture/motion-clearance and first-cold-jump repairs; real CHAR allocation/empty ITEM, stock save/quick operations and dungeon continuation; exterior route retained | Matching preview and later enabled owners remain separate; no unreported device PASS inferred |
 | Living opponent → combat → defeat | P3 real bounded owner facts, autonomous rat, player/enemy physical damage, current live native state and cold continuation; safe real defeat; P3 user-accepted | P4/P5 contributions accepted; formal M2 gates remain; no old-save migration requirement |

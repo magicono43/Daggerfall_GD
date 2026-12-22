@@ -445,7 +445,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core.state_changed.connect(hold_native)
 	if stage == "native-reader":
 		await cold_casting_reader(); core.gates.release(hold,"casting-test"); await return_title(); return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	start_scenario(); await wait_entry(); await frames(5)
 	check("ordinary PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: return result()
 	check("one laboratory service after successful entry",1,core.provider._inventory_services.filter(func(s): return s.role == "controlled-casting-laboratory").size())
@@ -513,7 +513,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "native": await native_checks()
 	if fixture.get("interactive",false):
 		core.gates.release(hold,"casting-test"); await return_title()
-		select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3); await press(KEY_F)
+		start_scenario(); await wait_entry(); await frames(3); await press(KEY_F)
 		while is_instance_valid(host): await host.get_tree().process_frame
 	core.gates.release(hold,"casting-test"); await return_title()
 	return result()

@@ -63,7 +63,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		definition_review()
 		return finish_course()
 	host.controller.continue_to_menu("save"); host.render(); shell.synchronize_startup()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(8)
+	start_scenario(); await wait_entry(); await frames(8)
 	check("review enters ordinary PH",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts.get(core.last_intent.id,{}); return result()
 	key(KEY_X,true); await frames(1); key(KEY_X,false); await frames(3)

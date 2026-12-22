@@ -28,7 +28,7 @@ var opponent := ""
 var moves := {}
 var voice_events := []
 
-func population_entry_label() -> String: return "Explore Privateer's Hold"
+func population_route() -> String: return ""
 func before_population_entry() -> void:
 	if stage == "rear-hit": super.before_population_entry()
 func before_population_prepare(_fixture: Dictionary) -> bool:

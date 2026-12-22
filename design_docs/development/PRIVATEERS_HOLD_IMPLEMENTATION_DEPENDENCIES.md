@@ -1,3 +1,8 @@
+**PH-22 / PH-24, 2026-12-21.** See the [title review](evidence/PH-22-MAIN-MENU-2026-12-21.md).
+Players can continue a compatible save through Load Game while created-character
+entry remains pending. A checked test fixture still reaches the actual
+providers. It cannot satisfy fresh player entry or PH-25.
+
 **PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
 IMP-026 and IMP-025 keep exterior identity across a PH visit change.
 IMP-017 and IMP-021 settle actual custody, interaction and retirement.

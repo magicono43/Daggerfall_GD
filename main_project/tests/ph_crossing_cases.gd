@@ -107,8 +107,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
 	else:
-		if (case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")) and not disposition.choose(self,"Portable lights"): return result()
-		if select_control("Explore Privateer's Hold"):
+		var lights := case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")
+		if start_scenario("","ph-portable-lights" if lights else ""):
 			await wait_entry()
 			await frames(6)
 			check("ordinary usable entry",true,core.snapshot().ready and core.gates.simulation())

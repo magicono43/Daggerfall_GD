@@ -68,7 +68,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if not host.controller.prepared_content.ok: observations.failure = host.controller.prepared_content; return result()
 	host.controller.continue_to_menu("run"); host.render(); shell.synchronize_startup()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+	start_scenario(); await wait_entry(); await frames(5)
 	check("actual PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.state = core.snapshot(); return result()
 	if stage == "factory": factory.fail_after_probe = true # Fail only after all pre-menu probes.

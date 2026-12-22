@@ -65,7 +65,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			if checkpoint: await route.bookshelf_at_door(self)
 			else: await route.bookshelf_from_save(self)
 		await return_title(); return result()
-	select_control("Survey: border-0" if stage == "room" else "Explore Privateer's Hold"); await wait_entry()
+	start_scenario("border-0" if stage == "room" else ""); await wait_entry()
 	# Unattended windows may start unfocused. Deliver normal focus return
 	# before the counted scan intervals, leaving every other hold intact.
 	if not fixture.get("interactive",false) and shell._focus_hold != 0: shell.focus_changed(true)

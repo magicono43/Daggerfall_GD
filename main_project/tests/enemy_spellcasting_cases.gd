@@ -124,7 +124,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	core.state_changed.connect(hold_native)
 	if stage == "native-reader":
 		await read_enemy_native(); core.gates.release(hold,"casting-test"); await return_title(); return result()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(3)
+	start_scenario(); await wait_entry(); await frames(3)
 	check("ordinary source population enters",true,core.snapshot().ready)
 	if not core.snapshot().ready:
 		observations.entry = {"state":core.snapshot(),"message":shell.message,"timings":core.provider.timings,"receipt":core._receipts.get(core.last_intent.get("id",""),{})}; return result()

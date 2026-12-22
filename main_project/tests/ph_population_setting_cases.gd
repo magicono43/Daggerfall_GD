@@ -55,6 +55,8 @@ static func _select(t: RefCounted, initial: bool, enabled: bool) -> bool:
 	if not _check_choice(t,"selection for next fresh population",toggle,enabled,enabled): return false
 	if not t.select_control("Cancel"): return false
 	t.check("population setup returns to title","main_menu",t.host.controller.route)
+	var action: Button = t.button("Settings / Setup")
+	t.check("population setup restores title focus",true,action != null and action.has_focus() and action.get_meta("title_action","") == "settings")
 	return t.host.controller.route == "main_menu"
 
 static func _control(t: RefCounted) -> CheckBox:

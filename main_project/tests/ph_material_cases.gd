@@ -36,7 +36,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "materials-reader":
 		await kit_reader()
 		return finish_course()
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(8)
+	start_scenario(); await wait_entry(); await frames(8)
 	check("ordinary material PH entry ready",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.failure = core._receipts.get(core.last_intent.id,{}); return result()
 	observations.entry_timings = core.provider.timings.duplicate(true)

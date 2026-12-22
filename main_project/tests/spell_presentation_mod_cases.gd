@@ -172,7 +172,7 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 		await cold_reader()
 		check("fresh restore uses changed cosmetic profile",0.75,observations.get("restored_sprite_height"))
 	else:
-		select_control("Explore Privateer's Hold"); await wait_entry(); await frames(5)
+		start_scenario(); await wait_entry(); await frames(5)
 		check("modded ordinary PH enters",true,core.snapshot().ready)
 		if not core.snapshot().ready: return result()
 		host.set_physics_process(false); hold = core.gates.acquire("casting-test",core.snapshot().session,["simulation"])

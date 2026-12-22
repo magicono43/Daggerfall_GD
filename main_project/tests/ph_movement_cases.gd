@@ -87,7 +87,7 @@ func movement_review() -> void:
 	if movement_focus.begins_with("border-"):
 		await preload("res://tests/ph_border_slopes.gd").new().run(self)
 		return
-	select_control("Explore Privateer's Hold"); await wait_entry(); await frames(6)
+	start_scenario(); await wait_entry(); await frames(6)
 	check("ordinary PH movement discovery entry",true,core.snapshot().ready)
 	if not core.snapshot().ready: return
 	source_stairs()
@@ -119,7 +119,7 @@ func movement_review() -> void:
 	await return_title()
 
 	if movement_focus in ["cave","walls"]: return
-	select_control("Survey: Upper central hall"); await wait_entry(); await frames(6)
+	start_scenario("survey-1"); await wait_entry(); await frames(6)
 	check("bookcase room discovery entry",true,core.snapshot().ready)
 	observations.hall = shell.placement.snapshot()
 	await labelled_capture("movement-hall","Bookcase-room source stair investigation")
@@ -150,7 +150,7 @@ func movement_review() -> void:
 		await jump_edges()
 	await return_title()
 	if movement_focus == "all":
-		select_control("Survey: Upper central hall"); await wait_entry(); await frames(6)
+		start_scenario("survey-1"); await wait_entry(); await frames(6)
 		var approach := plan(Vector3(39,26.52,-40),0.4,0.2)
 		check("cold contact writer walks source approach",true,not approach.is_empty() and await walk_path(approach,0.08))
 		await capture_contact_input()

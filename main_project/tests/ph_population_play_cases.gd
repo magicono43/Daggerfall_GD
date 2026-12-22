@@ -58,13 +58,9 @@ func population_reader() -> void:
 	routes = PopulationRoutes.new(); routes.host = host; routes.shell = shell; routes.core = core; routes.sandbox = sandbox
 	await retrieve_population(core.enemies._defeated.keys())
 	await return_title()
-func population_entry_label() -> String: return "Survey: Upper central hall"
+func population_route() -> String: return "survey-1"
 func before_population_entry() -> void:
-	var control := host.panel.find_child("FreshEntryOutfit",true,false) as OptionButton
-	var choices: Array = [{"id":""}]+core.provider.scenario().record.value.outfits
-	var index := choices.find_custom(func(c: Dictionary): return c.id == "ph-armor-daedric")
-	check("stock armor review outfit available",true,control != null and index >= 0)
-	if control != null and index >= 0: control.select(index); control.item_selected.emit(index)
+	population_outfit = "ph-armor-daedric"
 func equip_population_armor() -> void:
 	key(KEY_B,true); await tick(); key(KEY_B,false); await tick(); shell.render()
 	var ui: RefCounted = shell.inventory_view
