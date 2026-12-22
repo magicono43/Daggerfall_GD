@@ -224,22 +224,22 @@ func _prepare(lease: Dictionary) -> void:
 	_work.deadline.ignore_time_scale = true
 	shell().host.add_child(_work.deadline)
 	_work.deadline.start(30.0)
-	_work.deadline.timeout.connect(_timeout,CONNECT_ONE_SHOT)
+	_work.deadline.timeout.connect(_timeout.bind(lease),CONNECT_ONE_SHOT)
 	_work.provider.begin(world()._assembly(),lease.duplicate(true),_work.request.duplicate(true),complete)
 
-func _timeout() -> void:
-	if phase() == "preparing": _fail("Destination preparation timed out.")
+func _timeout(lease: Dictionary) -> void:
+	if phase() in ["preparing","checking"] and _work.lease == lease: _fail("Destination preparation timed out.")
 
 func _stop_deadline() -> void:
 	var timer: Timer = _work.get("deadline")
-	if timer != null and timer.timeout.is_connected(_timeout): timer.timeout.disconnect(_timeout)
-	if timer != null: timer.queue_free()
+	if timer != null:
+		timer.stop()
+		timer.queue_free()
 	_work.erase("deadline")
 
 ## A stale completion cannot even release the active operation's provider.
 func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if phase() != "preparing" or lease != _work.lease: return
-	_stop_deadline()
 	var ticket: Dictionary = lease.ticket
 	if not current(ticket) or ready.get("ok") != true or ready.get("collision_ready") != true or ready.get("frame") != Frame.FRAME or not ready.get("ticket") is Dictionary or ready.ticket.get("request") != _work.request:
 		return _fail(ready.reason if ready.get("reason") is String else "Matching destination collision unavailable.")
@@ -257,6 +257,8 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if not coverage.ok: return _fail(coverage.reason)
 	while true:
 		coverage = areas.destination(candidate.position,5.0)
+		if phase() != "checking" or _work.lease != lease: return
+		if not current(ticket): return _fail("Area assignment changed.")
 		if not coverage.ok: return _fail(coverage.reason)
 		if not coverage.pending: break
 		await loc.get_tree().physics_frame
@@ -288,6 +290,7 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	var access: Dictionary = world().interaction_access({"session":ticket.scope,"actor":core().player_actor,"target":_work.target})
 	if not current(ticket) or not world().spatial.current(core().placement) or not access.ok or not access.allowed or _work.revision != access.revision or not _settled(ticket.scope): return _fail("Source permission or placement changed.")
 	if not _source_current() or not world().playable(ticket.scope) or not areas.ready(checked.position): return _fail("Arrival source or coverage changed.")
+	_stop_deadline()
 	_mark("join")
 	_commit(ticket,checked,definition)
 

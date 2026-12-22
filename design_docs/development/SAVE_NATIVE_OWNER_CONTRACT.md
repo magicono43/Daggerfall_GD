@@ -1,3 +1,13 @@
+**IMP-057 Increment 2, 2026-12-22.** WORLD reconstructs the
+[terrain window](../../main_project/scripts/world/TERRAIN.md#scheduling-and-release)
+in the covered geometry phase using restored TIME and saved geographic
+position, live flight projections and pile support. Runtime completion
+checks the actual MOVE landing, every bound entrance and the support
+stencil before first ready. Rebuild the optional square from the committed
+point. Speculation alone neither gates capture nor changes the owner
+revision. Slots, leases, demand, buffers, frame bindings, cache and retries
+are absent from SAVE. Replacement discards them even for the same pixel.
+
 **IMP-057 Increment 1, 2026-12-22.** [Provisional terrain](../../main_project/scripts/world/TERRAIN.md)
 is derived during exterior reconstruction from the restored frame, current
 locked DATA and restored calendar. The validated route, coverage, inverse

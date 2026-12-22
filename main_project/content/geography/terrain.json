@@ -5,6 +5,7 @@
   "entries": [
     {"id":"active","value":{
       "schema":"terrain-v1","kind":"profile","seed":5741,
+      "window":{"radius":1,"capacity":12,"inactive":3,"rows_per_tick":4},
       "coarse_m":8,"local_m":4,"detail_m":0.65,"sea_m":27.2,
       "beach_m":12.8,"rock_m":600,"blend_m":51.2,"clearance_m":25.6,
       "water":"packs/stock#water","beach":"packs/stock#sand","land":"packs/stock#grass","rock":"packs/stock#stone",

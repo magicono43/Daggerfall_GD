@@ -42,6 +42,9 @@ func install(h) -> bool:
 	if h.case_mode in ["origin-areas-terrain","origin-areas-fit"]:
 		var terrain := preload("res://tests/terrain_cases.gd")
 		if not terrain.garden(mods,false,prior.begins_with("area-"),prior == "area-recolor",true,prior == "origin-areas-fit"): return false
+		if prior == "area-capacity":
+			var small := {"radius":1,"capacity":1,"inactive":0,"rows_per_tick":1}
+			if not Mods._put(mods.root.path_join("Overrides/window.json"),terrain._limits(small)): return false
 	var folder: String = mods.root.path_join("Mods/hamlets")
 	var manifest := {"manifest_version":1,"id":"hamlets","version":"1.0.0","name":"Twin towns",
 		"capabilities":["data.dungeon-crossing-v1","data.layout-inputs-v1","data.geography-inputs-v1"],
@@ -309,6 +312,8 @@ func play(h) -> void:
 	if h.stage == "origin-areas-terrain":
 		await _standalone(h)
 		if not h.result().ok: return
+		var window: RefCounted = h.core.world.residency._window
+		h.check("loose policy drives bounded live window",true,window.policy == preload("res://tests/terrain_cases.gd").MOD_WINDOW and window._slots.size() == 16 and window.pending())
 		h.expected.terrain = preload("res://tests/terrain_cases.gd").live(h)
 		if not h.result().ok: return
 		if h.rendered: await h.capture(h.host,"terrain-after-walk")
@@ -325,6 +330,9 @@ func play(h) -> void:
 
 func reader(h) -> bool:
 	if not _live(h): return false
+	if h.stage == "area-capacity":
+		await _capacity(h)
+		return false
 	if h.stage in ["area-terrain","area-recolor"]:
 		var witness := preload("res://tests/terrain_cases.gd").live(h)
 		var expected: Dictionary = h.expected.terrain.duplicate(true)
@@ -347,6 +355,27 @@ func reader(h) -> bool:
 		else: await _seam(h)
 		return h.stage == "area-play" and h.result().ok
 	return await super.reader(h)
+
+func _capacity(h) -> void:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	var r: RefCounted = w.residency
+	var point := _context(h)
+	var window: RefCounted = r._window
+	var token: Dictionary = window.handle(Vector2i(109,158))
+	h.check("only host fits, same saved landscape",true,window.policy.capacity == 1 and window._slots.size() == 1 and not window.pending() and token.get("revision") == h.expected.terrain.revision and c.gates.simulation())
+	if not h.result().ok: return
+	var frozen: Dictionary = h.shell.placement.snapshot()
+	var when: int = c.calendar.query().timestamp
+	# Only the next motion envelope is synthetic. Place a geographic edge
+	# at authored X=64 m. No new landing, physical crossing or event.
+	var route: Dictionary = w.spatial._route.duplicate(true)
+	route.tile_origin = [118,55]
+	w.spatial._route = route
+	r.commit_frame(route,point)
+	await h.frames(3)
+	h.check("required shortage reaches CORE before dispatch",true,r.failed and c.snapshot().application == "recovery" and not c.gates.simulation() and not c.gates.gameplay_input() and not w.capture_records(c.provider,w._scope).ok)
+	h.check("no movement, TIME, crossing or replacement on shortage",true,frozen == h.shell.placement.snapshot() and when == c.calendar.query().timestamp and events.is_empty() and h.boundaries.is_empty() and window._slots.size() == 1)
 
 func review_outdoors(h) -> void:
 	# Loaded only by the rendered disposable reader. Keep the ordinary
@@ -553,6 +582,7 @@ func _routes(h) -> void:
 	var c: RefCounted = h.core
 	var w: RefCounted = c.world
 	var r: RefCounted = w.residency
+	var original_cell: WeakRef = weakref(r._terrain)
 	var x: RefCounted = w.crossing
 	var start := _position(h)
 	var saved_visit: Dictionary = w.visit.dormant.duplicate(true)
@@ -629,6 +659,7 @@ func _routes(h) -> void:
 	await h.frames(3)
 	var accepted := await _recall(h,"teleport")
 	h.check("successful Recall consumes once",true,accepted.ok and c.recall.current_anchor().is_empty() and _position(h).distance_to(Context.unpack(recorded.position)) < 0.002)
+	h.check("Recall keeps host and releases its claim",true,r._terrain == original_cell.get_ref() and r._arrival.is_empty() and not r._window._claims.has("arrival"))
 	if not h.result().ok: return
 	await h.frames(15)
 	var block := _block(h,Vector3(50,0.91,-56))
@@ -656,6 +687,7 @@ func _routes(h) -> void:
 	var event_count: int = h.outcomes.size()
 	before = _position(h)
 	h.check("cancellation preserves original source",true,x.cancel(old.ticket) and not x.busy() and c.gates.simulation() and before == _position(h))
+	h.check("cancelled destination no longer owns shared host",true,r._terrain == original_cell.get_ref() and not r._window._claims.has("arrival") and r._window._claims.has("host"))
 	var expiring := _teleport(h,EAST)
 	if expiring.get("kind") != "pending":
 		h.check("deadline fixture admitted",true,false)
@@ -680,6 +712,7 @@ func _routes(h) -> void:
 	current.callback.call(current.lease,true)
 	var destination := await _complete(h,fresh)
 	h.check("only B commits to its own unchanged marker",true,destination.ok and destination.site == EAST and event_count+2 == h.outcomes.size() and _position(h).distance_to(Vector3(81,0.91,-56)) < 0.05)
+	h.check("local placement retains only live terrain demand",true,r._terrain == original_cell.get_ref() and r._arrival.is_empty() and not r._window._claims.has("arrival"))
 	if authored and destination.ok:
 		_coverage_probe(h,true)
 		h.check("old instance still stale at the same site",false,w.containment(w._scope,first_east,"a-front").ok)

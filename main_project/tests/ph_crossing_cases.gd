@@ -23,6 +23,7 @@ var measure_next := false
 var fade_read := false
 var origin_cases: RefCounted
 var terrain_candidate: WeakRef
+var terrain_window: WeakRef
 var edge_delay_ms := 0
 
 func run(h: Control, fixture: Dictionary) -> Dictionary:
@@ -176,6 +177,7 @@ func _mark(name: String, usec: int) -> void:
 	current_sample[name] = usec-start_time
 	if name == "placement" and stage == "origin-areas-terrain":
 		terrain_candidate = weakref(core.world.crossing.destination_residency()._terrain)
+		terrain_window = weakref(core.world.crossing.destination_residency()._window)
 	if name == "placement" and stage == "area-terrain":
 		check("source terrain survives pending return",true,core.world.residency.terrain(core.gates.session,core.world.spatial.generation()).ok)
 	if name == "population":
@@ -781,6 +783,11 @@ func _facts() -> Dictionary:
 
 func _save(label: String) -> bool:
 	_progress("save "+label)
+	if stage == "origin-areas-terrain" and label == "outside":
+		var window: RefCounted = core.world.residency._window
+		observations.prefetch_save = origin_cases._window_state(window)
+		check("settled save begins with only optional work pending",true,window.pending() and not window.required_status.pending and not core.world.residency.waiting() and not core.gates.blocked("save"))
+		if not result().ok: return false
 	terminals.clear()
 	var identity: Dictionary = await save_named("Crossing "+label)
 	check("settled save "+label,true,not identity.is_empty())
@@ -792,6 +799,8 @@ func _save(label: String) -> bool:
 	var captured: Dictionary = core.world.capture_records(core.provider,core.snapshot().session)
 	check("captured current presence "+label,true,captured.ok)
 	if captured.ok:
+		if stage == "origin-areas-terrain" and label == "outside":
+			check("optional jobs survive pause outside SAVE",true,core.world.residency._window.pending() and not captured.payload.has("terrain") and not captured.payload.spatial.has("window") and not captured.payload.geography.has("terrain"))
 		if elevated != null: elevated.validate(self,captured.payload)
 		var bad: Dictionary = captured.payload.duplicate(true)
 		bad.visit.reset_due_after_departure = label != "outside"
@@ -826,6 +835,9 @@ func _reader() -> void:
 			if stage in ["area-terrain","area-recolor"]:
 				var terrain: Dictionary = core.world.residency.terrain(state.session,core.world.spatial.generation())
 				check("reconstructed provisional data at first ready",true,terrain.ok and terrain.fit.floor_m == 318 and not observed[0].geography.terrain.available)
+				var live: RefCounted = core.world.residency._window
+				observations.prefetch_load = origin_cases._window_state(live)
+				check("fresh fitted window before first ordinary step",true,live.pending() and live._request == 1 and not live.required_status.pending and live._slots.size() == 16 and live.handle(Vector2i(109,158)).frame == observed[0].geography.generation)
 			if case_mode == "origin-areas-presence":
 				observations.ready_indicators = shell.utility_presentation.markers.size()
 				check("presence and detector prepared before first ready callback",true,observed[0].geography.ok and observed[0].geography.law == ["packs/hamlets#west"] and observations.ready_indicators == 1)
@@ -880,7 +892,11 @@ func _reader() -> void:
 	if stage.begins_with("area-") or stage in ["outside","origin-view","origin-reload"]:
 		if rendered: await capture(host,"restored-exterior")
 		if origin_cases != null and not await origin_cases.reader(self): return
-		if stage == "area-terrain": terrain_candidate = weakref(core.world.residency._terrain)
+		if stage == "area-terrain":
+			terrain_candidate = weakref(core.world.residency._terrain)
+			terrain_window = weakref(core.world.residency._window)
+			observations.prefetch_return = origin_cases._window_state(core.world.residency._window)
+			check("return with optional work pending",true,core.world.residency._window.pending() and not core.world.residency.waiting())
 		if case_mode == "high-poison":
 			if not await Poison.reenter(self): return
 		elif elevated != null:
@@ -889,7 +905,7 @@ func _reader() -> void:
 		if case_mode in ["special","special-mod"]: disposition.check_return(self)
 		if origin_cases != null: origin_cases.returned(self)
 		if stage == "area-terrain":
-			check("retired exterior released, no indoor grid",true,terrain_candidate.get_ref() == null and not core.world.residency.terrain(core.gates.session,core.world.spatial.generation()).ok)
+			check("retired exterior released, no indoor grid",true,terrain_candidate.get_ref() == null and terrain_window.get_ref() == null and core.world.residency._window == null and not core.world.residency.terrain(core.gates.session,core.world.spatial.generation()).ok)
 		check("native exterior loads rebuild model inputs",0,shell.dungeon_assembly.measurements.reused_models)
 		if case_mode in ["installed","loose"]:
 			var witness: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join(case_mode+"-result.json"))).observations.visit_setup

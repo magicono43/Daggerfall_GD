@@ -1,5 +1,14 @@
 # Definition publication — IMP-005 increment 3
 
+**IMP-057 Increment 2, 2026-12-22.** The active v1 terrain profile can
+carry a validated [window](../../content/geography/TERRAIN.md#provisional-terrain-window).
+During preparation the adapter keeps the validated shipped field for
+complete older replacements. It separates scheduling from the profile
+before constructing the effective landscape digest. On a committed ticket
+`point_query("world.terrain", {"op":"window"})` detaches the integral
+limits and geographic bounds. WORLD reads this once per mapped host.
+No extra domain, resource, record, script permission or live reload.
+
 **IMP-057 Increment 1, 2026-12-22.** [Terrain inputs](terrain_inputs.gd)
 join the production arrival composition under `world.terrain`. Require
 `packs/stock#active`, typed surface, appearance and climate references,

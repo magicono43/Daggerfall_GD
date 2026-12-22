@@ -185,7 +185,7 @@ func play(h) -> void:
 		w.visit.faults.clear()
 		h.check("refused exit kept committed frame",true,source == _context(h) and count == events.size())
 		if h.stage == "origin-areas-terrain":
-			h.check("refusal discarded destination terrain",true,h.terrain_candidate != null and h.terrain_candidate.get_ref() == null and not w.residency.terrain(source.session,source.generation).ok)
+			h.check("refusal discarded destination terrain",true,h.terrain_candidate != null and h.terrain_candidate.get_ref() == null and h.terrain_window.get_ref() == null and not w.residency.terrain(source.session,source.generation).ok)
 			if not h.result().ok: return
 	if not await h._cross("exit"): return
 	await h.frames(5)
@@ -201,7 +201,14 @@ func play(h) -> void:
 	h.check("dry and clear entrance",true,provisional.fit.landing.water.is_empty() and provisional.fit.landing.excluded and provisional.fit.entrances[h.doorway].excluded and provisional.fit.landing.height_m == provisional.fit.floor_m)
 	if h.stage == "origin-stock":
 		h.check("stock approach datum independent of capsule",true,provisional.fit.floor_m == 312 and start.height < 1.0 and provisional.placements > 0)
+		var live: RefCounted = w.residency._window
+		h.observations.window_start = _window_state(live)
+		h.check("empty LOC grid still schedules stock square",true,w.residency._grid.is_empty() and live._slots.size() == 9 and live.pending() and live._request > 1 and not w.residency.waiting())
 		h.observations.unedited_m = w.residency.terrain(start.session,start.generation,Vector2i(10,12)).height_m
+	var home := Vector2i(109,158)
+	var token: Dictionary = w.residency._window.handle(home)
+	h.check("fitted slot bound at first play",true,token.get("frame") == start.generation and token.get("revision") == provisional.revision)
+	if not h.result().ok: return
 	prior = shifts
 	group = "idle"
 	await h.frames(32)
@@ -240,6 +247,10 @@ func play(h) -> void:
 	h.check("same live item target after walk",true,await _aim(h,target))
 	h.check("no spurious pixel or region event",shifts,events.size())
 	var retained: Dictionary = w.residency.terrain(end.session,end.generation)
+	var window: RefCounted = w.residency._window
+	var rebound: Dictionary = window.handle(home)
+	h.observations.window_walk = _window_state(window)
+	h.check("current NW corner follows the actual shift",true,rebound.frame == end.generation and rebound.assignment == token.assignment and rebound.corner.distance_to(token.corner+end.origin-start.origin) < 0.001 and window.inspect(token).ok == (start.generation == end.generation))
 	h.check("same assignment through idle, ordinary walks and shifts",true,cell.get_ref() != null and cell.get_ref() == w.residency._terrain and retained == provisional)
 	h.check("stale frame cannot observe terrain",false,w.residency.terrain(end.session,end.generation-1).ok)
 	if not h.result().ok: return
@@ -248,10 +259,25 @@ func play(h) -> void:
 	sample.surface = "mutated"
 	var again: Dictionary = w.residency.terrain(end.session,end.generation,Vector2i(0,0))
 	h.check("detached vertex and no gameplay draw",true,again.ok and again.surface != "mutated" and states == h.core.randomness.snapshot())
+	if h.stage == "origin-stock" and h.result().ok:
+		group = "remaining"
+		for i in 120:
+			if not window.pending(): break
+			await h.frames(1)
+		group = "settled"
+		var last: int = window._request
+		await h.frames(16)
+		group = ""
+		h.observations.window_end = _window_state(window)
+		h.check("eight neighbors complete, idle after settling",true,last == 9 and last == window._request and not window.pending() and window._slots.values().all(func(slot): return slot.phase == "ready" and not slot.cell.summary().installed) and w.residency._terrain == cell.get_ref())
 	if not h.result().ok or h.stage != "origin": return
 	h.expected.origin = Context.vector(end.origin)
 	if not await h._save("outside"): return
 	h.check("actual exterior writer",true,h.expected.has("outside"))
+
+static func _window_state(w: RefCounted) -> Dictionary:
+	return {"policy":w.policy.duplicate(),"slots":w._slots.size(),"jobs":w._queue.size(),
+		"requests":w._request,"cache":w._inactive.size(),"ready":w._slots.values().filter(func(s): return s.phase == "ready").size()}
 
 func reader(h) -> bool:
 	var view := _context(h)
@@ -288,6 +314,9 @@ func _hold_entrance(h) -> bool:
 
 func _reload(h) -> void:
 	var x: RefCounted = h.core.world.crossing
+	var previous: RefCounted = h.core.world.residency._window
+	var prior_cell: WeakRef = weakref(h.core.world.residency._terrain)
+	var handle: Dictionary = previous.handle(Vector2i(109,158))
 	if not await _hold_entrance(h): return
 	var retired: RefCounted = h.delayed
 	var scope: String = h.core.gates.session
@@ -297,6 +326,7 @@ func _reload(h) -> void:
 	var count := events.size()
 	await h.load_slot(h.expected.outside.identity)
 	h.check("fresh exterior without replay",true,h.core.snapshot().ready and h.core.world.outdoors() and scope != h.core.gates.session and not h.core.world.geography(scope).ok and _context(h).origin == Context.unpack(h.expected.origin) and events.size() == count)
+	h.check("replacement retires every prior slot and fit",true,previous._slots.is_empty() and not previous.pending() and prior_cell.get_ref() == null and not previous.inspect(handle).ok and h.core.world.residency._window != previous and h.core.world.residency.terrain(_context(h).session,_context(h).generation).ok)
 	if not h.result().ok: return
 	if h.shell.windows.top().get("window") == "pause": await h.resume_play()
 	await h.frames(5)
@@ -315,6 +345,28 @@ func _reload(h) -> void:
 	h.check("old callback cannot terminate new entry",true,current != retired and retired.releases == 1 and current.releases == 0 and x.current(current.lease.ticket) and x.phase() == "preparing" and not h.core.gates.simulation())
 	h.check("no false geography, membership or completion",true,before == _context(h) and events.size() == count and h.boundaries.is_empty() and h.outcomes.size() == 1)
 	h.check("current caller retains cancellation",true,x.cancel(current.lease.ticket) and current.releases == 1 and x.bind(h.shell))
+	if not h.result().ok: return
+	await h.frames(5)
+	var source: RefCounted = h.core.world.residency._window
+	before = _context(h)
+	var observer: Callable = x.observer
+	x.observer = _checking_timeout.bind(current.lease)
+	var refused: bool = await h._cross("enter",false)
+	x.observer = observer
+	if not refused: return
+	h.check("deadline after collision returns to fitted source",true,h.outcomes.back().reason.contains("timed out") and before == _context(h) and events.size() == count and h.core.world.residency._window == source and h.core.world.residency.terrain(before.session,before.generation).ok)
+
+func _checking_timeout(name: String, time: int, old: Dictionary) -> void:
+	var h = _host.get_ref()
+	h._mark(name,time)
+	if name != "placement": return
+	var x: RefCounted = h.core.world.crossing
+	x._timeout(old)
+	var timer: Timer = x._work.get("deadline")
+	h.check("only current deadline survives into checking",true,x.phase() == "checking" and timer != null and not timer.is_stopped())
+	# Expire the actual timer across the deferred owner check without a
+	# 30-second wall wait. The suspended continuation must become stale.
+	if timer != null: timer.emit_signal.call_deferred("timeout")
 
 func _coordinates(h) -> void:
 	var policy := Policy.new()
@@ -371,14 +423,6 @@ func _coordinates(h) -> void:
 func _seam_setup(name: String, time: int) -> void:
 	var h = _host.get_ref()
 	h._mark(name,time)
-	var crossing: RefCounted = h.core.world.crossing
-	if name == "accepted":
-		# Only the detached destination map anchor is controlled. The real
-		# PH exterior cannot cross a terrain seam in a shipped assignment.
-		var route: Dictionary = crossing._work.route.duplicate(true)
-		route.pixel = [65,158]
-		route.tile_origin = [118,55]
-		crossing._work.route = route
 	if name in ["placement","reset","release"]:
 		h.check("no premature landing "+name,true,_context(h).area == "dungeon" and events.is_empty())
 
@@ -408,11 +452,43 @@ func _edge(h) -> void:
 	if not h.result().ok: return
 	x.observer = _seam_setup
 	if not await h._cross("exit"): return
+	# Complete the actual guarded assignment and release first. Feed a
+	# synthetic projection to the movement fixture only. The fitted LOC
+	# host and its collision never leave [109,158].
+	var s: RefCounted = w.spatial
+	var route: Dictionary = s._route.duplicate(true)
+	h.check("real host fit before synthetic projection",true,s._view.pixel == [109,158] and w.residency.terrain(w._scope,s.generation()).ok)
+	route.pixel = [65,158]
+	route.tile_origin = [118,55]
+	var point := Routes.geography(route,s._pose,"exterior",s.translation)
+	var resolved := Spatial.resolve(w._assembly().registry,route,point)
+	h.check("controlled political input",true,resolved.ok)
+	if not h.result().ok: return
+	resolved.membership = Spatial.Location.at(w.residency._presence,s._pose,s.translation)
+	s._route = route
+	s._publish(resolved,true,{},"placement")
 	var start := _context(h)
 	h.observations.landing = start
 	h.check("destination in a different political region",true,start.pixel == [66,158] and start.region == "packs/classic#region-58" and start.site_region == view.region and shifts == 0 and events.size() == 2 and events[0].kind == "pixel" and events[1].kind == "region")
 	if not h.result().ok: return
-	var s: RefCounted = w.spatial
+	var r: RefCounted = w.residency
+	for tick in 5:
+		if r.waiting(): break
+		await h.frames(1)
+	h.check("real required hold for synthetic sweep",true,r.waiting() and not h.core.gates.simulation() and not h.core.gates.gameplay_input() and h.core.gates.blocked("save"))
+	if not h.result().ok: return
+	var before := _position(h)
+	var fall: Dictionary = h.shell.placement.air.snapshot()
+	var time: int = h.core.calendar.query().timestamp
+	var other: int = h.core.gates.acquire("parallel-fixture",w._scope,["input","save"])
+	await h.frames(3)
+	h.check("held motion and TIME survive",true,r.waiting() and before == _position(h) and fall == h.shell.placement.air.snapshot() and h.core.calendar.query().timestamp == time)
+	for tick in 48:
+		if not r.waiting(): break
+		await h.frames(1)
+	h.check("both banks built, other gate retained",true,not r.waiting() and h.core.gates.blocked("save") and r._motion.has_all([Vector2i(65,158),Vector2i(66,158)]) and r._window.status(r._motion).get("pending",true) == false)
+	h.core.gates.release(other,"parallel-fixture")
+	if not h.result().ok: return
 	h.key(KEY_W,true)
 	for tick in 38:
 		await h.frames(1)

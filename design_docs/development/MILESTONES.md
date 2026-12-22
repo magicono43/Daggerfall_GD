@@ -601,7 +601,8 @@ authorization**.
 
 M2 prerequisites are satisfied for the [first wave](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order).
 The user accepted [IMP-025](tasks/IMP-025.md) through bounds and queries.
-[Provisional terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md) is ready for user review.
+The user accepted [provisional terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md).
+The [jobs and residency increment](evidence/IMP-057-2-RESIDENCY-2026-12-22.md) awaits user review.
 The live terrain crossing still needs [IMP-057](tasks/IMP-057.md), which
 also precedes [discovery, maps and world state](tasks/IMP-026.md).
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.

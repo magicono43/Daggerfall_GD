@@ -1,4 +1,4 @@
-# Provisional exterior terrain • IMP-057 Increment 1
+# Provisional exterior terrain • IMP-057 Increments 1–2
 
 ## Where the data goes
 
@@ -23,8 +23,8 @@ unmapped local assignments have no generated terrain.
    [current frame](ARRIVALS.md#current-frame). Require the assignment,
    content, exact layout and site. Check every qualified exterior LOC
    doorway for this layout with its own version and projected position.
-2. Use the committed TIME season and actual pixel to build one
-   [cell](terrain_cell.gd). From the dry host bounds check the entire
+2. Use the [scheduled cell](terrain_window.gd) for the committed TIME
+   season and actual pixel. From the dry host bounds check the entire
    supporting lattice, including all four extremal corners. Resolve
    the floor datum, local material and transition samples, water coverage
    and vegetation exclusions for the accepted landing and each entrance.
@@ -48,6 +48,76 @@ A valid empty placement or water dictionary means none at that sample.
 The public spatial snapshot still reports `terrain.available == false`.
 It contains no cell buffers. Nothing in this increment extends walkable
 space, wet contact, discovery or navigation.
+
+## Scheduling and release
+
+An admitted mapped exterior has one [WORLD window](terrain_window.gd).
+It reads the [locked policy and extent](../../content/geography/TERRAIN.md#provisional-terrain-window)
+once. The current paired arch has only one exterior side. A private
+standalone candidate has its own budget and builds only required data
+before publication. With one such candidate, peak retained slots are
+bounded by twice the configured capacity. There is no global pixel table.
+
+1. [Exterior residency](exterior_residency.gd) holds the host claim until
+   retirement. A pending arrival contributes its own envelope. Arch and
+   native geometry preparation can advance under cover even while ordinary
+   simulation is blocked. Only the host may drain synchronously, including
+   a direct mapped entry. A pending dependency returns to the covered
+   loop. Check the operation again after each wait. The existing 30 s
+   safety deadlines cover arch preparation, local arrivals, native area
+   preparation and the live WORLD hold.
+2. [Spatial preparation](spatial_frame.gd) fits the actual accepted pose
+   and LOC bindings on that slot. Fit belongs to the assignment. No
+   cached cell supplies landing permission. Keep the previous public
+   assignment through provisional construction. Rollback closes the
+   candidate. Successful publication retires the source and transfers
+   private dependencies to the first live motion check. Teleport and
+   Recall keep the public host and release just the arrival claim.
+3. Spatial publication centers the square on committed geography. The
+   origin, route and generation define one current northwest corner
+   conversion for the active index. A rebase invalidates old handles
+   before publication, preserves authoritative samples and binds the new
+   frame before notifications. Inactive cells have no readable binding.
+   There are no installed terrain neighbor links in this increment.
+4. Before gameplay dispatch, WORLD covers MOVE reach and the union of
+   actor, arrow and spell envelopes. The [conversion](arrival_routes.gd)
+   includes both banks on a closed tangent and all touched corner pixels.
+   A disappearing flight releases only cells no remaining envelope needs.
+   Recalculate the union for moving inputs and replace it only on change.
+   The optional square clips to geographic coverage. Required requests
+   outside coverage fail. This works independently of the 8 m LOC grid.
+   A stationary player with no sweeps and a settled window needs no
+   selection or job scan.
+5. Reserve distinct required pixels first. Fill remaining capacity by
+   squared distance, then south coordinate and east coordinate. Preserve
+   overlapping jobs. A previously optional cell moves into required order
+   without restarting. Keep eligible completed departures in insertion
+   order, evict oldest first. When capacity is tight reclaim the cache,
+   then omit farthest optional cells. Reconsider them on demand changes.
+   An impossible required request leaves the old claims intact. Refuse a
+   reversible arrival, fail covered reconstruction or use CORE recovery
+   for lost live requirements. A pending live requirement uses the existing
+   simulation, input and save hold. No speculative hold or gate release
+   from a job.
+6. Each slot is queued, building, awaiting delivery, ready or failed.
+   Advance one front slot per eligible physics call. Stages acquire nine
+   taps and resolved rules, interpolate, apply one indexed influence at a
+   time, classify, populate a configured number of rows at a time and
+   accept. [The sampler](terrain_cell.gd) also drives immediate builds.
+   One slot holds at most one result including its scratch. A preemption
+   retains that same slot. No worker joins, separate output backlog or
+   retiring buffers. A failed speculation stays quiet until promoted
+   (one new request) or dropped. An explicit new arrival can retry a
+   released failure. Removing a mapping cancels unfinished work before
+   recycling the slot.
+7. Match the session, host, layout serial, enclosing operation during
+   preparation, ticket, signed pixel, slot, assignment and request. The
+   slot alone supplies its private candidate. Its revision folds in the
+   sampler, effective geography, profile, edits and applicable season.
+   Check the guard at dispatch and delivery, including failure. Recheck
+   compatibility on cache hits and mint a fresh assignment. No callback
+   can itself publish gameplay readiness. The current claims, results
+   and bounded cache last only until release or retirement.
 
 ## Coordinates, scale and dependencies
 
@@ -137,12 +207,12 @@ pixel, extent, spacing, source and profile versions, seed, relevant edits
 and season when applicable. Look up the named definitions for per-field
 winners. DATA owns the published input index until disposal. Source taps,
 eligibility pools and blend accumulators last only through the build.
-WORLD retains one current cell and its fit per exterior assignment and
-may have a provisional destination during a crossing. The existing lease
-fences request, session, content and assignment. The current spatial
-generation fences reads, including across rebases. Teardown clears the
-cell and disconnects the season observer. No generated values, timestamps
-of builds, usage logs or placement lists enter SAVE. The existing route,
+WORLD retains one fit per exterior assignment and a bounded set of
+provisional samples. The lease fences request, session, content and
+assignment. The current spatial generation fences reads across rebases.
+Teardown releases the window and disconnects the season observer.
+No generated values, build timestamps, usage logs or placement lists
+enter SAVE. The existing route,
 standalone coverage, geography, inverse pose and collision checks remain
 required. Rebuild against the new compatible definitions. Recheck the
 floor before reveal. Future installed gameplay-dependent surfaces require
@@ -162,13 +232,19 @@ neighborhoods, scales 8 and 4, product noise and a clamped ocean.
 ocean and beach thresholds and a limited transition lookup.
 `TerrainNature.LayoutNature` applies tile, climate, elevation and location
 filters. `StreamingWorld.UpdateTerrainNature` selects seasonal appearance.
+`StreamingWorld.UpdateWorld` and `PlaceTerrain` request a clipped square.
+`CollectTerrains` and `FindNextAvailableTerrain` recycle terrain slots.
+`UpdateTerrainDataCoroutine` waits for the work started by
+`DaggerfallTerrain.BeginMapPixelDataUpdate` before `PromoteTerrainData`.
+`UpdateNeighbours` manages live neighbor references. Here the scheduler
+stops at provisional samples, with no terrain objects or neighbor links.
 This project-authored implementation uses centre interpolation without
 overshoot, a retained bed, explicit direct transitions, multiple footprints
 and deterministic independent plant trials. This is a provisional
 calibration, without a claim of exact DFU or original-executable parity.
 
 [IMP-057](../../../design_docs/development/tasks/IMP-057.md) still needs
-window scheduling, reassignment, cancellation of delayed work, active
-surface and collision publication, supported seams and corners, and
-MOVE hold and recovery evidence. Live traversal, art and density tuning,
+matching surface and collision publication, supported seams and corners,
+compatible ground retention, mismatch rebuild and physical MOVE hold
+and recovery evidence. Live traversal, art and density tuning,
 submerged geometry, harvesting and durable terrain interactions remain open.

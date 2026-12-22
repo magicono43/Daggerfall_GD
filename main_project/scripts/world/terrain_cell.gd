@@ -1,5 +1,5 @@
 extends RefCounted
-## One synchronous, world-coordinate data build. No engine-local pose,
+## One resumable world-coordinate data build. No engine-local pose,
 ## generation lease, gameplay stream, engine noise state or scene handles.
 const Inputs = preload("res://scripts/data/terrain_inputs.gd")
 const Schema = Inputs.Schema
@@ -24,6 +24,7 @@ var _revision := ""
 var _season := ""
 var _hosts := {}
 var _climate := ""
+var _work := {} # Detached inputs only until completion or slot release.
 
 static func fail(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -39,6 +40,12 @@ static func noise(x: int, y: int, salt: int) -> float:
 	return float(n ^ (n >> 16))/2147483648.0
 
 func generate(registry: RefCounted, pixel: Array, season: String, ticket: int) -> Dictionary:
+	var started := begin_build(registry,pixel,season,ticket)
+	if not started.ok: return started
+	while not advance(SIDE): pass
+	return {"ok":true} if registry.content_ticket() == ticket else fail("Terrain inputs superseded.")
+
+func begin_build(registry: RefCounted, pixel: Array, season: String, ticket: int) -> Dictionary:
 	if not _source.is_empty() or ticket < 0 or ticket != registry.content_ticket() or season not in Schema.SEASONS:
 		return fail("Current terrain request and season required.")
 	var grid: Dictionary = registry.point_query(Geo.DOMAIN,{"op":"terrain","pixel":pixel})
@@ -56,17 +63,48 @@ func generate(registry: RefCounted, pixel: Array, season: String, ticket: int) -
 	_water.resize(COUNT)
 	_water.fill({})
 	_excluded.resize(COUNT)
-	_interpolate(grid.taps,data.profile)
-	_apply_edits(data,grid.taps)
-	_classify(data)
 	var ids := []
 	for effect: Dictionary in data.effects: ids.append(effect.id)
 	_source = {"version":VERSION,"pixel":pixel.duplicate(),"bounds":grid.bounds,"spacing_m":STEP,
 		"intervals":SIDE,"seed":data.profile.seed,"profile":data.version,"climate":_climate,
 		"geography":Hash.digest_plain([grid.frame,grid.unit,grid.taps]),"source_reads":grid.reads,
 		"tile":grid.taps[4].tile,"effects":ids,"edits":Hash.digest_plain(data.effects),"seasonal":data.seasonal}
-	_populate(data,season)
-	return {"ok":true} if registry.content_ticket() == ticket else fail("Terrain inputs superseded.")
+	_season = season if data.seasonal else ""
+	_work = {"data":data,"taps":grid.taps,"stage":"height","revision":Hash.digest_plain([_source,_season])}
+	if registry.content_ticket() != ticket: return fail("Terrain inputs superseded.")
+	return {"ok":true,"revision":_work.revision}
+
+## Each call advances exactly one stage. No partial revision is readable.
+func advance(rows: int) -> bool:
+	match _work.stage:
+		"height":
+			_interpolate(_work.taps,_work.data.profile)
+			_work.stage = "surface" if _work.data.effects.is_empty() else "effects"
+			_work.next = 0
+			_work.weights = {}
+		"effects":
+			# DATA orders the host and area footprints before priority edits.
+			# Even a full-pixel authored influence occupies only one dispatch.
+			var effect: Dictionary = _work.data.effects[_work.next]
+			if effect.kind == "edit": _edit(effect)
+			else: _footprint(effect,_work.data.profile,_work.taps,_work.weights)
+			_work.next += 1
+			if _work.next == _work.data.effects.size(): _work.stage = "surface"
+			if not _work.weights.is_empty() and (_work.stage == "surface" or _work.data.effects[_work.next].kind == "edit"):
+				_blend(_work.weights)
+				_work.weights.clear()
+		"surface":
+			_classify(_work.data)
+			_work = {"stage":"nature","pool":_eligible(_work.data,_season),"row":0,"revision":_work.revision}
+		"nature":
+			var end := mini(SIDE,_work.row+rows)
+			_populate(_work.pool,_work.row,end)
+			_work.row = end
+			if end == SIDE or _work.pool.is_empty():
+				_revision = _work.revision
+				_work = {}
+				return true
+	return false
 
 ## Pixel-center coarse samples and three equally spaced subpixel centers.
 ## Express fractions as integer lattice offsets before converting to doubles.
@@ -106,39 +144,34 @@ func _interpolate(taps: Array, profile: Dictionary) -> void:
 static func _distance(x: float, y: float, b: Array) -> float:
 	return maxf(maxf(b[0]-x,x-b[2]),maxf(b[1]-y,y-b[3]))
 
-func _apply_edits(data: Dictionary, taps: Array) -> void:
-	var sums := {}
-	var p: Dictionary = data.profile
+func _footprint(e: Dictionary, p: Dictionary, taps: Array, sums: Dictionary) -> void:
 	# A dry host protects the complete support stencil and blends into its
 	# surroundings. Multiple protected margins compose by weighted mean.
-	for e: Dictionary in data.effects:
-		if e.kind == "edit": continue
-		var dx := _pixel.x-int(e.pixel[0])
-		var dy := _pixel.y-int(e.pixel[1])
-		var b: Array = e.rect_m
-		var pad := maxf(p.clearance_m,STEP+p.blend_m)
-		var tap: Dictionary = taps[(1-dy)*3+1-dx]
-		var floor_m: float = tap.coarse*p.coarse_m+tap.inner[4]*p.local_m
-		if e.kind == "host" and dx == 0 and dy == 0: _hosts[e.id] = e
-		for y in range(maxi(-1,ceili((b[1]-pad)/STEP)-dy*SIDE),mini(SIDE+2,floori((b[3]+pad)/STEP)-dy*SIDE+1)):
-			for x in range(maxi(-1,ceili((b[0]-pad)/STEP)-dx*SIDE),mini(SIDE+2,floori((b[2]+pad)/STEP)-dx*SIDE+1)):
-				var d := _distance((dx*SIDE+x)*STEP,(dy*SIDE+y)*STEP,b)
-				var i := index(x,y)
-				if d <= p.clearance_m or (e.kind == "host" and d <= STEP): _excluded[i] = 1
-				if e.kind != "host" or d > STEP+p.blend_m: continue
-				var alpha := 1.0 if d <= STEP else 1.0-smoothstep(STEP,STEP+p.blend_m,d)
-				if alpha <= 0.0: continue
-				var weights: Array = sums.get(i,[0.0,0.0,0.0])
-				weights[0] += floor_m*alpha
-				weights[1] += alpha
-				weights[2] = maxf(weights[2],alpha)
-				sums[i] = weights
+	var dx := _pixel.x-int(e.pixel[0])
+	var dy := _pixel.y-int(e.pixel[1])
+	var b: Array = e.rect_m
+	var pad := maxf(p.clearance_m,STEP+p.blend_m)
+	var tap: Dictionary = taps[(1-dy)*3+1-dx]
+	var floor_m: float = tap.coarse*p.coarse_m+tap.inner[4]*p.local_m
+	if e.kind == "host" and dx == 0 and dy == 0: _hosts[e.id] = e
+	for y in range(maxi(-1,ceili((b[1]-pad)/STEP)-dy*SIDE),mini(SIDE+2,floori((b[3]+pad)/STEP)-dy*SIDE+1)):
+		for x in range(maxi(-1,ceili((b[0]-pad)/STEP)-dx*SIDE),mini(SIDE+2,floori((b[2]+pad)/STEP)-dx*SIDE+1)):
+			var d := _distance((dx*SIDE+x)*STEP,(dy*SIDE+y)*STEP,b)
+			var i := index(x,y)
+			if d <= p.clearance_m or (e.kind == "host" and d <= STEP): _excluded[i] = 1
+			if e.kind != "host" or d > STEP+p.blend_m: continue
+			var alpha := 1.0 if d <= STEP else 1.0-smoothstep(STEP,STEP+p.blend_m,d)
+			if alpha <= 0.0: continue
+			var weights: Array = sums.get(i,[0.0,0.0,0.0])
+			weights[0] += floor_m*alpha
+			weights[1] += alpha
+			weights[2] = maxf(weights[2],alpha)
+			sums[i] = weights
+
+func _blend(sums: Dictionary) -> void:
 	for i: int in sums:
 		var w: Array = sums[i]
 		_heights[i] = lerpf(_heights[i],w[0]/w[1],w[2])
-	# Authored channels have explicit precedence over procedural fitting.
-	for e: Dictionary in data.effects:
-		if e.kind == "edit": _edit(e)
 
 func _edit(e: Dictionary) -> void:
 	var dx := (_pixel.x-int(e.pixel[0]))*SIDE
@@ -188,17 +221,17 @@ func _slope(i: int) -> float:
 
 ## Each cell owns its west and north edges, excluding the opposite ends.
 ## An exact shared corner belongs to the cell starting at that corner.
-func _populate(data: Dictionary, season: String) -> void:
+func _eligible(data: Dictionary, season: String) -> Array:
 	var pool := []
 	for plant: Dictionary in data.plants:
 		if not plant.climates.is_empty() and _climate not in plant.climates: continue
 		if not plant.seasons.is_empty() and season not in plant.seasons: continue
 		pool.append(plant.merged({"salt":int(plant.id.hash()) ^ int(_source.seed)}))
-	_season = season if data.seasonal else ""
-	_revision = Hash.digest_plain([_source,_season])
-	_nature = {}
+	return pool
+
+func _populate(pool: Array, first: int, end: int) -> void:
 	if pool.is_empty(): return
-	for y in SIDE:
+	for y in range(first,end):
 		for x in SIDE:
 			var i := index(x,y)
 			if _excluded[i]: continue
@@ -227,14 +260,18 @@ func _populate(data: Dictionary, season: String) -> void:
 				"surface":_surface[i],"behavior":"decorative"}
 
 func refresh_season(registry: RefCounted, ticket: int, season: String) -> bool:
-	if ticket < 0 or registry.content_ticket() != ticket or season not in Schema.SEASONS: return false
+	if ticket < 0 or registry.content_ticket() != ticket or season not in Schema.SEASONS or _revision.is_empty(): return false
 	if not _source.seasonal or season == _season: return true
 	var data: Dictionary = registry.point_query(Inputs.DOMAIN,{"pixel":_source.pixel,"climate":_climate})
 	if not data.ok or data.version != _source.profile or Hash.digest_plain(data.effects) != _source.edits: return false
-	_populate(data,season)
+	_nature = {}
+	_season = season
+	_populate(_eligible(data,season),0,SIDE)
+	_revision = Hash.digest_plain([_source,_season])
 	return true
 
 func summary() -> Dictionary:
+	if _revision.is_empty(): return fail("Terrain construction incomplete.")
 	return _source.merged({"ok":true,"revision":_revision,"season":_season,
 		"placements":_nature.size(),"vertices":(SIDE+1)*(SIDE+1),"installed":false}).duplicate(true)
 
@@ -271,6 +308,7 @@ func _point(offset: Array) -> Dictionary:
 	return result
 
 func fit(host: String, site: String, point: Dictionary, entrances: Dictionary) -> Dictionary:
+	if _revision.is_empty(): return fail("Terrain construction incomplete.")
 	var area: Dictionary = _hosts.get(host,{})
 	if area.is_empty() or area.site != site or area.water != "dry" or point.pixel != _source.pixel:
 		return fail("Required dry host or matching terrain point is absent.")

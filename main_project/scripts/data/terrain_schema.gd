@@ -16,6 +16,14 @@ static func number(n: Variant, minimum: float, maximum: float) -> bool:
 static func _exact(v: Dictionary, fields: Array) -> bool:
 	return v.size() == fields.size()+3 and v.has_all(fields)
 
+static func window_error(w: Variant) -> String:
+	if not w is Dictionary or w.size() != 4 or not w.has_all(["radius","capacity","inactive","rows_per_tick"]):
+		return "Expected radius, capacity, inactive and rows_per_tick in window."
+	if not N.integer(w.radius,0,8) or not N.integer(w.capacity,1,128) or not N.integer(w.inactive,0,127) or not N.integer(w.rows_per_tick,1,SIDE):
+		return "Expected integral window radius 0–8, capacity 1–128, inactive 0–127 and rows_per_tick 1–32."
+	if w.inactive >= w.capacity: return "Window inactive limit must leave room for the host."
+	return ""
+
 static func _list(values: Variant, choices := []) -> bool:
 	if not values is Array: return false
 	var seen := {}
@@ -32,7 +40,12 @@ static func validate(v: Dictionary) -> String:
 		return "Versioned terrain record and provenance required."
 	match v.kind:
 		"profile":
-			if not _exact(v,SURFACES+["seed","coarse_m","local_m","detail_m","sea_m","beach_m","rock_m","blend_m","clearance_m"]): return "Complete terrain profile required."
+			var fields := SURFACES+["seed","coarse_m","local_m","detail_m","sea_m","beach_m","rock_m","blend_m","clearance_m"]
+			if v.has("window"):
+				fields.append("window")
+				var error := window_error(v.window)
+				if not error.is_empty(): return error
+			if not _exact(v,fields): return "Complete terrain profile required."
 			if not N.integer(v.seed,0,2147483647) or not number(v.coarse_m,0.01,64) or not number(v.local_m,0,64) or not number(v.detail_m,0,128): return "Expected integral seed, positive coarse scale and finite local/detail scales."
 			if not number(v.sea_m,-4096,32768) or not number(v.beach_m,0,4096) or not number(v.rock_m,v.sea_m+v.beach_m,65536): return "Invalid sea datum, beach band or rock elevation."
 			if not number(v.blend_m,0,512) or not number(v.clearance_m,0,512): return "Blend and clearance must be 0 to 512 metres."

@@ -182,7 +182,6 @@ func finish_boundary(owner: Object, success: bool) -> void:
 		return
 	residency.retire()
 	residency = crossing.destination_residency()
-	residency.publish(spatial.generation()+1)
 	spatial.install(crossing.landing(),_core.get_ref().placement.placement_serial(),true)
 	boundary_changed.emit(_membership(previous.state),_membership(_state))
 
@@ -621,7 +620,11 @@ func _build_geometry(packet: Dictionary) -> void:
 				for pile: Dictionary in piles.records.values():
 					if pile.layout == _state.layout:
 						demand.sweeps.append({"position":Context.unpack(pile.placement),"radius":1.0})
+			var deadline := Time.get_ticks_msec()+Residency.TIMEOUT_MS
 			while result.ok:
+				if Time.get_ticks_msec() >= deadline:
+					result = fail("Restored exterior preparation timed out.")
+					break
 				result = residency.destination(point.position,3.0,{},demand.sweeps)
 				if not result.get("pending",false): break
 				await assembly.get_tree().physics_frame

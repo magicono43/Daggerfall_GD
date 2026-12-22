@@ -100,7 +100,6 @@ func initialize(scope: String) -> Dictionary:
 	if not candidate.ok: return candidate
 	if not w.residency.ready(pose.position-candidate.offset): return refuse("Missing required surrounding collision.")
 	install(candidate,pose.serial,false)
-	w.residency.publish(_generation)
 	return {"ok":true}
 
 ## Same-layout teleports can be refused before MOVE mutates its facing
@@ -119,6 +118,7 @@ func install(candidate: Dictionary, serial: int, notify: bool) -> void:
 	translation = candidate.offset
 	_pose = candidate.pose
 	_serial = serial
+	_world.get_ref().residency.publish(_generation)
 	_publish(candidate.resolved,notify,{},"door")
 
 func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: String) -> void:
@@ -129,6 +129,8 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 		"area":w._state.area.kind,"site_region":resolved.site_region,"region":resolved.region,
 		"terrain":resolved.terrain,"origin":translation,"generation":_generation,"doorway":w._state.get("traversal",{}).get("doorway","")})
 	_view.merge(resolved.membership)
+	if _view.area == "exterior" and (cause == "door" or not shift.is_empty() or previous.get("pixel") != _view.pixel):
+		if not w.residency.commit_frame(_route,_view): return _recover("Terrain frame unavailable.")
 	if not notify or previous.is_empty(): return
 	var published := _view
 	# On an unpopulated floor only a pixel/region or layout change can

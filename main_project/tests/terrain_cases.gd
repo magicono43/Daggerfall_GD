@@ -1,6 +1,9 @@
 extends RefCounted
 ## DEV-014. Production startup and locked reads, without a character course.
 const Cell = preload("res://scripts/world/terrain_cell.gd")
+const TerrainWindow = preload("res://scripts/world/terrain_window.gd")
+const Clock = preload("res://scripts/time/calendar_clock.gd")
+const HOME := Vector2i(109,158)
 const Geo = Cell.Geo
 const Inputs = Cell.Inputs
 const Mods = preload("res://tests/ph_crossing_mods.gd")
@@ -49,7 +52,12 @@ static func _landscape(mods: RefCounted) -> bool:
 		edit("road",PH,[140,125,330,275],{"height_m":242,"exclude":true},3),
 		plant("reed","shore",[STOCK+"#grass"],["winter"]),
 		plant("lily","aquatic",[],["winter"])]
+	var legacy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/geography/terrain.json"))
+	legacy.operation = "replace"
+	for entry: Dictionary in legacy.entries:
+		if entry.id == "active": entry.value.erase("window")
 	return package(mods,"marsh",{
+		"legacy.json":legacy,
 		"extent.json":Mods.envelope(Geo.DOMAIN,Geo.BASE_PATH,"patch",[{"id":"extent","value":{"data":extent}}]),
 		"sites.json":Mods.envelope(Geo.DOMAIN,MARSH,"add",sites),
 		"landscape.json":Mods.envelope(Inputs.DOMAIN,MARSH,"add",rows)})
@@ -68,11 +76,11 @@ func install(h) -> bool:
 func recover(h) -> bool:
 	var controller: RefCounted = h.host.controller
 	var registry: RefCounted = controller.providers.definitions
-	var expected := {"wrong.json":"surfaces","z-overlap.json":"rect_m","harvest.json":"harvest","gap.json":"gap"}
+	var expected := {"wrong.json":"surfaces","z-overlap.json":"rect_m","harvest.json":"harvest","gap.json":"gap","limits.json":"active"}
 	h.observations.rejections = []
 	for k in expected.size():
 		var failed: Dictionary = controller.prepared_content
-		h.check("no partial publication "+str(k),true,not failed.ok and registry.content_ticket() == -1 and not registry.check_commit(failed.ticket,controller.mods).ok and not registry.point_query(Inputs.DOMAIN,{"pixel":PH}).ok)
+		h.check("no partial publication "+str(k),true,not failed.ok and registry.content_ticket() == -1 and not registry.check_commit(failed.ticket,controller.mods).ok and not registry.point_query(Inputs.DOMAIN,{"op":"window"}).ok)
 		if not h.result().ok or failed.issues.is_empty(): return false
 		var issue: Dictionary = failed.issues[0]
 		h.observations.rejections.append(issue)
@@ -122,6 +130,22 @@ func published(h) -> void:
 	h.check("reject stale request",false,Cell.new().generate(registry,PH,"winter",ticket-1).ok)
 	h.check("reject outside and fractional destination",true,not Cell.new().generate(registry,[-2,0],"summer",ticket).ok and not Cell.new().generate(registry,[0.5,1],"summer",ticket).ok)
 	if not h.result().ok: return
+	var window := _window(h,registry,ticket)
+	if window == null: return
+	var required := {HOME:true}
+	var admitted: Dictionary = window.claim("host",required)
+	h.check("scheduled host admission",true,admitted.ok and window.status(required).pending and window.cell(HOME) == null)
+	if not h.result().ok: return
+	window.advance()
+	h.check("acquisition alone grants no data",true,window.pending() and window.cell(HOME) == null)
+	var cost := _drain(window)
+	h.observations.scheduled_cell = cost
+	h.check("one scheduled build matches production sampler",true,not window.pending() and window.cell(HOME) != null and _same(window.cell(HOME),first))
+	window.retire()
+	if not h.result().ok: return
+	if h.stage == "terrain-jobs":
+		_jobs(h,registry,ticket,first)
+		if h.result().ok: _recycle(h,registry,ticket)
 	if h.stage == "terrain-cells": _cells(h,registry,ticket)
 	if h.stage == "terrain-review": _winners(h,registry)
 	if h.stage in ["terrain-smoke","terrain-growth"]:
@@ -146,6 +170,234 @@ func published(h) -> void:
 		if summer == null: return
 		h.check("season policy and stable samples",true,first._heights == summer._heights and first._surface == summer._surface and first._water == summer._water and (first._nature == summer._nature) == (h.stage == "terrain-smoke"))
 		if h.stage == "terrain-growth": h.check("seasonal addition changes population",true,first._nature.size() > summer._nature.size())
+		if h.stage == "terrain-growth" and h.result().ok: _season(h,registry,ticket)
+
+static func _window(h, registry: RefCounted, ticket: int) -> RefCounted:
+	var clock := Clock.new(h.core)
+	clock._scope = "terrain-fixture"
+	clock._policy = Clock.Policy.normalized(registry.query(Clock.Policy.DOMAIN,"policy","world").record.value)
+	clock._timestamp = (clock._policy.seasons.spring-1)*Clock.Calendar.DAY-1
+	var w := TerrainWindow.new()
+	var owner := {"session":clock._scope,"host":"dry","layout":10,"content":ticket}
+	var opened := w.open(registry,clock,owner,func(): return registry.content_ticket() == ticket)
+	h.check("current DATA policy and TIME season",true,opened.ok and clock.query().calendar.season == "winter")
+	if not opened.ok: return null
+	w.metrics = {"builds":0}
+	return w
+
+static func _drain(w: RefCounted) -> Dictionary:
+	var cost := {"steps":0,"usec":0,"max_usec":0,"peak_by_stage":{}}
+	while w.pending() and cost.steps < 1024:
+		var slot: Dictionary = w._slots[w._queue.front()]
+		var phase: String = slot.cell._work.stage if slot.phase == "building" else slot.phase
+		var start := Time.get_ticks_usec()
+		w.advance()
+		var elapsed := Time.get_ticks_usec()-start
+		cost.peak_by_stage[phase] = maxi(cost.peak_by_stage.get(phase,0),elapsed)
+		cost.steps += 1
+		cost.usec += elapsed
+		cost.max_usec = maxi(cost.max_usec,elapsed)
+	return cost
+
+const ANCHOR := {"pixel":[109,158],"tile_origin":[72,55]}
+
+static func _advance_to_delivery(w: RefCounted) -> Dictionary:
+	for i in 40:
+		if not w.pending(): break
+		var slot: Dictionary = w._slots[w._queue.front()]
+		if slot.phase == "completed": return slot.lease.duplicate(true)
+		w.advance()
+	return {}
+
+static func _bytes(w: RefCounted) -> int:
+	var total := 0
+	for slot: Dictionary in w._slots.values():
+		if not slot.has("cell"): continue
+		var c: RefCounted = slot.cell
+		total += var_to_bytes([c._heights,c._visual,c._surface,c._water,c._excluded,c._nature]).size()
+	return total
+
+static func _season(h, registry: RefCounted, ticket: int) -> void:
+	var w := _window(h,registry,ticket)
+	if w == null: return
+	var clock: RefCounted = w._clock
+	var center := HOME+Vector2i.UP # Climate 223, beside seasonal 231.
+	var cached := HOME+Vector2i.DOWN
+	var pending := HOME+Vector2i.RIGHT
+	w.claim("host",{center:true})
+	_drain(w)
+	var stock: RefCounted = w.cell(center)
+	h.check("stock center alone needs no seasonal observer",true,stock != null and not stock._source.seasonal and clock.committed.get_connections().is_empty())
+	if not h.result().ok: return
+	w.claim("motion",{cached:true,HOME:true})
+	_drain(w)
+	var winter: RefCounted = w.cell(HOME)
+	h.check("winter active and departing cells",true,winter != null and winter._season == "winter" and w.cell(cached) != null and w.cell(cached)._season == "winter")
+	if not h.result().ok: return
+	var expired: WeakRef = weakref(w.cell(cached))
+	w.claim("motion",{HOME:true,pending:true})
+	w.bind_frame(ANCHOR,Vector3.ZERO,1,center)
+	var delayed := _advance_to_delivery(w)
+	h.check("seasonal delivery paused at day boundary",true,delayed.get("pixel") == pending and w._inactive.has(cached) and w._slots[pending].cell._season == "winter" and clock.committed.get_connections().size() == 1)
+	if not h.result().ok: return
+	var before: Dictionary = w.handle(HOME)
+	var original: Dictionary = w.handle(center)
+	var old: WeakRef = weakref(w._slots[pending].cell)
+	var event: Dictionary = clock._commit("fixture",{},1,0,"fixture")
+	h.check("TIME committed winter to spring",true,event.ok and clock.query().calendar.season == "spring" and w._season == "spring")
+	h.check("no stale read, callback or cache",true,expired.get_ref() == null and old.get_ref() == null and not w.inspect(before).ok and not w.complete(delayed,{"ok":true}) and not w.complete(delayed,{"ok":false}) and w.cell(HOME) == null and not w._inactive.has(cached))
+	h.check("stock unaffected",true,w.cell(center) == stock and w.inspect(original).ok)
+	if not h.result().ok: return
+	w.claim("motion",{HOME:true,pending:true,cached:true})
+	h.observations.season_rebuild = _drain(w)
+	h.check("active, pending and re-requested cells current",true,[HOME,pending,cached].all(func(p): return w.cell(p) != null and w.cell(p)._season == "spring") and w.cell(HOME)._nature != winter._nature and w.cell(HOME)._heights == winter._heights)
+	w.claim("motion",{})
+	w.bind_frame(ANCHOR,Vector3.ZERO,2,Vector2i.ZERO)
+	w.claim("motion",{Vector2i(0,2):true,Vector2i(1,2):true,Vector2i(2,0):true,Vector2i(2,1):true,Vector2i(2,2):true,Vector2i(3,0):true,Vector2i(3,1):true})
+	h.check("last seasonal eviction drops observer",true,clock.committed.get_connections().is_empty())
+	w.retire()
+	h.check("seasonal observer released",true,clock.committed.get_connections().is_empty())
+	var fit := _window(h,registry,ticket)
+	if fit == null: return
+	fit.claim("host",{HOME:true})
+	fit.advance(true)
+	var host: RefCounted = fit.cell(HOME)
+	fit._clock._commit("fixture",{},1,0,"fixture")
+	h.check("fitted cell refreshes in place",true,host != null and host == fit.cell(HOME) and host._season == "spring" and host._nature != winter._nature and host._heights == winter._heights and host._surface == winter._surface)
+	fit.retire()
+
+static func _recycle(h, registry: RefCounted, ticket: int) -> void:
+	var w := _window(h,registry,ticket)
+	if w == null: return
+	var neighbor := HOME+Vector2i.RIGHT
+	var leases := []
+	var seen := []
+	for p: Vector2i in [HOME,neighbor,HOME]:
+		h.check("replace outstanding motion "+str(p),true,w.claim("motion",{p:true}).ok)
+		var lease := _advance_to_delivery(w)
+		h.check("deferred real data still private "+str(p),true,not lease.is_empty() and w.cell(p) == null)
+		if not h.result().ok: return
+		leases.append(lease)
+		seen.append(weakref(w._slots[p].cell))
+	var last: Dictionary = leases.back()
+	h.check("one slot, three consecutive assignments",true,leases.all(func(l): return l.slot == last.slot) and leases[0].revision == last.revision and leases[0].assignment != last.assignment and leases[1].request != last.request and seen[0].get_ref() == null and seen[1].get_ref() == null)
+	var failure := {"ok":false,"reason":"controlled fault"}
+	var success := {"ok":true}
+	for old: Dictionary in [leases[1],leases[0],leases[1],last.merged({"revision":"stale"},true),last.merged({"content":ticket-1},true),last.merged({"session":"retired"},true)]:
+		h.check("old result cannot publish or fail the current occupant",true,not w.complete(old,success) and not w.complete(old,failure) and w.required_status.pending and w.cell(HOME) == null)
+	h.check("current completion once",true,w.complete(last,success) and not w.complete(last,success) and not w.complete(last,failure) and not w.required_status.pending)
+	if not h.result().ok: return
+	h.check("failed required request fenced",true,w.claim("motion",{neighbor:true}).ok)
+	var failed := _advance_to_delivery(w)
+	h.check("failure cannot be reversed by stale success",true,w.complete(failed,failure) and not w.complete(failed,success) and not w.complete(last,success) and not w.required_status.ok and w.required_status.reason == failure.reason)
+	h.check("release and retry failed dependency",true,w.claim("motion",{}).ok and w.claim("motion",{neighbor:true}).ok)
+	var retry := _advance_to_delivery(w)
+	h.check("new request after failure",true,not retry.is_empty() and failed.request != retry.request and w.complete(retry,success))
+	w.claim("motion",{HOME+Vector2i.DOWN:true})
+	var late := _advance_to_delivery(w)
+	var pending_cell: WeakRef = weakref(w._slots[late.pixel].cell)
+	h.observations.recycling = w.metrics.duplicate()
+	w.retire()
+	h.check("retirement drops scratch, results and callbacks",true,not w.complete(late,failure) and not w.complete(late,success) and not w.pending() and w._slots.is_empty() and seen[2].get_ref() == null and pending_cell.get_ref() == null)
+
+static func _jobs(h, registry: RefCounted, ticket: int, first: RefCounted) -> void:
+	var w := _window(h,registry,ticket)
+	if w == null: return
+	var ground := {HOME:true}
+	var rng: Dictionary = h.core.randomness.snapshot()
+	h.check("stock policy",true,w.policy == {"radius":1,"capacity":12,"inactive":3,"rows_per_tick":4} and w.claim("motion",ground).ok)
+	if not h.result().ok: return
+	var one := _drain(w)
+	one.bytes = _bytes(w)
+	one.metrics = w.metrics.duplicate()
+	h.observations.one = one
+	h.check("one exact center",true,w.cell(HOME) != null and _same(first,w.cell(HOME)))
+	if not h.result().ok: return
+	var full := _window(h,registry,ticket)
+	if full == null: return
+	full.claim("motion",ground)
+	full.bind_frame(ANCHOR,Vector3.ZERO,1,HOME)
+	var measured := _drain(full)
+	measured.bytes = _bytes(full)
+	measured.metrics = full.metrics.duplicate()
+	h.observations.full = measured
+	h.check("nine complete builds on the same path",true,not full.pending() and full.metrics.accepted == 9 and _same(first,full.cell(HOME)))
+	full.retire()
+	if not h.result().ok: return
+	h.check("square demand",true,w.bind_frame(ANCHOR,Vector3.ZERO,1,HOME) and w._slots.size() == 9 and w._queue.size() == 8)
+	var early := _advance_to_delivery(w)
+	h.check("optional job paused at delivery",true,not early.is_empty() and w.cell(early.pixel) == null)
+	if not h.result().ok: return
+	var failed := {"ok":false,"reason":"prefetch"}
+	h.check("failed optional neighbor cannot stall center",true,w.complete(early,failed) and not w.required_status.pending and w.required_status.ok and w.cell(HOME) != null)
+	w.claim("flight",{early.pixel:true})
+	var promoted := _advance_to_delivery(w)
+	if promoted.is_empty():
+		h.check("retry promoted",true,false)
+		return
+	var delta := Vector3(-65.25,0.0,70.25)
+	var handle: Dictionary = w.handle(HOME)
+	h.check("valid job after shift",true,w.bind_frame(ANCHOR,delta,2,HOME) and w.complete(promoted,{"ok":true}) and not w.inspect(handle).ok)
+	var shift: Vector2i = early.pixel-HOME
+	var corner := Vector3(shift.x*819.2-460.8,0,shift.y*819.2-467.2)+delta
+	h.check("numeric neighbor placement in current frame",true,w.handle(early.pixel).corner.distance_to(corner) < 0.001 and _same(first,w.cell(HOME)))
+	w.claim("flight",{})
+	var square := _drain(w)
+	square.metrics = w.metrics.duplicate()
+	square.bytes = _bytes(w)
+	h.observations.square = square
+	h.check("nine resident cells, no gameplay draws",true,w._slots.size() == 9 and not w.pending() and h.core.randomness.snapshot() == rng)
+	if not h.result().ok: return
+	var west := HOME+Vector2i.LEFT
+	var old: Dictionary = w.handle(west)
+	var cached: WeakRef = weakref(w.cell(west))
+	var east := HOME+Vector2i.RIGHT
+	w.claim("motion",{east:true})
+	w.bind_frame(ANCHOR,delta,2,east)
+	h.check("three departures inaccessible while inactive",true,w._inactive.size() == 3 and w.cell(west) == null and not w.inspect(old).ok)
+	h.observations.edge = _drain(w)
+	h.observations.edge.bytes = _bytes(w)
+	var requests: int = w._request
+	var start := Time.get_ticks_usec()
+	w.bind_frame(ANCHOR,Vector3.ZERO,3,east)
+	w.claim("motion",ground)
+	w.bind_frame(ANCHOR,Vector3.ZERO,3,HOME)
+	h.observations.reverse_usec = Time.get_ticks_usec()-start
+	h.check("reversal reactivates at new origin without builds",true,not w.pending() and w._request == requests and w.cell(west) == cached.get_ref() and w.handle(west).corner.distance_to(Vector3(-1280,0,-467.2)) < 0.001 and not w.inspect(old).ok and w.metrics.hits == 3)
+	var sweep := {}
+	var anchor := {"pixel":[109,158],"tile_origin":[0,0]}
+	h.check("closed diagonal flight envelope",true,Inputs.Routes.add_sweep(anchor,Vector3(819.2,0,0),0.25,sweep,12) and sweep.size() == 4 and sweep.has_all([HOME,east,HOME+Vector2i.DOWN,HOME+Vector2i.ONE]))
+	var diagonal := HOME+Vector2i.ONE
+	w.claim("motion",sweep)
+	w.bind_frame(ANCHOR,Vector3.ZERO,3,diagonal)
+	h.check("diagonal reprioritizes and bounds inactive set",true,w._slots.size() <= 12 and w._inactive.size() <= 3 and w.metrics.evictions > 0 and not w.required_status.pending)
+	var outlying := {}
+	for n in 5: outlying[HOME+Vector2i(4+n,0)] = true
+	h.check("required outside window evicts cache and sheds distant optionals",true,w.claim("flight",outlying).ok and w._inactive.is_empty() and w.metrics.shed == 2 and w._slots.size() == 12 and w._slots.has_all(outlying.keys()))
+	if not h.result().ok: return
+	w.advance()
+	var shared: Vector2i = w._queue.front()
+	var job: Dictionary = w._slots[shared].lease.duplicate(true)
+	h.check("shared in-flight request",true,w.claim("arrival",{shared:true}).ok and w.claim("flight",{}).ok and w._slots[shared].lease == job and w._required.has(shared))
+	var too_many := {}
+	for n in 13: too_many[HOME+Vector2i(n,0)] = true
+	h.check("shortage atomic, no lost shared consumer",true,not w.claim("flight",too_many).ok and w._slots[shared].lease == job and not w.claim("flight",{Vector2i(-1,0):true}).ok)
+	h.check("retry smaller set",true,w.claim("flight",{shared:true}).ok and w.claim("arrival",{}).ok and w._slots[shared].lease == job)
+	h.observations.pressure = _drain(w)
+	h.check("protected flight ready",true,w.cell(shared) != null and w.required_status.ok and not w.required_status.pending)
+	w.claim("flight",{})
+	h.check("optional coverage restored after release",true,w.metrics.shed == 0 and w._slots.size()-w._inactive.size() == 9 and not w._required.has(shared))
+	var steady: Dictionary = w.metrics.duplicate()
+	for i in 32:
+		w.claim("motion",sweep)
+		w.advance()
+	h.check("no settled rebuilds or repeated selection",true,w.metrics == steady)
+	h.observations.window = w.metrics.duplicate()
+	h.check("clipped corner and rejected invalid center",true,w.claim("motion",{Vector2i.ZERO:true}).ok and w.bind_frame(ANCHOR,Vector3.ZERO,4,Vector2i.ZERO) and w._slots.size()-w._inactive.size() == 4 and not w.bind_frame(ANCHOR,Vector3.ZERO,5,Vector2i(-1,0)))
+	var signed := {}
+	h.check("signed projected sweep",true,Inputs.Routes.add_sweep({"pixel":[-3,-5],"tile_origin":[0,0]},Vector3.ZERO,0.1,signed,12) and signed.has_all([Vector2i(-4,-5),Vector2i(-3,-5),Vector2i(-4,-4),Vector2i(-3,-4)]))
+	w.retire()
+	h.check("retired window frees all buffers",true,not w.pending() and w._slots.is_empty() and cached.get_ref() == null)
 
 static func _build(h, registry: RefCounted, p: Array, ticket: int, season := "winter") -> RefCounted:
 	var cell := Cell.new()
@@ -205,6 +457,10 @@ static func live(h) -> Dictionary:
 	return witness
 
 static func _cells(h, registry: RefCounted, ticket: int) -> void:
+	var active: Dictionary = registry.query(Inputs.DOMAIN,STOCK,"active").record
+	var window: Dictionary = registry.point_query(Inputs.DOMAIN,{"op":"window"})
+	h.check("complete v1 replacement inherits shipped scheduling only",true,not active.value.has("window") and active.winner.provider == "marsh" and window.ok and window.policy.radius == 1 and window.policy.capacity == 12)
+	if not h.result().ok: return
 	for p: Array in [[0,0],[999,499],[269,407],[1000,0]]:
 		var cell := _build(h,registry,p,ticket,"summer")
 		if cell == null: return
@@ -231,6 +487,22 @@ static func _cells(h, registry: RefCounted, ticket: int) -> void:
 		if cell == null: return
 		cells.append(cell)
 	h.observations.group_usec = timing
+	var w := _window(h,registry,ticket)
+	if w == null: return
+	var square := {}
+	for p: Array in coords: square[Vector2i(p[0],p[1])] = true
+	var random: Dictionary = h.core.randomness.snapshot()
+	w.claim("motion",square)
+	h.observations.scheduled_group = _drain(w)
+	var prepared := []
+	for p: Vector2i in square:
+		var current: RefCounted = w.cell(p)
+		h.check("scheduled revision and complete buffers "+str(p),true,current != null and _same(current,cells[prepared.size()]))
+		if not h.result().ok: return
+		prepared.append(current)
+	h.check("scheduled four borders, shared corner and RNG",true,_edge(prepared[0],prepared[1],true) and _edge(prepared[2],prepared[3],true) and _edge(prepared[0],prepared[2],false) and _edge(prepared[1],prepared[3],false) and h.core.randomness.snapshot() == random)
+	w.retire()
+	cells = prepared
 	var repeats := []
 	for i in range(3,-1,-1):
 		var start := Time.get_ticks_usec()
@@ -279,6 +551,8 @@ static func _same(a: RefCounted, b: RefCounted) -> bool:
 	return a.summary() == b.summary() and a._heights == b._heights and a._water == b._water and a._surface == b._surface and a._visual == b._visual and a._excluded == b._excluded and a._nature == b._nature
 
 static func _winners(h, registry: RefCounted) -> void:
+	_policy_checks(h,registry)
+	if not h.result().ok: return
 	var row: Dictionary = registry.query(Inputs.DOMAIN,GARDEN,"frost").record
 	var art: Dictionary = registry.query(Inputs.DOMAIN,STOCK,"meadow").record
 	h.check("broken reference removed, later field survives",true,row.value.surfaces == [STOCK+"#grass"] and row.identity.package == "garden" and row.fields.surfaces.provider == "garden" and row.fields.variants.provider == "grower" and row.value.variants == 5)
@@ -286,7 +560,8 @@ static func _winners(h, registry: RefCounted) -> void:
 	var mods: RefCounted = h.host.controller.mods
 	var changed := Mods.envelope(Inputs.DOMAIN,STOCK,"patch",[{"id":"meadow","value":{"material":"restart"}}])
 	h.check("external replacement after lock",true,Mods._put(mods.root.path_join("Overrides/hue.json"),changed))
-	h.check("restart required",true,not registry.prepare(mods,false).ok and registry.query(Inputs.DOMAIN,STOCK,"meadow").record.value.material == "winter")
+	h.check("external scheduling change",true,Mods._put(mods.root.path_join("Overrides/window.json"),_limits(MOD_WINDOW.merged({"radius":0},true))))
+	h.check("restart required",true,not registry.prepare(mods,false).ok and registry.query(Inputs.DOMAIN,STOCK,"meadow").record.value.material == "winter" and Geo.Common.equal_input(registry.point_query(Inputs.DOMAIN,{"op":"window"}).policy,MOD_WINDOW))
 	var context := Geo.value("context",{"frame":Geo.Formats.FRAME,"unit":"map-pixel","bounds":[999,0,1001,500],"tiles":[MARSH+"#extension"]})
 	var subset := {Geo.DOMAIN+":packs/classic":{"records":{"extent":{"value":context},"climate-232":{"value":Geo.value("climate",{})}}},
 		Geo.DOMAIN+":"+MARSH:{"records":{"extension":{"value":_extension()}}}}
@@ -297,6 +572,37 @@ static func _winners(h, registry: RefCounted) -> void:
 	h.check("no invented depth from tiles",true,not Inputs.Schema.validate(malformed.value).is_empty())
 
 const GARDEN := "packs/garden"
+const MOD_WINDOW := {"radius":2,"capacity":16,"inactive":2,"rows_per_tick":2}
+
+static func _limits(policy: Dictionary) -> Dictionary:
+	return Mods.envelope(Inputs.DOMAIN,STOCK,"patch",[{"id":"active","value":{"window":policy}}])
+
+static func _policy_checks(h, registry: RefCounted) -> void:
+	var active: Dictionary = registry.query(Inputs.DOMAIN,STOCK,"active").record
+	var policy: Dictionary = registry.point_query(Inputs.DOMAIN,{"op":"window"})
+	h.check("ordered scheduling overrides",true,active.contributors.map(func(p): return p.provider) == ["@shipped/terrain-v1","garden","grower","@loose"] and active.fields.window.provider == "@loose" and Geo.Common.equal_input(policy.policy,MOD_WINDOW))
+	var projection: Dictionary = registry.point_query(Inputs.DOMAIN,{"pixel":PH,"climate":Geo.ref("climate-231")})
+	h.check("scheduling never enters landscape identity",true,projection.ok and not projection.profile.has("window"))
+	for edit_: Dictionary in [{"radius":-1},{"radius":9},{"capacity":0},{"capacity":129},{"inactive":16},{"rows_per_tick":0},{"rows_per_tick":1.5},{"rows_per_tick":33},{"unknown":true}]:
+		h.check("invalid policy "+str(edit_),true,not Inputs.Schema.validate(active.value.merged({"window":MOD_WINDOW.merged(edit_,true)},true)).is_empty())
+	if not h.result().ok: return
+	var w := _window(h,registry,registry.content_ticket())
+	if w == null: return
+	var corner := Vector2i.ZERO
+	w.claim("motion",{corner:true})
+	w.bind_frame(ANCHOR,Vector3.ZERO,1,corner)
+	_drain(w)
+	h.check("modded clipped radius",true,w._slots.size() == 9 and w.policy == MOD_WINDOW and w.cell(corner) != null)
+	w.bind_frame(ANCHOR,Vector3.ZERO,1,Vector2i.RIGHT)
+	_drain(w)
+	w.bind_frame(ANCHOR,Vector3.ZERO,1,corner)
+	h.check("modded inactive budget keeps two of three departures",true,w._inactive.size() == 2 and w.metrics.evictions == 1)
+	w.bind_frame(ANCHOR,Vector3.ZERO,1,Vector2i.RIGHT)
+	h.check("two modded hits, one fresh request",true,w.metrics.hits == 2 and w._queue.size() == 1)
+	w.bind_frame(ANCHOR,Vector3.ZERO,1,HOME)
+	h.check("distant required cell protected ahead of 25 optional",true,w.metrics.shed == 10 and w._slots.size() == 16 and w.cell(corner) != null)
+	h.observations.policy_pressure = w.metrics.duplicate()
+	w.retire()
 
 ## Installed A and B, followed by captured loose content. A broken reference
 ## and an unrelated field on the same row exercise actual recovery attribution.
@@ -311,6 +617,7 @@ static func garden(mods: RefCounted, invalid: bool, reverse := false, recolor :=
 		edit("rise",PH,[700,120,810,250],{"height_m":265})]
 	if reverse: rows.reverse()
 	var files := {
+		"window.json":_limits({"radius":0,"capacity":4,"inactive":1,"rows_per_tick":8}),
 		"plant.json":Mods.envelope(Inputs.DOMAIN,GARDEN,"add",rows),
 		"hue.json":Mods.envelope(Inputs.DOMAIN,STOCK,"patch",[{"id":"meadow","value":{"material":"spring"}}])}
 	if remap:
@@ -318,6 +625,7 @@ static func garden(mods: RefCounted, invalid: bool, reverse := false, recolor :=
 		for code in range(223,233): data.climates[str(code)] = Geo.ref("climate-"+str(232 if code == 231 else code))
 		files["climate.json"] = Mods.envelope(Geo.DOMAIN,Geo.BASE_PATH,"patch",[{"id":"classic-samples","value":{"data":data}}])
 	if invalid:
+		files["limits.json"] = _limits(MOD_WINDOW.merged({"inactive":16},true))
 		var unsupported := plant("harvest","land",[],[])
 		unsupported.value.behavior = "harvest"
 		files["harvest.json"] = Mods.envelope(Inputs.DOMAIN,GARDEN,"add",[unsupported])
@@ -329,8 +637,10 @@ static func garden(mods: RefCounted, invalid: bool, reverse := false, recolor :=
 	if not package(mods,"garden",files): return false
 	var patch := Mods.envelope(Inputs.DOMAIN,GARDEN,"patch",[{"id":"frost","value":{"variants":5}},{"id":"floor","value":{"provenance":"Reviewed fit"}}])
 	var second := {"variants.json":patch,"hue.json":Mods.envelope(Inputs.DOMAIN,STOCK,"patch",[{"id":"meadow","value":{"material":"autumn","turns":1}}])}
+	second["window.json"] = _limits({"radius":1,"capacity":8,"inactive":2,"rows_per_tick":6})
 	if not package(mods,"grower",second,[{"id":"garden","version":"1.0.0"}]): return false
 	var loose := Mods.envelope(Inputs.DOMAIN,STOCK,"patch",[{"id":"meadow","value":{"material":"amber" if recolor else "winter"}}])
 	if not Mods._put(mods.root.path_join("Overrides/hue.json"),loose): return false
+	if not Mods._put(mods.root.path_join("Overrides/window.json"),_limits(MOD_WINDOW)): return false
 	mods.rescan()
 	return true

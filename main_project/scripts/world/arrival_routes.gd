@@ -87,6 +87,26 @@ static func geography(route: Dictionary, local: Vector3, side := "exterior", ori
 		if not _number(lo) or not _number(hi) or point < lo or point > hi: return {"ok":false,"reason":"Pose outside prepared exterior extent."}
 	return project(route,local,origin_shift)
 
+## Conservative closed motion/flight envelope in authored metres. Include
+## both banks of an exact tangent and all four pixels at a corner. Only
+## the optional window clips. Refuse a huge sweep before enumerating it.
+static func add_sweep(anchor: Dictionary, p: Vector3, radius: float, demand: Dictionary, capacity: int) -> bool:
+	if not Frame.bounded(p) or not is_finite(radius) or radius < 0 or radius > capacity*PIXEL_METRES: return false
+	var x := int(anchor.tile_origin[0])
+	var z := 128-int(anchor.tile_origin[1])
+	var u := _axis(p.x-radius,0.0,x)
+	var v := _axis(p.z-radius,0.0,z)
+	var west := int(u[0])-int(u[1] == 0 and radius > 0)
+	var north := int(v[0])-int(v[1] == 0 and radius > 0)
+	var east := int(_axis(p.x+radius,0.0,x)[0])
+	var south := int(_axis(p.z+radius,0.0,z)[0])
+	if (east-west+1)*(south-north+1) > capacity: return false
+	for j in range(north,south+1):
+		for i in range(west,east+1):
+			demand[Vector2i(int(anchor.pixel[0])+i,int(anchor.pixel[1])+j)] = true
+			if demand.size() > capacity: return false
+	return true
+
 static func _number(n: Variant) -> bool:
 	return (n is float or n is int) and is_finite(float(n))
 

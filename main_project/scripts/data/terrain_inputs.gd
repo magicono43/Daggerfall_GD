@@ -14,6 +14,8 @@ var _ticket := -1
 var _common := {}
 var _cells := {}
 var _bounds := []
+var _window := {}
+var _shipped_window := {}
 
 func declaration() -> Dictionary:
 	return {"id":Schema.VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],
@@ -29,6 +31,9 @@ func validate_resource_path(path: String) -> String:
 
 func validate_source_record(_id: String, v: Dictionary, _fields: Dictionary, path: String, source: Dictionary, identity: Dictionary) -> Dictionary:
 	if (identity.local == ACTIVE) != (v.kind == "profile"): return {"ok":false,"reason":"Only packs/stock#active selects the terrain profile."}
+	if identity.local == ACTIVE and source.provider == "@shipped/"+Schema.VERSION:
+		if not v.has("window"): return {"ok":false,"reason":"Shipped terrain window missing."}
+		_shipped_window = v.window.duplicate()
 	if identity.package == source.provider and not str(source.provider).begins_with("@shipped/") and path != "packs/"+("loose" if source.provider == "@loose" else str(source.provider)):
 		return {"ok":false,"reason":"Terrain additions require their origin namespace."}
 	return {"ok":true}
@@ -137,6 +142,8 @@ func validate_references(resources: Dictionary) -> Array:
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_ticket = ticket
+	_window = {}
+	_shipped_window = {}
 	_common = {}
 	_cells = {}
 	_bounds = []
@@ -181,7 +188,10 @@ func _hosts(resources: Dictionary) -> void:
 			"rect_m":[x+b.position.x,y+b.position.z,x+b.end.x,y+b.end.z]},_common.profile.clearance_m)
 
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
+	var defaults := _shipped_window
+	_shipped_window = {}
 	_common = {}
+	_window = {}
 	_cells = {}
 	_bounds = []
 	if not valid: return
@@ -189,7 +199,12 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	var keys := rows.keys()
 	_bounds = Crossings._value(resources,Geo.DOMAIN,Geo.ref("extent")).data.bounds
 	keys.sort()
-	_common = {"profile":rows[ACTIVE].value,"pools":{"":[]},"surfaces":{},"appearances":{}}
+	# Older complete v1 replacements omit the new optional field. In that
+	# case inherit just the shipped policy, never the replaced landscape.
+	var profile: Dictionary = rows[ACTIVE].value.duplicate()
+	_window = profile.get("window",defaults)
+	profile.erase("window")
+	_common = {"profile":profile,"pools":{"":[]},"surfaces":{},"appearances":{}}
 	for id: String in keys:
 		var v: Dictionary = rows[id].value
 		match v.kind:
@@ -209,6 +224,8 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 			return first < second or (first == second and a.id < b.id))
 
 func point_query(ticket: int, request: Dictionary) -> Dictionary:
+	if ticket == _ticket and not _window.is_empty() and request == {"op":"window"}:
+		return {"ok":true,"bounds":_bounds,"policy":_window}
 	var pixel: Variant = request.get("pixel")
 	if ticket != _ticket or _common.is_empty() or not pixel is Array or pixel.size() != 2 or not pixel[0] is int or not pixel[1] is int or not Geo.contains(_bounds,pixel[0],pixel[1]):
 		return {"ok":false,"reason":"Current terrain profile and integral covered pixel required."}

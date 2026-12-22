@@ -86,6 +86,15 @@ and coverage cache.
 
 ## Bounded exterior residency
 
+The [provisional terrain window](TERRAIN.md#scheduling-and-release)
+uses map pixels. It takes its own claims from the same authored movement,
+actor, flight and placement envelopes, including on hosts with an empty
+8 m area grid. The fitted landing and required data are checked alongside
+LOC coverage. Optional jobs never block play. A local arrival releases
+only its temporary demand. The arch deadline continues through coverage
+and the final pre-join checks. Rebinding happens inside spatial publication
+before movement listeners. No provisional cell installs collision.
+
 [WORLD](exterior_residency.gd) has one table per current host and a
 separate table during a provisional destination. New Game, door activation
 and native Load Game all recheck the joint registered LOC assignment and

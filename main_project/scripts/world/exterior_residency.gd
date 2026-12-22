@@ -4,9 +4,16 @@ extends RefCounted
 const Areas = preload("res://scripts/data/exterior_areas.gd")
 const Occurrence = preload("res://scripts/loc/exterior_occurrence.gd")
 const Routes = preload("res://scripts/world/arrival_routes.gd")
-const Terrain = preload("res://scripts/world/terrain_cell.gd")
-const Calendar = preload("res://scripts/time/calendar.gd")
-var _terrain: RefCounted
+const TerrainWindow = preload("res://scripts/world/terrain_window.gd")
+var _window: RefCounted
+var _anchor := {}
+var _home := Vector2i.ZERO
+var _arrival := {}
+var _motion := {}
+var _last_position := Vector3.INF
+var _last_reach := -1.0
+var _terrain: RefCounted:
+	get: return _window.cell(_home) if _window != null else null
 var _fit := {}
 const Frame = Routes.Frame
 const LOOKAHEAD := 8.0
@@ -65,12 +72,22 @@ func configure(ticket: Dictionary, generation: int) -> Dictionary:
 			_first = _first.min(cell)
 			_last = _last.max(cell)
 	_exterior = true
+	var anchors := Routes.new(_loc().registry).anchors(_host,"exterior")
+	if not anchors.is_empty():
+		_anchor = anchors[0]
+		_home = Vector2i(_anchor.pixel[0],_anchor.pixel[1])
+		_window = TerrainWindow.new()
+		var owner := {"session":_scope,"host":_host,"layout":ticket.serial,"operation":_operation,"content":_content}
+		var opened: Dictionary = _window.open(_loc().registry,_core().calendar,owner,_valid)
+		if not opened.ok: return opened
+		return _window.claim("host",{_home:true})
 	return {"ok":true}
 
-## One candidate belongs to this same LOC assignment, outside the copied
-## spatial view. The existing crossing lease guards the synchronous join.
+## Spatial preparation is synchronous. Covered crossings and native loads
+## have already advanced required work at destination(). A direct mapped
+## entry can drain just its one required host through that same scheduler.
 func prepare_terrain(route: Dictionary, point: Dictionary, offset: Vector3) -> Dictionary:
-	if not _exterior or _live or _terrain != null or not _valid() or not Routes.N.equal_input(point.pixel,route.pixel):
+	if _window == null or _live or not _fit.is_empty() or not _valid() or not Routes.N.equal_input(point.pixel,route.pixel) or not Routes.N.equal_input(point.pixel,_anchor.pixel) or not Routes.N.equal_input(route.tile_origin,_anchor.tile_origin):
 		return _error("Expected an uncommitted matching terrain assignment.")
 	var loc := _loc()
 	var doors := {}
@@ -81,46 +98,50 @@ func prepare_terrain(route: Dictionary, point: Dictionary, offset: Vector3) -> D
 		if not entrance.ok: return entrance
 		doors[r.doorway] = entrance
 	if route.has("doorway") and not doors.has(route.doorway): return _error("Required terrain entrance unavailable.")
-	var now: Dictionary = _core().calendar.query()
-	if not now.ok or now.session != _scope: return _error("Missing exterior season.")
-	var cell := Terrain.new()
-	var built := cell.generate(loc.registry,point.pixel,now.calendar.season,_content)
+	if _terrain == null: _window.advance(true)
+	var built: Dictionary = _window.status({_home:true})
 	if not built.ok: return built
-	var fit := cell.fit(_host,route.site,point,doors)
+	if built.pending or not _valid(): return _error("Required terrain unavailable at placement.")
+	var fit: Dictionary = _terrain.fit(_host,route.site,point,doors)
 	if not fit.ok: return fit
 	if not _valid(): return _error("Terrain assignment superseded.")
-	_terrain = cell
 	_fit = fit
 	return {"ok":true}
 
 ## Narrow detached reads for the assigned cell. No installation or demand.
 func terrain(scope: String, frame: int, sample: Variant = null) -> Dictionary:
-	if _terrain == null or not _live or scope != _scope or frame != _frame or not _valid():
+	if not _live or scope != _scope or frame != _frame or not _valid() or _terrain == null or _window._frame != frame or _fit.is_empty():
 		return _error("No current terrain data.")
 	if sample == null: return _terrain.summary().merged({"fit":_fit.duplicate(true)})
 	if not sample is Vector2i: return _error("Expected an integer sample.")
 	return _terrain.vertex(sample.x,sample.y)
 
-func _calendar_committed(change: Dictionary) -> void:
-	if change.session != _scope or change.old/Calendar.DAY == change.new/Calendar.DAY: return
-	if _terrain == null or not _valid(): return
-	var now: Dictionary = _core().calendar.query()
-	if not now.ok or not _terrain.refresh_season(_loc().registry,_content,now.calendar.season):
-		_recover("Terrain season unavailable.")
-
 func publish(generation: int) -> void:
 	_live = true
-	if _terrain != null and _terrain._source.seasonal:
-		_core().calendar.committed.connect(_calendar_committed)
 	_operation = {}
 	_frame = generation
+	if _window != null:
+		_window.publish()
+		# Retain restoration dependencies through link and first simulation.
+		_motion = _arrival
+		_window.claim("motion",_motion)
+		_window.claim("arrival",{})
+		_arrival = {}
 	for j: Dictionary in _jobs.values():
 		if j.phase == "ready": j.lease.operation = {}
+
+## Called with the newly committed point before spatial listeners can read
+## it. During _shift the old public view cannot supply the new conversion.
+func commit_frame(route: Dictionary, view: Dictionary) -> bool:
+	if _window == null: return true
+	if not _live or view.generation != _frame or view.session != _scope: return false
+	_last_position = Vector3.INF
+	return _window.bind_frame(route,view.origin,_frame,Vector2i(view.pixel[0],view.pixel[1]))
 
 func _valid() -> bool:
 	if _ticket.is_empty() or _loc().registry.content_ticket() != _content: return false
 	var w: RefCounted = _world.get_ref()
-	if _live: return w.residency == self and w._scope == _scope and w._ticket == _ticket and w.spatial.generation() == _frame
+	if _live: return w.residency == self and w._scope == _scope and w._source.get("layout",w._ticket) == _ticket and w.spatial.generation() == _frame
 	return _core().layout_request_current(_ticket.request.session,_operation) or _core().layout_activation_session(_operation) == _scope
 
 func owns_area(host: Node, lease: Dictionary) -> bool:
@@ -227,6 +248,9 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 ## Reference positions are in authored metres, independent of current origin.
 func end_arrival(ticket: Dictionary, committed: bool) -> void:
 	if not _live or _operation != ticket: return
+	if _window != null:
+		_window.claim("arrival",{})
+		_arrival = {}
 	_operation = {}
 	for id: String in _jobs.keys():
 		var j: Dictionary = _jobs[id]
@@ -240,14 +264,37 @@ func destination(p: Vector3, radius := IMMEDIATE, ticket := {}, dependencies := 
 		if not _live or not _core().crossing_current(ticket) or (not _operation.is_empty() and _operation != ticket): return _error("Arrival scope changed.")
 		_operation = ticket
 	if not _valid() or not _loc().registered(_ticket): return _error("Invalid destination collision.")
-	if _grid.is_empty(): return {"ok":true,"pending":false}
+	var terrain_status := {"ok":true,"pending":false}
+	if _window != null:
+		if not Routes.geography(_anchor,p).ok: return _error("Outside the supported exterior.")
+		var cells := {}
+		if not Routes.add_sweep(_anchor,p,radius,cells,_window.policy.capacity): return _error("Unserviceable landing envelope.")
+		for sweep: Dictionary in dependencies:
+			if not Routes.add_sweep(_anchor,sweep.position,sweep.radius,cells,_window.policy.capacity): return _error("Unserviceable restoration envelope.")
+		var claimed: Dictionary = _window.claim("arrival",cells)
+		if not claimed.ok: return claimed
+		_arrival = cells
+		terrain_status = _window.status(cells)
+		if terrain_status.ok and terrain_status.pending:
+			_window.advance(not _live and _terrain == null)
+			terrain_status = _window.status(cells)
+		if not terrain_status.ok: return terrain_status
+	if _grid.is_empty(): return terrain_status
 	var demand := {}
 	_collect(p,radius,0,demand)
 	for sweep: Dictionary in dependencies: _collect(sweep.position,sweep.radius,0,demand)
-	return _apply(demand,false)
+	var result := _apply(demand,false)
+	if result.ok and terrain_status.pending: result.pending = true
+	return result
 
 func ready(p: Vector3, radius := IMMEDIATE) -> bool:
 	if not _valid(): return false
+	if _window != null:
+		if _terrain == null or _fit.is_empty(): return false
+		var cells := {}
+		if not Routes.add_sweep(_anchor,p,radius,cells,_window.policy.capacity): return false
+		for pixel: Vector2i in cells:
+			if _window.cell(pixel) == null: return false
 	if _grid.is_empty(): return true
 	var demand := {}
 	_collect(p,radius,0,demand)
@@ -321,6 +368,7 @@ func path_ready(token: Dictionary, start: Vector3, end: Vector3, radius: float) 
 
 func rebase(frame: int) -> void:
 	_frame = frame
+	if _window != null: _window.invalidate_frame()
 	for id: String in _jobs.keys():
 		if _jobs[id].phase != "ready": _drop(id)
 
@@ -333,9 +381,12 @@ func _release() -> void:
 	if held != 0: _core().gates.release(held,"world-stream")
 
 func retire() -> void:
-	if _terrain != null and _core().calendar.committed.is_connected(_calendar_committed):
-		_core().calendar.committed.disconnect(_calendar_committed)
-	_terrain = null
+	if _window != null: _window.retire()
+	_window = null
+	_anchor = {}
+	_motion = {}
+	_arrival = {}
+	_operation = {}
 	_fit = {}
 	revision += 1
 	_presence = {}
@@ -360,17 +411,24 @@ func before_step(delta: float) -> bool:
 	if w.crossing.busy() or c.busy() or not c.gates.safe or not c.gates.ready: return true
 	if not waiting() and not c.gates.simulation(): return true
 	if not _valid() or not w.spatial.current(c.placement) or not _loc().registered(_ticket): return _recover("Lost exterior assignment.")
-	if _grid.is_empty(): return true
+	if _grid.is_empty() and _window == null: return true
 	var origin: Vector3 = w.spatial.translation
 	var p: Vector3 = c.placement.frame_position()-origin
 	var interval: float = delta*c.gates.intended_rate
 	var demand := {}
 	var ground: RefCounted = w.crossing.shell().ground
-	_collect(p,ground.exterior_reach(interval),LOOKAHEAD,demand)
-	for sweep: Dictionary in c.archery.exterior_sweeps(interval)+c.casting.exterior_sweeps(interval)+c.enemies.placement.exterior_sweeps(interval):
-		_collect(sweep.position-origin,sweep.radius,LOOKAHEAD,demand)
-	var result := _apply(demand,true)
-	if not result.ok: return _recover(result.reason)
+	var reach: float = ground.exterior_reach(interval)
+	var sweeps: Array = c.archery.exterior_sweeps(interval)+c.casting.exterior_sweeps(interval)+c.enemies.placement.exterior_sweeps(interval)
+	var result := {"ok":true,"pending":false}
+	if _window != null:
+		result = _step_terrain(w.spatial._route,p,reach,sweeps,origin)
+		if not result.ok: return _recover(result.reason)
+	if not _grid.is_empty():
+		_collect(p,reach,LOOKAHEAD,demand)
+		for sweep: Dictionary in sweeps: _collect(sweep.position-origin,sweep.radius,LOOKAHEAD,demand)
+		var areas := _apply(demand,true)
+		if not areas.ok: return _recover(areas.reason)
+		if areas.pending: result = areas
 	if not result.pending:
 		if waiting(): _release()
 		return true
@@ -380,3 +438,19 @@ func before_step(delta: float) -> bool:
 		_hold = c.gates.acquire("world-stream",_scope,["simulation","input","save"])
 	elif Time.get_ticks_msec() >= _deadline: return _recover("Area preparation timed out.")
 	return false
+
+func _step_terrain(route: Dictionary, p: Vector3, reach: float, sweeps: Array, origin: Vector3) -> Dictionary:
+	# A stationary actor with no moving dependencies needs no spatial scan.
+	if not sweeps.is_empty() or p != _last_position or reach != _last_reach:
+		var cells := {}
+		if not Routes.add_sweep(route,p,reach,cells,_window.policy.capacity): return _error("Unserviceable movement envelope.")
+		for sweep: Dictionary in sweeps:
+			if not Routes.add_sweep(route,sweep.position-origin,sweep.radius,cells,_window.policy.capacity): return _error("Unserviceable flight or actor envelope.")
+		if cells != _motion:
+			var claimed: Dictionary = _window.claim("motion",cells)
+			if not claimed.ok: return claimed
+			_motion = cells
+		_last_position = p if sweeps.is_empty() else Vector3.INF
+		_last_reach = reach
+	if _window.pending(): _window.advance()
+	return _window.required_status

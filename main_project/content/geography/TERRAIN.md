@@ -134,3 +134,38 @@ is intentionally remapped to 232, so its frost rule also selects 232.
   `data.geography-inputs-v1` capability requires complete, nonoverlapping
   height, detail and climate data. Authored tiles have no political
   channel in v1. Geography and terrain edits cannot grant travel rights.
+
+## Provisional terrain window
+
+Use the same `data.terrain-v1` capability. Add the following file to an
+installed package's content list or put it in the profile's
+`Overrides/window.json`. A patch replaces the **whole** `window` object.
+Installed package order applies first and a later loose patch wins.
+
+```json
+{
+  "domain": "world.terrain", "path": "packs/stock", "operation": "patch",
+  "entries": [{"id": "active", "value": {
+    "window": {"radius": 2, "capacity": 16, "inactive": 2, "rows_per_tick": 2}
+  }}]
+}
+```
+
+| Integer | Range | Shipped | Effect |
+| --- | --- | --- | --- |
+| `radius` | 0–8 | 1 | Map pixels each way from the player. Clip the square at the published extent. |
+| `capacity` | 1–128 | 12 | Total cell slots per mapped assignment, including unfinished and cached cells. |
+| `inactive` | 0–127 and less than capacity | 3 | Maximum completed departures to keep when space permits. |
+| `rows_per_tick` | 1–32 | 4 | Plant rows per scheduled nature step. A row has 32 candidates. |
+
+The example asks for 25 pixels before clipping. At most 16 can coexist.
+Required cells take priority, even outside the square. The cache may be
+empty when demand fills the budget. A very small capacity can prevent
+an arrival or cause recovery during movement. See [scheduling and
+release](../../scripts/world/TERRAIN.md#scheduling-and-release).
+
+Older complete v1 replacements without this field inherit the validated
+shipped window. A malformed field fails publication. Inspect the winning
+`active` field for its provider. Changing only the window preserves the
+landscape revision, heights and plant trials. Restart after changing
+locked content. No script capability or new player setting is required.
