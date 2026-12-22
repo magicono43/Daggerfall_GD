@@ -246,13 +246,12 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	core.provider.hold_preflight = true
 	check("captured handoff pending","pending",owner.submit(core,capture).kind)
 	var original_intent: Dictionary = core.last_intent.duplicate(true)
-	owner.edit("name",owner.token(),"After admission")
-	check("immutable admitted name","Assigned Adventurer",core.last_intent.selection.creation.draft.selections.name)
-	var unsubmitted: Dictionary = owner.capture(owner.token(),capture.required,capture.route).capture
-	owner.discard()
-	check("discard removes other unsubmitted snapshots",false,owner._capture_ids.has(unsubmitted.id))
-	check("discard retains only admitted retry snapshot",true,owner._capture_ids.has(capture.id))
 	check("duplicate begin retained","pending",owner.submit(core,capture).kind)
+	check("sealed during preflight","submitted",owner.edit("name",owner.token(),"After admission").kind)
+	check("immutable admitted name","Assigned Adventurer",core.last_intent.selection.creation.draft.selections.name)
+	owner.discard()
+	check("discard releases all captured snapshots",true,owner._captures.is_empty())
+	check("discard releases admitted retry snapshot",false,owner._capture_ids.has(capture.id))
 	check("one preparation",1,core.provider.prepares)
 	var caller_copy := capture.duplicate(true)
 	caller_copy.draft.selections.name = "Changed payload"
@@ -261,7 +260,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var pending_ticket: Dictionary = core.ticket()
 	check("pending preflight cancellation",true,core.cancel(pending_ticket))
 	check("late preflight callback rejected",false,core.complete_preflight(pending_ticket,{"ok":true}))
-	check("cancel duplicate remains terminal","Cancelled",owner.submit(core,capture).kind)
+	check("cancel releases completed request",true,core.last_intent.is_empty() and not core._receipts.has(capture.id) and not owner.submit(core,capture).ok)
 	check("cancel creates no session","",core.snapshot().session)
 	check("cancel creates no grants",0,core.provider.initializations)
 	core.dispose()
@@ -272,7 +271,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	core = new_core()
 	core.provider.prepare_ok = false
 	check("failed preparation retained","Failed",owner.submit(core,capture).kind)
-	check("failed preparation preserves input",capture,core.last_intent.selection.creation)
+	check("failed preparation preserves retry only",true,core.last_intent.is_empty() and owner._requests[capture.id].selection.creation == capture)
 	core.provider.prepare_ok = true
 	core.provider.hold_preflight = true
 	check("explicit retry pending","pending",owner.retry(core,capture).kind)
@@ -467,16 +466,19 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		check("rendered stock controls reach summary","summary",view.navigation.step().hook)
 		await RenderingServer.frame_post_draw
 		shell.get_viewport().get_texture().get_image().save_png(sandbox.path_join("creation-summary.png"))
-		check("rendered begin actual stock rejection",true,await control(shell,"Begin Game"))
+		var live: RefCounted = shell.session_shell.core.provider
+		shell.session_shell.core.provider = preload("res://scripts/session/session_provider.gd").new()
+		check("rendered explicit absent provider",true,await control(shell,"Begin Game"))
 		check("rendered begin creates no player session","",shell.session_shell.core.snapshot().session)
 		check("rendered unavailable entry explicit",true,view.notice.contains("unavailable"))
 		var admission_serial: int = shell.session_shell.core._serial
 		await control(shell,"Begin Game")
 		check("rendered duplicate begin no new admission",admission_serial,shell.session_shell.core._serial)
-		var captured: Dictionary = shell.session_shell.core.last_intent.selection.creation.duplicate(true)
+		var captured: Dictionary = view._capture.duplicate(true)
 		check("rendered explicit retry control",true,await control(shell,"Retry Begin Game"))
 		check("rendered explicit retry one admission",admission_serial+1,shell.session_shell.core._serial)
-		check("rendered retry preserves immutable input",captured,shell.session_shell.core.last_intent.selection.creation)
+		check("rendered retry preserves immutable input",captured,view._capture)
+		shell.session_shell.core.provider = live
 		var original_art: Dictionary = art._textures["creation.race"]
 		art._textures["creation.race"] = {"ok":false,"reason":"Controlled optional-art absence."}
 		view.restart()

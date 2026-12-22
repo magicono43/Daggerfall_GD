@@ -33,6 +33,18 @@ func initialize_empty(owner: Object, ticket: Dictionary, view: Dictionary) -> Di
 	_actors[view.actor] = {"revision":1,"items":{},"inventory":view.inventory.duplicate(true),"context":view.context,"layout":view.layout}
 	return {"ok":true}
 
+## Starting clothes take the ordinary transition path before COMBAT is bound.
+func dress(owner: Object, ticket: Dictionary, view: Dictionary, id: Dictionary, slot: String) -> Dictionary:
+	var a: RefCounted = _authority.get_ref()
+	if not a._core.get_ref().fresh_entry_current(owner,ticket) or a._fresh_inventory.get("ticket") != ticket or slot not in ["shirt","pants"]: return failure("invalid_fresh_inventory")
+	var found: Dictionary = a.inspect(ticket.scope,id)
+	if not found.ok or found.record.kind != "clothing": return failure("invalid_starting_clothing")
+	var r := view.merged({"request":"starting-"+slot,"action":"equip","id":id,"slot":slot,
+		"item_revision":found.record.revision,"equipment_revision":_actors[view.actor].revision,"displace":false})
+	var result := execute(owner,r)
+	if not result.ok: return result
+	return release_delivery(owner,r)
+
 ## Rebuild only the disposable CHAR protection projection. Do not replay equip,
 ## powers, condition, callbacks, receipts or preparation clocks.
 func restore_protection(owner: Object, packet: Dictionary) -> Dictionary:

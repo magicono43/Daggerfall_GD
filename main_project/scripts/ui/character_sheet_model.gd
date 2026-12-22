@@ -34,3 +34,34 @@ static func read(shell: RefCounted) -> Dictionary:
 					carried = {"load":kilograms(capacity.load,quantum),"bonus":capacity.snapshot.bonus}
 	if c.snapshot().session != scope or not c.snapshot().ready or c.busy() or c.player_actor != actor.actor or c.actors.definitions.content_ticket() != actor.content: return {"ok":false,"kind":"stale_character"}
 	return {"ok":true,"session":scope,"actor":actor.actor,"content":actor.content,"revision":actor.revision,"facts":actor,"profile":profile.record.value,"details":details.record.value,"profile_fields":profile.record.fields,"values":values,"skill_labels":career.record.value.skills,"pose":pose,"money":money,"carried":carried}
+
+# Display order from the sheet's GetClassSpecials. The racial row follows
+# the class rows, with duplicates already removed by CHAR.
+const SPECIAL_ORDER := [
+	["paralysis","magic","poison","fire","frost","shock","disease"],
+	["short_blade","long_blade","hand_to_hand","axe","blunt","missile"],
+	["undead","daedra","humanoid","animals"],
+	["darkness_powered_magery","light_powered_magery"],
+	["iron","steel","silver","elven","dwarven","mithril","adamantium","ebony","orcish","daedric"],
+	["buckler","round","kite","tower"],["leather","chain","plate"],
+	["increased_magery","spell_absorption","no_spell_point_regeneration","acute_hearing","athleticism","adrenaline_rush","regenerate_health","rapid_healing"],
+	["sunlight","holy_places"]]
+
+static func special_order(option: Dictionary) -> int:
+	for i in SPECIAL_ORDER.size():
+		var row: Array = SPECIAL_ORDER[i]
+		var index := maxi(row.find(option.target),row.find(option.category))
+		if index >= 0: return i*16+index
+	return SPECIAL_ORDER.size()*16
+
+static func special_label(option: Dictionary) -> String:
+	var parts := preload("res://scripts/ui/creation_traits.gd").label_parts(option)
+	# Keep edited DATA labels. The creator uses uppercase and shorter variants.
+	var category: String = option.category
+	var target: String = option.target
+	var stock := category.capitalize()+(": "+target.capitalize() if target != "none" else "")
+	if category == "increased_magery": stock = "Increased Magery: "+target
+	if option.label != stock: return option.label
+	var prefix: String = {"expertise":"Expertise in","bonus_to_hit":"Bonus to hit","darkness_powered_magery":"Darkness-Powered Magery","light_powered_magery":"Light-Powered Magery"}.get(category,parts[0])
+	var suffix: String = {"hand_to_hand":"Hand-to-Hand","immersed":"While Immersed In Water","1":"INT In Spell Points"}.get(target,parts[1])
+	return prefix if suffix.is_empty() else prefix+" "+suffix

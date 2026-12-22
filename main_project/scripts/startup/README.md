@@ -13,19 +13,35 @@ controller has committed the checked menu transaction.
 
 ### After Continue
 
-Both Continue and direct launch open the same title. New Game has focus and
-opens character creation. Begin Game still reports that entry is unavailable
-and keeps the choices for review. Exit returns here. Load Game opens the
-native picker with no save selected. Use a compatible save to play for now.
-Settings / Setup contains Controls, device selection when applicable,
-language, mod preferences, translation tools, NPC and FPS options. Close
-Controls to resume the settings edit. Cancel returns to the title. Applied
-preferences remain applied. Quit saves preferences before shutdown.
+Both Continue and direct launch open the four-action title with **New Game**
+focused. It opens race selection. Choose a class, finish the biography,
+enter a name, select a face, spend your points and choose reflexes.
+On Overview, make any final edits and press **OK**. The video switch there
+controls the optional introduction. Skip a clip with a fresh key press.
+After loading, you can play in the opening cave of Privateer's Hold.
+If a required step fails, check the message. Retry uses the same character.
+Restart lets you change earlier choices. Exit creation returns to the title.
 
-The active classic source and published content stay locked. Use pre-menu
-setup on a later launch to change the active profile. See the
-[PH-22 review](../../../design_docs/development/evidence/PH-22-MAIN-MENU-2026-12-21.md)
-for text overrides, focused checks and the remaining fresh-start work.
+Before New Game, **Settings / Setup** offers two optional choices. Both
+start off. Enable skill advancement during play to use live progression.
+Leave it off for the normal checks after rest. The lighting option adds
+five torches and two candles to starting gear. Applied settings survive
+Cancel. Use **Retry saving preferences** if writing fails. The choices
+apply to future characters. Loading an existing save preserves its settings.
+
+Press **N** for your sheet. Choose History or press **T**. Dismiss
+the class and racial abilities to read your biography, use Up or Down
+to change pages and press **E** to return. Use **B** for inventory and
+Pause → Save to keep your progress. Return to Title and Quit. On a later launch
+choose **Load Game**, select your character and slot, then confirm. The
+picker starts unselected. A saved character keeps their own progression,
+equipment and spells. The main quest, tutorial, regional politics,
+account and property setup, and wider weather are still pending.
+
+Controls, device selection, language, mods, translation, NPC and FPS options
+remain in Settings / Setup. Change the active content profile in pre-menu
+setup on a later launch. See the [title review](../../../design_docs/development/evidence/PH-22-MAIN-MENU-2026-12-21.md)
+and [created entry](../../../design_docs/development/evidence/PH-22-CREATED-ENTRY-2026-12-21.md).
 
 ### Preparation ownership
 

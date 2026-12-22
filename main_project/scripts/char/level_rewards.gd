@@ -101,7 +101,7 @@ func _begin(scope: String, layer: String, expected_level: int) -> Dictionary:
 	var record: Dictionary = a._actors[actor].record
 	var p: Dictionary = record.progression
 	if p.pending.is_empty() or p.pending[0] != {"kind":"level","level":expected_level} or expected_level != p.actual_level+1: return a._end(fail("That reward is no longer pending."))
-	var career: Dictionary = a._career(record.career)
+	var career: Dictionary = a._career(record.career,record.choices)
 	if not career.ok: return a._end(career)
 	var r: Dictionary = a._policy.value.progression.reward
 	var hold: int = c.gates.acquire_menu_pause(HOLD,scope,["save","admission"])
@@ -204,7 +204,7 @@ func preview(ticket: Dictionary) -> Dictionary:
 	_busy = true
 	var entry: Dictionary = a._actors[ticket.actor]
 	var next := _candidate(entry.record,entry.record.progression.draft)
-	var career: Dictionary = a._career(next.career)
+	var career: Dictionary = a._career(next.career,next.choices)
 	var result: Dictionary = a._derive(next,entry.derived.sources,career) if career.ok else career
 	_busy = false
 	if not result.ok: return a._end(result)
@@ -220,7 +220,7 @@ func _candidate(record: Dictionary, view: Dictionary) -> Dictionary:
 func _commit(a: RefCounted, ticket: Dictionary, entry: Dictionary, view: Dictionary) -> Dictionary:
 	var record: Dictionary = entry.record
 	if not a._permanent(view.working,a._policy.value.attributes) or not a._number(record.base_health+view.gain,1,a.MAXIMUM): return fail("Unsupported permanent reward.")
-	var career: Dictionary = a._career(record.career)
+	var career: Dictionary = a._career(record.career,record.choices)
 	if not career.ok: return career
 	var next := _candidate(record,view)
 	next.revision += 1

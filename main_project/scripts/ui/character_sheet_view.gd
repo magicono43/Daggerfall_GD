@@ -1,5 +1,6 @@
 extends Control
 ## Full-screen inspection. Owner projections are the only source of actor facts.
+const Sheet = preload("res://scripts/ui/character_sheet_model.gd")
 const TARGETS = preload("res://scripts/ui/character_sheet_views.gd").TARGETS
 
 # Ink ignores the mouse. Check for overflow on the actual hit target, using
@@ -32,6 +33,7 @@ var _texture: Texture2D
 var _values := {}
 var _attributes := {}
 var _down := {}
+var _history_key := ""
 var _size := Vector2.ZERO
 var _scale := -1.0
 var _foreground := false
@@ -64,7 +66,7 @@ func detail_text(key: String, values := {}) -> String:
 func open() -> Dictionary:
 	if not layer.is_empty() or not shell.windows.top().is_empty() or not shell.core.gates.gameplay_input(): return {"ok":false,"kind":"busy"}
 	if shell.host.controller.providers.character_art == null or shell.host.controller.providers.creation_art == null: return {"ok":false,"reason":"Character Sheet art is unavailable."}
-	var read: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
+	var read: Dictionary = Sheet.read(shell)
 	if not read.ok: return read
 	var art: Dictionary = shell.host.controller.providers.character_art.resolve("character.frame")
 	if not art.ok: return {"ok":false,"reason":"Required character artwork is unavailable."}
@@ -88,7 +90,7 @@ func _close_sheet(acknowledge_gains: bool) -> void:
 	clear(); shell.action_input.native_handoff(); shell.schedule_render()
 func clear() -> void:
 	progression.clear()
-	layer = ""; scope = ""; model.clear(); buttons.clear(); _values.clear(); _attributes.clear(); _down.clear(); _texture = null; hide()
+	layer = ""; scope = ""; model.clear(); buttons.clear(); _values.clear(); _attributes.clear(); _down.clear(); _history_key = ""; _texture = null; hide()
 	if is_instance_valid(_canvas): _canvas.hide(); _canvas.queue_free()
 	_canvas = null; _popup = null; _edit = null; _scroll = null; _popup_kind = ""
 	_popup_generation += 1; _popup_buttons.clear()
@@ -224,7 +226,7 @@ func _process(delta: float) -> void:
 		elif progression.inline_active():
 			progression.restore_focus()
 		else:
-			var read: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
+			var read: Dictionary = Sheet.read(shell)
 			if read.ok: model = read; rebuild()
 	_foreground = visible
 	if not visible: return
@@ -269,9 +271,17 @@ func activate(id: String) -> void:
 			if not opened.ok and active(): popup(opened.get("reason",message_text("unknown")))
 		"primary","major","minor","miscellaneous": skills(id)
 		"history":
-			# A biography identity/raw template is not an owner-qualified, frozen
-			# history. The current authored PH actor has no such projection yet.
-			popup(message_text("history"))
+			var read: Dictionary = shell.core.actors.history_specials(scope,model.actor)
+			if not read.ok: popup(message_text("history")); return
+			var ids: Array = read.traits.keys()
+			ids.erase(read.racial)
+			ids.sort_custom(func(a: String,b: String): return Sheet.special_order(read.traits[a]) < Sheet.special_order(read.traits[b]))
+			if not read.racial.is_empty(): ids.append(read.racial)
+			var lines := PackedStringArray()
+			for key: String in ids:
+				lines.append(phrase("trait."+key.replace("/","."),Sheet.special_label(read.traits[key])))
+			if lines.is_empty(): open_history()
+			else: popup("\n".join(lines),"history-specials")
 		_: popup(message_text(id))
 func stat(group: String, id: String) -> void:
 	if group == "attributes" and progression.inline_active(): progression.select_attribute(id); return
@@ -441,7 +451,7 @@ func submit_name() -> void:
 	var result: Dictionary = shell.core.actors.rename(scope,model.actor,_name_revision,model.content,_edit.text)
 	if not result.ok:
 		name_error(result.get("reason",message_text("unknown"))); return
-	dismiss(); var read: Dictionary = preload("res://scripts/ui/character_sheet_model.gd").read(shell)
+	dismiss(); var read: Dictionary = Sheet.read(shell)
 	if read.ok: model = read; rebuild()
 func name_error(reason: String) -> void:
 	if not active() or _popup_kind != "rename" or not is_instance_valid(_edit): return
@@ -451,7 +461,18 @@ func name_error(reason: String) -> void:
 		var old: Control = list.get_node("NameError"); list.remove_child(old); old.queue_free()
 	var label := ink(list,reason,Rect2(0,0,256,24),true)
 	label.name = "NameError"; fit_popup(_scroll.size.x)
+func open_history() -> void:
+	if not active(): return
+	if shell.core.world.readables.history(shell).ok:
+		_history_key = ""
+		_down.clear() # The child receives releases for the dismissal input.
+	else: popup(message_text("history"))
+
 func dismiss() -> void:
+	if _popup_kind == "history-specials":
+		_remove_popup()
+		open_history()
+		return
 	if _popup_kind == "reward-notice":
 		_remove_popup()
 		progression.restore_focus()
@@ -487,7 +508,12 @@ func route(event: InputEvent) -> bool:
 	var value: Dictionary = shell.action_input.physical_binding(event)
 	if value.is_empty(): return false
 	var identity := "%s:%d" % [value.kind,value.code]
-	if not value.pressed: _down.erase(identity); return false
+	if not value.pressed:
+		_down.erase(identity)
+		if identity != _history_key: return false
+		_history_key = ""
+		if not is_instance_valid(_popup): activate("history")
+		return true
 	if value.echo or _down.has(identity): return true
 	var wheel: bool = value.kind == "mouse" and value.code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]
 	if not wheel: _down[identity] = true
@@ -499,6 +525,10 @@ func route(event: InputEvent) -> bool:
 	if _popup_kind == "rename":
 		if (action == "ui_confirm" and value.kind != "mouse") or (value.kind == "key" and value.code in [KEY_ENTER,KEY_KP_ENTER]): submit_name(); return true
 		return false
+	if value.kind == "key" and value.code == KEY_T and not is_instance_valid(_popup) and not progression.inline_active() and action not in ["character","inventory","spellbook","journal","ui_confirm"]:
+		click()
+		_history_key = identity
+		return true
 	if action == "character": back(); return true
 	if not is_instance_valid(_popup) and action in ["inventory","spellbook","journal"]:
 		click(); activate("log" if action == "journal" else action); return true

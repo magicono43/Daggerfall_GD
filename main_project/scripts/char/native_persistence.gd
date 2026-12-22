@@ -41,6 +41,13 @@ func _compatibility(records: Dictionary) -> Dictionary:
 		if entry.kind == "player":
 			if not record.get("progression") is Dictionary or not a.Progress.valid_mode(record.progression.get("policy")): return fail("Missing captured advancement mode.")
 			policies["mode"] = record.progression.policy.mode
+			if record.get("choices") is Dictionary and record.choices.has("origin"):
+				var policy: Dictionary = a.definitions.query("char.career","policy","stock")
+				if not policy.ok or not record.choices.get("custom_career") is Dictionary: return fail("Missing creation rules.")
+				policies["creation"] = Hash.digest({"rules":policy.record.value,"mappings":reflexes.record.value.mappings,"portraits":reflexes.record.value.portraits})
+				if record.career == a.Created.CUSTOM:
+					careers["player/"+record.career] = Hash.digest(record.choices.custom_career)
+					continue
 		var key: String = entry.kind+"/"+record.career
 		if careers.has(key): continue
 		var read: Dictionary = a.definitions.query("npc.archetypes","catalog",record.career) if entry.kind == "enemy" else a.definitions.query("actor.inputs","catalog",record.career)
@@ -152,7 +159,11 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 		career = checked.career
 	else:
 		if not a._restore_headers(record) or not a._identity(record.identity) or not a._choices(record.choices) or not a._permanent(record.attributes,a._policy.value.attributes) or not a._permanent(record.skills,a._policy.value.skills): return fail("Invalid player identity, choices or permanent stats.")
-		career = a._career(record.career)
+		if record.choices.has("origin"):
+			var identity: Dictionary = a.definitions.query("char.identity","policy","stock")
+			if not identity.ok or not a.Created.valid_origin(record,identity.record.value,a._policy.value): return fail("Created character identity, career or skill origin is incompatible.")
+		elif record.identity.creation_receipt == a.Created.VERSION or not record.choices.custom_career.is_empty(): return fail("Missing created career origin.")
+		career = a._career(record.career,record.choices)
 		if not career.ok: return career
 		if not a._progression(record.progression,record.skills,career) or record.identity.reflexes not in preload("res://scripts/char/reflex_parameters.gd").IDS: return fail("Invalid progression or pending reward.")
 		var bindings := _sources(record)
@@ -238,8 +249,9 @@ func progression_links(record: Dictionary, start: Dictionary, clock: Dictionary)
 	if record.career != start.career or record.identity.reflexes != start.identity.reflexes: return false
 	var policy: Dictionary = a.definitions.query("actor.baseline","policy","player")
 	var calendar: Dictionary = a.definitions.query("time.calendar","policy","world")
-	var career: Dictionary = a.definitions.query("actor.inputs","catalog",start.career)
-	if not policy.ok or not calendar.ok or not career.ok: return false
+	if not policy.ok or not calendar.ok: return false
+	var career: Dictionary = a.Created.custom_career(a.definitions,policy.record.value,record.choices.custom_career) if start.career == a.Created.CUSTOM else a.definitions.query("actor.inputs","catalog",start.career)
+	if not career.ok: return false
 	var tiers := {}
 	var maximum := {}
 	for group in career.record.value.data.skills:

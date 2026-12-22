@@ -61,14 +61,17 @@ Detached copies canonicalize StringName keys without lossy JSON numeric coercion
 
 `submit` seals one capture per draft before invoking real CORE `request(new)`.
 CORE retains exact origin/intent and owns admission, busy handling, preflight,
-living-session consent, cancellation, teardown, recovery and readiness. Duplicate
-submissions return that same request's outcome; changed captures cannot reuse its
-identity. Different later draft revisions cannot create another admitted intent.
+living-session consent, cancellation, teardown, recovery and readiness. While pending, an exact duplicate sees that operation. Changed captures cannot reuse its identity. Different later draft revisions cannot create another admitted intent.
 Explicit `retry` requires the previous request's terminal Failed result, the same
 original scope and the same captured values. It creates a distinct attempt ID;
 it does not regenerate facts. Cancelled operations are not silently retried.
-Unsubmitted captures retire with their draft. Submitted context is retained for
-safe explanation/retry and disposed with CORE; this is not a resumable saved draft.
+An edit releases obsolete unsubmitted captures. CORE releases its creation
+receipt and last intent on terminal delivery. CHAR and the view retain the
+failed capture for Retry only until success, cancellation, Restart or Exit.
+Cancellation before commitment releases the submission. The editable draft
+keeps its assigned choices and clothing for a new confirmation. A successful
+entry retires the draft, its bindings and the view's capture. See the
+[PH entry](../session/M2_ENTRY.md) for the separate native origin.
 
 ## Dependency and invalidation fixture
 
@@ -131,7 +134,7 @@ The stock `creation_inputs.gd` now qualifies real race/gender, preset/questionna
 and custom-career semantics against locked DATA. Structural reader profiles stay
 `semantic_ready:false`. Missing later providers explain their unavailable mechanics
 and retain Back/Restart/Exit. Full name/face/reflex, biography, starting rolls and
-allocations remain increments 3–4. The stock session provider rejects fresh entry.
+allocations use the accepted increment 3–4 providers. Only the real complete route may enter PH.
 The increment-2 review combines real race/career with explicitly assigned later
 providers on these same CHAR/UI/CORE paths; normal New Game never borrows them.
 
@@ -176,7 +179,7 @@ releases caches and source references. Original art remains Bethesda classic gam
 data under the user's external installation, not DFU MIT artwork. No original
 asset bytes are committed. DFU source is MIT evidence only; no source code copied.
 
-Remaining joint gates: full mechanics/presentation increments, IMP-036 once-only
-grants/placement/opening content, creation cinematics, native SAVE, named real
-TIME/MOVE/CHAR integration and M2/M3. Controlled qualification and human review do
-not close any of them or self-accept IMP-015.
+This historical creator scope preceded the later IMP-015 acceptance.
+The [created PH start](../session/M2_ENTRY.md) now joins the optional
+cinematics, local grants, placement, clock and native SAVE. The campaign
+opening, full IMP-036 and M2/M3 joint gates remain separate.

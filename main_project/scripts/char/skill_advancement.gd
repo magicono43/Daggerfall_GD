@@ -16,7 +16,7 @@ func retire(scope: String) -> void:
 func context(record: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	if _context.get("content") == record.content and _context.id == record.career and _context.selection == record.identity.reflexes: return _context
-	var career: Dictionary = a._career(record.career)
+	var career: Dictionary = a._career(record.career,record.choices)
 	if not career.ok: return career
 	var reflex: Dictionary = a._reflex_parameters(record.identity.reflexes)
 	if not reflex.ok or not reflex.value.has("practice_q16"): return a.fail("The captured reflex profile is unavailable.")

@@ -1,3 +1,18 @@
+**PH-22 / IMP-036, 2026-12-21.** See [created entry](evidence/PH-22-CREATED-ENTRY-2026-12-21.md).
+CHAR saves the current player, resolved history, portrait set, progression
+policy and starting skill values, supported biography modifiers, addressed
+standing, inert AE/AF declarations and any actor-local custom class. The
+reader validates permanent values, current numeric and career rules,
+tier mappings, portrait membership and class identity. WORLD records
+`ph-created-interior-v1` within the bounded dungeon capability, with the
+resolved site and origin independent of the fixture actor and kit. ITEM
+saves current possessions with no fresh construction pool. MAGIC retains
+current knowledge. The transient creator, clips, placement preparation,
+grants and campaign initialization are absent. Existing fixture identities
+retain their own checks. The [Buoyancy interpretation](STARTUP_CONTENT_REVIEW.md#interim-ph-implementation)
+belongs to MAGIC conversion. The raw ITEM catalog, current manifest and
+owner compatibility checks stay intact for earlier PH saves.
+
 **PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
 Join the optional ITEM outdoor clock set one to one with WORLD exterior
 placements and unique nonempty containers. WORLD's `dropped_at_ms` and

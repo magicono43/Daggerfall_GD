@@ -17,6 +17,22 @@ The reader copies those inputs into a new root. `title-mod` checks package
 recovery, live text, a preference editor, large labels, a modded PH start
 and compatible native restore. See [PH-22](../../design_docs/development/evidence/PH-22-MAIN-MENU-2026-12-21.md).
 
+For the [player-created PH start](../../design_docs/development/evidence/PH-22-CREATED-ENTRY-2026-12-21.md),
+use `profile_launch.ps1` with a single relevant stage. `created-smoke` checks
+the real owner handoff, stock spell conversion without changing ITEM
+source data, and History key and sound timing. `created-write` runs a
+custom character writer and a
+separate `created-read` process. `created-mod` uses package and loose edits
+with its own writer and reader. For reader-only work use `-Stage created-read
+-TitleSeed <root>` with the writer's `created-save.json`, settings and saves,
+plus matching Mods and Overrides for a modded generation. For compacted
+evidence, expand `disposable-inputs.zip` into a fresh disposable directory,
+copy the sibling expectation and preserve the modded writer result marker.
+`created-clips` covers intro release, `created-recovery` injects a required
+failure, `created-exit` uses a controlled source approach after the real spawn,
+and `created-repeat` compares three entries with no image captures. Use
+rendered mode for actual frames and headless mode for focused owner checks.
+
 For world setup, inherit [m2_entry_cases.gd](m2_entry_cases.gd) after
 real menu commitment. Use `start_scenario()` for the cave or e.g.
 `start_scenario("survey-1","ph-archer-kit","live-ranked-v1")` and

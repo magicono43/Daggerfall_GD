@@ -42,7 +42,7 @@ attributes. See [the capacity/tender contract](../../../design_docs/development/
 
 IMP-015 increment 1 separately composes the runtime-only [creation draft and
 navigation contract](CREATION.md). The stock New Game action opens that draft;
-the stock session provider still rejects actual fresh entry. Controlled creation
+Overview OK enters [playable PH](../session/M2_ENTRY.md) with the validated character. Controlled creation
 fixtures certify interfaces, not real mechanics, actor intake or starting grants.
 
 IMP-012 increment 3 uses this real owner for jump fatigue/practice, landing health
@@ -74,7 +74,7 @@ changes must use the focused intake contract rather than construction/restore.
 `core.actors` is the single composed `actor_state.gd` authority. The normal shell
 binds the application's published DATA registry to it. CHAR creates no Node,
 CharacterBody, collision shape, physical pose, calendar or RNG. MOVE retains its
-accepted physical authority. Stock character/restore entry remains unavailable.
+accepted physical authority. The later [PH entry](../session/M2_ENTRY.md) covers created characters and native continuation.
 
 ## Requests and lifetime
 

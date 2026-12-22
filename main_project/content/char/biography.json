@@ -1319,6 +1319,10 @@
             "9": 521
           },
           "armor_variants": {
+            "1": {
+              "min": 1,
+              "max": 1
+            },
             "6": {
               "min": 1,
               "max": 2
@@ -1340,7 +1344,7 @@
               "max": 3
             }
           },
-          "provenance": "Pinned DFU BiogFile.WeaponToArmorMaterialType and ItemBuilder.CreateWeapon/RandomizeArmorVariant; item cover variants use resolved ITEM DATA",
+          "provenance": "Pinned DFU BiogFile.WeaponToArmorMaterialType and ItemBuilder.CreateWeapon/RandomizeArmorVariant, including fixed non-leather gauntlets variant 1; item cover variants use resolved ITEM DATA",
           "material_labels": [
             "Iron",
             "Steel",

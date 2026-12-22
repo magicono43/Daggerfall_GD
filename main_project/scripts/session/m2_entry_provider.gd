@@ -32,7 +32,46 @@ func selection(route: Variant = "", outfit: Variant = "", advancement: Variant =
 func fresh_active() -> bool: return not _m2_scope.is_empty() and _m2_scope == lifecycle().snapshot().session
 func _current(ticket: Dictionary, phase: String) -> bool:
 	return lifecycle().provider == self and lifecycle().ticket() == ticket and lifecycle().snapshot().phase == phase
+func _prepare_created(ticket: Dictionary, intent: Dictionary) -> Dictionary:
+	var core := lifecycle()
+	if intent.mode != "new" or not core.creation.authentic(intent,core.actors.definitions):
+		return unavailable("This creation submission has changed. Return to the overview or restart.")
+	var selected: Dictionary = intent.selection.creation
+	var site := scenario()
+	var table: Dictionary = core.actors.definitions.query(Scenario.DOMAIN,"catalog",Scenario.Grants.KEY)
+	if not site.ok or not table.ok: return unavailable("Privateer's Hold or the starting grants are unavailable.")
+	var v := Scenario.created_site(site.record.value)
+	var player := preload("res://scripts/char/created_player.gd").capture(selected)
+	var started := Time.get_ticks_usec()
+	var plan := preload("res://scripts/item/starting_inventory.gd").prepare(core.items,selected,player,table.record.value)
+	if not plan.ok: return plan
+	var spells := []
+	var custom: Dictionary = player.choices.custom_career
+	if custom.is_empty() or (custom.tiers.primary+custom.tiers.major).any(func(skill: String): return skill in table.record.value.magic_skills):
+		for id: String in table.record.value[player.career].spells:
+			var read: Dictionary = core.magic.definition(id)
+			if not read.ok: return unavailable("Required starting spell unavailable: "+id+". "+str(read.get("reason","")))
+			spells.append({"spell":id,"protected":false,"source":"ph-created-grants"})
+	if not _current(ticket,"preflight"): return unavailable("Entry operation changed.")
+	_entry = {"ticket":ticket.duplicate(true),"scenario":v,"route":v.route,"started":started,
+		"player":player,"kit":plan.kit,"grants":spells,"identity":Scenario.created_identity(site.record),"awaiting_intro":true}
+	timings = {"started_usec":started,"stages":{}}
+	_mark("created_plan")
+	if creation_video.is_valid(): return creation_video.call(ticket,intent,_resume_created)
+	_resume_created(ticket)
+	return {"pending":true}
+
+func _resume_created(ticket: Dictionary) -> void:
+	if not _current(ticket,"preflight") or _entry.get("ticket") != ticket or not _entry.get("awaiting_intro",false): return
+	_entry.erase("awaiting_intro")
+	_mark("intro_released")
+	call_deferred("_prepare_m2",ticket.duplicate(true))
+
+func starting_inventory_current(ticket: Dictionary, kit: Dictionary) -> bool:
+	return _current(ticket,"initializing") and _entry.get("kit") == kit and lifecycle().layout_operation_owns(_entry.ticket)
+
 func prepare(ticket: Dictionary, intent: Dictionary) -> Dictionary:
+	if intent.get("selection",{}).has("creation"): return _prepare_created(ticket,intent)
 	if intent.get("selection",{}).get("schema") != "m2-scenario-selection-v1": return super.prepare(ticket,intent)
 	if intent.mode != "new" or intent.selection != selection(intent.selection.get("route",""),intent.selection.get("outfit",""),intent.selection.get("advancement","")): return unavailable("The selected scenario, outfit or review route is missing or changed. Return to title and select again.")
 	_entry = {"ticket":ticket.duplicate(true),"scenario":scenario().record.value.duplicate(true),"route":intent.selection.route,"outfit":intent.selection.outfit,"started":Time.get_ticks_usec()}
@@ -44,6 +83,11 @@ func _prepare_m2(ticket: Dictionary) -> void:
 	if not _current(ticket,"preflight") or _entry.get("ticket") != ticket: return
 	var shell: RefCounted = _shell.get_ref()
 	var v: Dictionary = _entry.scenario
+	if _entry.has("player"):
+		var core := lifecycle()
+		if not core.creation.authentic(core.last_intent,core.actors.definitions):
+			core.complete_preflight(ticket,unavailable("The submitted character has changed. Restart creation."))
+			return
 	var ui: Dictionary = shell.validate_native_ui()
 	if not ui.ok: lifecycle().complete_preflight(ticket,ui); return
 	var request := {"id":ticket.id,"requester":"CORE-m2-entry","session":ticket.scope,"core_ticket":ticket.duplicate(true),"content_ticket":lifecycle().actors.definitions.content_ticket(),"preparation":"authored-dungeon-entry-v1","layout":v.layout,"arrival":{"route":_entry.route,"kind":"opening" if _entry.route == v.route else "general","doorway":""}}
@@ -122,12 +166,13 @@ func announce_visit(ticket: Dictionary, appearance: RefCounted) -> void:
 		shell.enemy_visuals.render()
 
 func initialize_baseline(ticket: Dictionary) -> Dictionary:
-	if lifecycle().last_intent.get("selection",{}).get("schema") != "m2-scenario-selection-v1": return super.initialize_baseline(ticket)
+	if not _entry.has("player") and lifecycle().last_intent.get("selection",{}).get("schema") != "m2-scenario-selection-v1": return super.initialize_baseline(ticket)
 	if _entry.is_empty() or not _current(ticket,"baseline") or not lifecycle().layout_operation_owns(_entry.ticket): return unavailable("Captured fresh scenario required.")
 	var core := lifecycle()
 	var now: Dictionary = core.calendar.fresh_actor_clock(ticket)
 	if not now.ok: return now
-	var actor: Dictionary = core.actors.fresh(ticket.scope,ticket,Scenario.captured_actor(_entry.scenario),now.clock,[],core.calendar.query().timestamp)
+	var captured: Dictionary = _entry.player if _entry.has("player") else Scenario.captured_actor(_entry.scenario)
+	var actor: Dictionary = core.actors.fresh(ticket.scope,ticket,captured,now.clock,[],core.calendar.query().timestamp)
 	_mark("player")
 	if not actor.ok: return actor
 	return {"ok":true,"services":[core.actors.service_binding(ticket.scope)]}
@@ -144,7 +189,7 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 	if not _current(ticket,"initializing"): return
 	var core := lifecycle()
 	if not core.magic.initialized(ticket.scope,_entry.scenario.actor.actor):
-		var learned: Dictionary = core.magic.initialize(self,ticket,_entry.scenario.actor.actor,_entry.scenario.get("magic",{}).get("grants",[]))
+		var learned: Dictionary = core.magic.initialize(self,ticket,_entry.scenario.actor.actor,_entry.grants if _entry.has("player") else _entry.scenario.get("magic",{}).get("grants",[]))
 		if not learned.ok: core.complete_readiness(ticket,learned); return
 	var shell: RefCounted = _shell.get_ref()
 	var v: Dictionary = _entry.scenario
@@ -154,7 +199,7 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		await shell.host.get_tree().physics_frame
 		if not _current(ticket,"initializing"): return
 		var state := {"schema":core.world.FRESH_DUNGEON,"layout":v.layout,"location":v.location,"definition":_entry.definition,"area":{"kind":"dungeon"},"visit":{"id":"m2-visit-"+ticket.scope,"entered_ms":core.calendar.query().timestamp,"reset_due_after_departure":false,"reset_eligible_ms":0},"weather":{"schema":"local-static-weather-v1","id":"m2-interior","revision":1,"provenance":v.provenance.duplicate(true)},"access":{"revision":1,"permitted":true,"barriers":[]},"ownership":{"revision":1,"claims":[]},"knowledge":{"discovered":true,"label":"Privateer's Hold — M2 opening block","map_records":[]},"variants":[],"claims":[]}
-		state["scenario"] = Scenario.native_identity(scenario().record,_entry.outfit)
+		state["scenario"] = _entry.identity if _entry.has("player") else Scenario.native_identity(scenario().record,_entry.outfit)
 		# Preserve named survey legs. Real visits retain the published site
 		# label across both layouts, independent of opening and return markers.
 		var status: Dictionary = core.actors.definitions.query("ui.status","profiles","default")
@@ -181,12 +226,15 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 			if result.ok: _fresh_character = result.character
 		if result.ok:
 			var declaration := {"id":v.actor.actor,"custody":"m2-player","pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":v.actor.actor,"layout":"stock","provider":"builtin.walking-inventory-v1"}}
-			var kit: Dictionary = Scenario.possessions(v,_entry.outfit)
+			var kit: Dictionary = _entry.kit if _entry.has("player") else Scenario.possessions(v,_entry.outfit)
 			if not kit.is_empty(): declaration.pool = preload("res://scripts/data/slice_item_kit.gd").pool(kit)
 			if v.requirements.has("combat"):
 				declaration.capacity = core.items.carried_encounter_binding(v.actor.actor)
 				declaration.money = core.items.money.custody_binding(core.items.definitions)
 			result = core.items.initialize_fresh_inventory(self,ticket,declaration,kit)
+			if not result.ok and _entry.has("player"):
+				result = result.duplicate(true)
+				result.reason = "Could not prepare starting items. "+str(result.get("reason",result.get("kind","")))
 			_mark("inventory")
 			if result.ok:
 				_inventory_services = result.services
@@ -242,8 +290,12 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 			_mark("readiness")
 			return
 	if _current(ticket,"initializing"):
-		timings.initialization_failure = result.duplicate(true)
-		core.complete_readiness(ticket,{"ok":false,"reason":str(result.get("kind","Required fresh readiness failed."))+": "+str(result.get("reason",""))})
+		if _profile_entry: timings.initialization_failure = result.duplicate(true)
+		var reason := str(result.get("reason",""))
+		if not _entry.has("player"): reason = str(result.get("kind","Required fresh readiness failed."))+": "+reason
+		elif reason.is_empty(): reason = "The starting dungeon could not be prepared."
+		_entry.clear()
+		core.complete_readiness(ticket,{"ok":false,"reason":reason})
 
 func arrival_lighting(scope: String, kind: String, layout: Dictionary) -> Dictionary:
 	if scope != lifecycle().snapshot().session or lifecycle().world.native_layout_ticket(layout.request.layout) != layout: return unavailable("Lighting requires the committed destination.")
@@ -304,7 +356,7 @@ func cleanup(ticket: Dictionary, scope: String) -> Dictionary:
 		if is_instance_valid(_light): _light.free()
 		_m2_scope = ""
 	_fresh_character = ""; _inventory_services.clear()
-	if not _entry.is_empty() and not lifecycle().layout_operation_owns(_entry.ticket): _entry.clear()
+	if not _entry.is_empty() and (scope != _entry.ticket.scope or not lifecycle().layout_operation_owns(_entry.ticket)): _entry.clear()
 	return super.cleanup(ticket,scope)
 func save_capture_boundary(scope: String) -> Dictionary:
 	if not fresh_active(): return super.save_capture_boundary(scope)

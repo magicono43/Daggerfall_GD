@@ -6,8 +6,7 @@ const Custom = preload("res://scripts/char/custom_career.gd")
 const PRIMARY = {"expertise":"Expertise In","forbidden_armor":"Forbidden Armor Type","forbidden_shield":"Forbidden Shield Types","no_spell_point_regeneration":"Inability To Regen Spell Points"}
 const TARGET_LABELS = {"darkness":"In Darkness","light":"In Light","immersed":"While Immersed","holy_places":"From Holy Places","sunlight":"From Sunlight","lower_daylight":"Lower Magic Ability In Daylight","unable_daylight":"Unable To Use Magic In Daylight","lower_darkness":"Lower Magic Ability In Darkness","unable_darkness":"Unable To Use Magic In Darkness","blunt":"Blunt Weapon","hand_to_hand":"Hand-To-Hand","missile":"Missile Weapon","kite":"Kite Shield","round":"Round Shield","tower":"Tower Shield"}
 
-static func names(view: RefCounted, id: String) -> Array:
-	var option: Dictionary = view.inputs.policy.traits[id]
+static func label_parts(option: Dictionary) -> Array:
 	var pieces: PackedStringArray = str(option.label).split(":",true,1)
 	var primary: String = PRIMARY.get(option.category,pieces[0])
 	var secondary := ""
@@ -16,6 +15,13 @@ static func names(view: RefCounted, id: String) -> Array:
 		if option.category in ["immunity","resistance","low_tolerance","critical_weakness"]: secondary = "To "+secondary
 		elif option.category == "increased_magery": secondary = str(option.target)+"X INT In Spell Points"
 		else: secondary = TARGET_LABELS.get(option.target,secondary)
+	return [primary,secondary]
+
+static func names(view: RefCounted, id: String) -> Array:
+	var option: Dictionary = view.inputs.policy.traits[id]
+	var parts := label_parts(option)
+	var primary: String = parts[0]
+	var secondary: String = parts[1]
 	return [view.translated("trait.category."+option.category,primary).to_upper(),view.translated("trait.variant."+id.replace("/","."),secondary).to_upper() if not secondary.is_empty() else ""]
 
 static func render(career: RefCounted, view: RefCounted, expected: Dictionary, value: Dictionary) -> void:

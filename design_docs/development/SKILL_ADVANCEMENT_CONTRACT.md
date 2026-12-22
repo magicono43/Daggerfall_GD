@@ -10,8 +10,16 @@ authored player and ordinary level rewards.
 Load Game continues the saved mode. The [PH-22 title](evidence/PH-22-MAIN-MENU-2026-12-21.md)
 has no scenario selectors. The checked PH test fixture accepts
 `vanilla-ranked-v1` or `live-ranked-v1` in the fresh intent and otherwise
-uses the scenario default. A genuine player choice before creating a character
-remains part of the next fresh-start assignment. N opens the Character Sheet. Level
+uses the scenario default. Before New Game, Settings / Setup offers live
+skill advancement during play. The default remains `vanilla-ranked-v1`.
+The creator samples `creation/live_advancement` on opening, includes the
+selected mode in its immutable request and preserves it through Retry.
+The completed skill evaluation, including biography, supplies CHAR's
+starting values and ranked sum with zero practice. The created character's
+native origin retains starting values for advancement and restore checks.
+A later preference change cannot alter saved progression. See the
+[entry evidence](evidence/PH-22-CREATED-ENTRY-2026-12-21.md).
+N opens the Character Sheet. Level
 normally shows a single parchment line with the percentage toward the next
 unearned level, rounded down. Current practice stays private.
 

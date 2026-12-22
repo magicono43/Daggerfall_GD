@@ -1,8 +1,8 @@
 # Creation identity and presentation — IMP-015 increment 4
 
-Implementation is machine-qualified; human review and explicit acceptance remain
-pending. This document describes owner interfaces and does not accept increment 4,
-parent IMP-015 or a milestone.
+The [IMP-015 acceptance](../../../design_docs/development/evidence/IMP-015-ACCEPTANCE-2026-11-27.md)
+covers character creation. The subsequent [PH start](../session/M2_ENTRY.md)
+has its own review scope.
 Increments 1–3 remain user-accepted, including the separately reported nine
 increment-3 human checks. IMP-036 supplies actual entry, placement and grants.
 
@@ -174,10 +174,11 @@ without recurring missing-media warnings. The AV consumer carries held-input
 fences between attempts and releases its windows/audio/overrides before terminal
 delivery. The consumer also emits release-only input observation so covered
 UI/action quarantines can clear held state without activating controls.
-CORE cancellation clears the sequence before cancelling playback; Quit cancels
-cancellable creation preflight. Presentation never returns fake entry
-success: the stock provider completes with its truthful unavailable-entry failure.
-Real entry/grants/placement/opening content remain IMP-036.
+CORE invalidates the sequence before cancelling playback. Quit cancels
+cancellable creation preflight. The same operation resumes preparation
+once after disabled playback or AV release. Stale, repeated and still-owned
+callbacks cannot advance the sequence. Only the normal readiness join
+releases control. An explicit absent entry provider remains a negative test.
 
 `tools/review_creation_presentation.ps1` opens a labelled human review using all
 production creation providers. No name, face, reflex or other creation choice is

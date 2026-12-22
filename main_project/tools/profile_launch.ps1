@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','title','title-write','title-read','title-mod')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','title','title-write','title-read','title-mod','created-smoke','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
@@ -24,6 +24,16 @@ $run=Join-Path $project ('tests/.runs/launch-audit-'+$Mode+'-'+[Guid]::NewGuid()
 New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
+if($Stage.StartsWith('created')){
+    if($Stage -eq 'created-exit'){
+        foreach($path in @('tests/ph_crossing_cases.gd','tests/ph_movement_cases.gd','tests/ph_lift_cases.gd')){
+            $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
+        }
+    }
+    foreach($path in @('tests/created_entry_cases.gd','tests/title_cases.gd','tests/m2_persistence_cases.gd','tests/creation_identity_ui_cases.gd','tests/creation_biography_ui_cases.gd','tests/creation_cinematic_cases.gd')){
+        $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
+    }
+}
 if($Stage.StartsWith('title')){
     foreach($path in @('tests/title_cases.gd','tests/m2_persistence_cases.gd')){
         $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
@@ -34,10 +44,16 @@ if($Stage.StartsWith('title')){
         }
     }
 }
-if($Stage -eq 'title-read'){
+if($Stage -in 'title-read','created-read'){
     if(!$TitleSeed){throw 'Supply the exact title writer root with -TitleSeed.'}
     $members=@('title-save.json','user/settings','user/saves')
     if(Test-Path -LiteralPath (Join-Path $TitleSeed 'title-controls.json')){ $members+='title-controls.json' }
+    if($Stage -eq 'created-read'){
+        $members=@('created-save.json','user/settings','user/saves')
+        foreach($directory in @('Mods','Overrides')){
+            if(Test-Path -LiteralPath "$TitleSeed/user/$directory"){ $members+="user/$directory" }
+        }
+    }
     foreach($relative in $members){
         $destination=Join-Path $run $relative
         New-Item -ItemType Directory -Force -Path (Split-Path -Parent $destination) | Out-Null
@@ -74,7 +90,7 @@ try {
         $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "Launch audit source changed: $($entry.Name)"}
     }
-    $stages=switch ($Stage){ 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
+    $stages=switch ($Stage){ 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'created-write'{@('created-write','created-read')} 'created-mod'{@('created-mod','created-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
     $scripts=@($identity.files.Keys | Where-Object {$_ -like 'scripts\*.gd'} | ForEach-Object {'res://'+$_.Replace('\','/')})
     foreach($course in $stages){
         $caseRoot=$run
@@ -100,6 +116,7 @@ try {
             default {"launch audit $course"}
         }
         $fixture=@{sandbox=$caseRoot.Replace('\','/');mode='m2-entry';fixture='launch-audit-v1';stage=$course;scripts=$scripts;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence=$sequence}}
+        if($Stage -eq 'created-mod' -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-mod-result.json"))){$fixture.created_mod=$true}
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         if($Stage -eq 'capture'){$fixture.play_control=$true}
         if($CountInputs){$fixture.count_inputs=$true}
@@ -159,7 +176,7 @@ try {
             Publish-PerformanceReport $run $course $result $wall
         }
         Write-Output "PASS: $($result.count) launch-route $course assertions. Reports: $run"
-        if($course -in @('stock','compatibility','capture') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
+        if(($course.StartsWith('created') -and $course -eq @($stages)[-1]) -or $course -in @('stock','compatibility','capture') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
             Complete-DirectReviewArtifacts -Root $run -OwnedChild $process
         }
         $process.Dispose()

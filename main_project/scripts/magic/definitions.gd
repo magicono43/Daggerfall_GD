@@ -296,13 +296,24 @@ func _check_book(fingerprints: Variant) -> Dictionary:
 		if read.fingerprint != fingerprints[id]: return fail("incompatible_spell","Required learned definition/settings changed.")
 	return {"ok":true}
 
+## The pinned Buoyancy has Cold on a Magic-only effect. Interpret that
+## exact shipped field here so ITEM's source catalog and existing native
+## fingerprints stay intact. An authored data replacement owns its element.
+static func pinned_buoyancy(data: Dictionary, provider: String) -> bool:
+	if provider != "@shipped/"+Inputs.VERSION or data.get("source_record",{}).get("sha256") != "befd06a393144949169256f8b07fad7cf4d11eb4bf952b6140e1acc6c0b47831": return false
+	return data.legacy_index == 2 and data.element == 1 and data.effects[0].type == 31 and data.effects[0].subtype == -1
+
 func _convert(id: String, record: Dictionary, index: Dictionary, required: bool) -> Dictionary:
 	var data: Dictionary = record.value.data
 	if not N.integer(data.range,0,4) or not N.integer(data.element,0,4): return fail("unsupported_mapping","Unsupported classic target or element.",{"source":id})
 	var receipt: Dictionary = record.value.get("input",{}).duplicate(true)
 	if receipt.has("source"): receipt.source = "SPELLS.STD"
 	var winner: Dictionary = record.winner
-	var spell := {"schema":VERSION,"kind":"spell","name":data.name,"variant":"classic","icon":data.icon,"target":TARGETS[int(data.range)],"element":ELEMENTS[int(data.element)],"effects":[],"provenance":{"source":record.identity,"input":receipt,"raw":data.duplicate(true),"winner":{"provider":winner.provider,"file":winner.file,"version":winner.version}}}
+	var element := int(data.element)
+	if id == "classic-spell-001" and pinned_buoyancy(data,record.fields.data.provider):
+		element = 4
+		receipt.correction = {"rule":"ph-buoyancy-element-v1","index":2,"original":1,"replacement":element}
+	var spell := {"schema":VERSION,"kind":"spell","name":data.name,"variant":"classic","icon":data.icon,"target":TARGETS[int(data.range)],"element":ELEMENTS[element],"effects":[],"provenance":{"source":record.identity,"input":receipt,"raw":data.duplicate(true),"winner":{"provider":winner.provider,"file":winner.file,"version":winner.version}}}
 	for slot in data.effects.size():
 		var raw: Dictionary = data.effects[slot]
 		if int(raw.type) == -1: continue

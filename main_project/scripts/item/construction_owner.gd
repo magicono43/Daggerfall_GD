@@ -328,7 +328,9 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 	var core: RefCounted = _core.get_ref()
 	if not core.fresh_entry_current(owner,ticket) or not ordinary_inventory_context(declaration): return fail("Exact fresh ordinary-inventory declaration required.")
 	var Kit = preload("res://scripts/data/slice_item_kit.gd")
-	if (kit.is_empty() and declaration.pool != []) or (not kit.is_empty() and (not Kit.reason(kit).is_empty() or declaration.pool != Kit.pool(kit))): return fail("Captured kit must match the declared construction pool.")
+	var created: bool = kit.get("schema") == preload("res://scripts/item/starting_inventory.gd").SCHEMA
+	if created and (not owner.has_method("starting_inventory_current") or not owner.starting_inventory_current(ticket,kit)): return fail("Unbound starting inventory.")
+	if (kit.is_empty() and declaration.pool != []) or (not kit.is_empty() and ((not created and not Kit.reason(kit).is_empty()) or declaration.pool != Kit.pool(kit))): return fail("Captured kit must match the declared construction pool.")
 	if not kit.is_empty() and not declaration.has("capacity"): return fail("Fresh slice possessions require actual carried-capacity admission.")
 	if not _fresh_inventory.is_empty():
 		return _fresh_inventory.result.duplicate(true) if _fresh_inventory.ticket == ticket and _fresh_inventory.declaration == declaration and _fresh_inventory.kit == kit else fail("Fresh inventory already initialized with different inputs.")
@@ -374,7 +376,7 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 			if not item.ok: return item
 			# The admitted kit and construction definition prove the grant.
 			# A disposable entry name is not a property of the liquid.
-			if item.record.kind not in ["light","oil"]:
+			if not created and item.record.kind not in ["light","oil"]:
 				_possessions[_id_key(item.record.id)].state.provenance.merge({"slice-kit":kit.id,"slice-entry":entry.id})
 			var insertion := {"session":ticket.scope,"context":declaration.id,"request":"slice-insert-"+entry.id,"action":"insert","id":item.record.id,"quantity":item.record.quantity,"destination":view.inventory,"mode":"automatic"}
 			var inserted: Dictionary = collections.execute(owner,insertion)
@@ -383,6 +385,9 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 			# identity/condition/custody; no completed grant receipt goes into SAVE.
 			var accepted := accept_inventory_grant(owner,request,insertion)
 			if not accepted.ok: return accepted
+			if created and entry.has("slot"):
+				var worn: Dictionary = equipment.dress(owner,ticket,view,item.record.id,entry.slot)
+				if not worn.ok: return worn
 	# Capacity admitted equipment, supplies and coin mass before any allocation.
 	for index in supplies.size():
 		var record: Dictionary = supplies[index].duplicate(true)
@@ -405,6 +410,10 @@ func initialize_fresh_inventory(owner: Object, ticket: Dictionary, declaration: 
 		var inserted: Dictionary = collections.execute(owner,insertion)
 		if not inserted.ok: return inserted
 		collections.release_delivery(owner,insertion)
+	if created:
+		# No continuing permission to construct or reissue the initial grants.
+		services[1].item_contexts[0].pool = []
+		_contexts[owner.get_instance_id()].contexts[declaration.id].pool = []
 	_fresh_inventory.result = {"ok":true,"view":view,"services":services}
 	collections.release_delivery(owner,{"session":ticket.scope,"context":declaration.id,"request":"fresh-empty-inventory","action":"create","name":"inventory"})
 	return _fresh_inventory.result.duplicate(true)

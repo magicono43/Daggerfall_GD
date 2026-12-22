@@ -30,6 +30,8 @@ var _controls := {}
 var _colors := {}
 var _art: Texture2D
 var _stock_journal := false
+var _history := false
+var _history_exit := ""
 var _header := ""
 var _notice := ""
 var _down := {}
@@ -51,6 +53,8 @@ func _text(key: String) -> String:
 func _check() -> Dictionary:
 	if shell == null or shell.core.busy() or shell.core.snapshot().session != scope or not shell.core.snapshot().ready:
 		return {"ok":false,"kind":"stale_session"}
+	if _history and (_owner.get_ref() == null or not shell.windows.layers().any(func(w: Dictionary): return w.id == edition.sheet_layer and w.scope == scope)):
+		return {"ok":false,"kind":"stale_ui"}
 	if _target.is_empty(): return {"ok":true}
 	if _owner.get_ref() == null or not shell.windows.layers().any(func(entry: Dictionary): return entry.id == _target.layer and entry.scope == scope):
 		return {"ok":false,"kind":"stale_ui"}
@@ -69,15 +73,19 @@ func open(game: RefCounted, owner: Object, target: Dictionary, data: Dictionary,
 	if owner != null: _owner = weakref(owner)
 	scope = shell.core.snapshot().session
 	edition = data
+	_history = owner != null and owner == shell.character_view and _target.is_empty()
 	var providers: RefCounted = shell.host.controller.providers
 	_locale = providers.presentation.locale
 	_fonts(providers.creation_art,_target.is_empty())
-	if not _target.is_empty():
+	if _history:
+		# DaggerfallPlayerHistoryWindow uses FONT0003, 21 rows, no heading.
+		_body = Rect2(20,25,280,mini(157,21*_size(_font)))
+	elif not _target.is_empty():
 		var layout: Dictionary = shell.core.items.definitions.point_query(Data.DOMAIN,{"op":"layout"})
 		if layout.ok and not layout.layout.is_empty(): _apply_layout(layout.layout)
 	var frame: Dictionary = providers.inventory_art.resolve("reading.notebook" if _target.is_empty() else "reading.book")
 	if frame.ok and (_controls.is_empty() or frame.resolution != "baseline"): _art = frame.texture
-	_stock_journal = _target.is_empty() and frame.get("resolution") == "baseline" and frame.get("pixel_hash") == STOCK_NOTEBOOK
+	_stock_journal = not _history and _target.is_empty() and frame.get("resolution") == "baseline" and frame.get("pixel_hash") == STOCK_NOTEBOOK
 	_header = edition.title if edition.author.is_empty() else edition.title+"  -  "+edition.author
 	if not _paginate(): return {"ok":false,"kind":"unavailable","reason":_text("unavailable")}
 	if not position_mark.is_empty():
@@ -98,7 +106,7 @@ func open(game: RefCounted, owner: Object, target: Dictionary, data: Dictionary,
 	add_child(_canvas)
 	# BookReaderWindow uses a 48px previous hot spot partly below the
 	# screen. Restrict the target to the visible source button.
-	var journal := _target.is_empty()
+	var journal := not _history and _target.is_empty()
 	_button("previous",_controls.get("previous",Rect2(181,188,13,7) if journal else Rect2(181,188,14,8)),move_page.bind(-1))
 	_button("next",_controls.get("next",Rect2(209,188,13,7) if journal else Rect2(208,188,14,8)),move_page.bind(1))
 	_button("exit",_controls.get("exit",Rect2(278,187,30,9) if journal else Rect2(277,187,32,10)),close.bind(true))
@@ -258,7 +266,7 @@ func _paginate() -> bool:
 func _append_text(block: Dictionary, line: String, center: bool, title: bool, start: int) -> Dictionary:
 	var font := _font_for(line,_title_font if title else (_small if _body == NOTES and _controls.is_empty() else _font))
 	var size := _size(font)
-	var height := maxi(6,ceili(font.get_height(size))+1)
+	var height := _size(_font) if _history and font == _font else maxi(6,ceili(font.get_height(size))+1)
 	# The stock font is fixed size. Wrap long imported lines by glyph advances
 	# without measuring progressively longer strings on each character.
 	var from := 0
@@ -314,7 +322,7 @@ func _paint() -> void:
 	if _body == NOTES and _controls.is_empty():
 		_ink(title,_font_for(title,_title_font),Rect2(30,22,238,16),true,Color("003380"))
 	else: _ink(title,_font_for(title,_small),_heading,true)
-	_ink("%d / %d" % [page+1,pages.size()],_font,_counter,true)
+	if not _history: _ink("%d / %d" % [page+1,pages.size()],_font,_counter,true)
 	for entry: Dictionary in pages[page].elements:
 		if entry.has("image"):
 			var rect: Rect2 = entry.rect
@@ -323,7 +331,7 @@ func _paint() -> void:
 		else:
 			_ink(entry.text,entry.font,Rect2(_body.position.x,_body.position.y+entry.y,_body.size.x,9),entry.center)
 
-func move_page(delta: int) -> void:
+func move_page(delta: int, wheel := false) -> void:
 	if not active(): return
 	if not current(): close(); return
 	var next := clampi(page+delta,0,pages.size()-1)
@@ -331,7 +339,7 @@ func move_page(delta: int) -> void:
 	if not _target.is_empty() and not shell.core.world.readables.remember(self,next): close(); return
 	page = next
 	_notice = ""
-	_sound("turn")
+	if not (_history and wheel): _sound("open" if _history else "turn")
 	_canvas.queue_redraw()
 
 func close(click := false) -> void:
@@ -356,15 +364,21 @@ func route(event: InputEvent) -> bool:
 	if binding.is_empty(): return false
 	var id := "%s:%d" % [binding.kind,binding.code]
 	if not binding.pressed:
+		var exit_history := _history_exit == id
 		_down.erase(id)
-		return false
+		if exit_history: close()
+		return exit_history
 	if binding.echo or _down.has(id): return true
 	if binding.kind != "mouse": _down[id] = true
 	var action: String = binding.action
 	if binding.kind in ["button","trigger"]:
 		var ui: String = shell.host.controller.controls.resolve_ui(binding.kind,binding.code)
 		if not ui.is_empty(): action = ui
-	if action == "ui_back" or (action == "notebook" and _target.is_empty()) or (binding.kind == "key" and binding.code == KEY_ESCAPE):
+	if _history and binding.kind == "key" and binding.code == KEY_E:
+		_sound("exit")
+		_history_exit = id # Only a fresh E press may close this layer on release.
+		return true
+	if action == "ui_back" or (action == "notebook" and _target.is_empty() and not _history) or (binding.kind == "key" and binding.code == KEY_ESCAPE):
 		close()
 		return true
 	var dir := 0
@@ -379,7 +393,7 @@ func route(event: InputEvent) -> bool:
 			if binding.code == MOUSE_BUTTON_WHEEL_UP: dir = -1
 			if binding.code == MOUSE_BUTTON_WHEEL_DOWN: dir = 1
 	if dir != 0:
-		move_page(dir)
+		move_page(dir,binding.kind == "mouse")
 		return true
 	if action == "ui_confirm":
 		var focused := get_viewport().gui_get_focus_owner()

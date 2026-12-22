@@ -18,7 +18,7 @@ func context(scope: String, actor: String, restrictions: Dictionary, environment
 		for variant in ["light","darkness","general"]:
 			if "rapid_healing/"+variant in traits: rapid = variant
 	else:
-		var career: Dictionary = a._career(record.career)
+		var career: Dictionary = a._career(record.career,record.choices)
 		if not career.ok: return career
 		var flags: Dictionary = career.record.value.data.flags
 		no_magicka = (int(flags.ability_spell_points)&8) != 0

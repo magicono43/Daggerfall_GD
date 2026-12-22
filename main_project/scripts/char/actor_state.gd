@@ -129,7 +129,7 @@ func physical_projection(scope: String, actor: String) -> Dictionary:
 	for id in entry.derived.skills: skills[id] = entry.derived.skills[id].live
 	if not record.choices.custom_career.is_empty(): traits = record.choices.custom_career.get("traits",[]).duplicate()
 	elif not _enemy_candidates.has(actor):
-		var career := _career(record.career)
+		var career := _career(record.career,record.choices)
 		if not career.ok: return career
 		var flags: Dictionary = career.record.value.data.flags
 		if int(flags.ability_spell_points)&4: traits.append("adrenaline_rush")
@@ -143,7 +143,7 @@ func physical_projection(scope: String, actor: String) -> Dictionary:
 		if "expertise/"+pair[0] in traits: expertise.append(pair[1])
 	var groups := {}
 	for group in ["humanoid","animals","undead","daedra"]: groups[group] = int("bonus_to_hit/"+group in traits)-int("phobia/"+group in traits)
-	return {"ok":true,"session":scope,"actor":actor,"content":vital.content,"revision":vital.revision,"current":vital.current,"maximum":vital.maximum,"attributes":attributes,"skills":skills,"strength_damage":entry.derived.formulas.damage.value,"expertise":expertise,"group_modifiers":groups,"adrenaline":"adrenaline_rush" in traits,"race":record.identity.race,"level":record.progression.actual_level}
+	return {"ok":true,"session":scope,"actor":actor,"content":vital.content,"revision":vital.revision,"current":vital.current,"maximum":vital.maximum,"attributes":attributes,"skills":skills,"strength_damage":entry.derived.formulas.damage.value,"expertise":expertise,"avoid_hit":record.choices.get("origin",{}).get("modifiers",{}).get("avoid_hit_modifier",0),"group_modifiers":groups,"adrenaline":"adrenaline_rush" in traits,"race":record.identity.race,"level":record.progression.actual_level}
 
 func combat_continuation_hold(owner: Object, scope: String, actor: String, attack: String, request: Dictionary) -> int:
 	if owner != _core.get_ref().physical or not _vital_holds.has(actor): return 0
@@ -518,9 +518,14 @@ func _identity(identity: Variant) -> bool:
 	return true
 
 func _choices(choices: Variant) -> bool:
-	return choices is Dictionary and choices.size() == 4 and choices.get("template") is String and not choices.template.is_empty() and choices.get("answers") is Array and choices.get("outcomes") is Array and choices.get("custom_career") is Dictionary
+	return choices is Dictionary and choices.size() == 4 + int(choices.has("origin")) and choices.get("template") is String and not choices.template.is_empty() and choices.get("answers") is Array and choices.get("outcomes") is Array and choices.get("custom_career") is Dictionary
 
-func _career(id: Variant) -> Dictionary:
+const Created = preload("res://scripts/char/created_player.gd")
+
+func _career(id: Variant, choices := {}) -> Dictionary:
+	if id == Created.CUSTOM:
+		if not choices.get("origin") is Dictionary or not choices.get("custom_career") is Dictionary: return fail("Validated actor-local career required.")
+		return Created.custom_career(definitions,_policy.value,choices.custom_career)
 	if not id is String or not Paths.valid_id(id): return fail("Explicit career definition required.")
 	var found: Dictionary = definitions.query("actor.inputs","catalog",id)
 	if not found.ok: return found
@@ -695,7 +700,11 @@ func fresh(scope: String, ticket: Dictionary, captured: Dictionary, clock: Dicti
 		if receipt.get("captured") == captured and receipt.get("clock") == clock and receipt.get("calendar_ms") == calendar_ms and _bindings[captured.actor] == sources: return _end(receipt.result.duplicate(true))
 		return _end(fail("Actor already exists with different construction input."))
 	if not _permanent(captured.get("attributes"),_policy.value.attributes) or not _permanent(captured.get("skills"),_policy.value.skills): return _end(fail("Permanent assignment violates required identities/bounds."))
-	var career := _career(captured.get("career"))
+	if captured.choices.has("origin"):
+		var identity: Dictionary = definitions.query("char.identity","policy","stock")
+		if not identity.ok or not Created.valid_origin(captured,identity.record.value,_policy.value) or captured.choices.origin.starting_skills != captured.skills: return _end(fail("Invalid created character identity or skill origin."))
+	elif captured.identity.creation_receipt == Created.VERSION: return _end(fail("Created character needs its validated origin."))
+	var career := _career(captured.get("career"),captured.choices)
 	if not career.ok: return _end(career)
 	var error := preload("res://scripts/data/progression_policy.gd").career_error(_policy.value,career.record.value.data)
 	if not error.is_empty(): return _end(fail(error))
@@ -717,7 +726,7 @@ func fresh(scope: String, ticket: Dictionary, captured: Dictionary, clock: Dicti
 	if not derived.ok: return _end(derived)
 	for pool in ["health","fatigue","magicka"]: record.current[pool] = derived.limits[pool]
 	var published := _publish(record,derived,sources)
-	if published.ok: _fresh_receipts[captured.actor] = {"captured":captured.duplicate(true),"clock":clock.duplicate(true),"calendar_ms":calendar_ms,"result":published.duplicate(true)}
+	if published.ok and not captured.choices.has("origin"): _fresh_receipts[captured.actor] = {"captured":captured.duplicate(true),"clock":clock.duplicate(true),"calendar_ms":calendar_ms,"result":published.duplicate(true)}
 	return published
 
 func _publish(record: Dictionary, derived: Dictionary, sources: Array) -> Dictionary:
@@ -745,7 +754,7 @@ func reconcile(scope: String, ticket: Dictionary, actor: String, revision: int, 
 	if revision >= MAXIMUM: return _end(fail("Actor revision space exhausted; no update published.","overflow"))
 	var record: Dictionary = previous.record.duplicate(true)
 	record.required_sources = _source_receipts(resolved.sources)
-	var career := _career(record.career)
+	var career := _career(record.career,record.choices)
 	if not career.ok: return _end(career)
 	var derived := _derive(record,resolved.sources,career)
 	if not derived.ok: return _end(derived)
@@ -795,7 +804,7 @@ func reconstruct(scope: String, ticket: Dictionary, input: Dictionary, sources: 
 	# Quiescent replacement requires a CORE initialization ticket; ready-session
 	# callers cannot turn hydration into a gameplay vital mutation API.
 	if ticket.is_empty(): return _end(fail("Hydration requires gated CORE initialization."))
-	var career := _career(input.get("career"))
+	var career := _career(input.get("career"),input.choices)
 	if not career.ok: return _end(career)
 	if not _progression(input.get("progression"),input.skills,career) or not input.get("obligations") is Array or not input.get("required_sources") is Dictionary: return _end(fail("Missing progression/obligation/source state."))
 	var resolved := _resolve(sources,{})
@@ -838,7 +847,7 @@ func equipment_projection(scope: String, actor: String) -> Dictionary:
 			if not restriction_id is String: return fail("Typed career trait required.")
 			if restriction_id.begins_with("forbidden_"): restrictions.append(restriction_id)
 	else:
-		var career := _career(record.career)
+		var career := _career(record.career,record.choices)
 		if not career.ok: return career
 		var decoded: Dictionary = preload("res://scripts/char/preset_career.gd").equipment_restrictions(career.record.value.data.flags)
 		if not decoded.ok: return decoded
@@ -852,7 +861,7 @@ func _prepare_movement_traits(record: Dictionary) -> Dictionary:
 		if not custom.get("traits") is Array: return fail("Required custom career traits unavailable.","incompatible_definition")
 		athletic = "athleticism" in custom.traits
 	else:
-		var career := _career(record.career)
+		var career := _career(record.career,record.choices)
 		if not career.ok: return career
 		athletic = (int(career.record.value.data.flags.ability_spell_points)&2) != 0
 	return {"ok":true,"athleticism":athletic,"argonian":record.identity.race == "argonian"}
@@ -952,9 +961,9 @@ func magic_defender(scope: String, actor: String, policy: Dictionary) -> Diction
 	var racial: Dictionary = empty; var career: Dictionary
 	if _enemy_candidates.has(actor): career = policy.npcs.get(record.career,policy.npc_default).duplicate(true)
 	else:
-		if not policy.races.has(record.identity.race): return fail("Required current racial defense profile unavailable.")
-		if not record.choices.get("outcomes",[]).is_empty() or not record.choices.get("custom_career",{}).is_empty(): return fail("Required biography/custom-career defense adapter unavailable.")
-		var source := _career(record.career)
+		if not policy.get("races") is Dictionary or not policy.races.has(record.identity.race): return fail("Required current racial defense profile unavailable.")
+		if not record.choices.get("outcomes",[]).is_empty(): return fail("Unsupported unresolved biography outcomes.")
+		var source := _career(record.career,record.choices)
 		if not source.ok: return source
 		career = {}
 		for key in empty:
@@ -962,7 +971,7 @@ func magic_defender(scope: String, actor: String, policy: Dictionary) -> Diction
 			if value&~(7 if key == "spell_absorption" else 127): return fail("Unknown required career defense flags.")
 			career[key] = value
 		racial = policy.races[record.identity.race].duplicate(true)
-	return {"ok":true,"revision":record.revision,"willpower":entry.derived.attributes.willpower.live,"level":record.progression.actual_level,"racial":racial,"career":career,"biography":0,"provenance":"Current CHAR race/career/Willpower; authored no-biography grants; no active defensive effects"}
+	return {"ok":true,"revision":record.revision,"willpower":entry.derived.attributes.willpower.live,"level":record.progression.actual_level,"racial":racial,"career":career,"biography":0,"biography_modifiers":record.choices.get("origin",{}).get("modifiers",{}).duplicate(),"provenance":"Current CHAR race, career, biography and Willpower"}
 
 ## MAGIC owns the release or deferred use. CHAR publishes validated practice once.
 ## No separate CHAR receipt survives the synchronous owner handoff.
@@ -1013,7 +1022,7 @@ func sheet_projection(scope: String, actor: String) -> Dictionary:
 	var view := vital_projection(scope,actor)
 	if not view.ok or _enemy_candidates.has(actor): return fail("Current player character required.","stale")
 	var entry: Dictionary = _actors[actor]
-	var career := _career(entry.record.career)
+	var career := _career(entry.record.career,entry.record.choices)
 	if not career.ok: return career
 	var groups: Dictionary = career.tiers.duplicate(true)
 	var custom: Dictionary = entry.record.choices.custom_career
@@ -1032,6 +1041,35 @@ func sheet_projection(scope: String, actor: String) -> Dictionary:
 	view["recent_skills"] = entry.record.progression.get("recent_skills",{}).duplicate()
 	view.merge({"identity":entry.record.identity.duplicate(),"career":entry.record.career,"career_name":custom.get("name",career.record.value.data.name),"attributes":attributes,"skills":skills,"groups":groups,"level":entry.record.progression.actual_level,"pending":entry.record.progression.pending.size(),"fatigue_scale":_policy.value.fatigue_scale})
 	return view
+
+## Resolve only on History, using the same trait identities as creation.
+func history_specials(scope: String, actor: String) -> Dictionary:
+	var view := vital_projection(scope,actor)
+	if not view.ok or _enemy_candidates.has(actor): return fail("Current player character required.","stale")
+	var record: Dictionary = _actors[actor].record
+	if record.identity.creation_receipt != Created.VERSION: return fail("No created history.")
+	var policy: Dictionary = definitions.query("char.career","policy","stock")
+	if not policy.ok: return policy
+	var rules: Dictionary = policy.record.value
+	var traits: Array
+	if record.career == Created.CUSTOM:
+		traits = record.choices.custom_career.traits
+	else:
+		var career := _career(record.career)
+		if not career.ok: return career
+		var preset := Created.Preset.resolve(career.record.value.data,rules,_policy.value)
+		if not preset.ok: return preset
+		traits = preset.traits
+	var selected := {}
+	for id in traits: selected[id] = rules.traits[id].duplicate()
+	var racial: Dictionary = rules.races[record.identity.race].abilities
+	var added := ""
+	if racial.kind in ["resistance","immunity","critical_weakness","low_tolerance"]:
+		var key: String = racial.kind+"/"+racial.effect
+		if not selected.has(key) and rules.traits.has(key):
+			added = key
+			selected[key] = rules.traits[key].duplicate()
+	return {"ok":true,"traits":selected,"racial":added}
 
 ## An ordinary sheet exit acknowledges all outstanding skill highlights.
 ## The forced level allocation exit is a separate action in DFU.

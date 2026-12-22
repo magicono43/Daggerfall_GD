@@ -1,0 +1,287 @@
+{
+  "domain": "session.scenarios",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "privateers-hold-grants",
+      "value": {
+        "schema": "ph-created-grants-v1",
+        "gold": 100,
+        "coin": "gold",
+        "spellbook": "starter-spellbook",
+        "male": {
+          "shirt": "dfu-item-165",
+          "pants": "dfu-item-151"
+        },
+        "female": {
+          "shirt": "dfu-item-206",
+          "pants": "dfu-item-190"
+        },
+        "lights": {
+          "dfu-item-247": 5,
+          "dfu-item-253": 2
+        },
+        "materials": [
+          "iron",
+          "steel",
+          "silver",
+          "elven",
+          "dwarven",
+          "mithril",
+          "adamantium",
+          "ebony",
+          "orcish",
+          "daedric"
+        ],
+        "magic_skills": [
+          "destruction",
+          "restoration",
+          "illusion",
+          "alteration",
+          "thaumaturgy",
+          "mysticism"
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 AssignStartingGear, SetStartingSpells, StartingSpells.txt. MIT, see ../items/DFU_LICENSE.txt",
+          "spells": "SPELLS.STD ordinal IDs for legacy indices 1, 37, 2, 97, 8 and 44",
+          "policy": "STARTUP_CONTENT_REVIEW 2026-11-18"
+        },
+        "class-00": {
+          "equipment": [
+            {
+              "profile": "dfu-item-116",
+              "material": "steel",
+              "quantity": 1
+            }
+          ],
+          "spells": [
+            "classic-spell-000",
+            "classic-spell-035",
+            "classic-spell-001",
+            "classic-spell-086",
+            "classic-spell-007"
+          ]
+        },
+        "class-01": {
+          "equipment": [
+            {
+              "profile": "dfu-item-119",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": [
+            "classic-spell-007",
+            "classic-spell-041",
+            "classic-spell-035"
+          ]
+        },
+        "class-02": {
+          "equipment": [
+            {
+              "profile": "dfu-item-119",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": [
+            "classic-spell-007",
+            "classic-spell-001",
+            "classic-spell-035"
+          ]
+        },
+        "class-03": {
+          "equipment": [
+            {
+              "profile": "dfu-item-116",
+              "material": "steel",
+              "quantity": 1
+            }
+          ],
+          "spells": [
+            "classic-spell-000",
+            "classic-spell-035",
+            "classic-spell-001",
+            "classic-spell-086",
+            "classic-spell-007"
+          ]
+        },
+        "class-04": {
+          "equipment": [
+            {
+              "profile": "dfu-item-124",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": [
+            "classic-spell-086",
+            "classic-spell-001",
+            "classic-spell-000",
+            "classic-spell-035"
+          ]
+        },
+        "class-05": {
+          "equipment": [
+            {
+              "profile": "dfu-item-116",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": [
+            "classic-spell-041",
+            "classic-spell-001"
+          ]
+        },
+        "class-06": {
+          "equipment": [
+            {
+              "profile": "dfu-item-116",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": [
+            "classic-spell-035"
+          ]
+        },
+        "class-07": {
+          "equipment": [
+            {
+              "profile": "dfu-item-114",
+              "material": "steel",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "class-08": {
+          "equipment": [
+            {
+              "profile": "dfu-item-119",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "class-09": {
+          "equipment": [
+            {
+              "profile": "dfu-item-116",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "class-10": {
+          "equipment": [
+            {
+              "profile": "dfu-item-116",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "class-11": {
+          "equipment": [
+            {
+              "profile": "dfu-item-120",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "class-12": {
+          "equipment": [
+            {
+              "profile": "dfu-item-115",
+              "material": "steel",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "class-13": {
+          "equipment": [
+            {
+              "profile": "dfu-item-130",
+              "material": "iron",
+              "quantity": 1
+            },
+            {
+              "profile": "dfu-item-127",
+              "material": "steel",
+              "quantity": 1
+            },
+            {
+              "profile": "dfu-item-131",
+              "material": "",
+              "quantity": 24
+            }
+          ],
+          "spells": []
+        },
+        "class-14": {
+          "equipment": [
+            {
+              "profile": "dfu-item-127",
+              "material": "steel",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "class-15": {
+          "equipment": [
+            {
+              "profile": "dfu-item-126",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "class-16": {
+          "equipment": [
+            {
+              "profile": "dfu-item-118",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "class-17": {
+          "equipment": [
+            {
+              "profile": "dfu-item-120",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": []
+        },
+        "custom": {
+          "equipment": [
+            {
+              "profile": "dfu-item-120",
+              "material": "iron",
+              "quantity": 1
+            }
+          ],
+          "spells": [
+            "classic-spell-007",
+            "classic-spell-041",
+            "classic-spell-035"
+          ]
+        }
+      }
+    }
+  ]
+}

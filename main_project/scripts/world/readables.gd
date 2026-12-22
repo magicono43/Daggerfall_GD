@@ -151,6 +151,16 @@ func _map(shell: RefCounted, owner: Object, target: Dictionary, rule_id: String,
 	_release()
 	return {"ok":true,"kind":"discovered","committed":true,"message":shown.replace("%map",d.name)}
 
+## The sheet owns the parent window. Read only the completed CHAR text.
+## This temporary reader has no item, map note, bookmark or SAVE payload.
+func history(shell: RefCounted) -> Dictionary:
+	var sheet: Control = shell.character_view
+	if not is_instance_valid(sheet) or not sheet.active() or shell.core.busy(): return failure("Character Sheet unavailable.")
+	var identity: Dictionary = sheet.model.facts.identity
+	if identity.creation_receipt != preload("res://scripts/char/created_player.gd").VERSION: return failure("No completed biography.")
+	var edition := {"sheet_layer":sheet.layer,"title":"","author":"","sections":[{"anchor":"history","text":identity.biography}]}
+	return _open(shell,sheet,{},edition,{})
+
 func notebook(shell: RefCounted) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	if w == null or w._state.is_empty() or not shell.windows.top().is_empty() or shell.core.world != w or shell.core.busy(): return failure("Notebook unavailable.")

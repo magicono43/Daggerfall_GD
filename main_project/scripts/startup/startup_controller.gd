@@ -55,6 +55,8 @@ func start_settings(inputs: Dictionary, fallback := false, reset := false) -> Di
 		settings.declare(ALTERNATE_RANDOM_ENEMY_SELECTION,false,TYPE_BOOL,"live")
 		settings.declare("npc/infighting",false,TYPE_BOOL,"live")
 		settings.declare("npc/enhanced_combat_ai",true,TYPE_BOOL,"live")
+		settings.declare("creation/live_advancement",false,TYPE_BOOL,"live")
+		settings.declare("creation/item_lights",false,TYPE_BOOL,"live")
 		settings.declare("presentation/show_fps",false,TYPE_BOOL,"live")
 		if providers.get("presentation") != null:
 			providers.presentation.declare_settings(settings)

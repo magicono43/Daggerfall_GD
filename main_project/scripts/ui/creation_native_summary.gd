@@ -47,8 +47,7 @@ static func render(view: RefCounted, expected: Dictionary, selected: Dictionary)
 		if field.composition_owned(): return
 		if field.text != selected.name and not commit.call(): return
 		var result: Dictionary = view.action("begin",view.navigation.context())
-		if result.ok: Native.click(view)
-		elif result.get("kind") != "pending" and view._capture.is_empty():
+		if not result.ok and result.get("kind") != "pending" and view._capture.is_empty():
 			view.starting_view.message = str(result.get("reason","You must distribute your bonus points.")); view.shell.schedule_render())
 	if not view.starting_view.message.is_empty():
 		preload("res://scripts/ui/creation_popup.gd").notice(view,view.starting_view.message,func(): view.starting_view.message = ""; view.shell.schedule_render(),"summary-allocation")

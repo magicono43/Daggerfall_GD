@@ -21,6 +21,9 @@ static func save_score(context: Dictionary, bit: int, policy: Dictionary, modifi
 	var career: Dictionary = context.career
 	for pair in [["immunity","career_immune"],["critical_weakness","career_critical"],["low_tolerance","career_low"],["resistance","career_resistant"]]:
 		if int(career[pair[0]])&bit: score += int(policy[pair[1]])
+	var biography: Dictionary = context.get("biography_modifiers",{})
+	for mask in [2,4,64]:
+		if bit & mask: score += int(biography.get({2:"magic_modifier",4:"poison_modifier",64:"disease_modifier"}[mask],0))
 	score += int(context.biography)+modifier
 	if score >= int(policy.early): return {"early":true,"score":score,"percentage":0}
 	return {"early":false,"score":clampi(score+floori(float(context.willpower)/float(policy.willpower_divisor)),int(policy.minimum),int(policy.maximum))}

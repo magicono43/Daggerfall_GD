@@ -751,9 +751,10 @@ Player review and parent AV/IMP-035 gates remain open.
 ### Continuation, usability and acceptance
 
 **PH-22 / PH-24, 2026-12-21.** The [four-action title](evidence/PH-22-MAIN-MENU-2026-12-21.md)
-keeps native continuation and routes New Game to creation. Preset entry
-is confined to test setup. Player-created world entry, human review,
-whole PH-22, PH-24 and PH-25 remain open.
+supports native continuation and [playable created characters](evidence/PH-22-CREATED-ENTRY-2026-12-21.md).
+New Game → Overview → OK starts the actual character inside the cave.
+Preset entry stays in test setup. Human review, whole PH-22, PH-24,
+PH-25 and campaign initiation remain open.
 
 **PH-21 / PH-24, 2026-12-21.** [Separate-process checks](evidence/PH-07-21-RETURN-SELECTION-2026-12-21.md)
 cover level 16 before departure, in the clearing and after return with
@@ -802,7 +803,7 @@ system” or omit a playstyle the user expects. They are not dismissed work.
 | **PH-27 — Player magic and special item use** | Include a bounded playable caster kit/spellbook, healing/offensive spells and the actual item families selected by PH-14 if “full recreation” includes spellcaster/item-use play. Use IMP-033/034/058/064, including costs, effects, use/reading UI and persistence. Enemy casting remains required under PH-12 even if player spellcaster review is deferred. Do not label all magical loot usable while its handler is absent. |
 | **PH-28 — Climbing and alternate access** | User-selected climb/rappel/ledge scope: [IMP-040 C1 prompt](handoffs/IMP-040-C1-ADVANCED-CLIMBING-PROMPT.md), Advanced Climbing by default, with connected perpendicular-wall and real 3D pillar traversal as mandatory project extensions. Implementation/targeted qualification is recorded in the [C1 ledger](evidence/IMP-040-C1-2026-12-03.md); user feel review remains open. A functioning throne/lift and walking route must stand independently. Swimming, mounts, ships, general Recall and every traversal spell remain separate. |
 | **PH-29 — Full skill/level progression during the slice** | [Playable advancement and allocation](SKILL_ADVANCEMENT_CONTRACT.md) now connect ordinary practice, rest, optional live gains, N, and settled native continuation. Existing visit assignments survive claims. See [scope and evidence](evidence/PH-29-PROGRESSION.md). Human acceptance, travel, artifacts, training and parent gates remain open. |
-| **PH-30 — Full opening story and wider exterior** | Defer complete character-creator grants, shipwreck/opening quests, travel to Daggerfall, towns/services, politics and the campaign to M3 and their existing tasks. The PH-21 assignment selected a bounded exterior. The wider world can use the same [WORLD readiness interface](../../main_project/scripts/world/ARRIVALS.md). |
+| **PH-30 — Full opening story and wider exterior** | On 2026-12-21 the user selected [Begin Game with the created character](handoffs/PH-22-BEGIN-GAME-PRIVATEERS-HOLD-PROMPT.md), real starting grants and native save/load. The [interim implementation](evidence/PH-22-CREATED-ENTRY-2026-12-21.md) is ready for review. Opening quests, tutorial, campaign initialization, travel, towns and services remain deferred. PH-21 retains its bounded exterior and [WORLD readiness interface](../../main_project/scripts/world/ARRIVALS.md). |
 
 The physical spellbook in the ordinary PH opening kit supports Inventory Use.
 The [PH-27 physical spellbook ledger](evidence/PH-27-PHYSICAL-SPELLBOOK-2026-12-13.md)

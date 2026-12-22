@@ -339,7 +339,7 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 		if key not in [scenarios.KEY,scenarios.MELEE_KEY,scenarios.ENTRY_KEY]: return fail("Unsupported saved scenario capability.")
 		var selected: Dictionary = core.actors.definitions.query(scenarios.DOMAIN,"catalog",key)
 		var original: String = payload.get("traversal",{}).get("dungeon",payload.layout)
-		if not selected.ok or payload.get("scenario") != scenarios.native_identity(selected.record,payload.scenario.get("outfit","")) or original != selected.record.value.layout or payload.get("location") != selected.record.value.location: return fail("Required saved walking scenario identity/capability, outfit or content changed.")
+		if not selected.ok or not scenarios.matches(selected.record,payload.scenario) or original != selected.record.value.layout or payload.get("location") != selected.record.value.location: return fail("Required saved walking scenario identity/capability, outfit or content changed.")
 		if not fresh_dungeon and payload.get("routes",{}) != _route_versions(original): return fail("Saved route set changed. Restore the original content.")
 	for field in ["layout","location","definition"]:
 		if not payload.get(field) is String or payload[field].is_empty(): return fail("Stable local WORLD identity required: "+field)

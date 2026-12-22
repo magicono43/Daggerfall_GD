@@ -16,6 +16,14 @@ func bind_title(audit: RefCounted) -> void:
 	checks = audit.checks
 	observations = audit.observations
 
+func enter_creator() -> RefCounted:
+	if not title("before New Game","new_game"): return null
+	await tap(KEY_ENTER)
+	var view: RefCounted = shell.creation_view
+	var entered: bool = view != null and view.active() and not view.controlled and view.navigation.step().hook == "race"
+	check("focused New Game opens the real race page",true,entered)
+	return view if entered else null
+
 func exercise(audit: RefCounted) -> void:
 	bind_title(audit)
 	var c: RefCounted = host.controller

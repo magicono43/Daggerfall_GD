@@ -110,7 +110,7 @@ func prepare(caller: Object, request: Dictionary) -> Dictionary:
 		var read: Dictionary = a.definitions.query("npc.archetypes","catalog",record.career)
 		if not read.ok: return a._end(read)
 		career = {"ok":true,"record":read.record,"hp":int(read.record.value.health.get("hp_per_level",0)),"multiplier":{"numerator":0,"denominator":1}}
-	else: career = a._career(record.career)
+	else: career = a._career(record.career,record.choices)
 	if not career.get("ok",true): return a._end(career)
 	var sources: Dictionary = old.derived.sources.duplicate(true); sources.erase("magic-timed")
 	var derived: Dictionary = a._derive(record,sources,career)

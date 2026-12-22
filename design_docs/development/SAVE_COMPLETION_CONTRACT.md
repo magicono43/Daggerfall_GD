@@ -1,3 +1,14 @@
+**PH-22 / IMP-036, 2026-12-21.** See [created entry](evidence/PH-22-CREATED-ENTRY-2026-12-21.md).
+Restore pairs the created WORLD origin with the saved CHAR player.
+The initial rank uses that character's validated starting skills and
+career. The local provider requires the empty post-delivery construction
+pool, then joins normal movement, possessions, equipment, MAGIC, local
+visit, presentation, input and durable character identity. There is no
+creator, intro, opening clock reset, item allocation or initial spell
+delivery on load. The authored PH origin continues to check its own
+outfit, construction pool and baseline. This interim route confers no
+campaign capability or new omission recovery.
+
 **Physical archery extension, 2026-12-10:** World/collider/actor coverage precedes arrow resumption, with no release/payment/practice replay or load-time travel. Bow-hand compatibility is planned before replacement and applied under covered derived completion: preserve the bow, carried conflicting possession and remaining recovery while following the current application hand policy. Technical arrow work remains gated until coherent. See [physical archery](PHYSICAL_ARCHERY_CONTRACT.md).
 
 **Climbing C1 extension, 2026-12-03:** MOVE now publishes `movement-native-v4` with current secure/slipping contact, phase, velocity and release gates. Its locked DATA policy and selected RULE compatibility are validated before reconstruction. Actual rebuilt stationary support and full standing volume are checked after LOC door hydration, before reveal; restore performs no entry roll, practice or cost. Current rappelling/top-out positioning blocks capture through its own save restriction. No old-save reader or migration is provided. See [climbing owner contract](../../main_project/scripts/move/CLIMBING.md) and [execution/deferred ledger](evidence/IMP-040-C1-2026-12-03.md). Earlier dated versions retain their historical scope; parent/milestone acceptance and comprehensive/export gates remain open.

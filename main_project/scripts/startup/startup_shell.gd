@@ -493,8 +493,37 @@ func render() -> void:
 		_setup_button("preferences", open_preferences)
 		_setup_button("translations", open_authoring)
 	if controller.menu_entered:
+		_creation_setting("live_advancement","Advance new characters’ skills during play (default is after rest)")
+		_creation_setting("item_lights","Start new characters with five torches and two candles")
 		show_npc_settings()
 		show_fps_setting()
+
+func _creation_setting(option: String, fallback: String) -> void:
+	var setting := "creation/"+option
+	var generation := render_generation
+	var toggle := CheckBox.new()
+	toggle.name = "Creation_"+option
+	var presentation: RefCounted = controller.providers.get("presentation")
+	var locale: String = presentation.locale if presentation != null else "en"
+	var translate := func(key: String, value: String) -> String:
+		return preload("res://scripts/save/presentation.gd").text(controller.providers.definitions,locale,"creation."+key,value,{},"settings")
+	toggle.text = translate.call(option,fallback)
+	toggle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	toggle.button_pressed = controller.settings.effective.get(setting,false)
+	panel.add_child(toggle)
+	var status := Label.new()
+	status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status.hide()
+	panel.add_child(status)
+	toggle.toggled.connect(func(enabled: bool):
+		if generation != render_generation or not toggle.is_visible_in_tree(): return
+		var result: Dictionary = controller.settings.apply({setting:enabled},func(changes: Dictionary): return changes.size() == 1 and changes.get(setting) is bool)
+		toggle.set_pressed_no_signal(controller.settings.effective.get(setting,false))
+		if result.get("application") != "accepted" or not result.get("rejected",[]).is_empty():
+			status.text = translate.call("rejected","New character setting rejected.")
+		elif not result.ok: status.text = translate.call("unsaved","Setting applied for new characters. Choose Retry saving preferences to save it.")
+		else: status.text = translate.call("saved","Setting saved for new characters.")
+		status.show())
 
 func show_fps_setting(context_current := Callable()) -> void:
 	var toggle := CheckBox.new()

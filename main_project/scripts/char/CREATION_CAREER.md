@@ -180,3 +180,16 @@ composition: real race/career plus assigned later stages. Normal New Game never
 selects it. Assigned biography/portrait/allocations do not qualify actual affinity,
 distributions, portrait selection, grants or entry. IMP-036, runtime effect/stacking
 owners, native SAVE, later increments, human acceptance and M2/M3 remain open.
+
+## Runtime extension for Privateer's Hold
+
+The [PH-22 player route](../session/M2_ENTRY.md) resolves list and
+questionnaire careers from the published class. A custom career retains
+its complete validated fields on that player under the actor-local ID
+`custom`. CHAR translates the same policy evaluation into HP per level,
+magery, tiers and the nearest Q16 advancement factor. Movement, rest,
+equipment and physical combat consume supported traits through their
+existing projections. MAGIC consumes the same defensive flags and
+applicable last-assigned biography modifiers. Native validation checks
+the class and policy again. No draft ID or additional global class is
+published. Deferred campaign effects stay deferred.

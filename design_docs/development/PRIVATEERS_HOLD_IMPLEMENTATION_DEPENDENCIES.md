@@ -1,6 +1,12 @@
+**PH-22 / IMP-036, 2026-12-21.** The user selected the
+[created-character entry increment](handoffs/PH-22-BEGIN-GAME-PRIVATEERS-HOLD-PROMPT.md)
+using the accepted IMP-015 creator and bounded IMP-023 continuation.
+[Focused delivery](evidence/PH-22-CREATED-ENTRY-2026-12-21.md) connects
+CHAR, ITEM, MAGIC, placement and native SAVE. The deferred opening queue
+and campaign prerequisites below still gate full M3 entry.
+
 **PH-22 / PH-24, 2026-12-21.** See the [title review](evidence/PH-22-MAIN-MENU-2026-12-21.md).
-Players can continue a compatible save through Load Game while created-character
-entry remains pending. A checked test fixture still reaches the actual
+The earlier title pass covered continuation through Load Game. A checked test fixture still reaches the actual
 providers. It cannot satisfy fresh player entry or PH-25.
 
 **PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
@@ -363,7 +369,7 @@ follow through the same table or the detour notes below.
 | [IMP-040 — Alternate locomotion/travel](tasks/IMP-040.md) | User-selected climbing/rappel C1, PH-28; other alternate modes remain separate | **025, 033, 060** | [C1 prompt prepared](handoffs/IMP-040-C1-ADVANCED-CLIMBING-PROMPT.md). The bounded contribution avoids unrelated full-task mounts/ships/Recall requirements without removing their dependency edges. |
 | [IMP-037 — Trade/money settlement](tasks/IMP-037.md) | Any needed real currency settlement for treasure | **027, 032, 062** | Whole trade/services scope is a detour. Identify the actual coin/custody contract needed by PH-14 first. |
 | [IMP-038 — Quest/world restore integration](tasks/IMP-038.md) | Restore of quest/social/world state if those systems are enabled | **026, 029, 030, 031, 032** | Not a prerequisite for plain dungeon owner snapshots in PH-20. Each new enabled dungeon owner still needs its own real native participant. |
-| [IMP-036 — Full fresh-character opening](tasks/IMP-036.md) | Full creator grants, opening quests/story, PH-30 | **029, 030, 032, 033, 035, 037, 038, 058, 062** | Defer for this objective; the authored dungeon character does not need the entire M3 opening chain. |
+| [IMP-036 — Full fresh-character opening](tasks/IMP-036.md) | Created character, starting grants, opening quests/story, PH-30 | **029, 030, 032, 033, 035, 037, 038, 058, 062** | The user selected interim PH entry, grants and native continuation. Full campaign initialization retains these dependencies. |
 
 The current [dependency graph](DEPENDENCY_GRAPH.md) agrees with these direct
 edges. Task prose also names later integration providers; those are not silently

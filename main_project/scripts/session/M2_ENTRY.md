@@ -1,9 +1,19 @@
 # Privateer's Hold entry after PH-22
 
 On the [current title](../startup/README.md#after-continue), Load Game
-continues a compatible native character. New Game enters the creator only.
-There is no fresh playable shortcut. The dated entry instructions below
-record the state at each delivery.
+continues a compatible native character. New Game → Overview → OK admits
+one CHAR submission to CORE. A separate `privateers-hold-grants` record
+supplies grants. Only the site, local services and entry preparation are
+shared with the PH fixture. The landing resolves `new-game-opening` →
+`opening` → `placement-00001/record-00216` through the prepared layout
+and actual capsule. North is the approved DFU baseline. No ordinary door
+or exterior fallback is substituted. The opening clock, map, AI, audio,
+lighting, player, inventory and HUD join under cover. CORE releases its
+holds after readiness. The PH-only `ph-created-interior-v1` origin defers
+the campaign systems listed in [IMP-036](../../../design_docs/development/tasks/IMP-036.md).
+The [entry record](../../../design_docs/development/evidence/PH-22-CREATED-ENTRY-2026-12-21.md)
+covers lifetimes, controls, provenance and compatibility. The dated
+instructions below describe earlier deliveries.
 
 The checked preset remains `session.scenarios` / `catalog` /
 `privateers-hold-geometry`. The test fixture can select its default cave,

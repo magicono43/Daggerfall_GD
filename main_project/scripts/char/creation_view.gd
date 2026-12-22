@@ -135,6 +135,7 @@ func open(provider: RefCounted = null) -> Dictionary:
 	if not checked.ok: return checked
 	checked = navigation.bind(owner,read.record)
 	if not checked.ok: return checked
+	owner.configure_entry(shell.host.controller.settings.effective,navigation)
 	checked = navigation.start()
 	if not checked.ok: return checked
 	if inputs.has_method("initialize_draft"):
@@ -156,12 +157,15 @@ func open(provider: RefCounted = null) -> Dictionary:
 	return {"ok":true}
 
 func exit() -> void:
+	if _submission_failed: shell.message = ""
 	career_view.clear()
 	starting_view.clear()
 	navigation.discard()
 	_working.clear()
 	glyph_diagnostics.clear()
 	_capture.clear()
+	owner.dispose()
+	inputs = null
 	_render_generation += 1
 	if not layer.is_empty(): shell.windows.retire_layer(layer,_layer_scope)
 	layer = ""
@@ -169,6 +173,7 @@ func exit() -> void:
 
 func restart() -> void:
 	if not active(): return
+	if _submission_failed: shell.message = ""
 	career_view.clear()
 	starting_view.clear()
 	_working.clear()
@@ -258,6 +263,7 @@ func action(id: String, expected: Dictionary, value: Variant = null) -> Dictiona
 				_capture = checked.capture.duplicate(true)
 				checked = owner.submit(shell.core,_capture)
 				checked.ok = checked.get("kind") in ["pending","Succeeded"]
+				if not checked.ok and not _submission_failed: _capture.clear()
 		"retry":
 			checked = owner.retry(shell.core,_capture)
 			checked.ok = checked.get("kind") in ["pending","Succeeded"]
@@ -448,16 +454,20 @@ func render() -> void:
 				var applied: Dictionary = media.select_creation_videos(enabled)
 				notice = media.creation_videos_message(applied)
 				shell.schedule_render())
-	if not notice.is_empty(): host.label(notice)
+	if not notice.is_empty() and notice != shell.message: host.label(notice)
 	if not _capture.is_empty():
-		host.label("Retry uses the submitted character. Restart to change these choices.",15)
+		host.label(translated("entry.retry","Retry uses the same character. Restart to change your choices, or exit to return to the title."),15)
 		for id in _buttons:
 			if id not in ["retry","restart","exit"] and not id.begins_with("summary-page/"): _buttons[id].disabled = true
 	if not glyph_diagnostics.is_empty(): host.label("Some characters are unavailable in the current font. Your Unicode text is retained unchanged; install a compatible font pack to display them.",15)
 	if navigation.summary_locked(): host.label("Restart to change this selection after final review.")
 	if not art.ok and not current.art.is_empty(): host.label("Optional interface artwork unavailable; using the readable fallback.",15)
-	var focus: Control = _editors.get(_focus,_buttons.get(_focus,_buttons.get("back")))
-	if focus is BaseButton and focus.disabled: focus = _buttons.get("retry",_buttons.get("exit"))
+	# Spending the last point disables its arrow. Keep the next fresh
+	# confirmation on Overview, away from the destructive Exit action.
+	var fallback: Control = _buttons.get("summary/confirm",_buttons.get("back"))
+	var focus: Control = _editors.get(_focus,_buttons.get(_focus,fallback))
+	if focus is BaseButton and (focus.disabled or not focus.visible):
+		focus = _buttons.get("retry",_buttons.get("summary/confirm",_buttons.get("exit")))
 	if focus != null: call_deferred("_focus_control",focus,_render_generation)
 
 func _focus_control(control: Control, generation: int) -> void:
@@ -681,6 +691,10 @@ func _terminal(result: Dictionary) -> void:
 	if _capture.is_empty() or (result.get("id") != _capture.id and not str(result.get("id","")).begins_with(_capture.id+"/retry-")): return
 	_submission_failed = result.kind == "Failed"
 	if result.kind == "Succeeded": exit()
+	elif result.kind == "Cancelled" and active():
+		_capture.clear()
+		notice = result.reason
+		shell.schedule_render()
 	elif active():
 		notice = str(result.get("reason",""))
 		shell.schedule_render()

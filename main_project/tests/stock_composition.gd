@@ -62,7 +62,7 @@ const EXPECTED := {
 	"readables.works":{"catalog":92},
 	"rule.holidays":{"annual":53},
 	"save.policy":{"policies":1},
-	"session.scenarios":{"catalog":3},
+	"session.scenarios":{"catalog":4},
 	"text.catalogs":{"character":143,"creation":20,"currency":9,"hud":4,"portable-lights":29,"quick-use":19,"recovery":60,"rest":24,
 		"save-publication":14,"save-slots":123,"spellbook":354,"status":32,"weapon-materials":15},
 	"text.fonts":{"installed":2},

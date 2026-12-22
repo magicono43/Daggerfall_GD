@@ -4,6 +4,7 @@ const DOMAIN := "session.scenarios"
 const VERSION := "m2-scenario-v1"
 const KEY := "m2-walking-room"
 const MELEE_KEY := "m2-melee-room"
+const Grants = preload("res://scripts/data/creation_grants.gd")
 const ENTRY_KEY := "privateers-hold-geometry"
 const ROOT := "res://content/scenarios/"
 var magic_definitions: RefCounted # Explicit composition; semantic references stay with MAGIC.
@@ -41,6 +42,32 @@ static func native_identity(record: Dictionary, outfit: Variant = "") -> Diction
 	var result := {"capability":"m2-melee-native-v1" if key == MELEE_KEY else "dungeon-doors-native-v1" if key == ENTRY_KEY else "m2-walking-native-v1","key":key,"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
 	if not outfit.is_empty(): result["outfit"] = outfit
 	return result
+## The playable PH origin uses the site's requirements without the fixture's
+## actor, outfit or magic. The schema pins the interim, campaign-free boundary.
+static func created_site(v: Dictionary) -> Dictionary:
+	var site := {}
+	for key in ["schema","layout","location","route","requirements","lighting","label","provenance"]:
+		site[key] = v[key].duplicate(true) if v[key] is Dictionary else v[key]
+	site.requirements.erase("possessions")
+	site["actor"] = {"actor":"player","level":1}
+	return site
+
+static func created_identity(record: Dictionary) -> Dictionary:
+	if record.identity.record != ENTRY_KEY: return {}
+	var values := created_site(record.value)
+	var sources := {}
+	for key in ["schema","layout","location","route","requirements","lighting"]:
+		sources[key] = record.fields.get(key,{})
+	values.erase("label")
+	values.erase("provenance")
+	return {"capability":"dungeon-doors-native-v1","key":ENTRY_KEY,"start":"ph-created-interior-v1",
+		"definition":preload("res://scripts/data/variant_resolution.gd").digest(values),
+		"origin":preload("res://scripts/save/native_vectors.gd").encode({"identity":record.identity,"fields":sources})}
+
+static func matches(record: Dictionary, saved: Dictionary) -> bool:
+	if saved.has("start"): return saved == created_identity(record)
+	return saved == native_identity(record,saved.get("outfit",""))
+
 static func captured_actor(v: Dictionary) -> Dictionary:
 	# JSON input numbers are validated integral values; CHAR's runtime request
 	# intentionally requires actual integer types. Normalize only these fields.
@@ -54,11 +81,12 @@ func declaration() -> Dictionary:
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Scenario catalog required."
 func bundled_contributions() -> Array:
 	var result := []
-	for file in ["m2.json","m2_melee.json","ph_geometry.json"]: result.append({"root":ROOT,"file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+file)})
+	for file in ["m2.json","m2_melee.json","ph_geometry.json","ph_grants.json"]: result.append({"root":ROOT,"file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 func validate_record(id: String, v: Dictionary) -> String:
+	if id == Grants.KEY: return Grants.reason(v)
 	if not preload("res://scripts/save/bounded_json.gd").plain(v) or v.size() != 10+int(v.has("review_routes"))+int(v.has("outfits"))+int(v.has("magic")) or v.get("schema") != VERSION: return "Complete versioned authored scenario required."
 	if v.has("magic"):
 		if id != ENTRY_KEY or not preload("res://scripts/magic/definitions.gd").keys(v.magic,["grants"]) or not v.magic.grants is Array: return "Explicit authored PH learned grants required."
@@ -124,6 +152,7 @@ func _combat_reference_error(resources: Dictionary, combat: Dictionary, models: 
 func reference_targets(domain: String, resources: Dictionary) -> Array:
 	var layouts := []
 	for record: Dictionary in resources.get(DOMAIN+":catalog",{}).get("records",{}).values():
+		if record.identity.record == Grants.KEY: continue
 		if domain == Lighting.DOMAIN:
 			if record.value.lighting.has("profile"): layouts.append(Lighting.PATH+"#"+record.value.lighting.profile)
 		else: layouts.append(record.value.layout)
@@ -140,6 +169,11 @@ func validate_references(resources: Dictionary) -> Array:
 	for id in resources.get(DOMAIN+":catalog",{}).get("records",{}):
 		var record: Dictionary = resources[DOMAIN+":catalog"].records[id]
 		var v: Dictionary = record.value
+		if id == Grants.KEY:
+			for issue in Grants.references(v,resources,magic_definitions,_magic_ticket):
+				var source: Dictionary = record.fields[issue.field]
+				issues.append(_reference_issue(record,source,issue.target,issue.reason))
+			continue
 		var parts: PackedStringArray = v.layout.split("#")
 		var layout_record: Dictionary = resources.get("layout.inputs:"+parts[0],{}).get("records",{}).get(parts[1] if parts.size() == 2 else "",{})
 		var layout: Dictionary = layout_record.get("value",{})

@@ -6,6 +6,19 @@ accepted. Increment 4, parent IMP-015, IMP-036, native SAVE and named milestone
 gates remain open. Normal fresh entry remains gated. Earlier pending language in
 the original machine-run evidence is historical.
 
+## Player entry after PH-22
+
+The later [created PH start](../session/M2_ENTRY.md) consumes only
+active obligations. Final skill values already include biography.
+`created_player.gd` carries permanent values, standing targets,
+nonexecuting declarations, last assigned modifiers and the resolved
+history into CHAR. `starting_inventory.gd` resolves addressed rewards,
+including book identity, price and cover, and applies signed gold in
+order with a floor after each change. Restart discards the assignment.
+Cancellation retains draft choices. Reload restores settled possessions.
+Plate gauntlets use the replaceable fixed variant 1 (DFU ItemBuilder).
+The acceptance statement above records increment 3's date and scope.
+
 ## DATA and supported sources
 
 `creation_biography_inputs.gd` extends the real race/career provider and
@@ -176,11 +189,11 @@ actions. Repeated confirmation/capture/retry retain the same resolved intent.
 
 Each selected biography effect has a captured obligation identity and
 `represented_in_candidate` marker. Skills are displayed with biography included,
-while the accepted rolled/allocated baseline excludes it. IMP-036 must commit
-that baseline, apply selected biography once, then capture progression baseline
-before later grants. Noncurrent cached outcomes do not enter obligations.
-No actor, possession, spell membership, faction standing, quest, placement,
-cinematic or native SAVE is created by this increment.
+while the rolled and allocated values alone exclude it. The PH start uses
+the validated final skill values directly for permanent skills and progression.
+Applying those same biography adjustments again would double-count them.
+Noncurrent cached outcomes do not enter obligations. The creator alone
+cannot issue possessions, spells, standing, quests or a gameplay session.
 
 ## Review and remaining integration
 
@@ -210,8 +223,9 @@ the automated suite alone installs the French/CJK wrapping/font-recovery fixture
 `creation_biography_review_inputs.gd` assigns only name, portrait and reflexes.
 Biography, affinity, rewards, rolls and allocations use production providers.
 `tools/review_creation_biography.ps1` rebuilds and runs the labelled review;
-normal New Game never borrows its assigned later providers. Comprehensive polish,
-physical controller/IME results, completed history display/SAVE compatibility,
-runtime modifier/standing/grant consumers, IMP-036 and M2/M3 stay explicitly open.
+normal New Game never borrows its assigned later providers. The PH entry
+above covers History, supported local modifiers, starting grants and native
+load. Physical controller/IME results, campaign standing and reaction,
+the full IMP-036 integration and milestone gates remain separate.
 
 Navigation correction: Back from Name skips the biography question step when the selected method is automatic, returning to the method chooser without discarding generated outcomes. Manual biography still returns to its question page. This is handled in shared creation navigation so button and Escape paths agree.

@@ -130,6 +130,9 @@ func summary_edit(expected: Dictionary, hook: String) -> Dictionary:
 			return {"ok":true}
 	return Draft.failure("flow","Summary editor binding unavailable.")
 
+func completed(steps: Array, required: Array) -> bool:
+	return active() and step().get("hook") == "summary" and steps == _path and _visited.has_all(required)
+
 func capture(expected: Dictionary) -> Dictionary:
 	if not Draft.same_value(expected,context()) or step().get("hook") != "summary": return Draft.failure("stale","Complete the required creation route before confirmation.")
 	var required: Array = []

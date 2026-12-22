@@ -32,7 +32,7 @@ static func reason(v: Variant) -> String:
 	return ""
 static func construction(entry: Dictionary) -> Dictionary:
 	var result := {"profile":entry.profile,"body":entry.body,"category":entry.get("category","weapon"),"quantity":entry.get("quantity",1)}
-	for field in ["material","style"]:
+	for field in ["material","style","dye"]:
 		if entry.has(field): result[field] = entry[field]
 	return result
 static func pool(v: Dictionary) -> Array:

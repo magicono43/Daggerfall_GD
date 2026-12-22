@@ -16,6 +16,53 @@ var _capture_ids: Dictionary = {}
 var _admitted: Dictionary = {}
 var _requests: Dictionary = {}
 var _retry_serial := 0
+var _route: WeakRef
+var _options := {}
+var _attire := {} # Assigned once per draft/gender, through edits and cancellation.
+var _failed := ""
+
+func configure_entry(settings: Dictionary, navigation: RefCounted) -> void:
+	_route = weakref(navigation)
+	_options = {"mode":"live-ranked-v1" if settings.get("creation/live_advancement",false) else "vanilla-ranked-v1",
+		"item_lights":settings.get("creation/item_lights",false)}
+
+func _release_submission() -> void:
+	_captures.clear()
+	_capture_ids.clear()
+	_admitted.clear()
+	_requests.clear()
+	_failed = ""
+
+## CORE consumes only the active owner's exact request, including the route,
+## revision and all final proofs. A detached dictionary alone confers no authority.
+func authentic(intent: Dictionary, definitions: RefCounted) -> bool:
+	if not _failed.is_empty() or _route == null or _route.get_ref() == null or _draft.is_empty() or definitions == null or definitions.content_ticket() != _content: return false
+	var navigation: RefCounted = _route.get_ref()
+	if navigation.owner != self: return false
+	var id: String = _admitted.get(_draft.id,"")
+	if id.is_empty() or not same_value(_requests.get(id),intent): return false
+	var capture_value: Dictionary = intent.selection.creation
+	if not same_value(capture_value,_captures.get(_capture_ids.get(id,""))) or capture_value.draft.revision != _draft.revision: return false
+	if not same_value(capture_value.draft.selections,_draft.selections) or not same_value(capture_value.draft.retained,_draft.retained): return false
+	var flow: Dictionary = definitions.query("char.creation","flows","stock")
+	if not flow.ok or not same_value(external_value(flow.record),capture_value.route.source): return false
+	var active_route := false
+	for path in flow.record.value.routes:
+		if path.class_method == _draft.selections.class_method and path.biography_method == _draft.selections.biography_method and path.steps == capture_value.route.steps: active_route = true
+	if not active_route or not navigation.completed(capture_value.route.steps,capture_value.required) or not capture_value.has("start"): return false
+	var inputs: Object = _bindings.name.validate.get_object()
+	if inputs == null or inputs.get_script() != preload("res://scripts/char/creation_identity_inputs.gd") or inputs.definitions != definitions: return false
+	var providers: Dictionary = inputs.bindings()
+	for section in capture_value.required:
+		if _bindings[section] != providers.get(section) or capture_value.draft.validated[section].provider != providers[section].id: return false
+	return true
+
+func settle(attempt: String, kind: String) -> void:
+	var id: String = _admitted.get(_draft.get("id",""),"")
+	if _requests.get(id,{}).get("id") != attempt: return
+	if kind == "Failed": _failed = attempt
+	else: _release_submission()
+
 var _assigned_questions: Array = []
 var _question_generation: Dictionary = {}
 var questionnaire_material: Callable # Trusted deterministic fixture seam; OS entropy normally.
@@ -65,6 +112,10 @@ func discard() -> void:
 	_draft.clear()
 	_assigned_questions.clear()
 	_question_generation.clear()
+	_attire.clear()
+	_release_submission()
+
+func _forget_unsubmitted() -> void:
 	for key: String in _captures.keys():
 		if _admitted.get(_captures[key].draft.id) != _captures[key].id:
 			_capture_ids.erase(_captures[key].id)
@@ -161,6 +212,7 @@ func generate_questionnaire(expected: Dictionary) -> Dictionary:
 
 func edit(section: String, expected: Dictionary, value: Variant, record_name_outcome := false) -> Dictionary:
 	if not current(expected): return failure("stale", "This creation view has retired.")
+	if _admitted.has(_draft.id): return failure("submitted","The submitted character cannot change during entry. Restart to make changes.")
 	if section not in SECTIONS: return failure("invalid", "Unknown creation section.")
 	if record_name_outcome and section != "name": return failure("invalid","Only a deliberate name suggestion can record an equal-text outcome.")
 	if not plain(value): return failure("invalid","Creation input requires bounded exact value data.")
@@ -179,6 +231,7 @@ func edit(section: String, expected: Dictionary, value: Variant, record_name_out
 	candidate.validated[section] = {"provider":_bindings[section].id,"semantic_ready":checked.semantic_ready,"provenance":checked.provenance,"errors":checked.errors}
 	candidate.invalidated = checked.invalidate.duplicate()
 	candidate.revision += 1
+	_forget_unsubmitted()
 	_draft = candidate
 	return {"ok":true,"kind":"changed","token":token(),"invalidated":checked.invalidate.duplicate()}
 
@@ -223,13 +276,27 @@ func capture(expected: Dictionary, required: Array, route_receipt: Dictionary) -
 		var captured_draft := projection()
 		captured_draft.validated = current_validations
 		_captures[key] = external_value({"schema":"creation-submission-v1","id":"creation-submit-%d" % _submission_serial,"draft":captured_draft,"required":required.duplicate(),"route":route_receipt.duplicate(true)})
+		if _route != null and _bindings.name.validate.get_object().get_script() == preload("res://scripts/char/creation_identity_inputs.gd"):
+			var inputs: RefCounted = _bindings.name.validate.get_object()
+			var gender: String = _draft.selections.gender
+			if not _attire.has(gender):
+				var attire: Dictionary = preload("res://scripts/item/starting_inventory.gd").attire(inputs,gender)
+				if not attire.ok:
+					_captures.erase(key)
+					return attire
+				_attire[gender] = attire.selection
+			_captures[key]["start"] = external_value(_options.merged(_attire[gender]))
 		_capture_ids[_captures[key].id] = key
-	elif _captures[key].required != required or _captures[key].route != route_receipt:
+	elif not same_value(_captures[key].draft.validated,external_value(current_validations)):
+		return failure("identity","The validated character has changed. Recheck the overview.")
+	elif not same_value(_captures[key].required,required) or not same_value(_captures[key].route,route_receipt):
 		return failure("identity", "Changed route under an existing submission identity.")
 	return {"ok":true,"capture":_captures[key].duplicate(true)}
 
 func submit(core: RefCounted, capture_value: Dictionary) -> Dictionary:
 	if not plain(capture_value) or not capture_value.get("id") is String or not _capture_ids.has(capture_value.id) or not same_value(_captures[_capture_ids[capture_value.id]],capture_value): return failure("identity", "Unknown or modified immutable creation submission.")
+	if _draft.is_empty() or capture_value.draft.revision != _draft.revision: return failure("stale","The creation revision has retired.")
+	if not _failed.is_empty(): return failure("retry","Use Retry Begin Game to submit the same character.")
 	var draft_id: String = capture_value.draft.id
 	if _admitted.has(draft_id) and _admitted[draft_id] != capture_value.id: return failure("submitted","This draft already has an immutable submitted intent.")
 	if not _admitted.has(draft_id) and (_draft.is_empty() or _draft.id != draft_id): return failure("stale","The creation draft has retired.")
@@ -238,26 +305,46 @@ func submit(core: RefCounted, capture_value: Dictionary) -> Dictionary:
 	if not _requests.has(capture_value.id): _requests[capture_value.id] = {"id":capture_value.id,"mode":"new","origin":core.snapshot().session,"selection":{"creation":capture_value.duplicate(true)}}
 	# Seal before invoking CORE: reentrant requests cannot switch the capture.
 	_admitted[draft_id] = capture_value.id
-	return core.request(_requests[capture_value.id].duplicate(true))
+	return _request(core,_requests[capture_value.id])
+
+func _request(core: RefCounted, request: Dictionary) -> Dictionary:
+	var result: Dictionary = core.request(request.duplicate(true))
+	# Immediate refusal never reached an operation. Synchronous delivery may
+	# already have released everything through settle().
+	if result.get("kind") == "Failed": settle(request.id,"Failed")
+	elif result.get("kind") not in ["pending","Succeeded","Cancelled"]:
+		_requests.clear()
+		_admitted.clear()
+	return result
 
 func retry(core: RefCounted, capture_value: Dictionary) -> Dictionary:
 	if _admitted.get(capture_value.get("draft",{}).get("id","")) != capture_value.get("id") or not _requests.has(capture_value.id): return failure("identity","Retained submitted creation required for retry.")
 	var original: Dictionary = _requests[capture_value.id]
 	if not plain(capture_value) or not same_value(original.selection.creation,capture_value): return failure("identity","Captured retry input changed.")
 	if core.busy(): return failure("busy","Another CORE operation is active.")
-	var previous: Dictionary = core.request(original.duplicate(true))
-	if previous.get("kind") != "Failed": return failure("retry","Only a terminal failed creation request can be explicitly retried.")
+	if original.id != _failed: return failure("retry","Only a failed entry can be retried.")
+	if _route != null:
+		var nav: RefCounted = _route.get_ref()
+		if nav == null: return failure("stale","Creation has ended.")
+		var checked: Dictionary = nav.capture(nav.context())
+		if not checked.ok or not same_value(checked.capture,capture_value): return failure("stale","Recheck the submitted character or restart.")
 	if core.snapshot().session != original.origin: return failure("stale","Original replacement scope retired.")
 	_retry_serial += 1
 	var request := original.duplicate(true)
 	request.id = capture_value.id+"/retry-%d" % _retry_serial
 	_requests[capture_value.id] = request
-	return core.request(request.duplicate(true))
+	_failed = ""
+	var result := _request(core,request)
+	if result.get("kind") not in ["Failed","pending","Succeeded","Cancelled"] and not _draft.is_empty():
+		# A refusal before admission leaves the prior failed attempt retryable.
+		_admitted[capture_value.draft.id] = capture_value.id
+		_requests[capture_value.id] = original
+		_failed = original.id
+	return result
 
 func dispose() -> void:
 	discard()
 	_bindings.clear()
-	_captures.clear()
-	_capture_ids.clear()
-	_admitted.clear()
-	_requests.clear()
+	_route = null
+	_options.clear()
+	_content = -1

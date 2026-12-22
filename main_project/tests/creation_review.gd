@@ -1,5 +1,5 @@
 extends RefCounted
-## Uses the normal shell and actual creation controls; never enables gameplay.
+## Uses the normal shell and actual creation controls; production entry requires the real providers.
 func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	if fixture.get("popup_preview",false): return await preload("res://tests/creation_popup_preview.gd").new().run(shell,fixture)
 	if fixture.get("presentation_review",false): shell.get_window().title = "IMP-015 increment 4 — Production character creation review"
@@ -26,10 +26,10 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		provider.prepare()
 	if fixture.get("presentation_review",false): view.open()
 	else: view.open(provider)
-	view.notice = "CONTROLLED REVIEW: choose the assigned choices on each page. Enter any valid fixture name. Both class routes and both biography methods use explicit assigned outcomes; Begin Game reaches the real stock unavailable-entry response. No playable character or grants are created."
+	view.notice = "CONTROLLED REVIEW: choose the assigned choices on each page. Enter any valid fixture name. Assigned outcomes cannot enter the dungeon."
 	if fixture.get("career_review",false): view.notice = "RACE AND CAREER REVIEW: race, gender, eighteen presets, questionnaire and Custom use real production data and mechanics. Biography, name, portrait, allocations and reflexes use explicitly assigned later-stage inputs only. No biography affinity, starting rolls, grants or playable entry is qualified."
 	if fixture.get("biography_review",false): view.notice = "BIOGRAPHY AND STARTING ROLLS REVIEW: all increment-3 biography, attributes and skills use production DATA/CHAR semantics. Only name, portrait and reflexes use assigned later-stage providers. No live grants or playable entry."
-	if fixture.get("presentation_review",false): view.notice = "INCREMENT 4 PRESENTATION REVIEW: every creation choice uses production providers and classic content. Begin Game plays enabled introductory clips, then reports unavailable playable entry. No live actors or grants."
+	if fixture.get("presentation_review",false): view.notice = "The Overview OK button starts the created character in Privateers Hold after any enabled introduction."
 	shell.session_shell.render()
 	if fixture.get("race_popup_review",false):
 		# Deliberately open an uncommitted candidate through its stock control.
@@ -43,7 +43,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var checks: Array = []
 	checks.append({"scenario":"review opens real creation window","expected":"creation","actual":shell.session_shell.windows.top().get("window")})
 	checks.append({"scenario":"review explicit controlled label","expected":not fixture.get("presentation_review",false),"actual":view.controlled})
-	checks.append({"scenario":"review real entry still unavailable","expected":false,"actual":shell.session_shell.core.provider.prepare({},{}).ok})
+	checks.append({"scenario":"review opens without starting gameplay","expected":false,"actual":shell.session_shell.core.snapshot().ready})
 	if fixture.get("race_popup_review",false):
 		checks.append({"scenario":"popup preview opens stock Nord candidate","expected":"nord","actual":view.career_view.candidate})
 		checks.append({"scenario":"popup preview commits no race","expected":false,"actual":view.owner.projection().selections.has("race")})

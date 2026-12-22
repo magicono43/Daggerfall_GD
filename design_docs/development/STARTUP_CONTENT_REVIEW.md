@@ -32,6 +32,36 @@ Sources are Assets/Scripts/Game/Items/ItemHelper.cs#AssignStartingGear, Assets/S
 
 Biography effects precede gear/spells in StartNewCharacter. The progression baseline is captured afterward. The approved creation draft must identify already represented effects to prevent duplicate application. Biography outcomes are data-dependent, so the selected draft's resolved effects and grants must be included in each startup fixture rather than adding a universal biography reward.
 
+### Interim PH implementation
+
+The [PH-22 delivery](evidence/PH-22-CREATED-ENTRY-2026-12-21.md) implements
+these grants through [ph_grants.json](../../main_project/content/scenarios/ph_grants.json).
+Stable address `session.scenarios:catalog#privateers-hold-grants` accepts
+replacement or top-level patch. Supply the complete equipment and spell
+arrays for a changed `class-00` through `class-17` or `custom` row.
+Empty spell arrays are valid. Custom eligibility uses the primary and
+major sets only. The item-light supply option defaults off, matching
+`PlayerTorchFromItems=False` in DFU defaults. It affects the initial
+inventory only. Existing local lighting and portable light controls continue.
+
+Material indices, money, lights, male and female clothing, spellbook and
+eligible schools are separate fields. Final publication checks references
+against the candidate. Starting clothing uses current paper-doll body
+mappings and assigned dye and style. Biography plate gauntlets use the
+fixed non-leather variant 1 in the replaceable biography policy.
+Gold adjustments stay ordered, with a floor at zero after each, before the
+base grant. Biography skill changes are already represented in final skills.
+Retained but deselected answers cannot grant anything.
+
+Classic spell source addresses use zero-based ordinals. Pinned Buoyancy
+(legacy 2, ordinal 1) records Cold for a Magic-only water-walking effect.
+MAGIC converts the exact shipped data field to Magic at spell resolution
+and preserves the raw element, coordinates and correction metadata.
+A package or loose data field owns its chosen element, even if it retains
+the stock source receipt. The shared raw catalog remains unchanged for
+native ITEM compatibility. The [delivery record](evidence/PH-22-CREATED-ENTRY-2026-12-21.md)
+gives the input digest and provider checks.
+
 ## Opening trace
 
 StartNewCharacter initializes accounts/houses, regional data and weather, then starts _TUTOR__ before _BRISIEN. The source releases pause before those starts; the approved target retains entry gating through immediate presentations.

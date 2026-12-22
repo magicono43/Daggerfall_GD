@@ -478,11 +478,16 @@ func request(intent: Dictionary) -> Dictionary:
 	if not _plain_data(intent):
 		return {"kind": "invalid", "reason": "Intent must contain immutable value data, not runtime objects."}
 	var captured := intent.duplicate(true)
+	if not captured.get("selection",{}) is Dictionary:
+		return {"kind":"invalid","reason":"Session selection must be a record."}
+	if captured.get("selection",{}).has("creation") and (captured.get("mode") != "new" or not captured.selection.creation is Dictionary):
+		return {"kind":"invalid","reason":"Creation requires a New Game submission."}
 	var id := str(captured.get("id", ""))
 	if id.is_empty():
 		return {"kind": "invalid", "reason": "Request identity required."}
 	if _receipts.has(id):
-		return _receipts[id].result.duplicate(true) if _receipts[id].intent == captured else {"kind": "invalid", "reason": "Identity reused with changed intent."}
+		var same: bool = creation.same_value(_receipts[id].intent,captured) if captured.get("selection",{}).has("creation") else _receipts[id].intent == captured
+		return _receipts[id].result.duplicate(true) if same else {"kind": "invalid", "reason": "Identity reused with changed intent."}
 	if _publishing or _finishing:
 		return {"kind": "busy", "reason": "Lifecycle notification in progress; submit at a safe boundary."}
 	if busy() or _blocked or _save_capture or saves.pending() or saves.restore.busy() or actors.persistence.busy():
@@ -502,32 +507,33 @@ func request(intent: Dictionary) -> Dictionary:
 	_operation = {"intent": captured, "generation": _serial, "scope": _state.session, "prepared": {}}
 	if mode == "load" and captured.get("selection",{}).get("schema") == "native-load-selection-v1": _operation["native_provider"] = weakref(provider)
 	last_intent = captured.duplicate(true)
-	_receipts[id] = {"intent": captured, "result": {"kind": "pending", "id": id}}
+	var delivery := {"intent": captured, "result": {"kind": "pending", "id": id}}
+	_receipts[id] = delivery
 	randomness.suspend_operation(true)
 	_operation_hold = gates.acquire("operation:" + id, "", ["simulation", "input", "save"])
 	_commit({"operation": id, "phase": "preflight"}, "request admitted")
 	if not busy() or _operation.intent.id != id or _state.phase != "preflight":
-		return _receipts[id].result.duplicate(true)
+		return delivery.result.duplicate(true)
 	if mode == "return" and _state.session.is_empty():
 		_finish("Succeeded", "Already at menu; unchanged.")
-		return _receipts[id].result.duplicate(true)
+		return delivery.result.duplicate(true)
 	var current := ticket()
 	if mode in ["new", "load"]:
 		_operation.random_ticket = current.duplicate(true)
 		var initialized: Dictionary = randomness.prepare(current, mode)
 		if not _matches(current, "preflight"):
-			return _receipts[id].result.duplicate(true)
+			return delivery.result.duplicate(true)
 		if not initialized.ok:
 			complete_preflight(current, initialized)
-			return _receipts[id].result.duplicate(true)
+			return delivery.result.duplicate(true)
 	if mode == "load" and captured.get("selection",{}).get("schema") == "native-load-selection-v1":
 		# Allow the stock busy/cancel view to present before bounded owner-thread work.
 		call_deferred("_prepare_native",current.duplicate(true),captured.selection.duplicate(true))
-		return _receipts[id].result.duplicate(true)
+		return delivery.result.duplicate(true)
 	var checked: Dictionary = {"ok": true} if mode in ["return", "death", "shutdown"] else provider.prepare(current, captured.duplicate(true))
 	if not checked.get("pending", false):
 		complete_preflight(current, checked)
-	return _receipts[id].result.duplicate(true)
+	return delivery.result.duplicate(true)
 
 func _prepare_native(value: Dictionary, selection: Dictionary) -> void:
 	if not _matches(value,"preflight"): return
@@ -549,6 +555,7 @@ func complete_preflight(value: Dictionary, result: Dictionary) -> bool:
 	if not _matches(value, "preflight"):
 		return false
 	if not result.get("ok", false):
+		if _operation.intent.get("selection",{}).has("creation"): provider.cancel_preparation(value)
 		_operation["failure_kind"] = result.get("kind","Failed")
 		_finish("Failed", result.get("reason", "Preparation failed."))
 		return true
@@ -570,6 +577,7 @@ func complete_preflight(value: Dictionary, result: Dictionary) -> bool:
 	if _operation.intent.mode in ["new","load"] and calendar.definitions != null:
 		var clock_checked: Dictionary = calendar.preflight(_operation.intent.mode,result.get("calendar_state"))
 		if not clock_checked.ok:
+			provider.cancel_preparation(value)
 			_finish("Failed",clock_checked.reason)
 			return true
 	_operation.prepared = result.duplicate(true)
@@ -701,9 +709,10 @@ func complete_cleanup(value: Dictionary, result: Dictionary) -> bool:
 	gates.hud_bound = false
 	_commit({"session": "", "status": "absent", "ready": false, "baseline_ready": false}, "scope safely ended", "session_ended" if not old.is_empty() else "", {"session": old, "reason": last_intent.get("mode", "failure")})
 	if work.purpose == "failure" or not busy():
-		_commit({"application": "recovery", "phase": "failed"}, "Safe cleanup complete. Retry, Main Menu or Quit.")
+		var creator: bool = busy() and _operation.intent.get("selection",{}).has("creation") and not creation.token().is_empty()
+		_commit({"application": "menu" if creator else "recovery", "phase": "failed"}, "Safe cleanup complete. Retry, Main Menu or Quit.")
 		if busy():
-			_finish("Failed", "Initialization failed; incomplete session cleaned.")
+			_finish("Failed", _operation.get("entry_failure","Initialization failed; incomplete session cleaned."))
 		return true
 	if _operation.intent.mode in ["return", "death", "shutdown"]:
 		_arrive_menu()
@@ -821,6 +830,8 @@ func complete_baseline(value: Dictionary, result: Dictionary) -> bool:
 	if result.get("ok",false) and _operation.has("native_original") and (not _operation.get("native_baseline_started",false) or not reconstruction.early_ready(value)): return false
 	var checked := validate_bindings(result.get("services", []))
 	if not result.get("ok", false) or not checked.ok:
+		if _operation.intent.get("selection",{}).has("creation"):
+			_operation.entry_failure = result.get("reason",checked.get("reason","Required readiness failed."))
 		_commit({"ready": false, "phase": "replacement"}, result.get("reason",checked.get("reason","Required baseline initialization failed.")))
 		_cleanup_scope(_state.session, "failure")
 		return true
@@ -880,6 +891,8 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 			return false
 	var checked := validate_bindings(result.get("services", []))
 	if not result.get("ok", false) or not checked.ok:
+		if _operation.intent.get("selection",{}).has("creation"):
+			_operation.entry_failure = result.get("reason",checked.get("reason","Required readiness failed."))
 		_commit({"ready": false, "phase": "replacement"}, result.get("reason", checked.get("reason", "Required readiness failed.")))
 		_cleanup_scope(_state.session, "failure")
 		return true
@@ -1307,6 +1320,12 @@ func _finish(kind: String, reason: String, unsafe_cleanup := false) -> void:
 	if _operation.has("reconstruction_failure"): result["reconstruction_failure"] = _operation.reconstruction_failure.duplicate(true)
 	if _operation.has("completion_failure"): result["completion_failure"] = _operation.completion_failure.duplicate(true)
 	_receipts[id].result = result.duplicate(true)
+	if _operation.intent.get("selection",{}).has("creation"):
+		# The creator owns the sole failed input up to Retry, Restart or Exit.
+		# request() still has its local delivery if this terminal was synchronous.
+		creation.settle(id,kind)
+		_receipts.erase(id)
+		last_intent = {}
 	_operation.clear()
 	randomness.suspend_operation(false)
 	gates.release(_operation_hold, "operation:" + id)

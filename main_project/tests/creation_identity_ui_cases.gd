@@ -183,49 +183,28 @@ func qualify(shell: Control, fixture: Dictionary) -> Array[Dictionary]:
 	check("identity UI video rejected control restores prior",false,view._editors["creation-videos"].button_pressed)
 	settings.schema["media/creation_videos"].validate = validator
 	settings.effective["media/creation_videos"] = false
+	# Explicit negative. The playable provider is exercised by created_entry_cases.
+	var live: RefCounted = shell.session_shell.core.provider
+	var absent := preload("res://scripts/session/session_provider.gd").new()
+	absent.creation_video = live.creation_video
+	absent.cancel_creation_video = live.cancel_creation_video
+	shell.session_shell.core.provider = absent
 	await press(shell,view,"begin")
-	check("identity UI unavailable real entry remains failed",true,view._submission_failed)
+	check("identity UI absent provider retains failed capture",true,view._submission_failed)
 	check("identity UI submitted character edits require Restart",false,view.action("summary-edit",view.navigation.context(),"name").ok)
 	check("identity UI no early live actors",0,shell.session_shell.core.actors._actors.size())
 	check("identity UI no playable session","",shell.session_shell.core.snapshot().session)
-	var original: Dictionary = shell.session_shell.core.last_intent.selection.creation.duplicate(true)
+	var original: Dictionary = view._capture.duplicate(true)
 	await press(shell,view,"retry")
-	check("identity UI retry retains complete production intent",original,shell.session_shell.core.last_intent.selection.creation)
+	check("identity UI retry retains complete production intent",original,view._capture)
 	settings.effective["media/creation_videos"] = true
 	# The real classic clips are optional; assert ordered attempts and skip fresh
 	# presses without waiting for their authored duration. Source failures continue.
 	await press(shell,view,"retry")
-	var sequence: RefCounted = shell.session_shell.creation_cinematics
-	var playback: Control = shell.session_shell.video_playback
-	var deadline := Time.get_ticks_msec()+20000
-	var skipped := {}
-	var held_safe := true
-	while shell.session_shell.core.busy() and Time.get_ticks_msec() < deadline:
-		await shell.get_tree().process_frame
-		if not playback._attempt.is_empty() and playback._attempt.get("ready",false):
-			var attempt: String = playback._attempt.scope.attempt
-			if not skipped.has(attempt):
-				skipped[attempt] = true
-				var before_index: int = sequence._index
-				var key := InputEventKey.new(); key.keycode = KEY_F8; key.pressed = true
-				Input.parse_input_event(key)
-				# AV terminal follows audio/window release, not a fixed number of
-				# rendered frames. Keep the physical key held through that handoff.
-				var handoff_deadline := Time.get_ticks_msec()+5000
-				while shell.session_shell.core.busy() and (sequence._index == before_index or playback._attempt.is_empty()) and Time.get_ticks_msec() < handoff_deadline:
-					await shell.get_tree().process_frame
-				key = InputEventKey.new(); key.keycode = KEY_F8; key.pressed = true
-				Input.parse_input_event(key); await shell.get_tree().process_frame
-				held_safe = held_safe and sequence._index == before_index+1
-				key = InputEventKey.new(); key.keycode = KEY_F8; key.pressed = false
-				Input.parse_input_event(key)
-	if shell.session_shell.core.busy(): shell.session_shell.core.cancel(shell.session_shell.core.ticket())
-	check("identity UI optional three clips settle",false,shell.session_shell.core.busy())
-	check("identity UI held skip cannot advance following clip",true,held_safe)
-	check("identity UI cinematic release clears creation key quarantine",false,view._keyboard_down.has(KEY_ENTER))
-	check("identity UI verified DFU intro target order",sequence.TARGETS,sequence.outcomes.map(func(outcome): return outcome.target))
+	await skip_intro(shell,view)
 	check("identity UI clips cannot establish entry","",shell.session_shell.core.snapshot().session)
 	check("identity UI clips cannot create actors",0,shell.session_shell.core.actors._actors.size())
+	shell.session_shell.core.provider = live
 	settings.effective["media/creation_videos"] = videos
 	media.select_creation_videos(false) # Pinned preference for the fresh process check.
 	view.restart()
@@ -283,3 +262,44 @@ func qualify(shell: Control, fixture: Dictionary) -> Array[Dictionary]:
 		await refresh(shell)
 	view.exit(); provider.generation_material = Callable()
 	return checks
+
+func skip_intro(shell: Control, view: RefCounted) -> void:
+	var targets := []
+	var observe := func(target: String, _kind: String): targets.append(target)
+	shell.session_shell.creation_cinematics.attempt_ended.connect(observe)
+	var sequence: RefCounted = shell.session_shell.creation_cinematics
+	var playback: Control = shell.session_shell.video_playback
+	var deadline := Time.get_ticks_msec()+20000
+	var skipped := {}
+	var held_safe := true
+	while shell.session_shell.core.busy() and not sequence._ticket.is_empty() and Time.get_ticks_msec() < deadline:
+		await shell.get_tree().process_frame
+		if not playback._attempt.is_empty() and playback._attempt.get("ready",false):
+			var attempt: String = playback._attempt.scope.attempt
+			if not skipped.has(attempt):
+				skipped[attempt] = true
+				var before_index: int = sequence._index
+				var key := InputEventKey.new(); key.keycode = KEY_F8; key.pressed = true
+				Input.parse_input_event(key)
+				# AV terminal follows audio/window release, not a fixed number of
+				# rendered frames. Keep the physical key held through that handoff.
+				var handoff_deadline := Time.get_ticks_msec()+5000
+				while not sequence._ticket.is_empty() and (sequence._index == before_index or playback._attempt.is_empty()) and Time.get_ticks_msec() < handoff_deadline:
+					await shell.get_tree().process_frame
+				key = InputEventKey.new(); key.keycode = KEY_F8; key.pressed = true
+				Input.parse_input_event(key); await shell.get_tree().process_frame
+				held_safe = held_safe and sequence._index == before_index+1
+				key = InputEventKey.new(); key.keycode = KEY_F8; key.pressed = false
+				Input.parse_input_event(key)
+	if not sequence._ticket.is_empty(): shell.session_shell.core.cancel(shell.session_shell.core.ticket())
+	check("identity UI optional three clips settle",true,sequence._ticket.is_empty())
+	check("identity UI held skip cannot advance following clip",true,held_safe)
+	check("identity UI cinematic release clears creation key quarantine",false,view._keyboard_down.has(KEY_ENTER))
+	check("identity UI verified DFU intro target order",sequence.TARGETS,targets)
+	sequence.attempt_ended.disconnect(observe)
+
+func overview_button(view: RefCounted) -> Button:
+	var button: Button = view._buttons.get("summary/confirm")
+	if not is_instance_valid(button) or not button.is_visible_in_tree() or button.disabled: return null
+	if view._buttons.has("begin") and view._buttons.begin.is_visible_in_tree(): return null
+	return button

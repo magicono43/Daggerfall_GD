@@ -61,9 +61,12 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	elif saved_scenario.get("capability") == "dungeon-doors-native-v1":
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
 		var read: Dictionary = lifecycle().actors.definitions.query(scenarios.DOMAIN,"catalog",saved_scenario.get("key",""))
-		if not read.ok or scenarios.native_identity(read.record,saved_scenario.get("outfit","")) != saved_scenario or disabled or not p.has("base/mechanisms"): return unavailable("Complete nonmagical door capability and compatible saved outfit required.")
-		_door_scenario = read.record.value.duplicate(true)
-		_door_scenario.requirements.possessions = scenarios.possessions(read.record.value,saved_scenario.get("outfit",""))
+		if not read.ok or not scenarios.matches(read.record,saved_scenario) or disabled or not p.has("base/mechanisms"): return unavailable("Complete nonmagical door capability and compatible saved outfit required.")
+		if saved_scenario.has("start"):
+			_door_scenario = scenarios.created_site(read.record.value)
+		else:
+			_door_scenario = read.record.value.duplicate(true)
+			_door_scenario.requirements.possessions = scenarios.possessions(read.record.value,saved_scenario.get("outfit",""))
 		if not _door_scenario.requirements.opponents.is_empty() or _door_scenario.requirements.get("population",false): _encounter_scenario = _door_scenario.duplicate(true)
 	elif not p["base/rules"].owners.enemy.get("states",{}).is_empty() or not p["base/rules"].owners.sensing.get("tracks",{}).is_empty() or not p["base/rules"].owners.motion.get("states",{}).is_empty(): return unavailable("Live AI records require the explicit encounter capability.")
 	if disabled and (not p["base/world"].has("scenario") or character.records.size() != 1 or not item.possessions.is_empty()): return unavailable("Walking-only native completion requires the qualified scenario, sole player and empty possessions.")
@@ -81,7 +84,13 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 			if phase != "strike" or not declared.ok or declared.record.value.get("provider") != "magic.condition-contact-v1" or not lifecycle().conditions.physical_supported(id).ok: return unavailable("Required physical effect phase lacks its qualified native MAGIC contact owner.")
 	if saved_scenario.has("key"):
 		var origin: Dictionary = lifecycle().actors.definitions.query("session.scenarios","catalog",saved_scenario.key)
-		if not origin.ok or not lifecycle().actors.persistence.progression_links(character.records[character.player].record,origin.record.value.actor,p["base/time"]): return unavailable("The starting skills, progression clock or career is inconsistent.")
+		var player: Dictionary = character.records[character.player].record
+		if not origin.ok or saved_scenario.has("start") != player.choices.has("origin"): return unavailable("Saved player and location origins differ.")
+		var baseline: Dictionary = origin.record.value.actor
+		if saved_scenario.has("start"):
+			if character.player != "player": return unavailable("Created player binding differs.")
+			baseline = {"career":player.career,"identity":player.identity,"skills":player.choices.origin.starting_skills}
+		if not lifecycle().actors.persistence.progression_links(player,baseline,p["base/time"]): return unavailable("The starting skills, progression clock or career is inconsistent.")
 	if character.records[character.player].record.current.health == 0: return unavailable("A dead player needs its qualified native death-entry owner.")
 	for possession: Dictionary in item.possessions:
 		if possession.state.quest or (possession.state.enchanted and not lifecycle().items.special_record(possession)) or not possession.state.bindings.is_empty(): return unavailable("Required item quest, effect or binding owner is unsupported.")
@@ -231,6 +240,10 @@ func item_capacity_context(request: Dictionary) -> Dictionary:
 	if request.get("session") != core.snapshot().session or request.get("context") != actor or request.get("binding") != core.items.carried_encounter_binding(actor) or not core.world.unclaimed_physical_context(request.session).ok or not core.items.ordinary_encounter_state(request.session).ok or not core.actors.encounter_capabilities(request.session,actor).ok: return unavailable("Actual unclaimed no-effects carried context required.")
 	return {"ok":true,"revision":core.items.definitions.content_ticket(),"modifiers":[],"wagon":{}}
 func equipment_prepare(request: Dictionary) -> Dictionary:
+	if lifecycle().items.fresh_inventory_current(request.get("session","")) and request.get("action") == "equip" and request.get("incoming",{}).get("kind") == "clothing" and request.get("hand_role") == "none" and request.get("outgoing") == []:
+		# The entry-owned shirt and pants leave both hands untouched.
+		var zero := {"outgoing_ms":0,"incoming_ms":0}
+		return {"ok":true,"contract":"equipment-transition-v1","timing":{"left":zero,"right":zero},"provenance":"Starting attire"}
 	# COMBAT already owns per-hand timing from the selected weapon profiles.
 	# Revalidate its pure plan; never substitute historical fixture durations.
 	var plan: Dictionary = lifecycle().player_combat.equipment_prepare(request)
