@@ -17,7 +17,8 @@ var _editors: Dictionary = {}
 var glyph_diagnostics: Array = []
 var _focus := ""
 var _page: Control
-var _page_frame: Control
+const Screen = preload("res://scripts/ui/creation_screen.gd")
+var _page_frame: Screen
 var _last_render_page := ""
 var _summary_tab := 0
 var _capture: Dictionary = {}
@@ -34,19 +35,19 @@ func _init(session_shell: RefCounted) -> void:
 	owner = shell.core.creation
 	shell.core.retiring.connect(_retire)
 	shell.core.terminal.connect(_terminal)
-	shell.host.resized.connect(_viewport_resized)
-	shell.host.get_window().size_changed.connect(_viewport_resized)
-
-func ui_pixel_ratio() -> float:
-	# Canvas stretch can keep a larger logical reference width after the native
-	# window shrinks. Fit the classic page in physical pixels, not that reference.
-	return maxf(0.1,float(shell.host.get_window().size.x)/maxf(1.0,shell.host.get_viewport_rect().size.x))
 
 func active() -> bool:
 	return navigation.active()
 
 func cancel_nested() -> bool:
-	if not active() or shell.core.busy() or not inputs.has_method("validate_career"): return false
+	if not active() or shell.core.busy(): return false
+	if is_instance_valid(_page_frame) and _page_frame.is_inside_tree() and _page_frame.menu.visible:
+		_page_frame.toggle_menu()
+		return true
+	if not inputs.has_method("validate_career"): return false
+	if is_instance_valid(_buttons.get("notice/dismiss")) and not biography_view.report:
+		_buttons["notice/dismiss"].pressed.emit()
+		return true
 	if not career_view.custom_exit_message.is_empty():
 		career_view.custom_exit_message = ""
 		career_view.refresh(self)
@@ -62,8 +63,9 @@ func cancel_nested() -> bool:
 	if navigation.step().get("hook") == "biography" and biography_view.report:
 		biography_view.dismiss_report(self)
 		return true
-	if not navigation.summary_locked() and navigation.step().get("hook") == "biography":
-		action("back",navigation.context())
+	if navigation.step().get("hook") == "biography" and biography_view.history:
+		biography_view.history = false
+		biography_view.refresh(self)
 		return true
 	if not career_view.skill_slot.is_empty():
 		career_view.skill_slot.clear()
@@ -84,10 +86,19 @@ func cancel_nested() -> bool:
 		career_view.custom_tab = 0
 		career_view.refresh(self)
 		return true
+	if navigation.step().get("hook") == "summary" and _summary_tab != 0:
+		_summary_tab = 0
+		shell.schedule_render()
+		return true
+	# DFU cancels one wizard window. Only backing out of the first page
+	# returns to the title. Explicit Exit still discards the entire draft.
+	if _capture.is_empty() and navigation.step().get("hook") != "race":
+		action("back",navigation.context())
+		return true
 	return false
 
 func route_keyboard(event: InputEvent) -> bool:
-	if not event is InputEventKey or event.keycode not in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_ESCAPE]: return false
+	if not event is InputEventKey or event.keycode not in [KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_ESCAPE,KEY_F1]: return false
 	var identity: int = event.keycode
 	if not event.pressed:
 		_keyboard_down.erase(identity)
@@ -97,6 +108,12 @@ func route_keyboard(event: InputEvent) -> bool:
 	if focused != null and focused.has_method("composition_owned") and focused.composition_owned():
 		_keyboard_down[identity] = true
 		return true # IME confirmation/cancellation cannot submit or discard.
+	if event.keycode == KEY_F1:
+		if not active() or shell.windows.top().get("window") != "creation": return false
+		if not event.echo and is_instance_valid(_page_frame):
+			_keyboard_down[identity] = true
+			_page_frame.toggle_menu()
+		return true
 	if event.keycode == KEY_ESCAPE:
 		if not active() or shell.windows.top().get("window") != "creation": return false
 		if event.echo: return true
@@ -312,8 +329,10 @@ func render() -> void:
 	if page_identity != _last_render_page:
 		_last_render_page = page_identity
 		host.panel.get_parent().set_deferred("scroll_vertical",0)
-	var pixel_ratio := ui_pixel_ratio()
-	host.label(translated("step."+navigation.step_id(),current.title),roundi(26.0/pixel_ratio))
+	var title := translated("step."+navigation.step_id(),current.title)
+	_page_frame = Screen.new()
+	_page_frame.mount(self,title)
+	_page = _page_frame.page
 	if controlled and inputs.has_method("biography_operation"): host.label("BIOGRAPHY AND ROLLS REVIEW · real increments 1–3 · assigned name/portrait/reflexes · no playable entry or grants",15)
 	elif controlled and inputs.has_method("validate_career"): host.label("CREATION CAREER REVIEW · real race/career · assigned later stages · no playable entry or grants",15)
 	elif controlled: host.label("CONTROLLED CREATION REVIEW · assigned inputs · no playable entry or grants",15)
@@ -321,17 +340,6 @@ func render() -> void:
 	var resolver: RefCounted = host.controller.providers.creation_art
 	if resolver != null: art = resolver.resolve(current.art)
 	if hook == "biography" and biography_view.report and owner.projection().selections.get("biography_method") == "automatic": art = resolver.resolve("creation.race")
-	# Native 320×200 layout at a readable 2× scale. The ordinary shell scrolls on
-	# smaller windows. Coordinates position controls only, never select/validate.
-	_page = Control.new()
-	_page.size = Vector2(640,400)
-	var page_scale := minf(640.0,maxf(320.0,float(host.get_window().size.x)-88.0))/(640.0*pixel_ratio)
-	_page_frame = Control.new()
-	_page_frame.custom_minimum_size = Vector2(640,400)*page_scale
-	_page_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	host.panel.add_child(_page_frame)
-	_page_frame.add_child(_page)
-	_page.scale = Vector2.ONE*page_scale
 	if art.ok:
 		var background := TextureRect.new()
 		background.texture = art.texture
@@ -406,10 +414,16 @@ func render() -> void:
 		if hook == "attributes": _text(_box(Rect2(512,294,118,46)),"Rolls pending")
 		if hook == "face": _text(_box(Rect2(548,16,88,106)),"Portraits pending")
 	# Classic OK region; labels are actual localizable controls, never image hits.
-	if hook != "summary": _button("next","Next",Rect2(526,344,100,46),func(): action("next",expected))
-	else: _button("begin","Begin Game",Rect2(500,344,130,46),func(): action("begin",expected))
+	if hook != "summary":
+		if not _buttons.has("next"): _button("next","Next",Rect2(526,344,100,46),func(): action("next",expected))
+	elif not _buttons.has("begin"):
+		_button("begin","Begin Game",Rect2(500,344,130,46),func(): action("begin",expected))
 	if inputs.has_method("validate_career") and not career_view.candidate.is_empty() and hook in ["race","class"]: _buttons.next.disabled = true
-	if inputs.has_method("validate_career") and not career_view.candidate.is_empty() and hook == "race": _buttons.next.hide()
+	if inputs.has_method("validate_career") and hook == "race":
+		# Selection advances through Yes. Retained races also allow Next
+		# from the menu, without masking the south of the province map.
+		if selected.has("race") and career_view.candidate.is_empty(): _buttons.next.reparent(host.panel,false)
+		else: _buttons.next.hide()
 	if inputs.has_method("validate_career") and hook in ["gender","class_method","class","biography_method"]: _buttons.next.hide()
 	if inputs.has_method("validate_career") and hook == "questionnaire": _buttons.next.hide()
 	if inputs.has_method("validate_career") and hook == "custom" and selected.has("custom"): _buttons.next.hide()
@@ -418,30 +432,35 @@ func render() -> void:
 	if inputs.has_method("random_name") and hook == "reflexes": _buttons.next.hide()
 	if inputs.has_method("random_name") and hook == "summary" and _summary_tab == 0: _buttons.begin.hide()
 	if inputs.has_method("biography_operation") and hook == "biography" and not selected.get("biography",{}).is_empty() and not biography_view.history: _buttons.next.hide()
+	if navigation.summary_locked() and _buttons.next.get_parent() == _page:
+		_buttons.next.reparent(host.panel,false)
+		_buttons.next.show()
 	var row := HBoxContainer.new()
 	host.panel.add_child(row)
 	for entry in [["back","Back"],["restart","Restart"],["exit","Exit creation"]]:
 		var button := Button.new()
 		button.text = translated("action."+entry[0],entry[1])
-		button.custom_minimum_size = Vector2(140,40)/pixel_ratio
-		button.add_theme_font_size_override("font_size",roundi(18.0/pixel_ratio))
 		row.add_child(button)
-		_bind_button(button,entry[0],func(): action(entry[0],expected))
+		if entry[0] == "back":
+			button.disabled = hook == "race" and career_view.candidate.is_empty()
+			_bind_button(button,"back",func():
+				if _page_frame.menu.visible: _page_frame.toggle_menu()
+				if not cancel_nested(): action("back",expected))
+		else: _bind_button(button,entry[0],func(): action(entry[0],expected))
+	host.panel.move_child(row,0)
 	if _submission_failed:
 		var retry := Button.new()
 		retry.text = translated("action.retry","Retry Begin Game")
-		retry.custom_minimum_size = Vector2(180,40)
-		row.add_child(retry)
+		host.panel.add_child(retry)
+		host.panel.move_child(retry,1)
 		_bind_button(retry,"retry",func(): action("retry",expected))
-	# Keep cancellation reachable without scrolling past the 640x400 page.
-	host.panel.move_child(row,_page_frame.get_index())
 	if hook == "summary" and inputs.has_method("random_name"):
 		var media: RefCounted = host.controller.providers.media_preferences
 		if media != null:
-			var intro := CheckButton.new()
-			intro.text = "Play introductory videos"
-			intro.add_theme_font_size_override("font_size",roundi(18.0/pixel_ratio))
-			intro.custom_minimum_size.y = 40.0/pixel_ratio
+			var intro := Button.new()
+			intro.toggle_mode = true
+			intro.text = translated("action.creation-videos","Play introductory videos")
+			intro.draw.connect(_page_frame.draw_checkbox.bind(intro))
 			intro.button_pressed = host.controller.settings.effective.get("media/creation_videos",true)
 			intro.set_meta("creation_action","creation-videos")
 			_editors["creation-videos"] = intro
@@ -454,6 +473,8 @@ func render() -> void:
 				var applied: Dictionary = media.select_creation_videos(enabled)
 				notice = media.creation_videos_message(applied)
 				shell.schedule_render())
+	# Allocation failures already have a native dismissal above the sheet.
+	if not starting_view.message.is_empty(): notice = ""
 	if not notice.is_empty() and notice != shell.message: host.label(notice)
 	if not _capture.is_empty():
 		host.label(translated("entry.retry","Retry uses the same character. Restart to change your choices, or exit to return to the title."),15)
@@ -462,48 +483,31 @@ func render() -> void:
 	if not glyph_diagnostics.is_empty(): host.label("Some characters are unavailable in the current font. Your Unicode text is retained unchanged; install a compatible font pack to display them.",15)
 	if navigation.summary_locked(): host.label("Restart to change this selection after final review.")
 	if not art.ok and not current.art.is_empty(): host.label("Optional interface artwork unavailable; using the readable fallback.",15)
+	host.essential_button("quit",shell.request_quit)
+	if host.logging_status.text.is_empty(): host.logging_status.hide()
+	var warning: bool = not shell.message.is_empty() or not host.logging_status.text.is_empty() or shell.action_input.disconnect_pending()
+	var feedback := not notice.is_empty() and hook != "name"
+	_page_frame.finish(self,_submission_failed or warning or feedback)
 	# Spending the last point disables its arrow. Keep the next fresh
 	# confirmation on Overview, away from the destructive Exit action.
-	var fallback: Control = _buttons.get("summary/confirm",_buttons.get("back"))
+	if _page_frame.menu.visible:
+		if _submission_failed: call_deferred("_focus_control",_buttons.retry,_render_generation)
+		return
+	var fallback: Control = _buttons.get("summary/confirm",_page_frame.menu_button)
 	var focus: Control = _editors.get(_focus,_buttons.get(_focus,fallback))
-	if focus is BaseButton and (focus.disabled or not focus.visible):
-		focus = _buttons.get("retry",_buttons.get("summary/confirm",_buttons.get("exit")))
-	if focus != null: call_deferred("_focus_control",focus,_render_generation)
+	if not focus.is_visible_in_tree() or (focus is BaseButton and focus.disabled): focus = fallback
+	call_deferred("_focus_control",focus,_render_generation)
 
 func _focus_control(control: Control, generation: int) -> void:
-	if generation == _render_generation and is_instance_valid(control) and control.is_inside_tree(): control.grab_focus()
+	if generation == _render_generation and is_instance_valid(control) and control.is_visible_in_tree() and control.can_process(): control.grab_focus()
 
 func _summary(expected: Dictionary, selected: Dictionary) -> void:
 	if inputs.has_method("random_name") and _summary_tab == 0:
 		preload("res://scripts/ui/creation_native_summary.gd").render(self,expected,selected)
 		return
-	_summary_legacy(expected,selected)
+	_summary_details(expected,selected)
 
-func _summary_legacy(expected: Dictionary, selected: Dictionary) -> void:
-	var identity := _box(Rect2(8,0,474,38))
-	var identity_style: StyleBox = identity.get_theme_stylebox("panel")
-	identity_style.set_content_margin(SIDE_TOP,1)
-	identity_style.set_content_margin(SIDE_BOTTOM,1)
-	var name_scroll := ScrollContainer.new()
-	name_scroll.set_meta("creation_summary_name",true)
-	name_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	identity.add_child(name_scroll)
-	var name_label := Label.new()
-	name_label.text = display_text(str(selected.get("name","Name incomplete")),"summary-name")
-	name_label.tooltip_text = name_label.text
-	name_label.add_theme_font_size_override("font_size",16)
-	if _presentation != null: name_label.add_theme_font_override("font",_presentation.font("body"))
-	name_scroll.add_child(name_label)
-	if inputs.has_method("portrait"):
-		identity_view.draw_portrait(self,selected,Rect2(492,8,130,86))
-	for index in 3:
-		var id: String = ["overview","career","history"][index]
-		_button("summary-page/"+id,["Attributes & skills","Career & reflexes","History"][index],Rect2(8+index*158,42,154,38),func():
-			if not shell.core.busy() and Draft.same_value(expected,navigation.context()): _summary_tab = index; shell.schedule_render())
-		_buttons["summary-page/"+id].add_theme_font_size_override("font_size",14)
-		_buttons["summary-page/"+id].toggle_mode = true
-		_buttons["summary-page/"+id].button_pressed = _summary_tab == index
-	var facts := _box(Rect2(8,84,474,308))
+func _summary_details(expected: Dictionary, selected: Dictionary) -> void:
 	var text := ""
 	if _summary_tab == 0:
 		var reflex: String = str(selected.get("reflexes","Incomplete"))
@@ -532,7 +536,7 @@ func _summary_legacy(expected: Dictionary, selected: Dictionary) -> void:
 			text += "Biography\n"
 			if inputs.has_method("biography_operation"):
 				var checked: Dictionary = owner.validate("biography",owner.token(),value)
-				if checked.ok: text += checked.provenance.resolved_history+"\n"
+				if checked.ok: text += Screen.prose(checked.provenance.resolved_history)+"\n\n"
 				for question in inputs.templates[value.template].questions:
 					for answer in question.answers:
 						if answer.id == value.answers.get(question.id): text += question.text+"\n"+answer.text+"\n"+biography_view.disclosure(self,answer)+"\n"
@@ -551,39 +555,24 @@ func _summary_legacy(expected: Dictionary, selected: Dictionary) -> void:
 				for id in value.reputation: text += "  %s: %+d\n" % [str(id).capitalize(),value.reputation[id]]
 				text += "Advancement multiplier: %.4f\n" % (float(evaluated.advancement.numerator)/evaluated.advancement.denominator)
 				var magery: Dictionary = inputs.custom_spell_points(value)
-				if magery.ok: text += "Spell points: %.4f × Intelligence\n" % (float(magery.numerator)/magery.denominator)
+				if magery.ok: text += "Spell points: %.4f x Intelligence\n" % (float(magery.numerator)/magery.denominator)
 			else: text += "Advantages: "+str(value.get("advantages",[]))+"\nDisadvantages: "+str(value.get("disadvantages",[]))+"\n"
-			text += "HP per level parameter: "+str(value.get("hit_points_per_level","Incomplete"))+"\n"
+			text += "Max HP per level: "+str(value.get("hit_points_per_level","Incomplete"))+"\n"
 		else:
 			var label := str(value)
 			for choice: Dictionary in inputs.choices(section):
 				if Draft.same_value(choice.get("value",choice.id),value): label = str(choice.label); break
 			text += section.capitalize()+": "+label+"\n"
 			if section == "reflexes" and inputs.has_method("random_name") and inputs.identity.reflexes.has(value): text += preload("res://scripts/char/reflex_parameters.gd").explanation(inputs.identity.reflexes[value])+"\n"
-			if section == "race" and inputs.has_method("race_benefits"): text += "Birth identity; "+inputs.race_benefits(value)+"\n"
+			if section == "race" and inputs.has_method("race_benefits"): text += inputs.race_benefits(value)+"\n"
 			if section == "class" and inputs.has_method("preset"):
 				var career: Dictionary = inputs.preset(value)
 				if career.ok:
 					for tier in career.tiers: text += str(tier).capitalize()+": "+_skill_labels(career.tiers[tier])+"\n"
 					for id in career.traits: text += str(inputs.policy.traits[id].label)+"\n"
-					text += "HP per level parameter: %d\nAdvancement: %.4f\n" % [career.hit_points_per_level,float(career.advancement.numerator)/career.advancement.denominator]
-					text += "Spell points: %.4f × Intelligence\n" % (float(career.spell_points.numerator)/career.spell_points.denominator)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	facts.add_child(scroll)
-	var label := Label.new()
-	label.text = display_text(text,"summary")
-	if _presentation != null: label.add_theme_font_override("font",_presentation.font("body"))
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size",16)
-	scroll.add_child(label)
-	var index := 0
-	_box(Rect2(488,96,144,240))
-	for section in Draft.SUMMARY_EDITORS:
-		_button("edit/"+section,section.capitalize(),Rect2(488,100+index*46,144,42),func(): action("summary-edit",expected,section))
-		index += 1
+					text += "Max HP per level: %d\nAdvancement: %.4f\n" % [career.hit_points_per_level,float(career.advancement.numerator)/career.advancement.denominator]
+					text += "Spell points: %.4f x Intelligence\n" % (float(career.spell_points.numerator)/career.spell_points.denominator)
+	preload("res://scripts/ui/creation_native_summary.gd").details(self,expected,selected,text)
 
 func _skill_labels(ids: Array) -> String:
 	var labels: Array[String] = []
@@ -665,8 +654,6 @@ func dispose() -> void:
 	navigation.discard()
 	if shell.core.retiring.is_connected(_retire): shell.core.retiring.disconnect(_retire)
 	if shell.core.terminal.is_connected(_terminal): shell.core.terminal.disconnect(_terminal)
-	if shell.host.resized.is_connected(_viewport_resized): shell.host.resized.disconnect(_viewport_resized)
-	if shell.host.get_window().size_changed.is_connected(_viewport_resized): shell.host.get_window().size_changed.disconnect(_viewport_resized)
 	if _presentation != null and _presentation.changed.is_connected(_locale_changed): _presentation.changed.disconnect(_locale_changed)
 	_presentation = null
 	inputs = null
@@ -679,9 +666,6 @@ func translated(key: String, fallback: String) -> String:
 	return catalog.essential_literal(read,key) if read.ok else fallback
 
 func _locale_changed() -> void:
-	if active(): shell.schedule_render()
-
-func _viewport_resized() -> void:
 	if active(): shell.schedule_render()
 
 func _retire(scope: String) -> void:

@@ -77,8 +77,8 @@ func race_at(position: Vector2) -> String:
 func race_benefits(id: String) -> String:
 	var ability: Dictionary = policy.races[id].abilities
 	match ability.kind:
-		"resistance": return str(ability.effect).capitalize()+" resistance flag. Resistance resolution and class stacking remain with their owners."
-		"immunity": return str(ability.effect).capitalize()+" immunity flag. Class interactions remain with their owners."
+		"resistance": return str(ability.effect).capitalize()+" resistance."
+		"immunity": return str(ability.effect).capitalize()+" immunity."
 		"weapon_modifiers": return "Hit and damage each gain floor(level / %d), with %s. Unarmed attacks are excluded." % [ability.divisor,str(ability.scope).replace("_"," ")]
 		"effective_climbing": return "+%d effective Climbing before enhancement and clamping." % ability.bonus
 		"swimming": return "Each breath decrement has a %d/%d chance of restoration. Failed-swimming-check fatigue exemption: %s. Ordinary swimming fatigue still applies. This is not water breathing." % [ability.breath_restore_numerator,ability.breath_restore_denominator,str(ability.failed_check_fatigue_exempt)]

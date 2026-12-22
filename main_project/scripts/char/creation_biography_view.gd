@@ -101,32 +101,17 @@ func render_review(view: RefCounted, expected: Dictionary, selected: Dictionary)
 		return
 	var template: Dictionary = view.inputs.templates[value.template]
 	position = clampi(position,0,template.questions.size()-1)
-	var box: PanelContainer = view._box(Rect2(16,8,608,278))
-	var scroll := ScrollContainer.new(); scroll.follow_focus = true; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); box.add_child(scroll)
-	var list := VBoxContainer.new(); list.size_flags_horizontal = Control.SIZE_EXPAND_FILL; scroll.add_child(list)
-	if selected.get("biography_method") == "automatic" and value.answers.size() < template.questions.size():
-		var automatic := Button.new(); automatic.text = "Choose remaining answers automatically"; automatic.custom_minimum_size.y = 36
-		automatic.disabled = view.navigation.summary_locked(); list.add_child(automatic)
-		view._bind_button(automatic,"biography-complete-automatic",func(): view.action("biography-operation",expected,{"operation":"automatic"}))
-	if history:
-		var evaluated: Dictionary = view.inputs.Bio.evaluate(value,template,view.inputs.biography_policy,view.inputs.biography_texts,view.inputs.skill_numbers,selected.race)
-		view._text(list,evaluated.backstory if evaluated.ok else evaluated.reason)
-		view._text(list,"Selected answers")
-		for q in template.questions:
-			for answer in q.answers:
-				if answer.id == value.answers.get(q.id): view._text(list,q.text+"\n"+answer.text+"\n"+disclosure(view,answer))
-	else:
-		var question: Dictionary = template.questions[position]
-		view._text(list,"Question %d of %d\n%s" % [position+1,template.questions.size(),question.text])
-		for answer in question.answers:
-			var button := Button.new(); button.text = answer.text
-			button.toggle_mode = true; button.button_pressed = value.answers.get(question.id) == answer.id
-			button.disabled = view.navigation.summary_locked()
-			button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; button.custom_minimum_size.y = 34
-			list.add_child(button)
-			view._bind_button(button,"biography-answer/"+question.id+"/"+answer.id,func(): view.action("biography-operation",expected,{"operation":"answer","payload":{"question":question.id,"answer":answer.id}}))
-			view._text(list,disclosure(view,answer))
-	view._button("biography-previous","Previous question",Rect2(8,294,172,46),func(): position = maxi(0,position-1); history = false; refresh(view))
-	view._button("biography-following","Next question",Rect2(188,294,158,46),func(): position = mini(template.questions.size()-1,position+1); history = false; refresh(view))
-	view._button("biography-history","Answers" if history else "Read history",Rect2(354,294,150,46),func(): history = not history; refresh(view))
+	var frame: Control = view._page_frame
+	var evaluated: Dictionary = view.inputs.Bio.evaluate(value,template,view.inputs.biography_policy,view.inputs.biography_texts,view.inputs.skill_numbers,selected.race)
+	var text := preload("res://scripts/ui/creation_screen.gd").prose(evaluated.backstory) if evaluated.ok else str(evaluated.reason)
+	text += "\n\n"+view.translated("review.answers","Selected answers")
+	for q in template.questions:
+		for answer in q.answers:
+			if answer.id == value.answers.get(q.id): text += "\n\n"+q.text+"\n"+answer.text+"\n"+disclosure(view,answer)
+	var paper: Panel = frame.review(view.translated("step.biography","Biography"),text,Rect2(10,23,284,130))
+	for item in [["biography-previous","Previous",-1],["biography-history","Answers",0],["biography-following","Following",1]]:
+		frame.review_action(paper,item[0],item[1],Rect2(10+(item[2]+1)*72,161,68,17),func():
+			position = clampi(position+item[2],0,template.questions.size()-1)
+			history = false
+			refresh(view))
+	frame.review_action(paper,"next","Next",Rect2(226,161,68,17),func(): view.action("next",expected))

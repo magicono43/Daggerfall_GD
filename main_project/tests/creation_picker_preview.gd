@@ -17,6 +17,7 @@ func move(position: Vector2, dragging := false) -> void:
 	await settle()
 
 func mouse(control: Control, double := false, wheel := 0) -> void:
+	await preload("res://tests/creation_biography_ui_cases.gd").reveal_action(shell,control)
 	var position := point(control)
 	await move(position)
 	var event := InputEventMouseButton.new()

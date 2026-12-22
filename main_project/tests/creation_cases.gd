@@ -13,6 +13,7 @@ func control(shell: Control, text: String) -> bool:
 	# missing controls or accept duplicate scenario names as a passing inventory.
 	await shell.get_tree().process_frame
 	await shell.get_tree().process_frame
+	await preload("res://tests/creation_biography_ui_cases.gd").reveal_action(shell,find_button(shell.panel,text))
 	var found := await click(shell,text)
 	await shell.get_tree().process_frame
 	await shell.get_tree().process_frame

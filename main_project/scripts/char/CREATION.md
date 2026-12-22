@@ -138,6 +138,30 @@ allocations use the accepted increment 3–4 providers. Only the real complete r
 The increment-2 review combines real race/career with explicitly assigned later
 providers on these same CHAR/UI/CORE paths; normal New Game never borrows them.
 
+## Full-window character creation
+
+The creation window fills the available client area. `ui/creation_screen.gd`
+centers one uniformly scaled 640×400 page (twice the classic 320×200
+coordinates) inside a black background. Both art and interactive controls
+inherit the same transform. The smaller viewport-to-page ratio decides the
+scale in both directions. The project canvas handles final display scaling.
+Window size changes only move and scale the existing page and menu. They
+must preserve the live focus, caret, scroll, input context and animation.
+There is no frame polling or replacement of the draft during resize.
+
+The small corner button or F1 opens the creator menu. The active step title
+appears there and on the button's tooltip. Back, Restart, Exit, named province
+choices, alternate routes and the review tabs remain ordinary controls.
+The menu owns input until dismissed. Escape closes one layer at a time,
+then navigates back and finally exits from the province map. Pending entry
+still belongs to CORE. Failed entry exposes the retained draft and Retry.
+The outer page never scrolls. Long review text, options and class lists
+scroll inside their own windows.
+
+The screen lives only until its page is replaced or the creator closes.
+It holds a weak reference to the view. There is no persistent layout state
+or change to SAVE. See the [focused checks and measurements](../../../design_docs/development/evidence/IMP-015-CREATOR-FIT-2026-12-21.md).
+
 ## Optional original interface art
 
 `av/creation_art.gd` registers ten logical image targets in the existing media

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','title','title-write','title-read','title-mod','created-smoke','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','title','title-write','title-read','title-mod','created-smoke','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
@@ -25,6 +25,9 @@ New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
 if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
+    if($Stage -eq 'created-fit'){
+        $identity.files['tests/creation_fit_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/creation_fit_cases.gd").Hash
+    }
     if($Stage.StartsWith('traits-')){
         foreach($path in @('tests/career_trait_cases.gd','tests/career_trait_rules.gd','tests/catalog_projection_faults.gd')){
             $identity.files[$path]=(Get-FileHash -LiteralPath "$project/$path").Hash
@@ -114,7 +117,7 @@ try {
         $guards+=,[IO.File]::Open($source,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         if((Get-FileHash -LiteralPath $source).Hash -ine $entry.Value){throw "Launch audit source changed: $($entry.Name)"}
     }
-    $stages=switch ($Stage){ 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'created-write'{@('created-write','created-read')} 'traits-write'{@('traits-write','traits-read')} 'created-mod'{@('created-mod','created-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
+    $stages=switch ($Stage){ 'timing'{@('fresh','saved','saved-miss','setup-hit')} 'pair'{@('fresh','saved')} 'title'{@('title-write','title-read')} 'created-fit'{@('created-fit','created-fit-reopen')} 'created-write'{@('created-write','created-read')} 'traits-write'{@('traits-write','traits-read')} 'created-mod'{@('created-mod','created-read')} 'capture'{@('fresh','capture')} 'misses'{@('fresh','saved-miss')} 'setup'{'fresh'} 'cache'{@('cache-seed','cache-hit','cache-fault','cache-recover')} default {$Stage} }
     $scripts=@($identity.files.Keys | Where-Object {$_ -like 'scripts\*.gd'} | ForEach-Object {'res://'+$_.Replace('\','/')})
     foreach($course in $stages){
         $caseRoot=$run

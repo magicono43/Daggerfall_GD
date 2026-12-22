@@ -222,7 +222,8 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 		check("career course reached final assertion",true,observations.get("traits_complete",false))
 		return result()
 	if fixture.stage.begins_with("created-"):
-		await load("res://tests/created_entry_cases.gd").new().exercise(self)
+		var course := "res://tests/creation_fit_cases.gd" if fixture.stage.begins_with("created-fit") else "res://tests/created_entry_cases.gd"
+		await load(course).new().exercise(self)
 		check("created course reached its final assertion",true,observations.get("created_complete",false))
 		return result()
 	if fixture.stage.begins_with("title-"):

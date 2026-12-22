@@ -55,3 +55,35 @@ static func render(view: RefCounted, expected: Dictionary, selected: Dictionary)
 	for index in 3:
 		var review := Button.new(); review.text = ["Overview","Career details","History"][index]; reviews.add_child(review)
 		view._bind_button(review,"summary-page/"+["overview","career","history"][index],func(): view._summary_tab = index; view.shell.schedule_render())
+
+static func details(view: RefCounted, expected: Dictionary, selected: Dictionary, text: String) -> void:
+	var frame: Control = view._page_frame
+	var name: String = view._working.get("summary.name",selected.get("name",""))
+	var paper: Panel = frame.review(name,text,Rect2(10,41,213,138))
+	for index in 3:
+		var id: String = ["overview","career","history"][index]
+		var tab: Button = frame.review_action(paper,"summary-page/"+id,["Overview","Career details","History"][index],
+				Rect2(10+index*72,21,69,15),func():
+					if view.shell.core.busy() or expected != view.navigation.context(): return
+					view._summary_tab = index
+					view.shell.schedule_render())
+		tab.toggle_mode = true
+		tab.button_pressed = view._summary_tab == index
+		tab.add_theme_color_override("font_pressed_color",Color("ff9c37"))
+	if view.inputs.has_method("portrait") and selected.has("face"):
+		var portrait: Dictionary = view.inputs.portrait(selected.face)
+		if portrait.ok:
+			var image := TextureRect.new()
+			image.texture = portrait.texture
+			image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			image.position = Vector2(229,10)
+			image.size = Vector2(64,40)
+			image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			paper.add_child(image)
+	Native.text(view,paper,view.translated("action.edit","Edit"),Rect2(229,52,64,9),"summary.edit",true)
+	var y := 63
+	for section in preload("res://scripts/char/creation_draft.gd").SUMMARY_EDITORS:
+		frame.review_action(paper,"edit/"+section,section.capitalize(),Rect2(229,y,64,15),func(): view.action("summary-edit",expected,section))
+		y += 17
+	frame.review_action(paper,"begin","Begin Game",Rect2(229,157,64,21),func(): view.action("begin",expected))

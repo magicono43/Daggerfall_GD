@@ -1,6 +1,19 @@
 extends "res://tests/mod_cases.gd"
 var acquisitions := 0
 
+# Keep the original keyboard and pointer paths for actions now tucked
+# into the full-window creator menu. A hidden control cannot take focus.
+static func reveal_action(shell: Control, button: Control) -> void:
+	var view: RefCounted = shell.session_shell.creation_view
+	if not is_instance_valid(button) or view == null or not view.active() or not is_instance_valid(view._page_frame): return
+	var frame: Control = view._page_frame
+	var in_menu: bool = frame.menu.is_ancestor_of(button)
+	if frame.menu.visible != in_menu:
+		frame.toggle_menu()
+		await shell.get_tree().process_frame
+		await shell.get_tree().process_frame
+	if in_menu: frame.scroll.ensure_control_visible(button)
+
 func press(shell: Control, view: RefCounted, id: String) -> bool:
 	await shell.get_tree().process_frame; await shell.get_tree().process_frame
 	if not view.active(): return false
@@ -13,6 +26,8 @@ func press(shell: Control, view: RefCounted, id: String) -> bool:
 	if not is_instance_valid(incoming): return false
 	var button: Button = incoming
 	if button == null or button.disabled: return false
+	await reveal_action(shell,button)
+	if not is_instance_valid(button) or not button.is_visible_in_tree(): return false
 	shell.panel.get_parent().ensure_control_visible(button)
 	button.grab_focus()
 	await shell.get_tree().process_frame
@@ -59,7 +74,11 @@ func qualify(shell: Control, fixture: Dictionary) -> Array[Dictionary]:
 	view.action("next",view.navigation.context())
 	var retained: Dictionary = view.owner.projection().selections.biography.duplicate(true)
 	var before_escape := acquisitions
-	check("biography UI navigation above artwork",true,view._buttons.back.global_position.y < view._page.global_position.y)
+	await shell.get_tree().process_frame
+	await shell.get_tree().process_frame
+	await reveal_action(shell,view._buttons.back)
+	check("biography UI Back accessible without scrolling artwork",true,view._buttons.back.is_visible_in_tree() and shell.get_viewport_rect().encloses(view._buttons.back.get_global_rect()) and not shell.panel.get_parent().get_v_scroll_bar().visible)
+	view._page_frame.toggle_menu()
 	for echo in [false,true,true,false]:
 		var escape := InputEventKey.new(); escape.keycode = KEY_ESCAPE; escape.pressed = true; escape.echo = echo
 		Input.parse_input_event(escape); await shell.get_tree().process_frame

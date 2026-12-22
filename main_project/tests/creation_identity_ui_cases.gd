@@ -13,6 +13,28 @@ func name_text(shell: Control, view: RefCounted, text: String) -> void:
 	field.text = text
 	field.text_changed.emit(text)
 
+func video_choice(shell: Control, view: RefCounted) -> void:
+	var settings: RefCounted = shell.controller.settings
+	var media: RefCounted = shell.controller.providers.media_preferences
+	media.select_creation_videos(false)
+	await refresh(shell)
+	await press(shell,view,"creation-videos")
+	check("identity UI video toggle actual application",true,settings.effective["media/creation_videos"])
+	check("identity UI video toggle persistence",true,settings.value(settings.persisted,"media/creation_videos"))
+	settings.adapter.faults.settings_publish = true
+	await press(shell,view,"creation-videos")
+	check("identity UI video failed save retains application",false,settings.effective["media/creation_videos"])
+	check("identity UI video failed save retains old persisted",true,settings.value(settings.persisted,"media/creation_videos"))
+	check("identity UI video unsaved feedback",true,view.notice.contains("not saved"))
+	settings.adapter.faults.clear()
+	check("identity UI video preference retry save",true,settings.save_accepted().ok)
+	var validator: Callable = settings.schema["media/creation_videos"].validate
+	settings.schema["media/creation_videos"].validate = func(_enabled: Variant): return false
+	await press(shell,view,"creation-videos")
+	check("identity UI video rejected application retains prior",false,settings.effective["media/creation_videos"])
+	check("identity UI video rejected control restores prior",false,view._editors["creation-videos"].button_pressed)
+	settings.schema["media/creation_videos"].validate = validator
+
 func qualify(shell: Control, fixture: Dictionary) -> Array[Dictionary]:
 	sandbox = fixture.sandbox
 	var view: RefCounted = shell.session_shell.creation_view
@@ -164,24 +186,7 @@ func qualify(shell: Control, fixture: Dictionary) -> Array[Dictionary]:
 	var settings: RefCounted = shell.controller.settings
 	var videos: bool = settings.effective.get("media/creation_videos",true)
 	var media: RefCounted = shell.controller.providers.media_preferences
-	media.select_creation_videos(false)
-	await refresh(shell)
-	await press(shell,view,"creation-videos")
-	check("identity UI video toggle actual application",true,settings.effective["media/creation_videos"])
-	check("identity UI video toggle persistence",true,settings.value(settings.persisted,"media/creation_videos"))
-	settings.adapter.faults.settings_publish = true
-	await press(shell,view,"creation-videos")
-	check("identity UI video failed save retains application",false,settings.effective["media/creation_videos"])
-	check("identity UI video failed save retains old persisted",true,settings.value(settings.persisted,"media/creation_videos"))
-	check("identity UI video unsaved feedback",true,view.notice.contains("not saved"))
-	settings.adapter.faults.clear()
-	check("identity UI video preference retry save",true,settings.save_accepted().ok)
-	var validator: Callable = settings.schema["media/creation_videos"].validate
-	settings.schema["media/creation_videos"].validate = func(_enabled: Variant): return false
-	await press(shell,view,"creation-videos")
-	check("identity UI video rejected application retains prior",false,settings.effective["media/creation_videos"])
-	check("identity UI video rejected control restores prior",false,view._editors["creation-videos"].button_pressed)
-	settings.schema["media/creation_videos"].validate = validator
+	await video_choice(shell,view)
 	settings.effective["media/creation_videos"] = false
 	# Explicit negative. The playable provider is exercised by created_entry_cases.
 	var live: RefCounted = shell.session_shell.core.provider
@@ -256,7 +261,9 @@ func qualify(shell: Control, fixture: Dictionary) -> Array[Dictionary]:
 			shell.get_window().size = window_size
 			await refresh(shell)
 			check("identity small window artwork fits "+str(window_size.x),true,view._page_frame.get_global_rect().end.x <= shell.get_viewport_rect().size.x)
-			check("identity small window navigation reachable "+str(window_size.x),true,view._buttons.back.global_position.y >= 0 and view._buttons.back.global_position.y < shell.get_viewport_rect().size.y)
+			await reveal_action(shell,view._buttons.back)
+			check("identity small window navigation reachable "+str(window_size.x),true,view._buttons.back.is_visible_in_tree() and shell.get_viewport_rect().encloses(view._buttons.back.get_global_rect()))
+			view._page_frame.toggle_menu()
 			await image(shell,"increment4-summary-"+str(window_size.x)+".png")
 		shell.get_window().size = size_before
 		await refresh(shell)

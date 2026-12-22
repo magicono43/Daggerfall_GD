@@ -47,6 +47,9 @@ func paste_candidate(raw: String) -> Dictionary:
 	deselect()
 	caret_column = position
 	insert_text_at_caret(raw)
+	# Programmatic inserts bypass LineEdit's edit notification. Publish the
+	# visible result through the same draft handler as keyboard input.
+	text_changed.emit(text)
 	return checked
 
 func _gui_input(event: InputEvent) -> void:

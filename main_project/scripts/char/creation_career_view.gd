@@ -127,7 +127,7 @@ func _confirm(view: RefCounted, expected: Dictionary, hook: String, id: String) 
 func _race(view: RefCounted, expected: Dictionary, selected: Dictionary) -> void:
 	if not candidate.is_empty(): _confirm(view,expected,"race",candidate); return
 	var hit := Control.new()
-	hit.size = Vector2(640,336)
+	hit.size = view._page.size
 	hit.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	view._page.add_child(hit)
 	var generation: int = view._render_generation
@@ -136,8 +136,12 @@ func _race(view: RefCounted, expected: Dictionary, selected: Dictionary) -> void
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			var id: String = view.inputs.race_at(event.position/2.0)
 			if not id.is_empty(): _candidate(view,expected,"race",id))
-	view.shell.host.label("Choose your home province on the map, or use the accessible province buttons below.",16)
-	var row := HFlowContainer.new()
+	var native := preload("res://scripts/ui/creation_native_controls.gd")
+	var layer := native.root(view)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	native.text(view,layer,view.translated("prompt.province","Please select your home province..."),Rect2(0,16,320,16),"race.prompt",true)
+	var row := GridContainer.new()
+	row.columns = 2
 	view.shell.host.panel.add_child(row)
 	for id in view.inputs.policy.races:
 		var race: Dictionary = view.inputs.policy.races[id]

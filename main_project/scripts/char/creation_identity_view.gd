@@ -36,7 +36,13 @@ func name_page(view: RefCounted, expected: Dictionary, selected: Dictionary) -> 
 	var feedback := Label.new()
 	if view._presentation != null: feedback.add_theme_font_override("font",view._presentation.font("body"))
 	feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	view.shell.host.panel.add_child(feedback)
+	feedback.position = Vector2(32,40)
+	feedback.size = Vector2(576,52)
+	feedback.add_theme_font_size_override("font_size",16)
+	feedback.add_theme_color_override("font_color",preload("res://scripts/ui/creation_popup.gd").TEXT_COLOR)
+	feedback.add_theme_color_override("font_shadow_color",Color.BLACK)
+	feedback.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	view._page.add_child(feedback)
 	field.rejected.connect(func(reason: String): feedback.text = reason)
 	var validate_input := func(text: String):
 		view._working.name = text
@@ -51,6 +57,7 @@ func name_page(view: RefCounted, expected: Dictionary, selected: Dictionary) -> 
 		field.add_theme_font_override("font",selected_font)
 		field.size = Vector2(196,11)
 	validate_input.call(field.text)
+	if not view.notice.is_empty(): feedback.text = view.notice
 	field.caret_column = field.text.length()
 	var generation: int = view._render_generation
 	field.text_changed.connect(func(text: String):

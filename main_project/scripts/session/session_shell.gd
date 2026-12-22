@@ -1965,8 +1965,8 @@ func render() -> void:
 	var showing_picker: bool = windows.top().get("window") == "save-picker" and not core.busy()
 	var view_scale: float = host.controller.providers.view_composition.effective_ui_scale() if host.controller.providers.get("view_composition") != null else 1.0
 	host.panel.add_theme_constant_override("separation",0 if showing_inventory else roundi(14*view_scale))
-	for side in ["top","bottom"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else (16 if showing_creation else 36)))
-	for side in ["left","right"]: margin.add_theme_constant_override("margin_"+side,0 if showing_inventory else (24 if showing_picker else 36))
+	for side in ["top","bottom","left","right"]:
+		margin.add_theme_constant_override("margin_"+side,0 if showing_inventory or showing_creation else (24 if showing_picker else 36))
 	var title := _on_title()
 	if not title and not showing_creation and not showing_inventory and not showing_picker: host.label("Daggerfall GD", 30)
 	host.logging_status = Label.new()
@@ -2070,7 +2070,6 @@ func render() -> void:
 	elif state.session.is_empty():
 		if windows.top().get("window") == "creation" and creation_view != null and creation_view.active():
 			creation_view.render()
-			host.essential_button("quit",request_quit)
 			return
 		_render_title(view_scale)
 		restore_focus()

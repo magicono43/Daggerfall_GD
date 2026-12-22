@@ -87,7 +87,7 @@ static func render(career: RefCounted, view: RefCounted, expected: Dictionary, v
 		if not current.call(): return
 		var revised := value.duplicate(true); revised.name = name_field.text; career._edit_custom(view,expected,revised)
 	name_field.text_submitted.connect(func(_text: String): commit_name.call())
-	# Retain the ordinary development action outside the native sheet.
+	# Keep an explicit name action in the creator menu as well as Enter.
 	career._button(view,view.shell.host.panel,"custom/name","Use name",commit_name,locked)
 	view._buttons["custom/name"].size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	view._buttons["custom/name"].custom_minimum_size.x = 140

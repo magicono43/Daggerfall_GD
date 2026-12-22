@@ -116,8 +116,11 @@ Optional `creation.parchment` assembles the nine original 22×22 `SPOP.RCI` tile
 in DFU's row-major border order. Native creation backgrounds, palettes and nearest
 sampling remain external. Real controls cover inactive baked actions. Original
 framing failure falls back to readable panels; portrait failure still blocks its
-required choice. Creation layout shrinks within a narrow viewport and retains
-scrolling, visible Back/Restart/Exit, focus restoration and genuine controls.
+required choice. The [full-window layout](CREATION.md#full-window-character-creation)
+keeps the native aspect ratio across window sizes. Back, Restart, Exit and
+the review choices live in the corner menu. The intro setting on summary
+uses the same preference owner. Pasting a validated name publishes the
+changed text to the same editor callback used by typing.
 
 ## Reflex parameters and consumers
 

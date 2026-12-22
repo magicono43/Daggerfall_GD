@@ -8,7 +8,8 @@ static func root(view: RefCounted) -> Control:
 	return control
 
 static func font(view: RefCounted) -> Font:
-	var selected: Font = view.shell.host.controller.providers.creation_art.popup_font(ThemeDB.fallback_font)
+	var art: RefCounted = view.shell.host.controller.providers.creation_art
+	var selected: Font = art.popup_font(ThemeDB.fallback_font) if art != null else ThemeDB.fallback_font
 	return view._presentation.creation_popup_font(selected) if view._presentation != null else selected
 
 static func text(view: RefCounted, parent: Control, value: String, rect: Rect2, field: String, centered := false) -> Label:

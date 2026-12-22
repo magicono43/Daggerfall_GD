@@ -11,6 +11,7 @@ var provider: RefCounted
 func control(shell: Control, text: String, activate := false) -> bool:
 	await shell.get_tree().process_frame
 	await shell.get_tree().process_frame
+	await preload("res://tests/creation_biography_ui_cases.gd").reveal_action(shell,find_button(shell.panel,text))
 	var found: bool
 	if activate:
 		var button := find_button(shell.panel,text)
