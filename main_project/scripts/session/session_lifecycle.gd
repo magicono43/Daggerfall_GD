@@ -1057,6 +1057,12 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 				_cleanup_scope(_state.session,"failure")
 				return true
 			_prevention_binding = {"id":service.death_prevention,"owner":weakref(service.provider)}
+	if not player_actor.is_empty() and calendar.definitions != null and magic.definitions != null:
+		var passives: Dictionary = timed_effects.career.bind()
+		if not passives.ok:
+			_commit({"ready":false,"phase":"replacement"},passives.get("reason","Career passive activation failed."))
+			_cleanup_scope(_state.session,"failure")
+			return true
 	randomness.suspend_operation(false)
 	_death_authority = result.get("death_authority")
 	var save_policy: Dictionary = saves.activate_policy(_state.session)

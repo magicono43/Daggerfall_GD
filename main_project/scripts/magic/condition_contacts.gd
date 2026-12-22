@@ -68,6 +68,7 @@ func _advance() -> Dictionary:
 		if not loaded.ok: return loaded
 		var defender: Dictionary = c.actors.magic_defender(request.session,request.target,c.health_effects._policy)
 		if not defender.ok: return defender
+		if Math.hard_immune(defender,model.value.action): return _result("resisted")
 		work.saved = Math.save_score(defender,4 if model.value.save_type == "poison" else 64,c.health_effects._policy.save,int(model.value.save_modifier))
 		# DFU's compound DiseaseOrPoison element maps to the native poison ward.
 		# This is RULE17's initial cancellation, never spell interception.

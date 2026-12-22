@@ -25,6 +25,9 @@ func next_due(packet: Dictionary) -> Dictionary:
 	# for intrinsic expiry once per outdoor pile at the same endpoint.
 	var outdoor: RefCounted = a._core.get_ref().items.outdoor
 	var drop: int = outdoor.next_due()
+	var career: RefCounted = a.career
+	if career.next_ms < mini(due,drop) and career.next_ms <= packet.endpoint:
+		return {"kind":"due","timestamp":career.next_ms,"occurrence":"career-"+str(career.next_ms)+"-"+str(career.revision),"revision":career.revision}
 	if drop < due and drop <= packet.endpoint:
 		return {"kind":"due","timestamp":drop,"occurrence":"outdoor-"+str(drop)+"-"+str(outdoor.revision),"revision":outdoor.revision}
 	if due > int(packet.endpoint) or due == Calendar.MAX: return {"kind":"none"}
@@ -32,9 +35,13 @@ func next_due(packet: Dictionary) -> Dictionary:
 	var revision: int = a._revision if kind == "timed" else conditions()._revision if kind == "condition" else _object_revision()
 	return {"kind":"due","timestamp":due,"occurrence":kind+"-"+str(due)+"-"+str(revision),"revision":revision}
 func _kind(packet: Dictionary) -> String:
+	if str(packet.get("occurrence","")).begins_with("career-"): return "career"
 	if str(packet.get("occurrence","")).begins_with("outdoor-"): return "outdoor"
 	return "object" if str(packet.get("occurrence","")).begins_with("object-") else "condition" if str(packet.get("occurrence","")).begins_with("condition-") else "timed"
 func due_current(packet: Dictionary) -> Dictionary:
+	if _kind(packet) == "career":
+		var career: RefCounted = _owner.get_ref().career
+		return {"kind":"current","revision":career.revision} if packet.revision == career.revision and packet.timestamp == career.next_ms else {"kind":"stale"}
 	if _kind(packet) == "outdoor":
 		var outdoor: RefCounted = _owner.get_ref()._core.get_ref().items.outdoor
 		return {"kind":"current","revision":outdoor.revision} if packet.revision == outdoor.revision and packet.timestamp == outdoor.next_due() else {"kind":"stale"}
@@ -45,6 +52,7 @@ func apply_due(packet: Dictionary) -> Dictionary:
 	if not a._due_authorized(packet,false) or not a.ready() or packet.session != a._scope: return a.fail("Exact current TIME source dispatch required.")
 	if _route.is_empty(): _route = {"packet":packet.duplicate(true),"kind":_kind(packet)}
 	elif _route.packet != packet: return a.fail("Finish the assigned source dispatch first.")
+	if _route.kind == "career": return a.career.apply_due(packet,_route)
 	if _route.kind == "outdoor": return _apply_outdoor(packet)
 	if _route.kind == "object": return _apply_objects(packet)
 	return conditions().apply_due(a,packet) if _route.kind == "condition" else a._calendar_apply_timed(packet)
@@ -75,12 +83,19 @@ func due_outcome(packet: Dictionary) -> Dictionary:
 	if _route.is_empty():
 		var result: Dictionary = packet.duplicate(true); result.kind = "not-applied"; result["retry_authorized"] = true; return result
 	if _route.packet != packet: return a.fail("The assigned source dispatch differs.")
+	if _route.kind == "career": return a.career.apply_due(packet,_route)
 	if _route.kind == "outdoor": return _apply_outdoor(packet)
 	if _route.kind == "object": return _apply_objects(packet)
 	return conditions().due_outcome(packet) if _route.kind == "condition" else a._calendar_timed_outcome(packet)
 func release_due(packet: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	if not a._due_authorized(packet,true) or _route.get("packet") != packet: return a.fail("Fulfilled exact source dispatch required.")
+	if _route.kind == "career":
+		if not _route.has("outcome"): return a.fail("Career pulse is unfinished.")
+		if a._core.get_ref().snapshot().status == "dead": a.career.next_ms = Calendar.MAX
+		else: a.career.schedule_after(packet.timestamp)
+		_route.clear()
+		return {"ok":true}
 	if _route.kind == "outdoor":
 		if not _route.has("outcome"): return a.fail("Outdoor expiry is unfinished.")
 		_route.clear()

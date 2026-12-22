@@ -400,9 +400,8 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 		if profile.action in c.timed_effects.Rules.TRAVERSAL and work.target != c.player_actor: return {"ok":true,"kind":"unsupported-actor-traversal"}
 		var defender: Dictionary = c.actors.magic_defender(payload.session,work.target,_policy)
 		if not defender.ok: return defender
-		if profile.action == "paralysis":
-			if (int(defender.racial.immunity)|int(defender.career.immunity))&1: return {"ok":true,"kind":"immune"}
-			if c.timed_effects.statuses(work.target).free_action: return {"ok":true,"kind":"protected"}
+		if Math.hard_immune(defender,profile.action): return {"ok":true,"kind":"immune"}
+		if profile.action == "paralysis" and c.timed_effects.statuses(work.target).free_action: return {"ok":true,"kind":"protected"}
 		if profile.get("family") == "social":
 			var eligible: Dictionary = c.timed_effects.utility.social_eligible(work.target,profile)
 			if not eligible.ok: return eligible
@@ -472,7 +471,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 				if not rolled.ok: return rolled
 				work["elemental_roll"] = rolled.value
 			if work.has("elemental_roll") and int(work.elemental_roll) <= int(work.elemental_chance): return {"ok":true,"kind":"resisted"}
-			var save_bit: int = 4 if profile.get("save_type") == "poison" else 64 if profile.get("save_type") == "disease" else int(Rules.ELEMENT_BITS[spell.element])
+			var save_bit := save_flags(profile,spell.element)
 			var saved := Math.save_score(work.defender,save_bit,_policy.save,int(profile.save_modifier))
 			if saved.early: percentage = 0
 			else:
@@ -748,3 +747,13 @@ func retire(scope: String) -> void:
 	rules_probe.clear()
 	periodic.retire()
 	counter.retire()
+
+## Explicit condition saves use their declared type, independent of spell
+## visuals. DFU GetEffectFlags combines status and element on spell saves.
+static func save_flags(profile: Dictionary, element: String) -> int:
+	if profile.get("save_type") == "disease": return 64
+	if profile.get("save_type") == "poison": return 4
+	var flags := int(Rules.ELEMENT_BITS[element])
+	if profile.action == "paralysis": flags |= 1
+	if profile.action == "disease": flags |= 64
+	return flags

@@ -10,25 +10,29 @@ func context(scope: String, actor: String, restrictions: Dictionary, environment
 	if not view.ok or view.zero_health: return fail("Living current actor required.")
 	var record: Dictionary = a._actors[actor].record
 	if not a.qualified_magic_sources(record) or not record.obligations.is_empty(): return fail("Required effective rest sources are not resolved.")
-	var rapid := "none"
-	var no_magicka := false
-	if not record.choices.custom_career.is_empty():
-		var traits: Array = record.choices.custom_career.traits
-		no_magicka = "no_spell_point_regeneration" in traits
-		for variant in ["light","darkness","general"]:
-			if "rapid_healing/"+variant in traits: rapid = variant
-	else:
+	var flags := {}
+	if record.choices.custom_career.is_empty():
 		var career: Dictionary = a._career(record.career,record.choices)
 		if not career.ok: return career
-		var flags: Dictionary = career.record.value.data.flags
-		no_magicka = (int(flags.ability_spell_points)&8) != 0
-		for pair in [["light",1],["darkness",2],["general",4]]:
-			if int(flags.rapid_healing)&int(pair[1]): rapid = pair[0]
-	var result := {"ok":true,"revision":view.revision,"rapid":rapid,"environment":environment,"health_allowed":true,"fatigue_allowed":true,"magicka_allowed":true,"no_magicka":no_magicka}
+		flags = career.record.value.data.flags
+	var traits := recovery_traits(record.choices.custom_career,flags)
+	var result := {"ok":true,"revision":view.revision,"rapid":traits.rapid,"environment":environment,"health_allowed":true,"fatigue_allowed":true,"magicka_allowed":true,"no_magicka":traits.no_magicka}
 	for key in restrictions:
 		if key not in ["health_allowed","fatigue_allowed","magicka_allowed"] or typeof(restrictions[key]) != TYPE_BOOL: return fail("Unsupported recovery restriction.")
 		result[key] = restrictions[key]
 	return result
+
+static func recovery_traits(custom: Dictionary, flags: Dictionary) -> Dictionary:
+	var mask := int(flags.get("rapid_healing",0))
+	var blocked := bool(int(flags.get("ability_spell_points",0)) & 8)
+	if not custom.is_empty():
+		blocked = "no_spell_point_regeneration" in custom.traits
+		mask = int("rapid_healing/light" in custom.traits) | (int("rapid_healing/darkness" in custom.traits) << 1)
+		if "rapid_healing/general" in custom.traits: mask |= 4
+	# A class can select more than one environmental option. Each qualifying
+	# source switches the same hourly term once, independent of selection order.
+	var variant := "general" if mask & 4 or mask == 3 else "light" if mask & 1 else "darkness" if mask & 2 else "none"
+	return {"rapid":variant,"no_magicka":blocked}
 
 func inspect(scope: String, actor: String, restrictions: Dictionary, environment: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()

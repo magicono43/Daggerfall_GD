@@ -3,6 +3,7 @@ extends RefCounted
 ## candidate; DefinitionRegistry gates every point query on actual publication.
 const DOMAIN := "magic.definitions"
 const VERSION := "magic-definitions-v1"
+const Geo = preload("res://scripts/data/geography_inputs.gd")
 const Inputs = preload("res://scripts/data/item_spell_inputs.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const IDs = preload("res://scripts/mod/package_library.gd")
@@ -32,7 +33,11 @@ func dispose() -> void:
 func enable_health_families() -> void: _health_families = true
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["catalog"],"reference_domains":[DOMAIN,Inputs.DOMAIN,"item.loot"],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"operations":["add","replace","patch"],"required_resources":["catalog"],"reference_domains":[DOMAIN,Inputs.DOMAIN,"item.loot",Geo.DOMAIN],"reference_projection":{Geo.DOMAIN:"selected_values"},"capabilities":["data."+VERSION]}
+## Only mod-designated sites need a geography lookup, never the full atlas.
+func reference_targets(_domain: String, resources: Dictionary) -> Array:
+	return resources.get(DOMAIN+":catalog",{}).get("records",{}).get("career-passives",{}).get("value",{}).get("holy_interiors",[])
+
 func validate_resource_path(path: String) -> String: return "" if path == "catalog" else "Magic definitions use catalog."
 func bundled_contributions() -> Array:
 	var result := []
@@ -80,6 +85,17 @@ static func ids(v: Variant) -> bool:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") != VERSION or not v.get("provenance") is Dictionary or v.provenance.is_empty(): return "Explicit magic schema/provenance required."
 	match v.get("kind"):
+		"career-passives":
+			if _id != "career-passives" or not keys(v,["schema","kind","dawn_hour","dusk_hour","interval_minutes","regeneration","sunlight_damage","holy_damage","holy_interiors","reduced_percent","hearing_percent","provenance"]): return "Complete career passive rules required."
+			if not N.integer(v.dawn_hour,0,22) or not N.integer(v.dusk_hour,int(v.dawn_hour)+1,23): return "Ordered daylight hours required."
+			if not N.integer(v.interval_minutes,1,1440) or not N.integer(v.reduced_percent,0,100) or not N.integer(v.hearing_percent,100,400): return "Invalid career interval, penalty or hearing range."
+			if not v.holy_interiors is Array: return "Interior site references required."
+			var sites := {}
+			for site in v.holy_interiors:
+				if not Geo.valid_ref(site) or sites.has(site): return "Distinct qualified holy site references required."
+				sites[site] = true
+			for key in ["regeneration","sunlight_damage","holy_damage"]:
+				if not N.integer(v[key],1,1000000): return "Bounded career health amounts required."
 		"effect":
 			if not keys(v,["schema","kind","label","provider","provider_version","components","targets","elements","variants","classic","services","recipes","provenance"]): return "Complete effect definition required."
 			if not v.label is String or v.label.is_empty() or not IDs.valid_id(v.provider) or not IDs.valid_version(v.provider_version): return "Effect label and provider compatibility required."
@@ -176,11 +192,25 @@ func _build(resources: Dictionary) -> Dictionary:
 		var key: String = str(int(record.value.data.legacy_index))
 		if not index.legacy.has(key): index.legacy[key] = []
 		index.legacy[key].append(id)
+	if records.get("career-passives",{}).get("value",{}).get("kind") != "career-passives":
+		issues.append({"source":DOMAIN,"reason":"Required career passive rules missing."})
+	issues.append_array(holy_site_issues(resources))
 	if index.policy.is_empty(): issues.append({"source":DOMAIN,"reason":"Required learned access policy missing."})
 	else:
 		for id: String in index.policy.book_templates:
 			if resources.get(Inputs.DOMAIN+":catalog",{}).get("records",{}).get(id,{}).get("value",{}).get("kind") != "item": issues.append({"source":"access","target":id,"reason":"Required explicit spellbook template missing."})
 	return {"index":index,"issues":issues}
+func holy_site_issues(resources: Dictionary) -> Array:
+	var issues := []
+	for site: String in reference_targets(Geo.DOMAIN,resources):
+		var target: Dictionary = resources.get(Geo.DOMAIN+":"+site.get_slice("#",0),{}).get("records",{}).get(site.get_slice("#",1),{})
+		if target.get("value",{}).get("kind") == "location": continue
+		var row: Dictionary = resources[DOMAIN+":catalog"].records["career-passives"]
+		var origin: Dictionary = row.fields.holy_interiors
+		issues.append({"source":"career-passives","target":site,"reason":"Holy interior requires a resolved WORLD location.",
+			"referring":row.identity,"provider":origin,"token":origin.get("token",""),"omittable":not str(origin.provider).begins_with("@shipped/")})
+	return issues
+
 func validate_references(resources: Dictionary) -> Array:
 	var started := Time.get_ticks_usec()
 	var built := _build(resources)

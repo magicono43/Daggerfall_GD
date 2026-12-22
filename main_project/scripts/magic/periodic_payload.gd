@@ -48,7 +48,7 @@ func _run(h: RefCounted, c: RefCounted) -> Dictionary:
 			var vital: Dictionary = c.actors.vital_projection(work.request.session,actor)
 			if not vital.ok or vital.zero_health:
 				work.phase = "done"; work.result = {"ok":true,"actual":0,"kind":"recipient-retired"}; return work.result.duplicate(true)
-			work.vital = {"schema":"vital-intake-v1","session":work.request.session,"actor":actor,"caller":"magic-health","operation":work.request.operation,"content":vital.content,"revision":vital.revision,"action":"heal" if r.model.action == "regeneration" else "damage","pool":Pools.pool(r.model),"unit":Pools.unit(r.model),"amount":work.amount,"attribution":{"source":r.caster,"cause":"spell-"+context.element,"component":r.effect}}
+			work.vital = {"schema":"vital-intake-v1","session":work.request.session,"actor":actor,"caller":"magic-health","operation":work.request.operation,"content":vital.content,"revision":vital.revision,"action":"heal" if r.model.action == "regeneration" else "damage","pool":Pools.pool(r.model),"unit":Pools.unit(r.model),"amount":work.amount,"attribution":{"source":r.caster,"cause":r.get("cause","spell-"+context.element),"component":r.effect}}
 		var admission: Dictionary = h.resource_admit(work.vital)
 		if not admission.ok: return admission
 		if not admission.allowed:

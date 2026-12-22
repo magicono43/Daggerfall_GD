@@ -20,6 +20,7 @@ static func cases() -> Dictionary:
 		"combat.archery": _remove.bind("item.equipment:profiles"),
 		"av.local-audio": _audio,
 		MUSIC: _music,
+		"magic.definitions": _holy_site,
 		"magic.timed": _remove.bind("magic.definitions:catalog"),
 		"magic.casting": _remove.bind("magic.casting:profiles"),
 		"magic.health": _remove.bind("magic.health:profiles"),
@@ -50,6 +51,11 @@ static func _variant(changed: Dictionary) -> void:
 static func _copy_records(changed: Dictionary, key: String) -> Dictionary:
 	changed[key] = changed[key].duplicate(true)
 	return changed[key].records
+
+static func _holy_site(changed: Dictionary) -> void:
+	var row: Dictionary = _copy_records(changed,"magic.definitions:catalog")["career-passives"]
+	row.value.holy_interiors = ["packs/classic#missing"]
+	row.fields.holy_interiors = {"provider":"test.career","file":"holy.json","token":"test-missing-holy-site"}
 
 static func _holiday(changed: Dictionary) -> void:
 	var records := _copy_records(changed,"rule.holidays:annual")

@@ -143,6 +143,14 @@ career traits. Model modifiers explicitly supply baseline accuracy, biography,
 improved adrenaline and extra group damage where later effect owners are absent.
 They do not claim delivery of all dynamic MAGIC stat adapters.
 
+[Career modifiers](evidence/PH-22-CAREER-TRAITS-2026-12-21.md) use the live attacker's
+level or the projectile's captured level. Bonus to Hit and Phobia contribute
+signed damage at the enemy-group step. Stock Humanoid applies to DFU Human
+affinity. Orc, Orc Warlord and Centaur use group `none` for this adjustment.
+This field does not change their NPC identity. Expertise applies to the
+matching weapon skill or the natural hand-to-hand attack. The user retained
+DFU's bare-fist exception to forbidden weaponry.
+
 Material precedes downstream draws. Shared/default body selection precedes an
 active monster's reflex gate; a modded component body policy selects its part
 after a successful gate. Critical, hit, inclusive damage, optional backstab and

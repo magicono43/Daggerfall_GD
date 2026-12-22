@@ -22,7 +22,10 @@ var _busy := false
 var _pace := 0.0
 func _init(core: RefCounted) -> void: _core = weakref(core)
 func fail(reason := "unverified") -> Dictionary: return {"ok":false,"kind":"failed","reason":reason}
-func environment() -> String: return "light" if policy.environment == "interior-light" else "darkness"
+func environment() -> String:
+	var c: RefCounted = _core.get_ref()
+	if c.world.outdoors(): return "light" if c.timed_effects.career.in_light() else "darkness"
+	return "light" if policy.environment == "interior-light" else "darkness"
 func service_binding() -> Dictionary:
 	return {"role":"rest-activity","owner":"TIME","provider":self,"lifetime":"session","ready":true,"required":true,"calendar_activity":ID}
 func bind(session: String, services: Array) -> Dictionary:

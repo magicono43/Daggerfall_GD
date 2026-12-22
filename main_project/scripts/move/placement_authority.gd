@@ -14,6 +14,9 @@ var _serial := 0
 var _committing := false
 var _provisional := {} # Current crossing only, through the final owner join.
 var _ground_owner: WeakRef
+func swimming(scope: String) -> bool:
+	return not scope.is_empty() and scope == _actor_scope and _state.get("physical",{}).get("mode") == "swimming"
+
 ## LOC may change CHAR practice only after MOVE delivers performed activity.
 ## This never advances time, fabricates an interval or clears unfinished work.
 func prepare_mechanism_attempt(requester: Object, scope: String, actor: String) -> Dictionary:

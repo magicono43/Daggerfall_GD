@@ -69,15 +69,18 @@ func play_ambient(session: String, source: String, sound: Variant, profile_id: S
 	return play(session,source,sound,profile_id,point,Callable(),false,gain,false,-1,true,true)
 
 func play_enemy(session: String, source: String, sound: Variant, profile_id: String, point: Vector3, priority := -1) -> Dictionary:
-	return play(session,source,sound,profile_id,point,Callable(),false,1.0,false,priority,false,true)
+	return play(session,source,sound,profile_id,point,Callable(),false,1.0,false,priority,false,true,true)
 
-func play(session: String, source: String, sound: Variant, profile_id: String, point := Vector3.ZERO, anchor := Callable(), ongoing := false, gain := 1.0, presentation_clock := false, priority_override := -1, background := false, finish_in_menu := false) -> Dictionary:
+func play(session: String, source: String, sound: Variant, profile_id: String, point := Vector3.ZERO, anchor := Callable(), ongoing := false, gain := 1.0, presentation_clock := false, priority_override := -1, background := false, finish_in_menu := false, enemy := false) -> Dictionary:
 	if core == null or session != core.snapshot().session or not ensure_scope(session) or source.is_empty() or not point.is_finite() or not is_finite(gain) or gain < 0 or gain > 2: return {"ok":false,"kind":"stale-source"}
 	if not Clip.valid_reference(sound) or priority_override < -1 or priority_override > 8: return {"ok":false,"kind":"invalid-audio-request"}
 	if not ongoing and not presentation_clock and (not core.gates.simulation() or core.gates.intended_rate <= 0):
 		omissions += 1; return {"ok":false,"kind":"paused-one-shot-omitted"}
 	var p := profile(profile_id).duplicate(true)
 	if p.is_empty(): return {"ok":false,"kind":"missing-audio-profile"}
+	# Only the detached enemy voice changes. Player, ambience and NPC sensing
+	# retain their own distance rules and the published profile stays intact.
+	if enemy: p.far_metres *= core.timed_effects.career.hearing
 	if priority_override >= 0: p.priority = priority_override
 	if voices.has(source): return {"ok":true,"kind":"active-source","source":source}
 	# Skip unavailable background slots before any first-use decode.

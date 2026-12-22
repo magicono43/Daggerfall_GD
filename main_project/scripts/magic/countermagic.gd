@@ -59,8 +59,8 @@ func intercept(state: Dictionary, payload: Dictionary, entry: Dictionary, profil
 	if not q.ok: return q
 	var amount := 0
 	# Pricing a component and checking refund capacity only matter if an
-	# incumbent or the current interior career ability can receive that refund.
-	var career: bool = stage == "absorption" and profile.school == "destruction" and (int(w.defender.career.spell_absorption)&6) != 0
+	# incumbent or the current career ability can receive that refund.
+	var career: bool = stage == "absorption" and absorbs(profile.school,int(w.defender.career.spell_absorption),c.timed_effects.career.in_light())
 	if stage == "absorption" and (not q.source.is_empty() or career):
 		var single: Dictionary = payload.selection.settings.duplicate(true); single.effects = [entry]
 		var value: Dictionary = c.casting.quote(w.target,single)
@@ -68,7 +68,7 @@ func intercept(state: Dictionary, payload: Dictionary, entry: Dictionary, profil
 		amount = maxi(int(h._policy.absorption_minimum),int(value.cost))
 		var v: Dictionary = c.actors.vital_projection(payload.session,w.target)
 		if not v.ok: return v
-		if amount <= 0 or int(v.maximum.magicka)-int(v.current.magicka) < amount or (w.target == payload.caster and int(state.budget) < amount):
+		if not refund_fits(v,amount,w.target == payload.caster,int(state.get("budget",0))):
 			w.interceptions[stage] = {"ok":true,"kind":"continue"}; return w.interceptions[stage]
 	var accepted := false
 	if not q.source.is_empty():
@@ -76,12 +76,17 @@ func intercept(state: Dictionary, payload: Dictionary, entry: Dictionary, profil
 		if not roll.ok: return roll
 		accepted = int(roll.value) <= int(q.percent)
 		q["roll"] = roll.value
-	# Current qualified local scenes are interiors. Career absorption is tried
-	# after the effect incumbent; it is deterministic and draws no extra chance.
+	# Try deterministic career absorption after the incumbent, without another draw.
 	if career: accepted = true
 	var result := {"ok":true,"kind":stage if accepted else "continue","amount":amount,"source":q.source,"decision":q}
 	w.interceptions[stage] = result.duplicate(true)
 	return result
+static func refund_fits(vital: Dictionary, amount: int, self_cast: bool, budget: int) -> bool:
+	return amount > 0 and int(vital.maximum.magicka)-int(vital.current.magicka) >= amount and (not self_cast or budget >= amount)
+
+static func absorbs(school: String, flags: int, light: bool) -> bool:
+	return school == "destruction" and (flags & (5 if light else 6)) != 0
+
 func bundles(scope: String, actor: String) -> Dictionary:
 	var c := core()
 	if scope != c.snapshot().session: return fail("Current source scope required.")

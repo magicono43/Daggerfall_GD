@@ -5,6 +5,8 @@ const VERSION := "char-native-v4"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
+const CareerTraits = preload("res://scripts/char/career_traits.gd")
+const Passives = preload("res://scripts/magic/career_passives.gd")
 const BASE := ["schema","actor","session","content","career","identity","choices","attributes","skills","base_health","current","breath","progression","obligations","required_sources","revision"]
 const OPTIONAL := ["vitals","lethal","activity","combat","stealth_practice_cursor","magic_modifiers"]
 var _owner: WeakRef
@@ -35,6 +37,13 @@ func _compatibility(records: Dictionary) -> Dictionary:
 	var reflexes: Dictionary = a.definitions.query("char.identity","policy","stock")
 	if not reflexes.ok: return reflexes
 	policies["reflexes"] = Hash.digest(reflexes.record.value.reflexes)
+	# Stock cadence is part of the baseline. Pin custom environmental and
+	# interval semantics so an override cannot silently shift a pending phase.
+	if a._core.get_ref().magic.definitions != null:
+		var config: Dictionary = a.definitions.query("magic.definitions","catalog","career-passives")
+		if not config.ok: return config
+		if not str(config.record.winner.provider).begins_with("@shipped/"):
+			policies["career-passives"] = Hash.digest(config.record.value)
 	var careers := {}
 	for entry: Dictionary in records.values():
 		var record: Dictionary = entry.record
@@ -92,7 +101,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	var staged := _stage(payload)
 	return {"ok":true} if staged.ok else staged
 
-func _stage(payload: Dictionary) -> Dictionary:
+func _stage(payload: Dictionary, player_only := false) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
 	if payload.get("schema") != VERSION: return fail("Unsupported character/activity save format. Start a new session.","unsupported_character_format")
@@ -119,6 +128,7 @@ func _stage(payload: Dictionary) -> Dictionary:
 	var entries := {}
 	var failure := {}
 	for id: String in payload.records:
+		if player_only and id != payload.player: continue
 		var entry: Dictionary = payload.records[id]
 		var record: Dictionary = Context.rebind(entry.record,Context.SCOPE,scope if not scope.is_empty() else "native-preflight",0,content)
 		a._operation = {"session":scope,"actor":id,"serial":0,"content":content,"core_ticket":_validation_ticket.duplicate(true)}
@@ -173,7 +183,7 @@ func _record(record: Dictionary, kind: String) -> Dictionary:
 	if not resolved.ok: return resolved
 	resolved.sources = preload("res://scripts/char/magic_modifiers.gd").include(record,resolved.sources)
 	if (not enemy or not record.required_sources.is_empty()) and a._source_receipts(resolved.sources) != record.required_sources: return fail("Actual required CHAR sources differ from the saved receipts.","missing_character_sources")
-	var derived: Dictionary = a._derive(record,resolved.sources,career)
+	var derived: Dictionary = a._derive(record,resolved.sources,career,false)
 	if not derived.ok: return derived
 	if enemy: derived.limits.magicka = npc.magicka
 	else:
@@ -222,6 +232,33 @@ func _sources(record: Dictionary) -> Dictionary:
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	for entry: Dictionary in payloads.get("base/character",{}).get("records",{}).values():
 		if entry.record.has("magic_modifiers") and not payloads.has("base/active-effects"): return fail("Current CHAR modifiers require their actual MAGIC owner state.")
+	# A saved exterior and the live dungeon can have different limits. Join
+	# only after SAVE has validated all three owner payloads. No live reads.
+	var payload: Dictionary = payloads.get("base/character",{})
+	if payload.is_empty(): return {"ok":true}
+	var record: Dictionary = payload.records[payload.player].record
+	var a: RefCounted = _owner.get_ref()
+	var custom: Dictionary = record.choices.custom_career
+	var flags := {}
+	if custom.is_empty():
+		var career: Dictionary = a.definitions.query("actor.inputs","catalog",record.career)
+		if not career.ok: return career
+		flags = career.record.value.data.flags
+	var traits := CareerTraits.passives(custom,flags)
+	if not traits.light_powered and not traits.darkness_powered: return {"ok":true}
+	var clock: Variant = payloads.get("base/time",{}).get("timestamp")
+	var area: Dictionary = payloads.get("base/world",{}).get("area",{})
+	if not clock is String or not clock.is_valid_int() or area.is_empty(): return fail("Environmental magery requires the saved time and site.")
+	var config: Dictionary = a.definitions.query("magic.definitions","catalog","career-passives")
+	if not config.ok: return config
+	var site := preload("res://scripts/world/local_session.gd").exposure(area)
+	var penalty := Passives.magery(traits,Passives.exposure(int(clock),site,config.record.value),config.record.value)
+	if penalty == 0: return {"ok":true}
+	var staged := _stage(payload,true)
+	if not staged.ok: return staged
+	var d: Dictionary = staged.entries[payload.player].derived
+	var capacity := CareerTraits.capacity(d.formulas.magicka.value,d.career.magicka_bonus,penalty)
+	if record.current.magicka > capacity: return fail("Saved magicka exceeds the capacity at the saved time and site.")
 	return {"ok":true}
 
 func _enemy(record: Dictionary) -> Dictionary:

@@ -38,6 +38,14 @@ static func part(weights: Variant, draw: Variant) -> Dictionary:
 static func percentile(chance: Variant, draw: Variant) -> Dictionary:
 	if not integer(chance) or not integer(draw,0,99): return failure("invalid_percentile")
 	return {"ok":true,"success":int(draw) < clampi(chance,0,100)}
+static func proficiency(skill: String, attacker: Dictionary, offense: Dictionary) -> Dictionary:
+	if skill not in attacker.expertise: return {"hit":0,"damage":0}
+	return {"hit":int(attacker.level)*int(offense.expertise_hit),
+		"damage":trunc_ratio(attacker.level,offense.expertise_divisor)+int(offense.expertise_offset)}
+
+static func group_damage(attacker: Dictionary, target: String, offense: Dictionary) -> int:
+	return int(attacker.level)*int(attacker.group_modifiers.get(target,0))*int(offense.group_damage)
+
 static func adrenaline(v: Dictionary, p: Dictionary) -> int:
 	return int(p.adrenaline_improved if v.improved else p.adrenaline_bonus) if v.adrenaline and v.health < trunc_ratio(v.maximum,p.adrenaline_divisor) else 0
 static func actor_valid(v: Variant) -> bool:

@@ -2,6 +2,7 @@ extends RefCounted
 ## MAGIC's current timed contributions; no completed cast/event history.
 const D = preload("res://scripts/magic/definitions.gd")
 const Rules = preload("res://scripts/data/timed_effect_rules.gd")
+var career: RefCounted = preload("res://scripts/magic/career_passives.gd").new(self)
 var utility: RefCounted
 var attribute_damage: RefCounted
 var shields: RefCounted
@@ -82,7 +83,7 @@ func before_time(endpoint := -1) -> Dictionary:
 	var conditions: Dictionary = c.conditions.before_time()
 	if not conditions.ok: return conditions
 	if not capture_ready(): return fail("Finish the outstanding effect boundary.")
-	if _states.is_empty() and c.conditions._states.is_empty(): return {"ok":true}
+	if _states.is_empty() and c.conditions._states.is_empty() and (career.next_ms == Calendar.MAX or (endpoint >= 0 and career.next_ms > endpoint)): return {"ok":true}
 	# An unchanged capability does not create a CHAR write boundary. Preserve
 	# MOVE's normal bounded activity batching until this interval can expire or
 	# pulse a source. Cleanup/recovery above still runs on every ordinary interval.
@@ -885,6 +886,7 @@ func retire(scope: String) -> void:
 	if scope != _scope: return
 	stat_probe.clear()
 	calendar_facade.retire()
+	career.retire()
 	utility.retire()
 	shields.retire()
 	attribute_damage.retire()

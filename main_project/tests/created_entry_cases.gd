@@ -19,28 +19,32 @@ var submitted_at := 0
 var ready_at := 0
 
 func exercise(audit: RefCounted) -> void:
+	if not await prepare_title(audit): return
+	await created_course()
+
+func prepare_title(audit: RefCounted) -> bool:
 	bind_title(audit)
 	creator.sandbox = sandbox
 	var c: RefCounted = host.controller
-	if stage != "created-read":
-		if c.route != "mandatory_setup": return
+	if stage not in ["created-read","traits-read"]:
+		if c.route != "mandatory_setup": return false
 		c.settings.effective["startup/show_setup"] = true
 		if stage == "created-mod":
-			if not await install(audit): return
+			if not await install(audit): return false
 		else:
 			c.select_folder(audit.fixture.classic_source)
 			await audit.wait_route()
 		if c.route != "optional_setup": observations.issues = c.prepared_content.get("issues",[])
 		check("source ready","optional_setup",c.route)
-		if c.route != "optional_setup": return
+		if c.route != "optional_setup": return false
 		check("direct cold load",true,c.settings.apply({"startup/show_setup":false}).ok)
-		if not select_control("Continue"): return
+		if not select_control("Continue"): return false
 		await audit.wait_route()
 		if c.result.get("kind") == "unsaved_profile":
-			if not select_control("Save and Continue"): return
+			if not select_control("Save and Continue"): return false
 			await audit.wait_route()
 	check("stock locked publication",true,c.menu_entered and c.providers.definitions.content_ticket() >= 0)
-	if not c.menu_entered: return
+	if not c.menu_entered: return false
 	await settle()
 	core.terminal.connect(func(r: Dictionary):
 		ready_at = Time.get_ticks_usec()
@@ -58,6 +62,9 @@ func exercise(audit: RefCounted) -> void:
 	var clips := []
 	shell.creation_cinematics.attempt_ended.connect(func(target: String, kind: String): clips.append({"target":target,"kind":kind}))
 	observations.clips = clips
+	return true
+
+func created_course() -> void:
 	if stage == "created-read":
 		await read_character()
 		return
@@ -132,6 +139,11 @@ func entropy() -> Dictionary:
 	bytes.fill(41)
 	return {"ok":true,"material":bytes}
 
+func configure_custom(local: Dictionary) -> void:
+	local.name = "Stone Reader"
+	local.hit_points_per_level = 11
+	local.traits = ["increased_magery/1.5","athleticism","resistance/fire","forbidden_weaponry/axe"]
+
 func build(branch: String, career := "class-00", race := "breton", gender := "female") -> bool:
 	view = await enter_creator()
 	if view == null: return false
@@ -149,9 +161,7 @@ func build(branch: String, career := "class-00", race := "breton", gender := "fe
 	var tiers: Dictionary
 	if branch == "custom":
 		var local := Custom.initial(provider.policy,view.owner.token().id+"/custom")
-		local.name = "Stone Reader"
-		local.hit_points_per_level = 11
-		local.traits = ["increased_magery/1.5","athleticism","resistance/fire","forbidden_weaponry/axe"]
+		configure_custom(local)
 		local.tiers = provider.preset(career).tiers.duplicate(true)
 		if not choose(local): return false
 		tiers = local.tiers
@@ -663,6 +673,9 @@ func repeat() -> bool:
 	check("identical first and retired inputs then seven additional lights",true,measured[0].grants == measured[1].grants and measured[2].grants == measured[1].grants+7)
 	return true
 
+func check_crossing(_direction: String) -> bool:
+	return true
+
 func passage() -> bool:
 	# Controlled approach only, after the real opening spawn. Neither
 	# destination is assigned by this helper.
@@ -693,6 +706,7 @@ func passage() -> bool:
 		if events.size() <= count or not events.back().ok: return false
 		check("live created player "+direction,true,core.actors.projection(core.snapshot().session,"player").record.identity == original and core.saves.current_character() == character and core.gates.gameplay_input())
 		check("personal equipment survives "+direction,true,possessions() == before)
+		if not check_crossing(direction): return false
 		if direction == "exit": check("ordinary exterior movement",true,await doors._walk_outside())
 	return true
 

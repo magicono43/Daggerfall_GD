@@ -97,9 +97,11 @@ recipient's current relevant skills and the incoming target multiplier, with the
 configured normal minimum. It requires full free capacity and, when the recipient
 is the original caster, full remaining actual-debit budget. It commits immediate
 CHAR magicka recovery before the next entry. Effect absorption precedes career
-absorption. The current qualified local composition consists of loaded interiors,
-so its current career darkness test is interior-specific; exterior TIME/environment
-and persistent/transformation capability adapters are not established here.
+absorption. [Career absorption](evidence/PH-22-CAREER-TRAITS-2026-12-21.md)
+applies to Destruction entries only. General is always eligible. Light means
+daytime outside and Darkness means indoors or night. The committed local site
+and TIME determine eligibility. The check adds no random draw. Persistent and
+transformation sources have separate readiness obligations.
 
 Reflection returns only the intercepted entry directly to the immediately
 preceding sender. It retains captured offense, original caster, separate reflector

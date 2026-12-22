@@ -4,6 +4,16 @@
 
 # Continuous timed buffs and debuffs
 
+**Career effects, 2026-12-21.** [PH-22 career trait behavior and checks](evidence/PH-22-CAREER-TRAITS-2026-12-21.md)
+cover the player subset of MAGIC-030. The timed facade selects a career
+deadline after existing same-instant sources. Passive input consists of
+the validated career, locked policy, committed WORLD site, MOVE swimming
+state and TIME. The next period is strictly after the committed instant on
+bind or successful crossing. Rebuilding the session gives no extra pulse.
+The facade holds only the current packet, unconsumed pulses and any uncertain
+CHAR delivery through TIME release. No active spell, dispel target, HUD icon,
+draw or new SAVE participant is created by a permanent class choice.
+
 **2026-12-17.** The [PH warning follow-up](evidence/PH-SPELL-EFFECTS-DFU-FOLLOWUP-2026-12-17.md)
 compares effective coverage by expiry cohort at projection time. Suppressed
 and simultaneous expirations cannot mask loss. Independent pools and pulses

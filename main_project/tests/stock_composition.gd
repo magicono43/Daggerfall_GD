@@ -41,7 +41,7 @@ const EXPECTED := {
 	"magic.casting":{"profiles":132},
 	"magic.conditions":{"profiles":68},
 	"magic.counter":{"profiles":5},
-	"magic.definitions":{"catalog":289},
+	"magic.definitions":{"catalog":290},
 	"magic.health":{"profiles":18},
 	"magic.objects":{"profiles":53},
 	"magic.timed":{"profiles":47},

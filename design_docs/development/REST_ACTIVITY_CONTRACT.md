@@ -303,7 +303,10 @@ restoration availability without a fresh activation or encounter roll.
 CHAR's `rest_recovery.gd` calls shared `activity_owner.recovery_rates/recover`;
 exhaustion is not invoked. Current Medical, Endurance, effective maxima, preset
 or custom-career Rapid Healing and NoRegenSpellPoints are read for each hour.
-Stock PH classification is Darkness irrespective of lamps. Validated
+[Career recovery](evidence/PH-22-CAREER-TRAITS-2026-12-21.md) resolves Light outside by
+day and Darkness indoors or at night. Multiple applicable Rapid Healing
+selections give one improved term. The exterior rest admission gate is
+unchanged. Stock PH classification is Darkness irrespective of lamps. Validated
 `interior-light` is an explicit alternate classification; measured brightness
 or arbitrary executable classification is unsupported. Existing `actor.baseline`
 recovery coefficients, Medical amount/cap and RULE hooks remain authoritative.

@@ -217,6 +217,10 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	await wait_route()
 	check("required providers load",false,flow._failed)
 	if flow._failed: return result()
+	if fixture.stage.begins_with("traits-"):
+		await load("res://tests/career_trait_cases.gd").new().exercise(self)
+		check("career course reached final assertion",true,observations.get("traits_complete",false))
+		return result()
 	if fixture.stage.begins_with("created-"):
 		await load("res://tests/created_entry_cases.gd").new().exercise(self)
 		check("created course reached its final assertion",true,observations.get("created_complete",false))

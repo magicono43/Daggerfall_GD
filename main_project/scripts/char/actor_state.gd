@@ -108,6 +108,7 @@ var _protection_request := {}
 var _protection_phase := "" # Closed during every foreign eligibility/prevention callback.
 var _vital_holds: Dictionary = {}
 const Vital = preload("res://scripts/char/vital_records.gd")
+const CareerTraits = preload("res://scripts/char/career_traits.gd")
 const Activity = preload("res://scripts/char/activity_owner.gd")
 var activity: RefCounted
 var lethal: RefCounted
@@ -119,31 +120,61 @@ var combat_activity: RefCounted
 var persistence: RefCounted
 var save_characters: RefCounted
 
+func career_passives(scope: String, actor: String) -> Dictionary:
+	var record: Dictionary = _actors.get(actor,{}).get("record",{})
+	if record.get("session") != scope or record.has("enemy"): return fail("Current player career required.")
+	var career := _career(record.career,record.choices)
+	if not career.ok: return career
+	return {"ok":true,"value":CareerTraits.passives(record.choices.custom_career,career.record.value.data.flags)}
+
+## Environment is a current input, never a saved modifier or a pool award.
+## Called only on session composition, accepted crossing and day/night changes.
+func reconcile_magery(owner: Object, scope: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var entry: Dictionary = _actors.get(c.player_actor,{})
+	if owner != c.timed_effects.career or entry.get("record",{}).get("session") != scope or scope != owner.scope:
+		return fail("Current passive owner and player required.")
+	var d: Dictionary = entry.derived
+	var maximum := CareerTraits.capacity(d.formulas.magicka.value,d.career.magicka_bonus,owner.penalty)
+	if d.limits.magicka == maximum: return {"ok":true}
+	var record: Dictionary = entry.record
+	if _vital_busy or not _operation.is_empty() or record.revision >= MAXIMUM: return fail("Settle current CHAR work before changing capacity.")
+	var events := []
+	if record.current.magicka > 0 and maximum == 0 and c.snapshot().ready:
+		var before: Dictionary = record.current.duplicate()
+		var previous: int = record.get("vitals",{}).get("next_transition",0)
+		record.current.magicka = 0
+		var result := _record_transitions(record,before,{"kind":"career-magery"})
+		if not result.ok:
+			record.current.magicka = before.magicka
+			return result
+		events = _transition_events(record,previous)
+	d.limits.magicka = maximum
+	record.current.magicka = mini(record.current.magicka,maximum)
+	record.revision += 1
+	# Use CHAR's ordinary transition identity. Synchronous delivery completes
+	# the only magicka consumer, so the notification has no durable lifetime.
+	for event: Dictionary in events:
+		_vital_busy = true
+		vital_transition.emit(event.duplicate(true))
+		record.vitals.transitions.erase(event.transition)
+		_vital_busy = false
+	return {"ok":true}
+
 func physical_projection(scope: String, actor: String) -> Dictionary:
 	var vital := vital_projection(scope,actor)
 	if not vital.ok: return vital
 	var entry: Dictionary = _actors[actor]
 	var record: Dictionary = entry.record
-	var attributes := {}; var skills := {}; var traits: Array = []
+	var attributes := {}; var skills := {}; var flags := {}
 	for id in entry.derived.attributes: attributes[id] = entry.derived.attributes[id].live
 	for id in entry.derived.skills: skills[id] = entry.derived.skills[id].live
-	if not record.choices.custom_career.is_empty(): traits = record.choices.custom_career.get("traits",[]).duplicate()
-	elif not _enemy_candidates.has(actor):
+	if record.choices.custom_career.is_empty() and not _enemy_candidates.has(actor):
 		var career := _career(record.career,record.choices)
 		if not career.ok: return career
-		var flags: Dictionary = career.record.value.data.flags
-		if int(flags.ability_spell_points)&4: traits.append("adrenaline_rush")
-		for pair in [["short_blade",1],["long_blade",2],["hand_to_hand",4],["axe",8],["blunt",16],["missile",32]]:
-			if (int(flags.weapon_armor_shields)>>16)&int(pair[1]): traits.append("expertise/"+pair[0])
-		for pair in [["undead",1],["daedra",2],["humanoid",4],["animals",8]]:
-			if int(flags.attack_modifier)&int(pair[1]): traits.append("bonus_to_hit/"+pair[0])
-			if int(flags.attack_modifier)&(int(pair[1])<<4): traits.append("phobia/"+pair[0])
-	var expertise: Array = []
-	for pair in [["short_blade","short-blade"],["long_blade","long-blade"],["hand_to_hand","hand-to-hand"],["axe","axe"],["blunt","blunt-weapon"],["missile","archery"]]:
-		if "expertise/"+pair[0] in traits: expertise.append(pair[1])
-	var groups := {}
-	for group in ["humanoid","animals","undead","daedra"]: groups[group] = int("bonus_to_hit/"+group in traits)-int("phobia/"+group in traits)
-	return {"ok":true,"session":scope,"actor":actor,"content":vital.content,"revision":vital.revision,"current":vital.current,"maximum":vital.maximum,"attributes":attributes,"skills":skills,"strength_damage":entry.derived.formulas.damage.value,"expertise":expertise,"avoid_hit":record.choices.get("origin",{}).get("modifiers",{}).get("avoid_hit_modifier",0),"group_modifiers":groups,"adrenaline":"adrenaline_rush" in traits,"race":record.identity.race,"level":record.progression.actual_level}
+		flags = career.record.value.data.flags
+	var combat := CareerTraits.combat(record.choices.custom_career,flags)
+	return {"ok":true,"session":scope,"actor":actor,"content":vital.content,"revision":vital.revision,"current":vital.current,"maximum":vital.maximum,"attributes":attributes,"skills":skills,"strength_damage":entry.derived.formulas.damage.value,"expertise":combat.expertise,"avoid_hit":record.choices.get("origin",{}).get("modifiers",{}).get("avoid_hit_modifier",0),"group_modifiers":combat.group_modifiers,"adrenaline":combat.adrenaline,"race":record.identity.race,"level":record.progression.actual_level}
 
 func combat_continuation_hold(owner: Object, scope: String, actor: String, attack: String, request: Dictionary) -> int:
 	if owner != _core.get_ref().physical or not _vital_holds.has(actor): return 0
@@ -639,7 +670,7 @@ func timed_attribute_domains(attributes: Dictionary) -> bool:
 	var endurance: int = clampi(int(attributes.endurance.raw),0,int(attributes.endurance.cap))
 	return _number((strength+endurance)*64)
 
-func _derive(record: Dictionary, sources: Dictionary, career: Dictionary) -> Dictionary:
+func _derive(record: Dictionary, sources: Dictionary, career: Dictionary, live := true) -> Dictionary:
 	sources = preload("res://scripts/char/magic_modifiers.gd").include(record,sources)
 	var attributes := {}
 	var skills := {}
@@ -688,7 +719,13 @@ func _derive(record: Dictionary, sources: Dictionary, career: Dictionary) -> Dic
 	var limits := {"health":health,"fatigue":(int(attributes.strength.live)+int(attributes.endurance.live))*64,"magicka":maxi(0,int(derived.magicka.value)+magicka),"breath":Formula.floor_ratio(attributes.endurance.live,2)}
 	for maximum in limits.values():
 		if not _number(maximum): return fail("Derived vital maximum exceeds supported domain.")
-	return {"ok":true,"attributes":attributes,"skills":skills,"formulas":derived,"limits":limits,"sources":sources.duplicate(true),"career":{"identity":career.record.identity.duplicate(true),"winner":career.record.winner.duplicate(true),"hp_per_level":career.hp,"multiplier":career.multiplier.duplicate(true)},"policy":{"identity":_policy.identity.duplicate(true),"winner":_policy.winner.duplicate(true)},"units":{"health":"points","fatigue":"internal-64","magicka":"points","breath":"activity-reserve"}}
+	# Validate the unrestricted bound first. Native staging can rebind onto a
+	# live session and must never borrow the replace target's lighting.
+	if live and not record.has("enemy"):
+		var passives: RefCounted = _core.get_ref().timed_effects.career
+		if passives.scope == record.session:
+			limits.magicka = CareerTraits.capacity(derived.magicka.value,magicka,passives.penalty)
+	return {"ok":true,"attributes":attributes,"skills":skills,"formulas":derived,"limits":limits,"sources":sources.duplicate(true),"career":{"magicka_bonus":magicka,"identity":career.record.identity.duplicate(true),"winner":career.record.winner.duplicate(true),"hp_per_level":career.hp,"multiplier":career.multiplier.duplicate(true)},"policy":{"identity":_policy.identity.duplicate(true),"winner":_policy.winner.duplicate(true)},"units":{"health":"points","fatigue":"internal-64","magicka":"points","breath":"activity-reserve"}}
 
 func fresh(scope: String, ticket: Dictionary, captured: Dictionary, clock: Dictionary, sources: Array, calendar_ms := -1) -> Dictionary:
 	var begun := _begin(scope,ticket,captured.get("actor",""))

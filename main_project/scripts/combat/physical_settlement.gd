@@ -592,9 +592,9 @@ func _numeric_context(s: Dictionary, slot: Dictionary) -> Dictionary:
 		if not airborne:
 			if not offense.swings.has(s.request.direction): return fail("physical_swing_policy_unavailable")
 			hit_bonus = offense.swings[s.request.direction].hit; damage_bonus = offense.swings[s.request.direction].damage
-		if skill in a.expertise:
-			hit_bonus += int(a.level)*int(offense.expertise_hit)
-			damage_bonus += Rule.trunc_ratio(a.level,offense.expertise_divisor)+int(offense.expertise_offset)
+		var expertise := Rule.proficiency(skill,a,offense)
+		hit_bonus += expertise.hit
+		damage_bonus += expertise.damage
 		if route == "weapon" and offense.race_divisors.has(a.race):
 			var racial: int = Rule.trunc_ratio(a.level,offense.race_divisors[a.race])
 			hit_bonus += racial; damage_bonus += racial
@@ -602,7 +602,7 @@ func _numeric_context(s: Dictionary, slot: Dictionary) -> Dictionary:
 		if not pose.ok: return pose
 		if pose.forward.dot(s.request.aim.forward) > float(offense.backstab_dot_min): backstab = int(a.skills.backstabbing)
 	if route == "monster": damage_bonus = 0; hit_bonus = 0
-	var enemy_damage: int = int(s.attacker.value.modifiers.enemy_damage)+int(a.level)*int(a.group_modifiers.get(s.defender.value.group,0))*int(offense.group_damage)
+	var enemy_damage: int = int(s.attacker.value.modifiers.enemy_damage)+Rule.group_damage(a,s.defender.value.group,offense)
 	var reflex := 0
 	if route == "monster":
 		var gate: Dictionary = core.actors.combat_reflex(_scope)

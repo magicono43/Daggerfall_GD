@@ -72,6 +72,23 @@ func projection(scope: String) -> Dictionary:
 func outdoors() -> bool:
 	return _state.get("area",{}).get("kind") == "exterior"
 
+## Only committed geography can change a passive. A provisional crossing
+## retains its source until finish_boundary accepts the destination.
+func career_site(scope: String, holy_interiors: Dictionary) -> Dictionary:
+	if scope.is_empty() or scope != _scope: return {}
+	var current: Dictionary = _source.get("state",_state)
+	if current.is_empty(): return {}
+	var result := exposure(current.area)
+	if not result.outside and holy_interiors.has(current.location): result.holy = true
+	return result
+
+static func exposure(area: Dictionary) -> Dictionary:
+	# The local visit provider currently publishes dungeon and exterior only.
+	# A temple or the Fighters Trainer faction must come from building facts.
+	var kind: String = area.get("kind","")
+	var holy: bool = kind == "building" and (area.get("building_type") == "temple" or area.get("faction") == 849)
+	return {"outside":kind == "exterior","dungeon":kind == "dungeon","holy":holy,"prison":area.get("prison",false)}
+
 func routes() -> RefCounted:
 	return Routes.new(_assembly().registry)
 

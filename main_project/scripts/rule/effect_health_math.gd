@@ -11,6 +11,16 @@ static func chance(settings: Dictionary, level: int) -> int:
 	return clampi(int(settings.base)+int(settings.plus)*(level/int(settings.per_level)),0,100)
 static func magnitude(settings: Dictionary, level: int, base: int, increase: int) -> int:
 	return base+increase*(level/int(settings.per_level))
+## DFU EntityEffectManager checks the specific condition before ordinary
+## saves. A weakness to that condition removes the racial hard block only.
+static func hard_immune(context: Dictionary, action: String) -> bool:
+	var bit := 1 if action == "paralysis" else 64 if action == "disease" else 0
+	if bit == 0: return false
+	var career: Dictionary = context.career
+	if int(career.immunity) & bit: return true
+	var weakness := int(career.low_tolerance) | int(career.critical_weakness)
+	return (int(context.racial.immunity) & bit) != 0 and (weakness & bit) == 0
+
 static func save_score(context: Dictionary, bit: int, policy: Dictionary, modifier: int) -> Dictionary:
 	var score: int = int(policy.base)
 	var racial: Dictionary = context.racial

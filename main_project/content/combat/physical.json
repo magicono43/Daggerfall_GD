@@ -949,6 +949,7 @@
       "id": "dungeon-orc",
       "value": {
         "provenance": {
+          "career_group": "DFU GetBonusOrPenaltyByEnemyType only applies Humanoid to Human affinity. This monster has a different affinity.",
           "source": "DFU 1.1.1 EnemyBasics.cs mobile 7; enemy-007 attributes; EnemyEntity construction; ItemHelper equipment",
           "career_sha256": "dcb88114709be523c85e39488a822f5d08eb73f2eeedd615098fb41f5fa035d7",
           "license": "DFU MIT data; classic career data remains external; project-authored dry body/tuning",
@@ -989,7 +990,7 @@
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",
-        "group": "humanoid",
+        "group": "none",
         "modifiers": {
           "accuracy": 0,
           "improved_adrenaline": false,
@@ -1353,6 +1354,7 @@
       "id": "dungeon-centaur",
       "value": {
         "provenance": {
+          "career_group": "DFU GetBonusOrPenaltyByEnemyType only applies Humanoid to Human affinity. This monster has a different affinity.",
           "source": "DFU 1.1.1 EnemyBasics 8, EnemyEntity, ItemHelper and ENEMY008.CFG",
           "career_sha256": "9908b4f1a7d3e3aae4ef0cdbd016b152951f96a79d98a07bba4f4280a07c9243",
           "license": "DFU MIT, external Bethesda career and art",
@@ -1372,7 +1374,7 @@
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",
-        "group": "humanoid",
+        "group": "none",
         "modifiers": {"accuracy":0,"improved_adrenaline":false,"biography":0,"enemy_damage":0},
         "weapon_rules": []
       }
@@ -1381,6 +1383,7 @@
       "id": "dungeon-orc-warlord",
       "value": {
         "provenance": {
+          "career_group": "DFU GetBonusOrPenaltyByEnemyType only applies Humanoid to Human affinity. This monster has a different affinity.",
           "source": "DFU 1.1.1 EnemyBasics 24, EnemyEntity, ItemHelper and ENEMY024.CFG",
           "career_sha256": "55805c4ab8e7a84d3c2b6a769caa29711c641fd8384bd60e80a84bfa38c19b34",
           "license": "DFU MIT, external Bethesda career and art",
@@ -1400,7 +1403,7 @@
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",
-        "group": "humanoid",
+        "group": "none",
         "modifiers": {"accuracy":0,"improved_adrenaline":false,"biography":0,"enemy_damage":0},
         "weapon_rules": []
       }
