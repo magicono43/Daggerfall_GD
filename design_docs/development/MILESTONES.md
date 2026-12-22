@@ -1,4 +1,11 @@
-**User acceptance, 2026-12-03:** P5 is accepted and the Persistent Playable Build Plan is complete by user instruction. See [acceptance](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md). The user requests a [full Privateer's Hold recreation review](PRIVATEERS_HOLD_RECREATION_REVIEW.md) before further milestone progression because the current vertical slice is not yet satisfactory. That list is proposed work for review, not implementation dispatch. Individual unreported device results, parent IMP-024/formal M2 joint gates, comprehensive checks/exports and M3 authorization remain separate. Earlier P5 acceptance-pending and plan-incomplete statements retain their dated scope.
+**2026-12-22 · Privateer's Hold vertical slice complete.** The user
+[accepted the playable slice](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
+and lifted the PH hold on milestone progression. PH-25, parent IMP tasks,
+formal M2 checks, exports and authorization to start M3 remain separate.
+
+**2026-12-03.** The user [accepted P5 and closed the Persistent Playable Build Plan](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md)
+and requested a [Privateer's Hold review](PRIVATEERS_HOLD_RECREATION_REVIEW.md)
+before further milestone progression.
 
 **P5 implementation delivered for review, 2026-12-03:** The issued assignment extends the same ordinary encounter with local audio and matching world previews, with independent focused verification recorded in the ledger. See [current contract](M2_LOCAL_PRESENTATION_CONTRACT.md) and [execution/deferred ledger](evidence/M2-PLAYABLE-P5-2026-12-03.md). P1-P4/component acceptances remain intact. P5 review/acceptance, parent IMP-024 and formal SAVE/AV/M2 gates remain open; comprehensive checks/corpus sweeps and Windows exports remain deferred awaiting explicit scope authorization. Earlier prepared/not-started statements are historical.
 
@@ -546,7 +553,12 @@ recovery/service-loss obligations.
 
 ## M2
 
-### Current maintained loop — P1–P5 and playable plan accepted; full-dungeon review requested, 2026-12-03
+### Current maintained loop — P1–P5 and playable Privateer's Hold accepted
+
+The [December 22 decision](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
+closes the playable PH slice and lifts the hold on progression. The
+P1–P5 records below describe the original foundation. The authored
+Explorer is now a test fixture.
 
 The [P1 delivery](evidence/M2-PLAYABLE-P1-2026-12-02.md) connects the normal project
 and title to the authored M2 Explorer in the textured Privateer's Hold opening
@@ -564,18 +576,22 @@ Parent IMP-024/M2 joint gates remain open.
 
 | Loop connection | Current production path / readiness | Remaining gate |
 | --- | --- | --- |
-| Launch/setup → title | Full publication and persistent development storage. P1 accepted in its original scope. [PH-22](evidence/PH-22-MAIN-MENU-2026-12-21.md) now exposes New Game, Load Game, Settings / Setup and Quit. | Created-character world entry and broader M2 joint gates remain |
+| Launch/setup → title | Full publication and persistent development storage. [PH-22](evidence/PH-22-MAIN-MENU-2026-12-21.md) exposes New Game, Load Game, Settings / Setup and Quit. | Formal M2 joint gates remain |
+| New Game → cave → exit and return | The [created character](evidence/PH-22-CREATED-ENTRY-2026-12-21.md) enters PH, can [leave and return](evidence/PH-21-CROSSING.md#delivered-boundary) and can resume from a native save. | PH-25 stays open. The full campaign opening belongs to IMP-036. |
 | Checked preset → bounded room | P1 accepted with DATA, CORE, TIME, CHAR, WORLD, LOC and MOVE, checked capsule placement and HUD reveal. Preset dispatch is now test-only. | Full dungeon actions/connections outside P1 |
 | Walk/look → pause/settings/resume/title/re-entry | Same stock input, camera, capsule, gates and cleanup; focused independent checks and reviewed captures; P1 accepted | Unreported physical-device results are not inferred |
 | Room → save/quit/load | P2 user-accepted, including walk-off capture/motion-clearance and first-cold-jump repairs; real CHAR allocation/empty ITEM, stock save/quick operations and dungeon continuation; exterior route retained | Matching preview and later enabled owners remain separate; no unreported device PASS inferred |
 | Living opponent → combat → defeat | P3 real bounded owner facts, autonomous rat, player/enemy physical damage, current live native state and cold continuation; safe real defeat; P3 user-accepted | P4/P5 contributions accepted; formal M2 gates remain; no old-save migration requirement |
-| Corpse → retrieve → retain custody | P4 normal assignment/death/stock retrieval and native branch continuation; user-accepted with focused results in current ledger | Full-dungeon expansion and formal M2 joint gates; unreported physical-device results remain unreported |
-| Spatial audio / matching preview | P5 shared independent local playback, validated moddable routing/mix, optional static obstruction and generation-matched world-only preview; focused evidence in the P5 ledger | P5 is accepted; formal IMP-024/SAVE/M2 joint scope remains separate; full-dungeon work awaits reviewed assignments |
+| Corpse → retrieve → retain custody | P4 accepted for the original encounter. [Dungeon loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md) extends the playable loop. | Combined PH-20 continuation and formal M2 joint gates remain |
+| Spatial audio / matching preview | P5 accepted for independent local playback, moddable routing and mix, optional static obstruction and a matching world-only preview. | Formal IMP-024, SAVE and M2 joint gates remain |
 
-P1–P4 are user-accepted; see [P4 acceptance](evidence/M2-PLAYABLE-P4-ACCEPTANCE-2026-12-02.md). The [P5 assignment](handoffs/M2-PLAYABLE-INTEGRATION-5-PROMPT.md) is implemented; see [focused evidence and limits](evidence/M2-PLAYABLE-P5-2026-12-03.md) and [human review](evidence/M2-PLAYABLE-P5-REVIEW-2026-12-03.md). P5 and the Persistent Playable Build Plan are user-accepted/complete as recorded above. The user requests the full Privateer's Hold review before progressing. M3 full creation/opening remains future work. Comprehensive checks,
-broad matrices/corpus sweeps and all exports are deferred awaiting explicit user
-instruction and authorization for their scope. The original M2 acceptance target
-below remains in force.
+See [P4 acceptance](evidence/M2-PLAYABLE-P4-ACCEPTANCE-2026-12-02.md),
+the [P5 assignment](handoffs/M2-PLAYABLE-INTEGRATION-5-PROMPT.md),
+[focused evidence and limits](evidence/M2-PLAYABLE-P5-2026-12-03.md)
+and [human review](evidence/M2-PLAYABLE-P5-REVIEW-2026-12-03.md).
+Comprehensive checks, broad sweeps and exports are **deferred, awaiting
+explicit user instruction and authorization**. The original M2 acceptance
+target below remains in force.
 
 **Playable room and native save.** Use the approved DEV-014 fixture approach with an interior or dungeon room, a controllable actor, one supported opponent, a loot outcome and a native save. Drive setup through production scene, placement, attack and persistence requests. Verify input handoff at pause, movement/collision, attack commitment, loot conservation, successful restore and rejected load preserving the active session. Run enemy placement/combat and restore preservation through the headless gate where applicable. Run rendered checks for reach, timing, scene transitions and thumbnail agreement where required. Keep content and test state isolated.
 

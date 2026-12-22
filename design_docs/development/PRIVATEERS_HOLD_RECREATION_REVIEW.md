@@ -1,3 +1,10 @@
+**2026-12-22 · Privateer's Hold vertical slice complete.** The user
+[accepted the playable slice and lifted the December 3 hold](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md).
+The ordinary route now starts with New Game and the player's own character.
+The dated entries and proposals from PH-01 to PH-30 show how the scope
+evolved. PH-25 remains a separate, unrun checkpoint. The user decision
+supersedes the proposed sequence for sign-off in wave 5.
+
 **PH-21 / PH-14, 2026-12-21.** See [outdoor expiry](evidence/PH-21-14-OUTDOOR-DROPS-2026-12-21.md).
 The Explore clearing now keeps recoverable player drops for 24 game hours
 after the last deposit. Check the same oil bottle and quantity before the
@@ -557,8 +564,9 @@ their status; full IMP-037 is not dispatched by this enabling contribution.
 **Review draft, 2026-12-03.** The user accepts P5 and considers the
 [Persistent Playable Build Plan](PERSISTENT_PLAYABLE_BUILD_PLAN.md) complete;
 see the [acceptance record](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md).
-The user does **not** consider the current vertical slice satisfactory and asks
-what a complete Privateer's Hold needs before proceeding toward M3.
+At that point the user wanted more work on the dungeon before proceeding
+toward M3. The [December 22 acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
+closes that request.
 
 This is a proposed assignment list, not implementation authorization, milestone
 acceptance or a comprehensive-test authorization. `PH-01`–`PH-30` are review IDs,
@@ -649,12 +657,11 @@ status are deliberately omitted from that matrix.
 
 ## Reviewable work packages
 
-The PH-01 handoff above defines its refined scope when issued; other items
-below remain **proposed**, with no new runtime PASS implied. “Foundation”
-means existing code/accepted scoped evidence can be reused. Each future assignment
-must read its linked IMP's current specifications and prerequisites and state its
-own supported SAVE boundary. Dependencies below describe the proposed PH sequence;
-they do not waive approved IMP dependency edges.
+The [accepted slice](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
+closes the playable work. The tables retain the original review criteria,
+including optional work and outstanding verification. Use dated evidence
+for individual results. Any new assignment should check the current IMP
+specifications, prerequisites and supported SAVE boundary.
 
 ### Layout, doors and secrets
 
@@ -790,7 +797,7 @@ mod and cost checks. Human review, whole PH-22, PH-24 and PH-25 remain open.
 | **PH-22 — Ordinary-play HUD, menus and interaction UX** | Ensure health/fatigue/magicka/status, enemy/contact feedback, interaction modes/prompts, inventory, map, rest, pause/settings, save/load and defeat/recovery form one readable workflow. Check focus, Back/cancel, scrolling, long/modded text, input release and window layering in the actual gameplay route. Remove course/internal wording where it misleads players. This is a review agenda, not an assertion that every current control is broken. | UI/INPUT/AV and owner projections; IMP-011/017/018/024 and feature-specific UI | Iterate with each feature; final pass after core loop |
 | **PH-23 — Movement and combat feel pass** | Review ordinary stairs/slopes, jump/crouch, edge behavior, camera/head feedback, weapon readiness/reach, hit/miss clarity, flying-enemy readability, door/lift timing and getting unstuck safely. Compare actual routes, not only tiny fixtures. Set reproducible tuning notes and editable definitions; distinguish gameplay/balance changes requiring approval from presentation tuning. | MOVE/COMBAT/NPC/UI/AV; IMP-012/019/020/024 | PH-02/06/09/11/12/15 |
 | **PH-24 — Modding and full-scene cost at affected boundaries** | In each package preserve stable source identities, shipped→mod→loose precedence, guarded corrections and validation. Qualify an appropriate changed door/spawn/loot/light/audio example through its real consumer. Measure affected startup/query/AI/light/map/capture paths using the complete five-block/selected-population composition; avoid repeated whole-catalog copies. This does not authorize an automatic broad mod audit or benchmark matrix. | DATA/MOD and actual domain owners | Cross-cutting; focused checks with each implementation |
-| **PH-25 — Complete-dungeon review and checkpoint** | After implementation, run a separately scoped, user-authorized dungeon checkpoint and human play review: cave → secret door → ordinary/optional branches → main hall/throne → upper areas → exit, plus full exploration, combat/loot, rest/map, failed/cold save/load, defeat and clean re-entry. Record branch/record coverage, original assumptions and remaining differences. Fix findings before requesting vertical-slice satisfaction/M3 progression. No automatic debug/release export or broad project suite is included. | Integration/user acceptance; source-route register drives the exact scope | Enabled PH work complete; explicit checkpoint authorization |
+| **PH-25 — Complete-dungeon review and checkpoint** | **Deferred pending explicit authorization.** The dungeon checkpoint and human play review cover cave → secret door → ordinary/optional branches → main hall/throne → upper areas → exit, plus full exploration, combat/loot, rest/map, failed/cold save/load, defeat and clean re-entry. Record branch/record coverage, original assumptions and remaining differences. Track findings separately from the December 22 playable-slice acceptance. No automatic debug/release export or broad project suite is included. | Integration and human review using the source-route register | Explicit checkpoint authorization |
 
 ## Additional scope choices to review
 
@@ -803,7 +810,7 @@ system” or omit a playstyle the user expects. They are not dismissed work.
 | **PH-27 — Player magic and special item use** | Include a bounded playable caster kit/spellbook, healing/offensive spells and the actual item families selected by PH-14 if “full recreation” includes spellcaster/item-use play. Use IMP-033/034/058/064, including costs, effects, use/reading UI and persistence. Enemy casting remains required under PH-12 even if player spellcaster review is deferred. Do not label all magical loot usable while its handler is absent. |
 | **PH-28 — Climbing and alternate access** | User-selected climb/rappel/ledge scope: [IMP-040 C1 prompt](handoffs/IMP-040-C1-ADVANCED-CLIMBING-PROMPT.md), Advanced Climbing by default, with connected perpendicular-wall and real 3D pillar traversal as mandatory project extensions. Implementation/targeted qualification is recorded in the [C1 ledger](evidence/IMP-040-C1-2026-12-03.md); user feel review remains open. A functioning throne/lift and walking route must stand independently. Swimming, mounts, ships, general Recall and every traversal spell remain separate. |
 | **PH-29 — Full skill/level progression during the slice** | [Playable advancement and allocation](SKILL_ADVANCEMENT_CONTRACT.md) now connect ordinary practice, rest, optional live gains, N, and settled native continuation. Existing visit assignments survive claims. See [scope and evidence](evidence/PH-29-PROGRESSION.md). Human acceptance, travel, artifacts, training and parent gates remain open. |
-| **PH-30 — Full opening story and wider exterior** | On 2026-12-21 the user selected [Begin Game with the created character](handoffs/PH-22-BEGIN-GAME-PRIVATEERS-HOLD-PROMPT.md), real starting grants and native save/load. The [interim implementation](evidence/PH-22-CREATED-ENTRY-2026-12-21.md) is ready for review. Opening quests, tutorial, campaign initialization, travel, towns and services remain deferred. PH-21 retains its bounded exterior and [WORLD readiness interface](../../main_project/scripts/world/ARRIVALS.md). |
+| **PH-30 — Full opening story and wider exterior** | On 2026-12-21 the user selected [Begin Game with the created character](handoffs/PH-22-BEGIN-GAME-PRIVATEERS-HOLD-PROMPT.md), real starting grants and native save/load. The [interim implementation](evidence/PH-22-CREATED-ENTRY-2026-12-21.md) is part of the accepted playable slice. Opening quests, tutorial, campaign initialization, travel, towns and services remain deferred. PH-21 retains its bounded exterior and [WORLD readiness interface](../../main_project/scripts/world/ARRIVALS.md). |
 
 The physical spellbook in the ordinary PH opening kit supports Inventory Use.
 The [PH-27 physical spellbook ledger](evidence/PH-27-PHYSICAL-SPELLBOOK-2026-12-13.md)
@@ -821,8 +828,8 @@ must still use real required owners and disclose the remaining integration.
 ## Suggested delivery order
 
 **Prompt planning, 2026-12-20.** The [planning brief](handoffs/PH-VERTICAL-SLICE-PROMPT-PLANNING.md)
-summarizes delivered features, remaining candidates and open checks at
-`ae1d4b4`. The waves below preserve the original sequence.
+records the candidates at `ae1d4b4`. The waves preserve the original proposal.
+The user accepted the playable slice on December 22 independently of PH-25.
 
 | Wave | Deliverable | Work that can be separated after interfaces are agreed |
 | --- | --- | --- |
@@ -830,7 +837,7 @@ summarizes delivered features, remaining candidates and open checks at
 | 2 | An explorable dungeon: doors, secrets, lift, actual population | PH-03/04 and PH-05/06 are related LOC/MOVE work; PH-07/08 and PH-09/10 are related NPC/MOVE work. Coordinate shared geometry/fact interfaces before splitting agents. PH-15 basic kit can proceed independently. |
 | 3 | A complete gameplay loop: ranged/casters/effects, treasure, rest/map, exit | PH-11/12/13 need real combat/effect providers; PH-14/16/17 and PH-21 compose those outcomes and their SAVE boundaries. Include chosen PH-27/28/29 subsets explicitly. |
 | 4 | Coherent presentation and feel | PH-18/19/22/23 iterate on the completed routes/actors; apply PH-24 within each changed boundary. Finish PH-20's composed cold continuation. |
-| 5 | Review, fixes and user decision | Agree/authorize PH-25's exact checkpoint, perform ordinary-play review, resolve findings, then ask whether the vertical slice is satisfactory for milestone progression. |
+| 5 | Review, fixes and user decision | The user accepted the playable slice on December 22 and lifted the PH hold. PH-25 and the M3 start decision remain separate. |
 
 These are dependency waves, not instructions to implement by PH number or to run
 agents concurrently against the same mutable scene/input/storage. Each concrete

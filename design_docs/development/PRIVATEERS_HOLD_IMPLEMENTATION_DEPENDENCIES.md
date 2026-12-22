@@ -1,3 +1,9 @@
+**2026-12-22 · Privateer's Hold vertical slice complete.** The user
+[accepted the playable slice](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
+and lifted the PH hold. Use the dated dependencies below to trace specific
+features. Outstanding parent requirements still apply to their own tasks,
+including the full campaign opening. PH-25 remains unrun.
+
 **PH-22 / IMP-036, 2026-12-21.** The user selected the
 [created-character entry increment](handoffs/PH-22-BEGIN-GAME-PRIVATEERS-HOLD-PROMPT.md)
 using the accepted IMP-015 creator and bounded IMP-023 continuation.

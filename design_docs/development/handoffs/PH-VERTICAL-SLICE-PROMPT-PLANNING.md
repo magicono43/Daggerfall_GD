@@ -1,4 +1,13 @@
-# Privateer’s Hold — planning chat for the remaining implementation prompts
+# Privateer’s Hold — completed vertical slice and prompt history
+
+**Closed on 2026-12-22.** The user [accepted the playable vertical slice and lifted the PH hold](../evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md).
+The December 20 assignments and prompt order below are historical. Do not
+queue another PH assignment from this list. For any requested follow-up,
+recheck the current repository and use [New Game with the created character](../evidence/PH-22-CREATED-ENTRY-2026-12-21.md)
+as the ordinary start. Explore, Survey and outfits are test fixtures.
+PH-25 and exports still need separate authorization. M3 awaits user direction.
+
+## Original planning instructions · December 20
 
 I want to use this chat to prepare assignments for other agents working on
 the **Explore Privateer's Hold** vertical slice in Daggerfall_GD. Work in
