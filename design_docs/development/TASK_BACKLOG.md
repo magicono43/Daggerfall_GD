@@ -1,7 +1,7 @@
-**2026-12-22 · Privateer's Hold vertical slice complete.** The user
-[accepted the playable slice](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
-and lifted the PH hold on milestone progression. PH-25, parent IMP tasks,
-formal M2 checks, exports and authorization to start M3 remain separate.
+**2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
+the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
+M2 requires no further work on the old runner. M3 awaits user direction.
+Earlier pending statuses reflect the scope at the time.
 
 **Periodic health delivered for review, 2026-12-09:** regeneration and damage over
 time now use real casting, HUD hands, elemental feedback and shared enemy AI/API,

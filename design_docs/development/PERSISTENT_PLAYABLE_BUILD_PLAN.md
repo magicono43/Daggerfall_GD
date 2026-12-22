@@ -1,7 +1,7 @@
-**2026-12-22 · Privateer's Hold vertical slice complete.** The user
-[accepted the playable slice](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
-and lifted the PH hold on milestone progression. PH-25, parent IMP tasks,
-formal M2 checks, exports and authorization to start M3 remain separate.
+**2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
+the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
+M2 requires no further work on the old runner. M3 awaits user direction.
+Earlier pending statuses reflect the scope at the time.
 
 **2026-12-03.** The user [accepted P5 and closed the Persistent Playable Build Plan](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md)
 and requested a [Privateer's Hold review](PRIVATEERS_HOLD_RECREATION_REVIEW.md)
@@ -155,11 +155,10 @@ No checkpoint or export is authorized by this plan.
   repairs are delivered with user review open in the inspected records. Local
   spatial audio is Increment 3. Matching settled SAVE preview is still a joint
   gate. Existing movement/combat cues and enemy art remain reusable.
-- **Named verification routing:** `tools/verify.ps1` still rejects
-  `enemy-placement-combat` and `native-failed-restore` as unavailable in its generic
-  dispatch, although newer focused owner courses exist. Connect the real slice
-  to these staged scenarios before claiming their M2 closure; do not alias a
-  controlled component course and declare the integration passed.
+- **M2 verification decision, 2026-12-22.** The user [accepted the integrated loop](evidence/M2-ACCEPTANCE-2026-12-22.md)
+  and set aside the old runner for M2. Its `enemy-placement-combat` and
+  `native-failed-restore` selections remain unavailable. Registering them
+  is no longer required to progress.
 
 Uncertainty is concentrated in ordinary cold-start behavior, compatible source
 resource promotion, real NPC fact composition, and live-state native schema work.
@@ -255,7 +254,7 @@ they are **not applied by this review**.
 | [IMPLEMENTATION_READINESS](IMPLEMENTATION_READINESS.md) | Separate planning READY, component delivery/user acceptance, production composition, playable-path evidence and milestone acceptance. Replace the stale final assertion that only IMP-001 is delivered with a link to current accepted deliveries. No pass-count-to-readiness inference. |
 | [DEPENDENCY_GRAPH](DEPENDENCY_GRAPH.md) | Retain approved task edges; add integration edges P1→P2→P3→P4→P5, including fresh gated WORLD and dungeon native-context work, active-AI persistence and remaining IMP-024/SAVE preview/audio contribution. Record scoped consumption of delivered presentation without asserting parent completion. |
 | Affected cards/contracts | Link each integration delivery and its limits from IMP-002/012/013/015/019/020/021/022/023/024 as applicable. Update WORLD native-context, SAVE owner/completion, NPC and presentation contracts with actual implemented extensions only. |
-| [Verification guide](../../main_project/tests/README.md) and launchers | Describe ordinary play first, diagnostic fixtures separately. Register the actual M2 production scenarios when available; keep unavailable required scenarios incomplete. Replace obsolete invocation/concurrency statements with current AGENTS policy only in the affected documentation scope. |
+| [Verification guide](../../main_project/tests/README.md) and launchers | Keep production play distinct from fixtures and report unavailable scenarios accurately. The December 22 decision supersedes M2 registration work. |
 
 Suggested status fields are independent: **planning**; **component implemented**;
 **component evidence/user acceptance**; **normal path connected**;

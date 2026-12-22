@@ -1,7 +1,7 @@
-**2026-12-22 · Privateer's Hold vertical slice complete.** The user
-[accepted the playable slice](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
-and lifted the PH hold on milestone progression. PH-25, parent IMP tasks,
-formal M2 checks, exports and authorization to start M3 remain separate.
+**2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
+the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
+M2 requires no further work on the old runner. M3 awaits user direction.
+Earlier pending statuses reflect the scope at the time.
 
 **Periodic health delivered for review, 2026-12-09:** regeneration and damage over
 time now use real casting, HUD hands, elemental feedback and shared enemy AI/API,
@@ -831,7 +831,7 @@ The user approved **GDScript for the main game, UI and tools**, with **C++ GDExt
 1. IMP-001's minimum project entry and storage/settings shell is delivered using the approved Windows contract and isolated startup fixtures; retain its real-provider M1 checks.
 2. IMP-002's session/modal shell and IMP-003's shared verification entry points are delivered after IMP-001; retain their named real-provider checks. Together these interfaces support real data/package preparation.
 3. Follow the verified dependency waves in the second audit. Implement broad cards through their approved independently testable increments.
-4. At M2, run the actual movement/combat/loot/save loop and the separate rendered timing/preview checks.
+4. The user [confirmed M2 complete](evidence/M2-ACCEPTANCE-2026-12-22.md), including the integrated encounter, native continuation, timing and preview. No legacy runner work is required for M2.
 5. At M3, verify the approved opening queue/exterior tutorial, actual economy initialization, quest reward/fault retry and restore against real owners.
 6. At M4/M5, close named later-provider assertions and required Windows exports. Preserve all approved conditional capability and authoring scope.
 
@@ -840,5 +840,5 @@ The user approved **GDScript for the main game, UI and tools**, with **C++ GDExt
 - All direct task edges are acyclic. Named staged joint checks remain required even where the providers develop separately.
 - Approved schemas and formulas govern behavior. Pin actual source vectors, measured profiles, API representations and library builds with their implementation evidence.
 - The cards' controlled-provider scenarios verify contracts. Milestones additionally require the actual enabled producers and consumers.
-- Source-data availability, installed build tools and explicit authorization govern execution. Only IMP-001's recorded startup increment and exported startup checks are claimed complete; other implementations and exported capabilities retain their gates.
+- Source-data availability, installed build tools and explicit authorization govern execution. The [first M3 wave](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order) has its listed prerequisites. Each new assignment requires user direction. Export results retain their original scopes.
 - If implementation reveals a material conflict with an approved gameplay or architecture contract, record the concrete conflict and resolve it before changing policy.

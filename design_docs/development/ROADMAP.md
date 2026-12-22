@@ -1,7 +1,7 @@
-**2026-12-22 · Privateer's Hold vertical slice complete.** The user
-[accepted the playable slice](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
-and lifted the PH hold on milestone progression. PH-25, parent IMP tasks,
-formal M2 checks, exports and authorization to start M3 remain separate.
+**2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
+the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
+M2 requires no further work on the old runner. M3 awaits user direction.
+Earlier pending statuses reflect the scope at the time.
 
 **Climbing handoff prepared, 2026-12-03:** The user selects bounded PH-28 /
 IMP-040 C1 advanced-style climbing and rappelling, including project-specific
@@ -22,25 +22,24 @@ The proposed build order targets Godot 4.7.2. Gameplay authority comes from the 
 | Order | Milestone | Demonstration |
 | --- | --- | --- |
 | 1 | [M1 foundation](MILESTONES.md#m1) | Start through setup with validated content, recover from invalid inputs, and reproduce a fixture failure. |
-| 2 | [M2 playable room](MILESTONES.md#m2) | Enter a small test encounter through the normal session and placement seams, move, fight, loot, save and reload. |
+| 2 | [M2 playable room](MILESTONES.md#m2) · [Complete](evidence/M2-ACCEPTANCE-2026-12-22.md) | Enter a small test encounter through the normal session and placement seams, move, fight, loot, save and reload. |
 | 3 | [M3 new character and quest](MILESTONES.md#m3) | Create a character, finish approved opening presentations, walk between a settlement and dungeon, complete a supported quest and restore it from a save. |
 | 4 | [M4 wider loops](MILESTONES.md#m4) | Exercise progression/rest, traversal and travel, magic crafting, trade services and law through connected workflows. |
 | 5 | [M5 extensibility](MILESTONES.md#m5) | Exercise permitted mod execution, extension compatibility and authoring workflows in an exported candidate. |
 
 ## Critical path
 
-All 12 architecture policies are approved. Current integration follows the
-[persistent playable-build plan](PERSISTENT_PLAYABLE_BUILD_PLAN.md): P1 connects
-ordinary launch/title to the bounded textured walking room; P2 adds dungeon native
-save/load, P3 an active opponent with current native state, P4 corpse retrieval/custody, and
-P5 spatial audio/settled preview. P1's [delivery ledger](evidence/M2-PLAYABLE-P1-2026-12-02.md)
-distinguishes implementation, focused checks and pending human review. Later
-increments are not started by that delivery. Component acceptances retain their
-scopes; M2 joint acceptance remains open. The full new-character gate still needs
-M3's starting grants, opening quests and regional state. Comprehensive checkpoints
-and Windows exports await explicit user instruction and authorization.
+All 12 architecture policies are approved. [M1](evidence/M1-ACCEPTANCE-FOLLOWUP-91f6898-2026-11-22.md)
+and [M2](evidence/M2-ACCEPTANCE-2026-12-22.md) are accepted. The [playable plan](PERSISTENT_PLAYABLE_BUILD_PLAN.md)
+connected entry, movement, combat, loot, audio and native continuation.
+New Game now starts the player's created character in Privateer's Hold.
 
-M2 is a development checkpoint. Use a bounded authored fixture with controlled actor, time and content through production entry points under DEV-014. Its first pass needs one entry route, one melee exchange, one loot transfer and one native save/restore path. Settle the fixture entry seam and certify the enabled consumers at M2. M3 supplies fresh-character startup. CORE-009 and DEV-007 remain deferred under their recorded scope. Expand content families after their smallest production path has passed integration.
+The next [M3 wave](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order)
+covers world coordinates and exterior activation, quest execution, factions
+and the remaining spell delivery scope. [IMP-025](tasks/IMP-025.md) has all
+listed prerequisites. The full [opening](tasks/IMP-036.md) still needs
+campaign providers. CORE-009 and DEV-007 retain their existing deferrals.
+Comprehensive checkpoints and Windows exports require explicit authorization.
 
 ## Conditional concurrency
 

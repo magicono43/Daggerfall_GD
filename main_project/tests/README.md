@@ -423,9 +423,13 @@ asserts expected integer 1 against actual 0. Its scenario result is **failed**;
 only the separate qualification check expects that failure. The qualification
 command checks both process exit codes and report contents for all six cases.
 Unknown suites/scenarios/fixtures are required and incomplete, never skipped to
-green. `native-failed-restore`, `enemy-placement-combat` (M2),
-`quest-fault-retry` (M3), and rule/conversion vectors await real owner registration.
-Controlled session preparation tests do not count as real native restore.
+green. The [December 22 M2 decision](../../design_docs/development/evidence/M2-ACCEPTANCE-2026-12-22.md)
+excludes legacy runner registration for `native-failed-restore` and
+`enemy-placement-combat`. Both remain unavailable here. The qualification
+fixture still uses the former to check incomplete reporting. M3 quest fault
+and retry coverage remains required. Rule and conversion vectors retain
+their owner-specific requirements. Controlled session preparation alone
+cannot establish native restore behavior.
 
 The commands accept `-Godot`, `-TimeoutSeconds` (default 120 per child), and
 `-Seed`, `-Clock`, `-InputSequence`. Current M1 scenarios use bounded fixed

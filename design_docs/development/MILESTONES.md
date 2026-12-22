@@ -1,7 +1,7 @@
-**2026-12-22 · Privateer's Hold vertical slice complete.** The user
-[accepted the playable slice](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
-and lifted the PH hold on milestone progression. PH-25, parent IMP tasks,
-formal M2 checks, exports and authorization to start M3 remain separate.
+**2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
+the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
+M2 requires no further work on the old runner. M3 awaits user direction.
+Earlier pending statuses reflect the scope at the time.
 
 **2026-12-03.** The user [accepted P5 and closed the Persistent Playable Build Plan](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md)
 and requested a [Privateer's Hold review](PRIVATEERS_HOLD_RECREATION_REVIEW.md)
@@ -553,17 +553,15 @@ recovery/service-loss obligations.
 
 ## M2
 
-### Current maintained loop — P1–P5 and playable Privateer's Hold accepted
+**Verified and complete by [user confirmation on 2026-12-22](evidence/M2-ACCEPTANCE-2026-12-22.md).**
+All 15 assigned tasks and the M2 integration requirements are accepted.
+The user excluded legacy runner registration for this milestone. The
+[playable PH decision](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md) lifted the preceding hold.
+The P1–P5 history below describes the original foundation.
 
-The [December 22 decision](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
-closes the playable PH slice and lifts the hold on progression. The
-P1–P5 records below describe the original foundation. The authored
-Explorer is now a test fixture.
-
-The [P1 delivery](evidence/M2-PLAYABLE-P1-2026-12-02.md) connects the normal project
-and title to the authored M2 Explorer in the textured Privateer's Hold opening
-block. It consumes the accepted component contributions without accepting
-IMP-024 or M2. **P1 is user-accepted**; see
+The [P1 delivery](evidence/M2-PLAYABLE-P1-2026-12-02.md) originally connected
+the title to the authored M2 Explorer in Privateer's Hold. That character
+is now a test fixture. **P1 is user-accepted**. See
 [acceptance](evidence/M2-PLAYABLE-P1-ACCEPTANCE-2026-12-02.md). No individual
 physical-device/checklist PASS is inferred. The requested
 [P2 prompt](handoffs/M2-PLAYABLE-INTEGRATION-2-PROMPT.md) was issued for implementation.
@@ -572,30 +570,32 @@ See the [P2 ledger](evidence/M2-PLAYABLE-P2-2026-12-02.md) and
 normal path and is now [user-accepted, including its repairs](evidence/M2-PLAYABLE-P2-ACCEPTANCE-2026-12-02.md).
 The [P3 prompt](handoffs/M2-PLAYABLE-INTEGRATION-3-PROMPT.md) was issued and implemented;
 see its [focused evidence](evidence/M2-PLAYABLE-P3-2026-12-02.md) and human-review limits.
-Parent IMP-024/M2 joint gates remain open.
 
-| Loop connection | Current production path / readiness | Remaining gate |
-| --- | --- | --- |
-| Launch/setup → title | Full publication and persistent development storage. [PH-22](evidence/PH-22-MAIN-MENU-2026-12-21.md) exposes New Game, Load Game, Settings / Setup and Quit. | Formal M2 joint gates remain |
-| New Game → cave → exit and return | The [created character](evidence/PH-22-CREATED-ENTRY-2026-12-21.md) enters PH, can [leave and return](evidence/PH-21-CROSSING.md#delivered-boundary) and can resume from a native save. | PH-25 stays open. The full campaign opening belongs to IMP-036. |
-| Checked preset → bounded room | P1 accepted with DATA, CORE, TIME, CHAR, WORLD, LOC and MOVE, checked capsule placement and HUD reveal. Preset dispatch is now test-only. | Full dungeon actions/connections outside P1 |
-| Walk/look → pause/settings/resume/title/re-entry | Same stock input, camera, capsule, gates and cleanup; focused independent checks and reviewed captures; P1 accepted | Unreported physical-device results are not inferred |
-| Room → save/quit/load | P2 user-accepted, including walk-off capture/motion-clearance and first-cold-jump repairs; real CHAR allocation/empty ITEM, stock save/quick operations and dungeon continuation; exterior route retained | Matching preview and later enabled owners remain separate; no unreported device PASS inferred |
-| Living opponent → combat → defeat | P3 real bounded owner facts, autonomous rat, player/enemy physical damage, current live native state and cold continuation; safe real defeat; P3 user-accepted | P4/P5 contributions accepted; formal M2 gates remain; no old-save migration requirement |
-| Corpse → retrieve → retain custody | P4 accepted for the original encounter. [Dungeon loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md) extends the playable loop. | Combined PH-20 continuation and formal M2 joint gates remain |
-| Spatial audio / matching preview | P5 accepted for independent local playback, moddable routing and mix, optional static obstruction and a matching world-only preview. | Formal IMP-024, SAVE and M2 joint gates remain |
+| Accepted M2 workflow | Scope and evidence |
+| --- | --- |
+| Launch, movement and input | The [title](evidence/PH-22-MAIN-MENU-2026-12-21.md) leads to [created-character entry](evidence/PH-22-CREATED-ENTRY-2026-12-21.md). P1 covers placement, walking, collision, pause, settings, resume and return to title. |
+| Encounter and loot | P3 and P4 cover enemy placement, attack timing, damage, death and [corpse retrieval](evidence/PH-HUMAN-RETRIEVAL-2026-12-20.md). The accepted loop preserves item identity and custody. |
+| Save and load | P2 and subsequent integrations cover successful continuation and rejected loads preserving the active session. See [restore](evidence/IMP-023-ACCEPTANCE-2026-12-01.md) and [separate-process checks](evidence/PH-22-CAREER-TRAITS-2026-12-21.md#focused-verification). |
+| Presentation | [IMP-024](tasks/IMP-024.md) and P5 cover the view, HUD, spatial audio and the thumbnail matching the saved scene. |
 
 See [P4 acceptance](evidence/M2-PLAYABLE-P4-ACCEPTANCE-2026-12-02.md),
 the [P5 assignment](handoffs/M2-PLAYABLE-INTEGRATION-5-PROMPT.md),
 [focused evidence and limits](evidence/M2-PLAYABLE-P5-2026-12-03.md)
 and [human review](evidence/M2-PLAYABLE-P5-REVIEW-2026-12-03.md).
-Comprehensive checks, broad sweeps and exports are **deferred, awaiting
-explicit user instruction and authorization**. The original M2 acceptance
-target below remains in force.
+The [dungeon exit and return](evidence/PH-21-CROSSING.md#delivered-boundary)
+belong to the accepted PH slice. PH-25, comprehensive checks, broad sweeps
+and exports are **deferred, awaiting explicit user instruction and
+authorization**.
+
+### Original M2 acceptance criteria
 
 **Playable room and native save.** Use the approved DEV-014 fixture approach with an interior or dungeon room, a controllable actor, one supported opponent, a loot outcome and a native save. Drive setup through production scene, placement, attack and persistence requests. Verify input handoff at pause, movement/collision, attack commitment, loot conservation, successful restore and rejected load preserving the active session. Run enemy placement/combat and restore preservation through the headless gate where applicable. Run rendered checks for reach, timing, scene transitions and thumbnail agreement where required. Keep content and test state isolated.
 
 ## M3
+
+M2 prerequisites are satisfied for the [first wave](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order).
+Implementation awaits user direction. The full [campaign opening](tasks/IMP-036.md)
+depends on later M3 work.
 
 **New character, settlement and quest.** Exercise approved creation, required starting grants, optional tutorial and main-story opening in both approved start contexts. Traverse a settled area and quest site, talk to a relevant actor, fight or obtain a resource, settle a supported reward and restore the quest, discovered world and associated state. Verify the quest fault/retry scenario and prove previously committed effects occur once. Inject missing required placement and opening records. Exercise terrain seams and restore gates in the rendered run. Enable cross-owner quest actions as each owner contract and outcome is integrated.
 

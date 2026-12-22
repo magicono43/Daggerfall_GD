@@ -29,9 +29,10 @@ soundscape, population, parent M2 gates or human speaker/headphone review.
 
 Implementation follows the [issued P5 assignment](handoffs/M2-PLAYABLE-INTEGRATION-5-PROMPT.md).
 The [execution ledger](evidence/M2-PLAYABLE-P5-2026-12-03.md) distinguishes passing
-focused evidence, controlled inputs, human review and deferred gates. P1–P4 and
-component acceptances retain their scopes. This contract grants no comprehensive
-verification/export authorization and does not accept IMP-024 or M2.
+focused evidence, controlled inputs, human review and deferred gates.
+The [December 22 decision](evidence/M2-ACCEPTANCE-2026-12-22.md) closes IMP-024
+and the M2 audio and settled preview requirements. Later providers and
+export qualification retain their own scope.
 
 ## Audio ownership and routing
 

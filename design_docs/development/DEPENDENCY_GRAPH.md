@@ -1,7 +1,7 @@
-**2026-12-22 · Privateer's Hold vertical slice complete.** The user
-[accepted the playable slice](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md)
-and lifted the PH hold on milestone progression. PH-25, parent IMP tasks,
-formal M2 checks, exports and authorization to start M3 remain separate.
+**2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
+the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
+M2 requires no further work on the old runner. M3 awaits user direction.
+Earlier pending statuses reflect the scope at the time.
 
 **2026-12-03.** The user [accepted P5 and closed the Persistent Playable Build Plan](evidence/M2-PLAYABLE-P5-ACCEPTANCE-2026-12-03.md)
 and requested a [Privateer's Hold review](PRIVATEERS_HOLD_RECREATION_REVIEW.md)
@@ -25,12 +25,13 @@ before further milestone progression.
 
 **P1 normal M2 entry, 2026-12-02:** The issued [P1 assignment](handoffs/M2-PLAYABLE-INTEGRATION-1-PROMPT.md) connects normal launch/title to the authored textured walking area through real CORE/TIME/CHAR/WORLD/LOC/MOVE and HUD/view readiness. See [focused delivery evidence](evidence/M2-PLAYABLE-P1-2026-12-02.md) and the [current M2 loop](MILESTONES.md#m2). Human review remains pending. Existing component acceptance is preserved; IMP-024/M2 are not accepted here. P2 dungeon save/load/character allocation, P3 autonomous opponent/native histories, P4 corpse retrieval/persistence, P5 spatial audio/settled preview and M3 full creation/opening remain pending. Comprehensive checks, broad matrices/corpus sweeps and all Windows exports are deferred awaiting explicit user instruction and scope authorization.
 
-Integration ordering retains existing IMP edges: **P1 → P2 → P3 → P4 → P5**.
-P1 consumes the scoped delivered startup/input, actor/time, LOC/MOVE and AV owners;
-it does not establish later dungeon-native, AI-history, corpse, audio or preview
-prerequisites. P1–P4 are implemented and user-accepted in their delivered scopes;
-their evidence/acceptance is linked above. P5 is prepared, not started; its local
-audio and matching-preview contribution remains outstanding.
+The user accepted the complete P1 → P2 → P3 → P4 → P5 sequence and
+[closed the M2 integrations](evidence/M2-ACCEPTANCE-2026-12-22.md), including
+IMP-023 and IMP-024 agreement on the saved scene and its preview.
+IMP-024 now satisfies its prerequisite for IMP-025. All direct edges
+remain in place for traceability. The initial M3 tasks IMP-025, IMP-028,
+IMP-032 and IMP-033 have their listed prerequisite contributions and
+await user direction on scope.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.
 
@@ -435,6 +436,6 @@ task is authorized by this handoff.
 | QUEST, NPC, FACT, ECON and owner actions | Register parseable grammar, execute fixture verbs, then bind real sites, actors and eligible offers. | Enable rewards, guild offers, opening content and restoration against real owners. Later legal, travel or magic service verbs require the relevant M4 provider. |
 | TIME, ECON, FACT and LAW | Establish time advancement and regional queries, then route incidents through an explicit contract. | Integrate real default events when the ledger exists and verify exactly one legal consequence. |
 | DATA, MOD, CORE and owner registration | Validate identity, provider order and publication through the data-only seam. | Integrate executable capabilities, custom registrations and mod payload compatibility under M5. |
-| DEV-014 and implementation fixtures | Establish independent invocation and reporting early with a fixture check. | Add enemy/restore production scenarios at M2 and quest fault/retry at M3. |
+| DEV-014 and implementation fixtures | Independent invocation and reporting. M2 enemy and restore checks accepted with the [runner exception](evidence/M2-ACCEPTANCE-2026-12-22.md). | Verify quest fault and retry at M3. |
  
 The table admits a topological order across all 64 tasks. Edge ordering is a dependency check. Calendar critical path and staffing require effort estimates, approved contracts and observed integration cost.
