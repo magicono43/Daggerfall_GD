@@ -1,3 +1,14 @@
+**PH-14 / PH-22, 2026-12-22.** The [item display checks](evidence/PH-22-PRESENTATION-POLISH-2026-12-22.md)
+cover the shared hover and Info text. Expand `%wdm` from the physical weapon
+profile and its material adjustment and `%mod` from the signed contribution
+and the same `protection-policy.display_divisor` as the paper doll. Omit these
+lines and exact worth for unidentified enchantments. Stack weight and worth
+use the inspected quantity. A readable book can supply `%bt` and `%ba` from
+the selected edition. The optional `item-info.records.book` selector defaults
+to TEXT.RSC 1009. Existing five-selector policies remain valid. The Spellbook
+falls back to its resolved world texture when it has no explicit visual.
+The changes are projections of existing ITEM and DATA facts.
+
 **PH-27 / PH-14, 2026-12-21.** Both Inventory and G now permit trying an unidentified
 Used power by default under the user's clarification. Its base label and
 physical condition are visible. Preserve per-unit knowledge, conceal material

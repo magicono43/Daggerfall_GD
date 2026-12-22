@@ -24,7 +24,10 @@ static func label(root: Control, text: String, rect: Rect2, font: Font, centered
 
 static func button(view: RefCounted, root: Control, id: String, text: String, rect: Rect2, callback: Callable, locked: bool) -> Button:
 	var result := Button.new()
-	result.text = text; result.tooltip_text = text
+	result.text = text
+	# Keep help for abbreviations, unlabelled actions and removals.
+	if id.begins_with("remove/") or id.begins_with("attribute/") or id.begins_with("reputation/") or id.begins_with("hp/"):
+		result.tooltip_text = text
 	result.set_meta("accessible_label",text)
 	root.add_child(result)
 	var expected: Dictionary = view.navigation.context()
@@ -39,15 +42,7 @@ static func button(view: RefCounted, root: Control, id: String, text: String, re
 	for state in ["normal","hover","pressed","disabled"]: result.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 	var focus := StyleBoxFlat.new(); focus.bg_color = Color.TRANSPARENT; focus.border_color = ClassicPopup.TEXT_COLOR; focus.set_border_width_all(1)
 	for side in [SIDE_LEFT,SIDE_TOP,SIDE_RIGHT,SIDE_BOTTOM]: focus.set_content_margin(side,0)
-	result.add_theme_stylebox_override("focus",focus if view.career_view.custom_keyboard_focus else StyleBoxEmpty.new())
-	result.gui_input.connect(func(event: InputEvent):
-		if event is InputEventMouseButton and event.pressed:
-			view.career_view.custom_keyboard_focus = false
-			result.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
-		elif event is InputEventKey and event.pressed:
-			view.career_view.custom_keyboard_focus = true
-			result.add_theme_stylebox_override("focus",focus))
-	result.focus_entered.connect(func(): result.add_theme_stylebox_override("focus",focus if view.career_view.custom_keyboard_focus else StyleBoxEmpty.new()))
+	result.add_theme_stylebox_override("focus",focus)
 	result.position = rect.position; result.size = rect.size
 	return result
 
@@ -119,8 +114,9 @@ static func render(career: RefCounted, view: RefCounted, expected: Dictionary, v
 			var skill: String = value.tiers[tier][slot]
 			var text: String = str(policy.skills[skill].label) if not skill.is_empty() else ""
 			label(root,view.display_text(text,"custom.skill"),Rect2(69,top+slot*10+2,103,7),font)
-			button(view,root,"skill/"+tier+"/"+str(slot),text if not text.is_empty() else "Choose "+tier+" skill "+str(slot+1),Rect2(66,top+slot*10,108,8),func():
+			var target := button(view,root,"skill/"+tier+"/"+str(slot),text if not text.is_empty() else "Choose "+tier+" skill "+str(slot+1),Rect2(66,top+slot*10,108,8),func():
 				career.skill_slot = [tier,slot]; art.play_dialog_click(view.shell.host); career.refresh(view),locked)
+			if text.is_empty(): target.tooltip_text = target.text
 	label(root,str(value.hit_points_per_level),Rect2(269,55,34,7),font,true)
 	if not is_instance_valid(career.hp_repeat):
 		career.hp_repeat = preload("res://scripts/ui/creation_hp_repeat.gd").new()

@@ -35,12 +35,16 @@ static func apply(record: Dictionary, v: Dictionary) -> void:
 
 static func disclosure(record: Dictionary, v: Dictionary, definitions: RefCounted, locale := "en") -> Dictionary:
 	var title: String
+	var author := ""
 	if v.type == "book":
 		var header: Dictionary = definitions.point_query(DOMAIN,{"op":"title","id":v.special.work,"locale":locale})
 		title = header.title if header.ok else message(definitions,locale,"unavailable")
+		if header.ok: author = header.author
 	else: title = message(definitions,locale,"map")
 	var weight := message(definitions,locale,"weight").replace("%kg","%.2f" % (record.weight_kg*record.quantity))
-	return {"ok":true,"applicable":true,"name":title,"info":title+"\n"+weight}
+	var result := {"ok":true,"applicable":true,"name":title,"info":title+"\n"+weight}
+	if not author.strip_edges().is_empty(): result.author = author
+	return result
 
 static func message(definitions: RefCounted, locale: String, key: String) -> String:
 	var translated := Text.lookup(definitions,"reading",key,locale)

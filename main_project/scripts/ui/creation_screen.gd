@@ -15,6 +15,33 @@ var _close := Button.new()
 var _styles := {}
 var _before_menu: Control
 var _view: WeakRef
+var _empty_focus := StyleBoxEmpty.new()
+
+# Preserve logical focus for Enter, Tab and controller navigation. Only the
+# currently focused button can draw its focus style, even on a long list.
+func _input(event: InputEvent) -> void:
+	var navigation: bool
+	if event is InputEventMouseButton and event.pressed or event is InputEventMouseMotion and event.relative != Vector2.ZERO:
+		navigation = false
+	elif event is InputEventKey and event.pressed and event.keycode in [KEY_TAB,KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN,KEY_PAGEUP,KEY_PAGEDOWN,KEY_HOME,KEY_END,KEY_ENTER,KEY_KP_ENTER,KEY_SPACE,KEY_F1]:
+		navigation = true
+	elif event is InputEventJoypadButton and event.pressed or event is InputEventJoypadMotion and absf(event.axis_value) > 0.5:
+		navigation = true
+	else: return
+	var view: RefCounted = _view.get_ref()
+	if view == null or view.navigation_focus == navigation or view._page_frame != self: return
+	view.navigation_focus = navigation
+	_focus_changed(get_viewport().gui_get_focus_owner())
+	menu_button.queue_redraw()
+
+func _focus_changed(control: Control) -> void:
+	if not control is Button or not is_ancestor_of(control): return
+	var view: RefCounted = _view.get_ref()
+	if view == null: return
+	if not control.has_meta("creation_focus"):
+		control.set_meta("creation_focus",control.get_theme_stylebox("focus"))
+	var style: StyleBox = control.get_meta("creation_focus") if view.navigation_focus else _empty_focus
+	if control.get_theme_stylebox("focus") != style: control.add_theme_stylebox_override("focus",style)
 
 func mount(view: RefCounted, title: String) -> void:
 	_view = weakref(view)
@@ -37,6 +64,7 @@ func mount(view: RefCounted, title: String) -> void:
 	# The page and its focus tree survive size changes, including while
 	# typing a name, scrolling a list or playing a questionnaire animation.
 	resized.connect(_fit)
+	get_viewport().gui_focus_changed.connect(_focus_changed)
 	var caption: String = view.translated("action.menu","Menu")
 	menu_button.tooltip_text = title+" · "+caption+" (F1)"
 	menu_button.set_meta("accessible_label",menu_button.tooltip_text)
@@ -101,7 +129,8 @@ func _fit() -> void:
 		menu_button.position = _paper.scale*0.5
 
 func _draw_tab() -> void:
-	var highlight := menu_button.is_hovered() or menu_button.has_focus()
+	var view: RefCounted = _view.get_ref()
+	var highlight: bool = menu_button.is_hovered() or (menu_button.has_focus() and view != null and view.navigation_focus)
 	menu_button.draw_rect(Rect2(0,0,14,12),Color("221908"))
 	menu_button.draw_rect(Rect2(0,0,14,12),Color("baa270") if highlight else Color("716043"),false,1)
 	for y in [3,6,9]:
@@ -217,7 +246,8 @@ func review(title: String, text: String, body: Rect2) -> Panel:
 	var heading := Native.text(view,paper,title,Rect2(10,10,body.size.x,10),"review.title",true)
 	heading.autowrap_mode = TextServer.AUTOWRAP_OFF
 	heading.clip_text = true
-	heading.tooltip_text = title
+	if heading.get_theme_font("font").get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x > body.size.x:
+		heading.tooltip_text = title
 	var reader := ScrollContainer.new()
 	reader.set_meta("creation_review",true)
 	reader.position = body.position
@@ -243,7 +273,8 @@ func review_action(parent: Control, id: String, caption: String, rect: Rect2, ca
 	_style(item,Native.font(view),view._presentation.font() if view._presentation != null else ThemeDB.fallback_font)
 	item.autowrap_mode = TextServer.AUTOWRAP_OFF
 	item.clip_text = true
-	item.tooltip_text = item.text
+	if item.get_theme_font("font").get_string_size(item.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x > rect.size.x-4:
+		item.tooltip_text = item.text
 	item.position = rect.position
 	item.size = rect.size
 	return item

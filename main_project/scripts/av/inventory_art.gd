@@ -43,6 +43,7 @@ func declare(providers: RefCounted) -> Dictionary:
 var _icons := {}
 var _icon_ticket := -1
 var _inventory_records := {}
+var _book_visuals := {}
 func _coin_baseline() -> Dictionary:
 	var source: Dictionary = classic.inventory_icon_source(216,1)
 	if not source.ok: return source
@@ -125,7 +126,21 @@ func item_icon(record: Dictionary) -> Dictionary:
 	if record.kind == "potion" and not record.state.knowledge.get("identity",false):
 		# Contents are private until Identify succeeds, including the bottle art.
 		return _classic_icon({"kind":"potion","profile":"","visual":record.visual.merged({"archive":205,"record":11},true)},{})
-	return _classic_icon(record,_inventory_images())
+	var overrides := _inventory_images()
+	if record.kind == "spellbook" and not record.has("visual"):
+		# A semantic item carries its resolved base identity, not a wearable
+		# paper-doll appearance. DFU MiscItems use the template's world art.
+		var template: String = record.get("definition",{}).get("record","")
+		if template.is_empty() or definitions == null: return {"ok":false}
+		if not _book_visuals.has(template):
+			var read: Dictionary = definitions.query("item-spell.inputs","catalog",template)
+			if not read.ok: return read
+			var data: Dictionary = read.record.value.data
+			_book_visuals[template] = {"provider":"classic-item-appearance-v1",
+				"archive":data.worldTextureArchive,"record":data.worldTextureRecord,
+				"dye_adapter":{"provider":"classic-dye-v1","code":16}}
+		return _classic_icon({"profile":record.profile,"kind":"spellbook","visual":_book_visuals[template]},overrides)
+	return _classic_icon(record,overrides)
 
 # The compositor has already selected the wearer's archive and hand or
 # cloak interior. Only its layout's overrides apply to that exact source.
@@ -136,6 +151,7 @@ func _inventory_images() -> Dictionary:
 	if definitions == null: return {}
 	var ticket: int = definitions.content_ticket()
 	if ticket != _icon_ticket:
+		_book_visuals.clear()
 		var display: Dictionary = definitions.query("item.equipment","profiles","weapon-display")
 		_inventory_records = display.record.value.get("inventory_records",{}) if display.ok else {}
 		_icon_ticket = ticket
@@ -203,5 +219,6 @@ func dispose() -> void:
 	_doll_sources.clear()
 	_icons.clear()
 	_inventory_records.clear()
+	_book_visuals.clear()
 	_icon_ticket = -1
 	super.dispose()

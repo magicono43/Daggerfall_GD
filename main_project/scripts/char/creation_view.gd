@@ -16,6 +16,7 @@ var _buttons: Dictionary = {}
 var _editors: Dictionary = {}
 var glyph_diagnostics: Array = []
 var _focus := ""
+var navigation_focus := false
 var _page: Control
 const Screen = preload("res://scripts/ui/creation_screen.gd")
 var _page_frame: Screen
@@ -168,6 +169,7 @@ func open(provider: RefCounted = null) -> Dictionary:
 	_submission_failed = false
 	shell.message = ""
 	_capture.clear()
+	navigation_focus = false
 	notice = preparation_error
 	_focus = ""
 	shell.schedule_render()

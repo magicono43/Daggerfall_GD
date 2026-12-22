@@ -41,7 +41,7 @@ static func render(career: RefCounted, view: RefCounted, expected: Dictionary, s
 		var revised := value.duplicate(true); revised.answers[question_id] = index
 		var result: Dictionary = view.action("edit",expected,revised)
 		if not result.ok: return
-		view._focus = "back"; career.custom_keyboard_focus = false
+		view._focus = "back"
 		var category: int = view.inputs.policy.answer_categories[int(question_id.trim_prefix("question-"))][index]
 		var asset: Dictionary = assets[["warrior","rogue","mage"][category]]
 		var count: int = asset.texture.get_height()/119 if asset.ok else 0

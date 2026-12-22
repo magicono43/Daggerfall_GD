@@ -17,7 +17,6 @@ var skill_slot: Array = []
 var dagger_points: Variant = null
 var dagger_trails: Array = []
 var hp_repeat: Node
-var custom_keyboard_focus := false
 var reputation_warning := false
 var custom_exit_message := ""
 var help_topic := ""
@@ -30,7 +29,6 @@ func clear() -> void:
 	questionnaire_runtime = null
 	if is_instance_valid(hp_repeat): hp_repeat.stop(); hp_repeat.queue_free()
 	hp_repeat = null
-	custom_keyboard_focus = false
 	reputation_warning = false
 	custom_exit_message = ""
 	help_topic = ""

@@ -38,7 +38,8 @@ func configure(labels: Array, font: Font, image: Texture2D, locked: bool, initia
 		var button := Button.new()
 		button.text = labels[index]
 		button.clip_text = true
-		button.tooltip_text = labels[index]
+		if font.get_string_size(labels[index],HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x > clip.size.x:
+			button.tooltip_text = labels[index]
 		button.set_meta("accessible_label",labels[index])
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.toggle_mode = true

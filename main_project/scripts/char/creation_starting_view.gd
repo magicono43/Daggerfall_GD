@@ -66,7 +66,8 @@ func draw(view: RefCounted, root: Control, hook: String, selected: Dictionary, e
 			var label := Native.text(view,root,str(evaluated.final[id]),Rect2(8,33+22*index,34,7),"attribute."+id,true)
 			label.set_meta("allocation_value",id)
 			if value.roll.allocated[id] > 0: label.add_theme_color_override("font_color",Color.GREEN)
-			Native.button(view,root,"starting/select/"+id,str(view.inputs.policy.attributes[id].get("label",id.capitalize())),Rect2(7,20+22*index,35,20),func(): attribute = index; Native.click(view); view.shell.schedule_render())
+			var target := Native.button(view,root,"starting/select/"+id,str(view.inputs.policy.attributes[id].get("label",id.capitalize())),Rect2(7,20+22*index,35,20),func(): attribute = index; Native.click(view); view.shell.schedule_render())
+			target.tooltip_text = target.text
 		var active: String = Math.Domain.ATTRIBUTES[attribute]
 		var y := 21+22*attribute
 		image(view,root,"creation.stat-spinner",Rect2(44,y,15,20))

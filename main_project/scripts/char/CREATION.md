@@ -158,6 +158,13 @@ still belongs to CORE. Failed entry exposes the retained draft and Retry.
 The outer page never scrolls. Long review text, options and class lists
 scroll inside their own windows.
 
+Use the [creator input rules](../../../design_docs/development/evidence/PH-22-PRESENTATION-POLISH-2026-12-22.md)
+on each new page. Pointer input hides focus outlines. Navigation keys and
+controller input restore them. Keep logical focus, accessible action labels
+and help for abbreviations, clipped captions and actions without a label.
+Clear transient dialog choices on activation so reopening a prompt cannot
+reselect the previous answer.
+
 The screen lives only until its page is replaced or the creator closes.
 It holds a weak reference to the view. There is no persistent layout state
 or change to SAVE. See the [focused checks and measurements](../../../design_docs/development/evidence/IMP-015-CREATOR-FIT-2026-12-21.md).

@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','title','title-write','title-read','title-mod','created-smoke','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','title','title-write','title-read','title-mod','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
@@ -25,7 +25,10 @@ New-Item -ItemType Directory -Path $run | Out-Null
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $identity.files['tests/stock_composition.gd']=(Get-FileHash -LiteralPath "$project/tests/stock_composition.gd").Hash
 if($Stage.StartsWith('created') -or $Stage.StartsWith('traits-')){
-    if($Stage -eq 'created-fit'){
+    if($Stage -eq 'created-polish'){
+        $identity.files['tests/presentation_polish_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/presentation_polish_cases.gd").Hash
+    }
+    if($Stage -in @('created-fit','created-polish')){
         $identity.files['tests/creation_fit_cases.gd']=(Get-FileHash -LiteralPath "$project/tests/creation_fit_cases.gd").Hash
     }
     if($Stage.StartsWith('traits-')){

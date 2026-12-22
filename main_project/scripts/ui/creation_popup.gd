@@ -81,7 +81,6 @@ static func choices(view: RefCounted, text: String, options: Array, field: Strin
 		var item: Array = options[index]
 		var button := Button.new()
 		button.text = item[1]
-		button.tooltip_text = item[1]
 		button.position = Vector2(floorf(width/2)-48+index*64,height-32)
 		if field == "gender-confirmation": button.position.y = scroll.position.y+scroll.size.y+4
 		button.size = Vector2(32,16)
@@ -91,6 +90,8 @@ static func choices(view: RefCounted, text: String, options: Array, field: Strin
 		view._bind_button(button,item[0],func():
 			if button.disabled or view.shell.core.busy() or not view.active() or not preload("res://scripts/char/creation_draft.gd").same_value(expected,view.navigation.context()): return
 			if art != null: art.play_dialog_click(view.shell.host)
+			# A transient choice must not become the next dialog’s default.
+			view._focus = ""
 			callback.call())
 		button.disabled = view.navigation.summary_locked() or item[4]
 		button.set_meta("accessible_label",item[1])

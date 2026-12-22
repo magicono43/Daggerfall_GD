@@ -9,7 +9,8 @@ const HEIGHT := 159
 const SIZE := 7
 const PAGE := Rect2(10,21,WIDTH,HEIGHT)
 const NOTES := Rect2(30,38,238,138)
-const STOCK_NOTEBOOK := "14307381bbd1c651e55a827c39b5ee2c06a9834522672333f3ba9e30144e6457"
+# Resolved LGBK00I0.IMG and ART_PAL.COL with DFU's transparent index 0.
+const STOCK_NOTEBOOK := "ed7dd30a74aaac8c1690d3292f9e0ddc1a1e2e98d4844360cd7adcf1f60e4c23"
 var shell: RefCounted
 var layer := ""
 var scope := ""

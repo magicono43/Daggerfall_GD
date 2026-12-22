@@ -223,11 +223,13 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 		return result()
 	if fixture.stage.begins_with("created-"):
 		var course := "res://tests/creation_fit_cases.gd" if fixture.stage.begins_with("created-fit") else "res://tests/created_entry_cases.gd"
+		if fixture.stage == "created-polish": course = "res://tests/presentation_polish_cases.gd"
 		await load(course).new().exercise(self)
 		check("created course reached its final assertion",true,observations.get("created_complete",false))
 		return result()
 	if fixture.stage.begins_with("title-"):
 		var course := "res://tests/title_mod_cases.gd" if fixture.stage == "title-mod" else "res://tests/title_cases.gd"
+		if fixture.stage == "created-polish": course = "res://tests/presentation_polish_cases.gd"
 		await load(course).new().exercise(self)
 		check("title course reached terminal assertion",true,observations.get("title_complete",false))
 		return result()

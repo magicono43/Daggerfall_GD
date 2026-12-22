@@ -22,7 +22,8 @@ static func render(view: RefCounted, expected: Dictionary, hook := "class_method
 		var id: String = item[0]
 		var button := Button.new()
 		button.text = view.translated("choice."+hook+"."+id,item[1])
-		button.tooltip_text = button.text
+		# A translated action can differ from the wording baked into the art.
+		if image.ok and button.text != item[1]: button.tooltip_text = button.text
 		button.set_meta("accessible_label",button.text)
 		root.add_child(button)
 		view._bind_button(button,"choice/"+id,func():

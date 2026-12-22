@@ -194,6 +194,12 @@ func detail_text(value: String) -> void:
 		details.text = value
 		details.add_theme_font_override("font",classic)
 		details.set_meta("text_diagnostics",[])
+	# Let a wrapped name or condition use the space between lines. Keep
+	# the stock font, panel and spacing on ordinary four-line descriptions.
+	var rows := maxi(1,details.get_line_count())
+	var spacing := clampi(floori(details.size.y/rows)-details.get_line_height(),0,7)
+	if details.get_theme_constant("line_spacing") != spacing:
+		details.add_theme_constant_override("line_spacing",spacing)
 
 func show_item(record: Dictionary, fresh_pointer := false) -> void:
 	if not is_instance_valid(details): return

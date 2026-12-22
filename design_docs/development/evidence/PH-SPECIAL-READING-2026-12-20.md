@@ -1,5 +1,9 @@
 # PH-14 books, maps and readable paper, 2026-12-20
 
+**2026-12-22 follow-up.** The [notebook and book Info checks](PH-22-PRESENTATION-POLISH-2026-12-22.md)
+cover transparent torn edges and the selected edition's title and author.
+The stock border repair below now matches the alpha-corrected pixels.
+
 This is the reading portion of the [special loot assignment](../handoffs/PH-14-PH-27-SPECIAL-LOOT-AND-ITEM-USE-PROMPT.md).
 Its boundaries are [ITEM-016](../../design/systems/ITEM/ITEM-016.md),
 [DATA-018](../../design/systems/DATA/DATA-018.md),
