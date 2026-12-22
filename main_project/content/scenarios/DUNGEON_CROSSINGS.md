@@ -16,11 +16,14 @@ the reset rules follow the [project decisions](../../../design_docs/design/syste
 ## Bounded exterior areas
 
 WORLD projects the dry host and physical area bounds into the
-[provisional terrain cell](../../scripts/world/TERRAIN.md). A town's
+[terrain cell](../../scripts/world/TERRAIN.md). A town's
 presence rectangle controls membership independently. Use explicit
 [terrain edits](../geography/TERRAIN.md) for a raised approach, pavement,
 water or road exclusions. Check the whole support grid of every affected
-host. Crossing and native placement still use real LOC geometry.
+host. Crossing and native placement require actual geometry. Only a
+qualified, whole, single dry RMB on a paired route can open its
+perimeter onto installed terrain. The original floor and authored
+entrance bounds remain authoritative. Isolated hosts stay bounded.
 
 Under `world.arrivals`, the additional `exterior-area-v1` schema uses
 the same ordered package capability and stable `packs/<package>#<record>`
@@ -298,7 +301,9 @@ continuous offset from the northwest corner. Height is relative to the
 prepared datum. Indoors, report the geographic site origin regardless of
 MOVE's pose. Native exterior restore verifies the inverse and placement
 against ready geometry. A change of origin alone has zero geographic
-effect. Real terrain seams remain open.
+effect. Crossing a pixel edge requires both banks and their current
+link. The [terrain contract](../../scripts/world/TERRAIN.md#physical-publication)
+also defines closed tangencies, four-way corners and the physical tolerances.
 
 ## Floating origin
 

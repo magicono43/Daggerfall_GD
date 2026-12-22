@@ -1032,6 +1032,33 @@ func area_root(ticket: Dictionary) -> Node3D:
 	if _committed.get("ticket") == ticket: return _live
 	return null
 
+func terrain_options(ticket: Dictionary) -> Dictionary:
+	var root := area_root(ticket)
+	if not is_instance_valid(root): return {}
+	var runtime := _prepared_map_runtime if root == _prepared_root else _map_runtime
+	return runtime.get("terrain_art",{})
+
+func terrain_owner(ticket: Dictionary) -> RefCounted:
+	var root := area_root(ticket)
+	if not is_instance_valid(root) or not root.has_meta("terrain_owner"): return null
+	return root.get_meta("terrain_owner").get_ref()
+
+## Retire precisely the temporary retaining walls, only in the prepared
+## destination with the qualified matching landscape. Never relax registered().
+func open_perimeter(ticket: Dictionary, coverage: RefCounted, home: Vector2i) -> bool:
+	if terrain_owner(ticket) != coverage or not coverage.usable(home) or not registered(ticket): return false
+	var runtime := _prepared_map_runtime if area_root(ticket) == _prepared_root else _map_runtime
+	var body: StaticBody3D = runtime.get("perimeter")
+	if not is_instance_valid(body) or body.get_parent() != area_root(ticket) or body not in runtime.collision: return false
+	runtime.collision.erase(body)
+	runtime.erase("perimeter")
+	body.free()
+	return registered(ticket)
+
+func _terrain_contact(ticket: Dictionary, hit: Dictionary) -> Dictionary:
+	var owner := terrain_owner(ticket)
+	return owner.contact(hit) if owner != null else {}
+
 func registered(ticket: Dictionary) -> bool:
 	var root := area_root(ticket)
 	if not is_instance_valid(root) or not root.is_inside_tree(): return false
@@ -1089,6 +1116,11 @@ func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Arra
 	var viewport: Viewport = _prepared_viewport if _prepared.get("ticket") == ticket else get_viewport()
 	var hit := viewport.find_world_3d().direct_space_state.intersect_ray(query)
 	if hit.is_empty(): return {"ok":true,"found":false,"ticket":ticket.duplicate(true)}
+	if hit.collider.has_meta("terrain_pixel"):
+		var ground := _terrain_contact(ticket,hit)
+		if ground.is_empty(): return _result("foreign_geometry")
+		return {"ok":true,"found":true,"position":hit.position,"normal":hit.normal,"terrain":ground,
+			"distance":from.distance_to(hit.position),"ticket":ticket.duplicate(true)}
 	var key := _hit_record(hit.collider,hit.shape)
 	var view := _view(ticket)
 	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
@@ -1098,12 +1130,19 @@ func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Arra
 			return area.merged({"ok":true,"found":true,"position":hit.position,"normal":hit.normal,
 				"face":int(hit.get("face_index",-1)),"ticket":ticket.duplicate(true),"distance":from.distance_to(hit.position)})
 	if not root.is_ancestor_of(hit.collider) or not view.bindings.has(key): return _result("foreign_geometry","Query hit geometry outside this assembly.")
-	return {"ok":true,"found":true,"position":hit.position,"normal":hit.normal,"record":view.bindings[key].identity.duplicate(true),"face":int(hit.get("face_index",-1)),"ticket":ticket.duplicate(true)}
+	var result := {"ok":true,"found":true,"position":hit.position,"normal":hit.normal,"record":view.bindings[key].identity.duplicate(true),"face":int(hit.get("face_index",-1)),"ticket":ticket.duplicate(true)}
+	if hit.collider.has_meta("rmb_floor"):
+		var landscape := terrain_owner(ticket)
+		if landscape != null:
+			var ground: Dictionary = landscape.floor_contact(hit)
+			if ground.is_empty(): return _result("foreign_geometry")
+			result.surface = ground.surface
+	return result
 
 func automap_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID]) -> Dictionary:
 	var hit := geometry_ray(ticket,from,to,excluded)
 	if not hit.get("found",false): return hit
-	if hit.has("exterior_area"): return {"ok":false}
+	if hit.has("exterior_area") or hit.has("terrain"): return {"ok":false}
 	var pose := automap_transform(ticket,record_key(hit.record.placement,hit.record.record))
 	if not pose.ok: return {"ok":false}
 	hit.local_position = pose.transform.affine_inverse()*hit.position
@@ -1212,6 +1251,11 @@ func attack_surface(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 		if not dynamic.is_empty(): return dynamic
 	var view := _view(ticket)
 	if view.is_empty() or not is_instance_valid(hit.get("collider")) or not hit.get("collider") is StaticBody3D: return _result("foreign_attack_geometry")
+	if hit.collider.has_meta("terrain_pixel"):
+		var terrain := _terrain_contact(ticket,hit)
+		if terrain.is_empty(): return _result("foreign_attack_geometry")
+		return {"ok":true,"kind":"solid","handling":"static-impact","targetable":true,
+			"id":"surface-"+Hash.digest([view.layout_version,hit.collider.get_meta("terrain_pixel"),terrain.surface]),"terrain":terrain}
 	var key := _hit_record(hit.collider,int(hit.get("shape",-1)))
 	var root: Node3D = _prepared_root if _prepared.get("ticket") == ticket else _live
 	if hit.collider.has_meta("exterior_area") and self == core.world._assembly():
@@ -1310,6 +1354,7 @@ func ground_surface(ticket: Dictionary, hit: Dictionary) -> bool:
 func corpse_support(ticket: Dictionary, contact: Dictionary) -> Dictionary:
 	var body: Object = instance_from_id(int(contact.get("collider_id",0)))
 	if not body is StaticBody3D: return _result("corpse_moving_support_unavailable")
+	if body.has_meta("terrain_pixel"): return _result("corpse_terrain_owner_required")
 	var surface := attack_surface(ticket,{"collider":body,"shape":int(contact.get("shape",-1))})
 	if not surface.ok: return _result("corpse_foreign_support")
 	if surface.get("handling") != "static-impact": return _result("corpse_moving_support_unavailable")
@@ -1321,6 +1366,12 @@ func corpse_support(ticket: Dictionary, contact: Dictionary) -> Dictionary:
 func movement_water(ticket: Dictionary, frame: String, position: Vector3, excluded: Array[RID]) -> Dictionary:
 	if prepared_actor_queries() and frame == Frame.FRAME and Frame.bounded(position):
 		if _view(ticket).is_empty(): return _result("stale")
+		var owner := terrain_owner(ticket)
+		if owner != null:
+			# _view validated the exact layout and the dry floor stencil is
+			# invariant throughout this assignment. Physical admission still
+			# checks the registered ground every step, including while held.
+			return owner.water(position,true)
 		var environment := _prepared_environment if _prepared.get("ticket") == ticket else _environment
 		if environment != null and environment.get_script() == preload("res://scripts/loc/dungeon_environment.gd") and environment._qualified and environment._water.is_empty():
 			return {"ok":true,"water":{}}
@@ -1335,6 +1386,12 @@ func spatial_context(ticket: Dictionary, frame: String, position: Vector3, exclu
 	else: current = readiness(ticket)
 	if not current.ok: return current
 	if frame != Frame.FRAME: return _result("invalid_frame","Checked local dungeon frame required.")
+	var owner := terrain_owner(ticket)
+	if owner != null:
+		var column: Dictionary = owner.water(position)
+		if not column.ok: return column
+		return column.merged({"ticket":ticket.duplicate(true),"context_version":_view(ticket).context_version,
+			"environment_version":current.environment_version,"pose_authoritative":false,"contact_committed":false,"events":[]})
 	var environment: RefCounted = _prepared_environment if _prepared.get("ticket") == ticket else _environment
 	if environment == null: return _result("unsupported_context","No qualified environmental extents for this layout.")
 	var offset := layout_offset(ticket)
@@ -1434,6 +1491,8 @@ func finish_provisional(ticket: Dictionary, success: bool) -> Dictionary:
 		_acoustic_doors = _suspended.doors
 		_suspended.clear()
 		add_child(_live)
+		var landscape := terrain_owner(_committed.ticket)
+		if landscape != null and not landscape.recheck(): return _result("lost_terrain")
 	return {"ok":true}
 
 func _release_receipt(ticket: Dictionary) -> void:

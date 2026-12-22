@@ -1,5 +1,33 @@
 # World presentation — IMP-024 Increment 1
 
+## Generated terrain
+
+[Terrain display](terrain_display.gd) shares materials and static
+billboard resources for one paired exterior. [WORLD](../world/TERRAIN.md)
+owns the body lifetime, vertices, installed contacts and plant addresses.
+Terrain follows the LOC parent exactly once. No AV work authorizes motion.
+The existing daylight profile supplies sun, mist, sky and ground colors.
+At a misty mapped horizon, blend the lower sky from the same horizon
+color toward the configured ground at nadir.
+
+| Appearance input | Stock rendering |
+| --- | --- |
+| `tile` | 0 bed, 1 beach, 2 meadow, 3 rock. Use records 0–3 of the host ground archive (PH 302), frame 0. Higher symbolic slots reuse that bank modulo four with an extra stable hue. |
+| `turns` | Quarter turns of the shared four-repeat lattice UV. Select the dominant interpolated axis, X first on ties. |
+| `material` | Stock names retain neutral tint. Winter cools and amber warms. Other symbolic names use a deterministic hue. |
+| `transition` | Weight the four layers and normalize in the shader. Stock water, beach, grass and rock use 1, 1.35, 1.2 and 1.8. Other names get a deterministic positive weight. |
+
+The classic image reader uses the user's read-only game files. Missing
+optional ground art uses a flat per-slot fallback. Water has its own
+translucent plane. The original RMB retains its authored tiles and
+required scenery. Its `nature_border` and `nature_archive` choose the
+generated billboard palette. Preserve record order and repeated choices.
+An empty palette suppresses this optional artwork. Skip missing optional
+trees. Sample one static frame with the resolved pivot and size. Scrub
+and aquatic profiles use 18% scale. One fixed-Y MultiMesh batch per
+profile per cell, 520 m visibility range. No animated plant logic,
+script permission, new asset format or interactive vegetation.
+
 **PH scenery submission, 2026-12-12.** Each published AV binding indexes
 independent sprites, full-camera and fixed-Y batches, and loops grouped by
 profile and exact phase. Static selections are submitted on the first draw.

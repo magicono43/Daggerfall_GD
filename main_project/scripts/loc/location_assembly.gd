@@ -246,6 +246,7 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 	var collision := CollisionShape3D.new()
 	collision.shape = cached.shape
 	var key := record_key(p.id,"@ground")
+	body.set_meta("rmb_floor",true)
 	collision.set_meta("scoped_record",key)
 	body.add_child(collision)
 	_stage.bindings[key] = {"identity":{"layout":_stage.input.identity.duplicate(true),"placement":p.id,"record":"@ground"},"record":{"type":"ground","source":ground.duplicate(true)},"transform":placed.transform,"probes":cached.probes.duplicate(true),"provenance":{"profile":PROFILE,"uv_profile":GROUND_UV_PROFILE,"ground_archive":archive},"attack_handling":"static-impact"}
@@ -658,7 +659,7 @@ static func _on_triangle(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> 
 
 func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	var hit := super.geometry_ray(ticket,from,to,excluded)
-	if not hit.get("found",false) or hit.has("exterior_area"): return hit
+	if not hit.get("found",false) or hit.has("exterior_area") or hit.has("terrain"): return hit
 	var view := _view(ticket)
 	if view.has("traversal"): hit.distance = from.distance_to(hit.position)
 	if view.get("schema") != "location-assembly-v1": return hit

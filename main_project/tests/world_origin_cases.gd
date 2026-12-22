@@ -106,7 +106,7 @@ func indoor(h) -> bool:
 	h.observations.opening = view
 	h.check("pre-exit site, no return door",true,view.ok and view.area == "dungeon" and view.pixel == [109,158] and view.doorway.is_empty() and not view.terrain.available and view.site_region == view.region)
 	if not h.result().ok: return false
-	var stock: bool = h.stage in ["origin-stock","origin-physical","origin-edge","origin-failure"]
+	var stock: bool = h.stage in ["origin-stock","origin-physical","origin-edge","origin-failure","origin-ground"]
 	var registry: RefCounted = h.host.controller.providers.definitions
 	var policy: Dictionary = registry.query(Policy.DOMAIN,"policy","active").record
 	h.observations.policy = policy
@@ -195,7 +195,7 @@ func play(h) -> void:
 	h.check("actual outdoor landing",true,start.area == "exterior" and start.pixel == source.pixel and start.region == source.region and start.doorway == h.doorway and w.spatial.current(h.shell.placement))
 	var provisional: Dictionary = w.residency.terrain(start.session,start.generation)
 	h.observations.terrain = provisional
-	h.check("provisional data at actual landing",true,provisional.ok and provisional.pixel == [109,158] and not provisional.installed and not start.terrain.available and provisional.fit.stencil > 0 and provisional.fit.landing.offset_m == start.offset and provisional.fit.entrances.has(h.doorway))
+	h.check("installed data at actual landing",true,provisional.ok and provisional.pixel == [109,158] and provisional.installed and start.terrain.available and start.terrain.authored and provisional.fit.stencil > 0 and provisional.fit.landing.offset_m == start.offset and provisional.fit.entrances.has(h.doorway))
 	if not h.result().ok: return
 	var cell: WeakRef = weakref(w.residency._terrain)
 	h.check("dry and clear entrance",true,provisional.fit.landing.water.is_empty() and provisional.fit.landing.excluded and provisional.fit.entrances[h.doorway].excluded and provisional.fit.landing.height_m == provisional.fit.floor_m)
@@ -261,7 +261,7 @@ func play(h) -> void:
 	h.check("detached vertex and no gameplay draw",true,again.ok and again.surface != "mutated" and states == h.core.randomness.snapshot())
 	if h.stage == "origin-stock" and h.result().ok:
 		group = "remaining"
-		for i in 120:
+		for i in 240:
 			if not window.pending(): break
 			await h.frames(1)
 		group = "settled"
@@ -269,7 +269,7 @@ func play(h) -> void:
 		await h.frames(16)
 		group = ""
 		h.observations.window_end = _window_state(window)
-		h.check("eight neighbors complete, idle after settling",true,last == 9 and last == window._request and not window.pending() and window._slots.values().all(func(slot): return slot.phase == "ready" and not slot.cell.summary().installed) and w.residency._terrain == cell.get_ref())
+		h.check("eight neighbors complete, idle after settling",true,last == 9 and last == window._request and not window.pending() and window._slots.values().all(func(slot): return slot.phase == "ready" and not slot.cell.summary().installed and window.coverage.usable(slot.pixel)) and w.residency._terrain == cell.get_ref())
 	if not h.result().ok or h.stage != "origin": return
 	h.expected.origin = Context.vector(end.origin)
 	if not await h._save("outside"): return
@@ -464,6 +464,19 @@ func _edge(h) -> void:
 	var resolved := Spatial.resolve(w._assembly().registry,route,point)
 	h.check("controlled political input",true,resolved.ok)
 	if not h.result().ok: return
+	# Coordinate-only provider. Do not translate a physical assignment
+	# by 44 pixels or certify an imaginary PH seam. Keep the original
+	# RMB collision, retire its landscape and use the standalone sampler
+	# for this bounded political/settlement notification fixture.
+	var r: RefCounted = w.residency
+	var policy: Dictionary = r._window._owner.duplicate()
+	r._window.retire()
+	r._window = preload("res://scripts/world/terrain_window.gd").new()
+	route.erase("doorway")
+	r._anchor = route
+	r._motion = {}
+	h.check("controlled coordinate sampler",true,r._window.open(w._assembly().registry,h.core.calendar,policy,r._valid).ok)
+	if not h.result().ok: return
 	resolved.membership = Spatial.Location.at(w.residency._presence,s._pose,s.translation)
 	s._route = route
 	s._publish(resolved,true,{},"placement")
@@ -471,7 +484,6 @@ func _edge(h) -> void:
 	h.observations.landing = start
 	h.check("destination in a different political region",true,start.pixel == [66,158] and start.region == "packs/classic#region-58" and start.site_region == view.region and shifts == 0 and events.size() == 2 and events[0].kind == "pixel" and events[1].kind == "region")
 	if not h.result().ok: return
-	var r: RefCounted = w.residency
 	for tick in 5:
 		if r.waiting(): break
 		await h.frames(1)

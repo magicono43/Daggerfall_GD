@@ -5,7 +5,7 @@ Use the existing [MOD intake](../../scripts/mod/README.md) and
 The shipped [terrain.json](terrain.json) is the complete default.
 The [schema](../../scripts/data/terrain_schema.gd) defines numeric bounds.
 See [WORLD terrain](../../scripts/world/TERRAIN.md) for units, sample
-spacing, ownership and the limits of provisional data.
+spacing, ownership and the limits of physical publication.
 
 ## A working package
 
@@ -81,8 +81,10 @@ file under the profile root, outside `Mods/garden`.
 ```
 
 The material becomes `amber`, the package's one quarter turn survives,
-and stock grass keeps its surface ID. These are data outputs. No art,
-collision or extra path appears in this increment. The opening climate
+and stock grass keeps its surface ID. On a paired exterior the
+[renderer](../../scripts/av/WORLD_PRESENTATION.md#generated-terrain) reads
+that assignment on the generated strip outside the original RMB. Its
+authored floor texture remains intact. The opening climate
 in the separate [integration fixture](../../tests/terrain_cases.gd)
 is intentionally remapped to 232, so its frost rule also selects 232.
 
@@ -98,7 +100,7 @@ is intentionally remapped to 232, so its frost rule also selects 232.
   nature clearance in metres. Its four surface references each resolve
   to a `surface` with a default `appearance`. An appearance names an
   integer visual slot, quarter turns, material and transition rule.
-  These symbolic presentation mappings need no installed AV assets yet.
+  See the [slot mapping](../../scripts/av/WORLD_PRESENTATION.md#generated-terrain).
   MOVE owns any future changes to traction or gait.
 - Rectangles use half-open west, north, east, south offsets in metres
   within one pixel. Split a crossing footprint into pieces. Include every
@@ -135,7 +137,9 @@ is intentionally remapped to 232, so its frost rule also selects 232.
   height, detail and climate data. Authored tiles have no political
   channel in v1. Geography and terrain edits cannot grant travel rights.
 
-## Provisional terrain window
+<a id="provisional-terrain-window"></a>
+
+## Terrain window
 
 Use the same `data.terrain-v1` capability. Add the following file to an
 installed package's content list or put it in the profile's
@@ -169,3 +173,25 @@ shipped window. A malformed field fails publication. Inspect the winning
 `active` field for its provider. Changing only the window preserves the
 landscape revision, heights and plant trials. Restart after changing
 locked content. No script capability or new player setting is required.
+
+## Working publication examples
+
+In the [garden and grower fixture](../../tests/terrain_cases.gd) the
+height edit covers the 318 m entrance stencil. The paving changes
+contact at sample (19, 16) while the path excludes plants at (26, 16).
+The [two readers](../../tests/exterior_area_cases.gd) use the same outside
+save. Keep the grower turn and change only `meadow.material` in loose
+data, then restart. The camera looks along the generated grass at
+X 110 m, Z −59 m in the host frame. A lighting or art change can reload
+without changing the saved gameplay support.
+
+The [lake example](../../tests/terrain_play_cases.gd) places adjacent
+grass and rock at 316 m and a bed at 310 m with water at 313 m.
+The northern part keeps surface swimming. The southern part uses
+`depth-enabled`. These use separate stable pool references. A supported
+bridge above either column stays dry. For a crossing edit, see
+`terrain-seams` in the garden fixture. It splits a 334 m stone pad across
+four pixels and assigns distinct priorities to overlapping 25.6 m blends.
+If another floor loses its flat dry stencil, inspect the reported
+samples and contributing field sources, reduce the margin or move
+the rectangle and restart. Do not enlarge the door's travel extent.

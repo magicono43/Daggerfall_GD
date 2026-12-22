@@ -1,0 +1,260 @@
+extends RefCounted
+## One WORLD binding. All vertices use the same layout-local integer tile
+## addresses, including the two representations of a shared pixel edge.
+## The LOC parent applies the entire floating-origin translation once.
+const Cell = preload("res://scripts/world/terrain_cell.gd")
+const Routes = Cell.Inputs.Routes
+const SIDE := Cell.SIDE
+const WIDTH := SIDE+1
+const STEP := Cell.STEP
+const PROBE_LAYER := 1 << 26
+const GROUND_LAYER := PROBE_LAYER | 1
+const TOLERANCE := 0.002
+const QUAD := [0,1,2,0,2,3]
+var pixel: Vector2i
+var cell: RefCounted
+var lease: Dictionary
+var corner: Vector3
+var body: StaticBody3D
+var visual: MeshInstance3D
+var shape: CollisionShape3D
+var scenery: Node3D
+var mesh: ArrayMesh
+var bed: ConcavePolygonShape3D
+var _display: RefCounted
+var _tiles: Vector2i
+var _hole: Rect2
+var _row := 0
+var _cuts: Array[Vector2i] = []
+var _palette := {}
+var _vertices := PackedVector3Array()
+var _normals := PackedVector3Array()
+var _uv := PackedVector2Array()
+var _turns := PackedVector2Array()
+var _tints := PackedColorArray()
+var _weights := PackedFloat32Array()
+var _triangles := PackedInt32Array()
+var _water := PackedVector3Array()
+var _datum: float
+var _pristine := true
+var _space: RID
+var _probe: Vector3
+var _expected_normal: Vector3
+var _proof := false
+
+func _init(data: RefCounted, request: Dictionary, anchor: Dictionary, fit: Dictionary, display: RefCounted) -> void:
+	cell = data
+	pixel = data._pixel
+	lease = request
+	_display = display
+	_datum = float(fit.floor_m)+Routes.Frame.CLASSIC_METRES
+	var distance := pixel-Vector2i(anchor.pixel[0],anchor.pixel[1])
+	_tiles = distance*128-Vector2i(anchor.tile_origin[0],128-anchor.tile_origin[1])
+	corner = _position(0,0,0)
+	if distance == Vector2i.ZERO:
+		var b: Array = fit.footprint_m
+		_hole = Rect2(Vector2(b[0],b[1])/STEP,Vector2(b[2]-b[0],b[3]-b[1])/STEP)
+	for id: String in cell._art: _palette[id] = display.palette(id,cell._art[id])
+
+func _position(x: float, z: float, h: float) -> Vector3:
+	return Vector3((_tiles.x+x*4.0)*Routes.TILE_METRES,h-_datum,(_tiles.y+z*4.0)*Routes.TILE_METRES)
+
+func _vertex(x: float, z: float, h: float, sample: int) -> void:
+	_vertices.append(_position(x,z,h))
+	var heights: PackedFloat64Array = cell._heights
+	_normals.append(Vector3(heights[sample-1]-heights[sample+1],2.0*STEP,
+		heights[sample-Cell.STRIDE]-heights[sample+Cell.STRIDE]).normalized())
+	var art: Dictionary = _palette[cell._visual[sample]]
+	_uv.append(Vector2(x,z)*4.0)
+	_turns.append(art.turn)
+	_tints.append(art.color)
+	var w: Vector4 = art.weights
+	_weights.append(w.x)
+	_weights.append(w.y)
+	_weights.append(w.z)
+	_weights.append(w.w)
+
+## Only quads in the verified flat, dry support stencil need cutting. Split
+## at the real RMB boundaries even when a tile origin is off the lattice.
+func _cut(x: int, z: int) -> void:
+	var xs := [float(x),float(x+1)]
+	var zs := [float(z),float(z+1)]
+	for p: Vector2 in [_hole.position,_hole.end]:
+		if p.x > x and p.x < x+1: xs.insert(1,p.x)
+		if p.y > z and p.y < z+1: zs.insert(1,p.y)
+	for i in xs.size()-1:
+		for j in zs.size()-1:
+			if _hole.has_point(Vector2(xs[i]+xs[i+1],zs[j]+zs[j+1])*0.5): continue
+			var next := _vertices.size()
+			for d: Vector2i in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.ONE,Vector2i.DOWN]:
+				var u: float = xs[i+d.x]
+				var v: float = zs[j+d.y]
+				_vertex(u,v,_datum-Routes.Frame.CLASSIC_METRES,Cell.index(roundi(u),roundi(v)))
+			for k: int in QUAD: _triangles.append(next+k)
+
+func _plane(x: float, z: float, width: float, h: float) -> void:
+	var a := _position(x,z,h)
+	var b := _position(x+width,z+width,h)
+	_water.append(a)
+	_water.append(Vector3(b.x,a.y,a.z))
+	_water.append(b)
+	_water.append(a)
+	_water.append(b)
+	_water.append(Vector3(a.x,a.y,b.z))
+
+func _liquid(x: int, z: int, k: int) -> void:
+	var wet: Array = cell._water
+	var a: Dictionary = wet[k]
+	var b: Dictionary = wet[k+1]
+	var c: Dictionary = wet[k+Cell.STRIDE]
+	var d: Dictionary = wet[k+Cell.STRIDE+1]
+	if a.is_empty() and b.is_empty() and c.is_empty() and d.is_empty(): return
+	# The opaque bed masks the submerged part of a sloping shore.
+	if a == b and a == c and a == d:
+		_plane(x,z,1.0,a.level_m)
+		return
+	for j in 2:
+		for i in 2:
+			var column: Dictionary = wet[k+i+Cell.STRIDE*j]
+			_plane(x+i*0.5,z+j*0.5,0.5,column.get("level_m",cell._sea_m))
+
+func rows(count: int) -> bool:
+	var last := mini(_row+count,WIDTH)
+	for z in range(_row,last):
+		for x in WIDTH:
+			var k := Cell.index(x,z)
+			_vertex(x,z,cell._heights[k],k)
+		if z == SIDE: continue
+		for x in SIDE:
+			if x < _hole.end.x and z < _hole.end.y and x+1 > _hole.position.x and z+1 > _hole.position.y:
+				_cuts.append(Vector2i(x,z))
+				continue
+			var n := z*WIDTH+x
+			_triangles.append(n)
+			_triangles.append(n+1)
+			_triangles.append(n+WIDTH+1)
+			_triangles.append(n)
+			_triangles.append(n+WIDTH+1)
+			_triangles.append(n+WIDTH)
+			_liquid(x,z,Cell.index(x,z))
+	# Extra boundary vertices follow the regular lattice so the standard
+	# east and south indices need no remapping, even during staged work.
+	_row = last
+	if last < WIDTH: return false
+	for point: Vector2i in _cuts: _cut(point.x,point.y)
+	_cuts.clear()
+	return true
+
+func build() -> bool:
+	if _triangles.is_empty() or _row != WIDTH: return false
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _vertices
+	arrays[Mesh.ARRAY_NORMAL] = _normals
+	arrays[Mesh.ARRAY_TEX_UV] = _uv
+	arrays[Mesh.ARRAY_TEX_UV2] = _turns
+	arrays[Mesh.ARRAY_COLOR] = _tints
+	arrays[Mesh.ARRAY_CUSTOM0] = _weights
+	arrays[Mesh.ARRAY_INDEX] = _triangles
+	mesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	mesh.surface_set_material(0,_display.ground)
+	var faces := mesh.get_faces()
+	if faces.size() != _triangles.size(): return false
+	_probe = (faces[0]+faces[1]+faces[2])/3.0
+	_expected_normal = (faces[2]-faces[0]).cross(faces[1]-faces[0]).normalized()
+	bed = ConcavePolygonShape3D.new()
+	bed.backface_collision = true
+	bed.set_faces(faces)
+	body = StaticBody3D.new()
+	body.collision_layer = GROUND_LAYER
+	body.set_meta("terrain_pixel",pixel)
+	shape = CollisionShape3D.new()
+	shape.shape = bed
+	body.add_child(shape)
+	visual = MeshInstance3D.new()
+	visual.mesh = mesh
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(visual)
+	bed.changed.connect(_modified)
+	mesh.changed.connect(_modified)
+	if not _water.is_empty():
+		var water_arrays := []
+		water_arrays.resize(Mesh.ARRAY_MAX)
+		water_arrays[Mesh.ARRAY_VERTEX] = _water
+		var normals := PackedVector3Array()
+		normals.resize(_water.size())
+		normals.fill(Vector3.UP)
+		water_arrays[Mesh.ARRAY_NORMAL] = normals
+		var water_mesh := ArrayMesh.new()
+		water_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,water_arrays)
+		water_mesh.surface_set_material(0,_display.water)
+		var water := MeshInstance3D.new()
+		water.mesh = water_mesh
+		water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(water)
+	_release_buffers()
+	return true
+
+func _release_buffers() -> void:
+	_vertices.clear()
+	_normals.clear()
+	_triangles.clear()
+	_uv.clear()
+	_tints.clear()
+	_turns.clear()
+	_weights.clear()
+	_water.clear()
+	_palette.clear()
+
+func _modified() -> void:
+	_pristine = false
+
+func decorate() -> void:
+	var replacement: Node3D = _display.decorate(cell,corner)
+	if is_instance_valid(scenery): scenery.free()
+	scenery = replacement
+	body.add_child(scenery)
+
+func detach() -> void:
+	_proof = false
+	if is_instance_valid(body) and body.get_parent() != null: body.get_parent().remove_child(body)
+
+func close() -> void:
+	if is_instance_valid(body): body.free()
+	# A cancelled partial build or an obsolete query handle must not pin art or physics.
+	_release_buffers()
+	body = null
+	visual = null
+	shape = null
+	scenery = null
+	mesh = null
+	bed = null
+	cell = null
+	lease = {}
+	_space = RID()
+	_display = null
+	_proof = false
+
+func registered(root: Node3D) -> bool:
+	if not _pristine or not is_instance_valid(root) or not root.is_inside_tree() or not is_instance_valid(body) or body.get_parent() != root or body.collision_layer != GROUND_LAYER: return false
+	if not is_instance_valid(visual) or visual.mesh != mesh or not visual.visible or visual.transform != Transform3D.IDENTITY or body.transform != Transform3D.IDENTITY: return false
+	if not is_instance_valid(shape) or shape.disabled or shape.shape != bed or shape.transform != Transform3D.IDENTITY: return false
+	var rid := body.get_rid()
+	return PhysicsServer3D.body_get_space(rid) == root.get_world_3d().space and PhysicsServer3D.body_get_shape_count(rid) == 1 and PhysicsServer3D.body_get_shape(rid,0) == bed.get_rid() and PhysicsServer3D.body_get_state(rid,PhysicsServer3D.BODY_STATE_TRANSFORM) == root.global_transform
+
+func usable(root: Node3D) -> bool:
+	return _proof and registered(root) and _space == root.get_world_3d().space
+
+## Check the actual query space, also after private viewport promotion.
+func attach(root: Node3D) -> bool:
+	if not is_instance_valid(root) or not root.is_inside_tree() or not is_instance_valid(body): return false
+	if body.get_parent() == null: root.add_child(body)
+	body.force_update_transform()
+	if not registered(root): return false
+	_space = root.get_world_3d().space
+	var point := root.global_transform*_probe
+	var ray := PhysicsRayQueryParameters3D.create(point+Vector3.UP,point-Vector3.UP,PROBE_LAYER)
+	var hit := root.get_world_3d().direct_space_state.intersect_ray(ray)
+	_proof = hit.get("collider") == body and hit.position.distance_to(point) <= TOLERANCE and hit.normal.dot(_expected_normal) > 0.9999
+	return _proof

@@ -10,6 +10,8 @@ var _anchor := {}
 var _home := Vector2i.ZERO
 var _arrival := {}
 var _motion := {}
+var _paths := []
+var _opened := false
 var _last_position := Vector3.INF
 var _last_reach := -1.0
 var _terrain: RefCounted:
@@ -83,12 +85,16 @@ func configure(ticket: Dictionary, generation: int) -> Dictionary:
 		return _window.claim("host",{_home:true})
 	return {"ok":true}
 
-## Spatial preparation is synchronous. Covered crossings and native loads
-## have already advanced required work at destination(). A direct mapped
-## entry can drain just its one required host through that same scheduler.
+## Fit the original host even on a remote load. Use the marker for an
+## ordinary arrival and the original doorway for an off-floor continuation.
 func prepare_terrain(route: Dictionary, point: Dictionary, offset: Vector3) -> Dictionary:
-	if _window == null or _live or not _fit.is_empty() or not _valid() or not Routes.N.equal_input(point.pixel,route.pixel) or not Routes.N.equal_input(point.pixel,_anchor.pixel) or not Routes.N.equal_input(route.tile_origin,_anchor.tile_origin):
+	if _window == null or _live or not _valid() or not Routes.N.equal_input(route.pixel,_anchor.pixel) or not Routes.N.equal_input(route.tile_origin,_anchor.tile_origin) or route.site != _anchor.site:
 		return _error("Expected an uncommitted matching terrain assignment.")
+	if not _fit.is_empty():
+		if _window.coverage != null and not _window.coverage.point(point).available: return _error("Missing installed landing.")
+		if _terrain != null and point.pixel == _anchor.pixel and _inside_floor(point):
+			_fit.landing = _terrain._point(point.offset)
+		return {"ok":true}
 	var loc := _loc()
 	var doors := {}
 	for r: Dictionary in Routes.new(loc.registry).for_layout(_host,"exterior"):
@@ -102,19 +108,43 @@ func prepare_terrain(route: Dictionary, point: Dictionary, offset: Vector3) -> D
 	var built: Dictionary = _window.status({_home:true})
 	if not built.ok: return built
 	if built.pending or not _valid(): return _error("Required terrain unavailable at placement.")
-	var fit: Dictionary = _terrain.fit(_host,route.site,point,doors)
+	var landing := point
+	if not _inside_floor(point):
+		if doors.is_empty(): return _error("Missing bounded landing.")
+		landing = doors.values()[0]
+	var fit: Dictionary = _terrain.fit(_host,route.site,landing,doors,loc.registry)
 	if not fit.ok: return fit
 	if not _valid(): return _error("Terrain assignment superseded.")
 	_fit = fit
+	if route.has("doorway"):
+		var options: Dictionary = loc.terrain_options(_ticket)
+		if options.is_empty(): return _error("Unqualified exterior floor perimeter.")
+		if not _window.mount(loc.area_root(_ticket),route,fit,loc.presentation,options): return _error("Landscape setup failed.")
 	return {"ok":true}
 
-## Narrow detached reads for the assigned cell. No installation or demand.
+func _inside_floor(point: Dictionary) -> bool:
+	if not Routes.N.equal_input(point.pixel,_anchor.pixel): return false
+	var rect: Array = _terrain._hosts[_host].rect_m
+	return point.offset[0] >= rect[0] and point.offset[0] <= rect[2] and point.offset[1] >= rect[1] and point.offset[1] <= rect[3]
+
+## Narrow detached reads for the actual pixel. The original fit is
+## separate and cannot supply classification for a departed cell.
 func terrain(scope: String, frame: int, sample: Variant = null) -> Dictionary:
-	if not _live or scope != _scope or frame != _frame or not _valid() or _terrain == null or _window._frame != frame or _fit.is_empty():
+	if not _live or scope != _scope or frame != _frame or not _valid() or _window == null or _window._frame != frame or _fit.is_empty() or _window.coverage == null:
 		return _error("No current terrain data.")
-	if sample == null: return _terrain.summary().merged({"fit":_fit.duplicate(true)})
+	var pixel: Vector2i = _window._center
+	var data: RefCounted = _window.coverage.installed(pixel)
+	if data == null: return _error("Terrain unavailable.")
+	if sample == null: return data.summary().merged({"fit":_fit.duplicate(true),"installed":true},true)
 	if not sample is Vector2i: return _error("Expected an integer sample.")
-	return _terrain.vertex(sample.x,sample.y)
+	return data.vertex(sample.x,sample.y)
+
+func classification(point: Dictionary) -> Dictionary:
+	if _window == null or _window.coverage == null or not _valid(): return {"available":false}
+	return _window.coverage.point(point)
+
+func recheck_space() -> bool:
+	return _window == null or _window.coverage == null or _window.coverage.recheck()
 
 func publish(generation: int) -> void:
 	_live = true
@@ -141,7 +171,7 @@ func commit_frame(route: Dictionary, view: Dictionary) -> bool:
 func _valid() -> bool:
 	if _ticket.is_empty() or _loc().registry.content_ticket() != _content: return false
 	var w: RefCounted = _world.get_ref()
-	if _live: return w.residency == self and w._scope == _scope and w._source.get("layout",w._ticket) == _ticket and w.spatial.generation() == _frame
+	if _live: return w.residency == self and w._scope == _scope and w._source.get("layout",w._ticket) == _ticket and w.spatial.generation() == _frame and (_operation.is_empty() or _core().crossing_current(_operation))
 	return _core().layout_request_current(_ticket.request.session,_operation) or _core().layout_activation_session(_operation) == _scope
 
 func owns_area(host: Node, lease: Dictionary) -> bool:
@@ -249,7 +279,11 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 func end_arrival(ticket: Dictionary, committed: bool) -> void:
 	if not _live or _operation != ticket: return
 	if _window != null:
-		_window.claim("arrival",{})
+		if committed:
+			_last_position = Vector3.INF
+			_motion = _arrival
+			_window.claim("motion",_motion)
+		_window.finish_arrival(ticket,committed)
 		_arrival = {}
 	_operation = {}
 	for id: String in _jobs.keys():
@@ -257,6 +291,13 @@ func end_arrival(ticket: Dictionary, committed: bool) -> void:
 		if j.get("lease",{}).get("operation") != ticket: continue
 		if committed and j.phase == "ready": j.lease.operation = {}
 		else: _drop(id)
+
+func _sweep(p: Vector3, radius: float, cells: Dictionary, paths: Array) -> bool:
+	var path := {}
+	if not Routes.add_sweep(_anchor,p,radius,path,_window.policy.capacity): return false
+	paths.append(path)
+	cells.merge(path)
+	return cells.size() <= _window.policy.capacity
 
 func destination(p: Vector3, radius := IMMEDIATE, ticket := {}, dependencies := []) -> Dictionary:
 	if _live and ticket.is_empty(): return _error("Live arrival requires an exclusive ticket.")
@@ -266,19 +307,37 @@ func destination(p: Vector3, radius := IMMEDIATE, ticket := {}, dependencies := 
 	if not _valid() or not _loc().registered(_ticket): return _error("Invalid destination collision.")
 	var terrain_status := {"ok":true,"pending":false}
 	if _window != null:
-		if not Routes.geography(_anchor,p).ok: return _error("Outside the supported exterior.")
+		var point := Routes.travel(_anchor,p)
+		if not point.ok: return point
+		var fitting := not _live and _fit.is_empty()
+		if fitting:
+			var prepared := prepare_terrain(_anchor,point,_loc().layout_offset(_ticket))
+			if not prepared.ok: return prepared
 		var cells := {}
-		if not Routes.add_sweep(_anchor,p,radius,cells,_window.policy.capacity): return _error("Unserviceable landing envelope.")
+		var paths := []
+		if not _sweep(p,radius,cells,paths): return _error("Unserviceable landing envelope.")
 		for sweep: Dictionary in dependencies:
-			if not Routes.add_sweep(_anchor,sweep.position,sweep.radius,cells,_window.policy.capacity): return _error("Unserviceable restoration envelope.")
-		var claimed: Dictionary = _window.claim("arrival",cells)
+			if not _sweep(sweep.position,sweep.radius,cells,paths): return _error("Unserviceable restoration envelope.")
+		# Transfer the host claim without an eviction/restart at capacity one.
+		# Fit survives independently of the original ground after departure.
+		if not _live and _window.coverage != null and not cells.has(_home): _window.claim("host",{})
+		var claimed: Dictionary = _window.arrival(cells,ticket)
 		if not claimed.ok: return claimed
+		if not _live and _window.coverage != null: _window.claim("host",{})
 		_arrival = cells
 		terrain_status = _window.status(cells)
-		if terrain_status.ok and terrain_status.pending:
-			_window.advance(not _live and _terrain == null)
+		if terrain_status.ok and terrain_status.pending and not fitting:
+			# Keep the required upload and space proof off the sampling
+			# tick, but avoid a row of empty loading frames for this landing.
+			_window.advance(not _live)
 			terrain_status = _window.status(cells)
 		if not terrain_status.ok: return terrain_status
+		if _window.coverage != null and not terrain_status.pending:
+			terrain_status = _window.paths(paths)
+			if not terrain_status.ok or terrain_status.pending: return terrain_status
+			if not _opened and cells.has(_home):
+				if not _loc().open_perimeter(_ticket,_window.coverage,_home): return _error("Unqualified clearing join.")
+				_opened = true
 	if _grid.is_empty(): return terrain_status
 	var demand := {}
 	_collect(p,radius,0,demand)
@@ -290,11 +349,14 @@ func destination(p: Vector3, radius := IMMEDIATE, ticket := {}, dependencies := 
 func ready(p: Vector3, radius := IMMEDIATE) -> bool:
 	if not _valid(): return false
 	if _window != null:
-		if _terrain == null or _fit.is_empty(): return false
+		if _fit.is_empty(): return false
 		var cells := {}
 		if not Routes.add_sweep(_anchor,p,radius,cells,_window.policy.capacity): return false
-		for pixel: Vector2i in cells:
-			if _window.cell(pixel) == null: return false
+		if _window.coverage != null:
+			if not _window.coverage.path(cells): return false
+		else:
+			for pixel: Vector2i in cells:
+				if _window.cell(pixel) == null: return false
 	if _grid.is_empty(): return true
 	var demand := {}
 	_collect(p,radius,0,demand)
@@ -309,6 +371,9 @@ func _usable(id: String) -> bool:
 ## the loaded set. A requested or broken occurrence cannot certify it.
 func subject_coverage(p: Vector3) -> String:
 	if not _live or not _valid(): return "unavailable"
+	if _window != null and _window.coverage != null:
+		var pixels := {}
+		if not Routes.add_sweep(_anchor,p,0.0,pixels,_window.policy.capacity) or not _window.coverage.path(pixels): return "unloaded"
 	if _grid.is_empty(): return "ready"
 	var demand := {}
 	_collect(p,0.0,0.0,demand)
@@ -349,9 +414,13 @@ func door(token: Dictionary, entrance: String) -> Dictionary:
 ## The interaction ray may reach beyond the immediate movement envelope.
 ## Never expose a distant target through a still missing foreground body.
 func sight_ready(ticket: Dictionary, start: Vector3, end: Vector3) -> bool:
-	if _grid.is_empty() or not _live: return true
+	if not _live or (_grid.is_empty() and _window == null): return true
 	if ticket != _ticket or not _valid(): return false
 	var origin: Vector3 = _world.get_ref().spatial.translation
+	if _window != null and _window.coverage != null:
+		var pixels := {}
+		if not Routes.add_sweep(_anchor,(start+end)*0.5-origin,start.distance_to(end)*0.5,pixels,_window.policy.capacity) or not _window.coverage.path(pixels): return false
+	if _grid.is_empty(): return true
 	var demand := {}
 	_collect((start+end)*0.5-origin,start.distance_to(end)*0.5,0,demand)
 	for id: String in demand:
@@ -385,6 +454,7 @@ func retire() -> void:
 	_window = null
 	_anchor = {}
 	_motion = {}
+	_paths = []
 	_arrival = {}
 	_operation = {}
 	_fit = {}
@@ -421,7 +491,7 @@ func before_step(delta: float) -> bool:
 	var sweeps: Array = c.archery.exterior_sweeps(interval)+c.casting.exterior_sweeps(interval)+c.enemies.placement.exterior_sweeps(interval)
 	var result := {"ok":true,"pending":false}
 	if _window != null:
-		result = _step_terrain(w.spatial._route,p,reach,sweeps,origin)
+		result = _step_terrain(p,reach,sweeps,origin)
 		if not result.ok: return _recover(result.reason)
 	if not _grid.is_empty():
 		_collect(p,reach,LOOKAHEAD,demand)
@@ -439,13 +509,14 @@ func before_step(delta: float) -> bool:
 	elif Time.get_ticks_msec() >= _deadline: return _recover("Area preparation timed out.")
 	return false
 
-func _step_terrain(route: Dictionary, p: Vector3, reach: float, sweeps: Array, origin: Vector3) -> Dictionary:
+func _step_terrain(p: Vector3, reach: float, sweeps: Array, origin: Vector3) -> Dictionary:
 	# A stationary actor with no moving dependencies needs no spatial scan.
 	if not sweeps.is_empty() or p != _last_position or reach != _last_reach:
 		var cells := {}
-		if not Routes.add_sweep(route,p,reach,cells,_window.policy.capacity): return _error("Unserviceable movement envelope.")
+		_paths = []
+		if not _sweep(p,reach,cells,_paths): return _error("Unserviceable movement envelope.")
 		for sweep: Dictionary in sweeps:
-			if not Routes.add_sweep(route,sweep.position-origin,sweep.radius,cells,_window.policy.capacity): return _error("Unserviceable flight or actor envelope.")
+			if not _sweep(sweep.position-origin,sweep.radius,cells,_paths): return _error("Unserviceable flight or actor envelope.")
 		if cells != _motion:
 			var claimed: Dictionary = _window.claim("motion",cells)
 			if not claimed.ok: return claimed
@@ -453,4 +524,10 @@ func _step_terrain(route: Dictionary, p: Vector3, reach: float, sweeps: Array, o
 		_last_position = p if sweeps.is_empty() else Vector3.INF
 		_last_reach = reach
 	if _window.pending(): _window.advance()
+	if _window.coverage != null:
+		var state: Dictionary = _window.paths(_paths)
+		if state.ok and not state.pending and not _opened and _motion.has(_home):
+			if not _loc().open_perimeter(_ticket,_window.coverage,_home): return _error("Clearing registration lost.")
+			_opened = true
+		return state
 	return _window.required_status

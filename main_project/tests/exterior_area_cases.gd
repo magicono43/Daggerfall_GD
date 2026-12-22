@@ -172,11 +172,11 @@ func publication(h) -> bool:
 		h.check("terrain and second dry anchor",true,built.ok and anchors.size() == 1)
 		if not h.result().ok: return false
 		var point := Routes.geography(anchors[0],Vector3(80,0.91,-68))
-		var fit := cell.fit(dry,WEST,point,{})
+		var fit := cell.fit(dry,WEST,point,{},registry)
 		h.observations.dry_fit = fit
 		h.check("authored margin rechecked against separate host",h.stage != "origin-areas-fit",fit.ok)
 		if h.stage == "origin-areas-fit":
-			h.check("uneven support refused before placement",true,fit.get("reason","").contains("dry floor"))
+			h.check("uneven support refused before placement",true,fit.get("reason","").contains("dry floor") and fit.get("edits",[]).any(func(e): return e.id == "packs/garden#floor" and e.fields.rect_m == "garden/plant.json"))
 			return false
 		if not h.result().ok: return false
 	var sites: Dictionary = registry.point_query("geography.inputs",{"op":"sites","pixel":[109,158]})
@@ -297,7 +297,7 @@ func play(h) -> void:
 		if h.result().ok and _live(h):
 			h.check("same-step activation survives combined shift",true,h.core.world.residency.handle(ROCK).ok and events[4].tick == h.observations.combined_tick)
 			var crossings := changes.filter(func(e): return "pixel" in e.fields and e.cause == "movement")
-			h.check("both real seam crossings, no event for rebase",true,crossings.size() == 2 and crossings[0].from == EAST and crossings[0].to == WEST and crossings[1].from == WEST and crossings[1].to == EAST and crossings[1].generation == _context(h).generation)
+			h.check("both synthetic pixel transitions, no event for rebase",true,crossings.size() == 2 and crossings[0].from == EAST and crossings[0].to == WEST and crossings[1].from == WEST and crossings[1].to == EAST and crossings[1].generation == _context(h).generation)
 			if not h.result().ok: return
 			h.check("overlap spans seam with stable public winner",true,HIDDEN in _context(h).towns and _context(h).town == EAST and HIDDEN not in offers)
 			h.check("one ordered shared-edge reaction",true,reactions.slice(-2) == [["exit",WEST,crossings.back().transition],["entry",EAST,crossings.back().transition]])
@@ -333,7 +333,7 @@ func reader(h) -> bool:
 	if h.stage == "area-capacity":
 		await _capacity(h)
 		return false
-	if h.stage in ["area-terrain","area-recolor"]:
+	if h.stage in ["area-terrain","area-winter","area-recolor"]:
 		var witness := preload("res://tests/terrain_cases.gd").live(h)
 		var expected: Dictionary = h.expected.terrain.duplicate(true)
 		if h.stage == "area-recolor":
@@ -342,7 +342,10 @@ func reader(h) -> bool:
 				witness.erase(key)
 				expected.erase(key)
 		h.check("cold owner data including all placements and heights",true,Routes.N.equal_input(expected,witness))
-		if not h.result().ok or h.stage == "area-recolor": return false
+		if not h.result().ok: return false
+		if h.stage in ["area-winter","area-recolor"]:
+			await _meadow(h)
+			return false
 		return await super.reader(h)
 	if authored:
 		h.check("restored presence without an entry",true,changes.is_empty() and offers.is_empty() and _context(h).town.is_empty())
@@ -356,14 +359,46 @@ func reader(h) -> bool:
 		return h.stage == "area-play" and h.result().ok
 	return await super.reader(h)
 
+func _meadow(h) -> void:
+	# Both readers start from identical saved bytes. Stand on the first
+	# generated grass strip, looking along the mod's 318 m approach.
+	var w: RefCounted = h.core.world
+	var p := Vector3(110,0.91,-59)
+	var result := await _complete(h,_teleport(h,p))
+	h.check("walkable edited landing beside approach",true,result.ok and result.get("correction") == 0)
+	if not h.result().ok: return
+	await h.frames(8)
+	var terrain: Dictionary = _context(h).terrain
+	var point: Vector3 = h.shell.placement.frame_position()
+	var excluded: Array[RID] = [h.shell.placement._actor.get_rid()]
+	var hit: Dictionary = w._assembly().geometry_ray(w._ticket,point,point+Vector3.DOWN*2,excluded)
+	var paving: Vector3 = Vector3(19*25.6-73*6.4,2,16*25.6-73*6.4)+w.spatial.translation
+	var authored: Dictionary = w._assembly().geometry_ray(w._ticket,paving,paving-Vector3.UP*4,excluded)
+	h.observations.paving = authored.get("surface")
+	h.check("resolved paving on original RMB",true,authored.get("surface") == "packs/stock#stone" and authored.record.record == "@ground")
+	var b: RefCounted = w.residency._window.coverage.active[Vector2i(109,158)]
+	var arrays: Array = b.mesh.surface_get_arrays(0)
+	var uv: Vector2 = arrays[Mesh.ARRAY_TEX_UV2][16*33+23]
+	var tint: Color = arrays[Mesh.ARRAY_COLOR][16*33+23]
+	var amber: bool = h.stage == "area-recolor"
+	h.observations.rendered_meadow = {"position":_position(h),"terrain":terrain,"turn":uv,"tint":tint}
+	h.check("loose material at live contact",true,terrain.available and not terrain.authored and terrain.surface == "packs/stock#grass" and terrain.height_m == 318 and terrain.material == ("amber" if amber else "winter") and terrain.turns == 1 and hit.get("terrain",{}).get("surface") == terrain.surface and absf(hit.position.y-terrain.local_y) < 0.002)
+	h.check("ground mesh has the turn and tint",true,uv.is_equal_approx(Vector2.DOWN) and (tint.r > tint.b) == amber and b.visual.is_visible_in_tree() and b.mesh.surface_get_material(0) == w.residency._window.coverage.display.ground)
+	if h.rendered and h.result().ok:
+		h.aim(w.spatial.translation+Vector3(116,0,-45))
+		await h.frames(3)
+		await h.capture(h.host,"meadow")
+
 func _capacity(h) -> void:
 	var c: RefCounted = h.core
 	var w: RefCounted = c.world
 	var r: RefCounted = w.residency
-	var point := _context(h)
 	var window: RefCounted = r._window
+	for tick in 40:
+		if not window.pending(): break
+		await h.frames(1)
 	var token: Dictionary = window.handle(Vector2i(109,158))
-	h.check("only host fits, same saved landscape",true,window.policy.capacity == 1 and window._slots.size() == 1 and not window.pending() and token.get("revision") == h.expected.terrain.revision and c.gates.simulation())
+	h.check("only host fits, same saved landscape",true,window.policy.capacity == 1 and window._slots.size() == 1 and not window.pending() and token.get("revision") == h.expected.terrain.revision and c.gates.simulation() and window.coverage.usable(Vector2i(109,158)))
 	if not h.result().ok: return
 	var frozen: Dictionary = h.shell.placement.snapshot()
 	var when: int = c.calendar.query().timestamp
@@ -371,8 +406,8 @@ func _capacity(h) -> void:
 	# at authored X=64 m. No new landing, physical crossing or event.
 	var route: Dictionary = w.spatial._route.duplicate(true)
 	route.tile_origin = [118,55]
-	w.spatial._route = route
-	r.commit_frame(route,point)
+	r._anchor = route
+	r._last_position = Vector3.INF
 	await h.frames(3)
 	h.check("required shortage reaches CORE before dispatch",true,r.failed and c.snapshot().application == "recovery" and not c.gates.simulation() and not c.gates.gameplay_input() and not w.capture_records(c.provider,w._scope).ok)
 	h.check("no movement, TIME, crossing or replacement on shortage",true,frozen == h.shell.placement.snapshot() and when == c.calendar.query().timestamp and events.is_empty() and h.boundaries.is_empty() and window._slots.size() == 1)
@@ -687,7 +722,7 @@ func _routes(h) -> void:
 	var event_count: int = h.outcomes.size()
 	before = _position(h)
 	h.check("cancellation preserves original source",true,x.cancel(old.ticket) and not x.busy() and c.gates.simulation() and before == _position(h))
-	h.check("cancelled destination no longer owns shared host",true,r._terrain == original_cell.get_ref() and not r._window._claims.has("arrival") and r._window._claims.has("host"))
+	h.check("cancelled destination leaves movement in control",true,r._terrain == original_cell.get_ref() and not r._window._claims.has("arrival") and r._window._claims.has("motion") and not r._window._claims.has("host"))
 	var expiring := _teleport(h,EAST)
 	if expiring.get("kind") != "pending":
 		h.check("deadline fixture admitted",true,false)

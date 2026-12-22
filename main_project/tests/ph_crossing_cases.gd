@@ -43,7 +43,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if case_mode.begins_with("origin"):
-		origin_cases = load("res://tests/exterior_area_cases.gd" if case_mode.begins_with("origin-areas") else "res://tests/world_origin_cases.gd").new()
+		var course := "exterior_area_cases" if case_mode.begins_with("origin-areas") else "world_origin_cases"
+		if case_mode == "origin-ground": course = "terrain_play_cases"
+		origin_cases = load("res://tests/"+course+".gd").new()
 		if not origin_cases.install(self): return result()
 	if case_mode.begins_with("expiry-"):
 		disposition = load("res://tests/outdoor_drop_cases.gd").new()
@@ -822,7 +824,7 @@ func _save(label: String) -> bool:
 
 func _reader() -> void:
 	if stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
-		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence","origin-areas-terrain"] and expected.has("outside"))
+		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence","origin-areas-terrain","origin-ground"] and expected.has("outside"))
 		if not result().ok: return
 		expected[stage] = expected.outside
 	check("writer generation present",true,expected.has(stage))
@@ -832,9 +834,12 @@ func _reader() -> void:
 	var restored := func(_previous: Dictionary, state: Dictionary, _reason: String):
 		if state.ready and state.phase == "ready" and observed.is_empty():
 			observed.append(_facts())
+			if case_mode == "origin-ground":
+				var actual: Dictionary = observed[0].geography
+				check("off-site support before first ready",true,actual.terrain.available and not actual.terrain.authored and actual.terrain.surface == before.geography.terrain.surface and core.world.playable(state.session))
 			if stage in ["area-terrain","area-recolor"]:
 				var terrain: Dictionary = core.world.residency.terrain(state.session,core.world.spatial.generation())
-				check("reconstructed provisional data at first ready",true,terrain.ok and terrain.fit.floor_m == 318 and not observed[0].geography.terrain.available)
+				check("reconstructed installed data at first ready",true,terrain.ok and terrain.fit.floor_m == 318 and terrain.installed and observed[0].geography.terrain.available)
 				var live: RefCounted = core.world.residency._window
 				observations.prefetch_load = origin_cases._window_state(live)
 				check("fresh fitted window before first ordinary step",true,live.pending() and live._request == 1 and not live.required_status.pending and live._slots.size() == 16 and live.handle(Vector2i(109,158)).frame == observed[0].geography.generation)
@@ -846,6 +851,10 @@ func _reader() -> void:
 	await load_slot(expected[stage].identity)
 	observations.load_usec = Time.get_ticks_usec()-started
 	core.state_changed.disconnect(restored)
+	if stage == "area-ground-invalid":
+		observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
+		check("incompatible bed cannot reveal or replay",true,observed.is_empty() and not core.snapshot().ready and not core.gates.simulation() and boundaries.is_empty() and outcomes.is_empty() and observations.refusal.get("reconstruction_failure",{}).get("reason") == "Saved terrain support changed.")
+		return
 	check("separate process reconstructed",true,core.snapshot().ready and observed.size() == 1)
 	if observed.is_empty(): return
 	var after: Dictionary = observed[0]

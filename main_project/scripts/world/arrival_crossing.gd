@@ -150,7 +150,7 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 		if Time.get_ticks_msec() >= _work.deadline_ms: return _end_local(ticket,{"ok":false,"reason":"Destination preparation timed out."})
 		if not _authorized(ticket,target): return _end_local(ticket,{"ok":false,"reason":"Destination access revoked."})
 		var point := Frame.vector(target.position)
-		if not Routes.geography(w.spatial._route,point,w._state.area.kind).ok: return _end_local(ticket,{"ok":false,"reason":"Outside the supported destination."})
+		if not Routes.travel(w.spatial._route,point,w._state.area.kind).ok: return _end_local(ticket,{"ok":false,"reason":"Outside the supported destination."})
 		var status: Dictionary = w.residency.destination(point,4.0,ticket)
 		if _work.get("ticket") != ticket: return {"ok":false,"reason":"Superseded."}
 		if not status.ok: return _end_local(ticket,status)
@@ -161,7 +161,7 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 			_work.retry = _advance_local.bind(ticket)
 			shell().host.get_tree().physics_frame.connect(_work.retry,CONNECT_ONE_SHOT)
 			return {"ok":true,"kind":"pending","ticket":ticket.duplicate()}
-		if not _authorized(ticket,target) or not w.residency.ready(point,4.0): return _end_local(ticket,{"ok":false,"reason":"Access or coverage changed."})
+		if Time.get_ticks_msec() >= _work.deadline_ms or not _authorized(ticket,target) or not w.residency.ready(point,4.0): return _end_local(ticket,{"ok":false,"reason":"Access or coverage changed."})
 		_work.phase = "placing"
 		var result: Dictionary
 		if _work.intent == "recall": result = c.placement.recall_arrival(c.recall,target)
@@ -224,6 +224,7 @@ func _prepare(lease: Dictionary) -> void:
 	_work.deadline.ignore_time_scale = true
 	shell().host.add_child(_work.deadline)
 	_work.deadline.start(30.0)
+	_work.deadline_ms = Time.get_ticks_msec()+30000
 	_work.deadline.timeout.connect(_timeout.bind(lease),CONNECT_ONE_SHOT)
 	_work.provider.begin(world()._assembly(),lease.duplicate(true),_work.request.duplicate(true),complete)
 
@@ -255,8 +256,14 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	_work.areas = areas
 	var coverage := areas.configure(_work.layout,lease.spatial)
 	if not coverage.ok: return _fail(coverage.reason)
+	var deposits := []
+	if _work.kind == "exterior":
+		if not Routes.geography(_work.route,candidate.position).ok: return _fail("Door marker outside authored floor.")
+		for pile: Dictionary in world().piles.records.values():
+			if pile.layout == _work.request.layout: deposits.append({"position":Frame.vector(pile.placement),"radius":1.0})
 	while true:
-		coverage = areas.destination(candidate.position,5.0)
+		if Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Destination preparation timed out.")
+		coverage = areas.destination(candidate.position,5.0,{},deposits)
 		if phase() != "checking" or _work.lease != lease: return
 		if not current(ticket): return _fail("Area assignment changed.")
 		if not coverage.ok: return _fail(coverage.reason)
@@ -265,8 +272,10 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 		if phase() != "checking" or _work.lease != lease: return
 		if not current(ticket): return _fail("Area assignment changed.")
 	_mark("coverage")
+	if not current(ticket) or Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Destination preparation timed out or changed.")
 	var checked: Dictionary = core().placement.validate(candidate,PHYSICAL)
 	if checked.get("kind") not in ["exact","corrected"]: return _fail("Arrival clearance: "+str(checked.get("reason","missing")))
+	if not Routes.geography(_work.route,checked.position,_work.kind).ok: return _fail("Departure from the qualified doorway.")
 	var projected: Dictionary = world().spatial.prepare(_work.route,_work.kind,checked.position,Vector3.ZERO,areas)
 	if not projected.ok: return _fail(projected.get("reason","Destination geography unavailable."))
 	_work.landing = projected
@@ -276,20 +285,21 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	# No inactive owner may start simulation between these frames.
 	await shell().host.get_tree().process_frame
 	if phase() != "checking" or _work.lease != lease: return
-	if not current(ticket): return _fail("Preparation changed before owner checks.")
+	if not current(ticket) or Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Preparation timed out or changed before owner checks.")
 	_mark("owners")
 	var prepared: Dictionary = world().visit.prepare(ticket,_work.kind,_work.layout)
 	if not prepared.ok: return _fail(prepared.get("reason","Destination owners unavailable."))
 	_mark("qualified")
 	await shell().host.get_tree().process_frame
 	if phase() != "checking" or _work.lease != lease: return
-	if not current(ticket): return _fail("Destination assignment changed.")
+	if not current(ticket) or Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Destination assignment timed out or changed.")
 	var input: Dictionary = loc.layouts.location_inputs(loc.registry,_work.request.layout)
 	if not input.ok or input.data.location != _work.route.site: return _fail("Destination changed.")
 	var definition := Hash.digest(input.data)
 	var access: Dictionary = world().interaction_access({"session":ticket.scope,"actor":core().player_actor,"target":_work.target})
 	if not current(ticket) or not world().spatial.current(core().placement) or not access.ok or not access.allowed or _work.revision != access.revision or not _settled(ticket.scope): return _fail("Source permission or placement changed.")
 	if not _source_current() or not world().playable(ticket.scope) or not areas.ready(checked.position): return _fail("Arrival source or coverage changed.")
+	if Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Destination preparation timed out.")
 	_stop_deadline()
 	_mark("join")
 	_commit(ticket,checked,definition)
@@ -313,7 +323,7 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	var live: Dictionary = loc.activate_provisional(layout)
 	if not live.get("activated",false): return _fail(live.get("reason","Activation failed."))
 	_work.provisional = true
-	if not loc.registered(layout) or not _work.areas.ready(checked.position): return _fail("Live collision registration failed.")
+	if not loc.registered(layout) or not _work.areas.recheck_space() or not _work.areas.ready(checked.position): return _fail("Live collision registration failed.")
 	if not world().stage_boundary(self,ticket,layout,_work.route,definition): return _fail("Destination context changed.")
 	var value: Dictionary = loc.marker_candidate(layout,_work.route.arrival)
 	# The activation session is part of the handoff. Reissue its proof against

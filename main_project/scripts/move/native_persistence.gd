@@ -322,6 +322,8 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 	var environment: Dictionary = a.assembly.actor_environment(ticket)
 	if not environment.get("ok",false): return fail("Required native movement context unavailable.")
 	var exact := Context.unpack(p.position)
+	var landscape: RefCounted = a.assembly.terrain_owner(ticket) if a.assembly.has_method("terrain_owner") else null
+	var wilderness: bool = landscape != null and not environment.bounds.has_point(exact)
 	var forward := Context.unpack(p.forward)
 	var right := forward.cross(Vector3.UP)
 	var climb: Dictionary = Climbing.runtime(p.climb)
@@ -331,6 +333,7 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 	climb_surface.prepare(policy,climb_settings.record.value,ticket)
 	var positions: Array[Vector3] = [exact]
 	for offset: Vector3 in policy.offsets:
+		if wilderness: break # No alternate terrain contact can stand in for a changed bed.
 		if not payload.ground.get("source_mechanism",{}).get("attachment",{}).is_empty(): continue # Exact saved relative support; no unrelated correction.
 		if p.air.airborne and offset.z != 0.0: continue
 		positions.append(exact+right*offset.x+forward*offset.y+Vector3.UP*offset.z)
@@ -342,7 +345,7 @@ func validate_pose(payload: Dictionary, ticket: Dictionary) -> Dictionary:
 		if p.physical.mode == "swimming":
 			var wet: Dictionary = a.assembly.spatial_context(ticket,Frame.FRAME,position-Vector3.UP*float(p.shape.height)*0.5+Vector3.UP*0.02)
 			if not wet.ok or wet.water.is_empty(): reason = "saved_swimmer_missing_checked_water"
-		if reason.is_empty() and not environment.bounds.encloses(AABB(position-extent,extent*2)): reason = "outside_saved_area"
+		if reason.is_empty() and not environment.bounds.encloses(AABB(position-extent,extent*2)) and (landscape == null or not landscape.covers(position,extent.x)): reason = "outside_saved_area"
 		elif reason.is_empty() and not a._volume(space,shape,position,policy): reason = "shape_overlap"
 		elif index > 0 and not a._route(space,shape,exact,position,policy): reason = "blocked_correction_route"
 		elif not climb.mode.is_empty():

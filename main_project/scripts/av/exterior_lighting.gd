@@ -6,7 +6,7 @@ const Data = preload("res://scripts/data/world_presentation.gd")
 static func _rgb(value: Array) -> Color:
 	return Color(value[0],value[1],value[2])
 
-func prepare(registry: RefCounted) -> Dictionary:
+func prepare(registry: RefCounted, landscape := false) -> Dictionary:
 	var selected: Dictionary = registry.query(Data.DOMAIN,"catalog","exterior-daylight")
 	if not selected.ok: return {"ok":false,"reason":"Missing exterior daylight presentation."}
 	var profile: Dictionary = selected.record.value
@@ -15,6 +15,11 @@ func prepare(registry: RefCounted) -> Dictionary:
 	material.sky_horizon_color = _rgb(profile.horizon)
 	material.ground_horizon_color = _rgb(profile.ground)
 	material.ground_bottom_color = material.ground_horizon_color
+	if landscape and profile.mist > 0:
+		# A hillside can reveal the lower sky beyond the visible mist.
+		# Blend from the same horizon to the configured ground at nadir.
+		material.ground_horizon_color = material.sky_horizon_color
+		material.ground_curve = 0.08
 	material.sky_curve = 0.29
 	var sky := Sky.new()
 	sky.sky_material = material

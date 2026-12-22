@@ -601,10 +601,12 @@ authorization**.
 
 M2 prerequisites are satisfied for the [first wave](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order).
 The user accepted [IMP-025](tasks/IMP-025.md) through bounds and queries.
-The user accepted [provisional terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md).
-The [jobs and residency increment](evidence/IMP-057-2-RESIDENCY-2026-12-22.md) awaits user review.
-The live terrain crossing still needs [IMP-057](tasks/IMP-057.md), which
-also precedes [discovery, maps and world state](tasks/IMP-026.md).
+The user accepted [provisional terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md)
+and [jobs and residency](evidence/IMP-057-2-RESIDENCY-2026-12-22.md).
+The [publication assignment](handoffs/IMP-057-INCREMENT-3-PROMPT.md) has
+[focused crossing and restore evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.md).
+Increment 3 and [IMP-057](tasks/IMP-057.md) await user acceptance.
+The parent precedes [discovery, maps and world state](tasks/IMP-026.md).
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **New character, settlement and quest.** Exercise approved creation, required starting grants, optional tutorial and main-story opening in both approved start contexts. Traverse a settled area and quest site, talk to a relevant actor, fight or obtain a resource, settle a supported reward and restore the quest, discovered world and associated state. Verify the quest fault/retry scenario and prove previously committed effects occur once. Inject missing required placement and opening records. Exercise terrain seams and restore gates in the rendered run. Enable cross-owner quest actions as each owner contract and outcome is integrated.

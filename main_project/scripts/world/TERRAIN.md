@@ -1,4 +1,4 @@
-# Provisional exterior terrain • IMP-057 Increments 1–2
+# Exterior terrain • IMP-057 Increments 1–3
 
 ## Where the data goes
 
@@ -11,10 +11,10 @@ and authored influences, without generating any part of the world at launch.
 See the [authoring examples](../../content/geography/TERRAIN.md).
 
 On the normal [arch exit](arrival_crossing.gd), LOC qualifies the physical
-plane, outside offset and marker. MOVE validates the capsule. WORLD calls
-[spatial_frame.prepare](spatial_frame.gd) with the accepted pose and the
-destination's private [exterior residency](exterior_residency.gd). Native
-completion and mapped entry use the same function through `initialize`.
+plane, outside offset and marker. WORLD fits the original host, then
+prepares installed coverage in LOC's private space **before** MOVE places
+the capsule. [Spatial preparation](spatial_frame.gd) checks the actual
+accepted pose. Native reconstruction uses the same destination and fit.
 This includes independent mapped floors without doors. The M2 and created
 character providers initially anchor the dungeon indoors. Indoor and
 unmapped local assignments have no generated terrain.
@@ -30,7 +30,7 @@ unmapped local assignments have no generated terrain.
    and vegetation exclusions for the accepted landing and each entrance.
    An uneven or flooded support stencil, lost door or obstructed route
    refuses the candidate. The preparation is used for the floor fit before
-   joining the destination. It supplies no live collision or movement rule.
+   joining the destination. Only the registered geometry supplies support.
 3. Crossing retains the source until `local_session.finish_boundary`.
    The same operation, content, frame, assignment, qualified LOC geometry
    and fresh placement checks still govern the join. Cancellation or
@@ -45,9 +45,57 @@ argument for one detached vertex. Get the generation from
 landing. A moving actor's current position remains with MOVE and WORLD.
 A stale session, frame, host, ticket or absent cell fails explicitly.
 A valid empty placement or water dictionary means none at that sample.
-The public spatial snapshot still reports `terrain.available == false`.
-It contains no cell buffers. Nothing in this increment extends walkable
-space, wet contact, discovery or navigation.
+The spatial snapshot reports availability, gameplay surface, material,
+rotation, local bed Y, elevation, face normal, water column and whether
+the point is on the authored footprint. Indoors and when classification
+is unavailable, test `terrain.available` before reading. A detached
+`terrain_cell.summary()` always describes data alone. The window and
+residency add `installed` only for a validated binding.
+
+## Physical publication
+
+[WORLD coverage](terrain_coverage.gd) owns a separate active table,
+bilateral links and pending optional decoration. [One binding](terrain_surface.gd)
+builds a clockwise NW–NE–SE, NW–SE–SW indexed mesh. Its faces also create
+the concave Jolt bed. Use the exact triangle for height and normal.
+Bilinear interpolation is confined to the flat fitting stencil. Gameplay
+and water pick the nearest vertex, ties east and south. The opaque bed
+occludes water below it. Equal wet quadrants share a plane. Mixed quads
+use matching half-interval planes, with sea level as the dry-side limit.
+MOVE checks actual foot and breathing points, intervening geometry,
+receiving depth and pool identity. Surface-only swimmers stay at the
+surface and cannot dive. A dry bridge carries its own support.
+
+The paired PH route has a whole, unrotated, single dry RMB. Cut out its
+actual rectangle, including partial Z intervals. Subtract the fitted
+height plus 0.025 m to put the bed exactly at the authored `@ground`
+plane. Preserve its texture, record, approach, models and original flats.
+Retire the four walls and cap only after qualifying the join. On the
+paired exterior use the former optional perimeter profiles for generated
+scenery. An isolated bounded floor retains its guards and travel extent.
+No path expands a location's presence, door, town or political region.
+
+New bodies must have the intended parent, layer, single shape RID,
+transform, immutable matching mesh and shape, correct physics space
+and a positive physical ray. Recheck after private promotion or a
+frame transfer. Compare shared samples and their cardinal height, water
+and visual dependencies exactly. Probe both live banks 62.5 mm inside,
+125 mm from each end and near the middle. The 2 mm contact tolerance
+allows float32 vertex and Jolt interpolation error. Require a normal dot
+product above 0.9999. This tolerance never adjusts an edge or moves
+a capsule. Check each consumer's closed footprint separately. A corner
+needs all four bodies and all four links.
+
+Exchange the complete group at one simulation boundary, without a
+yield, gameplay callback, render or physics step. Detach the old body
+only for the final registration attempt. Restore and re-probe it on
+failure. Readers borrow synchronously. Remove both link directions
+before releasing a binding. A mismatch identifies the pixels and
+revisions and rebuilds the affected pair from current DATA once.
+A second failure keeps compatible old ground or isolates the missing
+bank. A required gap holds WORLD simulation, input and saving while
+work advances. Release only `world-stream` after checking current demand.
+An unrecoverable requirement goes to CORE. Speculation cannot stall play.
 
 ## Scheduling and release
 
@@ -58,12 +106,12 @@ standalone candidate has its own budget and builds only required data
 before publication. With one such candidate, peak retained slots are
 bounded by twice the configured capacity. There is no global pixel table.
 
-1. [Exterior residency](exterior_residency.gd) holds the host claim until
-   retirement. A pending arrival contributes its own envelope. Arch and
-   native geometry preparation can advance under cover even while ordinary
-   simulation is blocked. Only the host may drain synchronously, including
-   a direct mapped entry. A pending dependency returns to the covered
-   loop. Check the operation again after each wait. The existing 30 s
+1. [Exterior residency](exterior_residency.gd) holds the original host
+   only for fitting. Transfer physical demand to the destination, then
+   to live consumers. A distant restore can discard the host body.
+   Sampling the host and installing the required private landing use
+   separate covered ticks. Other construction stays staged.
+   Check the operation again after each wait. The existing 30 s
    safety deadlines cover arch preparation, local arrivals, native area
    preparation and the live WORLD hold.
 2. [Spatial preparation](spatial_frame.gd) fits the actual accepted pose
@@ -78,7 +126,7 @@ bounded by twice the configured capacity. There is no global pixel table.
    conversion for the active index. A rebase invalidates old handles
    before publication, preserves authoritative samples and binds the new
    frame before notifications. Inactive cells have no readable binding.
-   There are no installed terrain neighbor links in this increment.
+   A cached sample always needs a fresh binding and renewed links.
 4. Before gameplay dispatch, WORLD covers MOVE reach and the union of
    actor, arrow and spell envelopes. The [conversion](arrival_routes.gd)
    includes both banks on a closed tangent and all touched corner pixels.
@@ -103,10 +151,10 @@ bounded by twice the configured capacity. There is no global pixel table.
    Advance one front slot per eligible physics call. Stages acquire nine
    taps and resolved rules, interpolate, apply one indexed influence at a
    time, classify, populate a configured number of rows at a time and
-   accept. [The sampler](terrain_cell.gd) also drives immediate builds.
-   One slot holds at most one result including its scratch. A preemption
-   retains that same slot. No worker joins, separate output backlog or
-   retiring buffers. A failed speculation stays quiet until promoted
+   accept. Ready samples still need geometry. On public steps build up to eight
+   mesh rows, then upload and stage, then register. Batch optional scenery
+   by profile, decoding at most one new bitmap per optional dispatch.
+   A failed speculation stays quiet until promoted
    (one new request) or dropped. An explicit new arrival can retry a
    released failure. Removing a mapping cancels unfinished work before
    recycling the slot.
@@ -128,14 +176,14 @@ One pixel spans 128 classic tiles of 6.4 m. A southwest-relative tile
 origin contributes `tile_x * 6.4` east and `(128 - tile_y) * 6.4` south
 before adding unshifted layout X and Z. Vertical coordinates are metres
 above the sampler datum. The fitted height of the dry floor corresponds to
-LOC authored Y zero. A capsule's centre is a height relative to that floor.
+LOC Y −0.025 m. The capsule centre remains a MOVE pose relative to LOC zero.
 The stock ocean plane is 27.2 m above the sampler datum.
 
 `world-terrain-1` uses 32 intervals of 25.6 m per axis, 33 × 33 shared
 vertices plus one neighboring sample on each side for cardinal slopes
 and transitions. This gives four intervals across a 102.4 m RMB floor
-and 1,024 potential placements per pixel. The provisional grid does not
-resolve sub-grid geometry. Keep the real LOC floor and physical guards.
+and 1,024 potential placements per pixel. The original LOC floor supplies
+sub-grid authored geometry, including the doorway.
 Horizontal sample addresses are integer pairs `32 * pixel + index`.
 Indices 0 and 32 share samples with adjoining cells. Exact equality
 applies to repeated vertices, including slopes, water, visual assignments
@@ -196,10 +244,11 @@ A stateless coordinate mixer provides variation, each eligible rule's
 density trial, weighted choice in stable ID order and its variant.
 Plant IDs combine the originating reference and the integer lattice
 address. No session stream, quality setting, activation order or ticket
-enters these choices. Stock seasons preserve the placement set. Only an
-applicable seasonal rule connects the committed TIME observer. At a day
-change it queries the calendar, replacing the decorative set only for
-a changed season. There are no plant interaction, collision or reward
+enters these choices. Stock seasons preserve the placement set. A mounted
+window observes committed TIME to update foliage tints. A sampler alone
+subscribes only for applicable rules. A day change queries the calendar,
+replacing the decorative set only for a changed season. There are no
+plant interaction, collision or reward
 owners in v1. Required gameplay declarations fail validation.
 
 The revision covers sampler version, frame and geographic input digest,
@@ -207,16 +256,19 @@ pixel, extent, spacing, source and profile versions, seed, relevant edits
 and season when applicable. Look up the named definitions for per-field
 winners. DATA owns the published input index until disposal. Source taps,
 eligibility pools and blend accumulators last only through the build.
-WORLD retains one fit per exterior assignment and a bounded set of
-provisional samples. The lease fences request, session, content and
-assignment. The current spatial generation fences reads across rebases.
-Teardown releases the window and disconnects the season observer.
-No generated values, build timestamps, usage logs or placement lists
-enter SAVE. The existing route,
-standalone coverage, geography, inverse pose and collision checks remain
-required. Rebuild against the new compatible definitions. Recheck the
-floor before reveal. Future installed gameplay-dependent surfaces require
-their own compatibility decisions.
+WORLD retains the original fit separately from the current samples.
+A slot holds one pending or completed result. A compatible refresh may
+also retain one previous installed version for that slot until exchange.
+A fault rebuild stages at most two banks together. At most capacity
+active bodies and capacity private candidates per window can coexist,
+including preemption. No retirement queue. Cached departures keep only
+data. Optional seasonal replacements verify identical support inputs
+and swap their placement data on the existing binding. Eviction,
+cancellation or teardown frees nodes and references, unlinks neighbors
+and releases observer obligations. Shared AV resources last for one
+window. The current [SAVE contract](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md)
+stores the paired contact's gameplay compatibility key and any actual
+pile facts. Rebuild all scene and sampling state before reveal.
 
 ## Source choices and remaining gates
 
@@ -236,15 +288,14 @@ filters. `StreamingWorld.UpdateTerrainNature` selects seasonal appearance.
 `CollectTerrains` and `FindNextAvailableTerrain` recycle terrain slots.
 `UpdateTerrainDataCoroutine` waits for the work started by
 `DaggerfallTerrain.BeginMapPixelDataUpdate` before `PromoteTerrainData`.
-`UpdateNeighbours` manages live neighbor references. Here the scheduler
-stops at provisional samples, with no terrain objects or neighbor links.
-This project-authored implementation uses centre interpolation without
-overshoot, a retained bed, explicit direct transitions, multiple footprints
-and deterministic independent plant trials. This is a provisional
-calibration, without a claim of exact DFU or original-executable parity.
-
-[IMP-057](../../../design_docs/development/tasks/IMP-057.md) still needs
-matching surface and collision publication, supported seams and corners,
-compatible ground retention, mismatch rebuild and physical MOVE hold
-and recovery evidence. Live traversal, art and density tuning,
-submerged geometry, harvesting and durable terrain interactions remain open.
+`CompleteUpdateTerrainDataJobs` completes generation and `UpdateNeighbours`
+sets Unity terrain references. Here DATA stays locked and WORLD stages
+and probes the new Jolt geometry before it can authorize a crossing.
+Project-authored differences include centre interpolation without
+overshoot, retained beds, direct grass and rock banks, multiple footprints,
+independent plant trials and batched decorative flats. See
+[materials](../av/WORLD_PRESENTATION.md) and the
+[publication evidence](../../../design_docs/development/evidence/IMP-057-3-PUBLICATION-2026-12-22.md).
+This calibration makes no exact DFU or original-executable parity claim.
+Discovery, wider persistence, authoring qualification and interactive
+vegetation remain outside this increment.

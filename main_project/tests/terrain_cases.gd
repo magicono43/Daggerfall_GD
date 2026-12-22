@@ -64,6 +64,14 @@ static func _landscape(mods: RefCounted) -> bool:
 
 func install(h) -> bool:
 	h.check("independent geography pins",true,FileAccess.file_exists("res://tests/geography_source_observation.json"))
+	if h.stage == "terrain-seams":
+		var rows := []
+		for x in 2:
+			for z in 2:
+				var rect := [755 if x == 0 else 0,755 if z == 0 else 0,819.2 if x == 0 else 70,819.2 if z == 0 else 70]
+				rows.append(edit("bank"+str(x)+str(z),[109+x,158+z],rect,{"surface":STOCK+"#stone","height_m":334,"exclude":true},1+2*x+z,25.6))
+		var rock := Mods.envelope(Inputs.DOMAIN,"packs/banks","add",rows)
+		h.check("four authored corners",true,package(h.host.controller.mods,"banks",{"rock.json":rock}))
 	if h.stage == "terrain-cells": h.check("wetland and complete extension",true,_landscape(h.host.controller.mods))
 	if h.stage == "terrain-review": h.check("review packages installed",true,garden(h.host.controller.mods,true))
 	if h.stage == "terrain-growth":
@@ -141,6 +149,8 @@ func published(h) -> void:
 	var cost := _drain(window)
 	h.observations.scheduled_cell = cost
 	h.check("one scheduled build matches production sampler",true,not window.pending() and window.cell(HOME) != null and _same(window.cell(HOME),first))
+	if h.result().ok and h.stage in ["terrain-physical","terrain-seams","terrain-growth","terrain-cells"]:
+		_physical(h,window)
 	window.retire()
 	if not h.result().ok: return
 	if h.stage == "terrain-jobs":
@@ -188,11 +198,17 @@ static func _window(h, registry: RefCounted, ticket: int) -> RefCounted:
 static func _drain(w: RefCounted) -> Dictionary:
 	var cost := {"steps":0,"usec":0,"max_usec":0,"peak_by_stage":{}}
 	while w.pending() and cost.steps < 1024:
-		var slot: Dictionary = w._slots[w._queue.front()]
+		var slot: Dictionary = w._slots[w._queue.front()] if not w._queue.is_empty() else {"phase":"decorate"}
 		var phase: String = slot.cell._work.stage if slot.phase == "building" else slot.phase
 		var start := Time.get_ticks_usec()
 		w.advance()
 		var elapsed := Time.get_ticks_usec()-start
+		if w.coverage != null:
+			var staging := 0
+			for s: Dictionary in w._slots.values():
+				if s.has("candidate"): staging += 1
+			cost.peak_staged = maxi(cost.get("peak_staged",0),staging)
+			cost.peak_bindings = maxi(cost.get("peak_bindings",0),staging+w.coverage.active.size())
 		cost.peak_by_stage[phase] = maxi(cost.peak_by_stage.get(phase,0),elapsed)
 		cost.steps += 1
 		cost.usec += elapsed
@@ -200,6 +216,223 @@ static func _drain(w: RefCounted) -> Dictionary:
 	return cost
 
 const ANCHOR := {"pixel":[109,158],"tile_origin":[72,55]}
+
+static func _physical(h, w: RefCounted) -> void:
+	var root := Node3D.new()
+	h.host.add_child(root)
+	var cell: RefCounted = w.cell(HOME)
+	var fit: Dictionary = cell.fit("packs/ph#exterior","packs/classic#place-04310",{"pixel":PH,"offset":[525.8,396.8]}, {})
+	var layout := preload("res://scripts/data/layout_inputs.gd").lookup(w._registry,"packs/ph#exterior")
+	var av: RefCounted = h.shell.dungeon_assembly.presentation
+	h.check("dry floor fits before installation",true,fit.ok and layout.ok and av != null and w.mount(root,ANCHOR,fit,av,layout.record.value.data.location_assembly))
+	if not h.result().ok: root.free(); return
+	h.check("samples cannot authorize a physics step",true,w.status({HOME:true}).pending and not w.coverage.usable(HOME))
+	h.observations.single = _installed_cost(w)
+	h.observations.conflict = w.conflict
+	h.check("registered body and surface",true,w.coverage.usable(HOME) and w.coverage.active.size() == 1 and not w.pending())
+	if h.result().ok:
+		var b: RefCounted = w.coverage.active[HOME]
+		var sample: Dictionary = w.coverage.at(Vector3(160,0,-40))
+		var space := root.get_world_3d().direct_space_state
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(160,100,-40),Vector3(160,-100,-40)))
+		h.check("first Jolt ray matches signed triangle",true,sample.available and hit.get("collider") == b.body and absf(hit.position.y-sample.local_y) < 0.002 and hit.normal.dot(sample.normal) > 0.9999)
+		b.body.collision_layer = 0
+		h.check("unregistered cell cannot report coverage",false,w.coverage.at(Vector3(160,0,-40)).available)
+		b.body.collision_layer = b.GROUND_LAYER
+		var former: WeakRef = weakref(b.body)
+		var old_bed: WeakRef = weakref(b.bed)
+		var old_mesh: WeakRef = weakref(b.mesh)
+		if h.result().ok:
+			match h.stage:
+				"terrain-seams": _seams(h,w,root)
+				"terrain-physical": _cost(h,w)
+				"terrain-growth": _spring(h,w)
+				"terrain-cells":
+					# Real extension samples exist, but v1 supplies no political map there.
+					var outside := Vector2i(1000,158)
+					h.check("extension requested alongside home",true,w.claim("motion",{outside:true}).ok)
+					if h.result().ok:
+						_drain(w)
+						var refused: Dictionary = w.paths([{outside:true}])
+						h.check("political refusal releases samples and preserves home",true,not refused.ok and refused.reason.begins_with("Political coverage unavailable") and not w.required_status.ok and not w._slots[outside].has("cell") and not w.coverage.usable(outside) and w.coverage.usable(HOME))
+		var clock: RefCounted = w._clock
+		w.retire()
+		h.check("obsolete binding releases physics and render resources",true,old_bed.get_ref() == null and old_mesh.get_ref() == null and b.lease.is_empty())
+		h.check("release actual body",true,former.get_ref() == null and root.get_child_count() == 0 and clock.committed.get_connections().is_empty() and space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(160,100,-40),Vector3(160,-100,-40))).is_empty())
+	root.free()
+
+static func _installed_cost(w: RefCounted) -> Dictionary:
+	var cost := _drain(w)
+	cost.merge(_size(w))
+	return cost
+
+static func _size(w: RefCounted) -> Dictionary:
+	var result := {"bodies":0,"faces":0,"mesh_bytes":0,"shape_bytes":0,"draw_groups":0,"plants":0,
+		"samples":_bytes(w),"inactive":w._inactive.size(),"pending":w.pending(),"metrics":w.metrics.duplicate()}
+	for b: RefCounted in w.coverage.active.values():
+		result.bodies += 1
+		result.faces += b.mesh.surface_get_array_index_len(0)/3
+		result.mesh_bytes += var_to_bytes(b.mesh.surface_get_arrays(0)).size()
+		result.shape_bytes += var_to_bytes(b.bed.get_faces()).size()
+		for node: Node in b.body.get_children():
+			if node is MeshInstance3D: result.draw_groups += 1
+		if is_instance_valid(b.scenery):
+			for node: Node in b.scenery.get_children():
+				result.draw_groups += 1
+				result.plants += node.multimesh.instance_count
+	return result
+
+static func _cost(h, w: RefCounted) -> void:
+	var east := HOME+Vector2i.RIGHT
+	var west := HOME+Vector2i.LEFT
+	w.bind_frame(ANCHOR,Vector3.ZERO,1,HOME)
+	w.claim("motion",{HOME:true})
+	w.claim("host",{})
+	h.observations.square = _installed_cost(w)
+	h.check("nine installed and decorated",true,w.coverage.active.size() == 9 and not w.pending() and h.observations.square.plants > 0)
+	if not h.result().ok: return
+	var token: Dictionary = w.handle(west)
+	var original: WeakRef = weakref(w.coverage.active[west].body)
+	var data: WeakRef = weakref(w.cell(west))
+	w.claim("motion",{east:true})
+	w.bind_frame(ANCHOR,Vector3.ZERO,2,east)
+	h.observations.outbound = _installed_cost(w)
+	h.check("eviction removes collision and links first",true,not w.inspect(token).ok and not w.coverage.links[HOME].has(west) and not w.coverage.active.has(west) and original.get_ref() == null and data.get_ref() != null)
+	w.claim("motion",{HOME:true})
+	w.bind_frame(ANCHOR,Vector3.ZERO,3,HOME)
+	h.observations.reversal = _installed_cost(w)
+	h.check("reactivate samples with a new lease",true,w.coverage.active.size() == 9 and w.cell(west) == data.get_ref() and w.handle(west).get("assignment") != token.assignment and w.coverage.path({west:true,HOME:true}))
+	if not h.result().ok: return
+	var prior: WeakRef = weakref(w.coverage.active[HOME].body)
+	w.replace([HOME,east])
+	h.observations.replacement = _installed_cost(w)
+	h.check("complete replacement and release",true,prior.get_ref() == null and w.coverage.path({HOME:true,east:true}) and w._batch.is_empty())
+	var metrics: Dictionary = w.metrics.duplicate()
+	var start := Time.get_ticks_usec()
+	var ready := true
+	for i in 1000: ready = ready and not w.paths([{HOME:true}]).pending
+	h.observations.idle_usec = Time.get_ticks_usec()-start
+	h.check("idle reads do no work on the square",true,ready and metrics == w.metrics and not w.pending())
+	# Losing a resident origin, including the original home, is ordinary.
+	var far := HOME+Vector2i(3,0)
+	w.bind_frame(ANCHOR,Vector3.ZERO,4,far)
+	w.claim("motion",{far:true})
+	h.check("fit survives unpinned home",true,not w.coverage.active.has(HOME) and w.coverage.fit.floor_m == 312.0)
+	# Release pending build at teardown, including the disabled old child.
+	for i in 50:
+		w.advance()
+		if w._slots[far].has("candidate"): break
+	h.check("pending at retirement",true,w._slots[far].has("candidate"))
+
+static func _seams(h, w: RefCounted, root: Node3D) -> void:
+	var east := HOME+Vector2i.RIGHT
+	var south := HOME+Vector2i.DOWN
+	var corner := HOME+Vector2i.ONE
+	var all_cells := {corner:true,south:true,east:true,HOME:true}
+	var c: RefCounted = w.coverage
+	var pause := {"hold":true}
+	w._admission = func(lease: Dictionary): return lease.pixel != east or not pause.hold
+	w.claim("motion",all_cells)
+	w.bind_frame(ANCHOR,Vector3.ZERO,1,HOME)
+	w.claim("host",{})
+	for tick in 180:
+		w.advance()
+		if w._slots[east].get("built",false): break
+	var touched := {}
+	var tangent := {}
+	h.check("closed tangent and diagonal",true,TerrainWindow.Routes.add_sweep(ANCHOR,Vector3(355.4,0,-43),3,tangent,12) and tangent.size() == 2 and TerrainWindow.Routes.add_sweep(ANCHOR,Vector3(355.4,0,349),3,touched,12) and touched == all_cells)
+	h.check("reverse preparation, independent interior",true,c.usable(corner) and c.usable(south) and c.usable(HOME) and not w.paths([{HOME:true}]).pending and w.paths([touched]).pending and w.paths([tangent]).pending and w._slots[east].get("built",false))
+	if not h.result().ok: return
+	var delta := Vector3(-256,0,128)
+	var previous: Dictionary = w.handle(HOME)
+	var pending: RefCounted = w._slots[east].candidate
+	root.position = delta
+	root.force_update_transform()
+	h.check("move ready bindings exactly once",true,c.recheck() and w.bind_frame(ANCHOR,delta,14,HOME) and w._slots[east].candidate == pending and not w.inspect(previous).ok)
+	pause.hold = false
+	h.observations.edited = _installed_cost(w)
+	h.observations.mismatch = w.conflict
+	h.check("current signed frame, corner and tangent",true,w._frame == 14 and c.path(touched) and c.path(tangent) and c.active[east] == pending and pending.body.global_position == delta)
+	if not h.result().ok: return
+	h.check("four exact modified borders",true,_edge(w.cell(HOME),w.cell(east),true) and _edge(w.cell(HOME),w.cell(south),false) and _edge(w.cell(east),w.cell(corner),false) and _edge(w.cell(south),w.cell(corner),true))
+	var hits := []
+	for dx: float in [-0.125,0.125]:
+		for dz: float in [-0.125,0.125]:
+			var p := delta+Vector3(358.4+dx,22.0-0.025,352+dz)
+			var hit := root.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP,p-Vector3.UP))
+			var result: Dictionary = c.contact(hit)
+			hits.append({"p":p,"hit":hit.get("position"),"surface":result.get("surface")})
+			h.check("four stone banks "+str(p),true,result.get("surface") == STOCK+"#stone" and hit.position.distance_to(p) < 0.002 and hit.normal.y > 0.9999)
+	h.observations.banks = hits
+	if not h.result().ok: return
+	var original: Dictionary = w.handle(HOME)
+	var old: WeakRef = weakref(c.active[HOME].body)
+	var one := {"remaining":1}
+	w._admission = func(lease: Dictionary):
+		if lease.pixel == east and one.remaining > 0:
+			w._slots[east].cell._heights[Cell.index(0,12)] += 1.0
+			one.remaining -= 1
+		return true
+	w.replace([east])
+	for tick in 80:
+		w.advance()
+		if not w.conflict.is_empty(): break
+	h.observations.sample_error = w.conflict
+	h.check("one resolved split, compatible prior pair",true,w._retry and w.conflict.get("reason","").contains("sample mismatch") and c.path(touched) and w.inspect(original).ok and c.active[HOME].body == old.get_ref())
+	var kept := true
+	for tick in 140:
+		w.advance()
+		kept = kept and c.path(touched)
+		if not w.pending(): break
+	h.check("two-bank switch, one retry, stale handles",true,kept and old.get_ref() == null and w.conflict.is_empty() and w.metrics.get("rebuilds") == 1 and not w.inspect(original).ok)
+	if not h.result().ok: return
+	var before: Dictionary = w.handle(east)
+	var stable: WeakRef = weakref(c.active[east].body)
+	var damaged := []
+	w._admission = func(lease: Dictionary):
+		if lease.pixel == east:
+			var b: RefCounted = w._slots[east].candidate
+			b.shape.disabled = true
+			damaged.append(weakref(b.body))
+		return true
+	w.replace([east])
+	_drain(w)
+	h.observations.collision_error = w.conflict
+	h.check("rollback bad candidate twice, stop and keep old",true,w.conflict.get("reason","").contains("registration failed") and w.inspect(before).ok and stable.get_ref() == c.active[east].body and damaged.size() == 2 and damaged.all(func(r): return r.get_ref() == null) and c.path(touched) and not w.pending())
+	if not h.result().ok: return
+	w._admission = Callable()
+	w.replace([east],true)
+	h.check("incompatible prior bank conveys no path",true,stable.get_ref() == null and w.paths([touched]).pending and not w.paths([{HOME:true}]).pending and not c.links[HOME].has(east))
+	_drain(w)
+	h.check("repair both directions",true,c.path(touched) and w.conflict.is_empty())
+	if not h.result().ok: return
+	var remote := HOME+Vector2i(4,0)
+	var ticket := {"generation":7}
+	w.arrival({remote:true},ticket)
+	for tick in 80:
+		w.advance()
+		if w._slots[remote].get("built",false): break
+	if not w._slots[remote].get("built",false): h.check("staged cancellation",true,false); return
+	var discarded: WeakRef = weakref(w._slots[remote].candidate.body)
+	var late: Dictionary = w._slots[remote].candidate.lease
+	w.finish_arrival(ticket,false)
+	h.check("cancel private operation, refuse late success and failure",true,discarded.get_ref() == null and late.operation == ticket and not w.complete(late,{"ok":true}) and not w.complete(late,{"ok":false}) and c.path(touched) and not w.pending())
+
+static func _spring(h, w: RefCounted) -> void:
+	var east := HOME+Vector2i.RIGHT
+	w.bind_frame(ANCHOR,Vector3.ZERO,1,HOME)
+	var current: Dictionary = w.handle(HOME)
+	var b: RefCounted = w.coverage.active[HOME]
+	var old: WeakRef = weakref(b.scenery)
+	var winter: int = b.cell._nature.size()
+	var rid: RID = b.body.get_rid()
+	w.claim("motion",{HOME:true,east:true})
+	var delayed := _advance_to_delivery(w)
+	var event: Dictionary = w._clock._commit("fixture",{},1,0,"fixture")
+	h.check("winter work rejected, support available",true,event.ok and delayed.get("pixel") == east and not w.complete(delayed,{"ok":true}) and not w.complete(delayed,{"ok":false}) and w.coverage.usable(HOME))
+	if not h.result().ok: return
+	h.observations.spring = _installed_cost(w)
+	h.check("spring changed decoration without support churn",true,b.cell._season == "spring" and b.body.get_rid() == rid and b.cell._nature.size() < winter and old.get_ref() == null and not w.inspect(current).ok and w.coverage.path({HOME:true,east:true}) and w.metrics.get("season_changes") == 1)
 
 static func _advance_to_delivery(w: RefCounted) -> Dictionary:
 	for i in 40:
@@ -441,7 +674,7 @@ static func live(h) -> Dictionary:
 			count += 1
 			if one.is_empty(): one = placed.duplicate(true)
 	var color := "amber" if h.stage == "area-recolor" else "winter"
-	h.check("WORLD used effective approach and floor",true,info.fit.floor_m == 318 and info.fit.landing.height_m == 318 and door.height_m == 318 and vertex.height_m == 318 and not actual.terrain.available)
+	h.check("WORLD used effective approach and floor",true,info.fit.floor_m == 318 and info.fit.landing.height_m == 318 and door.height_m == 318 and vertex.height_m == 318 and info.installed and actual.terrain.available)
 	h.check("both towns and standalone area accompany the named door",true,info.effects.has("packs/hamlets#west") and info.effects.has("packs/hamlets#east") and info.effects.has("packs/hamlets#rock") and door.excluded and vertex.placement.is_empty())
 	h.check("loose material, package rotation, preserved gameplay surface",true,door.material == color and door.turns == 1 and door.surface == STOCK+"#grass" and door.water.is_empty())
 	h.check("independent paving and path",true,paving.surface == STOCK+"#stone" and path.excluded and path.placement.is_empty())

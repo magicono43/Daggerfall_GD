@@ -96,8 +96,8 @@ static func add_sweep(anchor: Dictionary, p: Vector3, radius: float, demand: Dic
 	var z := 128-int(anchor.tile_origin[1])
 	var u := _axis(p.x-radius,0.0,x)
 	var v := _axis(p.z-radius,0.0,z)
-	var west := int(u[0])-int(u[1] == 0 and radius > 0)
-	var north := int(v[0])-int(v[1] == 0 and radius > 0)
+	var west := int(u[0])-int(u[1] == 0)
+	var north := int(v[0])-int(v[1] == 0)
 	var east := int(_axis(p.x+radius,0.0,x)[0])
 	var south := int(_axis(p.z+radius,0.0,z)[0])
 	if (east-west+1)*(south-north+1) > capacity: return false
@@ -132,3 +132,14 @@ static func local_position(route: Dictionary, position: Dictionary, origin_shift
 	if not result.ok: return result
 	var check := geography(route,result.position,"exterior",origin_shift)
 	return result if check.ok else check
+
+## Only paired exteriors can request wilderness coverage. Projection alone
+## authorizes nothing. WORLD must also qualify the live assignment, politics
+## and swept terrain. Named doors still use the bounded geography() check.
+static func travel(route: Dictionary, local: Vector3, side := "exterior", origin := Vector3.ZERO) -> Dictionary:
+	if side == "exterior" and route.has("doorway"): return project(route,local,origin)
+	return geography(route,local,side,origin)
+
+static func restore_position(route: Dictionary, position: Dictionary, origin := Vector3.ZERO) -> Dictionary:
+	if route.has("doorway"): return unproject(route,position,origin)
+	return local_position(route,position,origin)

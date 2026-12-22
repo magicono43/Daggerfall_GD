@@ -9,10 +9,13 @@ The [acceptance record](evidence/IMP-025-3-BOUNDS-2026-12-22.md#parent-acceptanc
 identifies the remaining integrations for M3. M3 remains open.
 Earlier pending statuses reflect the scope at the time.
 
-**2026-12-22 · IMP-057 Increment 1 accepted.** WORLD checks
-[provisional terrain](evidence/IMP-057-1-TERRAIN-2026-12-22.md) on exterior
-assignment and load. The [jobs and residency increment](evidence/IMP-057-2-RESIDENCY-2026-12-22.md)
-awaits user review. [IMP-057](tasks/IMP-057.md) and M3 remain open.
+**2026-12-22 · IMP-057 Increments 1 and 2 accepted.** The user accepted
+[terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md) and
+[jobs and residency](evidence/IMP-057-2-RESIDENCY-2026-12-22.md).
+The [publication assignment](handoffs/IMP-057-INCREMENT-3-PROMPT.md) has
+[implementation and focused evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.md)
+for user review. Increment 3 awaits acceptance.
+[IMP-057](tasks/IMP-057.md) and M3 remain open.
 
 **Periodic health delivered for review, 2026-12-09:** regeneration and damage over
 time now use real casting, HUD hands, elemental feedback and shared enemy AI/API,

@@ -71,7 +71,8 @@ func traversal_water_context(breath_only := false) -> Dictionary:
 		eye = ground.value.surface.crouched_eye if _state.physical.posture == "crouched" else ground.value.surface.standing_eye
 	var breath := _water_point(base+Vector3.UP*(eye+settings.submerge_margin),excluded)
 	if not breath.ok: return breath
-	if breath_only: return {"ok":true,"submerged":not breath.water.is_empty()}
+	var submerged: bool = not breath.water.is_empty() and breath.water.get("mode") != "surface-only"
+	if breath_only: return {"ok":true,"submerged":submerged}
 	var depth: float = float(wet.water.get("surface",base.y))-base.y
 	var threshold: float = settings.exit_depth if swimming else settings.entry_depth
 	var safe_landing := false
@@ -81,8 +82,11 @@ func traversal_water_context(breath_only := false) -> Dictionary:
 		if not receiving.ok: return receiving
 		var bottom: Dictionary = assembly.spatial_context(_state.ticket,Frame.FRAME,surface-Vector3.UP*settings.receiving_depth,excluded)
 		if not bottom.ok: return bottom
-		safe_landing = not receiving.found and bottom.water.get("pool") == wet.water.pool
-	return {"ok":true,"water":wet.water.duplicate(true),"swimming":not wet.water.is_empty() and depth >= threshold,"submerged":not breath.water.is_empty(),"safe_landing":safe_landing,"depth":depth,"eye":eye,"policy":settings.duplicate(true)}
+		if wet.water.get("mode") == "surface-only":
+			safe_landing = depth >= threshold and (not receiving.found or (receiving.has("terrain") and receiving.position.y < base.y))
+		else:
+			safe_landing = not receiving.found and bottom.water.get("pool") == wet.water.pool
+	return {"ok":true,"water":wet.water.duplicate(true),"swimming":not wet.water.is_empty() and depth >= threshold,"submerged":submerged,"safe_landing":safe_landing,"depth":depth,"eye":eye,"policy":settings.duplicate(true)}
 
 func prepare_swim_posture(owner: RefCounted, scope: String, desired: String, tuning: Dictionary) -> Dictionary:
 	if _ground_owner == null or _ground_owner.get_ref() != owner or scope != _actor_scope or _committing: return {"ok":false,"reason":"Current MOVE swim posture required."}
@@ -129,6 +133,8 @@ func advance_traversal(owner: RefCounted, r: Dictionary) -> Dictionary:
 		var displacement := velocity*dt
 		if r.mode == "swimming":
 			var ceiling: float = water.water.surface+checked.height*0.5-water.policy.swim_eye
+			if water.water.get("mode") == "surface-only":
+				displacement.y = clampf(ceiling-_actor.position.y,0.0,water.policy.maximum_speed*dt)
 			if displacement.y > 0.0: displacement.y = minf(displacement.y,maxf(0.0,ceiling-_actor.position.y))
 		var residual := displacement
 		var planes: Array[Vector3] = []
@@ -741,7 +747,9 @@ func _ground_pile_support(ticket: Dictionary, centre: Vector3, depth: float, exc
 	var ready: Dictionary = assembly.readiness(ticket)
 	var environment: Dictionary = assembly.actor_environment(ticket)
 	var shape := BoxShape3D.new(); shape.size = Vector3(0.30,0.08,0.30)
-	if not ready.get("activated",false) or not ready.get("collision_ready",false) or not environment.get("ok",false) or environment.water != "dry" or not environment.bounds.encloses(AABB(centre-shape.size/2,shape.size)): return failure
+	if not ready.get("activated",false) or not ready.get("collision_ready",false) or not environment.get("ok",false) or environment.water != "dry": return failure
+	var landscape: RefCounted = assembly.terrain_owner(ticket) if assembly.has_method("terrain_owner") else null
+	if not environment.bounds.encloses(AABB(centre-shape.size/2,shape.size)) and (landscape == null or not landscape.covers(centre,0.15)): return failure
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(ticket)
 	if space == null: return failure
 	var query := PhysicsShapeQueryParameters3D.new(); query.shape = shape
@@ -754,7 +762,13 @@ func _ground_pile_support(ticket: Dictionary, centre: Vector3, depth: float, exc
 	query.transform.origin += query.motion*cast[1]; query.motion = Vector3.ZERO
 	var contact := space.get_rest_info(query)
 	if contact.is_empty() or contact.normal.dot(Vector3.UP) < cos(deg_to_rad(45.0)): return failure
-	var support: Dictionary = assembly.corpse_support(ticket,contact)
+	var collider := instance_from_id(contact.collider_id)
+	var support: Dictionary
+	if landscape != null and is_instance_valid(collider) and collider.has_meta("terrain_pixel"):
+		var ground: Dictionary = landscape.contact(contact.merged({"collider":collider}))
+		if ground.is_empty() or not ground.water.is_empty(): return failure
+		support = {"ok":true,"policy":"terrain-static-v1","surface":ground.surface,"ticket":ticket.duplicate(true)}
+	else: support = assembly.corpse_support(ticket,contact)
 	if not support.get("ok",false): return failure
 	var position: Vector3 = centre+Vector3.DOWN*depth*cast[0]
 	return {"ok":true,"position":[position.x,position.y,position.z],"support":support}
@@ -1001,7 +1015,14 @@ func _ground_support(space: PhysicsDirectSpaceState3D, position: Vector3, p: Dic
 				distance = depth*fractions[0]
 				required_y = position.y-distance
 	if distance < -p.margin or distance > depth: return {"ok":false,"reason":"support_distance_outside_bound","distance":distance,"depth":depth,"normal":support_normal,"contact":contact,"centre":centre,"connector":connector}
-	return {"ok":true,"normal":support_normal,"distance":maxf(0,distance),"collider":centre.collider_id,"plane_y":required_y,"ground_y":centre.position.y,"connector":connector,"support_ny":observed_support_ny}
+	var result := {"ok":true,"normal":support_normal,"distance":maxf(0,distance),"collider":centre.collider_id,"plane_y":required_y,"ground_y":centre.position.y,"connector":connector,"support_ny":observed_support_ny}
+	if centre.collider.has_meta("terrain_pixel") or centre.collider.has_meta("rmb_floor"):
+		var owner: RefCounted = assembly.terrain_owner(ticket if not ticket.is_empty() else _state.ticket)
+		if owner == null and centre.collider.has_meta("rmb_floor"): return result
+		var ground: Dictionary = owner.floor_contact(centre) if owner != null else {}
+		if ground.is_empty(): return {"ok":false,"reason":"terrain_support_obsolete"}
+		result.surface = ground.surface
+	return result
 
 func _walkable(normal: Vector3, tuning: Dictionary) -> bool:
 	# Float32 packed normals at the exact configured limit (notably 45 degrees)

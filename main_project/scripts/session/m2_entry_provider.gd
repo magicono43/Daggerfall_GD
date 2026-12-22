@@ -308,7 +308,7 @@ func arrival_lighting(scope: String, kind: String, layout: Dictionary) -> Dictio
 	if is_instance_valid(_light): _light.free()
 	if kind == "exterior":
 		_lighting = preload("res://scripts/av/exterior_lighting.gd").new()
-		var prepared: Dictionary = _lighting.prepare(lifecycle().actors.definitions)
+		var prepared: Dictionary = _lighting.prepare(lifecycle().actors.definitions,lifecycle().world._assembly().terrain_owner(layout) != null)
 		if not prepared.ok:
 			_lighting.free()
 			return prepared

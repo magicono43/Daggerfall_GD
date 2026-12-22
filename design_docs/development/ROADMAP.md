@@ -40,9 +40,11 @@ and [M2](evidence/M2-ACCEPTANCE-2026-12-22.md) are accepted. The [playable plan]
 connected entry, movement, combat, loot, audio and native continuation.
 New Game now starts the player's created character in Privateer's Hold.
 
-The user accepted [IMP-025](tasks/IMP-025.md) and [terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md).
-The [jobs and residency increment](evidence/IMP-057-2-RESIDENCY-2026-12-22.md)
-awaits user review. [IMP-057](tasks/IMP-057.md) still needs physical publication.
+The user accepted [IMP-025](tasks/IMP-025.md), [terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md)
+and [jobs and residency](evidence/IMP-057-2-RESIDENCY-2026-12-22.md).
+The [publication assignment](handoffs/IMP-057-INCREMENT-3-PROMPT.md) has
+[implementation and focused evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.md).
+Increment 3 and [IMP-057](tasks/IMP-057.md) await user acceptance.
 Other [M3 work](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order)
 eligible to start includes [civilian and service population](tasks/IMP-027.md)
 and [climate, light and ambience](tasks/IMP-035.md), alongside quest execution,

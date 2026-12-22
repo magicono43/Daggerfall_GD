@@ -44,10 +44,13 @@ static func refuse(reason: String) -> Dictionary:
 func context(scope: String) -> Dictionary:
 	if _view.get("session") != scope or scope.is_empty() or _ticket != _world.get_ref()._assembly().registry.content_ticket():
 		return refuse("No current geographic assignment.")
-	return _view.duplicate(true)
+	var current := _view.duplicate(true)
+	if current.area == "exterior":
+		current.terrain = _world.get_ref().residency.classification(current)
+	return current
 
 ## Coverage is bound to a single published ticket and a single current pixel.
-static func resolve(registry: RefCounted, route: Dictionary, point: Dictionary, cached := {}) -> Dictionary:
+static func resolve(registry: RefCounted, route: Dictionary, point: Dictionary, cached := {}, areas: RefCounted = null) -> Dictionary:
 	if not point.ok: return point
 	var coverage := cached
 	if cached.get("pixel") != point.pixel:
@@ -55,14 +58,14 @@ static func resolve(registry: RefCounted, route: Dictionary, point: Dictionary, 
 		if not coverage.ok: return coverage
 		coverage.pixel = point.pixel
 	return {"ok":true,"coverage":coverage,"point":point,"region":coverage.region,
-		"site_region":route.site_region,"terrain":{"available":false}}
+		"site_region":route.site_region,"terrain":areas.classification(point) if areas != null else {"available":false}}
 
 func prepare(route: Dictionary, side: String, pose: Vector3, offset := Vector3.ZERO, areas: RefCounted = null) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	var registry: RefCounted = w._assembly().registry
 	var policy: Dictionary = registry.query(Policy.DOMAIN,"policy","active")
 	if not policy.ok: return policy
-	var resolved := resolve(registry,route,Routes.geography(route,pose,side,offset))
+	var resolved := resolve(registry,route,Routes.travel(route,pose,side,offset))
 	if not resolved.ok: return resolved
 	if not safe(pose): return refuse("Landing outside verified local precision.")
 	if areas == null: areas = w.residency
@@ -73,6 +76,8 @@ func prepare(route: Dictionary, side: String, pose: Vector3, offset := Vector3.Z
 	if side == "exterior":
 		var fit: Dictionary = areas.prepare_terrain(route,resolved.point,offset)
 		if not fit.ok: return fit
+		resolved.terrain = areas.classification(resolved.point)
+		if route.has("doorway") and not resolved.terrain.available: return refuse("Landing terrain unavailable.")
 	if side == "dungeon": resolved.membership.interior = [route.dungeon]
 	return {"ok":true,"route":route,"policy":policy.record.value,"ticket":registry.content_ticket(),
 		"offset":offset,"resolved":resolved,"pose":pose,"side":side}
@@ -108,7 +113,7 @@ func accepts_placement(scope: String, ticket: Dictionary, pose: Vector3) -> bool
 	if not active(): return true
 	var w: RefCounted = _world.get_ref()
 	if scope != w._scope or ticket != w._ticket or not safe(pose) or not current(w._core.get_ref().placement): return false
-	return w.residency.ready(pose-translation) and resolve(w._assembly().registry,_route,Routes.geography(_route,pose,_view.area,translation),_coverage).ok
+	return w.residency.ready(pose-translation) and resolve(w._assembly().registry,_route,Routes.travel(_route,pose,_view.area,translation),_coverage).ok
 
 func install(candidate: Dictionary, serial: int, notify: bool) -> void:
 	_generation += 1
@@ -165,6 +170,9 @@ func durable() -> Dictionary:
 		"region":_view.region,"anchor":Routes.geography(_route,Vector3.ZERO,"dungeon")}
 	# Paired exteriors carry this evidence in their required door versions.
 	if _route.has("coverage"): saved["coverage"] = _route.coverage
+	if _view.area == "exterior" and _route.has("doorway"):
+		var areas: RefCounted = _world.get_ref().residency
+		saved["support"] = areas._window.coverage.support_key(point())
 	return saved
 
 func point() -> Dictionary:
@@ -204,9 +212,10 @@ func synchronize(placement: Node3D, movement: Dictionary = {}) -> void:
 	_pose = pose
 	_serial = serial
 	if _view.area == "dungeon" and delta == Vector3.ZERO: return
-	var resolved := resolve(w._assembly().registry,_route,Routes.geography(_route,pose,_view.area,translation),_coverage)
+	var resolved := resolve(w._assembly().registry,_route,Routes.travel(_route,pose,_view.area,translation),_coverage,w.residency if _view.area == "exterior" else null)
 	if not resolved.ok: return _recover(resolved.get("reason","Invalid geographic point."))
 	if _view.area == "exterior":
+		if _route.has("doorway") and not resolved.terrain.available: return _recover("Missing installed support.")
 		resolved.membership = Location.at(w.residency._presence,pose,translation)
 		if not resolved.membership.ok: return _recover("Ambiguous settlement membership.")
 	else:
@@ -217,6 +226,9 @@ func synchronize(placement: Node3D, movement: Dictionary = {}) -> void:
 		var result := _shift(w,c,delta,movement)
 		if not result.ok: return _recover(result.reason)
 		shift = result.get("event",{})
+		if not shift.is_empty() and resolved.terrain.available:
+			resolved.terrain = w.residency.classification(resolved.point)
+			if not resolved.terrain.available: return _recover("Lost terrain during origin shift.")
 	_publish(resolved,true,shift,"movement" if not movement.is_empty() else w.crossing.placement_cause())
 
 func authorizes(request: Dictionary) -> bool:
@@ -232,8 +244,8 @@ func _shift(w: RefCounted, c: RefCounted, delta: Vector3, movement: Dictionary) 
 	var next := translation+delta
 	if not Routes.Frame.bounded(next) or not loc.frame_current(w._ticket,translation):
 		return refuse("Layout or collision unavailable.")
-	var target := Routes.geography(_route,_pose+delta,_view.area,next)
-	var source := Routes.geography(_route,_pose,_view.area,translation)
+	var target := Routes.travel(_route,_pose+delta,_view.area,next)
+	var source := Routes.travel(_route,_pose,_view.area,translation)
 	if not target.ok or not source.ok or target.pixel != source.pixel or absf(target.height-source.height) > 0.001 or absf(target.offset[0]-source.offset[0]) > 0.001 or absf(target.offset[1]-source.offset[1]) > 0.001:
 		return refuse("Recenter would alter geography.")
 	if not is_instance_valid(actors) or not shell.presentation_frame_ready():
@@ -251,11 +263,18 @@ func _shift(w: RefCounted, c: RefCounted, delta: Vector3, movement: Dictionary) 
 	# No observer, deferred work or yield between the first transform and
 	# publication. Roll back collision on refusal before touching live facts.
 	loc.set_layout_offset(next)
+	if not w.residency.recheck_space():
+		loc.set_layout_offset(translation)
+		w.residency.recheck_space()
+		_pending = {}
+		c.gates.end_origin(hold)
+		return refuse("Terrain translation failed.")
 	actors.translate_bodies(delta)
 	var applied: Dictionary = shell.ground.origin_shift(self,_pending)
 	if not applied.ok:
 		actors.translate_bodies(-delta)
 		loc.set_layout_offset(translation)
+		w.residency.recheck_space()
 		_pending = {}
 		c.gates.end_origin(hold)
 		return refuse(applied.get("reason","Failed spatial application."))

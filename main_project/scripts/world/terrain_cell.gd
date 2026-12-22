@@ -24,6 +24,7 @@ var _revision := ""
 var _season := ""
 var _hosts := {}
 var _climate := ""
+var _sea_m := 0.0
 var _work := {} # Detached inputs only until completion or slot release.
 
 static func fail(reason: String) -> Dictionary:
@@ -196,6 +197,7 @@ func _edit(e: Dictionary) -> void:
 
 func _classify(data: Dictionary) -> void:
 	var p: Dictionary = data.profile
+	_sea_m = p.sea_m
 	var ocean := {"reference":"ocean","mode":"surface-only","level_m":p.sea_m}
 	for i in COUNT:
 		var h := _heights[i]
@@ -296,6 +298,34 @@ func vertex(x: int, y: int) -> Dictionary:
 		"transitions":transitions,"water":_water[i].duplicate(),"excluded":bool(_excluded[i]),
 		"placement":_nature.get(i,{}).duplicate(true)}
 
+## The two clockwise ground triangles share the NW-SE diagonal. The
+## classification is the nearest lattice assignment, ties east and south.
+## A declared plane is limited to its own half-step footprint. The ocean
+## follows the intersection with the actual triangular bed.
+func ground(offset: Array) -> Dictionary:
+	var u: float = offset[0]/STEP
+	var v: float = offset[1]/STEP
+	if _revision.is_empty() or u < 0 or v < 0 or u > SIDE or v > SIDE: return fail("Outside terrain.")
+	var x := mini(SIDE-1,floori(u))
+	var z := mini(SIDE-1,floori(v))
+	var i := index(x,z)
+	var a := _heights[i]
+	var b := _heights[i+1]
+	var c := _heights[i+STRIDE]
+	var d := _heights[i+STRIDE+1]
+	var first := u-x >= v-z
+	var dx := b-a if first else d-c
+	var dz := d-b if first else c-a
+	var bed := a+(u-x)*dx+(v-z)*dz
+	var k := index(roundi(u),roundi(v))
+	var wet: Dictionary = _water[k]
+	if not wet.is_empty() and wet.level_m < bed: wet = {}
+	elif wet.is_empty() and bed <= _sea_m: wet = {"mode":"surface-only","reference":"ocean","level_m":_sea_m}
+	var art: Dictionary = _art[_visual[k]]
+	return {"ok":true,"height_m":bed,"normal":Vector3(-dx,STEP,-dz).normalized(),
+		"surface":_surface[k],"appearance":_visual[k],"tile":art.tile,"turns":art.turns,
+		"material":art.material,"water":wet.duplicate()}
+
 ## LOC owns its floor and doorway poses. Sample that floor's support stencil
 ## at the projected destination. No use of the actor's vertical coordinate.
 func _point(offset: Array) -> Dictionary:
@@ -307,7 +337,7 @@ func _point(offset: Array) -> Dictionary:
 	result.offset_m = offset.duplicate()
 	return result
 
-func fit(host: String, site: String, point: Dictionary, entrances: Dictionary) -> Dictionary:
+func fit(host: String, site: String, point: Dictionary, entrances: Dictionary, registry: RefCounted = null) -> Dictionary:
 	if _revision.is_empty(): return fail("Terrain construction incomplete.")
 	var area: Dictionary = _hosts.get(host,{})
 	if area.is_empty() or area.site != site or area.water != "dry" or point.pixel != _source.pixel:
@@ -321,7 +351,7 @@ func fit(host: String, site: String, point: Dictionary, entrances: Dictionary) -
 		for x in range(x0,ceili(b[2]/STEP)+1):
 			var i := index(x,y)
 			if not _water[i].is_empty() or absf(_heights[i]-floor_m) > 0.001:
-				return fail("Terrain edit would flood or break the supported dry floor.")
+				return _unsafe_fit(registry,host,Vector2i(x0,y0),Vector2i(x,y))
 			if _nature.has(i): return fail("Vegetation obstructs the protected approach.")
 			checked += 1
 	var doors := {}
@@ -334,3 +364,33 @@ func fit(host: String, site: String, point: Dictionary, entrances: Dictionary) -
 	if not landing.water.is_empty() or not landing.excluded: return fail("Invalid landing clearance.")
 	return {"ok":true,"host":host,"floor_m":floor_m,"stencil":checked,
 		"landing":landing,"entrances":doors,"footprint_m":b.duplicate()}
+
+## Only on refusal, name the locked inputs touching the two disagreeing
+## samples. A later patch to provenance or appearance cannot take blame.
+func _unsafe_fit(registry: RefCounted, host: String, first: Vector2i, other: Vector2i) -> Dictionary:
+	var result := fail("Terrain edit would flood or break the supported dry floor.")
+	if registry == null: return result
+	var edits := []
+	for id: String in _source.effects:
+		if not Geo.valid_ref(id): continue
+		var row: Dictionary = registry.query(Inputs.DOMAIN,id.get_slice("#",0),id.get_slice("#",1))
+		if not row.ok or row.record.value.kind != "edit": continue
+		var value: Dictionary = row.record.value
+		if not value.channels.has("height_m") and not value.channels.has("water"): continue
+		var offset := (_pixel-Vector2i(value.pixel[0],value.pixel[1]))*SIDE
+		var rect: Array = value.rect_m
+		var pad: float = value.blend_m if value.channels.has("height_m") else 0.0
+		for sample: Vector2i in [first,other]:
+			var local := sample+offset
+			var x := local.x*STEP
+			var y := local.y*STEP
+			if _distance(x,y,rect) >= pad and (x < rect[0] or y < rect[1] or x >= rect[2] or y >= rect[3]): continue
+			var fields := {}
+			for field: String in ["pixel","rect_m","channels","priority","blend_m"]:
+				var source: Dictionary = row.record.fields[field]
+				fields[field] = "%s/%s" % [source.provider,source.get("file","")]
+			edits.append({"id":id,"fields":fields})
+			break
+	result.reason += " %s at %s / %s. %s" % [host,first,other,edits]
+	result.edits = edits
+	return result

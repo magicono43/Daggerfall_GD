@@ -1,3 +1,24 @@
+**IMP-057 Increment 3, 2026-12-22.** For a paired exterior, WORLD now
+captures `spatial.support` for the committed geographic contact. The
+compatibility digest covers sampler version, original floor datum,
+four enclosing heights, gameplay surface and water assignment.
+The frame, locked route, political coverage, inverse pose, capsule and
+real support checks remain independent. A prior bounded save without
+this field is eligible only inside the original extent. A new off-site
+pose needs the key. Refuse incompatible geometry before reveal, with
+no substitute bed, relocation or entry replay. Cosmetic materials,
+seasonal decoration and capacity alone do not enter the key.
+
+During covered geometry, fit the original entrances even when resuming
+in another pixel. Qualify the saved position, live flight envelopes
+and pile dependencies in the current space. MOVE rechecks physical
+contact. A generated drop records `terrain-static-v1` and a stable
+surface ID alongside its existing placement and custody. Revalidate
+the actual box support at reconstruction and return. Drop targets
+require loaded support. ITEM expiry and contents stay independent.
+No derived samples, decorations, jobs, links, receipts, RIDs or
+runtime handles enter the payload. See [publication](../../main_project/scripts/world/TERRAIN.md#physical-publication).
+
 **IMP-057 Increment 2, 2026-12-22.** WORLD reconstructs the
 [terrain window](../../main_project/scripts/world/TERRAIN.md#scheduling-and-release)
 in the covered geometry phase using restored TIME and saved geographic

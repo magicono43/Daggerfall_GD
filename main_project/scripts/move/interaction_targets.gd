@@ -29,6 +29,7 @@ func synchronize() -> void:
 			if pile_owner == core.world.treasure and not core.world.treasure.visible(r.id): continue
 			var ticket: Dictionary = core.world.native_layout_ticket(r.layout)
 			if ticket.is_empty() or not _activated(core.placement.assembly,ticket): continue
+			if pile_owner == core.world.piles and not pile_owner.supported(r): continue
 			seen[r.id] = true
 			if instances.has(r.id): continue
 			var display: Dictionary = core.placement.assembly.presentation.definition(pile_owner.appearance(r),"billboard")

@@ -248,6 +248,7 @@ func utility_loot(scope: String, ticket: Dictionary) -> Dictionary:
 		for id: String in ids:
 			var r: Dictionary = records[id]
 			if r.layout != _state.layout or r.get("status","assigned") != "assigned": continue
+			if is_same(records,piles.records) and not piles.supported(r): continue
 			var summary: Dictionary = c.items.collections.contents_summary(scope,r.container)
 			if not summary.ok: return summary
 			if int(summary.count) == 0: continue
@@ -358,8 +359,10 @@ func _route_versions(layout: String) -> Dictionary:
 
 func _validate_spatial(payload: Dictionary, dungeon: bool) -> Dictionary:
 	var saved: Variant = payload.get("spatial")
-	if not saved is Dictionary or saved.size() != 5+int(saved.has("coverage")) or saved.get("frame") != Routes.FRAME or not Context.finite_vector(saved.get("translation"),Routes.Frame.MAX_LOCAL_METRES) or not payload.get("geography") is Dictionary:
+	if not saved is Dictionary or saved.size() != 5+int(saved.has("coverage"))+int(saved.has("support")) or saved.get("frame") != Routes.FRAME or not Context.finite_vector(saved.get("translation"),Routes.Frame.MAX_LOCAL_METRES) or not payload.get("geography") is Dictionary:
 		return fail("Complete WORLD position, conversion and origin required.")
+	if saved.has("support") and (dungeon or not payload.has("traversal") or not saved.support is String or saved.support.length() != 64 or not saved.support.is_valid_hex_number()):
+		return fail("Invalid saved terrain support.")
 	var offset := Context.unpack(saved.translation)
 	if offset.snapped(Vector3.ONE*0.25) != offset or not N.equal_input(saved.translation,Context.vector(offset)): return fail("Invalid local origin.")
 	var side := "dungeon" if dungeon else "exterior"
@@ -374,7 +377,8 @@ func _validate_spatial(payload: Dictionary, dungeon: bool) -> Dictionary:
 		if r.site != payload.location or r.site_region != saved.get("site_region") or not N.equal_input(saved.get("anchor"),anchor):
 			return fail("Required site, region or anchor changed.")
 		if dungeon and not N.equal_input(point,anchor): return fail("Interior location is not anchored.")
-		if not dungeon and not Routes.local_position(r,point,offset).ok: return fail("Invalid saved exterior point.")
+		if not dungeon and not Routes.restore_position(r,point,offset).ok: return fail("Invalid saved exterior point.")
+		if not dungeon and not saved.has("support") and not Routes.local_position(r,point,offset).ok: return fail("Off-site pose requires terrain compatibility.")
 	var coverage: Dictionary = _assembly().registry.point_query("geography.inputs",{"op":"political","pixel":[int(point.pixel[0]),int(point.pixel[1])]})
 	if not coverage.ok or saved.get("region") != coverage.region: return fail("Political coverage changed.")
 	return {"ok":true}
@@ -389,7 +393,7 @@ func _validate_traversal(payload: Dictionary, dungeon: bool) -> Dictionary:
 	if dungeon:
 		if payload.has("dormant") or not N.equal_input(payload.geography,Routes.geography(r,Vector3.ZERO,"dungeon")): return fail("Invalid returned dungeon presence.")
 	else:
-		var restored := Routes.local_position(r,payload.geography,Context.unpack(payload.spatial.translation) if payload.has("spatial") else Vector3.ZERO)
+		var restored := Routes.restore_position(r,payload.geography,Context.unpack(payload.spatial.translation) if payload.has("spatial") else Vector3.ZERO)
 		if not restored.ok or payload.geography.size() != 5 or payload.geography.get("ok") != true: return fail("Invalid saved exterior position.")
 		var dormant: Dictionary = visit.validate(payload)
 		if not dormant.ok: return dormant
@@ -482,9 +486,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 			var frames: Array = routes().anchors(world.layout,"exterior")
 			if frames.size() == 1 and frames[0].has("coverage"): route = {"ok":true,"route":frames[0]}
 		if not route.get("ok",false): return fail("Missing saved exterior route.")
-		var restored := Routes.local_position(route.route,world.geography,offset)
+		var restored := Routes.restore_position(route.route,world.geography,offset)
 		var point: Variant = payloads.get("base/movement",{}).get("player",{}).get("position")
-		if not restored.ok or not Context.finite_vector(point,Routes.Frame.MAX_LOCAL_METRES) or restored.position.distance_to(Context.unpack(point)) > 0.001 or Routes.geography(route.route,Context.unpack(point),"exterior",offset).get("pixel") != world.geography.pixel: return fail("Saved exterior position and MOVE pose disagree.")
+		if not restored.ok or not Context.finite_vector(point,Routes.Frame.MAX_LOCAL_METRES) or restored.position.distance_to(Context.unpack(point)) > 0.001 or Routes.travel(route.route,Context.unpack(point),"exterior",offset).get("pixel") != world.geography.pixel: return fail("Saved exterior position and MOVE pose disagree.")
 	var linked: Dictionary = piles.validate_links(world,payloads.get("base/item",{}))
 	if not linked.ok: return linked
 	linked = _core.get_ref().items.outdoor.validate_links(world,payloads.get("base/item",{}),payloads.get("base/time",{}))
@@ -611,7 +615,7 @@ func _build_geometry(packet: Dictionary) -> void:
 		result = residency.configure(_ticket,spatial.generation())
 		if result.ok and outdoors() and packet.payload.has("spatial"):
 			var routes_: Array = routes().anchors(_state.layout,"exterior")
-			var point := Routes.local_position(routes_[0],packet.payload.geography) if not routes_.is_empty() else fail("Lost saved exterior frame.")
+			var point := Routes.restore_position(routes_[0],packet.payload.geography) if not routes_.is_empty() else fail("Lost saved exterior frame.")
 			var demand: Dictionary = core.reconstruction.exterior_demand(self,packet)
 			result = demand if point.ok else point
 			if result.ok:
@@ -626,9 +630,14 @@ func _build_geometry(packet: Dictionary) -> void:
 					result = fail("Restored exterior preparation timed out.")
 					break
 				result = residency.destination(point.position,3.0,{},demand.sweeps)
+				if Time.get_ticks_msec() >= deadline: result = fail("Restored exterior preparation timed out.")
 				if not result.get("pending",false): break
 				await assembly.get_tree().physics_frame
 				if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
+			if result.ok and packet.payload.spatial.has("support"):
+				var coverage: RefCounted = residency._window.coverage
+				if coverage == null or coverage.support_key(packet.payload.geography) != packet.payload.spatial.support:
+					result = fail("Saved terrain support changed.")
 		if not result.ok: _ticket = {}
 	if not core.reconstruction.participant_current(self,packet) or _geometry_work != packet: return
 	_geometry_work.clear()

@@ -86,10 +86,18 @@ func publish_drop(outdoor: Dictionary) -> void:
 		"visit":state.visit.id,"placement":_work.placement.position.duplicate(),"support":support,"appearance":_work.appearance}
 	if outdoor.has("clock"): records[_work.id]["dropped_at_ms"] = outdoor.clock.last_ms
 
+## Outdoor custody outlives the loaded pixel. Never expose an Area or
+## target across an unavailable support boundary. Its data stays with ITEM.
+func supported(r: Dictionary) -> bool:
+	if r.support.get("policy") != "terrain-static-v1": return true
+	var w: RefCounted = _world.get_ref()
+	var pos: Array = r.placement
+	return w.residency.subject_coverage(Vector3(pos[0],pos[1],pos[2])) == "ready"
+
 func target_current(t: Dictionary) -> bool:
 	var r: Dictionary = records.get(t.get("id"),{})
 	if r.is_empty() or r.layout != _world.get_ref()._state.get("layout") or t.get("ticket",{}).is_empty(): return false
-	if r.has("dropped_at_ms") and not core().items.outdoor.accessible(r.id): return false
+	if r.has("dropped_at_ms") and (not core().items.outdoor.accessible(r.id) or not supported(r)): return false
 	return t.get("category") == "ordinary" and t.get("container") == r.container and t.get("context") == r.id and t.get("position") == r.placement and t.ticket == _world.get_ref().native_layout_ticket(r.layout)
 func collect_empty() -> void:
 	for id: String in records.keys(): collect_one(id)
@@ -137,6 +145,12 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 				identity = binding.record.identity
 				for placement: Dictionary in binding.record.value.data.placements:
 					if placement.context == "exterior": placements[placement.id] = placement.block
+			if r.support.get("policy") == "terrain-static-v1":
+				var ref: Variant = r.support.get("surface")
+				if r.support.size() != 3 or r.support.ok != true or not ref is String or not preload("res://scripts/data/geography_inputs.gd").valid_ref(ref): return fail("Invalid terrain pile support.")
+				var entry: Dictionary = core().items.definitions.query("world.terrain",ref.get_slice("#",0),ref.get_slice("#",1))
+				if not entry.ok or entry.record.value.kind != "surface": return fail("Missing terrain pile surface.")
+				continue
 			if r.support.size() != 3 or r.support.get("ok") != true or r.support.get("policy") != "original-static-geometry-v1" or not surface is Dictionary or surface.size() != 3 or not surface.get("layout") is Dictionary or surface.layout != identity or not placements.has(surface.get("placement")) or not surface.get("record") is String:
 				return fail("Outdoor support must belong to the saved exterior.")
 			if not _surface_exists(placements[surface.placement],surface.record,blocks):

@@ -37,8 +37,8 @@ pixel and local height using `world-rmb-pixel-metres-v1`. The exterior tile
 origin is measured from the southwest. The indoor geographic point stays
 anchored to the site. See [origin policy and override](../../content/scenarios/DUNGEON_CROSSINGS.md#floating-origin)
 and [political coverage](../data/GEOGRAPHY_INPUTS.md). Bounded authored
-areas use the host floor. Terrain windows, real terrain seams and distant
-weather remain open.
+areas use the host floor. Paired PH travel also uses the installed
+[terrain window](TERRAIN.md#physical-publication). Distant weather remains open.
 
 ## Current frame
 
@@ -57,6 +57,11 @@ authored points, subtract it from physical points and leave directions alone.
 For a shift add the same delta to origin and live local points. General
 `project` and `unproject` use signed integer pixels and double scalar metre
 offsets. The bounded exterior wrappers also check the unshifted LOC extent.
+Use these wrappers for door markers and isolated floors. For a paired
+exterior, `travel` and `restore_position` also allow supported positions
+beyond the clearing. Neither projection nor the host identity proves
+political or physical coverage. The 8,192 m layout conversion limit and
+the current-frame safety checks still apply.
 Offsets are half-open [0, 819.2). Round a seam in the local frame and also
 translate the float32 authored seam. Their inclusive range represents the
 edge, preserving the side when a large coordinate cancels during a shift.
@@ -86,14 +91,16 @@ and coverage cache.
 
 ## Bounded exterior residency
 
-The [provisional terrain window](TERRAIN.md#scheduling-and-release)
+The [terrain window](TERRAIN.md#scheduling-and-release)
 uses map pixels. It takes its own claims from the same authored movement,
 actor, flight and placement envelopes, including on hosts with an empty
 8 m area grid. The fitted landing and required data are checked alongside
-LOC coverage. Optional jobs never block play. A local arrival releases
+LOC coverage. A paired host must also have every required collision
+binding and link. Optional jobs never block play. A local arrival releases
 only its temporary demand. The arch deadline continues through coverage
 and the final pre-join checks. Rebinding happens inside spatial publication
-before movement listeners. No provisional cell installs collision.
+before movement listeners. A failed transfer restores and checks the old
+space. Rollback or rejection publishes no origin or presence change.
 
 [WORLD](exterior_residency.gd) has one table per current host and a
 separate table during a provisional destination. New Game, door activation
@@ -242,12 +249,14 @@ work. Cancellation drops only this assignment's retry and preparation.
 
 ## Destination readiness
 
-[Provisional terrain](TERRAIN.md) belongs to the exterior assignment.
-After MOVE accepts placement, `spatial_frame.prepare` checks the generated
-floor, water and exclusions at the actual landing and qualified entrances.
-Native initialization uses the same fit. Failure rejects the destination
-before join. Keep the old assignment until commit. Only LOC provides live
-support. The ordinary geographic view keeps terrain unavailable.
+[Terrain](TERRAIN.md) belongs to the exterior assignment. WORLD checks the
+original dry footprint and entrances, then attaches the required paired
+terrain to the candidate root for MOVE. `spatial_frame.prepare` checks
+the accepted landing against this assignment. Native reconstruction
+also requires the saved position, active flights and pile support.
+Keep the source readable until join. Refusal releases the candidate.
+At activation, recheck the actual Jolt space before committing the new
+geographic view. Keep the original fit separate from the current contact.
 
 Configure `core.world.crossing.bind(shell, factory)` while idle. The factory
 returns one provider per admitted operation. The default

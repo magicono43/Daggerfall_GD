@@ -183,6 +183,7 @@ static func _bound_exterior(stage: Dictionary, extent: Dictionary) -> Dictionary
 	var high := Frame.vector(extent.maximum)
 	var size := high-low
 	var supported := false
+	var whole_floor := false
 	for occurrence: Dictionary in stage.occurrences:
 		var pose: Transform3D = occurrence.transform
 		if not pose.basis.is_equal_approx(Basis.IDENTITY): continue
@@ -191,6 +192,7 @@ static func _bound_exterior(stage: Dictionary, extent: Dictionary) -> Dictionary
 		var side := Frame.point([4096,0,0]).x
 		if low.x >= pose.origin.x and low.z >= pose.origin.z-side and high.x <= pose.origin.x+side and high.z <= pose.origin.z and low.y < floor_y and high.y > floor_y:
 			supported = true
+			whole_floor = low.x == pose.origin.x and low.z == pose.origin.z-side and high.x == pose.origin.x+side and high.z == pose.origin.z and pose.origin.y == 0.0
 	if not supported: return failure("No prepared RMB floor covers the exterior extent.")
 	if stage.body_nodes.size() >= stage.body_limit: return failure("No capacity for the traversal boundary.")
 	var body := StaticBody3D.new()
@@ -213,6 +215,11 @@ static func _bound_exterior(stage: Dictionary, extent: Dictionary) -> Dictionary
 			body.add_child(collision)
 	stage.root.add_child(body)
 	stage.body_nodes[body.get_instance_id()] = body
+	if whole_floor and stage.occurrences.size() == 1:
+		stage.map_runtime["perimeter"] = body
+		stage.map_runtime["terrain_art"] = {"ground_archive":stage.input.data.location_assembly.ground_archive,
+			"nature_archive":stage.input.data.location_assembly.get("nature_archive",0),
+			"nature_border":stage.input.data.location_assembly.get("nature_border",[])}
 	stage.environment = preload("res://scripts/loc/dungeon_environment.gd").new()
 	return stage.environment.prepare({"water":[],"areas":[]})
 
@@ -228,10 +235,11 @@ static func nature(owner: Node, stage: Dictionary, ground: Dictionary, placed: N
 		if not selector.ok or selector.profile.is_empty(): return failure("RMB ground scenery profile missing.")
 		var anchor := Frame.point([256*(slot%16),2,256*(16-floori(slot/16.0))])
 		placements.append({"id":"nature-"+Hash.digest([stage.input.identity,key,slot]),"profile":selector.profile,"anchor":anchor})
-	# Optional presentation-only woodland outside this RMB. Keep this separate
-	# from the original slots and reuse the same batched textures. No collision,
-	# world objects, random draws, or implied neighbor residency.
+	# A complete paired floor uses its border records for generated scenery.
+	# Keep the former perimeter only on isolated bounded hosts.
 	var border: Array = stage.input.data.location_assembly.get("nature_border",[])
+	if stage.ticket.request.get("area",{}).get("kind") == "exterior" and not preload("res://scripts/world/arrival_routes.gd").new(owner.registry).for_layout(stage.ticket.request.layout,"exterior").is_empty():
+		border = []
 	if not border.is_empty():
 		var profiles := {}
 		var centre := Frame.point([2048,2,2048])
