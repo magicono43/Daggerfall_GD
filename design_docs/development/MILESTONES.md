@@ -599,19 +599,42 @@ authorization**.
 
 ## M3
 
+**World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**
+The [delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) orders discovery,
+playable locations, maps, Fast Travel and population. These gates add to
+the opening and quest requirements below. M3 remains open.
+
 M2 prerequisites are satisfied for the [first wave](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order).
 The user accepted [IMP-025](tasks/IMP-025.md) through bounds and queries.
-The user accepted [provisional terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md)
-and [jobs and residency](evidence/IMP-057-2-RESIDENCY-2026-12-22.md).
-The [publication assignment](handoffs/IMP-057-INCREMENT-3-PROMPT.md) has
-[focused crossing and restore evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.md).
-Increment 3 and [IMP-057](tasks/IMP-057.md) await user acceptance.
-The parent precedes [discovery, maps and world state](tasks/IMP-026.md).
+The user accepted all three increments and [IMP-057](tasks/IMP-057.md)
+on 2026-12-22. The [terrain evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.md#acceptance-evidence)
+covers the playable crossing and restore. All listed prerequisites for
+[discovery, maps and world state](tasks/IMP-026.md) are now satisfied.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
+
+**Playable locations and maps.** Use a created character in ordinary play.
+Leave PH, walk to a real stock settlement, inspect a building, enter and
+exit through matching doors and traverse a dungeon entrance. Show earned
+knowledge on local maps. Open the World Map, change regions, filter, search
+and select a known destination. Confirm hidden and partial disclosures stay
+protected and browsing changes neither gameplay nor discovery.
+
+**Fast Travel.** Complete an intercell trip and return through
+[IMP-059](tasks/IMP-059.md#m3-fast-travel). Check a valid zero fare,
+a paid journey, declined or changed terms, insufficient funds, interruption
+and late placement failure. Compare committed time, cost, effects, actual
+arrival and restored state. Verify no duplicate consequences on retry or
+cold load. Reach the same populated location by foot and Fast Travel and
+verify actor and quest continuity with the real providers.
 
 **New character, settlement and quest.** Exercise approved creation, required starting grants, optional tutorial and main-story opening in both approved start contexts. Traverse a settled area and quest site, talk to a relevant actor, fight or obtain a resource, settle a supported reward and restore the quest, discovered world and associated state. Verify the quest fault/retry scenario and prove previously committed effects occur once. Inject missing required placement and opening records. Exercise terrain seams and restore gates in the rendered run. Enable cross-owner quest actions as each owner contract and outcome is integrated.
 
 ## M4
+
+**Wider travel integrations.** Complete the [remaining IMP-059 checks](tasks/IMP-059.md#m4-integrations)
+with real progression, transport and ship origins, banking and credit,
+encounter and legal owners and specialized services. Preserve the M3 route
+and exercise additional supported combinations and their failure paths.
 
 **Broader RPG loops.** Verify progression, interruption and rest across clock boundaries. Exercise ranged combat, alternate traversal, spells and crafting, representative legal cases, banking deadlines and service transactions. Run travel and arrest-release placement failures and test save/resume over relevant time boundaries. Close provider-dependent cases deferred from M2/M3 and record any remaining release-scope gaps.
 

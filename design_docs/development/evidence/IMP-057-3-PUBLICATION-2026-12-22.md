@@ -2,11 +2,17 @@
 
 [Task and criteria](../tasks/IMP-057.md) · [Assignment](../handoffs/IMP-057-INCREMENT-3-PROMPT.md) · [Runtime contract](../../../main_project/scripts/world/TERRAIN.md) · [Mod examples](../../../main_project/content/geography/TERRAIN.md)
 
-**Delivered for review.** The normal PH exterior now opens onto visible
-generated ground, admits movement over checked edges and corners and
-supports an outdoor save beyond the clearing. Increment 3 and IMP-057
-await user acceptance. M3 remains open. The accepted PH, M2 (including
-the M2 runner decision), IMP-025 and first two terrain increments stand.
+**Accepted on 2026-12-22.** The user confirmed Increment 3 and
+[IMP-057](../tasks/IMP-057.md) complete at `ad3f523`, following
+[terrain data](IMP-057-1-TERRAIN-2026-12-22.md) and
+[jobs and residency](IMP-057-2-RESIDENCY-2026-12-22.md).
+Publication landed at `2c7054d`. The [lift and exit repairs](PH-MOVING-REMAINS-2026-12-22.md)
+have separate evidence. Each check retains its original build and scope.
+
+The normal PH exterior opens onto visible generated ground, admits
+movement over checked edges and corners and supports an outdoor save
+beyond the clearing. [IMP-026](../tasks/IMP-026.md) now has all its listed
+prerequisites. M3 remains open. PH, M2 and the M2 runner decision stand.
 
 ## Ordinary route and owner boundaries
 

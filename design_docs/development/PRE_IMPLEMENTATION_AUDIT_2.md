@@ -2,6 +2,13 @@
 
 Reviewed 2026-11-18 after the user reviewed all 64 IMP cards and approved their delivery breakdowns and intervening policy choices.
 
+**Delivery amendment, 2026-12-22.** The user approved [playable locations,
+World Map and Fast Travel in M3](M3_WORLD_LOCATIONS_AND_TRAVEL.md) before
+IMP-027. The updated waves and prerequisite rows below follow the
+[scoped graph](DEPENDENCY_GRAPH.md#m3-delivery-order). The November
+assessment and approvals remain historical. See [current readiness](IMPLEMENTATION_READINESS.md#implementation-sequence)
+for execution status.
+
 ## Assessment
 
 **All 64 tasks are planning READY.** No additional gameplay or cross-system architectural decision blocks the defined implementation scopes. IMP-001 is the first implementation candidate, subject to explicit implementation authorization and the target development environment. Later tasks also wait for their actual prerequisites.
@@ -18,7 +25,7 @@ The [first audit](../archive/PRE_IMPLEMENTATION_AUDIT.md) remains historical. Cu
 | Missing or duplicate primary assignments | Zero. Shared integrations retain their single authoritative owners. |
 | Excluded records | CORE-009, DEV-007 and DEV-008 remain deferred. CORE-014 and SAVE-018 remain outside current scope. |
 | Task status | 64 READY. No BLOCKED or NEEDS REVISION cards remain after this review. |
-| Prerequisites | All referenced IMPs exist. Cards and direct graph agree on 217 edges. |
+| Prerequisites | The November audit counted 217 edges. The December travel amendment replaces four IMP-059 edges and adds the IMP-059 prerequisite for IMP-027, giving 218 direct edges. |
 | Cycles/order | Acyclic, with no prerequisite in a later milestone than its dependent. |
 | Acceptance structure | Every card contains acceptance, automated and manual verification. Revised scenarios identify committed outcomes, rejection/retry behavior and real integration owners. |
 | Architecture | All 12 GAD policies are approved and reflected by the current card handoffs and supporting contracts. |
@@ -65,7 +72,7 @@ These are assigned implementation and verification obligations. The audit establ
 
 ## Milestone assessment
 
-M1 supplies an operational recovery shell, validated data-only content and reproducible test commands. It is the technical foundation. M2 delivers the approved development-fixture loop of movement, melee, loot and native save/restore. M3 adds actual character creation, starting grants/opening content, settlement/site exploration and quest/reward/restore. Its economy initializer now has an explicit owner and dependency. M4 extends that playable loop with alternate movement, conditions, services, legal/economic activity and travel. M5 supplies exported extensions and authoring validation, preserving approved feasibility clauses.
+M1 supplies an operational recovery shell, validated data-only content and reproducible test commands. M2 delivers the approved movement, melee, loot and native save/restore loop. M3 adds character creation, starting grants and opening content, playable settlements and dungeons, World Map, Fast Travel, population, quests, rewards and restore. M4 extends the loop with alternate movement, conditions, services, legal and economic activity and the remaining travel integrations. M5 supplies exported extensions and authoring validation, preserving approved feasibility clauses.
 
 A milestone is accepted through actual integrated behavior and required test results. Passing a controlled-provider fixture does not close its live counterpart.
 
@@ -75,9 +82,17 @@ Each group is a dependency wave within its milestone. Entries are IMP suffixes. 
 
 - **M1** — 001 → 002, 003 → 004, 006 → 005 → 007, 008, 009, 010
 - **M2** — 011, 014, 016, 017, 024, 061 → 013, 015, 018, 022 → 012 → 019, 020 → 021 → 023
-- **M3** — 025, 028, 032, 033 → 027, 035, 057, 058, 062 → 026, 034, 037 → 029 → 030 → 031 → 038 → 036
-- **M4** — 039, 041, 042 → 043, 047, 049, 064 → 063 → 044, 045 → 048, 060 → 040 → 046, 059
+- **M3** — 025, 028, 032, 033 → 035, 057, 058, 062 → 026, 034 → 059 → 027 → 029, 037 → 030 → 031 → 038 → 036
+- **M4** — 039, 041, 042 → 043, 047, 049, 064 → 063 → 044, 045 → 048, 060 → 040 → 046
 - **M5** — 050, 052, 054 → 051, 053 → 055, 056
+
+For the 026 → 059 → 027 sequence, deliver discovery facts, then the
+joint playable locations assignment, then local maps and World Map
+selection together. The scoped IMP-035 environment and the map step feed
+IMP-059 Fast Travel. The playable M3 trip unlocks IMP-027. Other IMP-026
+and IMP-035 requirements remain due in M3. Complete the [M4 joint checks](tasks/IMP-059.md#m4-integrations)
+with their providers before IMP-051. Independent tasks follow their own
+direct prerequisites.
 
 IMP numbering is a stable identifier rather than a dispatch order. For example, dungeon layout IMP-061 precedes location assembly IMP-013, and effect-engine IMP-058 precedes concrete families IMP-034.
 
@@ -117,7 +132,7 @@ Every task below is planning READY. No prerequisite is claimed implemented. Exec
 | [IMP-024](tasks/IMP-024.md) | READY | [IMP-002](tasks/IMP-002.md), [IMP-007](tasks/IMP-007.md), [IMP-008](tasks/IMP-008.md) |
 | [IMP-025](tasks/IMP-025.md) | READY | [IMP-010](tasks/IMP-010.md), [IMP-012](tasks/IMP-012.md), [IMP-013](tasks/IMP-013.md), [IMP-020](tasks/IMP-020.md), [IMP-024](tasks/IMP-024.md) |
 | [IMP-026](tasks/IMP-026.md) | READY | [IMP-023](tasks/IMP-023.md), [IMP-025](tasks/IMP-025.md), [IMP-057](tasks/IMP-057.md) |
-| [IMP-027](tasks/IMP-027.md) | READY | [IMP-007](tasks/IMP-007.md), [IMP-013](tasks/IMP-013.md), [IMP-025](tasks/IMP-025.md) |
+| [IMP-027](tasks/IMP-027.md) | READY | [IMP-007](tasks/IMP-007.md), [IMP-013](tasks/IMP-013.md), [IMP-025](tasks/IMP-025.md), [IMP-059](tasks/IMP-059.md) |
 | [IMP-028](tasks/IMP-028.md) | READY | [IMP-005](tasks/IMP-005.md), [IMP-009](tasks/IMP-009.md), [IMP-014](tasks/IMP-014.md) |
 | [IMP-029](tasks/IMP-029.md) | READY | [IMP-021](tasks/IMP-021.md), [IMP-026](tasks/IMP-026.md), [IMP-027](tasks/IMP-027.md), [IMP-028](tasks/IMP-028.md) |
 | [IMP-030](tasks/IMP-030.md) | READY | [IMP-007](tasks/IMP-007.md), [IMP-027](tasks/IMP-027.md), [IMP-029](tasks/IMP-029.md), [IMP-032](tasks/IMP-032.md) |
@@ -149,7 +164,7 @@ Every task below is planning READY. No prerequisite is claimed implemented. Exec
 | [IMP-056](tasks/IMP-056.md) | READY | [IMP-007](tasks/IMP-007.md), [IMP-051](tasks/IMP-051.md) |
 | [IMP-057](tasks/IMP-057.md) | READY | [IMP-025](tasks/IMP-025.md) |
 | [IMP-058](tasks/IMP-058.md) | READY | [IMP-023](tasks/IMP-023.md), [IMP-033](tasks/IMP-033.md) |
-| [IMP-059](tasks/IMP-059.md) | READY | [IMP-025](tasks/IMP-025.md), [IMP-035](tasks/IMP-035.md), [IMP-039](tasks/IMP-039.md), [IMP-040](tasks/IMP-040.md), [IMP-045](tasks/IMP-045.md), [IMP-049](tasks/IMP-049.md) |
+| [IMP-059](tasks/IMP-059.md) | READY | [IMP-014](tasks/IMP-014.md), [IMP-017](tasks/IMP-017.md), [IMP-023](tasks/IMP-023.md), [IMP-025](tasks/IMP-025.md), [IMP-026](tasks/IMP-026.md), [IMP-035](tasks/IMP-035.md) |
 | [IMP-060](tasks/IMP-060.md) | READY | [IMP-026](tasks/IMP-026.md), [IMP-037](tasks/IMP-037.md), [IMP-039](tasks/IMP-039.md), [IMP-045](tasks/IMP-045.md) |
 | [IMP-061](tasks/IMP-061.md) | READY | [IMP-008](tasks/IMP-008.md), [IMP-010](tasks/IMP-010.md) |
 | [IMP-062](tasks/IMP-062.md) | READY | [IMP-014](tasks/IMP-014.md), [IMP-032](tasks/IMP-032.md) |

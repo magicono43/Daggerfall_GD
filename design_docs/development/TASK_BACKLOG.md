@@ -1,3 +1,8 @@
+**2026-12-22 · M3 order approved.** Follow the [five assignments](M3_WORLD_LOCATIONS_AND_TRAVEL.md#delivery-order).
+The playable locations assignment joins existing WORLD, LOC and MOVE work.
+IMP-026 and IMP-059 share the World Map. Playable Fast Travel precedes
+IMP-027. Wider travel integrations remain in M4.
+
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
 M2 requires no further work on the old runner.
@@ -9,13 +14,12 @@ The [acceptance record](evidence/IMP-025-3-BOUNDS-2026-12-22.md#parent-acceptanc
 identifies the remaining integrations for M3. M3 remains open.
 Earlier pending statuses reflect the scope at the time.
 
-**2026-12-22 · IMP-057 Increments 1 and 2 accepted.** The user accepted
-[terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md) and
-[jobs and residency](evidence/IMP-057-2-RESIDENCY-2026-12-22.md).
-The [publication assignment](handoffs/IMP-057-INCREMENT-3-PROMPT.md) has
-[implementation and focused evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.md)
-for user review. Increment 3 awaits acceptance.
-[IMP-057](tasks/IMP-057.md) and M3 remain open.
+**2026-12-22 · IMP-057 complete.** The user accepted
+[publication](evidence/IMP-057-3-PUBLICATION-2026-12-22.md) and
+[IMP-057](tasks/IMP-057.md) following [terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md)
+and [jobs and residency](evidence/IMP-057-2-RESIDENCY-2026-12-22.md).
+All listed prerequisites for [IMP-026](tasks/IMP-026.md) are satisfied.
+M3 remains open.
 
 **Periodic health delivered for review, 2026-12-09:** regeneration and damage over
 time now use real casting, HUD hands, elemental feedback and shared enemy AI/API,
@@ -848,8 +852,9 @@ their own authorization; no other task was begun.
 | [IMP-024](tasks/IMP-024.md) | Room visuals and local audio | [M2](MILESTONES.md#m2) | READY |
 | [IMP-025](tasks/IMP-025.md) | World coordinates, residency and exterior activation | [M3](MILESTONES.md#m3) | READY |
 | [IMP-057](tasks/IMP-057.md) | Terrain generation and seam publication | [M3](MILESTONES.md#m3) | READY |
-| [IMP-026](tasks/IMP-026.md) | Discovery, maps and world state | [M3](MILESTONES.md#m3) | READY |
-| [IMP-027](tasks/IMP-027.md) | Civilian and service population | [M3](MILESTONES.md#m3) | READY |
+| [IMP-026](tasks/IMP-026.md) | Discovery, local maps, World Map and world state. [Playable locations](M3_WORLD_LOCATIONS_AND_TRAVEL.md#playable-world-locations) join the first two increments. | [M3](MILESTONES.md#m3) | READY |
+| [IMP-059](tasks/IMP-059.md) | World Map destinations and playable Fast Travel | [M3](MILESTONES.md#m3) with [M4 integrations](tasks/IMP-059.md#m4-integrations) | READY |
+| [IMP-027](tasks/IMP-027.md) | Civilian and service population after the M3 travel route | [M3](MILESTONES.md#m3) | READY |
 | [IMP-028](tasks/IMP-028.md) | Quest source parsing and ordered execution | [M3](MILESTONES.md#m3) | READY |
 | [IMP-029](tasks/IMP-029.md) | Quest world resource binding and death handoff | [M3](MILESTONES.md#m3) | READY |
 | [IMP-032](tasks/IMP-032.md) | Faction identity, standing and guild membership | [M3](MILESTONES.md#m3) | READY |
@@ -876,7 +881,6 @@ their own authorization; no other task was begun.
 | [IMP-046](tasks/IMP-046.md) | Paid item, training and magical services | [M4](MILESTONES.md#m4) | READY |
 | [IMP-048](tasks/IMP-048.md) | Vampirism and lycanthropy | [M4](MILESTONES.md#m4) | READY |
 | [IMP-049](tasks/IMP-049.md) | Ambient encounters and travel threat hooks | [M4](MILESTONES.md#m4) | READY |
-| [IMP-059](tasks/IMP-059.md) | Travel quotation and placement settlement | [M4](MILESTONES.md#m4) | READY |
 | [IMP-064](tasks/IMP-064.md) | Object utility, detection and item actions | [M4](MILESTONES.md#m4) | READY |
 | [IMP-050](tasks/IMP-050.md) | Executable mod activation and registration | [M5](MILESTONES.md#m5) | READY |
 | [IMP-051](tasks/IMP-051.md) | Mod owner extensions and persistence | [M5](MILESTONES.md#m5) | READY |

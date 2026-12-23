@@ -1,3 +1,9 @@
+**2026-12-22 · M3 delivery order approved.** [Discovery facts](handoffs/IMP-026-INCREMENT-1-PROMPT.md)
+are next. Follow the [M3 plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) and
+[scoped prerequisites](DEPENDENCY_GRAPH.md#m3-delivery-order). The
+World Map and playable Fast Travel are M3 requirements. IMP-027 now
+waits for the M3 route. Planning updates do not establish delivery.
+
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
 M2 requires no further work on the old runner.
@@ -9,13 +15,12 @@ The [acceptance record](evidence/IMP-025-3-BOUNDS-2026-12-22.md#parent-acceptanc
 identifies the remaining integrations for M3. M3 remains open.
 Earlier pending statuses reflect the scope at the time.
 
-**2026-12-22 · IMP-057 Increments 1 and 2 accepted.** The user accepted
-[terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md) and
-[jobs and residency](evidence/IMP-057-2-RESIDENCY-2026-12-22.md).
-The [publication assignment](handoffs/IMP-057-INCREMENT-3-PROMPT.md) has
-[implementation and focused evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.md)
-for user review. Increment 3 awaits acceptance.
-[IMP-057](tasks/IMP-057.md) and M3 remain open.
+**2026-12-22 · IMP-057 complete.** The user accepted
+[publication](evidence/IMP-057-3-PUBLICATION-2026-12-22.md) and
+[IMP-057](tasks/IMP-057.md) following [terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md)
+and [jobs and residency](evidence/IMP-057-2-RESIDENCY-2026-12-22.md).
+All listed prerequisites for [IMP-026](tasks/IMP-026.md) are satisfied.
+M3 remains open.
 
 **Periodic health delivered for review, 2026-12-09:** regeneration and damage over
 time now use real casting, HUD hands, elemental feedback and shared enemy AI/API,
@@ -802,6 +807,17 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 
 ## Implementation sequence
 
+| Current M3 assignment | Execution readiness |
+| --- | --- |
+| IMP-026 Increment 1 | Direct prerequisites accepted. Prompt prepared, awaiting implementation direction. |
+| Playable world locations | After discovery facts. Stock exterior, interior and dungeon traversal must work together. |
+| IMP-026 Increment 2 and World Map | After playable locations. Includes the selection portion of IMP-059 Increment 1. |
+| IMP-059 M3 Fast Travel | After map selection, with the required time, environment, payment, placement and character providers. |
+| IMP-027 | The original technical prerequisites are available. Start after the actual M3 Fast Travel route. |
+
+The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
+Earlier dated readiness statements describe their original scopes.
+
 **Final IMP-005 acceptance, 2026-11-20:** All three assigned increments are
 user-accepted. IMP-007/008/009/010 are fully prerequisite-cleared; IMP-028/050 retain
 their other prerequisites. IMP-006 already cleared IMP-003 and awaits explicit
@@ -846,7 +862,7 @@ The user approved **GDScript for the main game, UI and tools**, with **C++ GDExt
 2. IMP-002's session/modal shell and IMP-003's shared verification entry points are delivered after IMP-001; retain their named real-provider checks. Together these interfaces support real data/package preparation.
 3. Follow the verified dependency waves in the second audit. Implement broad cards through their approved independently testable increments.
 4. The user [confirmed M2 complete](evidence/M2-ACCEPTANCE-2026-12-22.md), including the integrated encounter, native continuation, timing and preview. No legacy runner work is required for M2.
-5. At M3, verify the approved opening queue/exterior tutorial, actual economy initialization, quest reward/fault retry and restore against real owners.
+5. At M3, verify the approved opening queue and exterior tutorial, actual economy initialization, walkable world locations, World Map selection, Fast Travel, populated destinations, quest reward and fault retry, and native restore against real owners.
 6. At M4/M5, close named later-provider assertions and required Windows exports. Preserve all approved conditional capability and authoring scope.
 
 ## Acceptance and execution gates

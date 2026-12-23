@@ -1,3 +1,7 @@
+**2026-12-22 · M3 order approved.** The user moved the World Map and
+playable Fast Travel into M3. Follow the [next five assignments](#m3-world-and-travel)
+before continuing the wider quest and opening work.
+
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
 M2 requires no further work on the old runner.
@@ -29,8 +33,8 @@ The proposed build order targets Godot 4.7.2. Gameplay authority comes from the 
 | --- | --- | --- |
 | 1 | [M1 foundation](MILESTONES.md#m1) | Start through setup with validated content, recover from invalid inputs, and reproduce a fixture failure. |
 | 2 | [M2 playable room](MILESTONES.md#m2) · [Complete](evidence/M2-ACCEPTANCE-2026-12-22.md) | Enter a small test encounter through the normal session and placement seams, move, fight, loot, save and reload. |
-| 3 | [M3 new character and quest](MILESTONES.md#m3) | Create a character, finish approved opening presentations, walk between a settlement and dungeon, complete a supported quest and restore it from a save. |
-| 4 | [M4 wider loops](MILESTONES.md#m4) | Exercise progression/rest, traversal and travel, magic crafting, trade services and law through connected workflows. |
+| 3 | [M3 new character, world travel and quest](MILESTONES.md#m3) | Create a character, finish the opening, explore settlements and dungeons, walk and use the World Map to Fast Travel, complete a quest and resume from a save. |
+| 4 | [M4 wider loops](MILESTONES.md#m4) | Extend travel with transport, banking, encounters and services. Exercise progression, rest, traversal, magic crafting, trade and law. |
 | 5 | [M5 extensibility](MILESTONES.md#m5) | Exercise permitted mod execution, extension compatibility and authoring workflows in an exported candidate. |
 
 ## Critical path
@@ -40,16 +44,23 @@ and [M2](evidence/M2-ACCEPTANCE-2026-12-22.md) are accepted. The [playable plan]
 connected entry, movement, combat, loot, audio and native continuation.
 New Game now starts the player's created character in Privateer's Hold.
 
-The user accepted [IMP-025](tasks/IMP-025.md), [terrain data](evidence/IMP-057-1-TERRAIN-2026-12-22.md)
-and [jobs and residency](evidence/IMP-057-2-RESIDENCY-2026-12-22.md).
-The [publication assignment](handoffs/IMP-057-INCREMENT-3-PROMPT.md) has
-[implementation and focused evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.md).
-Increment 3 and [IMP-057](tasks/IMP-057.md) await user acceptance.
-Other [M3 work](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order)
-eligible to start includes [civilian and service population](tasks/IMP-027.md)
-and [climate, light and ambience](tasks/IMP-035.md), alongside quest execution,
-factions and remaining spell delivery. The full [opening](tasks/IMP-036.md) still needs
-campaign providers. CORE-009 and DEV-007 retain their existing deferrals.
+The user accepted [IMP-025](tasks/IMP-025.md) and all of [IMP-057](tasks/IMP-057.md),
+including [terrain publication](evidence/IMP-057-3-PUBLICATION-2026-12-22.md).
+
+## M3 world and travel
+
+Follow the [M3 delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) in this order.
+
+1. [IMP-026 Increment 1](handoffs/IMP-026-INCREMENT-1-PROMPT.md) connects discovery facts to gameplay and native saves. The prompt is prepared.
+2. The [playable world locations assignment](M3_WORLD_LOCATIONS_AND_TRAVEL.md#playable-world-locations) connects classic settlements, buildings, interiors and dungeon entrances to the walkable exterior.
+3. [IMP-026 Increment 2](tasks/IMP-026.md#approved-discovery-increments) adds local maps and the browsable World Map, with regional search and destination selection from IMP-059.
+4. [IMP-059 Fast Travel](M3_WORLD_LOCATIONS_AND_TRAVEL.md#fast-travel) connects quotes, fares, elapsed consequences, interruption, arrival and native continuation between supported locations.
+5. [IMP-027](tasks/IMP-027.md) populates those places with civilians and service actors.
+
+Bring in [climate and light](tasks/IMP-035.md) as needed for the route.
+Keep the remaining map, quest, faction, spell, [opening](tasks/IMP-036.md)
+and restore obligations in M3. [M4](MILESTONES.md#m4) retains the wider
+travel integrations. CORE-009 and DEV-007 retain their existing deferrals.
 Comprehensive checkpoints and Windows exports require explicit authorization.
 
 ## Conditional concurrency

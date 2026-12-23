@@ -18,6 +18,7 @@ If documents materially conflict, follow the clarification rules in AGENTS.md ra
 ## Planning and delivery
 
 - [Roadmap](development/ROADMAP.md): overall delivery direction.
+- [M3 playable locations, World Map and Fast Travel](development/M3_WORLD_LOCATIONS_AND_TRAVEL.md) covers the current assignment order and playable outcomes before population.
 - [Task backlog](development/TASK_BACKLOG.md): task scope and handoff rules.
 - [Dependency graph](development/DEPENDENCY_GRAPH.md): implementation prerequisites and order.
 - [Milestones](development/MILESTONES.md): progressively playable integration and acceptance gates.

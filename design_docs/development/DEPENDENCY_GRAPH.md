@@ -1,3 +1,8 @@
+**2026-12-22 · [M3 delivery order](#m3-delivery-order).** Playable
+locations and World Map selection precede Fast Travel. The M3 route
+precedes population. The four wider travel integrations move to joint
+M4 checks.
+
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
 M2 requires no further work on the old runner.
@@ -34,10 +39,13 @@ before further milestone progression.
 The user accepted the complete P1 → P2 → P3 → P4 → P5 sequence and
 [closed the M2 integrations](evidence/M2-ACCEPTANCE-2026-12-22.md), including
 IMP-023 and IMP-024 agreement on the saved scene and its preview.
-[IMP-025 acceptance](tasks/IMP-025.md) satisfies the last listed prerequisite
+[IMP-025 acceptance](tasks/IMP-025.md) satisfied the original prerequisites
 for [IMP-027](tasks/IMP-027.md), [IMP-035](tasks/IMP-035.md) and
-[IMP-057](tasks/IMP-057.md). [IMP-026](tasks/IMP-026.md) still needs IMP-057.
-All direct edges remain in place for traceability.
+[IMP-057](tasks/IMP-057.md). IMP-027 now also waits for the
+[M3 travel route](tasks/IMP-059.md#m3-fast-travel). The user accepted
+[IMP-057 publication and the parent task](evidence/IMP-057-3-PUBLICATION-2026-12-22.md)
+on 2026-12-22, satisfying the last listed prerequisite for [IMP-026](tasks/IMP-026.md).
+The [current graph](#direct-task-prerequisites) reflects the revised order.
 IMP-028, IMP-032 and IMP-033 have their listed prerequisite contributions
 and await user direction on scope.
 
@@ -340,6 +348,32 @@ flowchart LR
   M4 --> M5[Extensibility and release tooling]
 ```
 
+## M3 delivery order
+
+The user approved this [assignment sequence](M3_WORLD_LOCATIONS_AND_TRAVEL.md)
+on 2026-12-22. The direct table below uses the following scopes. These
+qualifications also apply to the audit waves and task cards.
+
+| Deliver | Must be available first |
+| --- | --- |
+| IMP-026 Increment 1 | Accepted IMP-023, IMP-025 and IMP-057. |
+| [Playable world locations](M3_WORLD_LOCATIONS_AND_TRAVEL.md#playable-world-locations) | Discovery facts plus the real DATA, LOC, WORLD, MOVE, terrain and native entry paths. This is joint integration of existing owners. |
+| IMP-026 Increment 2 and IMP-059 destination selection | Playable locations. Connect UI-019 and TIME-012 against the same discovery facts in one step. |
+| [M3 Fast Travel](tasks/IMP-059.md#m3-fast-travel) | The map step, time, tender, native session, geography and relevant IMP-035 route and arrival context. Use the real UI-020 and CHAR-013 contributions from IMP-039. |
+| IMP-027 | Its original prerequisites and the playable M3 trip, including arrival and continuation. |
+
+For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
+required environment and IMP-059 means the playable travel scope. Finish
+the other IMP-026 and IMP-035 work in M3. IMP-029 and IMP-038 retain their
+existing prerequisites. The IMP-051 dependency still requires the wider
+IMP-059 integrations.
+
+The first trip uses real carried tender. Requiring full banking here
+would create a cycle through IMP-045, IMP-037 and IMP-027. Keep IMP-039,
+IMP-040, IMP-045 and IMP-049 as [M4 joint checks](tasks/IMP-059.md#m4-integrations)
+for their remaining scopes. An option that needs a missing provider stays
+unavailable until that provider works.
+
 ## Direct task prerequisites
 
 Execution update, 2026-11-19: IMP-001's assigned Windows startup increment is
@@ -366,6 +400,10 @@ IMP-005, which also has IMP-002 delivered and is now fully prerequisite-cleared.
 IMP-006/011 remain prerequisite-cleared. Real IMP-005 publication and later enabled
 adapter/schema/owner gates remain open. No dependency edge changed and no next
 task is authorized by this handoff.
+
+Apply the [M3 delivery order](#m3-delivery-order) to the staged dependencies
+below. The IMP-059 row gates the playable trip. Its destination selection
+work starts with the World Map.
 
 | Task | Must complete first |
 | --- | --- |
@@ -398,12 +436,13 @@ task is authorized by this handoff.
 | [IMP-028](tasks/IMP-028.md) | [IMP-005](tasks/IMP-005.md), [IMP-009](tasks/IMP-009.md), [IMP-014](tasks/IMP-014.md) |
 | [IMP-032](tasks/IMP-032.md) | [IMP-006](tasks/IMP-006.md), [IMP-009](tasks/IMP-009.md), [IMP-014](tasks/IMP-014.md), [IMP-016](tasks/IMP-016.md) |
 | [IMP-033](tasks/IMP-033.md) | [IMP-007](tasks/IMP-007.md), [IMP-014](tasks/IMP-014.md), [IMP-018](tasks/IMP-018.md), [IMP-019](tasks/IMP-019.md) |
-| [IMP-027](tasks/IMP-027.md) | [IMP-007](tasks/IMP-007.md), [IMP-013](tasks/IMP-013.md), [IMP-025](tasks/IMP-025.md) |
 | [IMP-035](tasks/IMP-035.md) | [IMP-008](tasks/IMP-008.md), [IMP-014](tasks/IMP-014.md), [IMP-024](tasks/IMP-024.md), [IMP-025](tasks/IMP-025.md) |
 | [IMP-057](tasks/IMP-057.md) | [IMP-025](tasks/IMP-025.md) |
 | [IMP-058](tasks/IMP-058.md) | [IMP-023](tasks/IMP-023.md), [IMP-033](tasks/IMP-033.md) |
 | [IMP-062](tasks/IMP-062.md) | [IMP-014](tasks/IMP-014.md), [IMP-032](tasks/IMP-032.md) |
 | [IMP-026](tasks/IMP-026.md) | [IMP-023](tasks/IMP-023.md), [IMP-025](tasks/IMP-025.md), [IMP-057](tasks/IMP-057.md) |
+| [IMP-059](tasks/IMP-059.md) | [IMP-014](tasks/IMP-014.md), [IMP-017](tasks/IMP-017.md), [IMP-023](tasks/IMP-023.md), [IMP-025](tasks/IMP-025.md), [IMP-026](tasks/IMP-026.md), [IMP-035](tasks/IMP-035.md) |
+| [IMP-027](tasks/IMP-027.md) | [IMP-007](tasks/IMP-007.md), [IMP-013](tasks/IMP-013.md), [IMP-025](tasks/IMP-025.md), [IMP-059](tasks/IMP-059.md) |
 | [IMP-034](tasks/IMP-034.md) | [IMP-033](tasks/IMP-033.md), [IMP-058](tasks/IMP-058.md) |
 | [IMP-037](tasks/IMP-037.md) | [IMP-017](tasks/IMP-017.md), [IMP-027](tasks/IMP-027.md), [IMP-032](tasks/IMP-032.md), [IMP-062](tasks/IMP-062.md) |
 | [IMP-029](tasks/IMP-029.md) | [IMP-021](tasks/IMP-021.md), [IMP-026](tasks/IMP-026.md), [IMP-027](tasks/IMP-027.md), [IMP-028](tasks/IMP-028.md) |
@@ -425,7 +464,6 @@ task is authorized by this handoff.
 | [IMP-060](tasks/IMP-060.md) | [IMP-026](tasks/IMP-026.md), [IMP-037](tasks/IMP-037.md), [IMP-039](tasks/IMP-039.md), [IMP-045](tasks/IMP-045.md) |
 | [IMP-040](tasks/IMP-040.md) | [IMP-012](tasks/IMP-012.md), [IMP-025](tasks/IMP-025.md), [IMP-033](tasks/IMP-033.md), [IMP-060](tasks/IMP-060.md) |
 | [IMP-046](tasks/IMP-046.md) | [IMP-034](tasks/IMP-034.md), [IMP-037](tasks/IMP-037.md), [IMP-039](tasks/IMP-039.md), [IMP-040](tasks/IMP-040.md), [IMP-045](tasks/IMP-045.md), [IMP-047](tasks/IMP-047.md), [IMP-060](tasks/IMP-060.md) |
-| [IMP-059](tasks/IMP-059.md) | [IMP-025](tasks/IMP-025.md), [IMP-035](tasks/IMP-035.md), [IMP-039](tasks/IMP-039.md), [IMP-040](tasks/IMP-040.md), [IMP-045](tasks/IMP-045.md), [IMP-049](tasks/IMP-049.md) |
 | [IMP-050](tasks/IMP-050.md) | [IMP-005](tasks/IMP-005.md), [IMP-028](tasks/IMP-028.md) |
 | [IMP-052](tasks/IMP-052.md) | [IMP-002](tasks/IMP-002.md), [IMP-019](tasks/IMP-019.md), [IMP-020](tasks/IMP-020.md), [IMP-024](tasks/IMP-024.md), [IMP-026](tasks/IMP-026.md), [IMP-032](tasks/IMP-032.md) |
 | [IMP-054](tasks/IMP-054.md) | [IMP-008](tasks/IMP-008.md), [IMP-013](tasks/IMP-013.md), [IMP-025](tasks/IMP-025.md) |
@@ -441,7 +479,8 @@ task is authorized by this handoff.
 | CORE, UI and SAVE | Scope input eligibility, requests and completion before creating a replacement session. | Real restore publishes completion only when owners and placement agree. |
 | WORLD, LOC and MOVE | Validate geometry and pose using a bounded local fixture. Freeze coordinate and rebase contracts first. | Stage streamed collision and seam readiness, then restore exterior and discovery state. |
 | NPC, COMBAT, CHAR, ITEM and MAGIC | Exercise baseline physical attack and non-enchanted loot with an agreed effect query. NPC intent and COMBAT commitment need a joint trace. | Integrate spell effects, enchanted equipment, enemy ranged delivery and death/quest receipts. |
-| QUEST, NPC, FACT, ECON and owner actions | Register parseable grammar, execute fixture verbs, then bind real sites, actors and eligible offers. | Enable rewards, guild offers, opening content and restoration against real owners. Later legal, travel or magic service verbs require the relevant M4 provider. |
+| QUEST, NPC, FACT, ECON and owner actions | Register parseable grammar, execute fixture verbs, then bind real sites, actors and eligible offers. | Enable rewards, guild offers, opening content and restoration against real owners. Use supported M3 travel where applicable. Later legal, specialized travel or magic service verbs require the relevant M4 provider. |
+| Maps, TIME, ECON, WORLD and MOVE | M3 selection and travel use the character's known sites, real fare, time and checked placement. | Recheck populated destinations and quest continuity in M3. Complete transport, credit, progression, threat and service integrations in M4. |
 | TIME, ECON, FACT and LAW | Establish time advancement and regional queries, then route incidents through an explicit contract. | Integrate real default events when the ledger exists and verify exactly one legal consequence. |
 | DATA, MOD, CORE and owner registration | Validate identity, provider order and publication through the data-only seam. | Integrate executable capabilities, custom registrations and mod payload compatibility under M5. |
 | DEV-014 and implementation fixtures | Independent invocation and reporting. M2 enemy and restore checks accepted with the [runner exception](evidence/M2-ACCEPTANCE-2026-12-22.md). | Verify quest fault and retry at M3. |
