@@ -49,6 +49,11 @@ static func layout_reason(s: Variant, doors: Dictionary) -> String:
 		seen[key] = true
 	return ""
 
+static func valid_name(v: Variant) -> bool:
+	if v is String: return v.length()<=256 and v.strip_edges()==v
+	if not v is Dictionary or v.get("source")!="classic-seed": return false
+	return v.size()==1 or (v.size()==2 and v.get("previous") is String and v.previous.length()<=256)
+
 static func reason(v: Dictionary) -> String:
 	if not exact(v,["schema","kind","site","layout","host","tile_origin","priority","hidden","buildings","markers","fade","blocked","provenance"]) or not Geo.valid_ref(v.site) or not Geo.valid_ref(v.layout) or v.host == v.layout or not v.tile_origin is Array or v.tile_origin.size() != 2:
 		return "Expected geographic settlement with explicit southwest tile origin."
@@ -59,7 +64,7 @@ static func reason(v: Dictionary) -> String:
 		if not (t is float or t is int) or not is_finite(t) or t < 0 or t > 10: return "Invalid settlement fade duration."
 	var seen := {}
 	for b: Variant in v.buildings:
-		if not b is Dictionary or not exact(b,["placement","building","inspect","enter","name","access"]+(["lighting"] if b.has("lighting") else [])) or not D.stable_id(b.placement) or not D.stable_id(b.building) or not b.inspect is bool or not b.enter is bool or not D.text(b.name) or b.name.length() > 256: return "Scoped building discovery and access required."
+		if not b is Dictionary or not exact(b,["placement","building","inspect","enter","name","access"]+(["lighting"] if b.has("lighting") else [])+(["disclosures"] if b.has("disclosures") else [])) or not D.stable_id(b.placement) or not D.stable_id(b.building) or not b.inspect is bool or not b.enter is bool or not valid_name(b.name) or not Geo.valid_disclosures(b.get("disclosures",{})): return "Scoped building discovery and access required."
 		var key: String = b.placement+"/"+b.building
 		if seen.has(key): return "Duplicate building policy "+key
 		seen[key] = true
@@ -95,7 +100,7 @@ static func check_grid(s: Dictionary, placements: Array) -> String:
 		elif not N.equal_input(p.get("grid"),[x,y]): return "MAPS grid mismatch "+p.id
 	return ""
 
-const NAMED := [0,2,3,5,6,7,8,9,10,11,12,13,14,15]
+const NAMED := [0,2,3,5,6,7,8,9,10,11,12,13,14,15,16]
 
 ## DFU RMBLayout.GetLocationBuildingData, matching by building type in
 ## southwest-first MAPS order. Only the fields used by a supported doorway

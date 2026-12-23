@@ -6,6 +6,11 @@ const VERSION := "dfu-dfrandom-v1"
 var _initialized := false
 var _state := 0
 var raw_count := 0
+## C# srand(int) explicitly casts to uint. Keep create() unsigned-only.
+static func from_signed(seed: Variant) -> RefCounted:
+	if not seed is int or seed < -2147483648 or seed > 2147483647: return null
+	return create(seed & 0xffffffff)
+
 static func create(seed: Variant) -> RefCounted:
 	if typeof(seed) != TYPE_INT or seed < 0 or seed > 0xffffffff:
 		return null

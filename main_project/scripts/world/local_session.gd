@@ -22,6 +22,7 @@ var crossing: RefCounted
 var visit: RefCounted
 var readables: RefCounted
 var discovery: RefCounted
+var maps: RefCounted
 var _source := {} # Retain the source through provisional activation and rollback.
 var spatial: RefCounted
 var nearby: RefCounted
@@ -48,6 +49,7 @@ func _init(core: RefCounted) -> void:
 	visit = preload("res://scripts/world/dungeon_visit.gd").new(core)
 	readables = preload("res://scripts/world/readables.gd").new(self)
 	discovery = preload("res://scripts/world/discovery.gd").new(self)
+	maps = preload("res://scripts/world/place_maps.gd").new(self)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_local_world","reason":reason}
 func _assembly() -> Node:
 	var core: RefCounted = _core.get_ref()
@@ -203,7 +205,7 @@ func finish_boundary(owner: Object, success: bool) -> void:
 func _membership(state: Dictionary) -> Dictionary:
 	return {"site":state.location,"layout":state.layout,"area":state.area.kind,"visit":state.area.get("visit",state.visit.id),"doorway":state.area.get("entrance",state.get("traversal",{}).get("doorway",""))}
 
-func status_context(scope: String) -> Dictionary:
+func status_context(scope: String, locale := "") -> Dictionary:
 	if scope != _scope or _state.is_empty() or scope != _core.get_ref().snapshot().session: return fail("Current WORLD identity unavailable.")
 	var state: Dictionary = _source.get("state",_state)
 	if state.area.kind == "dungeon":
@@ -219,7 +221,7 @@ func status_context(scope: String) -> Dictionary:
 	if key.is_empty(): return fail("No public location.")
 	var read: Dictionary = _assembly().registry.query("geography.inputs",key.get_slice("#",0),key.get_slice("#",1))
 	if not read.ok: return fail("Public location unavailable.")
-	return {"ok":true,"session":scope,"layout":state.layout,"location":key,"name":read.record.value.data.name}
+	return {"ok":true,"session":scope,"layout":state.layout,"location":key,"name":preload("res://scripts/world/place_maps.gd").localized(read.record.value.data,locale).name}
 
 func building_lighting(scope: String) -> Dictionary:
 	if scope != _scope or _state.get("area",{}).get("kind") != "building" or not _source.is_empty(): return {}

@@ -207,6 +207,17 @@ func build(frame: Texture2D, grid: Texture2D, compass: Texture2D, strip: Texture
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_controls = preload("res://scripts/ui/automap_controls.gd").new()
 	_controls.build(self,frame,grid,compass,strip)
+	if shell.core.world.maps.context(scope).get("area")=="building":
+		var town := Button.new()
+		town.text = shell.place_map.parent_title()
+		style(town)
+		town.position = Vector2(244,3)
+		town.size = Vector2(70,12)
+		_canvas.add_child(town)
+		buttons.town = town
+		var guard: String = layer
+		town.pressed.connect(func():
+			if active() and layer==guard: command("town"))
 	rebuild_geometry()
 
 func rebuild_geometry() -> void:
@@ -358,6 +369,10 @@ func _zoom(fraction: float) -> void:
 
 func command(id: String, alternate = false, amount = 1.0) -> void:
 	if not active() or not _child.is_empty(): return
+	if id=="town" and buttons.has("town"):
+		_cancel_input()
+		shell.place_map.open(true)
+		return
 	var nav: Dictionary = profile.navigation
 	match id:
 		"forward","backward","left","right":
@@ -857,6 +872,9 @@ func route(event: InputEvent) -> bool:
 	if event is InputEventJoypadMotion or event is InputEventJoypadButton:
 		return _controls.controller_input(event,identity,focused,action)
 	if event is InputEventKey:
+		if buttons.has("town") and event.physical_keycode==int(profile.get("places",{}).get("keys",{}).get("town",KEY_T)) and event.get_modifiers_mask()==0 and not event.physical_keycode in profile.keys.values():
+			command("town")
+			return true
 		_controls.key_input(event,identity)
 		return true # Block implicit Godot focus and button actions on unassigned keys.
 	return false

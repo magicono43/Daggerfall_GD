@@ -59,12 +59,19 @@ var spellbook_view: Control
 var quick_use: Control
 var lantern_picker: Control
 var automap_view: Control
+var place_map: Control
+
+func open_map_link(owner: Object, link: Dictionary) -> Dictionary:
+	if owner==null or owner!=core.provider or not windows.top().is_empty(): return {"ok":false}
+	return place_map.open(false,owner,link)
+
 var player_magic_input: RefCounted
 const STOCK_MAP := "stock.automap-v1"
 var _opening_automap := false
 
 func open_automap(stock_fallback := false) -> Dictionary:
 	if _opening_automap or not windows.top().is_empty() or automap_view.active(): return {"ok":false,"kind":"busy"}
+	if core.world.outdoors(): return place_map.open(true)
 	var read: Dictionary = core.automap.profile()
 	if not read.ok: return read
 	var selected: String = STOCK_MAP if stock_fallback else read.value.view
@@ -1405,6 +1412,9 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	lantern_picker.shell = self
 	host.add_child(lantern_picker)
 	core.retiring.connect(_retire_light)
+	place_map = preload("res://scripts/ui/place_map_view.gd").new()
+	place_map.bind(self)
+	host.add_child(place_map)
 	automap_view = preload("res://scripts/ui/automap_view.gd").new()
 	automap_view.bind(self); automap_view.set_meta("provider","stock.automap-v1"); host.add_child(automap_view)
 	core.casting.world = preload("res://scripts/combat/magic_contact_world.gd").new(self)
@@ -1737,6 +1747,7 @@ func dispose() -> void:
 	if is_instance_valid(spellbook_view): spellbook_view.free()
 	if is_instance_valid(quick_use): quick_use.free()
 	if is_instance_valid(lantern_picker): lantern_picker.free()
+	if is_instance_valid(place_map): place_map.free()
 	if is_instance_valid(automap_view): automap_view.free()
 	gameplay_hud.free()
 	vitals_view.free()
@@ -1875,6 +1886,7 @@ func deliver_input() -> Array[Dictionary]:
 				"magic_item": opened = quick_use.open()
 				"notebook": opened = core.world.readables.notebook(self)
 				"automap": opened = open_automap()
+				"travel": opened = place_map.open(false)
 				"rest": opened = open_rest()
 				_: opened = {"ok":false,"kind":"unsupported"}
 			if scope != core.gates.session: return results
@@ -1897,6 +1909,7 @@ func options() -> void:
 	if top.get("window") == "reading": core.world.readables.back(); return
 	if top.get("window") == "spellbook" and not core.busy(): spellbook_view.back(); return
 	if top.get("window") == "magic_item" and not core.busy(): quick_use.close(); return
+	if top.get("window") in ["place-map","place-map-child"] and not core.busy(): place_map.back(); return
 	if top.get("window") in ["automap","automap-child"] and not core.busy(): automap_view.back(); return
 	if top.get("window") in ["rest","rest-blocked"]: rest_view.back(); return
 	if top.get("window") == "status-info" and not core.busy(): status_view.back(); return
@@ -2020,7 +2033,7 @@ func render() -> void:
 		view._sync()
 		return
 	var picker_on_top := top_window == "magic_item"
-	var standalone := top_window in ["status-info","character-sheet","spellbook","magic_item","reading","automap","automap-child"] and not core.busy()
+	var standalone := top_window in ["status-info","character-sheet","spellbook","magic_item","reading","automap","automap-child","place-map","place-map-child"] and not core.busy()
 	if picker_on_top and (action_input.disconnect_pending() or core.busy() or not quit_phase.is_empty()):
 		quick_use.interrupt()
 		standalone = false

@@ -357,8 +357,8 @@ qualifications also apply to the audit waves and task cards.
 | Deliver | Must be available first |
 | --- | --- |
 | [IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) · accepted | Accepted IMP-023, IMP-025 and IMP-057. |
-| [Playable world locations](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md) | Discovery facts accepted at `2ac8d03`. The real DATA, LOC, WORLD, MOVE, terrain and native entry paths supply the prerequisites for this joint integration. |
-| IMP-026 Increment 2 and IMP-059 destination selection | Playable locations. Connect UI-019 and TIME-012 against the same discovery facts in one step. |
+| [Playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) · accepted | Discovery facts accepted at `2ac8d03`. The real DATA, LOC, WORLD, MOVE, terrain and native entry paths supply the prerequisites for this joint integration. |
+| [IMP-026 Increment 2 and IMP-059 destination selection](handoffs/IMP-026-INCREMENT-2-PROMPT.md) | Playable locations accepted through `a061f857`. [UI-019 and TIME-012](evidence/IMP-026-2-MAPS-2026-12-23.md) now use the same discovery facts. Joint user review remains open. |
 | [M3 Fast Travel](tasks/IMP-059.md#m3-fast-travel) | The map step, time, tender, native session, geography and relevant IMP-035 route and arrival context. Use the real UI-020 and CHAR-013 contributions from IMP-039. |
 | IMP-027 | Its original prerequisites and the playable M3 trip, including arrival and continuation. |
 

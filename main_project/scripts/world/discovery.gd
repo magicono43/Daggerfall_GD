@@ -5,7 +5,10 @@ const Geo = preload("res://scripts/data/geography_inputs.gd")
 const Areas = preload("res://scripts/data/exterior_areas.gd")
 const Catalog = preload("res://scripts/data/readables.gd")
 const IDs = preload("res://scripts/item/identity_allocator.gd")
-const VERSION := "world-discovery-v1"
+const Names = preload("res://scripts/loc/building_names.gd")
+const VERSION := "world-discovery-v2"
+var revision := 0
+signal changed
 const MAX_TIME := 9223372036854775807
 enum ExactSource { STARTING, EARNED }
 var _world: WeakRef
@@ -14,6 +17,7 @@ var _clock: RefCounted
 var _scope := ""
 var _ticket := -1
 var _exact := {} # Effective site set. A starting mark survives every withdrawal.
+var _building_ids := {} # Active building grants by stable site. Rebuilt on bind.
 var _due := {} # Only unexpired temporary contributions.
 var _next := 0
 
@@ -24,10 +28,13 @@ static func failure(reason: String) -> Dictionary:
 	return {"ok":false,"kind":"invalid_discovery","reason":reason}
 
 static func empty(character: String, defaults: Dictionary) -> Dictionary:
-	return {"schema":VERSION,"character":character,"defaults":defaults,"sites":{},"buildings":{}}
+	return {"schema":VERSION,"character":character,"defaults":defaults,"sites":{},"buildings":{},"assignments":{},"labels":{}}
 
 func _facts() -> Dictionary:
 	return _world.get_ref()._state.knowledge.discovery
+
+func belongs_to(scope: String, character: Variant) -> bool:
+	return current(scope) and character==_facts().character
 
 func current(scope: String) -> bool:
 	var w: RefCounted = _world.get_ref()
@@ -57,6 +64,16 @@ func restore(owner: Object, packet: Dictionary) -> Dictionary:
 		knowledge["discovery"] = empty(character,{})
 		for mark: Dictionary in knowledge.map_records:
 			knowledge.discovery.sites[mark.site.local] = {"identity":mark.site.duplicate(),"grants":{"map":mark.rule.duplicate()}}
+	if knowledge.discovery.schema == "world-discovery-v1":
+		# The former record kept one literal, including the explicit empty string.
+		var facts: Dictionary = knowledge.discovery
+		facts.schema = VERSION
+		facts.assignments = {}
+		facts.labels = {}
+		for id: String in facts.buildings:
+			var row: Dictionary = facts.buildings[id]
+			facts.assignments[id] = Names.record(row,row.key,Names.literal(row.name))
+			row.erase("name")
 	if knowledge.discovery.character != character: return failure("The discoveries belong to another character.")
 	_bind(w._scope,w._assembly().registry,c.calendar)
 	return {"ok":true}
@@ -76,11 +93,17 @@ func _bind(scope: String, registry: RefCounted, clock: RefCounted) -> void:
 		for key: String in facts[group]:
 			var row: Dictionary = facts[group][key]
 			if group == "sites": _refresh(key,row.grants)
+			else: _index_building(row.key[0],key)
 			for source: String in row.grants:
 				if source.begins_with("source/"): _watch(group,key,source,int(row.grants[source].until))
 	if _next > 0: _expire(_clock.committed_ms(_scope))
 
+func _changed() -> void:
+	revision += 1
+	changed.emit()
+
 func retire() -> void:
+	revision += 1
 	if _clock != null and _clock.committed.is_connected(_time): _clock.committed.disconnect(_time)
 	_due.clear()
 	_next = 0
@@ -89,6 +112,7 @@ func retire() -> void:
 	_clock = null
 	_registry = null
 	_exact.clear()
+	_building_ids.clear()
 
 static func _precision(grants: Dictionary) -> String:
 	for source: String in grants:
@@ -119,13 +143,90 @@ func site(scope: String, key: String) -> Dictionary:
 		result["pixel"] = d.position.duplicate()
 	return result
 
-func building(scope: String, key: Array) -> Dictionary:
+func building(scope: String, key: Array, words := {}) -> Dictionary:
 	if not current(scope): return failure("No current discovery context.")
 	var row: Dictionary = _facts().buildings.get(JSON.stringify(key),{})
 	if row.is_empty(): return {"ok":true,"precision":"none"}
 	if _precision(row.grants) != "exact": return {"ok":true,"precision":"partial"}
 	# A local key is not an independent exact grant to its parent site.
-	return {"ok":true,"precision":"exact","building":row.key.duplicate(),"name":row.name}
+	var id := JSON.stringify(key)
+	var assignment: Dictionary = _facts().assignments[id].value
+	var name := Names.Policy.render(assignment,words)
+	var personal: String = _facts().labels.get(id,"")
+	var alias := ""
+	var quest := false
+	var sources: Array = row.grants.keys()
+	sources.sort()
+	for source: String in sources:
+		if not source.begins_with("source/"): continue
+		var grant: Dictionary = row.grants[source]
+		if grant.precision != "exact": continue
+		if alias.is_empty(): alias = grant.get("alias","")
+		quest = quest or grant.get("quest",false)
+	if alias.is_empty() and assignment.pattern == "sale": alias = words.get("House for Sale","House for Sale")
+	return {"ok":true,"precision":"exact","building":row.key.duplicate(),"name":name,"personal":personal,
+		"quest":quest,"alias":alias,"label":personal if not personal.is_empty() else (alias if not alias.is_empty() else name)}
+
+static func valid_label(value: Variant) -> bool:
+	if not value is String or value.length() > 80 or value.strip_edges()!=value: return false
+	var visible := false
+	for i in value.length():
+		var n: int = value.unicode_at(i)
+		if n < 32 or (n >= 127 and n <= 159) or (n >= 0x2028 and n <= 0x202e) or (n >= 0x2066 and n <= 0x2069): return false
+		if n > 32 and n not in [160,0x200b,0x200c,0x200d,0xfeff]: visible = true
+	return visible
+
+func edit_token(scope: String, key: Array) -> Dictionary:
+	if key.size()!=4 or not exact(scope,key[0]) or building(scope,key).get("precision")!="exact": return {}
+	return {"session":scope,"character":_facts().character,"content":_ticket,"revision":revision,"key":key.duplicate()}
+
+func edit(token: Dictionary, action: String, text := "") -> Dictionary:
+	var key: Variant = token.get("key")
+	if not key is Array or key.size()!=4 or not Geo.valid_ref(key[0]) or token!=edit_token(_scope,key):
+		return failure("Stale building selection.")
+	var id := JSON.stringify(key)
+	var facts := _facts()
+	var w: RefCounted = _world.get_ref()
+	var row: Dictionary = facts.assignments[id]
+	var binding := _binding(_registry,row.host,key)
+	if not w._source.is_empty() or w.crossing.busy() or not binding.ok or not Names.valid(row,binding): return failure("Building layout changed.")
+	if action=="clear" and text.is_empty():
+		if not facts.labels.erase(id): return failure("There is no personal label.")
+	elif action=="set" and valid_label(text):
+		if facts.labels.get(id) == text: return {"ok":true}
+		facts.labels[id] = text
+	else: return failure("Invalid personal label.")
+	_changed()
+	return {"ok":true}
+
+## Join only one region to the effective exact set. A partial source currently
+## authorizes area (region) only. Never forward a hidden key or its metadata.
+func places(scope: String, region: String) -> Array:
+	if not current(scope): return []
+	var read: Dictionary = _registry.point_query(Geo.DOMAIN,{"op":"region-places","region":region})
+	var result := []
+	if not read.ok: return []
+	var ids: PackedStringArray = read.ids
+	var names: PackedStringArray = read.names
+	var coords: PackedInt32Array = read.points
+	var texts: Dictionary = read.texts
+	for i in ids.size():
+		var id := ids[i]
+		if not _exact.has(id): continue
+		var row := {"id":id,"region":region,"name":names[i],"type":coords[i*3+2],"pixel":Vector2i(coords[i*3],coords[i*3+1])}
+		if texts.has(id): row.text = texts[id]
+		result.append(row)
+	return result
+
+func regions(scope: String) -> Dictionary:
+	if not current(scope): return {}
+	return _registry.point_query(Geo.DOMAIN,{"op":"map-regions"}).get("regions",{})
+
+func area_clue(scope: String, region: String) -> bool:
+	if not current(scope): return false
+	for id: String in _facts().sites:
+		if not _exact.has(id) and site(scope,id).get("region") == region: return true
+	return false
 
 static func _location(registry: RefCounted, key: String) -> Dictionary:
 	if not Geo.valid_ref(key): return failure("Invalid geographic key.")
@@ -153,6 +254,7 @@ func entered(frame: RefCounted, offer: Dictionary) -> void:
 	var row := _record(read.record.identity)
 	row.grants["entry"] = {"precision":precision,"host":area.area.host}
 	_refresh(key,row.grants)
+	_changed()
 
 func candidates(scope: String, sites: Array, rule: Dictionary) -> Array:
 	if not current(scope): return []
@@ -165,6 +267,7 @@ func commit_map(reader: RefCounted, mark: Dictionary) -> void:
 	_record(mark.site).grants["map"] = mark.rule.duplicate()
 	_exact[mark.site.local] = ExactSource.EARNED
 	w._state.knowledge.map_records.append(mark)
+	_changed()
 
 static func _binding(registry: RefCounted, host: String, key: Array, entrance := "", interior := "") -> Dictionary:
 	if key.size() != 4 or not Geo.valid_ref(key[0]) or not Geo.valid_ref(key[1]) or not Areas.Door.stable_id(key[2]) or not Areas.Door.stable_id(key[3]): return failure("Invalid scoped building identity.")
@@ -176,15 +279,38 @@ static func _binding(registry: RefCounted, host: String, key: Array, entrance :=
 	if not Areas.bound(data,key[2],key[3],entrance,interior): return failure("Required LOC building binding changed.")
 	var site_read := _location(registry,key[0])
 	if not site_read.ok: return site_read
-	return {"ok":true,"identity":site_read.record.identity,"layout":layout.record.identity,"host":host,
+	return {"ok":true,"identity":site_read.record.identity,"layout":layout.record.identity,"host":host,"region":site_read.record.value.data.region,
 		"policy":Areas.building_policy(read.area,key[2],key[3])}
+
+func _index_building(site_id: String, id: String) -> void:
+	if not _building_ids.has(site_id): _building_ids[site_id] = {}
+	_building_ids[site_id][id] = true
+
+## Only active rows at this site can affect its map. Do not sort another
+## town's discoveries or dormant labels when the player opens this street.
+func map_marks(scope: String, host: String, site_id: String, layout: String, words: Dictionary) -> Dictionary:
+	if not exact(scope,site_id): return {}
+	var ids: Array = _building_ids.get(site_id,{}).keys()
+	ids.sort()
+	var records: Dictionary = _facts().buildings
+	var marks := {}
+	for id: String in ids:
+		var row: Dictionary = records[id]
+		if row.host!=host or row.key[1]!=layout: continue
+		var mark := building(scope,row.key,words)
+		if mark.get("precision")!="exact": continue
+		var placement: String = row.key[2]
+		if not marks.has(placement): marks[placement] = {}
+		marks[placement][row.key[3]] = mark
+	return marks
 
 func _building_record(binding: Dictionary, key: Array) -> Dictionary:
 	var buildings: Dictionary = _facts().buildings
 	var id := JSON.stringify(key)
 	if not buildings.has(id):
+		_index_building(key[0],id)
 		buildings[id] = {"key":key.duplicate(),"identity":binding.identity,"layout":binding.layout,
-			"host":binding.host,"name":binding.policy.name,"grants":{}}
+			"host":binding.host,"grants":{}}
 	return buildings[id]
 
 func inspect(move: RefCounted, target: Dictionary) -> Dictionary:
@@ -211,8 +337,12 @@ func _discover_building(host: String, child: Dictionary, trigger: String) -> Dic
 		return failure("The arrival does not identify this entrance and interior.")
 	var binding := _binding(_registry,host,key,child.doorway,child.interior.back())
 	if not binding.ok or not binding.policy[trigger]: return failure("Building disclosure unavailable.")
+	var named := Names.assign(_registry,_facts(),binding,key)
+	if not named.ok: return named
 	var row := _building_record(binding,key)
-	row.grants[trigger] = true
+	if not row.grants.has(trigger):
+		row.grants[trigger] = true
+		_changed()
 	return building(_scope,key)
 
 ## Explicit owner seam. Content defines the maximum authorized disclosure.
@@ -245,10 +375,17 @@ func disclosure(owner: Object, request: Dictionary) -> Dictionary:
 	var duration := int(policy.duration_ms)
 	if now < 0 or MAX_TIME-now < duration: return failure("Invalid disclosure deadline.")
 	var deadline := now+duration if duration > 0 else 0
+	if local and policy.precision=="exact":
+		var named := Names.assign(_registry,_facts(),binding,key)
+		if not named.ok: return named
 	row = _building_record(binding,key) if local else _record(binding.record.identity)
 	row.grants[source] = {"precision":policy.precision,"until":str(deadline)}
-	if not local: _refresh(id,row.grants)
+	if local:
+		for field in ["alias","quest"]:
+			if policy.has(field): row.grants[source][field] = policy[field]
+	else: _refresh(id,row.grants)
 	_watch(group,id,source,deadline)
+	_changed()
 	return {"ok":true}
 
 func _watch(group: String, id: String, source: String, deadline: int) -> void:
@@ -264,8 +401,14 @@ func _remove(group: String, id: String, source: String) -> void:
 	var records: Dictionary = _facts()[group]
 	if not records.has(id) or not records[id].grants.erase(source): return
 	if group == "sites": _refresh(id,records[id].grants)
-	if records[id].grants.is_empty(): records.erase(id)
+	if records[id].grants.is_empty():
+		if group=="buildings":
+			var site_id: String = records[id].key[0]
+			_building_ids[site_id].erase(id)
+			if _building_ids[site_id].is_empty(): _building_ids.erase(site_id)
+		records.erase(id)
 	if _due.erase([group,id,source]): _reschedule()
+	_changed()
 
 func _reschedule() -> void:
 	_next = 0
@@ -282,7 +425,12 @@ func _expire(now: int) -> void:
 	_reschedule()
 
 static func _valid_source(policy: Dictionary, grant: Variant) -> bool:
-	if policy.is_empty() or not Catalog.keys(grant,["precision","until"]) or grant.precision != policy.precision or not IDs.valid(grant.until,true): return false
+	var fields := ["precision","until"]
+	for field in ["alias","quest"]:
+		if policy.has(field):
+			if not grant is Dictionary or grant.get(field) != policy[field]: return false
+			fields.append(field)
+	if policy.is_empty() or not Catalog.keys(grant,fields) or grant.precision != policy.precision or not IDs.valid(grant.until,true): return false
 	var until := int(grant.until)
 	return str(until) == grant.until and (until >= int(policy.duration_ms) if policy.duration_ms > 0 else until == 0)
 
@@ -310,7 +458,13 @@ static func validate_time(registry: RefCounted, knowledge: Dictionary, time: Dic
 static func validate(registry: RefCounted, knowledge: Dictionary) -> Dictionary:
 	if not knowledge.has("discovery"): return {"ok":true}
 	var facts: Variant = knowledge.discovery
-	if not Catalog.keys(facts,["schema","character","defaults","sites","buildings"]) or facts.schema != VERSION or not IDs.valid(facts.character) or not facts.sites is Dictionary or not facts.buildings is Dictionary or not facts.defaults is Dictionary: return failure("Invalid discovery profile.")
+	if not facts is Dictionary: return failure("Expected character discovery.")
+	var legacy: bool = facts.get("schema") == "world-discovery-v1"
+	var fields := ["schema","character","defaults","sites","buildings"]
+	if not legacy:
+		fields.append_array(["assignments","labels"])
+		if facts.get("schema")!=VERSION or not facts.get("assignments") is Dictionary or not facts.get("labels") is Dictionary: return failure("Missing building names or labels.")
+	if not Catalog.keys(facts,fields) or not IDs.valid(facts.character) or not facts.sites is Dictionary or not facts.buildings is Dictionary or not facts.defaults is Dictionary: return failure("Invalid discovery profile.")
 	if not registry.point_query(Geo.DOMAIN,{"op":"check-initial","packages":facts.defaults}).ok: return failure("A starting location or originating package is missing.")
 	var notes := {}
 	for mark: Dictionary in knowledge.map_records: notes[mark.site.local] = mark.rule
@@ -331,13 +485,24 @@ static func validate(registry: RefCounted, knowledge: Dictionary) -> Dictionary:
 				notes.erase(key)
 			elif not source.begins_with("source/") or not _valid_source(d.get("disclosures",{}).get(source.trim_prefix("source/"),{}),grant): return failure("Unknown or incompatible location disclosure "+source)
 	if not notes.is_empty(): return failure("Notebook entry lacks an authorized grant.")
+	var bindings := {}
+	if not legacy:
+		for id: String in facts.assignments:
+			var assignment: Variant = facts.assignments[id]
+			if not assignment is Dictionary or not assignment.get("key") is Array or JSON.stringify(assignment.key)!=id or not Geo.valid_ref(assignment.get("host")): return failure("Invalid placed name reference.")
+			var resolved := _binding(registry,assignment.host,assignment.key)
+			if not resolved.ok or not Names.valid(assignment,resolved): return failure("Required placed name binding changed for "+id)
+			bindings[id] = resolved
+		for id: String in facts.labels:
+			if not bindings.has(id) or not valid_label(facts.labels[id]): return failure("Invalid or unbound personal label.")
 	for id: String in facts.buildings:
 		var row: Variant = facts.buildings[id]
-		if not Catalog.keys(row,["key","identity","layout","host","name","grants"]) or not row.key is Array or JSON.stringify(row.key) != id or not Geo.valid_ref(row.host) or not row.name is String or row.name.length() > 256 or not row.grants is Dictionary or row.grants.is_empty(): return failure("Invalid building discovery.")
-		var binding := _binding(registry,row.host,row.key)
-		if not binding.ok or binding.identity != row.identity or binding.layout != row.layout: return failure("Required building binding changed for "+id)
+		if not Catalog.keys(row,["key","identity","layout","host","grants"]+(["name"] if legacy else [])) or not row.key is Array or JSON.stringify(row.key) != id or not Geo.valid_ref(row.host) or (legacy and (not row.name is String or row.name.length() > 256)) or not row.grants is Dictionary or row.grants.is_empty(): return failure("Invalid building discovery.")
+		var binding: Dictionary = bindings[id] if bindings.has(id) else _binding(registry,row.host,row.key)
+		if not binding.ok or binding.host != row.host or binding.identity != row.identity or binding.layout != row.layout: return failure("Required building binding changed for "+id)
 		for source: String in row.grants:
 			if source in ["inspect","enter"]:
 				if not binding.policy[source] or row.grants[source] != true: return failure("Unauthorized building trigger "+source)
 			elif not source.begins_with("source/") or not _valid_source(binding.policy.get("disclosures",{}).get(source.trim_prefix("source/"),{}),row.grants[source]): return failure("Unknown or incompatible building disclosure "+source)
+		if not legacy and _precision(row.grants)=="exact" and not bindings.has(id): return failure("Exact building lacks an assigned name.")
 	return {"ok":true}

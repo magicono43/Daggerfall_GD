@@ -545,14 +545,16 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 		if selected == "info" and world_target and is_same(t,_entrance):
 			var mark: Dictionary = core.world.discovery.inspect(self,t)
 			if mark.ok:
-				var label: String = mark.name
+				var locale: String = _shell.get_ref().host.controller.providers.presentation.locale
+				var profile: Dictionary = core.automap.profile()
+				var components: Dictionary = profile.get("value",{}).get("places",{}).get("components",{})
+				var words := preload("res://scripts/data/place_map_profile.gd").localized(components,locale)
+				var label: String = core.world.discovery.building(t.session,mark.building,words).get("name","")
 				if label.is_empty():
-					var locale: String = _shell.get_ref().host.controller.providers.presentation.locale
 					var message := preload("res://scripts/data/text_catalog.gd").lookup(core.items.definitions,"hud","building.unnamed",locale)
 					label = message.text if message.ok and not message.text.strip_edges().is_empty() else "Residence"
 				var access := Buildings.status(core.world,t)
 				if access.ok:
-					label = Greeting.label(_shell.get_ref(),"name."+access.area.id.get_slice("#",1)+"."+t.id,label)
 					if not access.hours: label += "\n"+Greeting.closed(_shell.get_ref(),access)
 				return result("handled",label,"building").merged({"building":mark.building})
 		if selected in ["grab","talk"] and world_target:

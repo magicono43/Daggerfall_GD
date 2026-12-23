@@ -105,7 +105,7 @@ func _read(owner: RefCounted, registry: RefCounted, site: String) -> Dictionary:
 	var geo: Dictionary = location.record.value.data
 	var blocks := []
 	var by_id := {}
-	var inputs := [VERSION,Registry.persistence_record(location.record),Registry.persistence_record(read.record)]
+	var inputs := [VERSION,preload("res://scripts/data/placed_name_compatibility.gd").geography(location.record),Registry.persistence_record(read.record)]
 	for p: Dictionary in ext.placements:
 		var address := "exterior/"+str(int(p.source_ordinal))
 		if not mapping.placements.has(address): return failure("Unmapped "+address,site)

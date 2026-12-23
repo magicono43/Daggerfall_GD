@@ -753,7 +753,7 @@ func _input(event: InputEvent) -> void:
 		session_shell.action_input.finish_consumed(event)
 		get_viewport().set_input_as_handled()
 		return
-	if session_shell.automap_view != null and session_shell.automap_view.route(event):
+	if (session_shell.place_map != null and session_shell.place_map.route(event)) or (session_shell.automap_view != null and session_shell.automap_view.route(event)):
 		session_shell.action_input.finish_consumed(event)
 		get_viewport().set_input_as_handled()
 		return

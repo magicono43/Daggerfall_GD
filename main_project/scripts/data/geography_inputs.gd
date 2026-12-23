@@ -16,6 +16,26 @@ var _baseline := PackedByteArray()
 var _index_ticket := -1
 var _index := {}
 var _tiles := [] # Borrow only validated sample rows, never copy authored arrays into an index.
+var _regions := {}
+# Detached column reads avoid duplicating raw site definitions for a list.
+class RegionPlaces:
+	var ids := PackedStringArray()
+	var names := PackedStringArray()
+	var points := PackedInt32Array()
+	var texts := {}
+
+	func append(id: String, d: Dictionary) -> void:
+		ids.append(id)
+		names.append(d.name)
+		points.append(d.position[0])
+		points.append(d.position[1])
+		points.append(d.type)
+		if d.has("map_text"): texts[id] = d.map_text
+
+	func read() -> Dictionary:
+		return {"ok":true,"ids":ids,"names":names,"points":points,"texts":texts}
+
+var _places := {}
 var _map_sites := {} # Validated regional candidates, without names or content copies.
 var _initial := {} # Originating package -> pages of sorted stable location keys.
 var _origins := {}
@@ -30,6 +50,8 @@ func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> v
 
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_tiles.clear()
+	_regions.clear()
+	_places.clear()
 	if not valid:
 		_index.clear()
 		_map_sites.clear()
@@ -43,7 +65,13 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		for path: String in resources:
 			if not path.begins_with(DOMAIN+":"): continue
 			for row: Dictionary in resources[path].records.values():
+				if row.value.kind == "region":
+					var data: Dictionary = row.value.data
+					_regions[row.identity.local] = {"name":data.name,"sheet":row.value.get("input",{}).get("region",-1),"text":data.get("map_text",{})}
 				if row.value.kind != "location": continue
+				var place: Dictionary = row.value.data
+				if not _places.has(place.region): _places[place.region] = RegionPlaces.new()
+				_places[place.region].append(row.identity.local,place)
 				var origin: String = row.identity.package
 				_origins[row.identity.local] = origin
 				if row.value.data.initial_discovery.value:
@@ -72,6 +100,11 @@ func _political(pixel: Variant) -> Dictionary:
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket == _index_ticket and _index.get("ok",false):
 		match context.get("op"):
+			"map-regions": return {"ok":true,"regions":_regions}
+			"region-places":
+				var region: Variant = context.get("region")
+				if not valid_ref(region) or not _regions.has(region): return {"ok":false}
+				return _places[region].read() if _places.has(region) else RegionPlaces.new().read()
 			"initial-sites": return {"ok":true,"packages":_initial.duplicate(true)}
 			"check-initial": return {"ok":_check_initial(context.get("packages"))}
 	if context.get("op") == "terrain" and ticket == _index_ticket and _index.get("ok",false):
@@ -252,17 +285,18 @@ func validate_record(_id: String, record: Dictionary) -> String:
 		if not valid_mapping(mapping,record.kind) or seen.has(mapping): return "Invalid, wrong-kind or duplicate scoped mapping."
 		seen[mapping] = true
 	var d: Dictionary = record.data
+	if d.has("map_text") and (record.kind not in ["region","location"] or not valid_map_text(d.map_text)): return "Invalid localized map name or aliases."
 	match record.kind:
 		"region":
-			if d.size() != 1 or not d.get("name") is String or d.name.is_empty(): return "Region requires name."
+			if d.size() != 1+int(d.has("map_text")) or not d.get("name") is String or d.name.is_empty(): return "Region requires name."
 		"climate":
 			if d.size() != 3 or not d.get("name") is String or d.get("interpretation") != "authored-climate-category-v1" or not d.get("category") is String or d.category.is_empty(): return "Climate requires explicit versioned category; consumer effects remain unavailable."
 		"location":
 			for field: String in d:
-				if field not in ["name","region","position","type","dungeon","initial_discovery","raw","layout_source","map_reveal","entry_reveal","disclosures"]: return "Unknown location interpretation: "+field
+				if field not in ["name","region","position","type","dungeon","initial_discovery","raw","layout_source","map_reveal","entry_reveal","disclosures","map_text"]: return "Unknown location interpretation: "+field
 			if d.has("map_reveal") and not d.map_reveal is bool: return "Explicit map permission required."
 			if d.get("entry_reveal","exact") not in ["none","partial","exact"]: return "Entry reveal requires none, partial or exact."
-			if not valid_disclosures(d.get("disclosures",{})): return "Expected named disclosures with precision, duration_ms and revocable."
+			if not valid_disclosures(d.get("disclosures",{}),false): return "Expected named disclosures with precision, duration_ms and revocable."
 			if not d.get("name") is String or d.name.is_empty() or not valid_ref(d.get("region")): return "Location requires name and region reference."
 			if not d.get("position") is Array or d.position.size() != 2: return "Authored pixel required."
 			for n in d.position:
@@ -356,11 +390,23 @@ static func map_eligible(v: Dictionary) -> bool:
 	# Permission is independent of a new character's initial state.
 	return v.get("kind") == "location" and v.data.get("map_reveal",v.has("input"))
 
-static func valid_disclosures(values: Variant) -> bool:
+static func valid_map_text(values: Variant) -> bool:
+	if not values is Dictionary: return false
+	for locale: String in values:
+		var entry: Variant = values[locale]
+		if locale.strip_edges().is_empty() or not entry is Dictionary or not entry.has("name") or entry.size()!=1+int(entry.has("aliases")) or not entry.get("aliases",[]) is Array or entry.get("aliases",[]).size()>16: return false
+		for word: Variant in [entry.name]+entry.get("aliases",[]):
+			if not word is String or word.strip_edges().is_empty() or word.length()>256 or word.contains("\n"): return false
+	return true
+
+static func valid_disclosures(values: Variant, building := true) -> bool:
 	if not values is Dictionary: return false
 	for id: Variant in values:
 		var policy: Variant = values[id]
-		if not Paths.valid_id(id) or not policy is Dictionary or policy.size() != 3 or policy.get("precision") not in ["partial","exact"] or not Common.integer(policy.get("duration_ms"),0,9007199254740991) or not policy.get("revocable") is bool: return false
+		if not Paths.valid_id(id) or not policy is Dictionary or policy.size() != 3+int(policy.has("alias"))+int(policy.has("quest")) or policy.get("precision") not in ["partial","exact"] or not Common.integer(policy.get("duration_ms"),0,9007199254740991) or not policy.get("revocable") is bool: return false
+		if not building and (policy.has("alias") or policy.has("quest")): return false
+		if policy.has("alias") and (policy.precision!="exact" or not policy.alias is String or policy.alias.strip_edges().is_empty() or policy.alias.length()>256): return false
+		if policy.has("quest") and (policy.precision!="exact" or not policy.quest is bool): return false
 	return true
 
 ## Compact the common permanent source once at publication. Keep whole keys

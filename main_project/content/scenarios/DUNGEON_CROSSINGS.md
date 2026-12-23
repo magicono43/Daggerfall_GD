@@ -346,6 +346,13 @@ for the crossing lifecycle, verification and remaining gates.
 
 ## Geographic settlements
 
+[Local maps and building names](../geography/MAPS.md) use the
+published southwest origin, placed RMB order and doorway identities
+below. A generated access policy no longer generates a label when the
+block streams. LOC assigns a seeded or literal sign at first exact
+disclosure. The stock Gothway east shop uses the MAPS seed 2609. A
+fresh English assignment reads “First Class Supply Store”.
+
 ### Automatic classic sites
 
 With `classic_locations` enabled on the host, an original MAPS site with

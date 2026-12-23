@@ -47,6 +47,13 @@ func _asymmetric(h) -> void:
 	h.check("secondary exit returns to nearest exterior",true,doors.links[2].get("return_only",false) and doors.links[2].exterior.plane == 1)
 	h.check("return-only link cannot establish entry",false,areas.bound(layout,placement,"home",doors.links[2].id,"room"))
 
+# Private previews exercise DATA's generation boundary. Streaming now
+# supplies only access and the naming selector, not a roll for every door.
+static func _preview(registry: RefCounted, b: Dictionary) -> String:
+	if not b.get("derive",false): return b.name
+	var read: Dictionary = registry.point_query("world.arrivals",{"op":"building-name","host":"packs/ph#exterior","site":AUTO,"access":b.access})
+	return read.get("name","")
+
 func _automatic(h, loc: Node) -> void:
 	_asymmetric(h)
 	if not h.result().ok: return
@@ -72,12 +79,12 @@ func _automatic(h, loc: Node) -> void:
 	var bad: Dictionary = registry.point_query("world.arrivals",{"op":"area","host":host,"id":AUTO+"/placement-bogus"})
 	h.check("no replacement for invalid occurrence",false,bad.ok)
 	h.check("complete generated identities",[12,12],[h.observations.units[0].doorways.interiors.size(),h.observations.units[1].doorways.interiors.size()])
-	h.check("distinct seeded store names",["Lady Perane's Market","The Odd Trading Post"],[h.observations.units[0].area.buildings[10].name,h.observations.units[0].area.buildings[11].name])
+	h.check("distinct seeded store names",["Lady Perane's Market","The Odd Trading Post"],[_preview(registry,h.observations.units[0].area.buildings[10]),_preview(registry,h.observations.units[0].area.buildings[11])])
 	var again: Dictionary = registry.point_query("world.arrivals",{"op":"area","host":host,"id":AUTO+"/placement-00000"})
 	again.area.buildings[10].name = "mutated"
 	again.doorways.links.clear()
 	var retained: Dictionary = registry.point_query("world.arrivals",{"op":"area","host":host,"id":AUTO+"/placement-00000"})
-	h.check("detached guarded area and doorway read",true,retained.doorways.links.size()==15 and retained.area.buildings[10].name=="Lady Perane's Market")
+	h.check("detached guarded area and doorway read",true,retained.doorways.links.size()==15 and retained.area.buildings[10].name.is_empty() and _preview(registry,retained.area.buildings[10])=="Lady Perane's Market")
 	h.observations.source_examples = {}
 	for entry in [["city","packs/classic#place-05362",64],["dungeon","packs/classic#place-04131",1]]:
 		var key: String = entry[1]
@@ -307,7 +314,7 @@ func outside(h) -> void:
 	var terrain := preload("res://tests/terrain_play_cases.gd").new()
 	h.observations.placements = []
 	if not await terrain._settle(h): return
-	if h.stage in ["town-auto","town-auto-mod"]:
+	if h.stage in ["town-auto","town-auto-mod","town-map-mod"]:
 		await _auto_street(h,terrain)
 		return
 	if h.case_mode in ["town-mod","town-loose","town-growth"]: site = EXTRA
@@ -335,7 +342,7 @@ func outside(h) -> void:
 		if not await terrain._walk(h,"market approach",Vector3.BACK,4.0,KEY_W,0): return
 		h.check("new entry grants independent discovery",true,w.discovery.exact(w._scope,site) and w.presence(w._scope).town == site)
 		if not await _settle_streets(h,"market"): return
-	if site == SITE and (h.rendered or h.stage=="town-door"):
+	if site == SITE and h.stage!="town-map" and (h.rendered or h.stage=="town-door"):
 		if not await _street(h,terrain): return
 	var at := Time.get_ticks_usec()
 	var ready := await terrain._place(h,x+1.8,z,-90)
@@ -350,17 +357,19 @@ func outside(h) -> void:
 	h.check("street membership",site,h.observations.street.town)
 	h.check("actual street door","shop-east",h.observations.target.get("target",{}).get("id",""))
 	if not h.result().ok: return
-	if h.rendered or site == EXTRA:
+	if h.stage=="town-map" and not await load("res://tests/map_cases.gd").new().before_info(h): return
+	if h.rendered or site == EXTRA or h.stage=="town-map":
 		if h.rendered: await h.capture(h.host,"threshold")
 		var move := preload("res://tests/exterior_area_cases.gd").new()
 		await move._press(h,KEY_3)
 		await h.frames(68)
 		var info := await move._click_entrance(h)
-		var expected := "The Adventurer's Trading Post" if site == SITE else ("Wayside Trading Post" if h.case_mode == "town-loose" else "Crossroads Trading Post")
+		var expected := "First Class Supply Store" if site == SITE else ("Wayside Trading Post" if h.case_mode == "town-loose" else "Crossroads Trading Post")
 		h.check("authorized building name",expected,info.get("reason",""))
 		h.observations.info = info
 		if h.rendered: await h.capture(h.host,"info")
 		if not h.result().ok: return
+	if h.stage=="town-map" and not await load("res://tests/map_cases.gd").new().street(h,false): return
 	if h.stage == "town-growth":
 		var interact := preload("res://tests/exterior_area_cases.gd").new()
 		var before: Dictionary = w._state.knowledge.duplicate(true)
@@ -410,16 +419,21 @@ func _auto_street(h, terrain) -> void:
 	await h.frames(68)
 	var info := await interact._click_entrance(h)
 	h.observations.shop_info = info
-	h.check("building name from published policy",job.unit.definition.buildings[10].name,info.get("reason",""))
+	h.check("building name from published policy",_preview(w._assembly().registry,job.unit.definition.buildings[10]),info.get("reason",""))
 	if h.rendered: await h.capture(h.host,"info")
 	if not h.result().ok: return
 	await interact._press(h,KEY_2)
-	if h.stage == "town-auto-mod":
+	if h.stage in ["town-auto-mod","town-map-mod"]:
 		h.check("loose name replaces installed name","Burgley Mercantile",info.reason)
-		h.check("sibling keeps stock name","The Odd Trading Post",job.unit.definition.buildings[11].name)
+		h.check("sibling keeps stock name","The Odd Trading Post",_preview(w._assembly().registry,job.unit.definition.buildings[11]))
 		var before: Dictionary = w._state.knowledge.duplicate(true)
 		var blocked := await interact._click_entrance(h)
 		h.check("installed lock survives later loose name",true,blocked.get("notice_key")=="locked" and not w.crossing.busy() and before==w._state.knowledge)
+		if h.stage=="town-map-mod" and h.result().ok:
+			var checks = load("res://tests/map_mod_cases.gd").new()
+			if not await checks.burgley(h,false): return
+			if not await checks.world(h): return
+			await h._save("outside")
 		return
 	if not await _trip(h,interact,"building"): return
 	await h.frames(8)
@@ -448,6 +462,14 @@ func _auto_exit(h) -> void:
 	var link: Dictionary = w._assembly().building_link(w._ticket,SHOP)
 	h.check("generated occupied room","rmb-00000-0010",link.get("interior",{}).get("id",""))
 	h.check("scoped occupied map",true,h.core.automap.ensure().ok and h.core.automap.memory.state.active.get("interior") == "rmb-00000-0010")
+	if not h.result().ok: return
+	var occupied := [AUTO,AUTO,"placement-00000","building-0010"]
+	var mark: Dictionary = w.discovery.building(w._scope,occupied)
+	var projection: Dictionary = w.maps.town(w._scope,AUTO,"en",{})
+	h.check("Burgley assigned proprietor and occupied map agree",true,mark.get("name")=="Lady Perane's Market" and projection.ok and projection.marks.size()==1 and projection.marks[0].building==occupied and projection.marks[0].label==mark.name)
+	if not h.result().ok: return
+	var marker: Dictionary = w.maps.marker(w._scope,AUTO,projection.origin,Vector3.FORWARD)
+	h.check("generated entrance uses the occupied link",true,marker.get("kind")=="entrance" and marker.point==Vector2(link.exterior.position.x,link.exterior.position.z))
 	if not h.result().ok: return
 	var owner: Node = w._assembly().mechanism_owner()
 	var keys: Array = owner.ordinary_keys()
@@ -501,12 +523,21 @@ func _clear_feedback(h) -> void:
 func restored(h) -> void:
 	var w: RefCounted = h.core.world
 	if h.case_mode in ["town-mod","town-loose"]: site = EXTRA
-	if h.stage == "town-auto-read": site = AUTO
+	if h.stage in ["town-auto-read","town-map-mod-read"]: site = AUTO
 	h.check("town current on load",site,w.presence(w._scope).town)
 	h.check("loaded active support",true,w.playable(w._scope))
 	if not h.result().ok: return
+	if h.stage=="town-map-mod-read":
+		await load("res://tests/map_mod_cases.gd").new().burgley(h,true)
+		return
 	if h.stage == "town-auto-read":
 		await _auto_exit(h)
+		return
+	if h.stage=="town-map-read":
+		var checks = load("res://tests/map_cases.gd").new()
+		if not await checks.indoors(h,true): return
+		await _leave(h)
+		if h.result().ok: await checks.street(h,true)
 		return
 	if h.stage=="town-effect" and not await _cast(h): return
 	if h.stage == "town-loss":
@@ -644,9 +675,15 @@ func _enter(h) -> void:
 	if not await _trip(h,interact,"building"): return
 	await h.frames(8)
 	var key := [site,site,"placement-00003","building-0014"]
+	if h.stage=="town-door" and not h.rendered:
+		var mark: Dictionary = w.discovery.building(w._scope,key)
+		h.check("first assignment by entry alone",true,mark.get("name")=="First Class Supply Store" and w._state.knowledge.discovery.buildings[JSON.stringify(key)].grants=={"enter":true})
 	h.check("committed uninspected entry",true,w._state.knowledge.discovery.buildings.get(JSON.stringify(key),{}).get("grants",{}).get("enter",false))
 	h.check("scoped automap",true,h.core.automap.ensure().ok and h.core.automap.memory.state.active.get("interior") == "general-store")
 	if not h.result().ok: return
+	if h.stage=="town-map":
+		if not await load("res://tests/map_cases.gd").new().indoors(h,false): return
+		if not await h._save("occupied"): return
 	if h.stage=="town-door":
 		if not await interact._status(h,"Gothway Garden","indoors"): return
 	if h.stage in ["town-walk","town-street"]:
@@ -709,6 +746,7 @@ func _leave(h) -> void:
 		"settled":routes.settled(w),"ready":current.crossing_ready(),"mode":current.mode,"live_hit":current.target()==h.observations.exit_target}
 	h.check("current occupied exit and parent",true,selected.ok and routes.settled(w) and current.crossing_ready())
 	if not h.result().ok: return
+	if h.stage=="town-map-read" and not await load("res://tests/map_cases.gd").new().interrupted_exit(h): return
 	if not await _trip(h,interact,"exterior"): return
 	h.observations.returned = w.presence(w._scope)
 	h.check("same town",site,h.observations.returned.town)
@@ -887,7 +925,7 @@ func _walk_course(h) -> void:
 	await interact._press(h,KEY_3)
 	await h.frames(68)
 	var info := await interact._click_entrance(h)
-	h.check("door visible at end of walk","The Adventurer's Trading Post",info.get("reason",""))
+	h.check("door visible at end of walk","First Class Supply Store",info.get("reason",""))
 	if not h.result().ok: return
 	var hit: Dictionary = h.core.interactions.target().target
 	await _enter(h)
@@ -989,9 +1027,15 @@ static func recover(h) -> bool:
 		"z-bed.json":["Overlapping physical street beds","tile_origin"],
 		"z-height.json":["Terrain edit conflicts with dry street support","channels"]}
 	if h.stage == "town-auto-mod": pending = {"z-unknown.json":["Missing classic site for place-99999/","building_rules"]}
+	if h.stage=="town-map-invalid":
+		pending = {"z-region.json":["Missing rulers reference","building_rules"],"z-view.json":["Required place map view","default"]}
 	h.observations.rejected = []
 	for i in pending.size():
 		var failed: Dictionary = controller.prepared_content
+		if not failed.has("ticket"):
+			h.observations.failure = failed
+			h.check("candidate prepared before rejection",true,false)
+			return false
 		h.check("failed candidate is private "+str(i),true,not failed.ok and registry.content_ticket() < 0 and not registry.check_commit(failed.ticket,controller.mods).ok)
 		if not h.result().ok or failed.get("issues",[]).is_empty(): return false
 		var issue: Dictionary = failed.issues[0]
@@ -1009,7 +1053,7 @@ static func recover(h) -> bool:
 	if not h.result().ok: return false
 	var ready: int = controller.prepared_content.ticket
 	h.check("clean candidate",true,registry.check_commit(ready,controller.mods).ok)
-	if h.stage == "town-auto-mod": return h.result().ok
+	if h.stage in ["town-auto-mod","town-map-invalid"]: return h.result().ok
 	# Replace the disposable manifest and inputs with the original valid mod.
 	h.case_mode = "town-mod"
 	if not install(h): return false
@@ -1039,6 +1083,7 @@ static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/Crossroads")
 	var mode: String = h.case_mode
+	if mode in ["town-map-mod","town-map-invalid"]: return load("res://tests/map_mod_cases.gd").install(h)
 	if mode == "town-auto-mod":
 		var resources := ["rules.json"]
 		var change := {"place-04329/placement-00000/building-0010":{"name":"Burgley Exchange","locked":true}}

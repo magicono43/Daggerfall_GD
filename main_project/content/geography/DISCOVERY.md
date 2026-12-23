@@ -9,6 +9,9 @@ An override in `Overrides/` can win a field after package order resolves.
 A field such as `data`, `areas` or `buildings` replaces its complete value.
 Restart for content changes. Published sessions are locked.
 
+See [Local maps and destination selection](MAPS.md) for the current
+map interface, grant visibility, name retention and mod examples.
+
 ## Starting knowledge
 
 `data.geography-inputs-v1` can add a site to its own package path. This
@@ -80,8 +83,9 @@ The footprint, placement and linked LOC interior must resolve. Unlisted
 buildings on the bounded host default to both triggers enabled and no assigned name. Disable
 both for a building requiring explicit authorization. An empty name stays
 empty in WORLD. Info shows a localized generic residence in that case.
-A discovered building alone never awards parent-site discovery. Trigger
-permissions do not implement entry or supply locks, aliases or services.
+A discovered building alone never awards parent-site discovery. The two trigger
+flags confer no lock, service or alias authority. Optional aliases require
+an independently attested exact building disclosure.
 
 Each `disclosures` key names a source at this particular target. The
 active owner must independently authorize the character, target, source

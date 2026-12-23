@@ -441,6 +441,33 @@ or inactive recovery for missing geographic sites. Current local dormant
 note behavior continues. Full map-only recovery and cross-owner restoration
 remain open. See the [focused evidence](evidence/IMP-026-1-DISCOVERY-2026-12-22.md).
 
+## Placed names and personal labels
+
+[IMP-026 Increment 2](evidence/IMP-026-2-MAPS-2026-12-23.md) writes `world-discovery-v2`
+in the same character-bound WORLD knowledge payload. Keep the preceding
+initial, learned, notebook and deadline rules. An eligible v1 building
+becomes one retained literal, including an explicit empty name, after
+validation and before binding. Never generate a missing former sign.
+
+| Record | Owner and purpose | Release |
+| --- | --- | --- |
+| `buildings` | WORLD supplies active triggers and attested grant precision to map and Info. Exact source aliases and quest indicators last only with that source. | Remove the row on final withdrawal or expiry. |
+| `assignments` | LOC supplies an underlying literal or retained recipe, keyed by site, layout, placement and building. WORLD carries this keyed state for map, entry, Info and future redisclosure. | Keep with the character and owning identity even while invisible. Required missing identities fail preflight. |
+| `labels` | WORLD holds the current personal text for the same assigned building. Presentation additionally requires current disclosure. | Remove on deliberate clear or retirement of the owning identity. Expiry alone only hides it. |
+| Current map opening | UI and TIME require viewport, textures, selection, filters, query, draft, callback generation and effective search rows for browsing. | Release child state at dismissal, caches and choice at close or invalidation, session preferences at retirement. None enter native SAVE. |
+
+[Validation](../../main_project/scripts/world/discovery.gd) requires an
+assignment for every exact building and every label, the actual layout,
+host, building and source identities, valid literal bounds and consistent
+retained components. Capture and completion use the same owner digests
+and character joins as other knowledge. Current access, lock state,
+scoped room knowledge and [return bindings](#occupied-buildings-and-their-parent-street)
+remain independently required. Omit spelling changes from the traversal
+fingerprint while retaining structural fields and provider provenance.
+A different origin, package plan, layout or unsupported visit can still
+be incompatible. There is no fallback by title, map pixel or matching key
+in another town.
+
 ## Dungeon automap native extension — 2026-12-10
 
 The current local composition adds required `base/automap` /

@@ -1,0 +1,63 @@
+extends RefCounted
+## Reference vectors computed separately from unsigned DFU DFRandom, English
+## Internal_Strings and the published male biography banks. No player context.
+const Names = preload("res://scripts/data/classic_building_policy.gd")
+const RNG = preload("res://scripts/rule/classic_random.gd")
+
+static func run(h, registry: RefCounted) -> void:
+	var route: Dictionary = registry.query("world.arrivals","packs/ph","entrance")
+	h.check("name policy published",true,route.ok)
+	if not route.ok: return
+	var providers: RefCounted = h.host.controller.providers
+	var art: RefCounted = providers.automap_art
+	var planes: Dictionary = providers.classic.map_planes()
+	h.check("world picker plane and palette",true,planes.ok and planes.picker.size()==64000 and planes.colors.size()==14)
+	for id in ["legend","overview","region-17-0","find","enabled","disabled","border","right"]:
+		var image: Dictionary = art.sheet(id)
+		h.check("published map art "+id,true,image.ok)
+		if not image.ok:
+			h.observations.art_failure = image
+			return
+	var profile := preload("res://scripts/data/place_map_profile.gd")
+	h.check("valid stock map configuration","",profile.validate({}))
+	h.check("reject malformed symbol",false,profile.validate({"symbols":{"pin":"reveal"}}).is_empty())
+	h.check("reject overlapping buttons",false,profile.validate({"town":{"forward":[126,171,21,19]}}).is_empty())
+	h.check("reject conflicting shortcuts",false,profile.validate({"keys":{"recenter":KEY_I}}).is_empty())
+	h.check("retain translated name macro",false,profile.validate({"components":{"fr":{"%cn's Best":"Super"}}}).is_empty())
+	var places: Dictionary = registry.point_query("geography.inputs",{"op":"region-places","region":"packs/classic#region-17"})
+	h.check("effective region list",true,places.ok and places.ids.has("packs/classic#place-04328") and places.points.size()==3*places.ids.size())
+	if not h.result().ok: return
+	var rules: Dictionary = route.record.value.building_rules
+	var policy := Names.new(rules)
+	var signed := RNG.from_signed(-1)
+	h.check("private unsigned conversion",[15929,4409],[signed.raw().value,signed.raw().value])
+	h.check("signed overflow rejected",true,RNG.from_signed(2147483648)==null)
+	# Compare the real placed seed independently of the literal previously used at Gothway.
+	var link: Dictionary = registry.point_query("layout.inputs",{"op":"classic-unit","site":"packs/classic#place-04328","placement":"placement-00003"})
+	h.check("Gothway joined MAPS/RMB seed",2609,link.get("metadata",{}).get("building-0014",{}).get("name_seed"))
+	if not h.result().ok: return
+	for v in [
+		[9,2609,17,0,"04328","First Class Supply Store",2],
+		[9,33,17,0,"04328","The Adventurer's Trading Post",2],
+		[9,24961,17,0,"04329","Lady Perane's Market",5],
+		[9,1,17,0,"04329","Burgley's Best Merchandise",2],
+		[9,63,17,0,"04329","The King's Market",2],
+		[9,0,20,0,"05938","Doctor Rochem's Supplies",8],
+		[15,2,17,0,"04328","The Pig and Ogre",2],
+		[3,0,17,0,"04328","The Bank of Daggerfall",0],
+		[14,0,17,21,"04328","The Order of Arkay",0],
+		[11,0,17,82,"04328","The Order of Arkay",0],
+		[16,0,17,0,"05362","Castle Daggerfall",0],
+		[16,0,20,0,"05938","Castle Sentinel",0],
+		[16,0,23,0,"08169","Castle Wayrest",0],
+		[16,0,17,0,"04328","Palace",0],
+		[17,0,17,0,"04328","",0],
+		[1,0,17,0,"04328","",0]]:
+		var result := policy.candidate(registry,"packs/classic#place-"+v[4],{"type":v[0],"name_seed":v[1],"faction":v[3]})
+		h.check("private name %s seed %s in %s"%[v[0],v[1],v[2]],[true,v[5],v[6]],[result.ok,result.get("name","?"),result.get("draws",-1)])
+		if not result.ok: h.observations.naming_failure = result
+	for kind in [14,11,251]:
+		h.check("unknown required context "+str(kind),false,policy.candidate(registry,"packs/classic#place-04328",{"type":kind,"name_seed":0,"faction":65535}).ok)
+	var bad := rules.duplicate(true)
+	bad.prefix = ["%unsafe"]
+	h.check("reject unsupported macros",true,not Names.validate(bad).is_empty())

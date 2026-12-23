@@ -1,6 +1,7 @@
 extends RefCounted
 ## DATA definitions/occurrences, never live LOC instances.
 const F = preload("res://scripts/data/layout_formats.gd")
+const MapFrame = preload("res://scripts/data/layout_geometry_frame.gd")
 const P = preload("res://scripts/data/layout_placements.gd")
 const G = preload("res://scripts/data/geography_inputs.gd")
 const Common = preload("res://scripts/data/actor_input_formats.gd")
@@ -483,6 +484,39 @@ func _classic_block(read: Dictionary, ref_: String) -> Dictionary:
 	if not raw.ok: return raw.merged({"source":_source_paths.get("BLOCKS.BSA",raw.source),"provider":read.record.winner.duplicate(true),"definition":read.record.identity.duplicate(true),"input":v.input.duplicate(true)},true)
 	if raw.identity != mapping.name or Common.sha256(raw.bytes) != mapping.sha256: return F.fail("Mapped block source changed; restart/edition mapping required.",ref_,mapping.name)
 	return raw
+
+## Header-only inputs for a flat settlement map. Match the same winning block
+## and payload guard as the street. Skip model, actor and interior decoding.
+func map_block(registry: RefCounted, ref_: String, anchors: Array) -> Dictionary:
+	if not _index.get("ok",false) or registry.content_ticket()!=_ticket: return F.fail("Published block required.",ref_)
+	var read := lookup(registry,ref_)
+	if not read.ok: return read
+	var v: Dictionary = read.record.value
+	if v.kind!="block" or v.data.format!="RMB": return F.fail("Expected a settlement RMB.",ref_)
+	var result := {"ok":true,"points":{}}
+	if v.data.mode=="authored":
+		var structure: Dictionary = v.data.structure
+		result.tiles = structure.ground.tiles.hex_decode()
+		result.pixels = structure.automap.hex_decode()
+		for b: Dictionary in structure.buildings:
+			if b.id in anchors: result.points[b.id] = MapFrame.pose(b.transform).origin
+		return result
+	var raw := _classic_block(read,ref_)
+	if not raw.ok: return raw
+	var bytes: PackedByteArray = raw.bytes
+	if bytes.size()<F.RMB_HEADER or bytes[0]>32: return F.fail("Truncated town map.",ref_)
+	# See F.rmb. The last 429 bytes of the fixed header are block names.
+	const IMAGE := F.RMB_HEADER-429-4096
+	result.tiles = bytes.slice(IMAGE-512,IMAGE-256)
+	result.pixels = bytes.slice(IMAGE,IMAGE+4096)
+	if anchors.is_empty(): return result
+	var ids: Dictionary = _blocks[v.data.mapping].buildings
+	for i in bytes[0]:
+		var id: String = ids.get(str(i),"")
+		if id not in anchors: continue
+		var offset := 3+i*20+8
+		result.points[id] = MapFrame.point([bytes.decode_s32(offset),0,4096-bytes.decode_s32(offset+4)])
+	return result
 
 ## Count prior occurrences by building type without decoding other rooms.
 ## This read cannot qualify geometry. It uses the same published edition

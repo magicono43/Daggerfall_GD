@@ -104,7 +104,7 @@ func query(locale: String) -> Dictionary:
 	var packet := {"session":scope,"actor":c.player_actor,"content":definitions.content_ticket(),"locale":locale}
 	var location := _section("location",packet)
 	if location.kind != "known" and not entries.has("location") and not _binding_error:
-		var world: Dictionary = c.world.status_context(scope)
+		var world: Dictionary = c.world.status_context(scope,locale)
 		if world.ok and profile.locations.has(world.location): location = profile.locations[world.location].merged({"kind":"known"})
 		elif world.ok and Data.words(world.get("name")): location = {"kind":"known","name":world.name,"region":""}
 	var lines: Array[String] = []

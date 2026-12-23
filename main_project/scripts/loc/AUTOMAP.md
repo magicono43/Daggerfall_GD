@@ -246,6 +246,14 @@ and anchors used only for drawing stay out of SAVE.
 
 ## Publication and customization
 
+The outdoor [place map host](../ui/place_map_view.gd) uses the same
+profile's optional `places` group. See the [public contract](../../content/geography/MAPS.md)
+for separate renderer registration, geometry, controls and search.
+A building's Town Map control covers this window without discarding its
+camera, notes or visit. A map camera never becomes a sensory pose.
+Whole indoor replacements retain their existing contract and can open
+the same parent through `shell.place_map.open(true)` from a committed room.
+
 `loc.automap:profiles#default` / `automap-profile-v1` supplies scan settings,
 retention/carryover, note limits, camera rates/ranges, control rectangles, labels,
 help, mode captions, key bindings, colors and required logical art targets. Full profile patches

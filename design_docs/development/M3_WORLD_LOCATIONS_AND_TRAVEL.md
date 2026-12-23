@@ -1,5 +1,9 @@
 # M3 playable locations, World Map and Fast Travel
 
+**2026-12-23 · [Playable world locations accepted](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance).**
+[Local maps and World Map selection](evidence/IMP-026-2-MAPS-2026-12-23.md) are implemented
+for user review. Fast Travel follows that step.
+
 **2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
 The generated dungeon work now includes conditional action chains,
 exceptional-axis handling, additional creature strikes and a saved
@@ -16,8 +20,8 @@ and feature owners still apply. M3 is open. This plan starts no implementation.
 | Order | Assignment | Required result before moving on |
 | --- | --- | --- |
 | 1 | [IMP-026 Increment 1](handoffs/IMP-026-INCREMENT-1-PROMPT.md) · [Accepted](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) | The player's discoveries drive ordinary map items, Status, inspection, local exploration and native continuation. |
-| 2 | [Playable world locations](#playable-world-locations) · [Implementation evidence](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md) | Walk from the PH exterior to a real settlement, enter and leave a building, and reach a working dungeon entrance through the same world. |
-| 3 | [Local maps and World Map](#local-maps-and-world-map) | IMP-026 Increment 2 and the destination selection part of IMP-059 Increment 1 let the player browse regions and select a known site. |
+| 2 | [Playable world locations](#playable-world-locations) · [Accepted](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) | Walk from the PH exterior to a real settlement, enter and leave a building, and reach a working dungeon entrance through the same world. |
+| 3 | [Local maps and World Map](#local-maps-and-world-map) · [In review](evidence/IMP-026-2-MAPS-2026-12-23.md) | IMP-026 Increment 2 and the destination selection part of IMP-059 Increment 1 let the player browse regions and select a known site. |
 | 4 | [Fast Travel](#fast-travel) | Finish the route quote in IMP-059 Increment 1 and deliver the M3 portions of Increments 2 and 3. Confirm a trip, experience elapsed time and costs, arrive, play and reload. |
 | 5 | [IMP-027](tasks/IMP-027.md) | Populate the same places with civilians, placed people and services. Reach them by foot and Fast Travel. |
 
@@ -25,8 +29,8 @@ On 2026-12-22 the user accepted discovery facts at `2ac8d03` following
 [IMP-025](tasks/IMP-025.md) and [IMP-057](tasks/IMP-057.md). The accepted
 [PH crossing](evidence/IMP-057-3-PUBLICATION-2026-12-22.md#acceptance-evidence)
 proves terrain traversal and restore. The [two-town package](../../main_project/content/scenarios/DUNGEON_CROSSINGS.md#town-footprints)
-exercises installed content on that host. Stock town traversal and travel
-between locations still need production integration.
+exercises installed content on that host. Stock town traversal now uses
+the same world. Travel by map still needs production integration.
 
 Each step uses the same created character, stable sites, live owner state
 and ordinary controls. Split the work into focused increments as necessary.
@@ -46,7 +50,7 @@ adds occurrence-based actions, traps, teleporters and additional enemies.
 It includes a narrow story flag writer for original actions. General quest
 execution stays with IMP-028.
 Unresolved bindings, unsupported gameplay and atlas verification remain open.
-User acceptance remains open. WORLD coordinates activation with DATA, LOC, MOVE,
+WORLD coordinates activation with DATA, LOC, MOVE,
 CORE and SAVE. Build on [classic inputs](tasks/IMP-010.md),
 [location assembly](tasks/IMP-013.md), [dungeons](tasks/IMP-061.md),
 [residency](tasks/IMP-025.md), [terrain](tasks/IMP-057.md) and
@@ -78,6 +82,12 @@ CORE and SAVE. Build on [classic inputs](tasks/IMP-010.md),
   Use the same activation, doorway and placement path with test hooks off.
 
 ## Local maps and World Map
+
+The [joint implementation evidence](evidence/IMP-026-2-MAPS-2026-12-23.md) covers earned signs,
+personal labels, local and regional maps, exact choice and cold continuation.
+See [controls and customization](../../main_project/content/geography/MAPS.md).
+The [prompt](handoffs/IMP-026-INCREMENT-2-PROMPT.md) records the assigned
+boundary. The later DFU naming clarification controls the stock seed example.
 
 [IMP-026 Increment 2](tasks/IMP-026.md#approved-discovery-increments)
 owns local geometry, names, labels and [UI-019](../design/systems/UI/UI-019.md)

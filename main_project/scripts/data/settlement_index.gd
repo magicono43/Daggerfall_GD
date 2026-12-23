@@ -70,6 +70,20 @@ func query(q: Dictionary) -> Dictionary:
 	var host: String = q.host
 	if not hosts.has(host): return read
 	match q.get("op"):
+		"map-restrictions":
+			var blocked := []
+			if not Geo.valid_ref(q.get("site")): return {"ok":false}
+			var overrides: Dictionary = policies[host].rules.overrides
+			var prefix: String = q.site.get_slice("#",1)+"/"
+			for key: String in overrides:
+				if not key.begins_with(prefix): continue
+				var rule: Dictionary = overrides[key]
+				if not rule.get("inspect",true) and not rule.get("enter",true): blocked.append([key.get_slice("/",1),key.get_slice("/",2)])
+			return {"ok":true,"blocked":blocked}
+		"building-name":
+			if not q.get("access") is Dictionary or not q.access.has_all(["type","name_seed","faction"]) or not Geo.valid_ref(q.get("site")):
+				return {"ok":false,"kind":"invalid_name_context"}
+			return policies[host].candidate(_registry.get_ref(),q.site,q.access)
 		"coverage":
 			read.streets = true
 			return read
@@ -115,6 +129,14 @@ func _with_unit(area: Dictionary, q: Dictionary) -> Dictionary:
 		if unit.get("kind") == "not_classic" and not area.get("automatic",false): return {"ok":true,"area":area}
 		return unit
 	var buildings: Array = area.buildings.duplicate()
+	for i in buildings.size():
+		var building: Dictionary = buildings[i]
+		if building.placement!=placement or not building.name is Dictionary: continue
+		# A seeded sign opts into the placed classic override. Explicit
+		# authored literals, including an empty name, retain precedence.
+		var address: String = area.site.get_slice("#",1)+"/"+placement+"/"+building.building
+		var override: Dictionary = policies[area.host].rules.overrides.get(address,{})
+		if override.has("name"): buildings[i] = building.merged({"name":override.name},true)
 	for id: String in unit.metadata:
 		if not buildings.any(func(other: Dictionary): return other.placement == placement and other.building == id):
 			buildings.append(policies[area.host].resolve(_registry.get_ref(),area,placement,id,unit.metadata[id]))

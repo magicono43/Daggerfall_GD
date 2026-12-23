@@ -1,5 +1,19 @@
 # Randomness contract
 
+## IMP-026 placed signs, 2026-12-23
+
+[RULE-027](../design/systems/RULE/RULE-027.md) uses a private
+[dfu-dfrandom-v1](../../main_project/scripts/rule/classic_random.gd)
+source for one [LOC assignment](../../main_project/scripts/loc/building_names.gd).
+Interpret a signed 32-bit seed as unsigned. Each shop and tavern picks B
+before A. A proprietor consumes one intermediate raw draw and two Breton
+parts, or three Redguard parts and the 75% fourth-part check. Fixed and
+unnamed cases consume zero. Retain the accepted name and its components,
+context, version and draw count. Discard the private generator immediately.
+Never allocate a session stream, roll for uniqueness or replay draws on
+publication, inspection of an existing mark, translation, expiry, editing,
+map use or restore. See the [vectors and scope](evidence/IMP-026-2-MAPS-2026-12-23.md).
+
 ## IMP-057 provisional terrain — 2026-12-22
 
 [WORLD terrain](../../main_project/scripts/world/TERRAIN.md) uses a

@@ -296,12 +296,28 @@ func creation_video_source(index: int) -> Dictionary:
 	reader.close()
 	return source
 
+## Nonvisual lookup planes must never be reconstructed from recolored art.
+func map_planes() -> Dictionary:
+	if not ready(): return {"ok":false}
+	var image := preload("res://scripts/data/classic_image.gd").new()
+	var picker := image.decode(_questionnaire_bytes("TRAV0I01.IMG",64000),"TRAV0I01.IMG",0,0)
+	var palette := image.palette(_questionnaire_bytes("FMAP_PAL.COL",776))
+	if not picker.ok or picker.width!=320 or picker.height!=200 or not palette.ok: return {"ok":false}
+	var colors := []
+	for index: int in preload("res://scripts/data/map_sheets.gd").PALETTE:
+		colors.append(Color8(palette.rgb[index*3],palette.rgb[index*3+1],palette.rgb[index*3+2]))
+	return {"ok":true,"picker":picker.indices,"colors":colors}
+
+# Immutable allowlist. Ordinary art requests should not rebuild all 53
+# regional filenames while checking whether an image is permitted.
+var _map_files := preload("res://scripts/data/map_sheets.gd").files().values()
+
 func creation_image(file: String, record := 0) -> Dictionary:
 	# Optional interface originals, requested only through the active DATA source.
 	# This bounded owner table is not a wildcard path/format interface. Absence or
 	# malformed optional art does not invalidate required startup or gameplay data.
 	const NAMES = ["AMAP00I0.IMG","AMAP01I0.IMG","SPBK00I0.IMG","ICON00I0.IMG","MASK04I0.IMG","CHAR00I0.IMG","CHAR01I0.IMG","CHAR02I0.IMG","CHAR03I0.IMG","CHAR04I0.IMG","CHAR05I0.IMG","CHAR03I1.IMG","CHAR05I1.IMG","TMAP00I0.IMG","CUST00I0.IMG","CUST08I0.IMG","CHGN00I0.IMG","BIOG00I0.IMG","COMPASS.IMG","COMPBOX.IMG","MAIN03I0.IMG","MAIN04I0.IMG","MAIN05I0.IMG"]
-	if not ready() or (file not in NAMES and file not in ["BOOK00I0.IMG","LGBK00I0.IMG","INFO00I0.IMG","REST00I0.IMG","REST01I0.IMG","REST02I0.IMG","INVE00I0.IMG","INVE01I0.IMG","INVE06I0.IMG","INVE07I0.IMG","INVE16I0.CIF","BUTN01I0.IMG","BUTN02I0.IMG","PICK00I0.IMG","CHAR02I1.IMG","CUST03I0.IMG","CUST01I0.IMG","CUST02I0.IMG"]): return {"ok":false,"reason":"Published interface-art source binding unavailable."}
+	if not ready() or (file not in NAMES and file not in _map_files and file not in ["BOOK00I0.IMG","LGBK00I0.IMG","INFO00I0.IMG","REST00I0.IMG","REST01I0.IMG","REST02I0.IMG","INVE00I0.IMG","INVE01I0.IMG","INVE06I0.IMG","INVE07I0.IMG","INVE16I0.CIF","BUTN01I0.IMG","BUTN02I0.IMG","PICK00I0.IMG","CHAR02I1.IMG","CUST03I0.IMG","CUST01I0.IMG","CUST02I0.IMG"]): return {"ok":false,"reason":"Published interface-art source binding unavailable."}
 	if record < 0 or record > 9 or (file != "INVE16I0.CIF" and record != 0): return {"ok":false,"reason":"Unsupported interface-art record."}
 	var reader := MediaReader.new("classic-cif-v1" if file == "INVE16I0.CIF" else "classic-img-v1")
 	var checked: Dictionary = reader.initialize(_active_source.path_join(file))
@@ -310,7 +326,7 @@ func creation_image(file: String, record := 0) -> Dictionary:
 	reader.close()
 	if not decoded.ok: return decoded
 	var data: Dictionary = decoded.value.projection()
-	var palette_name := "MAP.PAL" if file == "TMAP00I0.IMG" else "ART_PAL.COL"
+	var palette_name := "MAP.PAL" if file == "TMAP00I0.IMG" else ("FMAP_PAL.COL" if file.begins_with("FMAP") else "ART_PAL.COL")
 	if data.has("embedded_palette"):
 		data.ok = true
 		var embedded := preload("res://scripts/data/classic_image.gd").new().rgba(data,data.embedded_palette,-1)
@@ -325,7 +341,7 @@ func creation_image(file: String, record := 0) -> Dictionary:
 	var palette_data: Dictionary = colors.value.projection()
 	data.ok = true
 	palette_data.ok = true
-	var alpha := 0 if file in ["LGBK00I0.IMG","SPBK00I0.IMG","CUST08I0.IMG","CHAR02I1.IMG","INVE16I0.CIF","COMPBOX.IMG"] else -1
+	var alpha := 0 if file in ["MBRD00I0.IMG","LGBK00I0.IMG","SPBK00I0.IMG","CUST08I0.IMG","CHAR02I1.IMG","INVE16I0.CIF","COMPBOX.IMG"] else -1
 	var rgba := preload("res://scripts/data/classic_image.gd").new().rgba(data,palette_data,alpha)
 	if not rgba.ok: return rgba
 	return {"ok":true,"image":Image.create_from_data(rgba.width,rgba.height,false,Image.FORMAT_RGBA8,rgba.rgba),"provenance":{"image":data.provenance,"palette":palette_data.provenance,"alpha_index":alpha,"sampling":"nearest","source_identity":data.identity}}

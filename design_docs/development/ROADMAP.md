@@ -1,5 +1,5 @@
 **2026-12-22 · M3 order approved.** The user moved the World Map and
-playable Fast Travel into M3. Follow the [next five assignments](#m3-world-and-travel)
+playable Fast Travel into M3. Follow the [five-step sequence](#m3-world-and-travel)
 before continuing the wider quest and opening work.
 
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
@@ -52,8 +52,8 @@ including [terrain publication](evidence/IMP-057-3-PUBLICATION-2026-12-22.md).
 Follow the [M3 delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) in this order.
 
 1. The user accepted [IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) on 2026-12-22. Discovery facts now connect to gameplay and native saves.
-2. The [playable world locations prompt](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md) is prepared. This assignment connects classic settlements, buildings, interiors and dungeon entrances to the walkable exterior.
-3. [IMP-026 Increment 2](tasks/IMP-026.md#approved-discovery-increments) adds local maps and the browsable World Map, with regional search and destination selection from IMP-059.
+2. The user accepted [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) on 2026-12-23. Settlements, building interiors and dungeon entrances connect to the walkable exterior.
+3. [IMP-026 Increment 2](evidence/IMP-026-2-MAPS-2026-12-23.md) is in review with regional search and TIME-012 destination selection from IMP-059.
 4. [IMP-059 Fast Travel](M3_WORLD_LOCATIONS_AND_TRAVEL.md#fast-travel) connects quotes, fares, elapsed consequences, interruption, arrival and native continuation between supported locations.
 5. [IMP-027](tasks/IMP-027.md) populates those places with civilians and service actors.
 

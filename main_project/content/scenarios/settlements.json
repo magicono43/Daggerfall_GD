@@ -23,7 +23,7 @@
             "building": "building-0014",
             "inspect": true,
             "enter": true,
-            "name": "The Adventurer's Trading Post",
+            "name": {"source": "classic-seed", "previous": "The Adventurer's Trading Post"},
             "access": {
               "type": 9,
               "quality": 3,

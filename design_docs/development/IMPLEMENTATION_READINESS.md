@@ -1,6 +1,8 @@
-**2026-12-22 · Discovery facts accepted.** The user confirmed
-[IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) complete.
-[Playable world locations](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md) come next.
+**2026-12-23 · Playable world locations accepted.** The user confirmed
+[IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) and
+[playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance)
+complete. [Local maps and World Map selection](evidence/IMP-026-2-MAPS-2026-12-23.md)
+are ready for user review.
 Follow the [M3 plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) and
 [scoped prerequisites](DEPENDENCY_GRAPH.md#m3-delivery-order). The
 World Map and playable Fast Travel are M3 requirements. IMP-027 now
@@ -812,8 +814,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | Current M3 assignment | Execution readiness |
 | --- | --- |
 | IMP-026 Increment 1 | User accepted [discovery facts](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) at `2ac8d03`. |
-| Playable world locations | Prerequisites accepted. [Prompt prepared](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md), awaiting implementation direction. Stock exterior, interior and dungeon traversal must work together. |
-| IMP-026 Increment 2 and World Map | After playable locations. Includes the selection portion of IMP-059 Increment 1. |
+| Playable world locations | [Accepted through `a061f857`](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance). Stock traversal, automatic locations and generated dungeon visits retain their recorded limits. |
+| IMP-026 Increment 2 and World Map | Prerequisites accepted. [Implemented for review](evidence/IMP-026-2-MAPS-2026-12-23.md) with TIME-012. Trip setup and the rest of IMP-059 remain open. |
 | IMP-059 M3 Fast Travel | After map selection, with the required time, environment, payment, placement and character providers. |
 | IMP-027 | The original technical prerequisites are available. Start after the actual M3 Fast Travel route. |
 

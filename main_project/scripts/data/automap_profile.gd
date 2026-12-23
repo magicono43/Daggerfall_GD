@@ -44,6 +44,10 @@ static func _hex(value: Variant, digits: int) -> bool:
 
 func validate_record(id: String, v: Dictionary) -> String:
 	var fields = ["schema","view","scan","retention","notes","camera","controls","labels","help","keys","colors","art","background","mode_labels"]
+	if v.has("places"):
+		var problem := preload("res://scripts/data/place_map_profile.gd").validate(v.places)
+		if not problem.is_empty(): return problem
+		fields.append("places")
 	for field in ["optional_controls","navigation","micromap","text","tooltip","shortcut_labels","discovery"]:
 		if v.has(field): fields.append(field)
 	if v.get("discovery","triangles") not in ["classic-pieces","triangles"]: return "Unknown dungeon discovery granularity."
@@ -154,6 +158,9 @@ func reference_targets(_domain: String, resources: Dictionary) -> Array:
 func validate_references(resources: Dictionary) -> Array:
 	var r: Dictionary = resources.get(DOMAIN+":profiles",{}).get("records",{}).get("default",{})
 	if r.is_empty() or views == null or not views.available(r.value.view): return _reference_issue(r,"view",r.get("value",{}).get("view",""),"Required automap view unavailable.")
+	var place_provider: String = r.value.get("places",{}).get("view","stock.place-maps")
+	if place_provider!="stock.place-maps" and not views.available_places(place_provider):
+		return _reference_issue(r,"places",place_provider,"Required place map view unavailable.")
 	if media == null: return [] # Legacy headless compositions have no media consumer.
 	for target: String in r.value.art.values():
 		var declared: Dictionary = media.target_declaration(target)

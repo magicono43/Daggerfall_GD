@@ -1,7 +1,25 @@
 # M3 playable world locations
 
+## User acceptance
+
+On 2026-12-23 the user confirmed [Playable World Locations](../handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md)
+complete through `a061f857`. The delivered sequence covers the stock
+Gothway Garden route (`57d47194`), [automatic locations](M3-AUTOMATIC-LOCATIONS-2026-12-23.md)
+(`19c07509`), [automatic dungeons](M3-AUTOMATIC-DUNGEONS-2026-12-23.md)
+(`f00ad780`), [dungeon mechanics](M3-DUNGEON-MECHANICS-2026-12-23.md)
+(`7baecf82`) and the [follow-up](M3-DUNGEON-FOLLOWUP-2026-12-23.md)
+(`a061f857`). This closes the assignment review recorded as pending in
+the delivery reports. Their coverage limits, unresolved bindings, later
+owner integrations and deferred checks still apply. Acceptance adds no
+new verification results or atlas-wide qualification.
+
+[Local maps and World Map selection](../handoffs/IMP-026-INCREMENT-2-PROMPT.md)
+come next. IMP-026, IMP-059 and M3 remain open.
+
+## Original delivery
+
 Work over `2ac8d03` with existing planning edits. PH, M2 and discovery
-acceptance retain their scopes. The next gate is user review.
+acceptance retain their scopes.
 
 ## Preparation and cost plan
 
@@ -65,10 +83,12 @@ Measured sizes use the archive width, height and 256-based signed scale,
 truncated to integer source units and multiplied by 0.025 m.
 
 The linked building is GENRAM00.RMB, placement 3, building 14, MAPS
-general store type 9, quality 3, faction 510. DFU FormulaHelper and
-DFRandom with seed 2609 select GeneralStoresB[11] and StoresA[4] in
-the English Internal_Strings.csv. The sign reads **The Adventurer's
-Trading Post**. Record 640 model 120 plane 8 faces east. Doorway
+general store type 9, quality 3, faction 510. The accepted build
+displayed the authored literal **The Adventurer's Trading Post**.
+[Increment 2](IMP-026-2-MAPS-2026-12-23.md#vanilla-names) corrected
+the earlier seed attribution. Fresh discovery reads **First Class
+Supply Store** from seed 2609, GeneralStoresB[1] and StoresA[14].
+Previously learned signs retain their assigned text. Record 640 model 120 plane 8 faces east. Doorway
 `shop-east` leads to instance `general-store`. Exit 648 model 3702
 plane 0 faces north, its bottom at 0.025 m. Flat 657 (199/8) is at
 (-1.6,0,1.6) m, directly in line with the right jamb at sole height.
@@ -94,7 +114,7 @@ rendering the greeting nor rebuilding the interior emits a grant.
 
 Use normal New Game, create a character and leave Privateer's Hold
 through its main arch. For another visit start from a save facing the
-east door of the trading post or a few steps outside the arch. Use the
+east door of the general store or a few steps outside the arch. Use the
 daytime public opening from 06:00 up to 23:00, outside Sun's Rest.
 The location is already known. Visiting the building and learning its
 name are separate from that starting knowledge.
@@ -659,7 +679,7 @@ test roots retain 537 JSON files, 213 logs, 48 captures and 71 archives
 export, unpacked user profile or shader cache remains there. No global
 storage inventory was taken.
 
-The supported route and mod review await user acceptance. PH and M2
+The user [accepted the supported route](#user-acceptance). PH and M2
 closures and IMP-026 Increment 1 keep their prior status. Local map and
 World Map selection, Fast Travel (IMP-059), general population (IMP-027),
 services, quests, campaign integration, IMP-026 Increments 2–4 and

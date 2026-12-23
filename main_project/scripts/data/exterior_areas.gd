@@ -233,19 +233,19 @@ static func _index_presence(grid: Dictionary, a: Dictionary, region: String) -> 
 				if not grid.has(k): grid[k] = []
 				grid[k].append(area)
 
-func publish(resources: Dictionary, rows: Array, lookup: Callable, anchors := {}) -> void:
+func publish(resources: Dictionary, rows: Array, lookup: Callable, anchors := {}, names := preload("res://scripts/data/placed_name_compatibility.gd").new()) -> void:
 	var versions := {}
 	for row: Dictionary in rows:
 		var a: Dictionary = row.value.duplicate(true)
 		a.id = row.identity.local
-		var inputs := [Registry.persistence_record(row)]
+		var inputs := [names.crossing(row)]
 		var layouts := references(a,"layout.inputs")+blocks(resources,a,lookup)
 		for ref_: String in layouts+references(a,Geo.DOMAIN):
 			var domain := "layout.inputs" if ref_ in layouts else Geo.DOMAIN
 			var key := domain+":"+ref_
 			if not versions.has(key):
 				var target: Dictionary = resources[domain+":"+ref_.get_slice("#",0)].records[ref_.get_slice("#",1)]
-				versions[key] = Hash.digest_plain(Registry.persistence_record(target))
+				versions[key] = Hash.digest_plain(names.geography(target) if domain==Geo.DOMAIN else Registry.persistence_record(target))
 			inputs.append(versions[key])
 		a.version = Hash.digest_plain(inputs)
 		if not _hosts.has(a.host): _hosts[a.host] = {"ids":{},"grid":{},"bounds":{},"presence":{}}

@@ -21,16 +21,21 @@ var _dungeons: RefCounted
 var _automatic: RefCounted
 var _registry: WeakRef
 var _bounds := []
+const Names = preload("res://scripts/data/placed_name_compatibility.gd")
+const Factions = preload("res://scripts/data/faction_quest_inputs.gd")
+var _names := Names.new()
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,LAYOUT,Geo.DOMAIN]+Dungeons.CATALOGS,
-		"reference_projection":{LAYOUT:"selected_values",Geo.DOMAIN:"selected_values","npc.archetypes":"selected_values","item.loot":"selected_values","loc.mechanisms":"selected_values"},
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,LAYOUT,Geo.DOMAIN,Factions.DOMAIN]+Dungeons.CATALOGS,
+		"reference_projection":{LAYOUT:"selected_values",Factions.DOMAIN:"selected_values",Geo.DOMAIN:"selected_values","npc.archetypes":"selected_values","item.loot":"selected_values","loc.mechanisms":"selected_values"},
 		"operations":["add","replace","patch"],"required_resources":["packs/ph"],"capabilities":["data."+VERSION]}
 
 func bundled_contributions() -> Array:
 	var files := []
+	_names = Names.new()
 	for file: String in ["ph_crossing.json","settlements.json"]:
 		files.append({"root":ROOT,"file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+"/"+file)})
+		_names.remember(files.back().bytes)
 	return files
 
 func validate_resource_path(path: String) -> String:
@@ -112,6 +117,13 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 	var targets := {}
 	for row: Dictionary in _records(resources):
 		var v: Dictionary = row.value
+		var recipes: Dictionary = v.get("building_rules",{}).get("recipes",{})
+		if domain==Factions.DOMAIN:
+			for id in recipes.get("temples",{}).values(): targets[Factions.BASE_PATH+"#faction-"+str(int(id))] = true
+			continue
+		if domain==Geo.DOMAIN:
+			for group in ["palaces","rulers","cultures"]:
+				for key: String in recipes.get(group,{}): targets[key] = true
 		if domain in Dungeons.CATALOGS:
 			if v.has("dungeon_rules"):
 				targets.merge(Dungeons.targets(v.dungeon_rules,domain))
@@ -203,6 +215,16 @@ static func _link_error(resources: Dictionary, row: Dictionary) -> Dictionary:
 					var value := _value(resources,domain,ref_)
 					if value.get("kind") != targets[ref_] or (domain == "item.loot" and value.get("level_mode") != "player"):
 						return _issue(row,"dungeon_rules","Missing or incompatible "+domain+" definition.",ref_)
+		var recipes: Dictionary = v.building_rules.get("recipes",{})
+		for group in ["palaces","rulers","cultures"]:
+			for key: String in recipes.get(group,{}):
+				if _value(resources,Geo.DOMAIN,key).get("kind")!=("location" if group=="palaces" else "region"):
+					return _issue(row,"building_rules","Missing "+group+" reference "+key,key)
+		for id in recipes.get("temples",{}).values():
+			var ref_ := Factions.BASE_PATH+"#faction-"+str(int(id))
+			var faction := _value(resources,Factions.DOMAIN,ref_)
+			if faction.get("kind")!="faction" or "faction:"+str(int(id)) not in faction.mappings:
+				return _issue(row,"building_rules","Missing temple faction "+ref_,ref_)
 		# Limit this join to declared exceptions. Block and record guards
 		# are checked when a placement is streamed, never by scanning towns.
 		for key: String in v.building_rules.overrides:
@@ -327,10 +349,10 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		var v: Dictionary = row.value
 		if v.schema == VERSION: anchors[v.exterior] = {"pixel":_value(resources,Geo.DOMAIN,v.site).data.position,"tile_origin":v.tile_origin}
 		if v.get("classic_locations",false):
-			_automatic.hosts[v.exterior] = anchors[v.exterior].merged({"site":v.site,"fade":v.fade,"blocked":v.blocked,"rules":Hash.digest_plain(v.building_rules)})
+			_automatic.hosts[v.exterior] = anchors[v.exterior].merged({"site":v.site,"fade":v.fade,"blocked":v.blocked,"rules":Hash.digest_plain(_names.rules(v.building_rules))})
 			_automatic.policies[v.exterior] = preload("res://scripts/data/classic_building_policy.gd").new(v.building_rules)
 	if not _automatic.hosts.is_empty(): _bounds = _value(resources,Geo.DOMAIN,Geo.ref("extent")).data.bounds
-	_areas.publish(resources,_records(resources).filter(func(r: Dictionary): return r.value.schema == Areas.VERSION),_value,anchors)
+	_areas.publish(resources,_records(resources).filter(func(r: Dictionary): return r.value.schema == Areas.VERSION),_value,anchors,_names)
 	# Build only on a validated final candidate. No full catalog reads while
 	# aiming, no scene handles or installed paths in the compatibility key.
 	var versions := {}
@@ -355,11 +377,11 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 			var key := domain+":"+target
 			if not versions.has(key):
 				var binding: Dictionary = resources[domain+":"+target.get_slice("#",0)].records[target.get_slice("#",1)]
-				versions[key] = Hash.digest_plain([binding.identity,binding.value])
+				versions[key] = Hash.digest_plain([binding.identity,Names.geography(binding).value if domain==Geo.DOMAIN else binding.value])
 			bindings.append(versions[key])
 		var coverage := _areas.version(v.exterior)
 		if not coverage.is_empty(): bindings.append(coverage)
-		route.version = Hash.digest_plain([Registry.persistence_record(row),bindings,Routes.FRAME])
+		route.version = Hash.digest_plain([_names.crossing(row),bindings,Routes.FRAME])
 		if v.get("classic_locations",false) and v.has("dungeon_rules"):
 			_dungeons = Dungeons.new(_registry.get_ref(),route,v.dungeon_rules)
 		_doors[v.site+"/"+v.doorway] = route

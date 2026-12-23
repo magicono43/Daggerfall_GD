@@ -1158,10 +1158,23 @@ func _discover(h) -> void:
 	h.check("ordinary aim and reach before inspection",true,target.get("category") == "entrance" and target.site == inspected and target.id == "a-front" and move._current(target) and target.distance <= move.policy().record.value.info_reach.door and records.discovery.buildings.is_empty() and not d.exact(scope,EAST))
 	if not h.result().ok: return
 	if not await _inspect(h,target,hall,twin): return
-	if h.stage == "area-discovery-loose": return
+	if h.stage == "area-discovery-loose":
+		h.check("a building cannot disclose its parent",true,w.maps.context(scope).town=="" and d.edit_token(scope,hall).is_empty() and not w.maps.town(scope,EAST,"en",{}).ok)
+		return
+	var token: Dictionary = d.edit_token(scope,hall)
+	var other := token.merged({"character":"foreign"},true)
+	h.check("only the scoped hall on an exact site can be edited",true,not token.is_empty() and not d.edit(other,"set","Wrong hall").ok and d.edit_token(scope,twin).is_empty() and d.edit(token,"set","West hall").ok)
+	if not h.result().ok: return
+	var projected: Dictionary = w.maps.town(scope,WEST,"en",{})
+	h.check("two doors and one named mark after the rebase",true,projected.ok and projected.marks.size()==1 and projected.marks.front().label=="West hall" and w.maps.context(scope).town==WEST)
+	if not h.result().ok: return
 	var east := await _complete(h,_teleport(h,EAST))
 	await h.frames(5)
 	h.check("general marker grants east and unloads west",true,east.ok and east.site == EAST and d.exact(scope,EAST) and not r.handle(WEST).ok and not d.exact(scope,HIDDEN))
+	if not h.result().ok: return
+	var remote: Dictionary = w.maps.town(scope,WEST,"en",{})
+	var local_map: Dictionary = w.maps.town(scope,EAST,"en",{})
+	h.check("same pixel direct town change, distinct halls",true,w.maps.context(scope).town==EAST and remote.ok and remote.marks.front().label=="West hall" and local_map.ok and local_map.marks.is_empty() and w.maps.marker(scope,WEST,remote.origin,Vector3.FORWARD).kind=="elsewhere" and w.maps.marker(scope,EAST,local_map.origin,Vector3.FORWARD).kind=="player")
 	if not h.result().ok: return
 	var back := await _complete(h,_teleport(h,approach))
 	await h.frames(4)
@@ -1174,6 +1187,7 @@ func _discover(h) -> void:
 	h.check("replacement rejects old occurrence, detached request and hit",true,back.ok and fresh.get("site") == WEST and not r.door(original,"a-front").ok and not move._current(target) and not d.inspect(move,target).ok and move._activate({"ok":true,"target":target},"info").kind == "blocked")
 	h.check("exact anonymous building survives unload and return",true,d.building(scope,hall).get("name") == "" and records.discovery.buildings.size() == 1 and records.map_records.is_empty())
 	if not h.result().ok: return
+	h.check("forgotten edit token and clear to explicit empty",true,not d.edit(token,"clear").ok and d.edit(d.edit_token(scope,hall),"clear").ok and d.building(scope,hall).label=="")
 	var hidden := await _complete(h,_teleport(h,Vector3(64.5,0.91,-56)))
 	h.check("hidden membership grants no disclosure",true,hidden.ok and _context(h).town == HIDDEN and not d.exact(scope,HIDDEN) and HIDDEN not in offers)
 	if not h.result().ok or not await _status(h,"Daggerfall","discovery-hidden"): return
