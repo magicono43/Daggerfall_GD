@@ -157,7 +157,7 @@ Use `world.presence(scope)` for the detached committed view, including
 string), `town_region`, `hidden`, `overlap`, `building`, `interior`,
 `law`, `ambience`, `discovery` and `eligible`. These are internal owner
 facts. Player-facing Status uses `status_context`, with a validated
-known map mark required for a hidden name. A public fallback uses the
+exact site grant required for a hidden name. A public fallback uses the
 political region. The durable host site, its region, the visit, the
 physical assignment and the town are independent. Unsupported geography
 fails the read. Ambiguous equal-priority matches fail single selection.
@@ -178,15 +178,32 @@ reactions and eligible offers. The same session/transition identifies
 Observers can reread immediately. A repeated endpoint has no second
 delta. The session cursor dies with the frame. There is no queue of
 receipts. The existing `boundary_changed` doorway contract, pixel, region
-and origin signals retain their own conditions. A new town grants no
-quest, legal status, map knowledge or interior access.
+and origin signals retain their own conditions. For each new eligible
+site the active frame first offers its specific transition synchronously
+to [WORLD discovery](discovery.gd). WORLD rechecks the actual MOVE frame,
+session, content, cause, membership and resolved policy. The one live
+offer ends before its detached public signal. No observer can spend an
+old signal. A grant changes no quests, legal state or access.
+
+Use `world.discovery.site(scope, key)` and `building(scope, key_array)`
+for detached current disclosures. Unknown returns `precision = none`.
+Partial site reads expose the stable identity and region only. Require
+`exact` before presenting or selecting a coordinate. Resolve exact names
+and pixels from current DATA. A local mark by itself gives no parent
+precision. Membership, the public name of a non-hidden settlement in
+Status and the saved PH label are separate from destination knowledge.
+The [author guide](../../content/geography/DISCOVERY.md) covers sources.
 
 `world.containment(scope, area_token, entrance_id)` checks LOC's current
 door and parent membership. Its child view preserves the towns and keys
 the building by site, layout, placement and building, extending that
 key with the interior ID. A dungeon instead uses its anchored layout
 and has no outdoor town. No child can be entered via this read. Real
-building traversal, further discovery policy and persistence are later joins.
+building traversal still requires a committed arrival provider. MOVE Info
+checks the live nearest ray twice, around the synchronous request, and
+WORLD checks the active door, placement and interior before commitment.
+Only the provider attesting a successful building arrival can supply the
+other trigger. Both preserve assigned names and MOVE's separate lock state.
 
 ## Nearby subjects
 

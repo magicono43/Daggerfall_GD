@@ -226,7 +226,10 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 		if result.ok:
 			result = core.actors.save_characters.allocate(self,ticket)
 			_mark("character")
-			if result.ok: _fresh_character = result.character
+			if result.ok:
+				_fresh_character = result.character
+				result = core.world.discovery.begin(self,ticket,_fresh_character)
+				_mark("discovery")
 		if result.ok:
 			var declaration := {"id":v.actor.actor,"custody":"m2-player","pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"equipment":{"contract":"equipment-transition-v1","actor":v.actor.actor,"layout":"stock","provider":"builtin.walking-inventory-v1"}}
 			var kit: Dictionary = _entry.kit if _entry.has("player") else Scenario.possessions(v,_entry.outfit)

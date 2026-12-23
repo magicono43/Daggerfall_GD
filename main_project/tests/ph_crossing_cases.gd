@@ -3,6 +3,7 @@ extends "res://tests/ph_lift_cases.gd"
 ## Short cases use a controlled same-layout Recall checkpoint for approach.
 const Mods = preload("res://tests/ph_crossing_mods.gd")
 const Context = preload("res://scripts/save/native_context.gd")
+const Discovery = preload("res://tests/discovery_cases.gd")
 var doorway := "main-entrance"
 var outcomes := []
 var boundaries := []
@@ -107,7 +108,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("classic sources and setup ready",true,false)
 		observations.failure = selected
 		return result()
-	if stage in ["origin-review","origin-areas-review"] and not origin_cases.recover(self): return result()
+	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
@@ -115,7 +116,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[host.controller.prepared_content.get("kind","unavailable")])
 		return result()
-	host.controller.continue_to_menu("save" if stage.begins_with("remains-") or origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
+	host.controller.continue_to_menu("save" if case_mode == "discovery-stock" or stage.begins_with("remains-") or origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
 	if terrain != null:
@@ -132,7 +133,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage == "remains-read":
 		await disposition.read_back(self)
-	elif stage.begins_with("area-") or stage in ["reader","outside","returned","origin-view","origin-reload"]:
+	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -146,7 +147,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,(shell.placement.snapshot().position-core.world.spatial.translation).distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
+				if stage == "area-removed":
+					if Discovery.opening(self,2) and origin_cases.new_character(self): await _incompatible()
+				elif stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -433,6 +436,10 @@ func _play() -> void:
 	observations.initial = _counts()
 	observations.entry_map = core.automap.measurements.duplicate()
 	observations.entry_usec = core.provider.timings.get("entry_usec")
+	if stage == "discovery-stock":
+		await Discovery.new().stock(self)
+		check("stock discovery generation ready",true,expected.has("reader"))
+		return
 	if case_mode.begins_with("expiry-"):
 		check("outdoor course settled",true,await disposition.play(self))
 		disposition = null
@@ -790,7 +797,7 @@ func _exit_room() -> bool:
 func _facts() -> Dictionary:
 	var scope: String = core.snapshot().session
 	var w: RefCounted = core.world
-	var map: Dictionary = core.automap.memory.state.maps.get(w._state.location,{})
+	var map: Dictionary = core.automap.memory.dungeon(w._state.location,w._state.get("traversal",{}).get("dungeon",w._state.layout))
 	var actor: Dictionary = core.actors.projection(scope,core.player_actor).record
 	var special := {}
 	if case_mode in ["special","special-mod"]:
@@ -816,7 +823,9 @@ func _save(label: String) -> bool:
 		check("settled save begins with only optional work pending",true,window.pending() and not window.required_status.pending and not core.world.residency.waiting() and not core.gates.blocked("save"))
 		if not result().ok: return false
 	terminals.clear()
+	var save_started := Time.get_ticks_usec()
 	var identity: Dictionary = await save_named("Crossing "+label)
+	observations["save_"+label+"_us"] = Time.get_ticks_usec()-save_started
 	check("settled save "+label,true,not identity.is_empty())
 	if identity.is_empty():
 		observations.world_failure = core.world.capture_records(core.provider,core.snapshot().session).get("reason","")
@@ -826,6 +835,13 @@ func _save(label: String) -> bool:
 	var captured: Dictionary = core.world.capture_records(core.provider,core.snapshot().session)
 	check("captured current presence "+label,true,captured.ok)
 	if captured.ok:
+		if expected.has("discovered"):
+			var wrong: Dictionary = captured.payload.duplicate(true)
+			wrong.knowledge.discovery.character = "not-a-character"
+			check("invalid discovery character refused",false,core.world.save_validate(wrong).ok)
+			var local: Dictionary = core.automap.memory.state.duplicate(true)
+			local.owner = "99" if captured.payload.knowledge.discovery.character != "99" else "98"
+			check("valid but foreign LOC profile refused before hydration",true,core.automap.save_validate(local).ok and not core.automap.save_validate_links({"base/world":captured.payload,"base/automap":local,"base/character":{"player":core.player_actor}}).ok)
 		if stage == "origin-areas-terrain" and label == "outside":
 			check("optional jobs survive pause outside SAVE",true,core.world.residency._window.pending() and not captured.payload.has("terrain") and not captured.payload.spatial.has("window") and not captured.payload.geography.has("terrain"))
 		if elevated != null: elevated.validate(self,captured.payload)
@@ -848,8 +864,10 @@ func _save(label: String) -> bool:
 	return true
 
 func _reader() -> void:
-	if stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
-		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence","origin-areas-terrain","origin-ground"] and expected.has("outside"))
+	if stage == "area-map":
+		if case_mode == "discovery-stock" and expected.has("reader"): expected[stage] = expected.reader
+	elif stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
+		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence","origin-areas-discovery","origin-areas-terrain","origin-ground"] and expected.has("outside"))
 		if not result().ok: return
 		expected[stage] = expected.outside
 	check("writer generation present",true,expected.has(stage))
@@ -859,6 +877,7 @@ func _reader() -> void:
 	var restored := func(_previous: Dictionary, state: Dictionary, _reason: String):
 		if state.ready and state.phase == "ready" and observed.is_empty():
 			observed.append(_facts())
+			if expected.has("discovered"): Discovery.first_ready(self)
 			if case_mode == "origin-ground":
 				var actual: Dictionary = observed[0].geography
 				check("off-site support before first ready",true,actual.terrain.available and not actual.terrain.authored and actual.terrain.surface == before.geography.terrain.surface and core.world.playable(state.session))
@@ -919,6 +938,9 @@ func _reader() -> void:
 	await frames(5)
 	player = core.saves.current_character()
 	check("restored current capsule policy",1,shell.placement._receipts.size())
+	if stage == "area-map":
+		if result().ok: check("stock notebook after Load Game",true,await Discovery.new().notebook(self))
+		return
 	if case_mode.begins_with("expiry-"):
 		if result().ok: check("cold outdoor custody",true,await disposition.read_back())
 		disposition = null
@@ -974,6 +996,10 @@ func _incompatible() -> void:
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	if stage == "area-removed":
+		check("missing known identity rejected during preflight","invalid_discovery",observations.incompatible.get("result",{}).get("failure_kind"))
+		check("other character remains playable and untouched",true,before == _facts() and random == core.randomness.snapshot().sources)
+		return
 	if stage == "origin-changed":
 		check("incompatible anchor rejected by WORLD","invalid_local_world",observations.incompatible.get("result",{}).get("failure_kind"))
 		check("incompatible anchor preserves live facts and streams",true,before == _facts() and random == core.randomness.snapshot().sources)

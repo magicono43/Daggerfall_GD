@@ -3,6 +3,7 @@ param(
     [ValidateSet('smoke','controls','reopen','modes','styles','child-reopen','cave','live-door','room','exploration','bookshelf','writer','reader','mod','mod-preview','invalid','invalid-assets','incompatible','preview')][string]$Stage='preview',
     [switch]$Interactive,
     [switch]$CapturePerformance,
+    [switch]$ThroughCave,
     [string]$RunRoot='',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
@@ -10,6 +11,7 @@ param(
 )
 # Direct ordinary PH entry, selectable automap boundary checks. No export/copy.
 $ErrorActionPreference='Stop'
+if($ThroughCave -and $Stage -ne 'exploration'){throw 'ThroughCave selects the first exploration boundary.'}
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 if($RunRoot){$run=[IO.Path]::GetFullPath($RunRoot)}else{$run=Join-Path $project ('tests/.runs/ph-automap-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))}
 if(!$run.StartsWith((Join-Path $project 'tests/.runs/') ,[StringComparison]::OrdinalIgnoreCase)){throw 'Run root must be beneath this project tests/.runs.'}
@@ -37,6 +39,7 @@ try {
         $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='ph-automap-v1';stage=$course;interactive=[bool]$Interactive;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary title / checked PH fixture / focused automap'}}
         if($Stage -eq 'room'){$fixture.inputs.input_sequence='PH fixture border-0 / lower pillar room / V'}
         $fixture.capture_performance=[bool]$CapturePerformance
+        if($ThroughCave){$fixture.through_cave=$true}
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
         $start=[Diagnostics.ProcessStartInfo]::new(); $start.FileName=$Godot; $start.UseShellExecute=$false; $start.CreateNoWindow=$true; $start.WindowStyle=[Diagnostics.ProcessWindowStyle]::Hidden

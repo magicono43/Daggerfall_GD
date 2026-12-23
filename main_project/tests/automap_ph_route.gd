@@ -75,7 +75,7 @@ func run(harness: RefCounted) -> void:
 	await h.frames(70)
 	await show_map("automap-open-cave")
 	h.check("ordinary exploration earns additional geometry",true,core.automap.memory.current().discovery.size() > before)
-	if h.stage == "cave":
+	if h.stage == "cave" or h.through_cave:
 		var opened_count: int = core.automap.memory.current().discovery.size()
 		h.observations.cave_counts = [before,closed_count,opened_count]
 		h.check("walking with map closed earns cave geometry",true,closed_count > before)

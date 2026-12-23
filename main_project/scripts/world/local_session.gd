@@ -20,6 +20,7 @@ var treasure: RefCounted
 var crossing: RefCounted
 var visit: RefCounted
 var readables: RefCounted
+var discovery: RefCounted
 var _source := {} # Retain the source through provisional activation and rollback.
 var spatial: RefCounted
 var nearby: RefCounted
@@ -45,6 +46,7 @@ func _init(core: RefCounted) -> void:
 	crossing = preload("res://scripts/world/arrival_crossing.gd").new(self)
 	visit = preload("res://scripts/world/dungeon_visit.gd").new(core)
 	readables = preload("res://scripts/world/readables.gd").new(self)
+	discovery = preload("res://scripts/world/discovery.gd").new(self)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_local_world","reason":reason}
 func _assembly() -> Node:
 	var core: RefCounted = _core.get_ref()
@@ -200,17 +202,18 @@ func status_context(scope: String) -> Dictionary:
 		return {"ok":true,"session":scope,"location":state.location,"layout":state.layout}
 	var view := presence(scope)
 	if not view.ok: return view
-	var known: bool = not view.hidden
-	if not known:
-		for mark: Dictionary in state.knowledge.map_records:
-			if mark.site.local == view.town:
-				known = true
-				break
+	var known: bool = not view.hidden or discovery.exact(scope,view.town)
 	var key: String = view.town if known and not view.town.is_empty() else view.region
 	if key.is_empty(): return fail("No public location.")
 	var read: Dictionary = _assembly().registry.query("geography.inputs",key.get_slice("#",0),key.get_slice("#",1))
 	if not read.ok: return fail("Public location unavailable.")
 	return {"ok":true,"session":scope,"layout":state.layout,"location":key,"name":read.record.value.data.name}
+
+func map_region(scope: String) -> Dictionary:
+	if not discovery.current(scope) or not _source.is_empty(): return fail("Map region unavailable.")
+	var view := presence(scope)
+	if not view.ok or view.region.is_empty(): return fail("No current map region.")
+	return {"ok":true,"region":view.region}
 
 ## Actual committed dungeon visit, without contents, timestamps or entry replay.
 func automap_context(scope: String) -> Dictionary:
@@ -314,6 +317,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner != core.provider or scope != _scope or not core.snapshot().ready or core.gates.simulation() or geometry(scope).is_empty(): return fail("Settled gated local WORLD context required.")
 	if readables.busy(): return fail("Finish reading the map before saving.")
+	if _state.knowledge.has("discovery") and _state.knowledge.discovery.character != core.saves.current_character(): return fail("Discovery character differs from SAVE.")
 	var payload := _state.duplicate(true)
 	if residency.waiting(): return fail("Wait for the surrounding area to load before saving.")
 	if crossing.busy() or not _source.is_empty() or visit.reserving(): return fail("Finish the crossing before saving.")
@@ -453,7 +457,8 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	var ownership: Dictionary = payload.ownership
 	if ownership.size() != 2 or not N.integer(ownership.get("revision"),1,9007199254740991) or ownership.get("claims") != []: return fail("Ownership claims need their real native provider.")
 	var knowledge: Dictionary = payload.knowledge
-	if knowledge.size() != 3 + int(knowledge.has("bookmarks")) or typeof(knowledge.get("discovered")) != TYPE_BOOL or not knowledge.get("label") is String or knowledge.label.length() > 1024 or (not knowledge.discovered and not knowledge.label.is_empty()): return fail("Explicit discovery state required.")
+	if knowledge.size() != 3 + int(knowledge.has("bookmarks")) + int(knowledge.has("discovery")) or typeof(knowledge.get("discovered")) != TYPE_BOOL or not knowledge.get("label") is String or knowledge.label.length() > 1024 or (not knowledge.discovered and not knowledge.label.is_empty()): return fail("Explicit discovery state required.")
+	if fresh_dungeon and (knowledge.has("discovery") or knowledge.get("map_records") != []): return fail("Fresh discovery requires a newly allocated character.")
 	var assembly := _assembly()
 	if not is_instance_valid(assembly) or assembly.layouts == null or assembly.registry == null: return fail("Actual LOC/DATA input owners required.")
 	var reading := preload("res://scripts/world/readables.gd").validate(assembly.registry,knowledge)
@@ -494,7 +499,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var restored := Routes.restore_position(route.route,world.geography,offset)
 		var point: Variant = payloads.get("base/movement",{}).get("player",{}).get("position")
 		if not restored.ok or not Context.finite_vector(point,Routes.Frame.MAX_LOCAL_METRES) or restored.position.distance_to(Context.unpack(point)) > 0.001 or Routes.travel(route.route,Context.unpack(point),"exterior",offset).get("pixel") != world.geography.pixel: return fail("Saved exterior position and MOVE pose disagree.")
-	var linked: Dictionary = piles.validate_links(world,payloads.get("base/item",{}))
+	var linked: Dictionary = discovery.validate_time(_assembly().registry,world.get("knowledge",{}),payloads.get("base/time",{}))
+	if not linked.ok: return linked
+	linked = piles.validate_links(world,payloads.get("base/item",{}))
 	if not linked.ok: return linked
 	linked = _core.get_ref().items.outdoor.validate_links(world,payloads.get("base/item",{}),payloads.get("base/time",{}))
 	if not linked.ok: return linked
@@ -658,6 +665,7 @@ func retire_scope(scope: String) -> void:
 	residency = Residency.new(self)
 	spatial.retire()
 	readables.retire()
+	discovery.retire()
 	visit.retire()
 	_source.clear()
 	_scope = ""; _state.clear(); _ticket.clear(); _published.clear(); _geometry_work.clear()

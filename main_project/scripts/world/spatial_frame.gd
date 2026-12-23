@@ -4,6 +4,7 @@ extends RefCounted
 const Routes = preload("res://scripts/world/arrival_routes.gd")
 const Location = preload("res://scripts/world/location_context.gd")
 var _transition := 0
+var _offer := {} # Synchronous delivery only. Observers never receive this handle.
 const Policy = preload("res://scripts/data/origin_policy.gd")
 const Context = preload("res://scripts/save/native_context.gd")
 const Geo = preload("res://scripts/data/geography_inputs.gd")
@@ -27,6 +28,7 @@ func active() -> bool: return not _view.is_empty()
 func generation() -> int: return _generation
 
 func retire() -> void:
+	_offer = {}
 	_transition = 0
 	_generation += 1
 	_route = {}
@@ -146,19 +148,28 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 	if not change.is_empty():
 		_transition += 1
 		w.context_changed.emit(change.duplicate(true))
-		var source := {"session":w._scope,"transition":_transition,"cause":cause,"entrance":change.entrance}
+		if not is_same(published,_view) or _transition != change.transition: return
+		var source := {"session":w._scope,"transition":change.transition,"cause":cause,"entrance":change.entrance}
 		for reaction: Dictionary in change.reactions:
 			if not is_same(published,_view): return
 			w.scope_changed.emit(source.merged(reaction).duplicate(true))
 		for site: String in change.offers:
 			if not is_same(published,_view): return
-			w.discovery_entry.emit(source.merged({"site":site}))
+			_offer = source.merged({"site":site})
+			w.discovery.entered(self,_offer)
+			var event := _offer.duplicate()
+			_offer = {}
+			w.discovery_entry.emit(event)
 	if not is_same(published,_view): return
 	if not shift.is_empty(): w.origin_shifted.emit(shift.duplicate(true))
 	if is_same(published,_view) and previous.pixel != published.pixel:
 		w.pixel_changed.emit(previous.pixel.duplicate(),published.pixel.duplicate())
 	if is_same(published,_view) and previous.region != published.region:
 		w.region_changed.emit(previous.region,published.region)
+
+func delivering(offer: Dictionary) -> bool:
+	var w: RefCounted = _world.get_ref()
+	return not _offer.is_empty() and is_same(_offer,offer) and offer.transition == _transition and offer.session == w._scope and offer.cause in ["movement","general","coordinate","recall","door"] and w._source.is_empty() and current(w._core.get_ref().placement) and _view.area == "exterior" and offer.site in _view.eligible
 
 func current(placement: Node3D) -> bool:
 	var w: RefCounted = _world.get_ref()

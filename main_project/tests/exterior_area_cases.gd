@@ -8,6 +8,10 @@ const WEST := BASE+"#west"
 const EAST := BASE+"#east"
 const ROCK := BASE+"#rock"
 const HIDDEN := BASE+"#hidden"
+const Reading = preload("res://tests/discovery_cases.gd")
+const GROWTH := 512
+var discoveries := false
+var population := false
 const Location = preload("res://scripts/world/location_context.gd")
 var changes := []
 var reactions := []
@@ -30,7 +34,9 @@ func _feature(center: Array) -> Dictionary:
 	return {"schema":Areas.VERSION,"host":FLOOR,"kind":"feature","center":center,"size":[2,2,2],"provenance":{"fixture":"bounded rock"}}
 
 func install(h) -> bool:
-	authored = h.case_mode in ["origin-areas-presence","origin-areas-edge","origin-areas-review"]
+	discoveries = h.case_mode in ["origin-areas-discovery","origin-areas-invalid"]
+	population = h.case_mode in ["origin-areas-catalog","origin-areas-known"]
+	authored = discoveries or population or h.case_mode in ["origin-areas-presence","origin-areas-edge","origin-areas-review"]
 	if h.stage == "outside": return true
 	var prior: String = h.stage
 	if prior == "origin-changed": h.stage = "origin-areas"
@@ -74,7 +80,13 @@ func install(h) -> bool:
 			if key == "hidden": bounds = [63.5,-95,64.5,-45] if edge else [64.25,-59,64.75,-52]
 			town.footprint = {"bounds":bounds,"priority":-1 if key == "hidden" else 0,"hidden":key == "hidden"}
 			if key == "west": town.areas = {"law":[35,-95,63,-45],"ambience":[35,-95,62,-45]}
+		if discoveries:
+			if key == "hidden": locations.back().value.data["map_reveal"] = true
+			if key == "east": town.areas = {"discovery":[65,-60,95,-50]}
+			if key == "west": town.buildings = [_hall(false)]
 		areas.append({"id":key,"value":town})
+	if discoveries or population:
+		if not _atlas(h,mods,folder,manifest,locations[0].value): return false
 	if h.stage == "origin-areas-live":
 		# Short, off-path live boxes around the same landing. Only
 		# live dependencies change, never the player's movement course.
@@ -129,6 +141,9 @@ func install(h) -> bool:
 		if not Mods._put(next.path_join("mod.json"),second) or not Mods._enable(mods,"limits"): return false
 		patch[0].value.footprint = {"bounds":[35,-95,63.75 if prior == "origin-changed" else 64,-45],"priority":0,"hidden":false}
 		patch.append({"id":"east","value":{"markers":[_marker("square",81,-56),_marker("second",82,-56)]}})
+		if discoveries:
+			patch[0].value.areas = policies.merged({"discovery":[35,-90,63.5,-46]})
+			patch[0].value.buildings = [_hall(true)]
 	if not Mods._put(mods.root.path_join("Overrides/hamlets.json"),Mods.envelope(Mods.DOMAIN,BASE,"patch",patch)): return false
 	if prior == "area-flight":
 		var csv := FileAccess.open(mods.root.path_join("Overrides/streaming.csv"),FileAccess.WRITE)
@@ -140,10 +155,51 @@ func install(h) -> bool:
 	mods.rescan()
 	return true
 
+func _hall(allowed: bool) -> Dictionary:
+	return {"placement":"a","building":"hall","inspect":allowed,"enter":true,"name":""}
+
+func _atlas(h, mods: RefCounted, folder: String, manifest: Dictionary, template: Dictionary) -> bool:
+	var rows := []
+	var moved: bool = h.stage in ["area-moved","area-removed"]
+	var keys := ["archive","neighbor"]
+	if moved: keys.append("new")
+	if h.stage == "area-removed": keys.erase("archive")
+	for i in (GROWTH if population else keys.size()):
+		var key: String = ("remote-"+str(i)) if population else keys[i]
+		var v := template.duplicate(true)
+		var known := (key == "archive") != moved
+		v.data.initial_discovery.value = h.case_mode == "origin-areas-known" if population else known
+		v.data.name = "Moved Archive" if moved and key == "archive" else "Archive"
+		v.data.position = [111 if moved and key == "archive" else 110,158]
+		rows.append({"id":key,"value":v})
+	manifest.content.append("atlas.json")
+	if not Mods._put(folder.path_join("atlas.json"),Mods.envelope("geography.inputs",BASE,"add",rows)): return false
+	if population: return true
+	manifest.content.append("pool.json")
+	manifest.capabilities.append("data.readable-v1")
+	var pool := [{"id":"map-stock","value":{"include":[HIDDEN]}}]
+	if not Mods._put(folder.path_join("pool.json"),Mods.envelope("readables.works","catalog","patch",pool)): return false
+	var fixed := [{"id":"map-stock","value":{"fixed":HIDDEN}}]
+	if not Mods._put(mods.root.path_join("Overrides/target.json"),Mods.envelope("readables.works","catalog","patch",fixed)): return false
+	if h.stage == "area-discovery-loose":
+		var csv := FileAccess.open(mods.root.path_join("Overrides/local.csv"),FileAccess.WRITE)
+		if csv == null: return false
+		csv.store_line("schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value")
+		csv.store_line("text-catalog-v1,text-token-v1,hud,en,building.unnamed,add,en,false,false,,false,Local dwelling")
+		csv.close()
+	if h.stage == "origin-areas-invalid":
+		var broken := _hall(true)
+		broken.building = "unbound"
+		manifest.content.append("unbound.json")
+		var bad := [{"id":"east","value":{"buildings":[broken]}}]
+		if not Mods._put(folder.path_join("unbound.json"),Mods.envelope(Mods.DOMAIN,BASE,"patch",bad)): return false
+	return true
+
 func recover(h) -> bool:
 	var controller: RefCounted = h.host.controller
 	var registry: RefCounted = controller.providers.definitions
 	var expected := {"broken.json":"layout","unsafe.json":"size","duplicate.json":"","extent.json":"areas","reference.json":"site","overlap.json":"footprint"}
+	if discoveries: expected = {"unbound.json":"buildings"}
 	h.observations.rejected = []
 	for step in expected.size():
 		var failed: Dictionary = controller.prepared_content
@@ -160,6 +216,20 @@ func recover(h) -> bool:
 		controller.check_content()
 		h.check("spent candidate rejected "+str(step),false,registry.omit(issue.token,failed.ticket,controller.mods).ok)
 	h.check("all edits diagnosed",true,expected.is_empty() and controller.prepared_content.ok)
+	if discoveries and h.result().ok:
+		# A successful candidate must also become obsolete once the winning
+		# building policy changes. A new revision drops temporary omissions.
+		var ready: int = controller.prepared_content.ticket
+		h.check("prepared discovery ready but private",true,registry.check_commit(ready,controller.mods).ok and not registry.point_query("geography.inputs",{"op":"initial-sites"}).ok)
+		if not h.result().ok: return false
+		var corrected := [{"id":"east","value":{"buildings":[_hall(false)]}}]
+		var file: String = controller.mods.root.path_join("Mods/hamlets/unbound.json")
+		if not Mods._put(file,Mods.envelope(Mods.DOMAIN,BASE,"patch",corrected)): return false
+		controller.mods.rescan()
+		h.check("rescanned winner invalidates the earlier valid preparation",true,registry.check_commit(ready,controller.mods).get("kind") == "stale" and not registry.reserve_commit(ready,controller.mods).ok)
+		if not h.result().ok: return false
+		controller.check_content()
+		h.check("newly prepared linked policy",true,controller.prepared_content.ok and controller.prepared_content.ticket != ready)
 	return h.result().ok
 
 func publication(h) -> bool:
@@ -188,6 +258,16 @@ func publication(h) -> bool:
 	h.check("unrelated entrance unchanged",81.0,b.area.markers[0].position[0])
 	h.check("selected loose marker",52.0 if h.stage == "origin-changed" and not authored else 50.0,a.area.markers[0].position[0])
 	if authored:
+		if discoveries:
+			if h.stage == "origin-areas-invalid": h.check("repaired binding takes effect",true,b.area.get("buildings") == [_hall(false)])
+			h.check("loose Info permission replaces package prohibition",true,a.area.buildings == [_hall(true)] and a.area.areas.discovery[2] == 63.5)
+			var winner: Dictionary = registry.query(Mods.DOMAIN,BASE,"west").record
+			var target: Dictionary = registry.query("readables.works","catalog","map-stock").record
+			h.check("actual loose winning fields",true,winner.fields.buildings.provider == "@loose" and target.fields.fixed.provider == "@loose" and target.fields.include.provider == "hamlets")
+			var ticket: int = registry.content_ticket()
+			var blocked: Dictionary = registry.prepare(h.host.controller.mods,false)
+			h.check("published policies remain locked and readable",true,blocked.get("kind") == "locked" and registry.content_ticket() == ticket and registry.point_query("geography.inputs",{"op":"initial-sites"}).ok and registry.query(Mods.DOMAIN,BASE,"west").record == winner)
+			if not h.result().ok: return false
 		h.check("ordered package policy and later loose marker survive",true,a.area.areas.law[2] == 65.5 and b.area.markers[1].id == "second")
 		h.check("loose footprint independent of unchanged collision",true,a.area.footprint.bounds[2] == (63.75 if h.stage == "origin-changed" else 64.0) and a.area.center[0] == 49)
 		_bounds_checks(h,a.area,b.area)
@@ -209,7 +289,7 @@ func publication(h) -> bool:
 	h.check("definition before live scene",true,building.ok and not building.record.geometry_ready and not h.core.world.residency.handle(WEST).ok)
 	if h.stage in ["area-seam","area-play","area-failure","area-flight","origin-view"]: delay = ROCK
 	h.core.world.area_scheduler = dispatch
-	return h.result().ok and h.stage not in ["origin-areas-review","origin-areas-growth"]
+	return h.result().ok and h.stage not in ["origin-areas-review","origin-areas-growth","origin-areas-invalid"]
 
 func dispatch(lease: Dictionary, callback: Callable) -> void:
 	if lease.id == delay:
@@ -236,6 +316,7 @@ func _live(h) -> bool:
 
 func indoor(h) -> bool:
 	var stage: String = h.stage
+	if discoveries and (not Reading.opening(h,1) or not await Reading.obtain(h)): return false
 	if stage == "origin-areas-edge": h.stage = "origin-edge"
 	var answer := await super.indoor(h)
 	h.stage = stage
@@ -325,6 +406,10 @@ func play(h) -> void:
 		return
 	if authored:
 		if not await _save_edge(h): return
+	if discoveries:
+		h.check("writer outside both discovery areas",true,offers.is_empty() and _unknown(h))
+		if not h.result().ok: return
+		h.expected.discovered = Reading.snapshot(h)
 	if not await h._save("outside"): return
 	h.check("exterior writer with two live towns",true,h.expected.has("outside"))
 
@@ -350,6 +435,9 @@ func reader(h) -> bool:
 	if authored:
 		h.check("restored presence without an entry",true,changes.is_empty() and offers.is_empty() and _context(h).town.is_empty())
 		if not h.result().ok: return false
+		if discoveries:
+			await _discover(h)
+			return false
 		if h.stage in ["outside","area-presence"]: return await _read_edge(h)
 	if h.stage.begins_with("area-"):
 		if h.stage == "area-routes": await _routes(h)
@@ -951,6 +1039,208 @@ func _save_edge(h) -> bool:
 	h.expected.origin = Context.vector(_context(h).origin)
 	h.expected.active = h.core.timed_effects._states[h.core.player_actor].keys()
 	h.check("unrelated host visit still current",true,w._state.location == _context(h).site and w._state.visit.reset_due_after_departure)
+	_sample_discovery(h)
+	return h.result().ok
+
+func _sample_discovery(h) -> void:
+	var w: RefCounted = h.core.world
+	var start := Time.get_ticks_usec()
+	var view: Dictionary = w.status_context(w._scope)
+	var first := Time.get_ticks_usec()-start
+	start = Time.get_ticks_usec()
+	for i in 256: view = w.status_context(w._scope)
+	var reads := Time.get_ticks_usec()-start
+	start = Time.get_ticks_usec()
+	var revision: String = w.save_revision(w._scope)
+	h.observations.discovery = {"status_first_us":first,"status_256_us":reads,"revision_us":Time.get_ticks_usec()-start,
+		"notes":w._state.knowledge.map_records.size(),"region":view.get("location","")}
+	h.observations.discovery.exact = w.discovery._exact.size()
+	h.observations.discovery.defaults = w.discovery._exact.values().count(preload("res://scripts/world/discovery.gd").ExactSource.STARTING)
+	h.observations.discovery.validator = h.core.items.definitions.timings.validators["geography.inputs"]
+	var definitions: RefCounted = h.core.items.definitions
+	var stock: Dictionary = definitions.query("readables.works","catalog","map-stock").record.value
+	start = Time.get_ticks_usec()
+	var sites: Array = definitions.point_query("geography.inputs",{"op":"map-sites","region":view.location}).sites
+	var pool: Array = w.discovery.candidates(w._scope,sites,stock)
+	h.observations.discovery.pool_us = Time.get_ticks_usec()-start
+	h.observations.discovery.pool = [sites.size(),pool.size()]
+	h.check("only actual published starting grants",11200+(GROWTH if h.stage == "origin-areas-known" else int(discoveries)),h.observations.discovery.defaults)
+	h.check("public gap status and save revision",true,view.ok and view.location == _context(h).region and not revision.is_empty())
+
+func _unknown(h) -> bool:
+	var w: RefCounted = h.core.world
+	h.observations.early_offers = offers.duplicate()
+	return [WEST,EAST,HIDDEN,BASE+"#neighbor"].all(func(id): return w.discovery.site(w._scope,id).get("precision") == "none") and w._state.knowledge.discovery.buildings.is_empty() and w._state.knowledge.map_records.is_empty()
+
+func new_character(h) -> bool:
+	var w: RefCounted = h.core.world
+	h.check("new profile gets only current defaults",true,w.discovery.exact(w._scope,BASE+"#new") and w.discovery.exact(w._scope,BASE+"#neighbor") and not w.discovery.exact(w._scope,BASE+"#archive") and not w.discovery.exact(w._scope,WEST))
+	return h.result().ok
+
+func _discover(h) -> void:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	var d: RefCounted = w.discovery
+	var scope: String = w._scope
+	var hall := [WEST,WEST+"-layout","a","hall"]
+	var twin := [EAST,EAST+"-layout","a","hall"]
+	var records: Dictionary = w._state.knowledge
+	var archive: Dictionary = d.site(scope,BASE+"#archive")
+	var moved: bool = h.stage == "area-moved"
+	h.observations.archive = archive
+	h.check("starting mark follows stable identity",true,archive.get("name") == ("Moved Archive" if moved else "Archive") and int(archive.pixel[0]) == (111 if moved else 110))
+	h.check("unseen neighbor stays hidden",true,d.site(scope,BASE+"#neighbor") == {"ok":true,"precision":"none"} and not d.exact(scope,BASE+"#new"))
+	if not h.result().ok: return
+	if h.stage in ["area-knowledge","area-moved"]:
+		h.check("saved discovery never seeds or leaks to another hall",true,d.exact(scope,WEST) and d.exact(scope,EAST) and d.exact(scope,HIDDEN) and d.building(scope,hall).get("name") == "" and d.building(scope,twin).precision == "none")
+		if not h.result().ok or moved: return
+		var loaded := await _complete(h,_teleport(h,WEST))
+		h.check("permanent building remembers the same return",true,loaded.ok and d.building(scope,hall).get("building") == hall and d.building(scope,twin).precision == "none" and records.map_records.size() == 1)
+		if not h.result().ok: return
+		var door := await _complete(h,_teleport(h,Vector3(64.25,0.91,-69.5)))
+		h.check("return landing before real arch activation",true,door.ok)
+		if not h.result().ok: return
+		await h.frames(4)
+		var prior: Dictionary = c.automap.memory.dungeon(w._state.location,w._state.traversal.dungeon).duplicate(true)
+		h.check("departed PH retains its exploration without highlights",true,not prior.discovery.is_empty() and prior.highlights.is_empty())
+		if not h.result().ok or not await h._cross("enter"): return
+		returned(h)
+		var live: Dictionary = c.automap.memory.current()
+		h.check("compatible PH exploration survives the actual exit and return",true,live.visit != prior.visit and prior.discovery.keys().all(func(id): return live.discovery.get(id) == prior.discovery[id]))
+		h.check("return preserves the same character, distinct grants and custody",true,w._state.knowledge == records and not c.items.inspect(scope,h.expected.map_item).ok and d.building(scope,hall).get("name") == "" and not d.exact(scope,BASE+"#neighbor"))
+		if h.result().ok: h.check("original notebook entry inside PH",true,await Reading.new().notebook(h))
+		return
+	h.check("unseen seam with real carried map",true,_unknown(h) and c.items.inspect(scope,h.expected.map_item).ok and _position(h).x == 64.0)
+	if not h.result().ok or not await _status(h,"Daggerfall","discovery-gap"): return
+	d.entered(w.spatial,{"session":scope,"site":WEST,"transition":w.spatial._transition,"cause":"movement"})
+	var blocked := await _complete(h,_teleport(h,Vector3(58.5,0.91,-63.6)))
+	h.check("failed placement and copied offers give nothing",true,not blocked.ok and blocked.get("unplaceable",false) and _unknown(h))
+	if not h.result().ok or not await _walk_to(h,KEY_A,WEST): return
+	h.check("public town precedes offset discovery",true,_position(h).x > 63.5 and _unknown(h))
+	if not h.result().ok or not await _status(h,"Twin Falls","discovery-before"): return
+	h.key(KEY_A,true)
+	for tick in 30:
+		await h.frames(1)
+		if _position(h).x < 63.45: break
+	h.key(KEY_A,false)
+	await h.frames(2)
+	h.observations.first_discovery = [_position(h),offers.duplicate(),d.site(scope,WEST),d.site(scope,EAST)]
+	h.check("walking earns only the first settlement",true,offers == [WEST] and d.exact(scope,WEST) and not d.exact(scope,EAST) and records.map_records.is_empty())
+	if not h.result().ok or not await _walk_to(h,KEY_D,"") or not await _walk_to(h,KEY_D,EAST): return
+	h.check("other town outside its disclosure rectangle",true,not d.exact(scope,EAST) and not d.exact(scope,HIDDEN))
+	if not h.result().ok: return
+	var r: RefCounted = w.residency
+	# The text override inspects the matching hall in the *unknown* town.
+	var inspected := WEST
+	if h.stage == "area-discovery-loose":
+		inspected = EAST
+		twin = hall
+		hall = [EAST,EAST+"-layout","a","hall"]
+	var original: Dictionary = r.handle(inspected)
+	var front: Dictionary = r.door(original,"a-front")
+	h.check("live approach before teleport",true,front.ok)
+	if not front.ok: return
+	var approach: Vector3 = front.position-w.spatial.translation+front.normal*1.25
+	approach.y = 0.91
+	var near := await _complete(h,_teleport(h,approach))
+	h.check("clear approach and two doors, one local identity",true,near.ok and w.containment(scope,original,"a-front").get("building") == hall and w.containment(scope,original,"a-back").get("building") == hall)
+	if not h.result().ok: return
+	await h.frames(4)
+	original = r.handle(inspected)
+	front = r.door(original,"a-front")
+	h.check("current entrance after origin shift",true,front.ok)
+	if not front.ok: return
+	h.aim(front.position)
+	await h.frames(3)
+	var move: RefCounted = c.interactions
+	var target: Dictionary = move.target().get("target",{})
+	h.observations.entrance = target
+	h.check("ordinary aim and reach before inspection",true,target.get("category") == "entrance" and target.site == inspected and target.id == "a-front" and move._current(target) and target.distance <= move.policy().record.value.info_reach.door and records.discovery.buildings.is_empty() and not d.exact(scope,EAST))
+	if not h.result().ok: return
+	if not await _inspect(h,target,hall,twin): return
+	if h.stage == "area-discovery-loose": return
+	var east := await _complete(h,_teleport(h,EAST))
+	await h.frames(5)
+	h.check("general marker grants east and unloads west",true,east.ok and east.site == EAST and d.exact(scope,EAST) and not r.handle(WEST).ok and not d.exact(scope,HIDDEN))
+	if not h.result().ok: return
+	var back := await _complete(h,_teleport(h,approach))
+	await h.frames(4)
+	var replacement: Dictionary = r.door(r.handle(WEST),"a-front")
+	h.check("new occurrence ready at return",true,back.ok and replacement.ok)
+	if not h.result().ok: return
+	h.aim(replacement.position)
+	await h.frames(3)
+	var fresh: Dictionary = move.target().get("target",{})
+	h.check("replacement rejects old occurrence, detached request and hit",true,back.ok and fresh.get("site") == WEST and not r.door(original,"a-front").ok and not move._current(target) and not d.inspect(move,target).ok and move._activate({"ok":true,"target":target},"info").kind == "blocked")
+	h.check("exact anonymous building survives unload and return",true,d.building(scope,hall).get("name") == "" and records.discovery.buildings.size() == 1 and records.map_records.is_empty())
+	if not h.result().ok: return
+	var hidden := await _complete(h,_teleport(h,Vector3(64.5,0.91,-56)))
+	h.check("hidden membership grants no disclosure",true,hidden.ok and _context(h).town == HIDDEN and not d.exact(scope,HIDDEN) and HIDDEN not in offers)
+	if not h.result().ok or not await _status(h,"Daggerfall","discovery-hidden"): return
+	if not await Reading.new().use_map(h,HIDDEN) or not await _status(h,"Twin Falls","discovery-known"): return
+	var gap := await _complete(h,_teleport(h,Vector3(64,0.91,-69.25)))
+	await h.frames(6)
+	h.check("same gap, distinct current grants",true,gap.ok and _context(h).town == "" and records.discovery.sites.size() == 3 and records.discovery.buildings.size() == 1 and records.map_records.size() == 1)
+	if not h.result().ok: return
+	h.expected.discovered = Reading.snapshot(h)
+	h.check("earned knowledge saved after departure",true,await h._save("outside"))
+
+func _click_entrance(h) -> Dictionary:
+	for down: bool in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = h.host.controller.providers.view_composition.world_center()
+		h.host.get_viewport().push_input(event)
+		h.shell.deliver_input()
+		await h.frames(2)
+	return h.core.interactions.last_result.duplicate(true)
+
+func _inspect(h, target: Dictionary, hall: Array, twin: Array) -> bool:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	var d: RefCounted = w.discovery
+	var hud: Control = h.shell.gameplay_hud
+	var move: RefCounted = c.interactions
+	var scope: String = w._scope
+	var expected := "Local dwelling" if h.stage == "area-discovery-loose" else "Residence"
+	await _press(h,KEY_2)
+	var attempt := await _click_entrance(h)
+	h.check("unavailable traversal cannot count",true,attempt.get("kind") == "blocked" and d.building(scope,hall).precision == "none")
+	if not h.result().ok: return false
+	await _press(h,KEY_3)
+	await h.frames(135)
+	h.check("Info is ready without a grant",true,move.mode == "info" and move.target().get("target",{}).get("id") == "a-front" and not d.inspect(move,target).ok and d.building(scope,hall).precision == "none")
+	if not h.result().ok: return false
+	var prior: Dictionary = c.randomness.snapshot().sources
+	var submitted: int = hud.submitted
+	var info := await _click_entrance(h)
+	h.observations.info = {"outcome":info,"rows":hud.notices.rows(),"timer":hud.notices.timer,"policy":hud.notices.policy.duplicate(true)}
+	h.check("deliberate inspection uses authorized HUD text",true,info.get("notice_key") == "building" and info.reason == expected and hud.submitted == submitted+1 and hud.notices.rows() == [expected] and hud.notices.timer > 0.5 and hud.notices.timer <= 1.0)
+	var known: Dictionary = d.building(scope,hall)
+	h.check("unnamed scoped building, no implication for its twin",true,known.get("name") == "" and known.building == hall and d.building(scope,twin).precision == "none" and not d.exact(scope,EAST))
+	if not h.result().ok: return false
+	if h.rendered: await h.capture(h.host,"discovery-info")
+	known.building.clear()
+	var previous: Dictionary = w._state.knowledge.duplicate(true)
+	var prefs: RefCounted = h.host.controller.providers.presentation
+	var locale: String = prefs.locale
+	prefs.locale = "fr"
+	for i in 16:
+		d.site(scope,WEST)
+		d.building(scope,hall)
+		w.status_context(scope)
+	h.shell.render()
+	prefs.locale = locale
+	var after: Dictionary = c.randomness.snapshot().sources
+	var changed := []
+	for key: String in prior:
+		if prior[key] != after[key]: changed.append(key)
+	h.observations.info_changed_sources = changed
+	h.check("detached reads, language, render and Info draw no names",true,changed.is_empty() and previous == w._state.knowledge and d.building(scope,hall).building == hall)
+	if not h.result().ok: return false
+	await h.frames(128)
+	h.check("notice expires without focus or modal capture",true,hud.notices.rows().is_empty() and h.shell.windows.top().is_empty() and move.mode == "info")
 	return h.result().ok
 
 func _walk_to(h, direction: Key, town: String) -> bool:

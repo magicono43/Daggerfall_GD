@@ -2,6 +2,7 @@ extends RefCounted
 ## MOVE intent/lease coordinator. ITEM alone owns possessions and commitment.
 const Data = preload("res://scripts/data/interactions.gd")
 const ORDER := ["steal","grab","info","talk"]
+var _entrance := {} # Only the synchronous deliberate activation owns this ray.
 const TARGET_LAYER := 1 << 20
 var _core: WeakRef
 var _shell: WeakRef
@@ -424,13 +425,23 @@ func _access(t: Dictionary, confirmation := false, spell := false) -> Dictionary
 func activate() -> Dictionary:
 	var found := target()
 	var selected := mode
+	if selected == "info" and found.get("target",{}).get("category") == "entrance": _entrance = found.target
 	var outcome := _activate(found,selected)
+	_entrance = {}
 	var mergeable: bool = outcome.has("notice_key") and outcome.notice_key not in ["enemy","body"]
 	if not mergeable: _notice_sequence += 1
 	# Only explicitly classified outcomes may merge. Others remain distinct,
 	# even if their localized text happens to be identical.
 	outcome.notice_context = str(found.get("target",{}).get("id","untargeted"))+":"+str(found.get("target",{}).get("owner_revision",0)) if mergeable else "activation-"+str(_notice_sequence)
+	if outcome.get("notice_key") == "building": outcome.notice_context = JSON.stringify(outcome.building).sha256_text()
 	return outcome
+
+func inspecting_entrance(t: Dictionary) -> bool:
+	if mode != "info" or not is_same(t,_entrance) or _scope != t.get("session") or _provider == null or _provider.get_ref() != _core.get_ref().world: return false
+	var p := policy(t.policy)
+	# A second nearest-hit ray rechecks obstruction, assignment, door face
+	# and reach at the point WORLD takes ownership of the inspection.
+	return p.ok and t.distance <= p.record.value.info_reach.door and _current(t,true)
 
 func _public_access(facts: Dictionary) -> bool:
 	return facts.property == "ordinary" and facts.quest == "none" and facts.required.is_empty()
@@ -469,8 +480,17 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var world_target: bool = _provider != null and _provider.get_ref() == core.world
 	if t.category == "entrance":
-		# The building interior transition owner is not delivered yet.
 		if t.distance > reach: return result("blocked",v.feedback.far,"too_far")
+		if selected == "info" and world_target and is_same(t,_entrance):
+			var mark: Dictionary = core.world.discovery.inspect(self,t)
+			if mark.ok:
+				var label: String = mark.name
+				if label.is_empty():
+					var locale: String = _shell.get_ref().host.controller.providers.presentation.locale
+					var message := preload("res://scripts/data/text_catalog.gd").lookup(core.items.definitions,"hud","building.unnamed",locale)
+					label = message.text if message.ok and not message.text.strip_edges().is_empty() else "Residence"
+				return result("handled",label,"building").merged({"building":mark.building})
+		# There is no successful exterior-to-interior provider yet.
 		return result("blocked",v.feedback.unavailable,"mode_unavailable")
 	if t.category == "passage":
 		if t.distance > v.reach.door: return result("blocked",v.feedback.far,"too_far")

@@ -17,21 +17,39 @@ var _index_ticket := -1
 var _index := {}
 var _tiles := [] # Borrow only validated sample rows, never copy authored arrays into an index.
 var _map_sites := {} # Validated regional candidates, without names or content copies.
+var _initial := {} # Originating package -> pages of sorted stable location keys.
+var _origins := {}
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_index_ticket = ticket
 	_tiles.clear()
 	_index.clear()
 	_map_sites.clear()
+	_initial.clear()
+	_origins.clear()
 
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_tiles.clear()
 	if not valid:
 		_index.clear()
 		_map_sites.clear()
+		_initial.clear()
+		_origins.clear()
 	elif _index.get("ok",false):
 		for id: String in _index.context.tiles:
 			_tiles.append(resources[DOMAIN+":"+id.get_slice("#",0)].records[id.get_slice("#",1)])
+		# Reference validation gets a values-only projection. Resolve origin
+		# once from the successful candidate, without widening that copy.
+		for path: String in resources:
+			if not path.begins_with(DOMAIN+":"): continue
+			for row: Dictionary in resources[path].records.values():
+				if row.value.kind != "location": continue
+				var origin: String = row.identity.package
+				_origins[row.identity.local] = origin
+				if row.value.data.initial_discovery.value:
+					if not _initial.has(origin): _initial[origin] = []
+					_initial[origin].append(row.identity.local)
+		for origin: String in _initial: _initial[origin] = initial_pages(_initial[origin])
 
 ## Only an integral covered pixel can supply political membership. Custom
 ## height tiles have no political channel in v1. Never infer it from a site.
@@ -52,6 +70,10 @@ func _political(pixel: Variant) -> Dictionary:
 	return Formats.fail("missing","Missing political coverage.")
 
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
+	if ticket == _index_ticket and _index.get("ok",false):
+		match context.get("op"):
+			"initial-sites": return {"ok":true,"packages":_initial.duplicate(true)}
+			"check-initial": return {"ok":_check_initial(context.get("packages"))}
 	if context.get("op") == "terrain" and ticket == _index_ticket and _index.get("ok",false):
 		return _neighborhood(context.get("pixel"))
 	if context.get("op") == "sites" and ticket == _index_ticket and _index.get("ok",false):
@@ -237,8 +259,10 @@ func validate_record(_id: String, record: Dictionary) -> String:
 			if d.size() != 3 or not d.get("name") is String or d.get("interpretation") != "authored-climate-category-v1" or not d.get("category") is String or d.category.is_empty(): return "Climate requires explicit versioned category; consumer effects remain unavailable."
 		"location":
 			for field: String in d:
-				if field not in ["name","region","position","type","dungeon","initial_discovery","raw","layout_source","map_reveal"]: return "Unknown location interpretation: "+field
+				if field not in ["name","region","position","type","dungeon","initial_discovery","raw","layout_source","map_reveal","entry_reveal","disclosures"]: return "Unknown location interpretation: "+field
 			if d.has("map_reveal") and not d.map_reveal is bool: return "Explicit map permission required."
+			if d.get("entry_reveal","exact") not in ["none","partial","exact"]: return "Entry reveal requires none, partial or exact."
+			if not valid_disclosures(d.get("disclosures",{})): return "Expected named disclosures with precision, duration_ms and revocable."
 			if not d.get("name") is String or d.name.is_empty() or not valid_ref(d.get("region")): return "Location requires name and region reference."
 			if not d.get("position") is Array or d.position.size() != 2: return "Authored pixel required."
 			for n in d.position:
@@ -329,9 +353,48 @@ static func indexes(resources: Dictionary) -> Dictionary:
 	return {"ok":issues.is_empty(),"issues":issues,"mappings":mappings,"pixels":pixels,"names":names,"records":records,"context":context}
 
 static func map_eligible(v: Dictionary) -> bool:
-	# DFU's classic pool covers all initially undiscovered sites. Authored
-	# additions opt in independently and can never bypass an explicit denial.
-	return v.get("kind") == "location" and v.data.get("map_reveal",v.has("input")) and not v.data.initial_discovery.value
+	# Permission is independent of a new character's initial state.
+	return v.get("kind") == "location" and v.data.get("map_reveal",v.has("input"))
+
+static func valid_disclosures(values: Variant) -> bool:
+	if not values is Dictionary: return false
+	for id: Variant in values:
+		var policy: Variant = values[id]
+		if not Paths.valid_id(id) or not policy is Dictionary or policy.size() != 3 or policy.get("precision") not in ["partial","exact"] or not Common.integer(policy.get("duration_ms"),0,9007199254740991) or not policy.get("revocable") is bool: return false
+	return true
+
+## Compact the common permanent source once at publication. Keep whole keys
+## and package identity even when a later publication changes its defaults.
+## Pages stay below the native JSON string limit, independent of site count.
+static func initial_pages(keys: Array) -> Array:
+	keys.sort()
+	var pages := []
+	var page := PackedStringArray()
+	var size := 0
+	for key: String in keys:
+		if size+key.length()+1 > 65536:
+			pages.append("\n".join(page))
+			page.clear()
+			size = 0
+		page.append(key)
+		size += key.length()+1
+	if not page.is_empty(): pages.append("\n".join(page))
+	return pages
+
+func _check_initial(packages: Variant) -> bool:
+	if not packages is Dictionary: return false
+	if packages == _initial: return true
+	# Old characters keep the exact sites from creation. No substitution
+	# by pixel or re-evaluation of the new default on a compatible edit.
+	for origin: String in packages:
+		if not packages[origin] is Array or packages[origin].is_empty(): return false
+		var previous := ""
+		for page: Variant in packages[origin]:
+			if not page is String or page.is_empty() or page.length() > 65536: return false
+			for site: String in page.split("\n"):
+				if site <= previous or _origins.get(site) != origin: return false
+				previous = site
+	return true
 
 func validate_references(resources: Dictionary) -> Array:
 	_index = indexes(resources)
@@ -341,6 +404,8 @@ func validate_references(resources: Dictionary) -> Array:
 			var tile: Dictionary = _index.records[id].value
 			_index.coverage.append({"bounds":tile.data.bounds.duplicate(),"classic":tile.kind == "classic_samples"})
 	_map_sites.clear()
+	_initial.clear()
+	_origins.clear()
 	for key: String in _index.records:
 		var value: Dictionary = _index.records[key].value
 		if not map_eligible(value): continue

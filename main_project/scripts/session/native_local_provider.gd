@@ -49,6 +49,9 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	if int(p.get("base/time",{}).get("rate_units",0))%preload("res://scripts/data/calendar_policy.gd").RATE_SCALE != 0: return unavailable("Fractional calendar rates require a qualified fractional physical-activity bridge.")
 	var item: Dictionary = p["base/item"]
 	var character: Dictionary = p["base/character"]
+	var knowledge: Dictionary = p["base/world"].get("knowledge",{})
+	if knowledge.has("discovery") and knowledge.discovery.character != request.selection.reference.identity.character:
+		return unavailable("Discovery belongs to a different save character.")
 	var disabled: bool = p["base/rules"].owners.physical.get("disabled",false)
 	_encounter_scenario.clear()
 	_door_scenario.clear()
@@ -170,6 +173,8 @@ func save_complete(packet: Dictionary) -> Dictionary:
 	var result := {"ok":false}
 	match packet.phase:
 		"runtime":
+			var knowledge: Dictionary = core.world.discovery.restore(self,packet)
+			if not knowledge.ok: return knowledge
 			var spatial: Dictionary = core.world.spatial.initialize(packet.ticket.scope)
 			if not spatial.ok: return unavailable(spatial.get("reason","Native geographic context unavailable."))
 			var stage := "motion proof binding"

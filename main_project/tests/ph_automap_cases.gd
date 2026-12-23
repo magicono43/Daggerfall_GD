@@ -1,4 +1,5 @@
 extends "res://tests/ph_hud_cases.gd"
+var through_cave := false
 ## Selectable small stages share ordinary PH setup, owner checks and stock input.
 class FailedOpening:
 	extends "res://scripts/ui/automap_view.gd"
@@ -20,6 +21,7 @@ var movement_focus := "automap-pillars" # Shared PH marker-only fixture.
 func result() -> Dictionary:
 	var r = super.result(); r.fixture = "ph-automap-v1"; return r
 func run(h: Control, fixture: Dictionary) -> Dictionary:
+	through_cave = fixture.get("through_cave",false)
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
 	if stage in ["mod","mod-preview","invalid","invalid-assets"]: install_automap_mod(stage == "invalid")
 	if stage == "room":
@@ -609,7 +611,8 @@ func incompatible_checks() -> void:
 	var manifest_: Dictionary = plain.decode(entries["manifest.json"]).value
 	var path: String = manifest_.records["base/automap"].path
 	var payload: Dictionary = plain.decode(entries[path]).value
-	payload.active.visit = "controlled-wrong-visit"; payload.maps[payload.active.site].visit = payload.active.visit
+	payload.active.visit = "controlled-wrong-visit"
+	payload.maps[preload("res://scripts/loc/automap_memory.gd").address(payload.active)].visit = payload.active.visit
 	check("isolated changed map payload remains locally well-formed",true,core.automap.save_validate(payload).ok)
 	var target: Dictionary = catalog.allocate(expected.identity.character,"Controlled incompatible map visit").target
 	manifest_.identity = target.identity.duplicate(true); manifest_.metadata.slot_name = "Controlled incompatible map visit"

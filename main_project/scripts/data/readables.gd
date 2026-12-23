@@ -17,6 +17,17 @@ var _works := {}
 var _messages := {}
 var _layout := {}
 
+static func candidates(sites: Array, rule: Dictionary, known: Dictionary) -> Array:
+	var allowed := {}
+	var excluded := {}
+	for id in rule.include: allowed[id] = true
+	for id in rule.hidden: excluded[id] = true
+	var pool := []
+	for site in sites:
+		if known.has(site) or excluded.has(site) or (not allowed.is_empty() and not allowed.has(site)): continue
+		if rule.fixed == "" or rule.fixed == site: pool.append(site)
+	return pool
+
 static func keys(value: Variant, fields: Array) -> bool:
 	return value is Dictionary and value.size() == fields.size() and value.has_all(fields)
 
@@ -85,7 +96,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 			for key in ["discovery","note"]:
 				if v.messages[key].count("%map") != 1: return "Map text needs exactly one location reference."
 		"map":
-			if not keys(v,["schema","kind","provenance","region","fixed","hidden","include","consume"]) or not v.consume is bool or (v.region != "current" and not Geo.valid_ref(v.region)) or (v.fixed != "" and not Geo.valid_ref(v.fixed)): return "Map area, target, permissions and consumption rule required."
+			if not keys(v,["schema","kind","provenance","region","fixed","hidden","include","consume"]+(["weights"] if v.has("weights") else [])) or not v.consume is bool or (v.region != "current" and not Geo.valid_ref(v.region)) or (v.fixed != "" and not Geo.valid_ref(v.fixed)): return "Map area, target, permissions and consumption rule required."
 			var seen := {}
 			for entries: Variant in [v.hidden,v.include]:
 				if not entries is Array or entries.size() > 32768: return "Bounded site list required."
@@ -93,6 +104,13 @@ func validate_record(id: String, v: Dictionary) -> String:
 					if not Geo.valid_ref(site) or seen.has(site): return "Unique explicit site references required."
 					seen[site] = true
 			if v.fixed != "" and (v.fixed in v.hidden or (not v.include.is_empty() and v.fixed not in v.include)): return "Fixed site excluded by this map."
+			if v.has("weights"):
+				if not v.weights is Dictionary or v.fixed != "" or v.include.is_empty(): return "Weights require an explicit random include pool."
+				var total: int = v.include.size()
+				for site: String in v.weights:
+					if not seen.has(site) or site in v.hidden or not N.integer(v.weights[site],1,0xffffffff): return "Expected a positive integer map weight for included site "+site
+					total += int(v.weights[site])-1
+				if total > 0xffffffff: return "Combined map weight exceeds the bounded draw range."
 		"work":
 			if not keys(v,["schema","kind","provenance","classic","base","editions"]) or not N.integer(v.classic,-1,255) or (v.classic != -1 and id != "book-"+str(int(v.classic))) or not v.base is String or not Text.locale_id(v.base) or not v.editions is Dictionary: return "Stable work, classic mapping and edition table required."
 			for locale: String in v.editions:
@@ -178,8 +196,10 @@ static func issues(resources: Dictionary) -> Array:
 				var ref := target.split("#")
 				var resource: Dictionary = resources.get(Geo.DOMAIN+":"+ref[0],{})
 				var dest: Dictionary = resource.get("records",{}).get(ref[1],{}).get("value",{})
-				if dest.get("kind") != ("region" if key == "region" else "location") or (key == "fixed" and v.region != "current" and dest.data.region != v.region):
+				if dest.get("kind") != ("region" if key == "region" else "location") or (key in ["fixed","include"] and v.region != "current" and dest.data.region != v.region):
 					errors.append(_issue(row,key,target,"Required geographic target or region is unavailable.",resource))
+				elif key in ["fixed","include"] and not Geo.map_eligible(dest):
+					errors.append(_issue(row,key,target,"Map disclosure denied by location map_reveal for "+target,resource))
 	return errors
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:

@@ -146,6 +146,15 @@ undeclared link fails; inspection can retain geometry with unresolved bindings.
 
 ## Handoff and readiness
 
+[Building knowledge](../../content/geography/DISCOVERY.md#entry-and-inspection)
+uses the site, layout, placement and building. Multiple links can lead
+to the same mark. A live occurrence attests the exterior hit and WORLD
+checks its current parent town. For successful traversal the crossing
+owner must also attest the exact session, committed endpoint, entrance
+and placed interior. Detached links, uncommitted reservations and
+inspection are insufficient to establish arrival. This second route is
+controlled coverage pending the actual building transfer provider.
+
 Arrival requests retain the original seven fields and CORE ticket, with
 `area` plus `arrival={route:<link ID>,kind:"doorway",doorway:<same link ID>}`.
 An interior arrival must name the declared placement/building/instance. An exterior

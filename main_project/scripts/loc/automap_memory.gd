@@ -5,7 +5,43 @@ const VERSION = "automap-native-v1"
 const D = preload("res://scripts/magic/definitions.gd")
 const C = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
-var state = {"schema":VERSION,"character":"","active":{},"maps":{},"recency":[],"serial":0}
+var _active_key := ""
+var state := {"schema":VERSION,"scopes":2,"character":"","active":{},"maps":{},"recency":[],"serial":0}:
+	set(value):
+		state = value
+		_active_key = address(state.active) if not state.active.is_empty() else ""
+
+## A nonempty interior is a stable placed instance, never a generic template.
+## The dungeon and every placed interior have independent segment namespaces.
+static func address(context: Dictionary) -> String:
+	return JSON.stringify([context.site,context.layout,context.get("interior","")])
+
+func dungeon(site: String, layout: String) -> Dictionary:
+	return state.maps.get(address({"site":site,"layout":layout}),{})
+
+## Former v1 rows already include their actual layout. Qualify that exact
+## pair once on hydration. Never infer mappings to another layout.
+static func scoped(p: Dictionary) -> Dictionary:
+	if p.has("scopes") or p.get("disabled",false): return p
+	if not D.keys(p,["schema","character","active","maps","recency","serial"]) or not p.maps is Dictionary or not p.recency is Array: return {}
+	var result := p.duplicate()
+	result["scopes"] = 2
+	result.maps = {}
+	result.recency = []
+	var keys := {}
+	for site: String in p.maps:
+		var m: Variant = p.maps[site]
+		if not m is Dictionary or not m.get("layout") is String or m.has("site") or m.has("interior"): return {}
+		var key := address({"site":site,"layout":m.layout})
+		keys[site] = key
+		result.maps[key] = m.merged({"site":site,"interior":""})
+	for site: Variant in p.recency:
+		if not keys.has(site): return {}
+		result.recency.append(keys[site])
+	return result
+
+static func valid_context(context: Variant) -> bool:
+	return context is Dictionary and context.size() == 3+int(context.has("interior")) and context.has_all(["site","layout","visit"]) and context.values().all(func(v): return v is String and not v.is_empty()) and address(context).length() <= 1024
 static func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"automap_unavailable","reason":reason}
 static func valid_text(text: String, limit: int) -> bool:
 	if text.strip_edges().is_empty() or text.length() > limit: return false
@@ -13,20 +49,24 @@ static func valid_text(text: String, limit: int) -> bool:
 		if text.unicode_at(i) < 32 and text.unicode_at(i) != 10: return false
 	return true
 func visit(character: String, context: Dictionary, policy: Dictionary) -> Dictionary:
-	if character.is_empty() or not context.has_all(["site","layout","visit"]) or context.values().any(func(v): return not v is String or v.is_empty()): return fail("Committed typed dungeon visit required.")
+	if character.is_empty() or not valid_context(context): return fail("Committed typed local visit required.")
 	if not state.character.is_empty() and state.character != character: return fail("Map knowledge belongs to another character.")
 	state.character = character
-	var previous: Dictionary = current()
-	if not previous.is_empty() and state.active.get("site") != context.site and not policy.highlight_carryover: previous.highlights.clear()
-	var site: String = context.site
-	if not state.maps.has(site): state.maps[site] = {"layout":context.layout,"visit":"","discovery":{},"highlights":{},"notes":{},"routes":{},"entrance":{}}
-	var m: Dictionary = state.maps[site]
+	if state.active == context: return {"ok":true}
+	depart(policy)
+	_active_key = address(context)
+	if not state.maps.has(_active_key):
+		state.maps[_active_key] = {"site":context.site,"layout":context.layout,"interior":context.get("interior",""),"visit":"","discovery":{},"highlights":{},"notes":{},"routes":{},"entrance":{}}
+	var m := current()
 	if m.visit != context.visit:
 		if not policy.discovery_carryover: m.discovery.clear(); m.routes.clear()
-		if not policy.highlight_carryover: m.highlights.clear()
-		m.visit = context.visit; m.layout = context.layout
+		# A remembered highlight cannot outlive the segment it refers to.
+		if not policy.discovery_carryover or not policy.highlight_carryover: m.highlights.clear()
+		m.visit = context.visit
 		m.entrance = {}
-		state.recency.erase(site); state.recency.append(site)
+	if m.interior.is_empty():
+		state.recency.erase(_active_key)
+		state.recency.append(_active_key)
 	state.active = context.duplicate(true)
 	trim(policy)
 	return {"ok":true}
@@ -37,13 +77,14 @@ func trim(policy: Dictionary) -> void:
 		m.discovery.clear(); m.highlights.clear(); m.routes.clear(); m.entrance.clear()
 		m.visit = ""
 		if m.notes.is_empty(): state.maps.erase(site)
-func current() -> Dictionary: return state.maps.get(state.active.get("site",""),{})
+func current() -> Dictionary: return state.maps.get(_active_key,{})
 func depart(policy: Dictionary) -> void:
 	var m := current()
 	if not m.is_empty():
 		if not policy.highlight_carryover: m.highlights.clear()
 		m.entrance.clear()
 	state.active = {}
+	_active_key = ""
 func reconcile(index: RefCounted) -> void:
 	var m = current()
 	if m.is_empty(): return
@@ -85,19 +126,24 @@ func routes(bindings: Dictionary = {}) -> Array:
 		if bindings.get(route.authored_route) == route.route_compatibility and disclosed(route.source.segment,route.source.compatibility) and disclosed(route.destination.segment,route.destination.compatibility): result.append(route.duplicate(true))
 	return result
 func validate(p: Dictionary) -> Dictionary:
-	if not Plain.plain(p) or not D.keys(p,["schema","character","active","maps","recency","serial"]) or p.schema != VERSION or not D.IDs.valid_id(p.character) or not D.N.integer(p.serial,0,9007199254740990) or not p.maps is Dictionary or not p.recency is Array or (p.active != {} and not D.keys(p.active,["site","layout","visit"])): return fail("Complete current native automap state required.")
+	if not Plain.plain(p): return fail("Plain automap state required.")
+	p = scoped(p)
+	if not D.keys(p,["schema","scopes","character","active","maps","recency","serial"]) or p.schema != VERSION or p.scopes != 2 or not D.IDs.valid_id(p.character) or not D.N.integer(p.serial,0,9007199254740990) or not p.maps is Dictionary or not p.recency is Array or (p.active != {} and not valid_context(p.active)): return fail("Complete current native automap state required.")
 	var seen = {}; var note_ids = {}
 	for site in p.recency:
 		if not site is String or not p.maps.has(site) or seen.has(site): return fail("Unique remembered-map ordering required.")
 		seen[site] = true
 	for site: String in p.maps:
 		var m: Variant = p.maps[site]
-		if site.is_empty() or not D.keys(m,["layout","visit","discovery","highlights","notes","routes","entrance"]) or not m.layout is String or m.layout.is_empty() or not m.visit is String or (seen.has(site) and m.visit.is_empty()) or (not seen.has(site) and not m.visit.is_empty()): return fail("Stable dungeon knowledge scope required.")
+		if not D.keys(m,["site","interior","layout","visit","discovery","highlights","notes","routes","entrance"]) or not m.site is String or m.site.is_empty() or not m.interior is String or not m.layout is String or m.layout.is_empty() or not m.visit is String or site != address(m): return fail("Stable local knowledge scope required.")
+		if m.interior.is_empty():
+			if seen.has(site) == m.visit.is_empty(): return fail("Invalid dungeon recency.")
+		elif seen.has(site) or m.visit.is_empty(): return fail("Interior cannot occupy dungeon recency.")
 		if not m.entrance is Dictionary: return fail("Typed arrival cue required.")
 		if not m.entrance.is_empty() and (not D.keys(m.entrance,["segment","compatibility","anchor"]) or not m.entrance.segment is String or not m.entrance.compatibility is String or m.entrance.compatibility.length() != 64 or not C.finite_vector(m.entrance.anchor,8192)): return fail("Invalid compatible actual arrival cue.")
 		for field in ["discovery","highlights","notes","routes"]:
 			if not m[field] is Dictionary: return fail("Typed map knowledge required.")
-		if not seen.has(site) and (not m.discovery.is_empty() or not m.highlights.is_empty() or not m.routes.is_empty()): return fail("Evicted map cannot retain geometry or routes.")
+		if m.visit.is_empty() and (not m.discovery.is_empty() or not m.highlights.is_empty() or not m.routes.is_empty() or not m.entrance.is_empty() or m.notes.is_empty()): return fail("Evicted map can retain notes only.")
 		for id: String in m.discovery:
 			if not id.begins_with("segment-") or id.length() != 72 or not m.discovery[id] is String or m.discovery[id].length() != 64: return fail("Typed compatible map segment required.")
 		for id: String in m.highlights:
@@ -114,7 +160,9 @@ func validate(p: Dictionary) -> Dictionary:
 			for e in [route.source,route.destination]:
 				if not D.keys(e,["segment","compatibility","anchor"]) or not e.segment is String or not e.compatibility is String or e.compatibility.length() != 64 or not C.finite_vector(e.anchor): return fail("Invalid directed endpoint.")
 			if key != route.authored_route+":"+route.source.segment+":"+route.destination.segment: return fail("Directed route identity changed.")
-	if p.active.is_empty(): return {"ok":not p.recency.is_empty()}
-	if not p.maps.has(p.active.site) or p.maps[p.active.site].layout != p.active.layout or p.maps[p.active.site].visit != p.active.visit or p.recency.is_empty() or p.recency.back() != p.active.site: return fail("Active dungeon/visit must join current remembered order.")
+	if p.active.is_empty(): return {"ok":not p.maps.is_empty()}
+	var active := address(p.active)
+	if not p.maps.has(active) or p.maps[active].visit != p.active.visit: return fail("Active map must match its remembered visit.")
+	if not p.active.has("interior") and (p.recency.is_empty() or p.recency.back() != active): return fail("Active dungeon/visit must join current remembered order.")
 	return {"ok":true}
 

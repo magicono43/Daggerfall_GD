@@ -14,6 +14,16 @@ knowledge. WORLD's `automap_context` projects the actual committed stable site,
 layout and visit. MOVE and its resolved gameplay view supply actual position,
 self-exclusion and viewing direction; no map camera supplies scan input.
 
+The scoped memory format (`scopes = 2`) keeps one character and indexes each
+local map by the canonical JSON array of site, layout and placed interior ID
+(empty for a dungeon). A segment ID is local to this key. The active key is
+cached for scans and replaced on visit, departure, hydration or retirement.
+Only dungeon keys enter the retention queue. Controlled placed interiors
+exercise the same memory and scanner contracts. A live building transition
+is still required to select one in ordinary play. A v1 site-only row already
+names its layout and is interpreted as that single dungeon. No matching by
+name, reused segment, table index or similar geometry is permitted.
+
 | Record | Purpose / required consumers | Release |
 | --- | --- | --- |
 | Immutable segment index | LOC disclosure lookup, authorized mesh projection and compatible note anchors | Layout incarnation/session retirement |
@@ -317,7 +327,8 @@ reconciliation cannot waive an incompatible required WORLD layout. Covered
 hydration rebuilds the actual geometry index, retains matching discovery, hides
 unmatched/new geometry and keeps unresolved note text. Load performs no visit,
 scan, note edit, RNG draw or gameplay replay. Existing mechanism v2/MOVE v6 and
-other participant inventories remain required. No old-save migration is added.
+other participant inventories remain required. Current scoped saves also bind
+the allocated SAVE character to WORLD and LOC, independently of the actor ID.
 Hydration applies the current selected retention cap to saved recency without
 adding a visit. A tighter current text-edit limit does not truncate existing text.
 The supplied fresh non-dungeon profile has an explicit disabled component; it is

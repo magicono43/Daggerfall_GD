@@ -1,13 +1,14 @@
 extends RefCounted
 ## Character knowledge belongs to the session, never to a physical copy or
-## dungeon visit. Map availability and the authored notebook entry project
-## from the same permanent exact mark. There is no delivery receipt to replay.
+## dungeon visit. Notebook text is the original observation. Current map
+## precision, names and destination positions come from WORLD discovery.
 const Data = preload("res://scripts/data/readables.gd")
 const Geo = preload("res://scripts/data/geography_inputs.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 var _world: WeakRef
 var _view: Control
 var _pending := {}
+var _committing := {}
 var _layer_owner: WeakRef
 
 func _init(world: RefCounted) -> void:
@@ -31,14 +32,13 @@ static func validate(registry: RefCounted, knowledge: Dictionary) -> Dictionary:
 		if not Data.keys(mark,["site","region","name","pixel","rule","note","precision","available"]) or mark.precision != "exact" or mark.available != true or not mark.site is Dictionary or not mark.rule is Dictionary or not Data.IDs.valid_id(mark.rule.get("record")) or not mark.note is String: return failure("Invalid exact map mark.")
 		var site := Geo.resolve_identity(registry,mark.site)
 		if not site.ok or not Geo.map_eligible(site.record.value) or seen.has(mark.site.local): return failure("The discovered place is missing, restricted or duplicated.")
-		var d: Dictionary = site.record.value.data
-		if d.region != mark.region or not N.equal_input(d.position,mark.pixel) or d.name != mark.name or not mark.note.contains(d.name): return failure("The discovered place has changed.")
+		if not Geo.valid_ref(mark.region) or not mark.pixel is Array or mark.pixel.size() != 2 or not N.integer(mark.pixel[0],-1000000,1000000) or not N.integer(mark.pixel[1],-1000000,1000000) or not mark.name is String or mark.name.is_empty() or not mark.note.contains(mark.name): return failure("Invalid historical map annotation.")
 		var rule: Dictionary = registry.query(Data.DOMAIN,"catalog",mark.rule.record)
 		if not rule.ok or rule.record.identity != mark.rule or rule.record.value.kind != "map": return failure("Missing discovery source.")
 		var policy: Dictionary = rule.record.value
 		if policy.region not in ["current",mark.region] or candidates([mark.site.local],policy,{}).is_empty(): return failure("The site does not match its discovery source.")
 		seen[mark.site.local] = true
-	return {"ok":true}
+	return preload("res://scripts/world/discovery.gd").validate(registry,knowledge)
 
 func busy() -> bool:
 	return not _pending.is_empty()
@@ -49,6 +49,7 @@ func retire() -> void:
 	_view = null
 
 func _release() -> void:
+	_committing = {}
 	_pending.clear()
 	var windows: RefCounted = _layer_owner.get_ref() if _layer_owner != null else null
 	if windows != null and windows.changed.is_connected(_context_changed): windows.changed.disconnect(_context_changed)
@@ -85,56 +86,65 @@ func use(shell: RefCounted, owner: Object, target: Dictionary, resolved: Diction
 	return failure("Unsupported reading action.")
 
 static func candidates(sites: Array, rule: Dictionary, known: Dictionary) -> Array:
-	var allowed := {}
-	var excluded := {}
-	for id in rule.include: allowed[id] = true
-	for id in rule.hidden: excluded[id] = true
-	var pool := []
-	for site in sites:
-		if known.has(site) or excluded.has(site) or (not allowed.is_empty() and not allowed.has(site)): continue
-		if rule.fixed == "" or rule.fixed == site: pool.append(site)
-	return pool
+	return Data.candidates(sites,rule,known)
+
+func committing(mark: Dictionary) -> bool:
+	return not _committing.is_empty() and is_same(mark,_committing)
+
+func _unavailable(registry: RefCounted, locale: String) -> Dictionary:
+	_release()
+	var text := Data.Text.lookup(registry,"reading","target.unavailable",locale)
+	var message := "The map's destination is unavailable."
+	if text.ok and not text.text.strip_edges().is_empty(): message = text.text
+	return failure(message,"map_target_unavailable")
 
 func _map(shell: RefCounted, owner: Object, target: Dictionary, rule_id: String, locale: String) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	var registry: RefCounted = shell.core.items.definitions
-	var rule: Dictionary = registry.query(Data.DOMAIN,"catalog",rule_id)
-	if not rule.ok or rule.record.value.kind != "map": return failure("The map's destination is unavailable.")
-	var policy: Dictionary = rule.record.value
-	var origin: String = w._state.location
-	var location: Dictionary = registry.query(Geo.DOMAIN,origin.get_slice("#",0),origin.get_slice("#",1))
-	if not location.ok or location.record.value.kind != "location": return failure("Current region unavailable.")
-	var region: String = location.record.value.data.region if policy.region == "current" else policy.region
 	var source := {"session":target.session,"actor":target.actor,"id":target.id,"revision":target.item_revision,
-		"inventory":target.inventory,"context":target.context,"owner":owner.get_instance_id(),"rule":rule_id,"region":region}
+		"inventory":target.inventory,"context":target.context,"owner":owner.get_instance_id(),"rule":rule_id,"layer":target.layer}
 	if busy() and _pending.source != source:
 		# A different retained map cannot be replaced by a new request.
 		if shell.core.items.resolve_use(owner,_pending.target).ok: return failure("Finish reading the selected map first.","busy")
 		_release()
+	var rule: Dictionary = registry.query(Data.DOMAIN,"catalog",rule_id)
+	if not rule.ok or rule.record.value.kind != "map": return _unavailable(registry,locale)
+	var policy: Dictionary = rule.record.value
+	var location: Dictionary = w.map_region(target.session) if policy.region == "current" else {"ok":true,"region":policy.region}
+	if not location.ok: return _unavailable(registry,locale)
+	var region: String = location.region
+	if busy() and (_pending.region != region or _pending.ticket != registry.content_ticket()): return _unavailable(registry,locale)
 	var available: Dictionary = registry.point_query(Geo.DOMAIN,{"op":"map-sites","region":region})
-	if not available.ok: return failure("Current map data unavailable.")
-	var known := {}
-	var knowledge: Dictionary = w._state.knowledge
-	if knowledge.discovered: known[origin] = true
-	for mark: Dictionary in knowledge.map_records: known[mark.site.local] = true
-	var pool := candidates(available.sites,policy,known)
-	if pool.is_empty() or (busy() and _pending.site not in pool):
-		_release()
+	if not available.ok or not w.discovery.current(target.session): return _unavailable(registry,locale)
+	var pool: Array = w.discovery.candidates(target.session,available.sites,policy)
+	if busy() and _pending.site not in pool: return _unavailable(registry,locale)
+	if pool.is_empty():
 		return failure(Data.message(registry,locale,"exhausted"),"map_exhausted")
 	if not busy():
 		var selected := 0
 		if policy.fixed == "":
 			var stream: Dictionary = shell.core.randomness.source(target.session,w,"world-discovery")
 			if not stream.ok: return failure("Map selection unavailable.")
-			var choice: Dictionary = stream.source.bounded(pool.size())
+			var weights: Dictionary = policy.get("weights",{})
+			var total := pool.size()
+			if not weights.is_empty():
+				for key: String in pool: total += int(weights.get(key,1))-1
+			var choice: Dictionary = stream.source.bounded(total)
 			if not choice.ok: return failure("Map selection failed.")
 			selected = choice.value
-		_pending = {"source":source.duplicate(true),"target":target.duplicate(true),"layer":target.layer,"site":pool[selected]}
+			if not weights.is_empty():
+				var roll := selected
+				for i in pool.size():
+					roll -= int(weights.get(pool[i],1))
+					if roll < 0:
+						selected = i
+						break
+		_pending = {"source":source.duplicate(true),"target":target.duplicate(true),"layer":target.layer,"site":pool[selected],"region":region,"ticket":registry.content_ticket()}
 		_layer_owner = weakref(shell.windows)
 		shell.windows.changed.connect(_context_changed)
 	var ref: PackedStringArray = _pending.site.split("#")
 	var site: Dictionary = registry.query(Geo.DOMAIN,ref[0],ref[1])
-	if not site.ok or not Geo.map_eligible(site.record.value) or site.record.value.data.region != region: return failure("Map target unavailable. Try again.")
+	if not site.ok or not Geo.map_eligible(site.record.value) or site.record.value.data.region != region: return _unavailable(registry,locale)
 	var d: Dictionary = site.record.value.data
 	var note := Data.message(registry,locale,"note")
 	var shown := Data.message(registry,locale,"discovery")
@@ -143,11 +153,17 @@ func _map(shell: RefCounted, owner: Object, target: Dictionary, rule_id: String,
 		"note":note.replace("%map",d.name),"precision":"exact","available":true}
 	# No yield or observer between the last fallible commit and publishing
 	# this complete fact. Failed ITEM commit retains the exact selection.
-	if not shell.core.items.use_current(owner,target): return failure("The item has changed.","stale_item")
+	if not shell.core.items.use_current(owner,target):
+		_release()
+		return failure("The item has changed.","stale_item")
+	if not w.discovery.current(target.session) or w.discovery.exact(target.session,mark.site.local) or (policy.region == "current" and w.map_region(target.session).get("region") != region): return _unavailable(registry,locale)
 	if policy.consume:
 		var consumed: Dictionary = shell.core.items.consume_use(owner,target)
-		if not consumed.ok: return consumed
-	knowledge.map_records.append(mark)
+		if not consumed.ok:
+			if consumed.get("kind") == "stale_item": _release()
+			return consumed
+	_committing = mark
+	w.discovery.commit_map(self,mark)
 	_release()
 	return {"ok":true,"kind":"discovered","committed":true,"message":shown.replace("%map",d.name)}
 

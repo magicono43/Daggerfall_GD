@@ -400,6 +400,36 @@ saved rider pose. Runtime bindings rebuild under CORE holds. Restore replays no
 activation, travel, sound, cost or practice; only new eligible simulation advances
 remaining motion. Genuinely unprovided SAVE combinations remain explicit gates.
 
+## Discovery facts, IMP-026 Increment 1
+
+[WORLD](../../main_project/scripts/world/discovery.gd) extends the existing
+`world-local-native-v1` knowledge object with `world-discovery-v1`. Preserve
+the original opening flag, save label, bookmarks and exact map annotations.
+The current WORLD and LOC revision digests cover their owner state. Current
+capture joins the allocated character, WORLD profile and `base/automap.owner`.
+Completion preflight checks the selected SAVE character separately from
+the CHAR actor ID. Prior supported local records without the extension use
+their opening and already validated exact notes only. Never seed those
+characters from today's defaults.
+
+| Owner and record | Required consumers and purpose | Release and native boundary |
+| --- | --- | --- |
+| WORLD starting sites | Public precision, map selection and future destination readers | Keep for the character, grouped by originating package as bounded pages of sorted whole keys. Recheck identity against DATA even if an initial flag changed. |
+| WORLD site and building contributions | Status, interaction, notebook and future map reads | Keep earned triggers, exact rule identity for maps and authorized source precision with decimal deadline. Preserve a scoped building's assigned name, including empty. Withdraw only that source or expire on committed game time. Remove the last empty record. |
+| WORLD notebook annotation | J and item feedback | One localized historical text with original name, pixel, region and identity per successful map. Validate matching grant and permitted rule both ways. Current geography supplies current presentation. |
+| WORLD temporary selection | ITEM use, exact technical retry | Blocks capture until completion, cancellation, lost target or retirement. Never saved. No history of draws, notifications or entries. |
+| WORLD effective set, deadlines and synchronous offers | Point reads, expiry and transition checks | Rebuild silently before ready, disconnect on last expiry and clear on retirement. Offers end before public notification. No native cache or lease. |
+| LOC scoped local map | Scanner, local map and micromap | `scopes = 2` keys by site, layout and optional placed interior inside the character. A former single-layout row names its own dungeon. Visit, queue, notes and compatibility keep the [existing policy](../../main_project/scripts/loc/AUTOMAP.md). |
+
+Entry, building and explicit sources require their original identity and
+authorized policy. A moved or renamed site can keep its key. The required
+host, current route, item policies, placement, effective layout and all
+other owner joins remain independent. Missing origins and invalid bindings
+fail preflight before replacement. This increment supplies no migration
+or inactive recovery for missing geographic sites. Current local dormant
+note behavior continues. Full map-only recovery and cross-owner restoration
+remain open. See the [focused evidence](evidence/IMP-026-1-DISCOVERY-2026-12-22.md).
+
 ## Dungeon automap native extension — 2026-12-10
 
 The current local composition adds required `base/automap` /

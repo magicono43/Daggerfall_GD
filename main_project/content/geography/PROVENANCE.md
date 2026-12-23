@@ -19,8 +19,9 @@ Unity scale, default climate fallback or source mutation is adopted.
 Source choice follows PROJECT-DATA-D01: external classic geographic content with
 DFU's region labels and checked format/alignment evidence gives a coherent,
 moddable baseline. No packaged geographic correction is required to publish this
-profile. Discovery copies raw source flags with an explicit unresolved gameplay
-qualification; no forgotten-graveyard reveal is fabricated. The POLITIC unused
+profile. Discovery uses raw source flags as a replaceable creation default.
+The [graveyard observations](DISCOVERY.md#starting-knowledge) record the
+unverified classic interpretation. The POLITIC unused
 71-byte creator attribution is recognized exactly and has no gameplay effect.
 All sample and climate overrides remain authoritative after baseline resolution.
 
@@ -41,8 +42,10 @@ locations retain independent disclosure.
 
 A location's optional boolean `data.map_reveal` permits or denies discovery
 by this source. Classic sites default to permitted and new authored sites
-default to denied. Initially known locations are excluded. A map can restrict
-the candidates further through `region`, `hidden`, `include` and `fixed`.
+default to denied. WORLD excludes effective exact grants for this particular
+character, including their starting set. Changing a default cannot exclude
+an older character's unknown target. A map can restrict the candidates
+further through `region`, `hidden`, `include` and `fixed`.
 The `map-sites` point query exposes only regional IDs. WORLD checks current
 character marks, authorizes the selected site and resolves the required name
 and position. An uncommitted or rejected candidate cannot publish its index.

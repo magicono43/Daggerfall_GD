@@ -30,7 +30,7 @@ var _presentation := {}
 var _pane_nodes := {}
 var feedback := ""
 var _feedback_focus := ""
-var _portable_feedback := false
+var _item_message := false
 var _recipe_detail := ""
 var _classic := false
 var _mode_context := []
@@ -302,7 +302,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 			var instructions := ""
 			if read.record.kind == "recipe":
 				instructions = preload("res://scripts/data/alchemy.gd").recipe_text(read.record.state.contents,shell.core.items.definitions)
-			feedback_message(notice,instructions,target.has("portable"))
+			feedback_message(notice,instructions,target.has("portable") or read.record.kind == "map")
 			result = {"ok":true,"kind":"inspected"}
 	elif action == "equip":
 		var world_pickup: bool = context.has("world_access") and target.remote
@@ -342,7 +342,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 		if target.get("portable") != "oil": refresh()
 		result = shell.use_inventory_item(owner,target)
 		if result.get("kind") == "choosing": return result
-		if result.ok and not result.get("message","").is_empty(): feedback_message(result.message,"",target.has("portable"))
+		if result.ok and not result.get("message","").is_empty(): feedback_message(result.message,"",target.has("portable") or result.kind == "discovered")
 		if result.get("kind") == "opening": return result # The outer activation owns feedback.
 		# A yielded window owns input and any recovery. Keep the inventory's
 		# selection, scroll and focus for Back, but retire old control callbacks.
@@ -364,7 +364,7 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 		if context.has("world_access") and action == "equip" and target.remote and result.kind in ["admission_rejected","stale_world_access","stale_session","unauthorized","stale_item","required_followup_pending"]:
 			notice = shell.core.interactions.transfer_feedback(owner,context.world_access,result,target.quantity,true)
 	if (_classic or action == "use") and not result.ok and result.get("kind") != "required_followup_pending":
-		feedback_message(notice,"",action == "use" and target.has("portable"))
+		feedback_message(notice,"",action == "use" and (target.has("portable") or result.get("kind") in ["map_exhausted","map_target_unavailable"]))
 		if mode == "use": notice = "" # The customized layout also has an inline status line.
 	refresh()
 	return result
@@ -543,7 +543,7 @@ func _button(parent: Node, key: String, text: String, callback: Callable) -> But
 	register_focus(button,button.get_theme_stylebox("focus"))
 	return button
 
-func _bind_button(button: Button, key: String, callback: Callable, cell: Classic.GridCell = null, portable := false) -> Callable:
+func _bind_button(button: Button, key: String, callback: Callable, cell: Classic.GridCell = null, portable := false, map_item := false) -> Callable:
 	var generation := _generation
 	var binding: String = button.get_meta("inventory_binding") if cell != null else ""
 	var window: String = shell.windows.top().get("id","")
@@ -555,8 +555,9 @@ func _bind_button(button: Button, key: String, callback: Callable, cell: Classic
 		return binding.is_empty() or source.get_meta("inventory_binding","") == binding
 	var press := func():
 		if not current.call(): return
-		# DFU ItemListScroller dispatches the item without a button sound.
-		if not portable or mode not in ["info","use","equip"]: click()
+		# DFU ShowInfoPopup clicks. UseMap and click-anywhere dismissal are silent.
+		var quiet: bool = (portable and mode in ["info","use","equip"]) or (map_item and mode == "use")
+		if not quiet: click()
 		callback.call()
 	var focus := func():
 		if window == layer and current.call(): _focus = key
@@ -628,15 +629,15 @@ func click() -> void:
 func portable_feedback(value: String) -> void:
 	feedback_message(value,"",true)
 
-func feedback_message(value: String, instructions := "", portable := false) -> void:
-	_portable_feedback = portable
+func feedback_message(value: String, instructions := "", item_message := false) -> void:
+	_item_message = item_message
 	feedback = value
 	_recipe_detail = instructions
 	_feedback_focus = _focus
 	refresh()
 
 func dismiss_feedback() -> void:
-	_portable_feedback = false
+	_item_message = false
 	feedback = _recipe_detail
 	_recipe_detail = ""
 	if feedback.is_empty(): _focus = _feedback_focus

@@ -324,14 +324,14 @@ func _write_course() -> bool:
 	# The arch is within hostile range. Use the original, MOVE-validated cave
 	# opening as the controlled rest point, with normal sensing and guards.
 	if ms < Calendar.DAY and not await h._approach(true): return false
-	var knowledge: Dictionary = c.automap.memory.state.maps[c.world._state.location].duplicate(true)
+	var knowledge: Dictionary = c.automap.memory.dungeon(c.world._state.location,c.world._state.traversal.dungeon).duplicate(true)
 	var rng: Dictionary = c.randomness.snapshot().sources
 	if ms < Calendar.DAY:
 		if not _loiter(due,true) or not _loiter(due,false): return false
 	else:
 		if not _until(due+1): return false
 		h.check("cleanup consumes no RNG",rng,c.randomness.snapshot().sources)
-	h.check("cleanup preserves dungeon map and carried possessions",true,knowledge == c.automap.memory.state.maps[c.world._state.location] and carried == entries())
+	h.check("cleanup preserves dungeon map and carried possessions",true,knowledge == c.automap.memory.dungeon(c.world._state.location,c.world._state.traversal.dungeon) and carried == entries())
 	if not _check_dormant(): return false
 	await h.frames(3)
 	if h.stage != "expiry-review" and not await h._save("returned"): return false

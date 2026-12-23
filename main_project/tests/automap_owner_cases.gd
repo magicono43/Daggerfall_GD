@@ -216,6 +216,43 @@ func _media_projection(profile: Dictionary) -> void:
 	check("wrong-type image target is rejected",false,adapter.validate_references(projected).is_empty())
 	check("selected rows are detached from publication candidates","image",target.type)
 
+func _scoped_layouts(policy: Dictionary, id: String, signature: String) -> void:
+	var memory := Memory.new()
+	var a := {"site":"town","layout":"first","visit":"v1"}
+	var b := {"site":"town","layout":"second","visit":"v1"}
+	memory.visit("player",a,policy)
+	memory.discover(id,signature)
+	memory.note(id,signature,Vector3.ZERO,"first note",500)
+	var legacy := memory.state.duplicate(true)
+	legacy.erase("scopes")
+	var row: Dictionary = legacy.maps[Memory.address(a)]
+	row.erase("site")
+	row.erase("interior")
+	legacy.maps = {"town":row}
+	legacy.recency = ["town"]
+	check("original v1 single layout stays scoped",true,memory.validate(legacy).ok and Memory.scoped(legacy) == memory.state)
+	memory.visit("player",b,policy)
+	check("second layout starts hidden",true,not memory.disclosed(id,signature) and memory.current().notes.is_empty())
+	memory.discover(id,signature)
+	var recency: Array = memory.state.recency.duplicate()
+	for instance: String in ["left","right"]:
+		var room := b.merged({"interior":instance})
+		memory.visit("player",room,policy)
+		check("separate interior "+instance,false,memory.disclosed(id,signature))
+		memory.discover(id,signature)
+	check("interior excludes dungeon capacity",recency,memory.state.recency)
+	check("scoped rooms validate",true,memory.validate(memory.state).ok)
+	var invalid := memory.state.duplicate(true)
+	invalid.maps[Memory.address(a)].layout = "second"
+	check("layout substitution refused",false,memory.validate(invalid).ok)
+	memory.visit("player",a.merged({"visit":"v2"},true),policy)
+	check("compatible return has only its original note and no old highlight",true,memory.disclosed(id,signature) and memory.current().notes.size() == 1 and memory.current().highlights.is_empty())
+	memory.discover(id,signature)
+	var reset := policy.merged({"discovery_carryover":false,"highlight_carryover":true},true)
+	memory.depart(reset)
+	memory.visit("player",a.merged({"visit":"v3"},true),reset)
+	check("highlight cannot outlive a reset segment",true,memory.current().highlights.is_empty() and memory.current().discovery.is_empty() and memory.current().notes.size() == 1 and memory.validate(memory.state).ok)
+
 func run() -> void:
 	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/automap.json"))
 	var profile: Dictionary = raw.entries[0].value; var validator = Profile.new()
@@ -243,9 +280,10 @@ func run() -> void:
 	check("reentry resets highlight",{},memory.current().highlights)
 	check("reentry retains discovery",signature,memory.current().discovery[id])
 	memory.visit("player",{"site":"dungeon-5","layout":"layout-5","visit":"visit-5"},policy)
-	check("sixth evicts actual least-recent visit",["dungeon-2","dungeon-3","dungeon-4","dungeon-1","dungeon-5"],memory.state.recency)
-	check("eviction forgets geometry",{},memory.state.maps["dungeon-0"].discovery)
-	check("eviction preserves authored text","remember me",memory.state.maps["dungeon-0"].notes["map-note-1"].text)
+	check("sixth evicts actual least-recent visit",["dungeon-2","dungeon-3","dungeon-4","dungeon-1","dungeon-5"],memory.state.recency.map(func(k): return memory.state.maps[k].site))
+	check("eviction forgets geometry",{},memory.dungeon("dungeon-0","layout-0").discovery)
+	check("eviction preserves authored text","remember me",memory.dungeon("dungeon-0","layout-0").notes["map-note-1"].text)
+	_scoped_layouts(policy,id,signature)
 	var order = memory.state.recency.duplicate()
 	memory.visit("player",memory.state.active,policy)
 	check("same committed visit does not reorder",order,memory.state.recency)

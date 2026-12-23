@@ -36,6 +36,29 @@ class IllustrationPackage:
 class MapPeers:
 	extends RefCounted
 	signal changed
+	signal committed(outcome: Dictionary)
+	var _core: WeakRef
+	var _scope := "fixture"
+	var discovery: RefCounted
+	var readables: RefCounted
+	var crossing: RefCounted
+	var provider: RefCounted
+	var completion: RefCounted:
+		get: return self
+	var registry: RefCounted:
+		get: return self
+	var calendar: RefCounted:
+		get: return self
+	var now := 4000
+	var ticket := 1
+	var position := [45,160]
+	var region := "packs/test#region"
+	var location_name := "Lantern "
+	var authorized := true
+	var landing := {}
+	var policies := {"rumor":{"precision":"partial","duration_ms":0,"revocable":true},
+		"service":{"precision":"exact","duration_ms":500,"revocable":true},
+		"permanent":{"precision":"exact","duration_ms":0,"revocable":false}}
 	var core := {}
 	var windows: RefCounted
 	var definitions: RefCounted
@@ -45,12 +68,31 @@ class MapPeers:
 	var refused := true
 	var spent := 0
 	var rule := {"fixed":"","include":[],"hidden":[],"region":"current","kind":"map","consume":true}
-	func start(rng: RefCounted) -> void:
+	func start(rng: RefCounted, character := "1") -> void:
 		core = {"items":self,"randomness":self}
+		_core = weakref(self)
+		provider = self
+		crossing = self
 		windows = self
 		definitions = self
 		source_rng = rng
+		readables = World.new(self)
+		discovery = preload("res://scripts/world/discovery.gd").new(self)
+		_state.knowledge["discovery"] = discovery.empty(character,{})
+		discovery._bind(_scope,self,self)
+	func content_ticket() -> int: return ticket
+	func committed_ms(_session: String) -> int: return now
+	func _assembly() -> RefCounted: return self
+	func participant_current(owner: Object, _packet: Dictionary, phase: String) -> bool: return owner == self and phase == "runtime"
+	func snapshot() -> Dictionary: return {"session":_scope}
+	func map_region(_session: String) -> Dictionary: return {"ok":not region.is_empty(),"region":region}
+	func authorizes_disclosure(_request: Dictionary) -> bool: return authorized
+	func committed_building(outcome: Dictionary) -> Dictionary:
+		return landing if outcome.get("operation") == "accepted" else {}
 	func finish() -> void:
+		discovery.retire()
+		provider = null
+		crossing = null
 		windows = null
 		definitions = null
 		core.clear()
@@ -59,15 +101,20 @@ class MapPeers:
 	func query(domain: String, path: String, id: String) -> Dictionary:
 		var identity := {"domain":domain,"package":"test","local":path+"#"+id,"record":id}
 		if domain == "readables.works": return {"ok":true,"record":{"identity":identity,"value":rule}}
+		if domain == "layout.inputs":
+			var doors := {"interiors":[{"id":"suite","placement":"a","building":"hall"}],"links":[{"id":"front","interior":"suite","exterior":{"placement":"a"}}]}
+			return {"ok":true,"record":{"identity":identity,"value":{"data":{"location_assembly":{"doorways":doors}}}}}
 		if domain != "geography.inputs": return {"ok":false}
-		var site := {"name":"Lantern "+id,"initial_discovery":{"value":false},"region":"packs/test#region","position":[45,160],"map_reveal":true}
+		var site := {"name":location_name+id,"initial_discovery":{"value":false},"region":"packs/test#region","position":position.duplicate(),"map_reveal":true,"disclosures":policies}
 		return {"ok":true,"record":{"identity":identity,"value":{"kind":"location","data":site}}}
 	func point_query(domain: String, _context: Dictionary) -> Dictionary:
+		if domain == "world.arrivals": return {"ok":true,"area":{"layout":"packs/test#layout","footprint":{"hidden":false},"buildings":[{"placement":"a","building":"hall","inspect":true,"enter":true,"name":"Market","disclosures":policies}]}}
 		if _context.op == "work": return {"ok":true,"identity":work}
 		if _context.get("id") in ["previous","next","exit"]: return {"ok":true,"text":_context.id.capitalize()}
 		if domain == "geography.inputs": return {"ok":true,"sites":["packs/test#one","packs/test#two","packs/test#three"]}
 		return {"ok":true,"text":"Discovered %map"}
 	func use_current(_owner: Object, _target: Dictionary) -> bool: return true
+	func resolve_use(_owner: Object, _target: Dictionary) -> Dictionary: return {"ok":true}
 	func consume_use(_owner: Object, _target: Dictionary) -> Dictionary:
 		if refused: return {"ok":false,"kind":"interrupted"}
 		spent += 1
@@ -341,7 +388,7 @@ func _tests_for_maps(resources: Dictionary) -> void:
 	var data_site := {"kind":"location","input":{},"data":{"initial_discovery":{"value":false}}}
 	check("initially unknown classic",Geo.map_eligible(data_site))
 	data_site.data.initial_discovery.value = true
-	check("authored default",not Geo.map_eligible(data_site))
+	check("changed defaults cannot exclude an old character's unknown site",Geo.map_eligible(data_site))
 	data_site.data.initial_discovery.value = false
 	data_site.data.map_reveal = false
 	check("hidden classic",not Geo.map_eligible(data_site))
@@ -351,6 +398,17 @@ func _tests_for_maps(resources: Dictionary) -> void:
 	data_site.data.map_reveal = true
 	check("opted-in custom site",Geo.map_eligible(data_site))
 	var rule: Dictionary = resources[Catalog].records["map-stock"].value.duplicate(true)
+	var weighted := rule.duplicate(true)
+	weighted.include = ["packs/test#two","packs/test#three"]
+	weighted.weights = {"packs/test#two":3}
+	check("valid explicit weighted pool",data.validate_record("map-stock",weighted).is_empty())
+	for bad_weight: Variant in [0,-1,1.5,"3",0xffffffff]:
+		weighted.weights["packs/test#two"] = bad_weight
+		check("bad map weight "+str(bad_weight),data.validate_record("map-stock",weighted).contains("weight"))
+	weighted.weights = {"packs/test#alien":1}
+	check("weight cannot add another target",data.validate_record("map-stock",weighted).contains("packs/test#alien"))
+	weighted.fixed = "packs/test#two"
+	check("fixed weights rejected",data.validate_record("map-stock",weighted).contains("Weights"))
 	rule.hidden = ["c"]
 	check("exact marks and hidden sites excluded",World.candidates(["a","b","c"],rule,{"a":true}) == ["b"])
 	rule.fixed = "a"
@@ -362,18 +420,62 @@ func _tests_for_maps(resources: Dictionary) -> void:
 	check("attributed unresolved map region",bad.ok and Data.issues(bad.resources)[0].token == "broken-map-books")
 	var peers := MapPeers.new()
 	peers.start(source)
-	var world := World.new(peers)
+	var world: World = peers.readables
 	var target := {"session":"fixture","actor":"player","id":"map-1","inventory":"carried","context":"player","item_revision":2,"layer":"opened","request":"first"}
 	var map: Dictionary = peers._state.knowledge
+	var request := {"session":"fixture","character":"1","source":"rumor","action":"issue","target":"packs/test#two"}
+	var d: RefCounted = peers.discovery
+	peers.authorized = false
+	check("unattested disclosure refused",not d.disclosure(peers,request).ok)
+	peers.authorized = true
+	check("partial site admitted",d.disclosure(peers,request).ok)
+	var clue: Dictionary = d.site("fixture",request.target)
+	check("partial hides name and coordinates",clue.precision == "partial" and not clue.has("name") and not clue.has("pixel"))
+	var other := MapPeers.new()
+	other.start(source,"2")
+	check("other character cannot see or issue this grant",other.discovery.site("fixture",request.target).precision == "none" and not other.discovery.disclosure(other,request).ok)
+	other.finish()
+	request.source = "service"
+	check("temporary exact and retry",d.disclosure(peers,request).ok and d.exact("fixture",request.target))
+	check("deadline uses the captured clock",World.validate(peers,map).ok and d.validate_time(peers,map,{"timestamp":peers.now}).ok and not d.validate_time(peers,map,{"timestamp":peers.now-1}).ok)
+	peers.now += 200
+	var native := map.duplicate(true)
+	d.retire()
+	d._bind("fixture",peers,peers)
+	check("expiry listener and remaining time rebind silently",peers.committed.get_connections().size() == 1 and d.exact("fixture",request.target) and native == map)
+	check("retry at later time",d.disclosure(peers,request).ok)
+	peers.committed.emit({"session":"fixture","new":9999})
+	check("signal cannot advance the owner clock",d.exact("fixture",request.target))
+	peers.now += 300
+	peers.committed.emit({"session":"fixture","new":peers.now})
+	check("original deadline releases only service and listener",d.site("fixture",request.target).precision == "partial" and peers.committed.get_connections().is_empty())
+	peers.rule.include = [request.target]
 	var first := world._map(peers,peers,target,"map-stock","en")
 	check("interrupted commit keeps map, state and selected destination",first.kind == "interrupted" and world.busy() and map.map_records.is_empty() and peers.spent == 0)
 	var selected: String = world._pending.site
+	check("partial eligible singleton",selected == request.target and source.logical_count == 1)
 	var cursor: int = source.logical_count
+	var different := target.duplicate(true)
+	different.id = "map-2"
+	check("other physical item cannot replace the retained selection",world._map(peers,peers,different,"map-stock","en").kind == "busy" and world._pending.site == selected and source.logical_count == cursor)
 	target.request = "retry"
 	peers.refused = false
 	var retry := world._map(peers,peers,target,"map-stock","en")
 	check("retry commits exact selection once despite new UI request",retry.ok and not world.busy() and map.map_records.size() == 1 and map.map_records[0].site.local == selected and source.logical_count == cursor and peers.spent == 1)
 	check("saved mark preflight",World.validate(peers,map).ok)
+	var legacy := MapPeers.new()
+	legacy.start(source)
+	legacy.discovery.retire()
+	legacy._state.knowledge = map.duplicate(true)
+	legacy._state.knowledge.erase("discovery")
+	var packet := {"ticket":{"scope":"fixture"},"selection":{"reference":{"identity":{"character":"1"}}}}
+	check("prior exact-only notebook validates",World.validate(legacy,legacy._state.knowledge).ok)
+	var hydrated: Dictionary = legacy.discovery.restore(legacy,packet)
+	check("prior notebook reconstructs only the knowable facts",hydrated.ok and World.validate(legacy,legacy._state.knowledge).ok and legacy._state.knowledge.discovery.defaults.is_empty() and legacy.discovery._exact.size() == 2 and legacy.discovery.exact("fixture",selected) and legacy.spent == 0 and source.logical_count == cursor)
+	legacy.finish()
+	request.action = "withdraw"
+	check("withdrawal preserves independent permanent map",d.disclosure(peers,request).ok and d.exact("fixture",selected))
+	peers.rule.include = []
 	var knowledge := map.duplicate(true)
 	var edition := data.point_query(1,{"id":"book-0","op":"edition","locale":"en"})
 	peers.work = edition.work
@@ -387,8 +489,16 @@ func _tests_for_maps(resources: Dictionary) -> void:
 	check("ordinary fixture pixels accepted, native decoder still strict",not Plain.new().decode(prior.to_utf8_buffer()).ok and review.read_observation(prior) == canonical)
 	check("canonical observation independently matches",review.read_observation(JSON.stringify(canonical,"",true,true)) == canonical)
 	var invalid := map.duplicate(true)
-	invalid.map_records[0].pixel[1] += 1
-	check("moved location blocked",not World.validate(peers,invalid).ok)
+	invalid.map_records[0].pixel[1] = 0.5
+	check("invalid historical pixel refused",not World.validate(peers,invalid).ok)
+	peers.position = [46,170]
+	peers.location_name = "Moved "
+	var moved: Dictionary = d.site("fixture",selected)
+	moved.pixel[0] += 1
+	check("stable site survives move, rename and detached edit",World.validate(peers,map).ok and d.site("fixture",selected).pixel == peers.position and moved.name.begins_with("Moved ") and map.map_records[0].name.begins_with("Lantern "))
+	invalid = map.duplicate(true)
+	invalid.discovery.sites.clear()
+	check("note cannot authorize a missing discovery",not World.validate(peers,invalid).ok)
 	invalid = map.duplicate(true)
 	invalid.map_records.append(map.map_records[0])
 	check("duplicate note blocked",not World.validate(peers,invalid).ok)
@@ -407,11 +517,64 @@ func _tests_for_maps(resources: Dictionary) -> void:
 	check("empty random pool does not select",exhausted.kind == "map_exhausted" and source.logical_count == cursor+1)
 	peers.rule.consume = true
 	peers.refused = true
-	map.map_records.clear()
+	peers.finish()
+	peers = MapPeers.new()
+	source = Seed.derive(seed,"world-discovery").source
+	peers.start(source)
+	world = peers.readables
+	map = peers._state.knowledge
+	d = peers.discovery
+	peers.rule.include = ["packs/test#two","packs/test#three"]
+	peers.rule.weights = {"packs/test#two":3}
+	world._map(peers,peers,target,"map-stock","en")
+	selected = world._pending.site
+	cursor = source.logical_count
+	check("weighted choice uses one bounded draw",cursor == 1 and selected == "packs/test#two" and 4044494757 % 4 == 1)
+	request.target = selected
+	request.source = "permanent"
+	request.action = "issue"
+	check("another source grants selected site",d.disclosure(peers,request).ok)
+	var changed := world._map(peers,peers,target,"map-stock","en")
+	check("lost retained target distinct from exhaustion",changed.kind == "map_target_unavailable" and changed.reason == "The map's destination is unavailable." and not world.busy() and source.logical_count == cursor and map.map_records.is_empty())
+	request.action = "withdraw"
+	check("permanent not revocable",not d.disclosure(peers,request).ok and d.exact("fixture",selected))
+	peers.region = ""
+	check("absence cannot borrow host region",world._map(peers,peers,target,"map-stock","en").kind == "map_target_unavailable" and cursor == source.logical_count)
+	peers.region = "packs/test#region"
 	world._map(peers,peers,target,"map-stock","en")
 	peers.changed.emit()
-	check("abandoned uncommitted selection released",not world.busy() and peers.spent == 1 and map.map_records.is_empty())
+	check("abandoned uncommitted selection released",not world.busy() and peers.spent == 0 and map.map_records.is_empty())
+	_building_arrival(peers)
+	world._map(peers,peers,target,"map-stock","en")
+	cursor = source.logical_count
+	peers.ticket += 1
+	check("stale publication abandons without another draw",world._map(peers,peers,target,"map-stock","en").kind == "map_target_unavailable" and not world.busy() and not d.site("fixture",selected).ok and peers.spent == 0 and source.logical_count == cursor)
 	peers.finish()
+
+func _building_arrival(peers: MapPeers) -> void:
+	var d: RefCounted = peers.discovery
+	var key := ["packs/test#four","packs/test#layout","a","hall"]
+	var outcome := {"status":"aborted","session":"fixture","operation":"accepted"}
+	peers.landing = {"ok":true,"session":"fixture","host":"packs/test#outside","doorway":"front","area":"building","building":key,"interior":key+["suite"],"towns":[key[0]]}
+	check("aborted entry rejected",not d.building_arrived(peers,outcome).ok and d.building("fixture",key).precision == "none")
+	outcome.status = "committed"
+	check("unknown operation refused",not d.building_arrived(peers,outcome.merged({"operation":"forged"},true)).ok)
+	peers.landing.doorway = "other"
+	check("mismatched arrival doorway refused",not d.building_arrived(peers,outcome).ok and d.building("fixture",key).precision == "none")
+	peers.landing.doorway = "front"
+	peers.landing.interior = key+["unrelated"]
+	check("wrong local instance refused",not d.building_arrived(peers,outcome).ok and d.building("fixture",key).precision == "none")
+	peers.landing.interior = key+["suite"]
+	check("controlled successful building entry",d.building_arrived(peers,outcome).ok and d.building("fixture",key).name == "Market" and not d.exact("fixture",key[0]))
+	var request := {"session":"fixture","character":"1","action":"issue","source":"service","host":"packs/test#outside","target":key}
+	check("independent authorized building source",d.disclosure(peers,request).ok and World.validate(peers,peers._state.knowledge).ok)
+	check("building deadline requires joined clock",not d.validate_time(peers,peers._state.knowledge,{}).ok and d.validate_time(peers,peers._state.knowledge,{"timestamp":peers.now}).ok)
+	request.action = "withdraw"
+	check("withdrawal preserves building entry",d.disclosure(peers,request).ok and d.building("fixture",key).precision == "exact" and peers.committed.get_connections().is_empty())
+	check("nothing visible across scopes",not d.building("old",key).ok and not d.site("old",key[0]).ok)
+	var invalid: Dictionary = peers._state.knowledge.duplicate(true)
+	invalid.discovery.buildings.values()[0].layout.package = "other"
+	check("originating layout cannot be replaced by same name",not World.validate(peers,invalid).ok)
 
 func _tests_for_locales(resources: Dictionary) -> void:
 	var image := {"provider":"extra","key":"sketch","required":true,"standalone":true,"alt":"An engraving","caption":"The gate"}

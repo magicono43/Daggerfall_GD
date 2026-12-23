@@ -555,9 +555,15 @@ func save_capture(request: Dictionary) -> Dictionary:
 		if c.world.automap_context(request.session).ok: return fail("Dungeon map visit/index is not ready.")
 		return {"ok":true,"payload":{"schema":Memory.VERSION,"disabled":true}}
 	if not current(request.session) and not _dormant(request.session): return fail("Required map layout unavailable.")
-	return {"ok":true,"payload":preload("res://scripts/save/bounded_json.gd").normalize(memory.state.duplicate(true))}
+	var payload: Dictionary = memory.state.duplicate(true)
+	if c.world._state.knowledge.has("discovery"): payload["owner"] = c.world._state.knowledge.discovery.character
+	return {"ok":true,"payload":preload("res://scripts/save/bounded_json.gd").normalize(payload)}
 func save_validate(p: Dictionary) -> Dictionary:
 	if p == {"schema":Memory.VERSION,"disabled":true}: return {"ok":true}
+	if p.has("owner"):
+		if not preload("res://scripts/item/identity_allocator.gd").valid(p.owner): return fail("Invalid automap character.")
+		p = p.duplicate()
+		p.erase("owner")
 	var checked: Dictionary = memory.validate(p)
 	if not checked.ok: return checked
 	for m: Dictionary in p.maps.values():
@@ -566,8 +572,10 @@ func save_validate(p: Dictionary) -> Dictionary:
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/automap",{}); var w: Dictionary = payloads.get("base/world",{})
 	if p.get("disabled",false): return {"ok":w.get("area",{}).get("kind") != "dungeon" and not w.has("traversal")}
+	if p.get("owner") != w.get("knowledge",{}).get("discovery",{}).get("character"): return fail("WORLD and LOC require the same save character.")
+	p = Memory.scoped(p)
 	if w.get("area",{}).get("kind") == "exterior" and w.has("traversal"):
-		var site: String = w.location
+		var site := Memory.address({"site":w.location,"layout":w.traversal.dungeon})
 		var m: Dictionary = p.get("maps",{}).get(site,{})
 		var resolved := profile()
 		if not resolved.ok or p.get("character") != payloads.get("base/character",{}).get("player") or p.get("active") != {} or p.recency.is_empty() or p.recency.back() != site or m.get("layout") != w.traversal.dungeon or m.get("visit") != w.visit.id or m.get("entrance") != {} or (not resolved.value.retention.highlight_carryover and not m.highlights.is_empty()): return fail("Dormant map must match the departed visit.")
@@ -588,7 +596,9 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		if not p.ok: return p
 		_scope = packet.ticket.scope; _policy = p.value; _content = int(p.content)
 		if not packet.payload.get("disabled",false):
-			memory.state = packet.payload.duplicate(true)
+			var saved: Dictionary = packet.payload.duplicate(true)
+			saved.erase("owner")
+			memory.state = Memory.scoped(saved)
 			if not memory.state.active.is_empty():
 				var indexed = prepare_index(c.world.native_layout_ticket(memory.state.active.layout))
 				if not indexed.ok: return indexed

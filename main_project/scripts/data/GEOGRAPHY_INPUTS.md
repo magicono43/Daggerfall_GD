@@ -162,6 +162,18 @@ Baseline kind/source receipt and raw coordinate/layout facts remain unchanged.
 Authored fields including name, position, membership and discovery value may
 change. Source changes never overwrite later mod/loose values through a correction.
 
+For locations the optional `map_reveal`, `entry_reveal` and `disclosures`
+fields are independent of the character creation flag. See the
+[discovery examples](../../content/geography/DISCOVERY.md).
+Publication derives regional map candidates, the complete location-to-origin
+lookup and sorted default keys from the same winning candidate. Resolve
+package identity from full records at successful candidate completion,
+since the reference validator has a values-only projection. Failed and
+superseded candidates release their derived lookups. Read the committed
+index only through the active registry ticket. `initial-sites` returns
+a detached creation snapshot. `check-initial` checks saved keys and their
+origin even after a default changes. Neither operation is a visibility API.
+
 There is one required context at `packs/classic#extent`; expansion replaces its
 data and supplies coverage tiles. This is a versioned single-world contract,
 not independent worlds or portals. Bounds are integral, half-open, each coordinate

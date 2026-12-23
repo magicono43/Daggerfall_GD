@@ -205,7 +205,7 @@ func check_outside(h) -> void:
 	h.check("pending real corpse custody",remains.container,w.visit.dormant.get("actors",{}).get(subject,{}).get("container"))
 	h.check("no live indoor enemies or deaths",[0,0],[c.enemies._residents.size(),c.corpses._deaths.size()])
 	h.check("pending source and pile obligations",true,sources == w.population.state.sources and treasure == w.treasure.records and c.items.collections._records(depleted.container).is_empty() and w.piles.records.has(abandoned.id))
-	var map: Dictionary = c.automap.memory.state.maps[w._state.location]
+	var map: Dictionary = c.automap.memory.dungeon(w._state.location,w._state.traversal.dungeon)
 	h.check("dormant note without live map or highlights",[{},note,{},{}],[c.automap.memory.state.active,map.notes.get(note.id),map.highlights,map.entrance])
 	var native: RefCounted = c.placement.assembly.mechanism_native_owner()
 	h.check("departed door pending",true,native._departed.get("records",{}).get(changed,{}).get("open"))

@@ -151,7 +151,10 @@ policy rectangles. Preserve any marker edits in the same override.
   discovery on entry to the intersection with its discovery rectangle,
   defaulting to the full footprint. A hidden one makes no automatic
   offer. Status reveals a hidden name only from current authorized
-  knowledge. Neither mechanism creates a map mark.
+  knowledge. A current, committed arrival applies the site's
+  [discovery policy](../geography/DISCOVERY.md). A read or detached
+  offer cannot award a mark. Towns with a footprint can also declare
+  the optional `buildings` array against their linked RMB layout.
 * Effective footprint and area edits participate in the required
   host version. Restore the original providers to load an incompatible
   generation. The prepared definitions stay locked for a live session.

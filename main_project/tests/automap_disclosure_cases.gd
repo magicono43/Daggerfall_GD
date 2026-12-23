@@ -24,9 +24,10 @@ class Definitions:
 	func content_ticket() -> int: return 1
 class World:
 	extends RefCounted
+	var spatial := {"translation":Vector3.ZERO}
 	var context = {"site":"unit-site","layout":"unit-layout","visit":"unit-visit"}
 	func automap_context(_scope: String) -> Dictionary: return {"ok":true,"context":context.duplicate()}
-	func layout_ticket_matches(layout: String, ticket: Dictionary) -> bool: return layout == "unit-layout" and ticket == {"id":"unit-ticket"}
+	func layout_ticket_matches(layout: String, ticket: Dictionary) -> bool: return layout == context.layout and ticket == {"id":"unit-ticket"}
 	func geometry(_scope: String) -> Dictionary: return {"layout":"unit-layout","visit":"unit-visit","geometry_version":"unit-geometry","context_version":"unit-context"}
 class Core:
 	extends RefCounted
@@ -198,10 +199,11 @@ func run() -> void:
 		var candidate := Index.new()
 		var thread := Thread.new()
 		var operation := {"scope":"unit-scope","id":"start","generation":2}
-		var started := thread.start(candidate.build.bind(Index.capture(assembly.automap_sources(owner._ticket))))
+		var interrupt := Semaphore.new()
+		var started := thread.start(candidate.build.bind(Index.capture(assembly.automap_sources(owner._ticket)),interrupt))
 		check("candidate starts",started == OK)
 		if started != OK: continue
-		pending._fresh = {"thread":thread,"candidate":candidate,"operation":operation,"scope":"unit-scope"}
+		pending._fresh = {"thread":thread,"interrupt":interrupt,"candidate":candidate,"operation":operation,"scope":"unit-scope"}
 		if cancel: pending.finish_fresh_index(core,operation,false)
 		else: pending.retire("unit-scope")
 		check("failed or retired entry joins and drops work",not thread.is_started() and pending._fresh.is_empty() and pending._index == null)
@@ -213,6 +215,16 @@ func run() -> void:
 	check("occupied floor earns discovery",has_source(owner,"placed/near-floor"))
 	check("closed actual collision hides the rear floor",not has_source(owner,"placed/hidden-floor"))
 	check("solid ceiling hides another storey",not has_source(owner,"placed/upper-floor"))
+	var saved: Dictionary = owner.memory.state.duplicate(true)
+	var original: Dictionary = core.world.context
+	core.world.context = {"site":"unit-site","layout":"other-layout","interior":"left","visit":"unit-visit"}
+	owner.memory.visit("unit-player",core.world.context,owner._policy.retention)
+	check("second layout with identical local IDs begins undisclosed",owner.memory.current().discovery.is_empty())
+	sweep(owner,view)
+	check("controlled interior uses closed-map scan and occlusion",has_source(owner,"placed/near-floor") and not has_source(owner,"placed/hidden-floor") and not has_source(owner,"placed/upper-floor"))
+	core.world.context = original
+	owner.memory.visit("unit-player",original,owner._policy.retention)
+	check("first layout has its own remembered geometry",owner.memory.current().discovery == saved.maps[Memory.address(original)].discovery and owner.memory.current().highlights.is_empty())
 	var fabricated: Dictionary = view.duplicate(); fabricated.eye += Vector3(0,0,-8)
 	check("UI cannot submit a fabricated scan viewpoint",not owner.scan(fabricated,[]).ok)
 	var wrong_exclusion: Array[RID] = [assembly.bodies["placed/closed-door"].get_rid()]
@@ -243,7 +255,7 @@ func run() -> void:
 	owner._survey = {"eye":view.eye,"forward":view.forward,"visit":"unit-visit","mechanisms":assembly.revision,"candidates":[],"cursor":0}
 	owner.advance_survey(view,[]); check("paused map cannot finish a pending discovery sweep",owner._survey.is_empty())
 	core.gates.allowed = true
-	check("discovery is useful knowledge rather than a scan receipt",owner.memory.current().discovery.size() > before.maps["unit-site"].discovery.size())
+	check("discovery is useful knowledge rather than a scan receipt",owner.memory.current().discovery.size() > before.maps[Memory.address(before.active)].discovery.size())
 	owner.retire("unit-scope"); check("retirement releases source index and knowledge scope",owner._index == null and owner.memory.state.maps.is_empty())
 	assembly.free()
 	await plane_checks()

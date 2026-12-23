@@ -26,8 +26,17 @@ static func validate(v: Dictionary) -> String:
 				return "Expected one site and southwest tile origin."
 			return ""
 		"town":
-			if v.size() != 9+int(v.has("footprint"))+int(v.has("areas")) or not Geo.valid_ref(v.get("site")) or not Geo.valid_ref(v.get("layout")) or v.host == v.layout or not v.get("markers") is Array or v.markers.is_empty():
+			if v.size() != 9+int(v.has("footprint"))+int(v.has("areas"))+int(v.has("buildings")) or not Geo.valid_ref(v.get("site")) or not Geo.valid_ref(v.get("layout")) or v.host == v.layout or not v.get("markers") is Array or v.markers.is_empty():
 				return "Town requires a distinct layout, geographic site and ordered arrival markers."
+			if v.has("buildings"):
+				if not v.buildings is Array or not v.has("footprint"): return "Building discovery requires a footprint and an array of policies."
+				var seen := {}
+				for b: Variant in v.buildings:
+					if not b is Dictionary or b.size() != 5+int(b.has("disclosures")) or not Door.stable_id(b.get("placement")) or not Door.stable_id(b.get("building")) or not b.get("inspect") is bool or not b.get("enter") is bool or not b.get("name") is String or b.name.length() > 256 or b.name != b.name.strip_edges() or not Geo.valid_disclosures(b.get("disclosures",{})):
+						return "Expected placement, building, inspect, enter, name and optional authorized disclosures."
+					var key: String = b.placement+"/"+b.building
+					if seen.has(key): return "Duplicate building discovery policy for "+key
+					seen[key] = true
 			if v.has("footprint"):
 				var f: Variant = v.footprint
 				if not f is Dictionary or f.size() != 3 or not _rectangle(f.get("bounds")) or not N.integer(f.get("priority"),-32768,32767) or not f.get("hidden") is bool:
@@ -134,12 +143,30 @@ static func check(resources: Dictionary, row: Dictionary, lookup: Callable, issu
 	var layout: Dictionary = lookup.call(resources,"layout.inputs",v.layout)
 	if layout.get("kind") != "layout" or layout.data.location != v.site or not layout.data.get("location_assembly",{}).has("doorways") or layout.data.placements.is_empty():
 		return issue.call(row,"layout","Town requires its own linked RMB building layout.",v.layout)
+	for b: Dictionary in v.get("buildings",[]):
+		if not bound(layout.data,b.placement,b.building):
+			return issue.call(row,"buildings","Discovery requires a linked placement and building in "+v.layout,b.placement+"/"+b.building)
 	for p: Dictionary in layout.data.placements:
 		var block: Dictionary = lookup.call(resources,"layout.inputs",p.block)
 		if p.context != "exterior" or block.get("kind") != "block" or block.data.format != "RMB" or block.data.mode != "authored":
 			return issue.call(row,"layout","Authored exterior RMB occurrences required.",v.layout)
 	if v.has("footprint"): return _check_presence(row,lo,hi,seen,issue)
 	return {}
+
+static func bound(layout: Dictionary, placement: String, building: String, entrance := "", interior := "") -> bool:
+	var doors: Dictionary = layout.get("location_assembly",{}).get("doorways",{})
+	for entry: Dictionary in doors.get("interiors",[]):
+		if entry.placement != placement or entry.building != building: continue
+		if not interior.is_empty() and entry.id != interior: continue
+		for link: Dictionary in doors.links:
+			if not entrance.is_empty() and link.id != entrance: continue
+			if link.interior == entry.id and link.exterior.placement == placement: return true
+	return false
+
+static func building_policy(area: Dictionary, placement: String, building: String) -> Dictionary:
+	for row: Dictionary in area.get("buildings",[]):
+		if row.placement == placement and row.building == building: return row
+	return {"inspect":true,"enter":true,"name":""}
 
 static func cell(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x/CELL),floori(p.z/CELL))

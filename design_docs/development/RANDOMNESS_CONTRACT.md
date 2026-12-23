@@ -18,6 +18,15 @@ draw. WORLD retains the selected location through an outstanding technical
 retry and releases it on commit or abandonment. The session RNG retains
 no discovery history. Other purpose derivations are unchanged.
 
+IMP-026 Increment 1 filters the committed source region by map permission,
+rule restrictions and current effective exact grants. Partial marks remain
+eligible. Optional positive integer [weights](../../main_project/content/geography/DISCOVERY.md#inventory-maps)
+use one bounded draw over the surviving sum and walk the same stable
+order, with a default weight of one. A failed ITEM commit holds that choice
+only for the same pending use. Loss of the selected target, publication,
+session or window ends it without a new draw. A changed default is never
+an implicit roll or grant. Loading starts no selection.
+
 For 32 zero bytes, the independent Python `rpg-rng-v1` calculation yields
 initstate `59f86488b9861892`, initseq `1a68dd4b14e99918` and raw decimal
 outputs `4044494757 2067890663 4011839275 2382998222 362652345 238723910`.
