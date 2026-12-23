@@ -25,6 +25,7 @@ var _index := {}
 var _ticket := -1
 var _baseline := PackedByteArray()
 var _source_paths := {}
+var _published_maps_stamp := 0
 var _assembly_guard := ""
 var _context_annotations := {}
 
@@ -88,9 +89,15 @@ func _generate_baseline(direct: bool, cache: RefCounted = null) -> Array:
 	if _profile.is_empty(): _profile = cached.profile if not cached.is_empty() else JSON.parse_string(bytes.get_string_from_utf8())
 	var files := {}
 	for item: Dictionary in classic.inventory(): files[str(item.source).get_file().to_upper()] = item.source
+	# The street reader may reuse this verification only for this publication
+	# and this file stamp. Capture it before hashing so a concurrent change
+	# still forces a new digest on the next read.
+	_published_maps_stamp = 0
+	var stamp := FileAccess.get_modified_time(files["MAPS.BSA"]) if files.has("MAPS.BSA") else 0
 	for name: String in _profile.files:
 		if not files.has(name) or FileAccess.get_sha256(files[name]) != _profile.files[name]: return [{"root":ROOT,"file":"baseline.json","read":F.fail("Explicit layout edition mapping required.",name,null,null,"unsupported")}]
 	_source_paths = files.duplicate(true)
+	_published_maps_stamp = stamp
 	var annotation_bytes := FileAccess.get_file_as_bytes(ROOT+"dungeon_assembly.json")
 	if Common.sha256(annotation_bytes) != ASSEMBLY_HASH: return [{"root":ROOT,"file":"baseline.json","read":F.fail("Pinned assembly annotation missing/changed.",ROOT,null,null,"source_unavailable")}]
 	var annotations: Dictionary = JSON.parse_string(annotation_bytes.get_string_from_utf8())

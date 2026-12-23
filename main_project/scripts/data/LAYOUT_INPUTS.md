@@ -282,3 +282,20 @@ definition. Require the owner of each linked interior to resolve its
 actual placed block. Full structural and exceptional-action policy stays
 with the block decoder. A model ordinal tie can only use an explicit
 matching placement, record, model id and payload guard.
+
+## Streamed classic locations
+
+On the shipping adapter, `classic-grid` resolves a classic site's effective
+MAPS grid and placement IDs. `classic-unit` adds one placement's templates,
+links, models, people and any dungeon destinations. `street-input` supplies
+LOC's current assembly input. Each returns a detached projection under the
+active publication ticket. DATA can evict a plan or unit and regenerate it
+without saving discovery, access decisions or a scene node.
+
+For generated buildings, take matching MAPS metadata in physical order
+and retain the RMB defaults when the pool is exhausted. A declared entry
+still has to pass its guarded metadata join. Explicit area and layout
+authoring is supported alongside the [automatic defaults](../../content/scenarios/DUNGEON_CROSSINGS.md#automatic-classic-sites).
+The canonical layout and block records remain the source of identifiers
+and definition guards. Required assets and connections are checked at
+use. A successful grid read alone cannot qualify an arrival.

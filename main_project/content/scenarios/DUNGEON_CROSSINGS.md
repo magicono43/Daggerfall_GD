@@ -346,7 +346,34 @@ for the crossing lifecycle, verification and remaining gates.
 
 ## Geographic settlements
 
-A supported street needs three winning records. See the complete
+### Automatic classic sites
+
+With `classic_locations` enabled on the host, an original MAPS site with
+published geographic and classic layout records is eligible for streaming.
+No per-town arrival record is needed. For the exterior, DATA resolves
+the selected RMB records and uses the original block order, tile origin
+and climate. For each building, LOC requires an actual placed exterior
+door and a corresponding interior exit before entry. Source NPCs and
+doors need their winning resources. A dungeon portal can have a resolved
+RDB destination while gameplay and visit ownership remain unavailable.
+
+Use [the scoped patch example](../../../design_docs/development/evidence/M3-AUTOMATIC-LOCATIONS-2026-12-23.md#replaceable-defaults-and-source-limits)
+to change access, names or discovery. The keys under
+`building_rules.overrides` are slash-separated local classic site,
+placement and building IDs. These are source identities, independent of
+encounter order. Supply `open` and `close` together in local hours.
+The interval includes opening time and excludes closing time. Type and
+occurrence patches merge fields by key, with later loose fields winning.
+Missing access or unsupported action owners cannot be supplied by a
+display string. To change the geometry, replace the effective DATA layout
+or block and qualify its guards. An explicit area owns its footprint.
+A declared building and its links take precedence over generated ones.
+Setting the switch to false keeps explicit areas and disables automatic
+coverage on that host.
+
+### Authored settlements
+
+A separate authored street needs three winning records. See the complete
 [layout](gothway_layout.json), [settlement](settlements.json) and the
 [installed author example](../../tests/settlement_cases.gd) in `install`.
 The latter writes a real profile-local `Mods/Crossroads` package for

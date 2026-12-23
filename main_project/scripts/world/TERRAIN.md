@@ -313,3 +313,16 @@ obstructing decoration. Seasonal decoration can reuse the physical
 surface. Removing or exchanging it invalidates dependent street leases
 before the next step. The WORLD hold protects required reconstruction.
 A depleted optional job cannot certify a missing contact.
+
+The [automatic site index](../data/LAYOUT_INPUTS.md#streamed-classic-locations)
+uses the geographic pixel and its immediate neighbours for intersecting
+support and blending. Include the host/version in the terrain inputs.
+An 8×8 district may use every terrain triangle. Split custom tile origins
+at their actual boundaries. Include each resulting face once in the
+collision bed, including those whose fallback visual is hidden.
+
+At long distances, translate terrain and occurrence anchors by exact
+4096 metre multiples before applying the small local portion. This keeps
+faraway vertices and door surfaces near their own origins. The actual
+scene parent still owns the floating-origin shift. Registration checks
+validate the anchor, body and collision space.

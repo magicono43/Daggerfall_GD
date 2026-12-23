@@ -6,6 +6,226 @@
     "id": "entrance",
     "value": {
       "schema": "dungeon-crossing-v1",
+      "classic_locations": true,
+      "building_rules": {
+        "provenance": "DFU 1.1.1 (MIT), Internal_Strings.csv English name lists, MapsFile.RegionRaces, PlayerActivate and FormulaHelper. Project access and localization defaults.",
+        "bank": "The Bank of",
+        "title": "Regent",
+        "residence": "Residence",
+        "types": {
+          "0": {
+            "name": "Alchemist",
+            "open": 7,
+            "close": 22,
+            "permission": true,
+            "locked": false,
+            "shop": true,
+            "suffix": ["Herbs", "Potherbs", "Spices", "Remedies", "Antidotes", "Physics", "Medicines", "Potions", "Tinctures", "Medicaments", "Elixirs", "Pharmacy", "Apothecary", "Unguents", "Medicinal Agents", "Herb Garden", "Pharmaceuticals", "Chemistry", "Chemicals", "Experiental Products", "Alchemistry", "Alchemical Solutions", "Metallurgy"]
+          },
+          "1": {
+            "name": "House for Sale",
+            "open": 8,
+            "close": 16,
+            "permission": false,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "2": {
+            "name": "Armorer",
+            "open": 9,
+            "close": 19,
+            "permission": true,
+            "locked": false,
+            "shop": true,
+            "suffix": ["Armory", "Mail", "Shielding", "Armor", "Shields", "Aegis", "Metalworks", "Blacksmith", "Metalsmith", "Armorer", "Smith", "Smithy"]
+          },
+          "3": {
+            "name": "Bank",
+            "open": 8,
+            "close": 15,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "4": {
+            "name": "Residence",
+            "open": 0,
+            "close": 24,
+            "permission": false,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "5": {
+            "name": "Bookseller",
+            "open": 9,
+            "close": 21,
+            "permission": true,
+            "locked": false,
+            "shop": true,
+            "suffix": ["Books", "Bookstore", "Bookshop", "Book Dealer", "Book Center", "Bookseller", "Bookstall", "Incunabula"]
+          },
+          "6": {
+            "name": "Clothing Store",
+            "open": 10,
+            "close": 19,
+            "permission": true,
+            "locked": false,
+            "shop": true,
+            "suffix": ["Clothing", "Clothes", "Garments", "Apparel", "Costumes", "Vestments", "Attire", "Fashion", "Tailoring", "Outfits", "Finery"]
+          },
+          "7": {
+            "name": "Furniture Store",
+            "open": 10,
+            "close": 20,
+            "permission": true,
+            "locked": false,
+            "shop": true,
+            "suffix": ["Furniture", "Furnishings", "Interior Design", "Furniture Shop", "Decor", "Carpentry", "Woodworking", "Crafts", "Woodwork"]
+          },
+          "8": {
+            "name": "Gem Store",
+            "open": 9,
+            "close": 18,
+            "permission": true,
+            "locked": false,
+            "shop": true,
+            "suffix": ["Gems", "Gemstones", "Jewelry", "Jewels", "Precious Stones", "Bijoutry", "Jewelers", "Jewel Box", "Jewelry Shop", "Gemcutter"]
+          },
+          "9": {
+            "name": "General Store",
+            "open": 6,
+            "close": 23,
+            "permission": true,
+            "locked": false,
+            "shop": true,
+            "suffix": ["Supplies", "Supply Store", "Gear", "Gear Store", "Equipment", "Equipment Store", "Sundries", "Provisions", "Merchandise", "General Store", "Retail Store", "Trading Post", "Market", "Wares", "Warehouse"]
+          },
+          "10": {
+            "name": "Library",
+            "open": 9,
+            "close": 23,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": ["Library", "Bookroom", "Athenaeum", "Public Library", "Historians", "Bookroom", "Seminary", "Lyceum"]
+          },
+          "11": {
+            "name": "Guild Hall",
+            "open": 11,
+            "close": 23,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "12": {
+            "name": "Pawn Shop",
+            "open": 9,
+            "close": 20,
+            "permission": true,
+            "locked": false,
+            "shop": true,
+            "suffix": ["Pawnshop", "Pawnbrokers", "Used Supplies", "Used Gear", "Used Equipment", "Used Merchandise", "Hockshop", "Antiquities"]
+          },
+          "13": {
+            "name": "Weapon Smith",
+            "open": 9,
+            "close": 20,
+            "permission": true,
+            "locked": false,
+            "shop": true,
+            "suffix": ["Weapons", "Weaponry", "Arms", "Armaments", "Arsenal", "Armsmaker", "Blades", "Blacksmith", "Metalsmith", "Weaponsmith"]
+          },
+          "14": {
+            "name": "Temple",
+            "open": 0,
+            "close": 24,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "15": {
+            "name": "Tavern",
+            "open": 0,
+            "close": 24,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": ["Chasm", "Mug", "Pit", "Cat", "Dog", "Goblin", "Griffin", "Dragon", "Ogre", "Giant", "Djinn", "Wolf", "Huntsman", "Dagger", "Skull", "Sword", "Guard", "Dungeon", "Helm", "Castle", "Jug", "Bird", "Gnome", "Hedgehog", "Muskrat", "Woodchuck", "Scorpion", "Badger", "Goat", "Porcupine", "Priest", "Fawn", "Stag", "Barbarian", "Rascal", "Fairy"]
+          },
+          "16": {
+            "name": "Palace",
+            "open": 10,
+            "close": 16,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "17": {
+            "name": "Residence",
+            "open": 6,
+            "close": 18,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "18": {
+            "name": "Residence",
+            "open": 6,
+            "close": 18,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "19": {
+            "name": "Residence",
+            "open": 6,
+            "close": 18,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "20": {
+            "name": "Residence",
+            "open": 6,
+            "close": 18,
+            "permission": true,
+            "locked": false,
+            "shop": false,
+            "suffix": []
+          },
+          "21": {
+            "name": "Residence",
+            "open": 0,
+            "close": 24,
+            "permission": false,
+            "locked": true,
+            "shop": false,
+            "suffix": []
+          },
+          "22": {
+            "name": "Residence",
+            "open": 0,
+            "close": 24,
+            "permission": false,
+            "locked": true,
+            "shop": false,
+            "suffix": []
+          }
+        },
+        "prefix": ["%ef's", "%cn's Best", "The Essential", "Lord %ef's", "The Adventurer's", "The Odd", "%ef's Finest", "Bargain", "Vintage", "The Emperor's", "%cn", "%ef's General", "The Superior", "%ef's Quality", "First Class", "The %rt's", "The Champion", "Doctor %ef's", "Lady %ef's"],
+        "tavern": ["The Queen's", "The King's", "The Dirty", "The Black", "The Mole and", "The Green", "The Red", "The Gold", "The White", "The Silver", "The Crimson", "The Flying", "The Dancing", "The Laughing", "The Restless", "The Thirsty", "The Unfortunate", "The Lucky", "The Devil's", "The Rusty", "The Howling", "The Screaming", "The Bat and", "The Lion and", "The Lynx and", "The Dwarf and", "The Beaver and", "The Fox and", "The Mouse and", "The Pig and", "The Feather and", "The Toad and", "The Rat and", "The Savage", "The Knave and", "The Dead"],
+        "overrides": {},
+        "redguard_regions": [0, 1, 7, 8, 10, 11, 14, 20, 22, 25, 28, 29, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 61]
+      },
       "site": "packs/classic#place-04310",
       "dungeon": "packs/ph#privateers-hold",
       "exterior": "packs/ph#exterior",

@@ -108,7 +108,8 @@ func prepare_terrain(route: Dictionary, point: Dictionary, offset: Vector3) -> D
 	for r: Dictionary in Routes.new(loc.registry).for_layout(_host,"exterior"):
 		var binding: Dictionary = loc.traversal_binding(_ticket,r.doorway)
 		if not binding.ok or binding.route.version != r.version or r.site != route.site: return _error("Terrain entrance binding changed.")
-		var entrance := Routes.geography(r,binding.position,"exterior",offset)
+		if offset != loc.layout_offset(_ticket): return _error("Terrain origin changed.")
+		var entrance := Routes.geography(r,binding.layout_position,"exterior")
 		if not entrance.ok: return entrance
 		doors[r.doorway] = entrance
 	if route.has("doorway") and not doors.has(route.doorway): return _error("Required terrain entrance unavailable.")
@@ -198,7 +199,7 @@ func site(id: String) -> Dictionary:
 ## The caller still needs the current operation, exact marker and MOVE fit.
 func approach_height(p: Vector3, ticket: Dictionary) -> Dictionary:
 	if _operation != ticket or not _live or _window == null or _window.coverage == null or not ready(p,4.0): return _error("Approach has no current terrain.")
-	var ground: Dictionary = _window.coverage.point(Routes.travel(_anchor,p))
+	var ground: Dictionary = _window.coverage.point(Routes.exterior_point(_anchor,p))
 	if not ground.get("available",false) or ground.authored or not ground.water.is_empty(): return _error("No dry settlement approach.")
 	return {"ok":true,"height":ground.height_m-_fit.floor_m}
 
@@ -398,7 +399,7 @@ func destination(p: Vector3, radius := IMMEDIATE, ticket := {}, dependencies := 
 	if not _valid() or not _loc().registered(_ticket): return _error("Invalid destination collision.")
 	var terrain_status := {"ok":true,"pending":false}
 	if _window != null:
-		var point := Routes.travel(_anchor,p)
+		var point := Routes.exterior_point(_anchor,p)
 		if not point.ok: return point
 		var fitting := not _live and _fit.is_empty()
 		if fitting:
@@ -490,7 +491,11 @@ func contact(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	if contact_.is_empty(): return {}
 	var record := {"area":id,"placement":id,"record":contact_.key,"version":token.version}
 	var entry := door(token,contact_.entrance) if contact_.has("entrance") else {}
-	return {"record":record,"exterior_area":token,"entrance":entry,"unavailable":contact_.get("unavailable","")}
+	var unavailable: String = contact_.get("unavailable","")
+	if not unavailable.is_empty() and _jobs[id].unit.dungeon_portals.has(unavailable):
+		return {"record":record,"exterior_area":token,"entrance":{},"unavailable":unavailable,
+			"dungeon_pending":_jobs[id].area.blocked}
+	return {"record":record,"exterior_area":token,"entrance":entry,"unavailable":unavailable}
 
 ## Only the current destination can attest a street in its private space.
 func return_link(owner: RefCounted, ticket: Dictionary, selected: Dictionary) -> Dictionary:
@@ -510,7 +515,7 @@ func door(token: Dictionary, entrance: String) -> Dictionary:
 	if not token.get("ok",false) or token != handle(token.get("id","")): return _error("Stale area.")
 	var unit: RefCounted = _jobs[token.id].unit
 	var link: Dictionary = unit.doors.get(entrance,{})
-	if link.is_empty(): return _error("No live entrance.")
+	if link.is_empty() or link.link.get("return_only",false): return _error("No live entrance.")
 	var e: Dictionary = link.entrance
 	return {"ok":true,"area":token.duplicate(),"site":e.location,"layout":unit.definition.layout,
 		"placement":e.placement,"building":e.building,"entrance":entrance,"surface":e.id,

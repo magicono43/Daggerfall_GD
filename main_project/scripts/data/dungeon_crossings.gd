@@ -16,6 +16,9 @@ var _doors := {}
 var _layouts := {}
 const Areas = preload("res://scripts/data/exterior_areas.gd")
 var _areas := Areas.new()
+var _automatic: RefCounted
+var _registry: WeakRef
+var _bounds := []
 
 func declaration() -> Dictionary:
 	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,LAYOUT,Geo.DOMAIN],
@@ -44,14 +47,30 @@ func validate_replace(previous: Dictionary, entries: Array) -> Dictionary:
 	return {"ok":true}
 
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
-	return {"ok":true,"value":previous.merged(fields,true)}
+	var value := previous.merged(fields,true)
+	if previous.has("building_rules") and fields.get("building_rules") is Dictionary:
+		var base: Dictionary = previous.building_rules
+		var delta: Dictionary = fields.building_rules
+		var rules := base.merged(delta,true)
+		for key in ["types","overrides"]:
+			if delta.get(key) is Dictionary:
+				rules[key] = base[key].merged(delta[key],true)
+				for id: String in delta[key]:
+					if base[key].has(id) and delta[key][id] is Dictionary:
+						rules[key][id] = base[key][id].merged(delta[key][id],true)
+		value.building_rules = rules
+	return {"ok":true,"value":value}
 
 static func _keys(value: Variant, fields: Array) -> bool:
 	return value is Dictionary and value.size() == fields.size() and value.has_all(fields)
 
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") == Areas.VERSION: return Areas.validate(v)
-	if not _keys(v,["schema","site","dungeon","exterior","doorway","arrival","tile_origin","exit","entrance","outside_offset","retention","fade","blocked","provenance"]) or v.schema != VERSION:
+	if not v.get("classic_locations",false) is bool: return "Expected a classic location switch."
+	if v.has("building_rules") or v.get("classic_locations",false):
+		var issue := preload("res://scripts/data/classic_building_policy.gd").validate(v.get("building_rules"))
+		if not issue.is_empty(): return issue
+	if not _keys(v,["schema","site","dungeon","exterior","doorway","arrival","tile_origin","exit","entrance","outside_offset","retention","fade","blocked","provenance"]+(["classic_locations"] if v.has("classic_locations") else [])+(["building_rules"] if v.has("building_rules") else [])) or v.schema != VERSION:
 		return "Complete versioned crossing required."
 	if not Geo.valid_ref(v.site) or not Geo.valid_ref(v.dungeon) or not Geo.valid_ref(v.exterior) or not Door.stable_id(v.doorway) or not Door.stable_id(v.arrival):
 		return "Explicit site, layouts, doorway and return route required."
@@ -88,9 +107,14 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 		var v: Dictionary = row.value
 		if v.schema == Areas.VERSION:
 			for ref_: String in Areas.references(v,domain): targets[ref_] = true
-		elif domain == Geo.DOMAIN: targets[v.site] = true
+		elif domain == Geo.DOMAIN:
+			targets[v.site] = true
+			if v.get("classic_locations",false): targets[Geo.ref("extent")] = true
 		else:
 			for key: String in [v.dungeon,v.exterior,v.exit.block,v.entrance.block]: targets[key] = true
+		if v.get("classic_locations",false):
+			for key: String in v.building_rules.overrides:
+				targets[Geo.ref(key.get_slice("/",0))] = true
 	return targets.keys()
 
 static func _start(layout: Dictionary, arrival: String) -> Dictionary:
@@ -151,6 +175,14 @@ static func _declared_start(resources: Dictionary, layout: Dictionary, marker: D
 static func _link_error(resources: Dictionary, row: Dictionary) -> Dictionary:
 	var v: Dictionary = row.value
 	if _value(resources,Geo.DOMAIN,v.site).get("kind") != "location": return _issue(row,"site","Required geographic site missing.",v.site)
+	if v.get("classic_locations",false):
+		# Limit this join to declared exceptions. Block and record guards
+		# are checked when a placement is streamed, never by scanning towns.
+		for key: String in v.building_rules.overrides:
+			var site := Geo.ref(key.get_slice("/",0))
+			var data: Dictionary = _value(resources,LAYOUT,site).get("data",{})
+			if _value(resources,Geo.DOMAIN,site).get("kind") != "location" or data.get("mode") != "classic-source" or data.get("location") != site:
+				return _issue(row,"building_rules","Missing classic site for "+key,site)
 	for side: String in ["dungeon","exterior"]:
 		var layout := _value(resources,LAYOUT,v[side])
 		if layout.get("kind") != "layout" or layout.data.location != v.site: return _issue(row,side,"Required same-site layout absent.",v[side])
@@ -189,6 +221,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var anchors := {}
 	var policies := {}
 	var pairs := {}
+	var defaults := {}
 	for row: Dictionary in _records(resources):
 		if row.value.schema == Areas.VERSION:
 			var area_issue := Areas.check(resources,row,_value,_issue,seen)
@@ -199,6 +232,10 @@ func validate_references(resources: Dictionary) -> Array:
 			issues.append(error)
 			continue
 		var v: Dictionary = row.value
+		if v.get("classic_locations",false):
+			if defaults.has(v.exterior) and defaults[v.exterior] != v.building_rules:
+				issues.append(_issue(row,"building_rules","Conflicting automatic building rules on the same host.",v.exterior))
+			defaults[v.exterior] = v.building_rules
 		var keys := {"doorway":v.site+"/"+v.doorway,"arrival":v.exterior+"/"+v.arrival,
 			"exit":_surface(v.dungeon,v.exit),"entrance":_surface(v.exterior,v.entrance)}
 		for field: String in keys:
@@ -245,7 +282,8 @@ func validate_references(resources: Dictionary) -> Array:
 					issues.append(_issue(row,"site","A distinct site in the host pixel is required.",v.site))
 	return issues
 
-func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
+func begin_candidate(_mods: RefCounted, ticket: int, registry: RefCounted) -> void:
+	_registry = weakref(registry)
 	_ticket = ticket
 	_doors.clear()
 	_layouts.clear()
@@ -255,10 +293,15 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_layouts.clear()
 	_areas = Areas.new()
 	if not valid: return
+	_automatic = preload("res://scripts/data/settlement_index.gd").new(_registry.get_ref(),_areas)
 	var anchors := {}
 	for row: Dictionary in _records(resources):
 		var v: Dictionary = row.value
 		if v.schema == VERSION: anchors[v.exterior] = {"pixel":_value(resources,Geo.DOMAIN,v.site).data.position,"tile_origin":v.tile_origin}
+		if v.get("classic_locations",false):
+			_automatic.hosts[v.exterior] = anchors[v.exterior].merged({"site":v.site,"fade":v.fade,"blocked":v.blocked,"rules":Hash.digest_plain(v.building_rules)})
+			_automatic.policies[v.exterior] = preload("res://scripts/data/classic_building_policy.gd").new(v.building_rules)
+	if not _automatic.hosts.is_empty(): _bounds = _value(resources,Geo.DOMAIN,Geo.ref("extent")).data.bounds
 	_areas.publish(resources,_records(resources).filter(func(r: Dictionary): return r.value.schema == Areas.VERSION),_value,anchors)
 	# Build only on a validated final candidate. No full catalog reads while
 	# aiming, no scene handles or installed paths in the compatibility key.
@@ -267,6 +310,7 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		var v: Dictionary = row.value
 		if v.schema == Areas.VERSION: continue
 		var route := v.duplicate(true)
+		route.erase("building_rules")
 		route.id = row.identity.local
 		route.identity = row.identity.duplicate(true)
 		route.extent = _value(resources,LAYOUT,v.exterior).data.location_assembly.actor_environment.bounds.duplicate(true)
@@ -298,7 +342,9 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	# Registry detaches this result. No external callers should retain the index.
 	if ticket != _ticket or _areas == null: return {"ok":false,"reason":"Published route index required."}
-	if context.get("host") is String: return _areas.query(context)
+	if context.get("op") == "beds" and context.get("pixel") is Vector2i and context.get("pad") is float:
+		return _automatic.beds(context.pixel,context.pad,_bounds)
+	if context.get("host") is String: return _automatic.query(context)
 	if context.has_all(["layout","side"]) and context.side in ["dungeon","exterior"] and context.layout is String:
 		return {"ok":true,"routes":_layouts.get(context.side+":"+context.layout,[])}
 	if context.get("site") is String and context.get("doorway") is String:

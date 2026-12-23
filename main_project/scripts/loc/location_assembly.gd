@@ -13,6 +13,22 @@ var street := {} # Assigned only to a private, single-placement worker.
 var shared_street := {}
 
 func _layout_input(request: Dictionary) -> Dictionary:
+	var area: Dictionary = request.get("area",{})
+	var generated: bool = area.get("kind") == "interior" and request.get("preparation") in ["world-arrival-v1","native-local"] and layouts.has_method("point_query")
+	if generated or street.get("automatic",false):
+		if request.content_ticket != registry.content_ticket() or (not street.is_empty() and request.layout != street.layout): return _result("stale")
+		var placement: String = area.placement if generated else street.placement
+		var input: Dictionary = registry.point_query("layout.inputs",{"op":"street-input","site":request.layout,"placement":placement})
+		if generated and input.get("kind") == "not_classic": return super._layout_input(request)
+		if not input.ok or not generated: return input
+		var doors: Dictionary = input.data.location_assembly.doorways
+		doors.interiors = doors.interiors.filter(func(item: Dictionary): return item.id == area.instance)
+		var ids := {}
+		for link: Dictionary in doors.links:
+			if link.get("interior") == area.instance: ids[link.id] = true
+		doors.links = doors.links.filter(func(link: Dictionary): return ids.has(link.get("entry_alias_of",link.id)))
+		if doors.interiors.size() != 1: return _result("missing","Required placed room absent.")
+		return input
 	if street.is_empty(): return super._layout_input(request)
 	if request.layout != street.layout or request.content_ticket != registry.content_ticket(): return _result("stale")
 	if shared_street.has("input"): return shared_street.input.duplicate(true)
@@ -83,6 +99,7 @@ func _stage_block(block: Dictionary, p: Dictionary) -> Dictionary:
 		if not grid.is_empty():
 			var problem := Streets.check_grid(grid,_stage.input.data.placements)
 			if not problem.is_empty(): return _result("incompatible_binding",problem)
+			_stage.materials.automatic = _stage.input.get("automatic",false)
 			_stage.model_guards = {}
 			for guard: Dictionary in grid.models:
 				if guard.placement == p.id: _stage.model_guards[guard.record] = guard
@@ -112,7 +129,14 @@ static func building_pose(building: Dictionary, classic_source: bool) -> Transfo
 func _records(block: Dictionary, p: Dictionary) -> Array:
 	if not _rmb(): return super._records(block,p)
 	var area: Dictionary = _stage.ticket.request.area
-	return block.definition.records.filter(func(r: Dictionary): return r.get("record_context","exterior") == area.kind and (area.kind == "exterior" or r.get("building_id","") == area.building))
+	var records: Array = block.definition.records.filter(func(r: Dictionary): return r.get("record_context","exterior") == area.kind and (area.kind == "exterior" or r.get("building_id","") == area.building))
+	if area.kind == "interior" and _stage.input.get("automatic",false):
+		for i in records.size():
+			if records[i].type == "door":
+				# DFU AddActionDoors instantiates ordinary, initially unlocked
+				# leaves. Preserve the raw RMB rotation and record independently.
+				records[i] = records[i].merged({"door_metadata":{"candidate":true},"trigger_starting_lock":0})
+	return records
 
 func _record_pose(record: Dictionary, block: Dictionary, p: Dictionary, resource: Dictionary = {}) -> Transform3D:
 	if not _rmb(): return super._record_pose(record,block,p,resource)
@@ -157,6 +181,7 @@ func _after_record(binding: Dictionary, resource: Dictionary, p: Dictionary) -> 
 	binding.building = r.get("building_id","")
 	if r.type == "door":
 		_stage.location_action_doors[record_key(p.id,r.id)] = {"identity":binding.identity.duplicate(true),"record":r.duplicate(true),"transform":binding.transform,"gameplay_owner_ready":false}
+		if r.get("door_metadata",{}).get("candidate",false): return {"ok":true}
 	if not resource.has("value"): return {"ok":true} # Replacement needs explicit qualified regions.
 	var source: Dictionary = resource.value.projection()
 	for plane: Dictionary in source.planes:
@@ -199,7 +224,7 @@ func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dicti
 	var grid: Dictionary = _stage.input.data.location_assembly.streets
 	var people := {}
 	for person: Dictionary in grid.people:
-		if person.interior == area.get("instance"): people[person.record] = person
+		if person.interior == area.get("instance",""): people[person.record] = person
 	_stage.occupants = {}
 	for r: Dictionary in _records(block,p):
 		if r.type not in ["flat","person"]: continue
@@ -217,14 +242,7 @@ func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dicti
 		var anchor := _record_pose(r,block,p).origin
 		var pixels: Dictionary = _stage.materials.image(t.archive,t.record,0)
 		if not pixels.ok: return _result("required_asset_failed","Missing flat %s at %s/%s: %s" % [t,p.id,r.id,pixels.get("reason","")])
-		var sprite := Sprite3D.new()
-		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		sprite.texture = ImageTexture.create_from_image(pixels.image)
-		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-		sprite.pixel_size = Frame.CLASSIC_METRES
-		sprite.position = anchor+Vector3.UP*sprite.pixel_size*pixels.size.y*0.5
-		placed.add_child(sprite)
+		Traversal.static_flat(placed,pixels,anchor)
 		if not actor: continue
 		if _stage.body_nodes.size() >= _stage.body_limit: return _result("physics_capacity","No occupant body available.")
 		var body := StaticBody3D.new()
@@ -367,6 +385,11 @@ func _doors() -> Dictionary:
 	if prepared.ok and not street.is_empty():
 		for item: Dictionary in street.buildings:
 			if item.placement != street.placement: continue
+			if _stage.input.has("building_metadata"):
+				var m: Dictionary = _stage.input.building_metadata.get(item.building,{})
+				if m.is_empty() or m.building_type != item.access.type or m.quality != item.access.quality or m.name_seed != item.access.name_seed or m.faction_id != item.access.faction: return _result("incompatible_binding","Changed building "+item.building)
+				_stage.location_buildings[record_key(item.placement,item.building)].metadata = m.duplicate(true)
+				continue
 			var source := {}
 			for p: Dictionary in _stage.input.data.location_assembly.streets.blocks:
 				var decoded: Dictionary
@@ -431,6 +454,10 @@ func _candidate_extension(candidate: Dictionary) -> void:
 	candidate.doors = _stage.location_doors.duplicate(true)
 	candidate.action_doors = _stage.location_action_doors.duplicate(true)
 	candidate.pending_door_bindings = candidate.doors.keys()+candidate.action_doors.keys()
+	for key: String in candidate.operating_door_bindings:
+		if candidate.action_doors.has(key):
+			candidate.action_doors[key].gameplay_owner_ready = true
+			candidate.pending_door_bindings.erase(key)
 	candidate.markers = _stage.location_markers.duplicate(true)
 	candidate.context_ready = true
 	candidate.context_version = Hash.digest({"area":candidate.area,"layout":candidate.layout_version,"profile":PROFILE})
@@ -443,6 +470,7 @@ func _candidate_extension(candidate: Dictionary) -> void:
 	candidate.pending_static_door_bindings = candidate.doors.keys().filter(func(id: String): return candidate.bindings[record_key(candidate.doors[id].identity.placement,candidate.doors[id].identity.record)].record.type == "model")
 	candidate.binding_ready = not candidate.doorway_links.is_empty() and (candidate.area.kind == "exterior" or candidate.doorway_links.values().any(func(link: Dictionary): return link.interior.id == candidate.area.instance and link.interior.placement == candidate.area.placement and link.interior.building == candidate.area.building))
 	for link: Dictionary in candidate.doorway_links.values():
+		if candidate.area.kind == "exterior" and link.get("return_only",false): continue
 		if candidate.area.kind == "interior" and link.has("entry_alias_of"): continue
 		if candidate.area.kind == "interior" and (candidate.area.instance != link.interior.id or candidate.area.placement != link.interior.placement or candidate.area.building != link.interior.building): continue
 		var door_id: String = link.exterior.id if candidate.area.kind == "exterior" else link.exit.id
@@ -460,6 +488,9 @@ func _candidate_extension(candidate: Dictionary) -> void:
 		# Every unlinked static surface remains solid and explicitly unavailable.
 		# Action doors and other required owners can never use this classification.
 		candidate.unavailable_doors = candidate.pending_static_door_bindings.duplicate()
+		# A portal can be structurally paired without owning a qualified visit.
+		# Never activate an unrelated dungeon through the standing PH route.
+		candidate.dungeon_portals = _stage.input.get("portals",[]).duplicate(true)
 		candidate.binding_ready = candidate.action_doors.is_empty() and candidate.pending_action_bindings.is_empty()
 	elif candidate.area.kind == "interior" and _stage.input.data.location_assembly.has("streets"):
 		candidate.environment_version = Hash.digest([PROFILE,candidate.actor_environment])
@@ -541,7 +572,7 @@ func _link_resource(r: Dictionary, block: Dictionary) -> Dictionary:
 		var request: Dictionary = r.duplicate(true)
 		request.definition_identity = block.identity.duplicate(true)
 		request.content_context = block.content_context.duplicate(true)
-		var resource: Dictionary = layouts.classic_resource(request)
+		var resource: Dictionary = layouts.street_model(request,_stage.model_guards[r.id]) if _stage.get("model_guards",{}).has(r.id) else layouts.classic_resource(request)
 		if not resource.ok: return resource
 		_stage.cache[key] = resource
 		_stage.resource_decodes += 1
@@ -581,6 +612,29 @@ func _link_door(endpoint: Dictionary, building: String, context: String, placeme
 static func _rmb_placement(p: Dictionary) -> Transform3D:
 	return Frame.pose(p.transform) if p.has("transform") else Transform3D(Basis.IDENTITY,Frame.point([int(p.grid[0])*RMB_SIDE,0,int(p.grid[1])*RMB_SIDE]))
 
+func _generated_link(link: Dictionary, interior: Dictionary, template: Dictionary, exterior: Dictionary, exit: Dictionary) -> Dictionary:
+	# Use the actual door normal and sill. The extent of the street and the
+	# building's yaw never enter room space. MOVE still checks both landings.
+	var facing := Vector3(exit.normal.x,0,exit.normal.z).normalized()
+	var outward := Vector3(exterior.normal.x,0,exterior.normal.z).normalized()
+	if facing.is_zero_approx() or outward.is_zero_approx():
+		return _link_failure("unsupported_geometry",link.id,exit.id,"Vertical doorway normal.")
+	var sole: Vector3 = exit.position+facing*0.9
+	sole.y = INF
+	for point: Vector3 in exit.points: sole.y = minf(sole.y,point.y)
+	var outside: Vector3 = exterior.position+outward*0.9
+	if not Frame.bounded(sole) or not Frame.bounded(outside):
+		return _link_failure("unsupported_geometry",link.id,exit.id,"Doorway landing exceeds coordinate extent.")
+	var marker := {"layout":_stage.input.identity.duplicate(true),"placement":interior.placement,
+		"record":exit.record,"plane":exit.plane,"interior":interior.duplicate(true)}
+	var landing := {"marker":marker,"position":sole,"forward":facing,"roles":["entry"],
+		"additional_entry":false,"provenance":link.provenance.duplicate(true)}
+	_stage.doorway_links[link.id] = {"id":link.id,"interior":interior.duplicate(true),"template":template.identity.duplicate(true),
+		"interior_provenance":template.provenance.duplicate(true),"exterior":exterior,"exit":exit,"landing":landing,
+		"outside_position":outside,"outside_forward":outward,"return_only":link.get("return_only",false),
+		"provenance":link.provenance.duplicate(true)}
+	return {"ok":true}
+
 func _prepare_doorways() -> Dictionary:
 	_stage.doorway_links = {}
 	var definition: Dictionary = _stage.input.data.location_assembly.get("doorways",{})
@@ -612,6 +666,10 @@ func _prepare_doorways() -> Dictionary:
 		if not exit.ok: return _link_failure(exit.kind,link.id,link.exit,exit.reason)
 		exit.interior = interior.duplicate(true)
 		var p: Dictionary = placements[interior.placement]
+		if link.landing.get("from_plane",false) and _stage.input.get("automatic",false):
+			var built := _generated_link(link,interior,templates[interior.id],exterior,exit)
+			if not built.ok: return built
+			continue
 		var marker := _link_record(p,interior.building,link.landing.record,"interior",link.landing.guard)
 		if not marker.ok: return _link_failure(marker.kind,link.id,link.landing.record,marker.reason)
 		var r: Dictionary = marker.record
@@ -660,6 +718,7 @@ func _prepare_doorways() -> Dictionary:
 	# Every static exit in a supported interior must retain its own return link.
 	# Action-door surfaces remain gameplay metadata, not traversal exits.
 	for interior: Dictionary in interiors.values():
+		if street.get("automatic",false): continue # Full room inventory is checked on entering.
 		var p: Dictionary = placements[interior.placement]
 		var block := _link_block(p)
 		for r: Dictionary in block.definition.records:
@@ -676,6 +735,7 @@ func _prepare_doorways() -> Dictionary:
 				if not _stage.doorway_links.values().any(func(link: Dictionary): return link.interior.id == interior.id and link.exit.id == id): return _link_failure("missing_binding",interior.id,id,"Usable static interior exit has no explicit exterior destination.")
 	for link: Dictionary in _stage.doorway_links.values():
 		var area: Dictionary = _stage.ticket.request.area
+		if area.kind == "exterior" and link.get("return_only",false): continue
 		if area.kind == "interior" and link.has("entry_alias_of"): continue
 		if area.kind == "interior" and (area.instance != link.interior.id or area.placement != link.interior.placement or area.building != link.interior.building): continue
 		var selected: Dictionary = link.exterior if _stage.ticket.request.area.kind == "exterior" else link.exit
@@ -697,6 +757,8 @@ func _prepare_doorways() -> Dictionary:
 		var intended: Dictionary = request.arrival
 		if intended.kind != "doorway" or intended.doorway != intended.route or not _stage.doorway_links.has(intended.route): return _link_failure("missing_binding",intended.route,intended.doorway,"Original selected entrance/exit is not bound.")
 		if request.area.kind == "exterior" and _stage.doorway_links[intended.route].has("entry_alias_of"): return _link_failure("entry_only",intended.route,intended.doorway,"Entry alias has no independent interior exit; select the canonical exit for return.")
+		if request.area.kind == "interior" and _stage.doorway_links[intended.route].get("return_only",false):
+			return _link_failure("return_only",intended.route,intended.doorway,"This exit has no independent entrance.")
 		var target: Dictionary = _stage.doorway_links[intended.route].interior
 		if request.area.kind == "interior" and (request.area.placement != target.placement or request.area.building != target.building or request.area.instance != target.id): return _link_failure("incompatible_binding",intended.route,request.area,"Arrival cannot retarget interior identity.")
 	return {"ok":true}
@@ -727,6 +789,7 @@ func marker_candidate(ticket: Dictionary, route: String, index := 0) -> Dictiona
 
 func _door_anchor(view: Dictionary, ticket: Dictionary, route: String, link: Dictionary, bound: bool) -> Dictionary:
 	var entering: bool = view.area.kind == "interior"
+	if entering and link.get("return_only",false): return _result("return_only","This exit has no independent entrance.")
 	if not entering and link.has("entry_alias_of"): return _result("entry_only","Entry alias has no independent interior exit.")
 	if entering and (view.area.instance != link.interior.id or view.area.building != link.interior.building or view.area.placement != link.interior.placement): return _result("incompatible_binding","Prepared geometry belongs to another interior instance.")
 	var marker: Dictionary = link.landing.marker.duplicate(true) if entering else {"layout":view.layout.duplicate(true),"placement":link.exterior.placement,"record":link.exterior.record,"plane":link.exterior.plane,"kind":"exterior-door-anchor"}
@@ -893,6 +956,7 @@ func traversal_binding(ticket: Dictionary, doorway: String) -> Dictionary:
 	var door: Dictionary = _view(ticket).get("traversal",{}).get("doors",{}).get(doorway,{})
 	if door.is_empty(): return _result("missing_binding","No qualified doorway in the selected layout.")
 	var result := door.duplicate(true)
+	result.layout_position = result.position
 	var offset := layout_offset(ticket)
 	result.position += offset
 	for i in result.triangles.size(): result.triangles[i] += offset

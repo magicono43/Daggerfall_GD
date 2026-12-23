@@ -217,7 +217,7 @@ func status_context(scope: String) -> Dictionary:
 func building_lighting(scope: String) -> Dictionary:
 	if scope != _scope or _state.get("area",{}).get("kind") != "building" or not _source.is_empty(): return {}
 	var child: Dictionary = _state.area
-	var a := Buildings.site(_assembly().registry,child.host,_state.location)
+	var a := Buildings.site(_assembly().registry,child.host,_state.location,child.placement)
 	if a.get("version") != child.version: return {}
 	var policy := Buildings.Areas.building_policy(a,child.placement,child.building)
 	if not policy.has("access"): return {}
@@ -396,7 +396,7 @@ func _route_versions(layout: String) -> Dictionary:
 
 func _validate_spatial(payload: Dictionary, dungeon: bool) -> Dictionary:
 	var saved: Variant = payload.get("spatial")
-	if not saved is Dictionary or saved.size() != 5+int(saved.has("coverage"))+int(saved.has("support")) or saved.get("frame") != Routes.FRAME or not Context.finite_vector(saved.get("translation"),Routes.Frame.MAX_LOCAL_METRES) or not payload.get("geography") is Dictionary:
+	if not saved is Dictionary or saved.size() != 5+int(saved.has("coverage"))+int(saved.has("support")) or saved.get("frame") != Routes.FRAME or not Context.finite_vector(saved.get("translation"),Routes.Frame.MAX_ORIGIN_METRES) or not payload.get("geography") is Dictionary:
 		return fail("Complete WORLD position, conversion and origin required.")
 	# Standalone exterior providers can preflight just the spatial projection.
 	# Complete native payloads must first pass _validate_context's area checks.
@@ -405,7 +405,7 @@ func _validate_spatial(payload: Dictionary, dungeon: bool) -> Dictionary:
 	if saved.has("support") and (inside or not payload.has("traversal") or not saved.support is String or saved.support.length() != 64 or not saved.support.is_valid_hex_number()):
 		return fail("Invalid saved terrain support.")
 	var offset := Context.unpack(saved.translation)
-	if offset.snapped(Vector3.ONE*0.25) != offset or not N.equal_input(saved.translation,Context.vector(offset)): return fail("Invalid local origin.")
+	if not Routes.Frame.origin_bounded(offset) or offset.snapped(Vector3.ONE*0.25) != offset or not N.equal_input(saved.translation,Context.vector(offset)): return fail("Invalid local origin.")
 	var side := "dungeon" if dungeon else "exterior"
 	var candidates: Array = []
 	if building:
@@ -524,7 +524,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
 	var offset := Vector3.ZERO
 	if world.has("spatial"):
-		if not world.spatial is Dictionary or not Context.finite_vector(world.spatial.get("translation"),Routes.Frame.MAX_LOCAL_METRES): return fail("Invalid saved origin.")
+		if not world.spatial is Dictionary or not Context.finite_vector(world.spatial.get("translation"),Routes.Frame.MAX_ORIGIN_METRES): return fail("Invalid saved origin.")
 		offset = Context.unpack(world.spatial.translation)
 		var player: Dictionary = payloads.get("base/movement",{}).get("player",{})
 		if not Context.finite_vector(player.get("position"),Routes.Frame.MAX_LOCAL_METRES) or not spatial.safe(Context.unpack(player.position)) or player.get("air",{}).get("origin_y") != -offset.y:

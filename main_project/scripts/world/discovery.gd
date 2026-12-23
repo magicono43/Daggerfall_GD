@@ -168,10 +168,12 @@ func commit_map(reader: RefCounted, mark: Dictionary) -> void:
 
 static func _binding(registry: RefCounted, host: String, key: Array, entrance := "", interior := "") -> Dictionary:
 	if key.size() != 4 or not Geo.valid_ref(key[0]) or not Geo.valid_ref(key[1]) or not Areas.Door.stable_id(key[2]) or not Areas.Door.stable_id(key[3]): return failure("Invalid scoped building identity.")
-	var read: Dictionary = registry.point_query("world.arrivals",{"op":"area","host":host,"site":key[0]})
+	var read: Dictionary = registry.point_query("world.arrivals",{"op":"area","host":host,"site":key[0],"placement":key[2]})
 	if not read.ok or read.area.layout != key[1] or not read.area.has("footprint"): return failure("Missing building host or layout for "+str(key))
 	var layout: Dictionary = registry.query("layout.inputs",key[1].get_slice("#",0),key[1].get_slice("#",1))
-	if not layout.ok or not Areas.bound(layout.record.value.data,key[2],key[3],entrance,interior): return failure("Required LOC building binding changed.")
+	if not layout.ok: return failure("Missing building layout.")
+	var data: Dictionary = {"location_assembly":{"doorways":read.doorways}} if read.has("doorways") else layout.record.value.data
+	if not Areas.bound(data,key[2],key[3],entrance,interior): return failure("Required LOC building binding changed.")
 	var site_read := _location(registry,key[0])
 	if not site_read.ok: return site_read
 	return {"ok":true,"identity":site_read.record.identity,"layout":layout.record.identity,"host":host,

@@ -285,7 +285,7 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	_work.layout = ready.ticket.duplicate(true)
 	var loc: Node = world()._assembly()
 	if _work.kind == "building":
-		if not ready.get("binding_ready",false) or not ready.pending_door_bindings.is_empty() or not ready.pending_action_bindings.is_empty() or not ready.population.is_empty() or not ready.treasure.is_empty(): return _fail("Unresolved interior owners.")
+		if not ready.get("binding_ready",false) or not ready.pending_door_bindings.is_empty() or not ready.pending_action_bindings.is_empty() or not ready.population.is_empty() or not ready.treasure.is_empty(): return _fail("Unresolved interior owners. Doors %s, actions %d, population %d, treasure %d." % [ready.pending_door_bindings,ready.pending_action_bindings.size(),ready.population.size(),ready.treasure.size()])
 	else:
 		var binding: Dictionary = loc.traversal_binding(_work.layout,_work.route.doorway)
 		if not binding.ok or binding.route.version != lease.version: return _fail("Unmatched arrival binding.")

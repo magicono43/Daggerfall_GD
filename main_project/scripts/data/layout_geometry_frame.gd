@@ -43,6 +43,18 @@ static func valid_native(value: Variant) -> bool:
 		if absf(float(n)) > MAX_LOCAL_METRES: return false
 	return true
 
+# Whole-world horizontal origin, distinct from geometry precision. A binary
+# quarter-metre shift remains exactly representable over the classic atlas.
+const MAX_ORIGIN_METRES := 1048576.0
+
+# Whole multiples of five pixels have exact binary metre coordinates.
+# Compose this part with the floating origin before adding a local vertex.
+static func horizontal_base(x: float, z: float) -> Vector3:
+	return Vector3(int(x/4096.0)*4096,0,int(z/4096.0)*4096)
+
+static func origin_bounded(value: Vector3) -> bool:
+	return value.is_finite() and maxf(absf(value.x),absf(value.z)) <= MAX_ORIGIN_METRES and absf(value.y) <= MAX_LOCAL_METRES
+
 static func bounded(value: Vector3) -> bool:
 	return value.is_finite() and maxf(absf(value.x),maxf(absf(value.y),absf(value.z))) <= MAX_LOCAL_METRES
 

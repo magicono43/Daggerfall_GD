@@ -32,18 +32,44 @@ func _outside(scope: String) -> bool:
 func _init(assembly: Node) -> void: _assembly = weakref(assembly)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_native_mechanisms","reason":reason}
 func save_revision(_scope: String) -> String:
-	if _scope == _departed_scope and not _departed.is_empty(): return Hash.digest(_departed)
 	var owner: Node = _assembly.get_ref().mechanism_owner()
+	if _scope == _departed_scope and not _departed.is_empty():
+		return Hash.digest([_departed,owner.revision if owner != null and owner.automatic_room else 0])
 	if owner == null: return "absent"
 	return str(owner.revision)+"/"+str(owner.motion_provider.revision if owner.motion_provider != null else 0)
 func save_capture(request: Dictionary) -> Dictionary:
 	var a: Node = _assembly.get_ref(); var owner: Node = a.mechanism_owner()
 	if a.core._save_capture and not a.core.gates.simulation() and request.get("session") == _departed_scope and not _departed.is_empty() and _outside(_departed_scope):
-		return {"ok":true,"payload":_departed.duplicate(true),"labels":{}}
+		var payload := _departed.duplicate(true)
+		if owner != null and owner.automatic_room:
+			var ready: Dictionary = owner.save_status()
+			if not ready.ok: return fail(ready.reason)
+			payload["room"] = owner.snapshot()
+		return {"ok":true,"payload":payload,"labels":{}}
 	if not a.core._save_capture or a.core.gates.simulation() or owner == null or owner.scope() != request.get("session"): return fail("Actual gated current LOC capture required.")
 	var status: Dictionary = owner.save_status()
 	return {"ok":true,"payload":owner.snapshot(),"labels":{}} if status.ok else fail(status.reason)
+func _dungeon(payload: Dictionary) -> Dictionary:
+	if not payload.has("room"): return payload
+	var result := payload.duplicate()
+	result.erase("room")
+	return result
+
+func _room_valid(room: Variant) -> bool:
+	if not room is Dictionary or room.size()!=7 or room.get("schema")!="mechanisms-native-v2" or not room.get("layout") is String or not room.get("visit") is String or not room.get("records") is Dictionary or room.records.size()>255: return false
+	if room.get("rules") != _assembly.get_ref().core.formulas.persistence_compatibility(["loc."]) or room.get("motion") != {"sequence":0,"chains":{}}: return false
+	var inputs := {}
+	for key: Variant in room.records:
+		var r: Variant = room.records[key]
+		if not key is String or not r is Dictionary or r.size() != 5 or not r.has_all(["definition","lock","open","pending","failed_skill"]): return false
+		if not r.definition is String or not N.integer(r.lock,0,1000000) or (r.failed_skill != null and not N.integer(r.failed_skill,-1000000,1000000)) or not r.open is bool or not r.pending is bool or (r.open and r.pending): return false
+		inputs[key] = r.definition
+	return Hash.digest(inputs) == room.get("definition")
+
 func save_validate(payload: Dictionary) -> Dictionary:
+	if payload.has("room"):
+		if not _room_valid(payload.room): return fail("Invalid current room door state.")
+		payload = _dungeon(payload)
 	if prepared_definition == payload.get("definition") and prepared_input == Hash.digest(payload) and prepared_content == _assembly.get_ref().registry.content_ticket(): return {"ok":true}
 	prepared_geometry = {}; prepared_definition = ""
 	if not preload("res://scripts/save/bounded_json.gd").plain(payload):
@@ -196,6 +222,9 @@ func _motion_valid(state: Dictionary, spec: Dictionary) -> bool:
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
 	var state: Dictionary = payloads.get("base/mechanisms",{})
+	var child: Dictionary = world.get("area",{})
+	if state.has("room"):
+		if child.get("kind") != "building" or child.get("visit") != state.room.visit or child.get("layout") != state.room.layout: return fail("Saved room mechanism visit differs.")
 	if world.get("traversal",{}).get("dungeon",world.get("layout")) != state.get("layout") or world.get("visit",{}).get("id") != state.get("visit"): return fail("Saved WORLD/LOC layout or visit differs.")
 	if world.get("scenario",{}).get("capability") == "dungeon-doors-native-v1" and state.get("records",{}).is_empty(): return fail("Door capability requires actual door state.")
 	return {"ok":true}
@@ -205,12 +234,17 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 	var a: Node = _assembly.get_ref()
 	if not a.core.reconstruction.participant_current(self,packet): return fail("Exact LOC reconstruction phase required.")
 	if _outside(packet.ticket.scope):
+		var room: Node = a.mechanism_owner()
+		if packet.payload.has("room") != (room != null and room.automatic_room): return fail("Occupied layout mechanism set changed.")
 		if packet.phase == "hydrate":
-			_departed = packet.payload.duplicate(true)
+			if packet.payload.has("room"):
+				var restored: Dictionary = room.hydrate(self,packet)
+				if not restored.ok: return restored
+			_departed = _dungeon(packet.payload).duplicate(true)
 			_departed_scope = packet.ticket.scope
 			return {"ok":true,"request":packet,"identities":[]}
 		prepared_geometry.clear(); prepared_definition = ""; prepared_input = ""; _source_meshes.clear(); _mesh_content = -1
-		return {"ok":true,"request":packet,"linked":_departed_scope == packet.ticket.scope and _departed == packet.payload}
+		return {"ok":true,"request":packet,"linked":_departed_scope == packet.ticket.scope and _departed == _dungeon(packet.payload)}
 	var owner: Node = a.mechanism_owner()
 	if owner == null: return fail("Required reconstructed mechanism geometry absent.")
 	var result: Dictionary = owner.hydrate(self,packet) if packet.phase == "hydrate" else {"ok":owner.definition == packet.payload.definition,"linked":true}

@@ -11,6 +11,7 @@ const LEAF_LAYER := 1 << 21 # Nonblocking, targetable door leaves only.
 ## can reach this strength even on an initially ordinary door.
 const HELD_LOCK := 20
 var assembly: Node
+var automatic_room := false
 var profile := {}
 var source_passes_enemies := true
 var panel_passes_enemies := true
@@ -57,9 +58,12 @@ static func resource_identity(provenance: Dictionary) -> Dictionary:
 	return {"sha256":provenance.get("sha256",""),"converter":provenance.get("converter",""),"profile":provenance.get("profile","")}
 
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"mechanism_unavailable","reason":reason}
-func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticket: Dictionary) -> Dictionary:
+func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticket: Dictionary, room := {}) -> Dictionary:
 	assembly = owner; ticket = layout_ticket.duplicate(true)
 	var selection: Dictionary = owner.registry.query(Data.DOMAIN,"layouts",layout_ref.get_slice("#",1))
+	automatic_room = not room.is_empty()
+	if automatic_room:
+		selection = {"ok":true,"record":{"identity":room,"value":{"layout":layout_ref,"profile":"ordinary","secrets":[],"overrides":{}}}}
 	if not selection.ok: return {"ok":true} # No execution admission for undeclared layouts.
 	if selection.record.value.layout != layout_ref: return fail("Mechanism layout identity differs.")
 	var spec: Dictionary = selection.record.value
@@ -195,7 +199,9 @@ func scope() -> String:
 		return assembly.activation_scope(ticket)
 	var ready: Dictionary = assembly.readiness(ticket)
 	return assembly._committed.get("activation_session","") if ready.get("activated",false) else ""
-func visit() -> String: return assembly.core.world.geometry(scope()).get("visit","")
+func visit() -> String:
+	if automatic_room: return assembly.core.world._state.get("area",{}).get("visit","")
+	return assembly.core.world.geometry(scope()).get("visit","")
 func live() -> bool:
 	return is_inside_tree() and not scope().is_empty() and scope() == assembly.core.snapshot().session
 func service_binding() -> Dictionary:
@@ -680,8 +686,8 @@ func snapshot() -> Dictionary:
 	return {"schema":"mechanisms-native-v2","layout":ticket.request.layout,"visit":visit(),"definition":definition,"records":records,"motion":{"sequence":motion_provider.revision if motion_provider != null else 0,"chains":chains.duplicate(true)},"rules":assembly.core.formulas.persistence_compatibility(["loc."])}
 func hydrate(participant: Object, packet: Dictionary) -> Dictionary:
 	if participant != assembly.mechanism_native_owner() or not assembly.core.reconstruction.participant_current(participant,packet) or packet.phase != "hydrate": return fail("Exact current LOC native hydration required.")
-	var payload: Dictionary = packet.payload
-	if payload.visit != visit(): return fail("Required restored LOC visit differs.")
+	var payload: Dictionary = packet.payload.get("room",{}) if automatic_room else packet.payload
+	if payload.get("visit") != visit(): return fail("Required restored LOC visit differs.")
 	if payload.definition != definition or payload.records.size() != _states.size(): return fail("Required mechanism binding set changed.")
 	for key: String in _states:
 		if not payload.records.has(key): return fail("Required mechanism state absent: "+key)

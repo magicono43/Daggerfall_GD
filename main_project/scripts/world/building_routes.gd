@@ -11,13 +11,13 @@ static func failed(reason: String) -> Dictionary:
 static func room(area: Dictionary) -> Dictionary:
 	return {"kind":"interior","placement":area.placement,"building":area.building,"instance":area.instance}
 
-static func site(registry: RefCounted, host: String, key: String) -> Dictionary:
-	var read: Dictionary = registry.point_query(Routes.DOMAIN,{"op":"area","host":host,"site":key})
+static func site(registry: RefCounted, host: String, key: String, placement := "") -> Dictionary:
+	var read: Dictionary = registry.point_query(Routes.DOMAIN,{"op":"area","host":host,"site":key,"placement":placement})
 	if not read.ok or read.area.kind != "settlement": return {}
 	return read.area
 
 static func status(w: RefCounted, target: Dictionary) -> Dictionary:
-	var a := site(w._assembly().registry,w._state.layout,target.site)
+	var a := site(w._assembly().registry,w._state.layout,target.site,target.placement)
 	if a.is_empty() or target.area.version != a.version: return failed("Unavailable entrance.")
 	var p := Areas.building_policy(a,target.placement,target.building)
 	if not p.has("access"): return failed("Missing building authority.")
@@ -83,13 +83,16 @@ static func validate(registry: RefCounted, payload: Dictionary) -> Dictionary:
 	if c.size() != 13 or not payload.has_all(["traversal","spatial","scenario","dormant"]) or not payload.get("access") is Dictionary or not Routes.N.integer(payload.access.get("revision"),1,9007199254740991): return failed("Incomplete occupied building.")
 	for field: String in ["host","parent_site","layout","placement","building","instance","entrance","return_id","version","visit"]:
 		if not c.get(field) is String or c[field].is_empty(): return failed("Missing occupied building "+field)
-	var a := site(registry,c.host,payload.location)
+	var read: Dictionary = registry.point_query(Routes.DOMAIN,{"op":"area","host":c.host,"site":payload.location,"placement":c.placement})
+	var a: Dictionary = read.get("area",{})
 	if a.is_empty() or a.version != c.version or a.layout != payload.layout or a.layout != c.layout or a.hidden != c.get("hidden") or c.visit != "building-"+str(int(payload.access.revision)): return failed("Changed occupied building version, visit or layout.")
 	var policy := Areas.building_policy(a,c.placement,c.building)
 	if not policy.has("access") or c.get("faction") != policy.access.faction: return failed("Changed occupied building policy.")
 	var input: Dictionary = registry.query("layout.inputs",c.layout.get_slice("#",0),c.layout.get_slice("#",1))
-	if not input.ok or not Areas.bound(input.record.value.data,c.placement,c.building,c.entrance,c.instance): return failed("Missing placed interior or entry.")
-	for link: Dictionary in input.record.value.data.location_assembly.doorways.links:
+	if not input.ok: return failed("Missing layout.")
+	var data: Dictionary = {"location_assembly":{"doorways":read.doorways}} if read.has("doorways") else input.record.value.data
+	if not Areas.bound(data,c.placement,c.building,c.entrance,c.instance): return failed("Missing placed interior or entry.")
+	for link: Dictionary in data.location_assembly.doorways.links:
 		if link.id == c.entrance and link.get("entry_alias_of",link.id) == c.return_id:
 			return {"ok":true}
 	return failed("Changed matched building exit.")

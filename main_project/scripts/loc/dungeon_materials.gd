@@ -2,6 +2,7 @@ extends RefCounted
 ## Preparation-private immutable decoded image cache. AV owns placed materials.
 const Inspector = preload("res://scripts/av/classic_media_inspector.gd")
 var classic: RefCounted
+var automatic := false
 var media: RefCounted
 var ticket := -1
 var _palette: RefCounted
@@ -33,7 +34,7 @@ func image(archive: int, record: int, alpha_index := -1) -> Dictionary:
 		var colors: Dictionary = classic.read_record("PAL.PAL",{"record":0,"frame":0})
 		if not colors.ok: return colors
 		_palette = colors.value
-	var decoded: Dictionary = classic.read_record("TEXTURE.%03d" % archive,{"record":record,"frame":0})
+	var decoded: Dictionary = classic.location_texture(archive,record) if automatic else classic.read_record("TEXTURE.%03d" % archive,{"record":record,"frame":0})
 	if not decoded.ok: return decoded
 	var result := Inspector.new().image_pixels(decoded.value,_palette,alpha_index)
 	if not result.ok: return result

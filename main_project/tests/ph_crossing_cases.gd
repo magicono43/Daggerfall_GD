@@ -47,7 +47,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage.begins_with("area-") or stage in ["town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage.begins_with("area-") or stage in ["town-auto-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if stage.begins_with("town-"):
@@ -113,7 +113,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
-	if stage == "town-invalid" and not load("res://tests/settlement_cases.gd").recover(self): return result()
+	if stage in ["town-invalid","town-auto-mod"] and not load("res://tests/settlement_cases.gd").recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
@@ -131,8 +131,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "town-invalid":
 		load("res://tests/settlement_cases.gd").recovered(self)
 		return result()
-	if stage == "town-inputs":
-		load("res://tests/settlement_cases.gd").new().inputs(self)
+	if stage in ["town-inputs","town-auto-inputs"]:
+		await load("res://tests/settlement_cases.gd").new().inputs(self)
 		return result()
 	if terrain != null:
 		terrain.published(self)
@@ -148,7 +148,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage == "remains-read":
 		await disposition.read_back(self)
-	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
+	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["town-auto-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -162,7 +162,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,(shell.placement.snapshot().position-core.world.spatial.translation).distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage == "area-removed":
+				if stage == "town-auto-geometry":
+					await load("res://tests/settlement_cases.gd").new().geometry(self)
+				elif stage == "area-removed":
 					if Discovery.opening(self,2) and origin_cases.new_character(self): await _incompatible()
 				elif stage in ["town-changed","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
 				else: await _play()
@@ -863,7 +865,7 @@ func _save(label: String) -> bool:
 	check("captured current presence "+label,true,captured.ok)
 	if captured.ok:
 		if stage.begins_with("town-"):
-			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else "Gothway Garden"
+			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else ("Burgley" if case_mode == "town-auto" else "Gothway Garden")
 			check("public save label "+label,town,captured.labels.known_location)
 			if label == "occupied":
 				for field: String in ["placement","entrance","return_id","instance","host","visit"]:
@@ -899,7 +901,7 @@ func _save(label: String) -> bool:
 	return true
 
 func _reader() -> void:
-	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage == "town-room" else "outside"]
+	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-room","town-auto-read"] else "outside"]
 	elif stage == "area-map":
 		if case_mode == "discovery-stock" and expected.has("reader"): expected[stage] = expected.reader
 	elif stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:

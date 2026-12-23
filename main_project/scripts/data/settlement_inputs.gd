@@ -95,6 +95,8 @@ static func check_grid(s: Dictionary, placements: Array) -> String:
 		elif not N.equal_input(p.get("grid"),[x,y]): return "MAPS grid mismatch "+p.id
 	return ""
 
+const NAMED := [0,2,3,5,6,7,8,9,10,11,12,13,14,15]
+
 ## DFU RMBLayout.GetLocationBuildingData, matching by building type in
 ## southwest-first MAPS order. Only the fields used by a supported doorway
 ## are joined. A missing association cannot open a building.
@@ -109,7 +111,7 @@ static func metadata(input: Dictionary, blocks: Dictionary, item: Dictionary) ->
 			var index: int = counts.get(kind,0)
 			counts[kind] = index+1
 			if p.id != item.placement or b.id != item.building: continue
-			if input.get("mode") == "authored" or block.get("mode") == "authored" or kind not in [0,2,3,5,6,7,8,9,10,11,12,13,14,15]: return b.metadata
+			if input.get("mode") == "authored" or block.get("mode") == "authored" or kind not in NAMED: return b.metadata
 			for record: Dictionary in pool:
 				if record.building_type != kind: continue
 				if index == 0: return record

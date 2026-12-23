@@ -260,7 +260,7 @@ func _shift(w: RefCounted, c: RefCounted, delta: Vector3, movement: Dictionary) 
 	var loc: Node = w._assembly()
 	var actors: Node3D = c.enemies.placement
 	var next := translation+delta
-	if not Routes.Frame.bounded(next) or not loc.frame_current(w._ticket,translation):
+	if not Routes.Frame.origin_bounded(next) or not loc.frame_current(w._ticket,translation):
 		return refuse("Layout or collision unavailable.")
 	var target := Routes.travel(_route,_pose+delta,_view.area,next)
 	var source := Routes.travel(_route,_pose,_view.area,translation)

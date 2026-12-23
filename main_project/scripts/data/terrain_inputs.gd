@@ -10,6 +10,8 @@ const DOMAIN := "world.terrain"
 const ACTIVE := "packs/stock#active"
 const ROOT := "res://content/geography"
 const WIDTH := Routes.PIXEL_METRES
+var _registry: WeakRef
+var _automatic := false
 var _ticket := -1
 var _common := {}
 var _cells := {}
@@ -155,8 +157,10 @@ func validate_references(resources: Dictionary) -> Array:
 				issues.append(Crossings._issue(edit,"channels","Terrain edit conflicts with dry street support.",a.site))
 	return issues
 
-func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
+func begin_candidate(_mods: RefCounted, ticket: int, registry: RefCounted) -> void:
 	_ticket = ticket
+	_registry = weakref(registry)
+	_automatic = false
 	_window = {}
 	_shipped_window = {}
 	_common = {}
@@ -239,6 +243,7 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 					if not _common.pools.has(climate): _common.pools[climate] = []
 					_common.pools[climate].append(plant)
 			"edit": _index(v.merged({"id":id}),v.blend_m)
+	_automatic = Crossings._records(resources).any(func(r: Dictionary): return r.value.get("classic_locations",false))
 	_hosts(resources)
 	for values: Array in _cells.values():
 		values.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
@@ -257,6 +262,11 @@ func point_query(ticket: int, request: Dictionary) -> Dictionary:
 	var climate: Variant = request.get("climate")
 	if not Geo.valid_ref(climate): return {"ok":false,"reason":"Resolved geographic climate required."}
 	var effects: Array = _cells.get(Vector2i(pixel[0],pixel[1]),[])
+	if _automatic:
+		var pad := maxf(_common.profile.blend_m+Schema.STEP,_common.profile.clearance_m)+Schema.STEP
+		var read: Dictionary = _registry.get_ref().point_query(Routes.DOMAIN,{"op":"beds","pixel":Vector2i(pixel[0],pixel[1]),"pad":pad})
+		if not read.ok: return read
+		if not read.effects.is_empty(): effects = read.effects + effects
 	var surfaces := {}
 	var art := {}
 	for key: String in Schema.SURFACES:

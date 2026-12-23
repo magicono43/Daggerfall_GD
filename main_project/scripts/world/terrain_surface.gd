@@ -23,10 +23,12 @@ var mesh: ArrayMesh
 var bed: ConcavePolygonShape3D
 var _display: RefCounted
 var _tiles: Vector2i
+var _base := Vector3.ZERO
 var _hole: Rect2
 var _row := 0
 var _cuts: Array[Vector2i] = []
 var _street_tiles := {}
+var _partial := {} # Custom 1x1 grids can start between terrain vertices.
 var _street_faces := {}
 var street_floors := {}
 var districts := []
@@ -55,6 +57,10 @@ func _init(data: RefCounted, request: Dictionary, anchor: Dictionary, fit: Dicti
 	var distance := pixel-Vector2i(anchor.pixel[0],anchor.pixel[1])
 	_tiles = distance*128-Vector2i(anchor.tile_origin[0],128-anchor.tile_origin[1])
 	corner = _position(0,0,0)
+	# Keep the shared integer tile address exact. At distant cities, putting
+	# an atlas-sized vertex into a PackedVector3Array loses centimetres.
+	_base = Routes.Frame.horizontal_base(_tiles.x*Routes.TILE_METRES,_tiles.y*Routes.TILE_METRES)
+	_tiles -= Vector2i(roundi(_base.x/Routes.TILE_METRES),roundi(_base.z/Routes.TILE_METRES))
 	if distance == Vector2i.ZERO:
 		var b: Array = fit.footprint_m
 		_hole = Rect2(Vector2(b[0],b[1])/STEP,Vector2(b[2]-b[0],b[3]-b[1])/STEP)
@@ -66,6 +72,13 @@ func _init(data: RefCounted, request: Dictionary, anchor: Dictionary, fit: Dicti
 			var start := Vector2i(roundi(host.rect_m[0]/STEP)+4*(i%host.width),roundi(host.rect_m[3]/STEP)-4*(1+i/host.width))
 			var id: String = host.id+"/"+host.streets[i]
 			_street_faces[id] = PackedInt32Array()
+			var exact := Vector2(host.rect_m[0]/STEP+4*(i%host.width),host.rect_m[3]/STEP-4*(1+i/host.width))
+			if not exact.is_equal_approx(Vector2(start)):
+				var patch := Rect2(exact,Vector2(4,4))
+				for x in range(floori(exact.x),ceili(patch.end.x)):
+					for z in range(floori(exact.y),ceili(patch.end.y)):
+						_partial[Vector2i(x,z)] = {"id":id,"rect":patch}
+				continue
 			for u in 4:
 				for v in 4: _street_tiles[start.x+u+(start.y+v)*SIDE] = id
 	for id: String in cell._art: _palette[id] = display.palette(id,cell._art[id])
@@ -91,20 +104,26 @@ func _vertex(x: float, z: float, h: float, sample: int) -> void:
 ## Only quads in the verified flat, dry support stencil need cutting. Split
 ## at the real RMB boundaries even when a tile origin is off the lattice.
 func _cut(x: int, z: int) -> void:
+	var patch: Dictionary = _partial.get(Vector2i(x,z),{})
+	var rect: Rect2 = patch.get("rect",_hole)
+	var height: float = _datum-Routes.Frame.CLASSIC_METRES if patch.is_empty() else cell._heights[Cell.index(x,z)]
 	var xs := [float(x),float(x+1)]
 	var zs := [float(z),float(z+1)]
-	for p: Vector2 in [_hole.position,_hole.end]:
+	for p: Vector2 in [rect.position,rect.end]:
 		if p.x > x and p.x < x+1: xs.insert(1,p.x)
 		if p.y > z and p.y < z+1: zs.insert(1,p.y)
 	for i in xs.size()-1:
 		for j in zs.size()-1:
-			if _hole.has_point(Vector2(xs[i]+xs[i+1],zs[j]+zs[j+1])*0.5): continue
+			var inside := rect.has_point(Vector2(xs[i]+xs[i+1],zs[j]+zs[j+1])*0.5)
+			if inside and patch.is_empty(): continue
 			var next := _vertices.size()
 			for d: Vector2i in [Vector2i.ZERO,Vector2i.RIGHT,Vector2i.ONE,Vector2i.DOWN]:
 				var u: float = xs[i+d.x]
 				var v: float = zs[j+d.y]
-				_vertex(u,v,_datum-Routes.Frame.CLASSIC_METRES,Cell.index(roundi(u),roundi(v)))
-			for k: int in QUAD: _triangles.append(next+k)
+				_vertex(u,v,height,Cell.index(roundi(u),roundi(v)))
+			for k: int in QUAD:
+				if inside: _street_faces[patch.id].append(next+k)
+				else: _triangles.append(next+k)
 
 func _plane(x: float, z: float, width: float, h: float) -> void:
 	var a := _position(x,z,h)
@@ -140,7 +159,7 @@ func rows(count: int) -> bool:
 			_vertex(x,z,cell._heights[k],k)
 		if z == SIDE: continue
 		for x in SIDE:
-			if x < _hole.end.x and z < _hole.end.y and x+1 > _hole.position.x and z+1 > _hole.position.y:
+			if (not _partial.is_empty() and _partial.has(Vector2i(x,z))) or (x < _hole.end.x and z < _hole.end.y and x+1 > _hole.position.x and z+1 > _hole.position.y):
 				_cuts.append(Vector2i(x,z))
 				continue
 			var n := z*WIDTH+x
@@ -150,9 +169,6 @@ func rows(count: int) -> bool:
 			_triangles.append(n)
 			_triangles.append(n+1)
 			_triangles.append(n+WIDTH+1)
-			if not _street_tiles.is_empty() and _street_tiles.has(x+z*SIDE):
-				_street_faces[_street_tiles[x+z*SIDE]].append_array(PackedInt32Array([n,n+1,n+WIDTH+1,n,n+WIDTH+1,n+WIDTH]))
-				continue
 			_triangles.append(n)
 			_triangles.append(n+WIDTH+1)
 			_triangles.append(n+WIDTH)
@@ -166,7 +182,7 @@ func rows(count: int) -> bool:
 	return true
 
 func build() -> bool:
-	if _triangles.is_empty() or _row != WIDTH: return false
+	if (_triangles.is_empty() and _street_faces.is_empty()) or _row != WIDTH: return false
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _vertices
@@ -177,18 +193,24 @@ func build() -> bool:
 	arrays[Mesh.ARRAY_CUSTOM0] = _weights
 	arrays[Mesh.ARRAY_INDEX] = _triangles
 	mesh = ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	mesh.surface_set_material(0,_display.ground)
-	var faces := mesh.get_faces()
-	if faces.size() != _triangles.size(): return false
-	_probe = (faces[0]+faces[1]+faces[2])/3.0
-	_expected_normal = (faces[2]-faces[0]).cross(faces[1]-faces[0]).normalized()
+	# An 8x8 city occupies the entire pixel. No residual wilderness surface
+	# is required. The bed still includes every street exactly once.
+	var faces := PackedVector3Array()
+	if not _triangles.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		mesh.surface_set_material(0,_display.ground)
+		faces = mesh.get_faces()
+		if faces.size() != _triangles.size(): return false
 	bed = ConcavePolygonShape3D.new()
 	bed.backface_collision = true
 	body = StaticBody3D.new()
+	body.position = _base
 	for id: String in _street_faces:
 		var patch := MeshInstance3D.new()
 		var indices: PackedInt32Array = _street_faces[id]
+		if indices.is_empty():
+			patch.free()
+			return false
 		var tiles := ArrayMesh.new()
 		var local := {}
 		var corners := PackedInt32Array()
@@ -213,6 +235,8 @@ func build() -> bool:
 		street_floors[id] = patch
 	_street_tiles.clear()
 	_street_faces.clear()
+	_probe = (faces[0]+faces[1]+faces[2])/3.0
+	_expected_normal = (faces[2]-faces[0]).cross(faces[1]-faces[0]).normalized()
 	bed.set_faces(faces)
 	body.collision_layer = GROUND_LAYER
 	body.set_meta("terrain_pixel",pixel)
@@ -258,7 +282,7 @@ func _modified() -> void:
 	_pristine = false
 
 func decorate() -> void:
-	var replacement: Node3D = _display.decorate(cell,corner)
+	var replacement: Node3D = _display.decorate(cell,_position(0,0,0))
 	if is_instance_valid(scenery): scenery.free()
 	scenery = replacement
 	body.add_child(scenery)
@@ -286,10 +310,10 @@ func close() -> void:
 
 func registered(root: Node3D) -> bool:
 	if not _pristine or not is_instance_valid(root) or not root.is_inside_tree() or not is_instance_valid(body) or body.get_parent() != root or body.collision_layer != GROUND_LAYER: return false
-	if not is_instance_valid(visual) or visual.mesh != mesh or not visual.visible or visual.transform != Transform3D.IDENTITY or body.transform != Transform3D.IDENTITY: return false
+	if not is_instance_valid(visual) or visual.mesh != mesh or not visual.visible or visual.transform != Transform3D.IDENTITY or body.transform != Transform3D(Basis.IDENTITY,_base): return false
 	if not is_instance_valid(shape) or shape.disabled or shape.shape != bed or shape.transform != Transform3D.IDENTITY: return false
 	var rid := body.get_rid()
-	return PhysicsServer3D.body_get_space(rid) == root.get_world_3d().space and PhysicsServer3D.body_get_shape_count(rid) == 1 and PhysicsServer3D.body_get_shape(rid,0) == bed.get_rid() and PhysicsServer3D.body_get_state(rid,PhysicsServer3D.BODY_STATE_TRANSFORM) == root.global_transform
+	return PhysicsServer3D.body_get_space(rid) == root.get_world_3d().space and PhysicsServer3D.body_get_shape_count(rid) == 1 and PhysicsServer3D.body_get_shape(rid,0) == bed.get_rid() and PhysicsServer3D.body_get_state(rid,PhysicsServer3D.BODY_STATE_TRANSFORM) == body.global_transform
 
 func usable(root: Node3D) -> bool:
 	return _proof and registered(root) and _space == root.get_world_3d().space
@@ -301,7 +325,7 @@ func attach(root: Node3D) -> bool:
 	body.force_update_transform()
 	if not registered(root): return false
 	_space = root.get_world_3d().space
-	var point := root.global_transform*_probe
+	var point := body.global_transform*_probe
 	var ray := PhysicsRayQueryParameters3D.create(point+Vector3.UP,point-Vector3.UP,PROBE_LAYER)
 	var hit := root.get_world_3d().direct_space_state.intersect_ray(ray)
 	_proof = hit.get("collider") == body and hit.position.distance_to(point) <= TOLERANCE and hit.normal.dot(_expected_normal) > 0.9999

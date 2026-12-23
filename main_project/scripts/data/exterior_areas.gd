@@ -203,6 +203,7 @@ static func bound(layout: Dictionary, placement: String, building: String, entra
 		if entry.placement != placement or entry.building != building: continue
 		if not interior.is_empty() and entry.id != interior: continue
 		for link: Dictionary in doors.links:
+			if link.get("return_only",false): continue
 			if not entrance.is_empty() and link.id != entrance: continue
 			var canonical := link
 			if link.has("entry_alias_of"):

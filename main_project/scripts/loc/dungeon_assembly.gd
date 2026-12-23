@@ -752,7 +752,8 @@ func finish(ticket: Dictionary) -> Dictionary:
 	var mechanisms := preload("res://scripts/loc/mechanisms.gd").new()
 	mechanisms.name = "Mechanisms"
 	_stage.root.add_child(mechanisms)
-	var mechanism_result: Dictionary = mechanisms.prepare(self,_stage.bindings,ticket.request.layout,ticket)
+	var room: Dictionary = _stage.input.identity if _stage.input.get("automatic",false) and ticket.request.area.kind == "interior" else {}
+	var mechanism_result: Dictionary = mechanisms.prepare(self,_stage.bindings,ticket.request.layout,ticket,room)
 	if not mechanism_result.ok: return _discard("invalid_mechanisms",mechanism_result.reason)
 	for key: String in _stage.bindings:
 		var binding: Dictionary = _stage.bindings[key].duplicate(true)
@@ -1112,7 +1113,7 @@ func frame_current(ticket: Dictionary, expected: Vector3) -> bool:
 	return is_instance_valid(_live) and _live.is_inside_tree() and _live.transform == Transform3D(Basis.IDENTITY,expected) and _committed.get("ticket") == ticket and _suspended.is_empty() and geometry_context(ticket).get("collision_ready",false)
 
 func prepare_offset(ticket: Dictionary, offset: Vector3) -> bool:
-	if core == null or not core.world.crossing.owns_layout(ticket) or not Frame.bounded(offset) or _prepared.get("ticket") != ticket: return false
+	if core == null or not core.world.crossing.owns_layout(ticket) or not Frame.origin_bounded(offset) or _prepared.get("ticket") != ticket: return false
 	_translate_root(_prepared_root,offset)
 	return registered(ticket)
 

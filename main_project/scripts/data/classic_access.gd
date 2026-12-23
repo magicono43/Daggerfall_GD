@@ -216,6 +216,29 @@ func read_record(file: String, record: Variant) -> Dictionary:
 		return {"ok": false, "kind": "source_unavailable", "source": path, "record": record, "reason": "Source has no active required reader."}
 	return _active[file.to_upper()].read_record(record)
 
+# Numeric RMB texture references only. A published selection is immutable
+# until dispose. Do not promote all possible archives to startup requirements.
+var _location_readers := {}
+
+func location_texture(archive: int, record: int) -> Dictionary:
+	if not ready() or archive < 0 or archive > 511 or record < 0 or record > 127:
+		return {"ok":false,"kind":"invalid_texture","reason":"Expected a published RMB texture."}
+	var file := "TEXTURE.%03d" % archive
+	var address := {"record":record,"frame":0}
+	if _active.has(file): return read_record(file,address)
+	if not _location_readers.has(archive):
+		var reader := _reader("classic-texture-v1")
+		var opened: Dictionary = reader.initialize(_active_source.path_join(file))
+		if not opened.ok:
+			reader.close()
+			return opened
+		if _location_readers.size() >= 24:
+			var first: int = _location_readers.keys()[0]
+			_location_readers[first].close()
+			_location_readers.erase(first)
+		_location_readers[archive] = reader
+	return _location_readers[archive].read_record(address)
+
 func decode_sound(record: Variant) -> Dictionary:
 	# Container identity and physical ordinal remain distinct in the returned provenance.
 	return SoundDecoder.new().decode(read_record("DAGGER.SND",record))
@@ -608,6 +631,8 @@ func creation_appearance(file: String) -> Dictionary:
 	return {"ok":true,"source":file,"sha256":ActorFormats.sha256(bytes),"first_frame":{"width":decoded.width,"height":decoded.height},"scope":"Mapping and first frame; full face selection remains CHAR-007."}
 
 func dispose() -> void:
+	for reader: RefCounted in _location_readers.values(): reader.close()
+	_location_readers.clear()
 	if _optional_music_reader != null: _optional_music_reader.close()
 	_optional_music_reader = null
 	_optional_music_check.clear()

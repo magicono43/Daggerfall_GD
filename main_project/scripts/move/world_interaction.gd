@@ -247,6 +247,7 @@ func target() -> Dictionary:
 			if hit.collider.has_meta("exterior_area"):
 				if _provider == null or _provider.get_ref() != core.world: return result("blocked")
 				var surface: Dictionary = core.world.residency.contact(physics.ticket,hit)
+				if surface.has("dungeon_pending"): return result("blocked",surface.dungeon_pending,"mode_unavailable")
 				if not surface.get("unavailable","").is_empty(): return result("blocked",Greeting.label(shell,"unavailable","This house has nothing of value."),"mode_unavailable")
 				var entry: Dictionary = surface.get("entrance",{})
 				if not entry.get("ok",false) or ray.direction.dot(entry.normal) >= 0.0: return result("blocked")

@@ -214,3 +214,21 @@ again against live physics. Independent exits retain their own exterior
 pair. Entry-only aliases have no selectable interior exit. The stock
 shop has one exit. Multiple-link schema support does not claim a second
 playable stock exit.
+
+## Automatically paired buildings
+
+For [classic sites](../data/LAYOUT_INPUTS.md#streamed-classic-locations)
+the source door planes supply a placement, building, record, plane and
+exact guard. Pair within one building's local space. Use the closest
+source entry marker to select the interior exit when available. Otherwise
+compare the planes directly. Resolve ties in source order. An entry-only
+alias shares an existing return. An extra return-only exit cannot validate
+an exterior hit, discovery entry or restored entrance. Preserve declared
+links, occupant guards and measured sills on authored buildings.
+
+The generated landing uses the verified horizontal normal, a 0.9 metre
+offset and the bottom of the exit polygon. MOVE checks the actual capsule.
+A street worker checks the entrance surface. Only the selected room builds
+its full geometry, exit inventory, people and ordinary swinging leaves.
+Keep the current [mechanism state](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#occupied-buildings-and-their-parent-street)
+until departure. Reject unresolved bindings before control.

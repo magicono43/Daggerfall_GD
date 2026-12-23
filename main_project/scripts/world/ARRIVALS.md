@@ -422,3 +422,12 @@ entry. Both handoffs use the existing CORE gate, provisional collision,
 MOVE pose and presentation agreement. Roll back to a verified source
 before release. Irreversible loss remains covered for recovery. See the
 [owner lifetimes](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#occupied-buildings-and-their-parent-street).
+
+A host can enable [automatic classic sites](../../content/scenarios/DUNGEON_CROSSINGS.md#automatic-classic-sites).
+WORLD reads one pixel's districts on demand. Resolve a placement when
+mounting the actual street or validating a specific room, policy or
+discovery record. Explicit declarations take precedence. The long-range
+horizontal translation is separate from the existing per-pose limits.
+Dungeon start and exit identities exposed by the DATA reader remain
+structural until a live dungeon provider can own that destination.
+The existing PH route keeps its qualified visit and reset rules.

@@ -65,7 +65,7 @@ static func _valid_anchor(anchor: Dictionary) -> bool:
 ## A layout-sized offset is always separate from the integer map pixel.
 ## DATA owns classic longitude, reversed latitude and their tile remainders.
 static func project(anchor: Dictionary, local: Vector3, origin_shift := Vector3.ZERO) -> Dictionary:
-	if not _valid_anchor(anchor) or not Frame.bounded(local) or not Frame.bounded(origin_shift):
+	if not _valid_anchor(anchor) or not Frame.bounded(local) or not Frame.origin_bounded(origin_shift):
 		return {"ok":false,"reason":"Invalid geographic conversion, anchor or local pose."}
 	var x := _axis(local.x,origin_shift.x,int(anchor.tile_origin[0]))
 	var y := _axis(local.z,origin_shift.z,128-int(anchor.tile_origin[1]))
@@ -74,8 +74,15 @@ static func project(anchor: Dictionary, local: Vector3, origin_shift := Vector3.
 		if value < -1000000 or value >= 1000000: return {"ok":false,"reason":"Unsupported geographic domain."}
 	return {"ok":true,"frame":FRAME,"pixel":pixel,"offset":[x[1],y[1]],"height":local.y-origin_shift.y}
 
+# Residency works in the original exterior's frame. Express the sample as
+# a local zero with a translated origin so project still rejects remote
+# scene poses and the conversion never expands a collision-space bound.
+static func exterior_point(anchor: Dictionary, p: Vector3) -> Dictionary:
+	if Frame.bounded(p) or not anchor.has("doorway"): return travel(anchor,p)
+	return project(anchor,Vector3.ZERO,-p)
+
 static func geography(route: Dictionary, local: Vector3, side := "exterior", origin_shift := Vector3.ZERO) -> Dictionary:
-	if not Frame.bounded(local) or not Frame.bounded(origin_shift): return {"ok":false,"reason":"Invalid pose or origin."}
+	if not Frame.bounded(local) or not Frame.origin_bounded(origin_shift): return {"ok":false,"reason":"Invalid pose or origin."}
 	if side in ["dungeon","building"]: return project(route,Vector3.ZERO)
 	var extent: Variant = route.get("extent")
 	if side != "exterior" or not extent is Dictionary or not extent.get("minimum") is Array or not extent.get("maximum") is Array or extent.minimum.size() != 3 or extent.maximum.size() != 3:
@@ -91,7 +98,7 @@ static func geography(route: Dictionary, local: Vector3, side := "exterior", ori
 ## both banks of an exact tangent and all four pixels at a corner. Only
 ## the optional window clips. Refuse a huge sweep before enumerating it.
 static func add_sweep(anchor: Dictionary, p: Vector3, radius: float, demand: Dictionary, capacity: int) -> bool:
-	if not Frame.bounded(p) or not is_finite(radius) or radius < 0 or radius > capacity*PIXEL_METRES: return false
+	if not Frame.origin_bounded(p) or not is_finite(radius) or radius < 0 or radius > capacity*PIXEL_METRES: return false
 	var x := int(anchor.tile_origin[0])
 	var z := 128-int(anchor.tile_origin[1])
 	var u := _axis(p.x-radius,0.0,x)
@@ -111,7 +118,7 @@ static func _number(n: Variant) -> bool:
 	return (n is float or n is int) and is_finite(float(n))
 
 static func unproject(route: Dictionary, position: Dictionary, origin_shift := Vector3.ZERO) -> Dictionary:
-	if not _valid_anchor(route) or not Frame.bounded(origin_shift) or position.get("frame") != FRAME or not position.get("pixel") is Array or position.pixel.size() != 2 or not position.get("offset") is Array or position.offset.size() != 2 or not _number(position.get("height")):
+	if not _valid_anchor(route) or not Frame.origin_bounded(origin_shift) or position.get("frame") != FRAME or not position.get("pixel") is Array or position.pixel.size() != 2 or not position.get("offset") is Array or position.offset.size() != 2 or not _number(position.get("height")):
 		return {"ok":false,"reason":"Matching geographic conversion required."}
 	for axis in 2:
 		if not N.integer(position.pixel[axis],-1000000,999999) or not _number(position.offset[axis]) or position.offset[axis] < 0 or position.offset[axis] >= PIXEL_METRES:

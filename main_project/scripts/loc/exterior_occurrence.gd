@@ -9,8 +9,11 @@ var root: Node3D
 var bodies := []
 var _shapes: Array[CollisionShape3D] = []
 var doors := {}
+var dungeon_portals := {}
 var _viewport: SubViewport
 var _offset := Vector3.ZERO
+var _base := Vector3.ZERO
+var _anchor: Node3D
 var _closed := false
 var _presentation: RefCounted
 var _block: MeshInstance3D
@@ -24,7 +27,8 @@ func _failed(reason: String) -> Dictionary:
 
 func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -> Dictionary:
 	definition = area
-	_offset = Frame.vector(area.center)
+	_base = Frame.horizontal_base(area.center[0],area.center[2])
+	_offset = Vector3(area.center[0]-_base.x,area.center[1],area.center[2]-_base.z)
 	if area.kind == "feature":
 		root = Node3D.new()
 		var body := StaticBody3D.new()
@@ -78,10 +82,16 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 	root = worker.area_root(layout)
 	if not worker.registered(layout): return _failed("Unregistered RMB occurrence.")
 	var bounds := Areas.box(area).grow(0.001)
+	bounds.position -= _base
 	if street:
 		bounds.position.y += _offset.y
 		bounds = bounds.grow(Areas.Streets.TILE)
 		for id: String in result.unavailable_doors: unavailable[id] = result.doors[id]
+		for portal: Dictionary in result.dungeon_portals:
+			var face: Dictionary = unavailable.get(portal.id,{})
+			if face.get("provenance",{}).get("model",{}).get("sha256") != portal.guard.model_sha256:
+				return _failed("Dungeon portal source changed: "+portal.id)
+			dungeon_portals[portal.id] = portal
 	for node: CollisionShape3D in root.find_children("*","CollisionShape3D",true,false):
 		if node.disabled: continue
 		_shapes.append(node)
@@ -102,7 +112,14 @@ func activate(parent: Node3D) -> bool:
 	if root.get_parent() != null: root.get_parent().remove_child(root)
 	root.position = _offset
 	for body: StaticBody3D in bodies: body.set_meta("exterior_area",definition.id)
-	parent.add_child(root)
+	if _base == Vector3.ZERO:
+		parent.add_child(root)
+	else:
+		# Apply the exact high part first, as for the terrain below this street.
+		_anchor = Node3D.new()
+		_anchor.position = _base
+		parent.add_child(_anchor)
+		_anchor.add_child(root)
 	if definition.kind == "settlement":
 		if not is_instance_valid(_patch) or _support.get_ref().street_floor(definition) != _patch: return false
 		_patch.visible = false
@@ -117,6 +134,9 @@ func activate(parent: Node3D) -> bool:
 	return registered(parent)
 
 func registered(parent: Node3D) -> bool:
+	if _base != Vector3.ZERO:
+		if not is_instance_valid(_anchor) or _anchor.get_parent() != parent or _anchor.transform != Transform3D(Basis.IDENTITY,_base): return false
+		parent = _anchor
 	if not is_instance_valid(root) or root.get_parent() != parent or not root.is_inside_tree() or root.transform != Transform3D(Basis.IDENTITY,_offset): return false
 	if definition.kind == "settlement" and (not is_instance_valid(_patch) or _patch.visible or _support.get_ref().street_floor(definition) != _patch): return false
 	for shape in _shapes:
@@ -142,6 +162,7 @@ func contact(host: Node, hit: Dictionary) -> Dictionary:
 	var point: Vector3 = root.to_local(hit.position)
 	var found: Array[String] = []
 	for id: String in doors:
+		if doors[id].link.get("return_only",false): continue
 		var plane: Dictionary = doors[id].surface
 		if host.record_key(plane.identity.placement,plane.identity.record) != key: continue
 		var t: PackedVector3Array = plane.triangles
@@ -167,9 +188,12 @@ func close() -> void:
 	_patch = null
 	unavailable.clear()
 	doors.clear()
+	dungeon_portals.clear()
 	bodies.clear()
 	_shapes.clear()
 	if is_instance_valid(_viewport):
 		Geometry.release(_viewport)
+	if is_instance_valid(_anchor):
+		Geometry.release(_anchor)
 	elif is_instance_valid(root):
 		Geometry.release(root)
