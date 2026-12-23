@@ -1,0 +1,231 @@
+{
+  "domain": "layout.inputs",
+  "path": "packs/classic",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "place-04328",
+      "value": {
+        "data": {
+          "mode": "classic-source",
+          "mapping": "place-04328",
+          "location": "packs/classic#place-04328",
+          "location_assembly": {
+            "schema": "location-assembly-declarations-v1",
+            "ground_archive": 302,
+            "nature_archive": 504,
+            "required_bindings": [],
+            "hit_rules": [],
+            "actor_environment": {
+              "schema": "authored-actor-environment-v1",
+              "water": "dry",
+              "bounds": {
+                "minimum": [-6, -2, -6],
+                "maximum": [6, 6, 6]
+              },
+              "provenance": {
+                "source": "Dry interior metres. Block grounds fit separately."
+              }
+            },
+            "doorways": {
+              "schema": "location-doorways-v1",
+              "interiors": [
+                {
+                  "id": "general-store",
+                  "placement": "placement-00003",
+                  "building": "building-0014",
+                  "parent": {
+                    "frame": "classic-block-local-v1",
+                    "position": [256, 0, 1664],
+                    "position_unit": "classic-layout-integer",
+                    "rotation": [0, 512, 0],
+                    "rotation_unit": "classic-angle-2048",
+                    "scale": [1, 1, 1]
+                  },
+                  "provenance": {
+                    "source": "Classic MAPS.BSA region 17 place 197 and BLOCKS.BSA GENRAM00.RMB subrecord 14, edition layout profile. External user-provided data.",
+                    "reference": "DFU 1.1.1 RMBLayout, BuildingDirectory, PlayerActivate, ClimateSwaps and TerrainHelper (MIT). Project-authored guards, bindings and access."
+                  }
+                }
+              ],
+              "links": [
+                {
+                  "id": "shop-east",
+                  "interior": "general-store",
+                  "exterior": {
+                    "guard": {
+                      "model_sha256": "acfc7e286bb451e00d69186d32b57034a549a75ab3e01cb76d399a16ae538f1a",
+                      "payload_sha256": "2623dd8979f2bb27b3144ee32a11f326281d67665d96a242b1a865170812e958",
+                      "transform": {
+                        "frame": "classic-block-local-v1",
+                        "position": [0, 0, 0],
+                        "position_unit": "classic-layout-integer",
+                        "rotation": [0, 0, 0],
+                        "rotation_unit": "classic-angle-2048",
+                        "scale": [1, 1, 1]
+                      }
+                    },
+                    "placement": "placement-00003",
+                    "plane": 8,
+                    "record": "record-00640"
+                  },
+                  "exit": {
+                    "guard": {
+                      "model_sha256": "4f615b07ef71bd6503c8e6ab60d3fc21e318fcb24a4fd35b96f59d20f4bd883d",
+                      "payload_sha256": "2623dd8979f2bb27b3144ee32a11f326281d67665d96a242b1a865170812e958",
+                      "transform": {
+                        "frame": "classic-block-local-v1",
+                        "position": [-64, -64, -122],
+                        "position_unit": "classic-layout-integer",
+                        "rotation": [0, 1536, 0],
+                        "rotation_unit": "classic-angle-2048",
+                        "scale": [1, 1, 1]
+                      }
+                    },
+                    "placement": "placement-00003",
+                    "plane": 0,
+                    "record": "record-00648"
+                  },
+                  "landing": {
+                    "record": "record-00657",
+                    "guard": {
+                      "payload_sha256": "2623dd8979f2bb27b3144ee32a11f326281d67665d96a242b1a865170812e958",
+                      "texture": {
+                        "archive": 199,
+                        "record": 8
+                      },
+                      "transform": {
+                        "frame": "classic-block-local-v1",
+                        "position": [-64, 0, -64],
+                        "position_unit": "classic-layout-integer",
+                        "rotation": [0, 0, 0],
+                        "rotation_unit": "classic-angle-2048",
+                        "scale": [1, 1, 1]
+                      }
+                    },
+                    "forward": [0, 0, -1],
+                    "sill_mm": 25,
+                    "additional_entry": false
+                  },
+                  "outside_offset": [0.9, 0, 0],
+                  "provenance": {
+                    "source": "Classic MAPS.BSA region 17 place 197 and BLOCKS.BSA GENRAM00.RMB subrecord 14, edition layout profile. External user-provided data.",
+                    "reference": "DFU 1.1.1 RMBLayout, BuildingDirectory, PlayerActivate, ClimateSwaps and TerrainHelper (MIT). Project-authored guards, bindings and access."
+                  }
+                }
+              ]
+            },
+            "streets": {
+              "width": 4,
+              "height": 3,
+              "blocks": [
+                {
+                  "id": "placement-00000",
+                  "block": "packs/classic#block-0555",
+                  "payload": "372ecdd5a0cd2c186c94b31aba1fbfff58c4424975e826586ab3d57b0bb01d2e"
+                },
+                {
+                  "id": "placement-00001",
+                  "block": "packs/classic#block-0676",
+                  "payload": "0da168351a43595fe9ad77a128cab36bf085ac12c300736ecda7f17ce19ff07d"
+                },
+                {
+                  "id": "placement-00002",
+                  "block": "packs/classic#block-1201",
+                  "payload": "6151d59ab57caf3f708849b7e663a74fb61b262513b1e6217bb809f8bb8a804b"
+                },
+                {
+                  "id": "placement-00003",
+                  "block": "packs/classic#block-0310",
+                  "payload": "2623dd8979f2bb27b3144ee32a11f326281d67665d96a242b1a865170812e958"
+                },
+                {
+                  "id": "placement-00004",
+                  "block": "packs/classic#block-0228",
+                  "payload": "b7ddb8919e56d47bb5ce5eca1b39a6294e94ec0825e6dccc2f1b311f1f4327b6"
+                },
+                {
+                  "id": "placement-00005",
+                  "block": "packs/classic#block-0246",
+                  "payload": "6318dd9bbe0094de6f21ffb65b5ac68d4664e2324cf27cfced114d9b1f652e89"
+                },
+                {
+                  "id": "placement-00006",
+                  "block": "packs/classic#block-0598",
+                  "payload": "739bdf411a9a44e529b146ace006594125c5304dca161fb8fd7240cbb823b2ad"
+                },
+                {
+                  "id": "placement-00007",
+                  "block": "packs/classic#block-0543",
+                  "payload": "00be0d627402697fa12c045924727eeaaceba3338480f782e8b5c00f67967318"
+                },
+                {
+                  "id": "placement-00008",
+                  "block": "packs/classic#block-0864",
+                  "payload": "9ed90d5e642015b18c6ed23985b669787995eced26ae61358ffb1792a415bfc5"
+                },
+                {
+                  "id": "placement-00009",
+                  "block": "packs/classic#block-0825",
+                  "payload": "ed20123066be2bacfd882d56ab3a516f0fc916346b61a34000cbc085a82bb0ee"
+                },
+                {
+                  "id": "placement-00010",
+                  "block": "packs/classic#block-0561",
+                  "payload": "94b7fd1f9665b6d7def4ece19dbc16fd640ae1e9f27d2041b6df89f14e8a012a"
+                },
+                {
+                  "id": "placement-00011",
+                  "block": "packs/classic#block-0549",
+                  "payload": "d8d69b390aa78ee90ea47eeeec84f77685107b263497d3b0aa4c1ba7bc6084f6"
+                }
+              ],
+              "models": [
+                {
+                  "placement": "placement-00008",
+                  "record": "record-00453",
+                  "id": 162,
+                  "ordinal": 5610,
+                  "sha256": "c677ada332a5193bacda3f4b5c9b18172f8e05596f81a7f5bb85778e3addbe16"
+                }
+              ],
+              "climate": {
+                "9": 309,
+                "29": 329,
+                "69": 369,
+                "74": 374,
+                "112": 312,
+                "114": 314,
+                "116": 316,
+                "126": 326,
+                "135": 335,
+                "138": 338,
+                "142": 342,
+                "158": 358,
+                "161": 361,
+                "164": 364,
+                "169": 369
+              },
+              "people": [
+                {
+                  "interior": "general-store",
+                  "record": "record-00661",
+                  "texture": [
+                    184,
+                    17
+                  ],
+                  "faction": 510
+                }
+              ],
+              "unlinked": "unavailable",
+              "provenance": {
+                "source": "Classic MAPS.BSA region 17 place 197 and BLOCKS.BSA GENRAM00.RMB subrecord 14, edition layout profile. External user-provided data.",
+                "reference": "DFU 1.1.1 RMBLayout, BuildingDirectory, PlayerActivate, ClimateSwaps and TerrainHelper (MIT). Project-authored guards, bindings and access."
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

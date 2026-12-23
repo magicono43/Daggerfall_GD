@@ -159,6 +159,9 @@ func register_providers() -> bool:
 				label("Location registration failed: "+location_input.reason)
 				return false
 			resource_sources += location_input.data.resource_sources
+			# Explicit texture readers for the supported temperate RMB palette.
+			for archive: int in [0,9,29,33,41,63,67,69,71,72,73,74,85,87,88,90,92,97,112,114,116,126,135,138,141,142,158,161,164,166,169,171,184,201,205,210,211,212,213,302,309,312,314,316,326,329,333,335,338,341,342,358,361,364,369,374,504]:
+				resource_sources.append({"file":"TEXTURE.%03d" % archive,"format":"classic-texture-v1"})
 			if fixture.get("fixture") in ["dungeon-context-v1","dungeon-markers-v1"]:
 				var source_contexts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/dungeon_context_observation.json"))
 				for source_block: Dictionary in source_contexts.fixture_blocks.values():
@@ -738,6 +741,10 @@ func _input(event: InputEvent) -> void:
 	# Observe releases even when a GUI control/IME consumes the event. Only
 	# unhandled eligible presses can become gameplay intent.
 	session_shell.action_input.observe(event)
+	if is_instance_valid(session_shell.greeting) and session_shell.greeting.route(event):
+		session_shell.action_input.finish_consumed(event)
+		get_viewport().set_input_as_handled()
+		return
 	if (session_shell.lantern_picker != null and session_shell.lantern_picker.route(event)) or (session_shell.quick_use != null and session_shell.quick_use.route(event)):
 		session_shell.action_input.finish_consumed(event)
 		get_viewport().set_input_as_handled()

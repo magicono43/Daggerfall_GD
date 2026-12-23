@@ -115,7 +115,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 			# sequence across load; actual pose/shape above are authoritative. An
 			# earlier move result can precede a legitimate clearance resize.
 			npcs[actor]["motion"] = {"schema":"npc-body-motion-v2","sequence":body.sequence}
-	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.visit.id,"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"landing_request":ground._landing_request.duplicate(true)}}
+	var payload := {"schema":VERSION,"layout":world.state.layout,"visit":world.state.area.get("visit",world.state.visit.id),"frame":Frame.FRAME,"policy":policy,"player":player,"npcs":npcs,"ground":{"sequence":ground._sequence,"jump_sequence":ground._jump_sequence,"landing_request":ground._landing_request.duplicate(true)}}
 	if not core.movement.falls.active.is_empty():
 		payload.npc_falls = core.movement.falls.native_capture()
 	payload.ground.climb_policy = ground.climbing.policy.duplicate(true)
@@ -244,7 +244,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var world: Dictionary = payloads.get("base/world",{})
 	var chars: Dictionary = payloads.get("base/character",{})
 	var npc: Dictionary = payloads.get("base/npc",{})
-	if p.get("schema") != VERSION or p.layout != world.get("layout") or p.visit != world.get("visit",{}).get("id") or p.player.actor != chars.get("player"): return fail("Required native WORLD/CHAR pose context differs.")
+	if p.get("schema") != VERSION or p.layout != world.get("layout") or p.visit != world.get("area",{}).get("visit",world.get("visit",{}).get("id")) or p.player.actor != chars.get("player"): return fail("Required native WORLD/CHAR pose context differs.")
 	var caps: Dictionary = preload("res://scripts/magic/traversal.gd").from_records(payloads.get("base/active-effects",{}).get("states",{}).get(p.player.actor,{}))
 	if (p.player.air.protections.has("@effect/slow-fall") and not caps.slow_fall) or (p.player.physical.mode == "levitation" and not caps.levitation): return fail("Saved magical physical support requires its current source owner.")
 	var activity: Dictionary = chars.records[p.player.actor].record.get("activity",{})

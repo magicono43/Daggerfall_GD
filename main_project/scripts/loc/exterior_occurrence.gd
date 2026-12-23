@@ -14,6 +14,10 @@ var _offset := Vector3.ZERO
 var _closed := false
 var _presentation: RefCounted
 var _block: MeshInstance3D
+var _patch: MeshInstance3D
+var _support: WeakRef
+var unavailable := {}
+var measured := {}
 
 func _failed(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
@@ -40,9 +44,16 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 		bodies.append(body)
 		_shapes.append(shape)
 		return {"ok":true}
-	_offset.y = 0
+	var street: bool = area.kind == "settlement"
+	if not street: _offset.y = 0
 	var worker: Node = host.prepare_occurrence(owner,lease)
 	if worker == null: return _failed("Unowned exterior assignment.")
+	if street:
+		worker.street = area
+		worker.shared_street = owner.shared_street(area)
+		_patch = owner.street_floor(area)
+		if _patch == null: return _failed("Missing current terrain patch.")
+		_support = weakref(owner)
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
 	_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -58,14 +69,19 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 		result = worker.step(layout)
 		if result.get("kind") == "staging":
 			await host.get_tree().process_frame
-			if _closed: return _failed("Retired area.")
+			if _closed or not owner.owns_area(host,lease): return _failed("Retired area.")
 	if result.get("kind") == "staged": result = await worker.finish(layout)
-	if _closed or not result.get("ok",false): return result
-	if not result.get("binding_ready",false) or not result.pending_action_bindings.is_empty() or not result.pending_door_bindings.is_empty() or not result.population.is_empty() or not result.treasure.is_empty():
+	if _closed or not owner.owns_area(host,lease) or not result.get("ok",false): return result
+	measured = worker.measurements.duplicate()
+	if not result.get("binding_ready",false) or not result.pending_action_bindings.is_empty() or result.pending_door_bindings != result.get("unavailable_doors",[]) or not result.population.is_empty() or not result.treasure.is_empty():
 		return _failed("Required door, actor, trigger or item owner unavailable.")
 	root = worker.area_root(layout)
 	if not worker.registered(layout): return _failed("Unregistered RMB occurrence.")
 	var bounds := Areas.box(area).grow(0.001)
+	if street:
+		bounds.position.y += _offset.y
+		bounds = bounds.grow(Areas.Streets.TILE)
+		for id: String in result.unavailable_doors: unavailable[id] = result.doors[id]
 	for node: CollisionShape3D in root.find_children("*","CollisionShape3D",true,false):
 		if node.disabled: continue
 		_shapes.append(node)
@@ -78,8 +94,8 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 		var link: Dictionary = result.doorway_links[id]
 		var door: Dictionary = result.doors.get(link.exterior.id,{})
 		if not door.get("binding_ready",false) or link.exterior.location != area.site: return _failed("Unbound live entrance.")
-		doors[id] = {"surface":door,"entrance":link.exterior,"interior":link.interior,"return_id":link.get("entry_alias_of",id)}
-	return {"ok":not bodies.is_empty() and not doors.is_empty()}
+		doors[id] = {"link":link,"surface":door,"entrance":link.exterior,"interior":link.interior,"return_id":link.get("entry_alias_of",id)}
+	return {"ok":not bodies.is_empty() and (street or not doors.is_empty())}
 
 func activate(parent: Node3D) -> bool:
 	if _closed or not is_instance_valid(root) or not is_instance_valid(parent) or not parent.is_inside_tree(): return false
@@ -87,6 +103,9 @@ func activate(parent: Node3D) -> bool:
 	root.position = _offset
 	for body: StaticBody3D in bodies: body.set_meta("exterior_area",definition.id)
 	parent.add_child(root)
+	if definition.kind == "settlement":
+		if not is_instance_valid(_patch) or _support.get_ref().street_floor(definition) != _patch: return false
+		_patch.visible = false
 	root.force_update_transform()
 	if _block != null and _presentation != null:
 		_presentation.bind_exterior_block(_block,definition.get("tint",[0.63,0.55,0.45]))
@@ -99,6 +118,7 @@ func activate(parent: Node3D) -> bool:
 
 func registered(parent: Node3D) -> bool:
 	if not is_instance_valid(root) or root.get_parent() != parent or not root.is_inside_tree() or root.transform != Transform3D(Basis.IDENTITY,_offset): return false
+	if definition.kind == "settlement" and (not is_instance_valid(_patch) or _patch.visible or _support.get_ref().street_floor(definition) != _patch): return false
 	for shape in _shapes:
 		if not is_instance_valid(shape) or shape.disabled or shape.shape == null or not shape.is_inside_tree(): return false
 	var space := parent.get_world_3d().space
@@ -129,12 +149,23 @@ func contact(host: Node, hit: Dictionary) -> Dictionary:
 			if host._on_triangle(point,t[i],t[i+1],t[i+2]):
 				found.append(id)
 				break
-	if found.size() == 1: surface.entrance = found[0]
+	if found.size() == 1 and hit.get("normal",Vector3.ZERO).dot(doors[found[0]].entrance.normal) >= 0.999: surface.entrance = found[0]
+	if found.is_empty():
+		for plane: Dictionary in unavailable.values():
+			if host.record_key(plane.identity.placement,plane.identity.record) != key: continue
+			var t: PackedVector3Array = plane.triangles
+			for i in range(0,t.size(),3):
+				if host._on_triangle(point,t[i],t[i+1],t[i+2]):
+					surface.unavailable = plane.id
+					return surface
 	return surface
 
 func close() -> void:
 	if _closed: return
 	_closed = true
+	if is_instance_valid(_patch): _patch.visible = true
+	_patch = null
+	unavailable.clear()
 	doors.clear()
 	bodies.clear()
 	_shapes.clear()

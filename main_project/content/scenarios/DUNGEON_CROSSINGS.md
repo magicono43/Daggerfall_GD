@@ -343,3 +343,88 @@ conversion, authorization, settlement or timing. No script hook is needed.
 See [the DATA checks](../../../design_docs/development/evidence/PH-21-ARRIVAL-DATA-2026-12-20.md)
 and [the PH-21 delivery record](../../../design_docs/development/evidence/PH-21-CROSSING.md)
 for the crossing lifecycle, verification and remaining gates.
+
+## Geographic settlements
+
+A supported street needs three winning records. See the complete
+[layout](gothway_layout.json), [settlement](settlements.json) and the
+[installed author example](../../tests/settlement_cases.gd) in `install`.
+The latter writes a real profile-local `Mods/Crossroads` package for
+`town-mod`. It has no script capability. Its three content files use
+`add`, path `packs/crossroads`, id `market`, with these domains and
+manifest capabilities.
+
+| File | Domain | Capability | Purpose |
+| --- | --- | --- | --- |
+| sites.json | geography.inputs | data.geography-inputs-v1 | Location, pixel [109,159], region 17, initially unknown |
+| layouts.json | layout.inputs | data.layout-inputs-v1 | Authored layout referencing the guarded classic GENRAM00 block |
+| areas.json | world.arrivals | data.dungeon-crossing-v1 | Dry host, origin, approaches, access, feedback, fade and discovery policy |
+
+The geographic site and layout have independent full references, both
+`packs/crossroads#market` in this example. Reuse the physical host
+`packs/ph#exterior`. A pixel query gives candidates. Physical membership
+requires the projected point in a winning footprint. Multiple sites may
+share a pixel with distinct dry beds. Keep a terrain sample (25.6 m) clear
+of each pixel edge and avoid overlapping beds, height and water edits.
+Use a distinct placed identity for each instance even on a shared template.
+
+- `tile_origin` is the southwest corner in 6.4 m tiles east and north
+  within the pixel. Align to four tiles. Pixel rows increase south. Local
+  X increases east, Y up and Z south. Each RMB spans 16 tiles (102.4 m).
+  The example uses [100,40], east of the 4 × 3 stock grid at [32,40].
+  Its block has grid index zero, identity placement transform and keeps
+  the stable occurrence id `placement-00003`. Order blocks west to east
+  then south to north. Supply a filled, rectangular grid, up to 8 × 8.
+- Copy only the fourth guarded block into the one-block grid. Remove the
+  unrelated model 162 guard. Preserve the real block SHA-256, building
+  parent, model SHA-256, plane, record and flat guards. Classic transforms
+  use 0.025 m units and a 2048-unit turn. Check the complete payload
+  before using a correction. An authored block uses an empty payload
+  guard where allowed. A model or actor mismatch leaves the unit
+  unavailable. Reusing the source requires the player's compatible files.
+- The building is `building-0014`. Keep interior `general-store`,
+  landing record 657, source flat 199/8, facing [0,0,-1], and the
+  guarded 25 mm sill. The east-facing exterior plane 8 of record 640
+  pairs with interior plane 0 of record 648 through `shop-east`.
+  `outside_offset` [1.1,0,0] is in metres from the exterior door.
+  A second independent exit needs a distinct matched exterior. An
+  entry-only alias explicitly names its canonical return. Omitted doors
+  remain solid under `unlinked = unavailable`.
+- Use [98,0.91,-58.575] for the example's ordered approach. X and Z
+  are metres from the grid origin. Y is capsule-centre height above
+  current dry terrain. Yaw is in degrees. A general arrival still needs
+  WORLD authorization, local limits, live geometry and MOVE clearance.
+  These are inputs for later travel providers.
+- The authored layout uses RMB metadata directly. It has type 9,
+  quality 3, seed 0 and faction 0. Its declared public hours are
+  [6,23), except `suns-rest`. Keep physical lock, permission,
+  opening hours, Info and successful-entry grant flags independent.
+  Closure and refusal grant no entry. Generic schedules, property
+  exceptions, lockpicking of these surfaces, AI and services have no
+  provider here. The appearance guard on occupant 661 is required.
+
+`town-loose` puts a competing `patch` in `Overrides/market.json` for
+`buildings`, and `Overrides/room.json` for layout `data`. Both must
+supply the full affected field. The displayed name becomes Wayside
+Trading Post and the same exit now uses 1.45 m. The English example
+also adds this row to `Overrides/wayside.csv` using the
+[HUD catalog](../text/hud.csv) header.
+
+```csv
+text-catalog-v1,text-token-v1,hud,en,building.quality.270,add,en,false,false,,false,The shelves are freshly stocked.
+```
+
+Use `hud` keys `building.closed` (retain %d1 and %d2),
+`building.locked`, `building.unavailable`, `building.quality.<record>`
+and `building.name.<area-id>.<door-id>`. A locale may override the
+presentation independently of the assigned discovery name. Normal
+catalog fallback precedes the quality TEXT.RSC record. Avoid unrelated
+keys in a shared catalog. Publish anew after file changes. A changed
+required spatial binding can disqualify a save even when its knowledge
+identities still exist. Restore the matching content to resume it.
+
+The building's optional `lighting` object replaces all three room values.
+Ambient energy defaults to 0.86 (0.05–1), camera light energy to 0.5
+(0–3) and range to 5 metres (2–20). The Wayside override sets
+`{"ambient":0.8,"energy":0.4,"range":5.5}`. Dungeon light profiles
+and the exterior sky keep their own bindings.

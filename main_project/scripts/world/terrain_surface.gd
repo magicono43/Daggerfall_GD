@@ -26,6 +26,10 @@ var _tiles: Vector2i
 var _hole: Rect2
 var _row := 0
 var _cuts: Array[Vector2i] = []
+var _street_tiles := {}
+var _street_faces := {}
+var street_floors := {}
+var districts := []
 var _palette := {}
 var _vertices := PackedVector3Array()
 var _normals := PackedVector3Array()
@@ -54,6 +58,16 @@ func _init(data: RefCounted, request: Dictionary, anchor: Dictionary, fit: Dicti
 	if distance == Vector2i.ZERO:
 		var b: Array = fit.footprint_m
 		_hole = Rect2(Vector2(b[0],b[1])/STEP,Vector2(b[2]-b[0],b[3]-b[1])/STEP)
+	# One continuous physics bed. Split only the fallback visual, so a
+	# loaded RMB can exchange the matching patch without double surfaces.
+	for host: Dictionary in cell._hosts.values():
+		if not host.has("streets") or host.host != anchor.get("exterior"): continue
+		for i in host.streets.size():
+			var start := Vector2i(roundi(host.rect_m[0]/STEP)+4*(i%host.width),roundi(host.rect_m[3]/STEP)-4*(1+i/host.width))
+			var id: String = host.id+"/"+host.streets[i]
+			_street_faces[id] = PackedInt32Array()
+			for u in 4:
+				for v in 4: _street_tiles[start.x+u+(start.y+v)*SIDE] = id
 	for id: String in cell._art: _palette[id] = display.palette(id,cell._art[id])
 
 func _position(x: float, z: float, h: float) -> Vector3:
@@ -130,9 +144,15 @@ func rows(count: int) -> bool:
 				_cuts.append(Vector2i(x,z))
 				continue
 			var n := z*WIDTH+x
+			if not _street_tiles.is_empty() and _street_tiles.has(x+z*SIDE):
+				_street_faces[_street_tiles[x+z*SIDE]].append_array(PackedInt32Array([n,n+1,n+WIDTH+1,n,n+WIDTH+1,n+WIDTH]))
+				continue
 			_triangles.append(n)
 			_triangles.append(n+1)
 			_triangles.append(n+WIDTH+1)
+			if not _street_tiles.is_empty() and _street_tiles.has(x+z*SIDE):
+				_street_faces[_street_tiles[x+z*SIDE]].append_array(PackedInt32Array([n,n+1,n+WIDTH+1,n,n+WIDTH+1,n+WIDTH]))
+				continue
 			_triangles.append(n)
 			_triangles.append(n+WIDTH+1)
 			_triangles.append(n+WIDTH)
@@ -165,8 +185,35 @@ func build() -> bool:
 	_expected_normal = (faces[2]-faces[0]).cross(faces[1]-faces[0]).normalized()
 	bed = ConcavePolygonShape3D.new()
 	bed.backface_collision = true
-	bed.set_faces(faces)
 	body = StaticBody3D.new()
+	for id: String in _street_faces:
+		var patch := MeshInstance3D.new()
+		var indices: PackedInt32Array = _street_faces[id]
+		var tiles := ArrayMesh.new()
+		var local := {}
+		var corners := PackedInt32Array()
+		for index: int in indices:
+			faces.append(_vertices[index])
+			if not local.has(index): local[index] = local.size()
+			corners.append(local[index])
+		var part := []
+		part.resize(Mesh.ARRAY_MAX)
+		for channel: int in [Mesh.ARRAY_VERTEX,Mesh.ARRAY_NORMAL,Mesh.ARRAY_TEX_UV,Mesh.ARRAY_TEX_UV2,Mesh.ARRAY_COLOR,Mesh.ARRAY_CUSTOM0]:
+			var packed: Variant = arrays[channel].slice(0,0)
+			var width := 4 if channel == Mesh.ARRAY_CUSTOM0 else 1
+			for index: int in local:
+				for j in width: packed.append(arrays[channel][index*width+j])
+			part[channel] = packed
+		part[Mesh.ARRAY_INDEX] = corners
+		tiles.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,part,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		tiles.surface_set_material(0,_display.ground)
+		patch.mesh = tiles
+		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		body.add_child(patch)
+		street_floors[id] = patch
+	_street_tiles.clear()
+	_street_faces.clear()
+	bed.set_faces(faces)
 	body.collision_layer = GROUND_LAYER
 	body.set_meta("terrain_pixel",pixel)
 	shape = CollisionShape3D.new()
@@ -234,6 +281,7 @@ func close() -> void:
 	lease = {}
 	_space = RID()
 	_display = null
+	street_floors.clear()
 	_proof = false
 
 func registered(root: Node3D) -> bool:

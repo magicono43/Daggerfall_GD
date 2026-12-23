@@ -76,7 +76,7 @@ static func project(anchor: Dictionary, local: Vector3, origin_shift := Vector3.
 
 static func geography(route: Dictionary, local: Vector3, side := "exterior", origin_shift := Vector3.ZERO) -> Dictionary:
 	if not Frame.bounded(local) or not Frame.bounded(origin_shift): return {"ok":false,"reason":"Invalid pose or origin."}
-	if side == "dungeon": return project(route,Vector3.ZERO)
+	if side in ["dungeon","building"]: return project(route,Vector3.ZERO)
 	var extent: Variant = route.get("extent")
 	if side != "exterior" or not extent is Dictionary or not extent.get("minimum") is Array or not extent.get("maximum") is Array or extent.minimum.size() != 3 or extent.maximum.size() != 3:
 		return {"ok":false,"reason":"Required exterior extent unavailable."}

@@ -77,7 +77,7 @@ patch targets the installed west hall and both its doors.
 ```
 
 The footprint, placement and linked LOC interior must resolve. Unlisted
-buildings default to both triggers enabled and no assigned name. Disable
+buildings on the bounded host default to both triggers enabled and no assigned name. Disable
 both for a building requiring explicit authorization. An empty name stays
 empty in WORLD. Info shows a localized generic residence in that case.
 A discovered building alone never awards parent-site discovery. Trigger
@@ -89,7 +89,12 @@ and operation. A policy alone issues nothing. Precision is `partial` or
 `exact`. `duration_ms` counts committed game milliseconds, with zero for
 no deadline. `revocable` allows source withdrawal independently of expiry.
 Another grant survives withdrawal. No raw grant API is exposed to mods.
-Live QUEST and service sources and building transfer are still pending.
+For [geographic settlements](../scenarios/DUNGEON_CROSSINGS.md#geographic-settlements)
+each qualified child requires its own explicit access and discovery policy.
+Only the live crossing owner can attest entry while releasing the exact
+committed endpoint. Loading or closing the popup gives no grant. Current
+building policy is resolved from DATA even after the street is unloaded.
+Live QUEST and service sources remain pending.
 
 ## Inventory maps
 

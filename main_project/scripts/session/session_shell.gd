@@ -429,6 +429,22 @@ func m2_walking() -> bool:
 
 var _arrival_layer: CanvasLayer
 var _arrival_cover: ColorRect
+var greeting: Control
+
+func show_greeting(ticket: Dictionary, text: String) -> void:
+	begin_crossing()
+	_arrival_cover.color = Color.TRANSPARENT
+	greeting = preload("res://scripts/ui/shop_greeting.gd").new()
+	_arrival_layer.add_child(greeting)
+	greeting.open(self,ticket,text)
+
+func cover_greeting() -> void:
+	action_input.native_handoff()
+	if is_instance_valid(greeting):
+		greeting.hide()
+		greeting.queue_free()
+	greeting = null
+	_arrival_cover.color = Color.BLACK
 
 func begin_crossing() -> void:
 	action_input.native_handoff()
@@ -454,28 +470,35 @@ func present_arrival(ticket: Dictionary, kind: String, layout: Dictionary) -> Di
 	if kind == "dungeon": _prepare_combat_media(ticket.scope)
 	return {"ok":true}
 
-func reveal_arrival(seconds: float) -> void:
+func reveal_arrival(seconds: float, ready: Callable) -> bool:
 	# Do not charge the first process delta (geometry and owner work) to
 	# the visible transition. Presentation uses its own unscaled clock.
 	var cover := _arrival_cover
 	var start := Time.get_ticks_usec()
 	while is_instance_valid(cover) and cover == _arrival_cover:
+		# A lost destination must never be exposed by the next fade frame.
+		if not ready.call():
+			cover.color = Color.BLACK
+			return false
 		var elapsed := (Time.get_ticks_usec()-start)*0.000001
 		if elapsed >= seconds:
 			cover.color.a = 0.0
-			return
+			return true
 		cover.color.a = 1.0-elapsed/seconds
 		await host.get_tree().process_frame
+	return false
 
 func end_crossing(feedback: String) -> void:
 	if is_instance_valid(_arrival_layer): _arrival_layer.free()
 	_arrival_layer = null
+	greeting = null
 	_arrival_cover = null
 	action_input.native_handoff()
 	view.clear_pending()
 	if not feedback.is_empty(): recovery.notify(core.gates.session,"interaction.blocked","crossing",feedback)
 
 func crossing_recovery() -> void:
+	_arrival_cover.color = Color.BLACK
 	# Preserve the CORE hold. The only allowed handoff here is explicit
 	# replacement of this unusable session. Never resume partial owner state.
 	var panel := VBoxContainer.new()

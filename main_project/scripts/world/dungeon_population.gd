@@ -224,7 +224,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 	var input: Dictionary = a.layouts.location_inputs(c.actors.definitions,world.get("traversal",{}).get("dungeon",world.layout))
 	if not input.ok: return input
 	if not input.data.has("population"): return {"ok":value is Dictionary and value.is_empty()}
-	if not value is Dictionary or value.size() != 4 or value.get("schema") != "dungeon-population-state-v1" or value.get("visit") != world.visit.id or not value.get("sources") is Dictionary or not value.get("context") is Dictionary or value.context.size() != 4 or not N.integer(value.context.get("level"),1,4096) or value.context.get("location") != world.location or value.context.get("dungeon_type") != input.data.population.dungeon_type or value.context.get("claims") != "ordinary-unclaimed-only-v1": return fail("Complete original captured population context required.")
+	if not value is Dictionary or value.size() != 4 or value.get("schema") != "dungeon-population-state-v1" or value.get("visit") != world.visit.id or not value.get("sources") is Dictionary or not value.get("context") is Dictionary or value.context.size() != 4 or not N.integer(value.context.get("level"),1,4096) or value.context.get("location") != world.area.get("parent_site",world.location) or value.context.get("dungeon_type") != input.data.population.dungeon_type or value.context.get("claims") != "ordinary-unclaimed-only-v1": return fail("Complete original captured population context required.")
 	var expected: Dictionary = Sources.declarations(input,c.actors.definitions)
 	if not expected.ok or value.sources.size() != expected.sources.size(): return fail("Population source set differs.")
 	var actors := {}
@@ -259,7 +259,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 		elif r.profile != "" or r.profile_guard != "" or r.slot_index != -1: return fail("Fixed source acquired a random context.")
 	return {"ok":true}
 func validate_links(world: Dictionary, npc: Dictionary) -> Dictionary:
-	if world.get("area",{}).get("kind") == "exterior" and world.has("traversal"):
+	if world.get("area",{}).get("kind") in ["exterior","building"] and world.has("traversal"):
 		return _world.get_ref().visit.validate_population(world,npc)
 	if not world.has("population"):
 		for record: Dictionary in npc.get("records",{}).values()+npc.get("banished",{}).values():

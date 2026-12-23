@@ -192,6 +192,9 @@ func _purge_obsolete_preparation() -> void:
 func _result(kind: String, reason := "") -> Dictionary:
 	return {"ok":kind == "assembled","kind":kind,"reason":reason,"assembly_ready":false,"geometry_ready":false,"collision_ready":false,"destination_ready":false,"owner_state_ready":false,"placement_committed":false,"save_compatible":false}
 
+func _layout_input(request: Dictionary) -> Dictionary:
+	return layouts.location_inputs(registry,request.layout)
+
 func begin(request: Dictionary) -> Dictionary:
 	if not _suspended.is_empty(): return _result("busy","Destination commitment is in progress.")
 	_purge_obsolete_preparation()
@@ -210,7 +213,7 @@ func begin(request: Dictionary) -> Dictionary:
 		return {"ok":true,"kind":"retained","assembly_ready":false,"geometry_ready":false,"destination_ready":false,"reason":"Completed request was superseded; retained outcome is not current geometry."}
 	if not _prepared.is_empty(): return _result("busy","A checked CORE preparation awaits activation or cancellation.")
 	var started := Time.get_ticks_usec()
-	var input: Dictionary = layouts.location_inputs(registry,request.layout)
+	var input: Dictionary = _layout_input(request)
 	if not input.ok: return input
 	var variant: Dictionary = _variant_input(request,input)
 	if not variant.ok: return variant
@@ -377,7 +380,7 @@ func _prepare_model(key: String, request: Dictionary) -> Dictionary:
 		compiled = previous
 		_stage.reused_models += 1
 	elif resource.is_empty():
-		resource = layouts.classic_resource(request)
+		resource = layouts.street_model(request,_stage.model_guards[request.id]) if _stage.get("model_guards",{}).has(request.id) else layouts.classic_resource(request)
 		if not resource.ok: return resource
 		_stage.resource_decodes += 1
 		if _stage.map_runtime.has("models") and resource.has("value") and not request.has("resource") and request.type == "model":
@@ -389,6 +392,9 @@ func _prepare_model(key: String, request: Dictionary) -> Dictionary:
 	if not resource.is_empty(): _stage.cache[key] = resource
 	_stage.geometry_cache[key] = prototype
 	return {"ok":true}
+
+func _block_version(_ref: String, definition: Dictionary) -> String:
+	return Hash.digest_plain(definition) if definition.format == "RDB" else Hash.digest(definition)
 
 func step(ticket: Dictionary) -> Dictionary:
 	if not _valid(ticket):
@@ -402,9 +408,10 @@ func step(ticket: Dictionary) -> Dictionary:
 			# RDB declarations are string-keyed JSON data. The serializer
 			# sorts the same keys without allocating a second record tree.
 			var definition: Dictionary = _stage.blocks[p.block].definition
-			_stage.block_versions[p.block] = Hash.digest_plain(definition) if definition.format == "RDB" else Hash.digest(definition)
+			_stage.block_versions[p.block] = _block_version(p.block,definition)
 	var block: Dictionary = _stage.blocks[p.block]
 	if not block.ok: return _discard(block.get("kind","failed"),block.get("reason","Required block failed."),p.id,block)
+	if _stage.has("slice"): return _records_step(p,block,_stage.slice)
 	var checked_block := _stage_block(block,p)
 	if not checked_block.ok: return _discard(checked_block.get("kind","unsupported"),checked_block.get("reason","Required block failed."),p.id,checked_block)
 	var expected_environment: Dictionary = _stage.input.data.get("context",{}).get("classic_environment",{})
@@ -427,12 +434,26 @@ func step(ticket: Dictionary) -> Dictionary:
 	if p.context == "dungeon":
 		var source: Dictionary = block.definition.get("environment_observation",{}).get("source_input",{})
 		preload("res://scripts/loc/automap_index.gd").add_block(_stage.map_runtime.cells,placed.transform,source.get("name",""))
-	var fixed_body: StaticBody3D
 	var protected_targets := {}
-	for record: Dictionary in _records(block,p):
+	var records := _records(block,p)
+	for record: Dictionary in records:
 		if record.get("action",{}).get("kind",0) != 0 and not record.action.target.is_empty(): protected_targets[record.action.target] = true
-	var scoped: Array = []
-	for record: Dictionary in _records(block,p):
+	return _records_step(p,block,{"placed":placed,"body":null,"protected":protected_targets,"records":records,"scoped":[],"next":0})
+
+func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Dictionary:
+	var placed: Node3D = progress.placed
+	var fixed_body: StaticBody3D = progress.body
+	var protected_targets: Dictionary = progress.protected
+	var scoped: Array = progress.scoped
+	var sliced: bool = _stage.has("street")
+	var start := Time.get_ticks_usec()
+	for i: int in range(progress.next,progress.records.size()):
+		if sliced and i > progress.next and Time.get_ticks_usec()-start >= 3500:
+			progress.next = i
+			progress.body = fixed_body
+			_stage.slice = progress
+			return {"ok":true,"kind":"staging","destination_ready":false}
+		var record: Dictionary = progress.records[i]
 		var key := record_key(p.id,record.id)
 		var binding := {"identity":_binding_identity(p,record),"definition":block.identity.duplicate(true),"record":record.duplicate(true),"transform":placed.transform * _record_pose(record,block,p),"instance":"loc-transient:%d:%d:%s" % [get_instance_id(),_serial,key]}
 		binding.attack_handling = "owner-required" if protected_targets.has(record.id) or record.get("door_metadata",{}).get("candidate",false) or record.get("action",{}).get("kind",0) != 0 or record.has("unused_action") else "static-impact"
@@ -466,7 +487,7 @@ func step(ticket: Dictionary) -> Dictionary:
 			var decoration := preload("res://scripts/data/geometry_solidity.gd").decoration(_stage.solidity,record,geometry.prototype,protected_targets.has(record.id))
 			binding.solidity = "decoration" if decoration else "solid"
 			geometry.collision.disabled = decoration
-			if not decoration and _stage.ticket.request.get("area",{}).get("kind","dungeon") == "dungeon":
+			if not decoration and _stage.ticket.request.get("area",{}).get("kind","dungeon") in ["dungeon","interior"]:
 				_stage.map_runtime.required_shapes.append(geometry.collision)
 			geometry.collision.set_meta("scoped_record",key)
 			geometry.collision.set_meta("climb_mesh",geometry.prototype.climb_mesh)
@@ -523,6 +544,7 @@ func step(ticket: Dictionary) -> Dictionary:
 			if not extra.ok: return _discard(extra.get("kind","failed"),extra.get("reason","Required record metadata failed."),binding.identity,extra)
 		_stage.bindings[key] = binding
 		scoped.append(key)
+	_stage.erase("slice")
 	_stage.occurrences.append({"placement":p.duplicate(true),"definition":block.identity.duplicate(true),"transform":placed.transform,"records":scoped})
 	var scenery := _prepare_scenery(block,p,placed)
 	if not scenery.ok: return _discard(scenery.get("kind","required_asset_failed"),"Declared scenery preparation failed.",p.id,scenery)
@@ -572,7 +594,8 @@ func _doors() -> Dictionary:
 func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 	if presentation == null: return {"ok":true}
 	var placements: Array = []
-	for record: Dictionary in _records(block,p):
+	var records := _records(block,p)
+	for record: Dictionary in records:
 		if record.type != "flat" or not record.has("texture"): continue
 		var selector: Dictionary = registry.point_query("av.world-presentation",{"archive":record.texture.archive,"record":record.texture.record})
 		if not selector.ok: return selector
@@ -1027,6 +1050,7 @@ func activation_scope(ticket: Dictionary) -> String:
 ## The staged viewport and the parked rollback root retain independent
 ## transforms. Authored declarations, indices and shape IDs never move.
 func layout_offset(ticket: Dictionary) -> Vector3:
+	if is_instance_valid(_prepared_root) and _prepared.get("ticket") == ticket: return _prepared_root.position
 	if is_instance_valid(_live) and _committed.get("ticket") == ticket: return _live.position
 	return Vector3.ZERO
 
@@ -1087,14 +1111,22 @@ func registered(ticket: Dictionary) -> bool:
 func frame_current(ticket: Dictionary, expected: Vector3) -> bool:
 	return is_instance_valid(_live) and _live.is_inside_tree() and _live.transform == Transform3D(Basis.IDENTITY,expected) and _committed.get("ticket") == ticket and _suspended.is_empty() and geometry_context(ticket).get("collision_ready",false)
 
+func prepare_offset(ticket: Dictionary, offset: Vector3) -> bool:
+	if core == null or not core.world.crossing.owns_layout(ticket) or not Frame.bounded(offset) or _prepared.get("ticket") != ticket: return false
+	_translate_root(_prepared_root,offset)
+	return registered(ticket)
+
 func set_layout_offset(offset: Vector3) -> void:
-	_live.position = offset
-	_live.force_update_transform()
+	_translate_root(_live,offset)
+
+func _translate_root(root: Node3D, offset: Vector3) -> void:
+	root.position = offset
+	root.force_update_transform()
 	# Static bodies can otherwise reach the physics server one frame late.
 	# Flush existing nodes, never reparent or reconstruct collision resources.
-	for body: CollisionObject3D in _live.find_children("*","CollisionObject3D",true,false):
+	for body: CollisionObject3D in root.find_children("*","CollisionObject3D",true,false):
 		body.force_update_transform()
-	_live.reset_physics_interpolation()
+	root.reset_physics_interpolation()
 
 ## Static authored environmental qualification, separate from collision. The
 ## general WORLD/water providers are not inferred from a ready floor or texture.

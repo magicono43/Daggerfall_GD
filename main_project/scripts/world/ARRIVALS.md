@@ -145,8 +145,9 @@ Use `world.residency.handle(area_id)` and `door(token, entrance_id)` for
 current targets. A definition can exist before either succeeds.
 `path_ready(token, start, end, radius)` tests coverage of a local sweep.
 MOVE still checks actual clearance. A building entrance is distinct from
-an arch. Its interaction reports unavailable until its interior owner is
-delivered. Activating a neighbor changes no discovery, political region,
+an arch. A bounded inspection-only host has no transfer authority.
+Qualified settlements use the [live operation](#street-and-occupied-building).
+Mounting a neighboring block changes no discovery, political region,
 visit, reset or location membership.
 
 ## Settlement presence and delivery
@@ -198,8 +199,8 @@ The [author guide](../../content/geography/DISCOVERY.md) covers sources.
 door and parent membership. Its child view preserves the towns and keys
 the building by site, layout, placement and building, extending that
 key with the interior ID. A dungeon instead uses its anchored layout
-and has no outdoor town. No child can be entered via this read. Real
-building traversal still requires a committed arrival provider. MOVE Info
+and has no outdoor town. The read cannot initiate entry. The crossing owner
+commits eligible trips through a separate operation. MOVE Info
 checks the live nearest ray twice, around the synchronous request, and
 WORLD checks the active door, placement and interior before commitment.
 Only the provider attesting a successful building arrival can supply the
@@ -396,3 +397,28 @@ interrupted by that timer.
   list, operation log, earlier assignment or previous placement history is
   needed. The session's exterior-initialization bit selects the next reveal.
   The optional observer receives timestamps only when explicitly installed.
+
+## Street and occupied building
+
+Use the locked [settlement records](../../content/scenarios/DUNGEON_CROSSINGS.md#geographic-settlements).
+A district index narrows selection by physical host and signed pixel.
+WORLD tests actual footprints and loads nearby blocks from the current
+terrain window. The home anchor, current pixel, political region and
+contained site can differ. Placement, swept movement and sight recheck
+required geometry. One optional worker may overlap one newly required
+worker. Idle lookahead reuses only a single unchanged envelope, invalidated
+by motion, reach or terrain revision. Current contacts still require live
+registration. A general marker resolves against the installed bed, then
+passes the same local authorization and capsule checks.
+
+A current exterior hit selects the exact building. Check physical lock,
+declared hours, holidays, permission and existing WORLD claims. Info and
+successful entry use independent policies. A covered entry can display
+the shop quality message before black. The committed WORLD kind is
+`building` for LOC's scoped `interior`. A return uses the activated
+exit's paired street surface and a fresh LOCAL frame. Neither direction
+performs a dungeon reset. The PH visit stays dormant until real dungeon
+entry. Both handoffs use the existing CORE gate, provisional collision,
+MOVE pose and presentation agreement. Roll back to a verified source
+before release. Irreversible loss remains covered for recovery. See the
+[owner lifetimes](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#occupied-buildings-and-their-parent-street).

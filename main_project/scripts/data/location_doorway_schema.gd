@@ -51,7 +51,8 @@ static func reason(value: Variant) -> String:
 		exteriors[exterior] = true
 		if alias: continue
 		var landing: Variant = link.get("landing")
-		if not landing is Dictionary or landing.size() != 4 or not stable_id(landing.get("record")) or not vector(landing.get("forward")) or not landing.get("additional_entry") is bool: return "Explicit marker, facing and additional role declaration required."
+		if not landing is Dictionary or landing.size() != 4+int(landing.has("sill_mm")) or not stable_id(landing.get("record")) or not vector(landing.get("forward")) or not landing.get("additional_entry") is bool: return "Explicit marker, facing and additional role declaration required."
+		if landing.has("sill_mm") and not Common.integer(landing.sill_mm,1,50): return "Expected the measured low door sill in millimetres."
 		var problem := guard_reason(landing.get("guard"),true)
 		if not problem.is_empty(): return problem
 		var forward := Vector3(float(landing.forward[0]),float(landing.forward[1]),float(landing.forward[2]))

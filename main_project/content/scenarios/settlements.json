@@ -1,0 +1,63 @@
+{
+  "domain": "world.arrivals",
+  "path": "packs/classic",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "gothway",
+      "value": {
+        "schema": "exterior-area-v1",
+        "kind": "settlement",
+        "site": "packs/classic#place-04328",
+        "host": "packs/ph#exterior",
+        "layout": "packs/classic#place-04328",
+        "tile_origin": [
+          32,
+          40
+        ],
+        "priority": 0,
+        "hidden": false,
+        "buildings": [
+          {
+            "placement": "placement-00003",
+            "building": "building-0014",
+            "inspect": true,
+            "enter": true,
+            "name": "The Adventurer's Trading Post",
+            "access": {
+              "type": 9,
+              "quality": 3,
+              "name_seed": 2609,
+              "faction": 510,
+              "open": 6,
+              "close": 23,
+              "closures": [
+                "suns-rest"
+              ],
+              "permission": true,
+              "locked": false,
+              "quality_text": 270
+            }
+          }
+        ],
+        "markers": [
+          {
+            "id": "east-approach",
+            "position": [415, 0.91, -58.575],
+            "yaw": 90
+          }
+        ],
+        "fade": {
+          "first": 1.5,
+          "enter": 0.5,
+          "exit": 0.7
+        },
+        "blocked": "The way is blocked.",
+        "provenance": {
+          "source": "Classic MAPS.BSA region 17 place 197 and BLOCKS.BSA GENRAM00.RMB subrecord 14, edition layout profile. External user-provided data.",
+          "reference": "DFU 1.1.1 RMBLayout, BuildingDirectory, PlayerActivate, ClimateSwaps and TerrainHelper (MIT). Project-authored guards, bindings and access."
+        }
+      }
+    }
+  ]
+}

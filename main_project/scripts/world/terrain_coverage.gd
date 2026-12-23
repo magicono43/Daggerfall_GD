@@ -12,6 +12,7 @@ var anchor: Dictionary
 var fit: Dictionary
 var display := Display.new()
 var active := {}
+var revision := 0 # Installed physical bindings only. Decoration retains support.
 var links := {}
 var _window: WeakRef
 var _home: Vector2i
@@ -52,6 +53,7 @@ func remove(p: Vector2i) -> void:
 	if active.has(p):
 		active[p].close()
 		active.erase(p)
+		revision += 1
 
 func usable(p: Vector2i) -> bool:
 	return active.has(p) and active[p].usable(root)
@@ -148,6 +150,7 @@ func exchange(group: Dictionary) -> Dictionary:
 	for p: Vector2i in group:
 		remove(p)
 		active[p] = group[p]
+		revision += 1
 		links[p] = {}
 		_decorations[p] = true
 	for p: Vector2i in group:

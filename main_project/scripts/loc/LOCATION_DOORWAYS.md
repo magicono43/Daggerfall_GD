@@ -152,8 +152,8 @@ to the same mark. A live occurrence attests the exterior hit and WORLD
 checks its current parent town. For successful traversal the crossing
 owner must also attest the exact session, committed endpoint, entrance
 and placed interior. Detached links, uncommitted reservations and
-inspection are insufficient to establish arrival. This second route is
-controlled coverage pending the actual building transfer provider.
+inspection are insufficient to establish arrival. The [settlement route](#live-settlement-endpoints)
+exercises this attestation through the committed crossing owner.
 
 Arrival requests retain the original seven fields and CORE ticket, with
 `area` plus `arrival={route:<link ID>,kind:"doorway",doorway:<same link ID>}`.
@@ -199,3 +199,18 @@ stable definitions/identities and tolerant source anchor/facing values; it is no
 SAVE restoration. Increment 3 retains full active-shape validation, bounded local
 corrections, physical pose commitment and transition completion. WORLD, gameplay
 state, native SAVE, full story entry and parent IMP-013/M2 gates remain open.
+
+## Live settlement endpoints
+
+A published [building policy](../../content/scenarios/DUNGEON_CROSSINGS.md#geographic-settlements)
+must name a placed child with a canonical paired doorway. Exterior hit
+triangles belong to one registered occurrence. Entry uses that link's
+guarded marker in the isolated room. An optional integer `sill_mm` on
+the landing qualifies the measured bottom of its exit aperture in
+millimetres. It never shifts the marker, relaxes reach or skips clearance.
+Exit re-reads the selected canonical street link from its provisional
+host, applies the actual bed height and origin, and issues the marker
+again against live physics. Independent exits retain their own exterior
+pair. Entry-only aliases have no selectable interior exit. The stock
+shop has one exit. Multiple-link schema support does not claim a second
+playable stock exit.

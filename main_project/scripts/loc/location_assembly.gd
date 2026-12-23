@@ -8,6 +8,22 @@ const Traversal = preload("res://scripts/loc/dungeon_traversal.gd")
 var _directories := {}
 # Only private child assemblers borrow a qualified host floor.
 var _floor_host: WeakRef
+const Streets = preload("res://scripts/data/settlement_inputs.gd")
+var street := {} # Assigned only to a private, single-placement worker.
+var shared_street := {}
+
+func _layout_input(request: Dictionary) -> Dictionary:
+	if street.is_empty(): return super._layout_input(request)
+	if request.layout != street.layout or request.content_ticket != registry.content_ticket(): return _result("stale")
+	if shared_street.has("input"): return shared_street.input.duplicate(true)
+	var read := super._layout_input(request)
+	if not read.ok: return read
+	var grid: Dictionary = read.data.get("location_assembly",{}).get("streets",{})
+	if grid.is_empty(): return _result("missing","Street assembly absent.")
+	var problem := Streets.check_grid(grid,read.data.placements)
+	if not problem.is_empty(): return _result("incompatible_binding",problem)
+	shared_street.input = read.duplicate(true)
+	return read
 
 func prepare_occurrence(owner: RefCounted, ticket: Dictionary) -> Node:
 	if owner == null or core == null or (owner != core.world.residency and not core.world.crossing.owns_residency(owner)): return null
@@ -41,6 +57,7 @@ func _select_placements(input: Dictionary, request: Dictionary) -> Dictionary:
 			if not preload("res://scripts/mod/package_library.gd").valid_id(area.get(field)): return _result("invalid","Stable scoped interior identity required.")
 	var selected: Array = input.data.placements.filter(func(p: Dictionary): return p.context == "exterior" or (p.context == "interior" and area.kind == "interior"))
 	if area.kind == "interior": selected = selected.filter(func(p: Dictionary): return p.id == area.placement)
+	if not street.is_empty(): selected = selected.filter(func(p: Dictionary): return p.id == street.placement)
 	if selected.is_empty(): return _result("missing","Requested RMB placement is absent; no substitute destination.")
 	if not input.data.has("location_assembly"): return _result("unsupported","Required RMB assembly profile unavailable.")
 	# Dungeon context/arrival declarations never qualify an exterior/interior.
@@ -62,6 +79,21 @@ func _stage_block(block: Dictionary, p: Dictionary) -> Dictionary:
 		_stage.location_buildings = {}
 		_stage.location_markers = {}
 		_stage.palette = {"material_slots":{}}
+		var grid: Dictionary = _stage.input.data.location_assembly.get("streets",{})
+		if not grid.is_empty():
+			var problem := Streets.check_grid(grid,_stage.input.data.placements)
+			if not problem.is_empty(): return _result("incompatible_binding",problem)
+			_stage.model_guards = {}
+			for guard: Dictionary in grid.models:
+				if guard.placement == p.id: _stage.model_guards[guard.record] = guard
+			_stage.palette.material_slots = grid.climate
+			if area.kind == "interior":
+				if _stage.input.data.location_assembly.get("actor_environment",{}).get("water") != "dry": return _result("unsupported","Dry interior environment required.")
+				_stage.environment = preload("res://scripts/loc/dungeon_environment.gd").new()
+				return _stage.environment.prepare({"areas":[],"water":[]})
+			if not street.is_empty():
+				_stage.street = street
+				_stage.materials.share_images(shared_street)
 	return {"ok":true}
 
 func _placement_pose(p: Dictionary) -> Transform3D:
@@ -151,11 +183,66 @@ func _after_block(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionar
 		if not r.get("marker_purpose","").is_empty() or r.has("marker_roles"):
 			var key := record_key(p.id,r.id)
 			_stage.location_markers[key] = {"identity":_stage.bindings[key].identity.duplicate(true),"interior":area.get("instance",""),"building":r.get("building_id",""),"roles":_marker_roles(r,area.kind),"transform":_stage.bindings[key].transform,"binding_ready":false,"record":r.duplicate(true)}
+	if _stage.input.data.location_assembly.has("streets"):
+		var props := _placed_flats(block,p,placed,area)
+		if not props.ok: return props
 	if area.kind == "interior":
 		if not _records(block,p).any(func(r: Dictionary): return r.type == "model"): return _result("missing","Interior has no required models.")
 		return {"ok":true}
-	if _floor_host != null: return {"ok":true}
+	if _floor_host != null and street.is_empty(): return {"ok":true}
 	return _ground(block,p,placed)
+
+## Stationary placed people are scoped to their actual room. Require the
+## authored identity, body and image together. No service, dialogue or AI
+## eligibility is inferred from a classic faction number.
+func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dictionary) -> Dictionary:
+	var grid: Dictionary = _stage.input.data.location_assembly.streets
+	var people := {}
+	for person: Dictionary in grid.people:
+		if person.interior == area.get("instance"): people[person.record] = person
+	_stage.occupants = {}
+	for r: Dictionary in _records(block,p):
+		if r.type not in ["flat","person"]: continue
+		var t: Dictionary = r.texture
+		var actor: bool = r.type == "person"
+		if not actor:
+			if t.archive == 199:
+				if t.record in [15,16,19]: return _result("provider_pending","Required encounter or treasure marker "+r.id)
+				continue
+			var selector: Dictionary = registry.point_query("av.world-presentation",{"archive":t.archive,"record":t.record})
+			if not selector.ok: return selector
+			if not selector.profile.is_empty(): continue # Already bound by _prepare_scenery.
+		elif not people.has(r.id) or people[r.id].faction != r.faction_id or not Streets.N.equal_input(people[r.id].texture,[t.archive,t.record]):
+			return _result("provider_pending","Required placed person changed at "+p.id+"/"+r.id)
+		var anchor := _record_pose(r,block,p).origin
+		var pixels: Dictionary = _stage.materials.image(t.archive,t.record,0)
+		if not pixels.ok: return _result("required_asset_failed","Missing flat %s at %s/%s: %s" % [t,p.id,r.id,pixels.get("reason","")])
+		var sprite := Sprite3D.new()
+		sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sprite.texture = ImageTexture.create_from_image(pixels.image)
+		sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sprite.pixel_size = Frame.CLASSIC_METRES
+		sprite.position = anchor+Vector3.UP*sprite.pixel_size*pixels.size.y*0.5
+		placed.add_child(sprite)
+		if not actor: continue
+		if _stage.body_nodes.size() >= _stage.body_limit: return _result("physics_capacity","No occupant body available.")
+		var body := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		var capsule := CapsuleShape3D.new()
+		capsule.radius = 0.3
+		capsule.height = 1.8
+		shape.shape = capsule
+		shape.position = anchor+Vector3.UP*0.9
+		var key := record_key(p.id,r.id)
+		shape.set_meta("scoped_record",key)
+		body.add_child(shape)
+		placed.add_child(body)
+		_stage.body_nodes[body.get_instance_id()] = body
+		_stage.occupants[key] = {"identity":_stage.bindings[key].identity,"faction":r.faction_id,"services":false}
+		people.erase(r.id)
+	if not people.is_empty(): return _result("missing","Missing required occupant "+str(people.keys()))
+	return {"ok":true}
 
 static func _marker_roles(record: Dictionary, context: String) -> Array:
 	if record.has("marker_roles"): return record.marker_roles.duplicate()
@@ -240,6 +327,9 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 			Geometry.release(visual)
 			return applied
 	placed.add_child(visual)
+	if not street.is_empty():
+		# WORLD owns the entire fitted collision bed.
+		return Traversal.nature(self,_stage,ground,placed,record_key(p.id,"@ground")) if presentation != null and _stage.input.data.location_assembly.has("nature_archive") else {"ok":true}
 	var body := StaticBody3D.new()
 	placed.add_child(body)
 	_stage.body_nodes[body.get_instance_id()] = body
@@ -274,6 +364,29 @@ func _doors() -> Dictionary:
 	if not _rmb(): return super._doors()
 	var started := Time.get_ticks_usec()
 	var prepared := _prepare_doorways()
+	if prepared.ok and not street.is_empty():
+		for item: Dictionary in street.buildings:
+			if item.placement != street.placement: continue
+			var source := {}
+			for p: Dictionary in _stage.input.data.location_assembly.streets.blocks:
+				var decoded: Dictionary
+				if p.id == item.placement or _stage.variant.get("blocks",{}).has(p.id):
+					decoded = _link_block(p)
+				else:
+					if not shared_street.has("headers"): shared_street.headers = {}
+					if not shared_street.headers.has(p.block):
+						var read: Dictionary = layouts.street_headers(registry,p)
+						if not read.ok: return read
+						shared_street.headers[p.block] = read
+					decoded = shared_street.headers[p.block]
+				if not decoded.ok: return decoded
+				source[p.block] = decoded
+				if p.id == item.placement: break
+			var meta := Streets.metadata(_stage.input.data,source,item)
+			var a: Dictionary = item.access
+			if meta.is_empty() or meta.building_type != a.type or meta.quality != a.quality or meta.name_seed != a.name_seed or meta.faction_id != a.faction:
+				return _result("incompatible_binding","Building source mismatch at "+item.placement+"/"+item.building)
+			_stage.location_buildings[record_key(item.placement,item.building)].metadata = meta.duplicate(true)
 	if not prepared.ok: return prepared
 	for rule: Dictionary in _stage.input.data.location_assembly.hit_rules:
 		for id: String in rule.candidates:
@@ -343,7 +456,19 @@ func _candidate_extension(candidate: Dictionary) -> void:
 			if candidate.markers.has(key):
 				candidate.markers[key].binding_ready = true
 				if link.landing.additional_entry and not candidate.markers[key].roles.has("entry"): candidate.markers[key].roles.append("entry")
-	candidate.binding_ready = candidate.binding_ready and candidate.pending_static_door_bindings.is_empty()
+	if not street.is_empty():
+		# Every unlinked static surface remains solid and explicitly unavailable.
+		# Action doors and other required owners can never use this classification.
+		candidate.unavailable_doors = candidate.pending_static_door_bindings.duplicate()
+		candidate.binding_ready = candidate.action_doors.is_empty() and candidate.pending_action_bindings.is_empty()
+	elif candidate.area.kind == "interior" and _stage.input.data.location_assembly.has("streets"):
+		candidate.environment_version = Hash.digest([PROFILE,candidate.actor_environment])
+		candidate.marker_ready = candidate.binding_ready
+		candidate.marker_version = candidate.doorway_version
+		candidate.binding_ready = candidate.binding_ready and candidate.pending_door_bindings.is_empty()
+		candidate.occupants = _stage.get("occupants",{}).duplicate(true)
+	else:
+		candidate.binding_ready = candidate.binding_ready and candidate.pending_static_door_bindings.is_empty()
 	if candidate.binding_ready: candidate.pending_providers.erase("entrance-exit-bindings")
 	candidate.geometry_version = Hash.digest([candidate.geometry_version,PROFILE,_stage.materials.asset_version()])
 	if candidate.area.kind == "exterior":
@@ -381,11 +506,21 @@ func _candidate_extension(candidate: Dictionary) -> void:
 func _link_failure(kind: String, link: Variant, target: Variant, reason: String) -> Dictionary:
 	return _result(kind,"Doorway %s -> %s: %s" % [str(link),str(target),reason])
 
+## The streamed unit already checked its immutable grid, edition and exact
+## block bytes. Never serialize every other room twice just to identify this
+## private mesh. Authored and variant records retain the full digest.
+func _block_version(ref_: String, definition: Dictionary) -> String:
+	if not street.is_empty() and _stage.variant.get("blocks",{}).is_empty():
+		for block: Dictionary in _stage.input.data.location_assembly.streets.blocks:
+			if block.block == ref_ and not block.payload.is_empty():
+				return Hash.digest([street.version,ref_,block.payload,PROFILE])
+	return super._block_version(ref_,definition)
+
 ## Preparation-only resource reuse. Point queries use the published narrow index.
 func _link_block(p: Dictionary) -> Dictionary:
 	if not _stage.blocks.has(p.block):
 		_stage.blocks[p.block] = _stage.variant.blocks[p.id] if _stage.variant.get("blocks",{}).has(p.id) else layouts.decode_block(registry,p.block)
-		if _stage.blocks[p.block].ok: _stage.block_versions[p.block] = Hash.digest(_stage.blocks[p.block].definition)
+		if _stage.blocks[p.block].ok: _stage.block_versions[p.block] = _block_version(p.block,_stage.blocks[p.block].definition)
 	return _stage.blocks[p.block]
 
 func _link_record(p: Dictionary, building: String, record: String, context: String, guard: Dictionary) -> Dictionary:
@@ -450,6 +585,9 @@ func _prepare_doorways() -> Dictionary:
 	_stage.doorway_links = {}
 	var definition: Dictionary = _stage.input.data.location_assembly.get("doorways",{})
 	var crossing: bool = _stage.has("traversal") and _stage.ticket.request.get("arrival",{}).get("route","") in _stage.traversal.arrivals
+	if not street.is_empty() and not definition.is_empty():
+		definition = {"interiors":definition.interiors.filter(func(item: Dictionary): return item.placement == street.placement),
+			"links":definition.links.filter(func(item: Dictionary): return item.exterior.placement == street.placement)}
 	if definition.is_empty():
 		return _result("missing_binding","Arrival requires explicit location doorway declarations.") if _stage.ticket.request.has("arrival") and not crossing else {"ok":true}
 	var placements := {}
@@ -486,6 +624,13 @@ func _prepare_doorways() -> Dictionary:
 		# Side is geometric; explicit authored unit facing is a separate fact.
 		if (pose.origin-exit.position).dot(exit.normal) <= Frame.POSITION_TOLERANCE: return _link_failure("incompatible_binding",link.id,r.id,"Landing is not on the declared interior doorway side.")
 		var projected: Vector3 = pose.origin-exit.normal*(pose.origin-exit.position).dot(exit.normal)
+		# Some classic planes begin one layout unit above the sole marker.
+		# Verify the exact declared sill. Keep the original sole for MOVE.
+		if link.landing.has("sill_mm"):
+			var bottom := INF
+			for point: Vector3 in exit.points: bottom = minf(bottom,point.y)
+			projected.y += float(link.landing.sill_mm)*0.001
+			if absf(projected.y-bottom) > Frame.POSITION_TOLERANCE: return _link_failure("incompatible_binding",link.id,r.id,"Measured sill guard mismatch.")
 		var in_aperture := false
 		for at in range(1,exit.points.size()-1):
 			if _on_triangle(projected,exit.points[0],exit.points[at],exit.points[at+1]): in_aperture = true
@@ -556,9 +701,19 @@ func _prepare_doorways() -> Dictionary:
 		if request.area.kind == "interior" and (request.area.placement != target.placement or request.area.building != target.building or request.area.instance != target.id): return _link_failure("incompatible_binding",intended.route,request.area,"Arrival cannot retarget interior identity.")
 	return {"ok":true}
 
+func building_link(ticket: Dictionary, id: String) -> Dictionary:
+	var view := _view(ticket)
+	if view.get("area",{}).get("kind") != "interior" or not view.get("binding_ready",false): return {}
+	var link: Dictionary = view.doorway_links.get(id,{})
+	if link.is_empty() or link.interior.id != view.area.instance: return {}
+	return link.duplicate(true)
+
 func marker_candidate(ticket: Dictionary, route: String, index := 0) -> Dictionary:
 	var view := _view(ticket)
 	if view.is_empty(): return _result("stale")
+	if index == 0 and view.get("area",{}).get("kind") == "exterior" and core != null and core.get("world") != null and core.world.crossing != null:
+		var street_link: Dictionary = core.world.crossing.street_link(ticket,route)
+		if not street_link.is_empty(): return _door_anchor(view,ticket,route,street_link,true)
 	if view.get("traversal",{}).get("arrivals",{}).has(route):
 		if index != 0: return _result("exhausted","A named doorway has no substitute landing.")
 		if ticket.request.has("arrival") and ticket.request.arrival.route != route: return _result("route_mismatch","Original doorway intent changed.")
@@ -568,12 +723,14 @@ func marker_candidate(ticket: Dictionary, route: String, index := 0) -> Dictiona
 	if ticket.request.has("arrival") and route != ticket.request.arrival.route: return _result("route_mismatch","Original selected doorway cannot be retargeted.")
 	if index != 0: return _result("exhausted","Doorway links have one intended landing, no fallback.")
 	if not view.doorway_links.has(route): return _result("missing_binding","Selected doorway has no verified binding: "+route)
-	var link: Dictionary = view.doorway_links[route]
+	return _door_anchor(view,ticket,route,view.doorway_links[route],ticket.request.has("arrival"))
+
+func _door_anchor(view: Dictionary, ticket: Dictionary, route: String, link: Dictionary, bound: bool) -> Dictionary:
 	var entering: bool = view.area.kind == "interior"
 	if not entering and link.has("entry_alias_of"): return _result("entry_only","Entry alias has no independent interior exit.")
 	if entering and (view.area.instance != link.interior.id or view.area.building != link.interior.building or view.area.placement != link.interior.placement): return _result("incompatible_binding","Prepared geometry belongs to another interior instance.")
 	var marker: Dictionary = link.landing.marker.duplicate(true) if entering else {"layout":view.layout.duplicate(true),"placement":link.exterior.placement,"record":link.exterior.record,"plane":link.exterior.plane,"kind":"exterior-door-anchor"}
-	var result := {"ok":true,"kind":"marker_anchor","ticket":ticket.duplicate(true),"route":route,"route_kind":"doorway","doorway":route,"entrance":link.exterior.duplicate(true),"exit":link.exit.duplicate(true),"interior":link.interior.duplicate(true),"marker":marker,"return":link.exterior.duplicate(true),"position":link.landing.position if entering else link.outside_position,"forward":link.landing.forward if entering else link.outside_forward,"frame":Frame.FRAME,"pose_kind":"source-marker-anchor" if entering else "authored-doorway-anchor","desired_context":{"space":link.interior.duplicate(true) if entering else {"layout":view.layout.duplicate(true),"kind":"exterior"},"doorway_side":"interior" if entering else "exterior","movement_owner_pending":true},"layout_version":view.layout_version,"geometry_version":view.geometry_version,"context_version":view.context_version,"marker_version":view.doorway_version,"activation_session":view.get("activation_session",""),"geometry_ready":true,"context_ready":true,"binding_ready":true,"route_intent_bound":ticket.request.has("arrival"),"destination_ready":false,"owner_state_ready":false,"placement_validated":false,"placement_committed":false,"save_compatible":false,"events":[],"provenance":link.provenance.duplicate(true)}
+	var result := {"ok":true,"kind":"marker_anchor","ticket":ticket.duplicate(true),"route":route,"route_kind":"doorway","doorway":route,"entrance":link.exterior.duplicate(true),"exit":link.exit.duplicate(true),"interior":link.interior.duplicate(true),"marker":marker,"return":link.exterior.duplicate(true),"position":link.landing.position if entering else link.outside_position,"forward":link.landing.forward if entering else link.outside_forward,"frame":Frame.FRAME,"pose_kind":"source-marker-anchor" if entering else "authored-doorway-anchor","desired_context":{"space":link.interior.duplicate(true) if entering else {"layout":view.layout.duplicate(true),"kind":"exterior"},"doorway_side":"interior" if entering else "exterior","movement_owner_pending":true},"layout_version":view.layout_version,"geometry_version":view.geometry_version,"context_version":view.context_version,"marker_version":view.doorway_version,"activation_session":view.get("activation_session",""),"geometry_ready":true,"context_ready":true,"binding_ready":true,"route_intent_bound":bound,"destination_ready":false,"owner_state_ready":false,"placement_validated":false,"placement_committed":false,"save_compatible":false,"events":[],"provenance":link.provenance.duplicate(true)}
 	result.activation_version = view.get("activation_version","")
 	result.placement_policy = view.placement_policy.duplicate(true)
 	result.handoff_id = Hash.digest([ticket,result.activation_session,result.activation_version,result.layout_version,result.marker_version,route,marker,result.desired_context,link.exterior.id,link.exit.id,result.placement_policy])
@@ -648,14 +805,21 @@ func building_candidates(layout: String, field: String, value: int) -> Dictionar
 static func _on_triangle(point: Vector3, a: Vector3, b: Vector3, c: Vector3) -> bool:
 	var normal := (b-a).cross(c-a)
 	if normal.length_squared() < 0.00000001: return false
-	if absf(normal.normalized().dot(point-a)) > Frame.POSITION_TOLERANCE: return false
-	var u := b-a
-	var v := c-a
-	var w := point-a
-	var denominator := u.dot(u)*v.dot(v)-u.dot(v)*u.dot(v)
-	var s := (v.dot(v)*w.dot(u)-u.dot(v)*w.dot(v))/denominator
-	var t := (u.dot(u)*w.dot(v)-u.dot(v)*w.dot(u))/denominator
-	return s >= 0.0 and t >= 0.0 and s+t <= 1.0
+	normal = normal.normalized()
+	var distance := normal.dot(point-a)
+	if absf(distance) > Frame.POSITION_TOLERANCE: return false
+	# Evaluate each shared edge in scalar (double) precision. Two separately
+	# rounded Vector3 barycentric sums could both reject the door diagonal.
+	var projected := point-normal*distance
+	var x := (normal.abs().max_axis_index()+1)%3
+	var y := (x+1)%3
+	var ab := _edge_side(a,b,projected,x,y)
+	var bc := _edge_side(b,c,projected,x,y)
+	var ca := _edge_side(c,a,projected,x,y)
+	return (ab >= 0 and bc >= 0 and ca >= 0) or (ab <= 0 and bc <= 0 and ca <= 0)
+
+static func _edge_side(a: Vector3, b: Vector3, point: Vector3, x: int, y: int) -> float:
+	return (a[x]-point[x])*(b[y]-point[y])-(a[y]-point[y])*(b[x]-point[x])
 
 func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	var hit := super.geometry_ray(ticket,from,to,excluded)

@@ -2,6 +2,7 @@ extends RefCounted
 ## One current geographic view per live assignment. During a covered
 ## replacement the candidate is private until the accepted landing commits.
 const Routes = preload("res://scripts/world/arrival_routes.gd")
+const Buildings = preload("res://scripts/world/building_routes.gd")
 const Location = preload("res://scripts/world/location_context.gd")
 var _transition := 0
 var _offer := {} # Synchronous delivery only. Observers never receive this handle.
@@ -73,7 +74,8 @@ func prepare(route: Dictionary, side: String, pose: Vector3, offset := Vector3.Z
 	if areas == null: areas = w.residency
 	if side == "exterior" and (not areas._exterior or areas._host != route.get("exterior",route.get("host")) or areas._content != registry.content_ticket()):
 		return refuse("Required exterior membership assignment unavailable.")
-	resolved.membership = Location.at(areas._presence,pose,offset) if side == "exterior" else Location.empty()
+	resolved.membership = areas.membership(pose,offset,resolved.point) if side == "exterior" else Location.empty()
+	if side == "building": resolved.membership = Buildings.membership(route)
 	if not resolved.membership.ok: return resolved.membership
 	if side == "exterior":
 		var fit: Dictionary = areas.prepare_terrain(route,resolved.point,offset)
@@ -88,7 +90,11 @@ func initialize(scope: String) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	if scope != w._scope or active(): return refuse("Expected new scoped spatial assignment.")
 	var s: Dictionary = w._state
-	var candidates: Array = w.routes().anchors(s.layout,s.area.kind)
+	var candidates: Array = w.routes().anchors(s.layout,s.area.kind) if s.area.kind != "building" else []
+	if s.area.kind == "building":
+		var area := Buildings.site(w._assembly().registry,s.area.host,s.location)
+		if area.is_empty() or area.version != s.area.version or w._assembly().building_link(w._ticket,s.area.entrance).is_empty(): return refuse("Required building assignment changed.")
+		candidates.append(Buildings.anchor(area,s.area))
 	if candidates.is_empty() and not s.has("traversal"):
 		# Older standalone M2 rooms have no exterior mapping.
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
@@ -96,7 +102,7 @@ func initialize(scope: String) -> Dictionary:
 	var route := {}
 	for r: Dictionary in candidates:
 		if r.site != s.location: continue
-		if s.has("traversal") and s.traversal.doorway != r.doorway: continue
+		if s.area.kind != "building" and s.has("traversal") and s.traversal.doorway != r.doorway: continue
 		if not route.is_empty() and (r.pixel != route.pixel or r.tile_origin != route.tile_origin or r.site_region != route.site_region):
 			return refuse("Ambiguous WORLD site anchor.")
 		route = r
@@ -132,9 +138,9 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 	var w: RefCounted = _world.get_ref()
 	var previous := _view
 	_coverage = resolved.coverage
-	_view = resolved.point.merged({"session":w._scope,"layout":w._state.layout,"site":_route.site,"visit":w._state.visit.id,
+	_view = resolved.point.merged({"session":w._scope,"layout":w._state.layout,"site":_route.site,"visit":w._state.area.get("visit",w._state.visit.id),
 		"area":w._state.area.kind,"site_region":resolved.site_region,"region":resolved.region,
-		"terrain":resolved.terrain,"origin":translation,"generation":_generation,"doorway":w._state.get("traversal",{}).get("doorway","")})
+		"terrain":resolved.terrain,"origin":translation,"generation":_generation,"doorway":w._state.area.get("entrance",w._state.get("traversal",{}).get("doorway",""))})
 	_view.merge(resolved.membership)
 	if _view.area == "exterior" and (cause == "door" or not shift.is_empty() or previous.get("pixel") != _view.pixel):
 		if not w.residency.commit_frame(_route,_view): return _recover("Terrain frame unavailable.")
@@ -143,7 +149,7 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 	# On an unpopulated floor only a pixel/region or layout change can
 	# change the geographic context. Keep ordinary pose updates cheap.
 	var change := {}
-	if cause == "door" or not w.residency._presence.is_empty() or previous.pixel != published.pixel or previous.region != published.region:
+	if cause == "door" or not w.residency._presence.is_empty() or previous.towns != published.towns or previous.pixel != published.pixel or previous.region != published.region:
 		change = Location.change(previous,published,cause,_transition+1,published.doorway if cause == "door" else "")
 	if not change.is_empty():
 		_transition += 1
@@ -222,13 +228,14 @@ func synchronize(placement: Node3D, movement: Dictionary = {}) -> void:
 	if not changed and delta == Vector3.ZERO: return
 	_pose = pose
 	_serial = serial
-	if _view.area == "dungeon" and delta == Vector3.ZERO: return
+	if _view.area != "exterior" and delta == Vector3.ZERO: return
 	var resolved := resolve(w._assembly().registry,_route,Routes.travel(_route,pose,_view.area,translation),_coverage,w.residency if _view.area == "exterior" else null)
 	if not resolved.ok: return _recover(resolved.get("reason","Invalid geographic point."))
 	if _view.area == "exterior":
 		if _route.has("doorway") and not resolved.terrain.available: return _recover("Missing installed support.")
-		resolved.membership = Location.at(w.residency._presence,pose,translation)
+		resolved.membership = w.residency.membership(pose,translation,resolved.point)
 		if not resolved.membership.ok: return _recover("Ambiguous settlement membership.")
+	elif _view.area == "building": resolved.membership = Buildings.membership(_route)
 	else:
 		resolved.membership = Location.empty()
 		resolved.membership.interior = _view.interior

@@ -23,7 +23,10 @@ func declaration() -> Dictionary:
 		"operations":["add","replace","patch"],"required_resources":["packs/ph"],"capabilities":["data."+VERSION]}
 
 func bundled_contributions() -> Array:
-	return [{"root":ROOT,"file":"ph_crossing.json","version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+"/ph_crossing.json")}]
+	var files := []
+	for file: String in ["ph_crossing.json","settlements.json"]:
+		files.append({"root":ROOT,"file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes(ROOT+"/"+file)})
+	return files
 
 func validate_resource_path(path: String) -> String:
 	return "" if path.get_slice_count("/") == 2 and path.begins_with("packs/") and Door.stable_id(path.get_slice("/",1)) else "Use packs/<origin package ID>."
@@ -226,6 +229,16 @@ func validate_references(resources: Dictionary) -> Array:
 			var anchor: Dictionary = anchors.get(v.host,seen.get("frame/"+v.host,{}).get("value",{}))
 			if anchor.is_empty():
 				issues.append(_issue(row,"host","Unanchored exterior layout.",v.host))
+			elif v.kind == "settlement":
+				if not anchors.has(v.host) or anchor.site == v.site:
+					issues.append(_issue(row,"host","Streets require a paired terrain frame and separate site.",v.host))
+				elif _value(resources,Geo.DOMAIN,anchor.site).data.position == _value(resources,Geo.DOMAIN,v.site).get("data",{}).get("position"):
+					var s: Dictionary = _value(resources,LAYOUT,v.layout).get("data",{}).get("location_assembly",{}).get("streets",{})
+					if not s.is_empty():
+						var x: float = anchor.tile_origin[0]*Routes.TILE_METRES
+						var z: float = (128-anchor.tile_origin[1])*Routes.TILE_METRES
+						if Areas._overlap([x,z-102.4,x+102.4,z],Areas.Streets.rect(v,s)):
+							issues.append(_issue(row,"tile_origin","Street overlaps its original host floor.",v.site))
 			elif v.kind == "town":
 				var point: Variant = _value(resources,Geo.DOMAIN,anchor.site).get("data",{}).get("position")
 				if anchor.site == v.site or point != _value(resources,Geo.DOMAIN,v.site).get("data",{}).get("position"):
@@ -242,7 +255,11 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_layouts.clear()
 	_areas = Areas.new()
 	if not valid: return
-	_areas.publish(resources,_records(resources).filter(func(r: Dictionary): return r.value.schema == Areas.VERSION),_value)
+	var anchors := {}
+	for row: Dictionary in _records(resources):
+		var v: Dictionary = row.value
+		if v.schema == VERSION: anchors[v.exterior] = {"pixel":_value(resources,Geo.DOMAIN,v.site).data.position,"tile_origin":v.tile_origin}
+	_areas.publish(resources,_records(resources).filter(func(r: Dictionary): return r.value.schema == Areas.VERSION),_value,anchors)
 	# Build only on a validated final candidate. No full catalog reads while
 	# aiming, no scene handles or installed paths in the compatibility key.
 	var versions := {}

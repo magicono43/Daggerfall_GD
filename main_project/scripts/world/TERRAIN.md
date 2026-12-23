@@ -299,3 +299,17 @@ independent plant trials and batched decorative flats. See
 This calibration makes no exact DFU or original-executable parity claim.
 Discovery, wider persistence, authoring qualification and interactive
 vegetation remain outside this increment.
+
+## Dry settlement support
+
+A [settlement](../../content/scenarios/DUNGEON_CROSSINGS.md#geographic-settlements)
+contributes one fitted rectangular pad to its true map cell. The original
+PH clearing retains its cutout. Street terrain keeps one continuous Jolt
+bed across all adjoining pieces. Split its visual fallback by occurrence
+and hide a patch only when LOC owns the visible ground. Demand the
+declared overhang too. Check dry, level samples before mounting, reject
+height or water overrides that conflict with this support, and exclude
+obstructing decoration. Seasonal decoration can reuse the physical
+surface. Removing or exchanging it invalidates dependent street leases
+before the next step. The WORLD hold protects required reconstruction.
+A depleted optional job cannot certify a missing contact.

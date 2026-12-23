@@ -1,3 +1,7 @@
+**2026-12-22 · [Discovery facts accepted](evidence/IMP-026-1-DISCOVERY-2026-12-22.md).**
+Next is [playable world locations](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md)
+before IMP-026 Increment 2. IMP-026 and M3 remain open.
+
 **2026-12-22 · M3 order approved.** Follow the [five assignments](M3_WORLD_LOCATIONS_AND_TRAVEL.md#delivery-order).
 The playable locations assignment joins existing WORLD, LOC and MOVE work.
 IMP-026 and IMP-059 share the World Map. Playable Fast Travel precedes

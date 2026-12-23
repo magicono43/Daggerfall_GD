@@ -52,7 +52,7 @@ static func validate_links(a: Node, payloads: Dictionary) -> Dictionary:
 	# or motion driver may link it to the outdoor player.
 	var world: Dictionary = payloads.get("base/world",{})
 	if world.has("dormant"):
-		if not value.is_empty() or world.traversal.dungeon != loc.get("layout") or movement.layout != world.traversal.exterior: return fail("Exterior pose cannot attach to a dormant mechanism.")
+		if not value.is_empty() or world.traversal.dungeon != loc.get("layout") or movement.layout != world.get("layout") or world.get("area",{}).get("host",movement.layout) != world.traversal.exterior: return fail("A street or building pose cannot attach to a dormant mechanism.")
 		return {"ok":true}
 	var has_source: bool = loc.get("records",{}).values().any(func(r: Dictionary): return r.has("motion"))
 	if value.is_empty(): return fail("Required source mechanism native state missing.") if has_source else {"ok":true}

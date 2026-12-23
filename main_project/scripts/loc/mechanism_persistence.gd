@@ -28,7 +28,7 @@ func release_visit(owner: RefCounted) -> void:
 	_departed_scope = ""
 func _outside(scope: String) -> bool:
 	var c: RefCounted = _assembly.get_ref().core
-	return c.world._scope == scope and c.world._state.get("area",{}).get("kind") == "exterior" and c.world._state.has("traversal")
+	return c.world._scope == scope and c.world._state.get("area",{}).get("kind") in ["exterior","building"] and c.world._state.has("traversal")
 func _init(assembly: Node) -> void: _assembly = weakref(assembly)
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"invalid_native_mechanisms","reason":reason}
 func save_revision(_scope: String) -> String:

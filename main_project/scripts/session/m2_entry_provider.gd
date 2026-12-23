@@ -309,6 +309,10 @@ func arrival_lighting(scope: String, kind: String, layout: Dictionary) -> Dictio
 	if scope != lifecycle().snapshot().session or lifecycle().world.native_layout_ticket(layout.request.layout) != layout: return unavailable("Lighting requires the committed destination.")
 	if is_instance_valid(_lighting): _lighting.free()
 	if is_instance_valid(_light): _light.free()
+	if kind == "building":
+		var room: Dictionary = lifecycle().world.building_lighting(scope)
+		if room.is_empty(): return unavailable("Committed room lighting unavailable.")
+		return _prepare_lighting(room,layout,scope)
 	if kind == "exterior":
 		_lighting = preload("res://scripts/av/exterior_lighting.gd").new()
 		var prepared: Dictionary = _lighting.prepare(lifecycle().actors.definitions,lifecycle().world._assembly().terrain_owner(layout) != null)

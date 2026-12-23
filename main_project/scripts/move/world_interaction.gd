@@ -3,6 +3,8 @@ extends RefCounted
 const Data = preload("res://scripts/data/interactions.gd")
 const ORDER := ["steal","grab","info","talk"]
 var _entrance := {} # Only the synchronous deliberate activation owns this ray.
+const Greeting = preload("res://scripts/ui/shop_greeting.gd")
+const Buildings = preload("res://scripts/world/building_routes.gd")
 const TARGET_LAYER := 1 << 20
 var _core: WeakRef
 var _shell: WeakRef
@@ -31,7 +33,7 @@ func mechanism_request_current(target: Dictionary, selected: String) -> bool:
 	return not _mechanism_request.is_empty() and target == _mechanism_request.target and selected == _mechanism_request.mode and _current(target,_mechanism_request.inspection)
 func _reach_key(target: Dictionary) -> String:
 	# Existing DATA defines the same reach for all placed mechanism targets.
-	return "door" if target.category in ["mechanism","passage","entrance"] else target.category
+	return "door" if target.category in ["mechanism","passage","entrance","building_exit"] else target.category
 
 func register_mechanism(owner: Node, key: String) -> bool:
 	var assembly: Node = _core.get_ref().placement.assembly
@@ -244,12 +246,16 @@ func target() -> Dictionary:
 			if not shell.view.ray_context_current(ray) or not hit.collider is StaticBody3D: return result("blocked")
 			if hit.collider.has_meta("exterior_area"):
 				if _provider == null or _provider.get_ref() != core.world: return result("blocked")
-				var entry: Dictionary = core.world.residency.contact(physics.ticket,hit).get("entrance",{})
+				var surface: Dictionary = core.world.residency.contact(physics.ticket,hit)
+				if not surface.get("unavailable","").is_empty(): return result("blocked",Greeting.label(shell,"unavailable","This house has nothing of value."),"mode_unavailable")
+				var entry: Dictionary = surface.get("entrance",{})
 				if not entry.get("ok",false) or ray.direction.dot(entry.normal) >= 0.0: return result("blocked")
 				return {"ok":true,"target":{"category":"entrance","session":_scope,"geometry_serial":physics.serial,
 					"ticket":physics.ticket,"policy":"ordinary","site":entry.site,"area":entry.area,"id":entry.entrance,
 					"building":entry.building,"placement":entry.placement,"return_id":entry.return_id,"interior":entry.interior,
 					"distance":ray.origin.distance_to(hit.position),"hit":[hit.position.x,hit.position.y,hit.position.z]}}
+			if core.world._state.get("area",{}).get("kind") == "building":
+				return _exit(physics,ray.origin,query.to,hit)
 			return _passage(physics,ray.origin,query.to,hit.position,hit)
 		var npc: Dictionary = core.enemies.sensory_actor(_scope,actor.actor)
 		if not npc.ok or not npc.activated: return result("blocked")
@@ -285,6 +291,44 @@ func _passage(physics: Dictionary, origin: Vector3, end: Vector3, point: Vector3
 	return {"ok":true,"target":{"category":"passage","session":_scope,"geometry_serial":physics.serial,
 		"ticket":physics.ticket,"policy":"ordinary","site":binding.route.site,"id":binding.doorway,
 		"version":binding.route.version,"hit":[point.x,point.y,point.z],"distance":origin.distance_to(point)}}
+
+func _exit(physics: Dictionary, origin: Vector3, end: Vector3, hit: Dictionary) -> Dictionary:
+	var loc: Node = _core.get_ref().placement.assembly
+	var exclude: Array[RID] = []
+	exclude.assign(physics.exclude)
+	var face: Dictionary = loc.geometry_ray(physics.ticket,origin,end,exclude)
+	var door: Dictionary = face.get("entrance",{})
+	if not door.get("binding_ready",false) or face.position.distance_to(hit.position) > 0.002 or hit.normal.dot(door.normal) < 0.999: return result("blocked")
+	var link: Dictionary = loc.building_link(physics.ticket,door.link)
+	if link.is_empty() or link.exit.id != door.id or (hit.position-origin).dot(link.exit.normal) >= 0.0: return result("blocked")
+	return {"ok":true,"target":{"category":"building_exit","session":_scope,"geometry_serial":physics.serial,
+		"ticket":physics.ticket,"policy":"ordinary","site":link.interior.location,"id":link.id,"interior":link.interior.id,
+		"distance":origin.distance_to(hit.position),"hit":[hit.position.x,hit.position.y,hit.position.z]}}
+
+## Recast the exact selected segment even under the crossing input hold.
+## Check nearer bodies and target areas before consulting either door index.
+func building_current(t: Dictionary) -> bool:
+	var physics := _physics()
+	if not physics.ok or _provider == null or _provider.get_ref() != _core.get_ref().world or t.get("session") != _scope or t.get("ticket") != physics.ticket or t.get("geometry_serial") != physics.serial or t.get("category") not in ["entrance","building_exit"]: return false
+	var point := Vector3(t.hit[0],t.hit[1],t.hit[2])
+	var aim: Dictionary = _shell.get_ref().view.combat_aim(_scope)
+	var profile := policy(t.policy)
+	if not aim.ok or not profile.ok or aim.origin.distance_to(point) > float(profile.record.value.reach.door)+0.00001: return false
+	var end: Vector3 = point+aim.origin.direction_to(point)*0.025
+	var ray := PhysicsRayQueryParameters3D.create(aim.origin,end,0xFFFFFFFF,physics.exclude)
+	var hit: Dictionary = physics.space.intersect_ray(ray)
+	if hit.is_empty() or not hit.collider is StaticBody3D or point.distance_to(hit.position)>0.002: return false
+	var areas := PhysicsRayQueryParameters3D.create(aim.origin,point,TARGET_LAYER,physics.exclude)
+	areas.collide_with_bodies = false
+	areas.collide_with_areas = true
+	if not physics.space.intersect_ray(areas).is_empty(): return false
+	if t.category == "building_exit":
+		var exit: Dictionary = _exit(physics,aim.origin,end,hit).get("target",{})
+		return exit.get("id") == t.id and exit.site == t.site and exit.interior == t.interior
+	var residency: RefCounted = _core.get_ref().world.residency
+	if not residency.sight_ready(physics.ticket,aim.origin,point): return false
+	var door: Dictionary = residency.contact(physics.ticket,hit).get("entrance",{})
+	return door.get("area") == t.area and door.site == t.site and door.entrance == t.id and door.placement == t.placement and door.building == t.building and door.interior == t.interior and door.return_id == t.return_id and (point-aim.origin).dot(door.normal) < 0.0
 
 func passage_current(t: Dictionary) -> bool:
 	var physics := _physics()
@@ -479,7 +523,7 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var reach: float = (v.info_reach if inspection else v.reach)[_reach_key(t)]
 	var core: RefCounted = _core.get_ref()
 	var world_target: bool = _provider != null and _provider.get_ref() == core.world
-	if t.category == "entrance":
+	if t.category in ["entrance","building_exit"]:
 		if t.distance > reach: return result("blocked",v.feedback.far,"too_far")
 		if selected == "info" and world_target and is_same(t,_entrance):
 			var mark: Dictionary = core.world.discovery.inspect(self,t)
@@ -489,8 +533,21 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 					var locale: String = _shell.get_ref().host.controller.providers.presentation.locale
 					var message := preload("res://scripts/data/text_catalog.gd").lookup(core.items.definitions,"hud","building.unnamed",locale)
 					label = message.text if message.ok and not message.text.strip_edges().is_empty() else "Residence"
+				var access := Buildings.status(core.world,t)
+				if access.ok:
+					label = Greeting.label(_shell.get_ref(),"name."+access.area.id.get_slice("#",1)+"."+t.id,label)
+					if not access.hours: label += "\n"+Greeting.closed(_shell.get_ref(),access)
 				return result("handled",label,"building").merged({"building":mark.building})
-		# There is no successful exterior-to-interior provider yet.
+		if selected in ["grab","talk"] and world_target:
+			if t.category == "entrance":
+				var access := Buildings.status(core.world,t)
+				if access.ok and not access.allowed:
+					if not access.hours: return result("blocked",Greeting.closed(_shell.get_ref(),access),"closed")
+					if access.locked: return result("blocked",Greeting.label(_shell.get_ref(),"locked","Locked."),"locked")
+					return result("blocked",v.feedback.unavailable,"mode_unavailable")
+			var crossing: Dictionary = core.world.crossing.request(self,t)
+			if crossing.ok: return result("handled")
+			if crossing.has("reason"): return result("blocked",crossing.reason)
 		return result("blocked",v.feedback.unavailable,"mode_unavailable")
 	if t.category == "passage":
 		if t.distance > v.reach.door: return result("blocked",v.feedback.far,"too_far")

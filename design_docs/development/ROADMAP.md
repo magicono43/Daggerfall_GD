@@ -51,8 +51,8 @@ including [terrain publication](evidence/IMP-057-3-PUBLICATION-2026-12-22.md).
 
 Follow the [M3 delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) in this order.
 
-1. [IMP-026 Increment 1](handoffs/IMP-026-INCREMENT-1-PROMPT.md) connects discovery facts to gameplay and native saves. The prompt is prepared.
-2. The [playable world locations assignment](M3_WORLD_LOCATIONS_AND_TRAVEL.md#playable-world-locations) connects classic settlements, buildings, interiors and dungeon entrances to the walkable exterior.
+1. The user accepted [IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) on 2026-12-22. Discovery facts now connect to gameplay and native saves.
+2. The [playable world locations prompt](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md) is prepared. This assignment connects classic settlements, buildings, interiors and dungeon entrances to the walkable exterior.
 3. [IMP-026 Increment 2](tasks/IMP-026.md#approved-discovery-increments) adds local maps and the browsable World Map, with regional search and destination selection from IMP-059.
 4. [IMP-059 Fast Travel](M3_WORLD_LOCATIONS_AND_TRAVEL.md#fast-travel) connects quotes, fares, elapsed consequences, interruption, arrival and native continuation between supported locations.
 5. [IMP-027](tasks/IMP-027.md) populates those places with civilians and service actors.

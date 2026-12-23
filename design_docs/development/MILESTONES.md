@@ -608,8 +608,10 @@ M2 prerequisites are satisfied for the [first wave](PRE_IMPLEMENTATION_AUDIT_2.m
 The user accepted [IMP-025](tasks/IMP-025.md) through bounds and queries.
 The user accepted all three increments and [IMP-057](tasks/IMP-057.md)
 on 2026-12-22. The [terrain evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.md#acceptance-evidence)
-covers the playable crossing and restore. All listed prerequisites for
-[discovery, maps and world state](tasks/IMP-026.md) are now satisfied.
+covers the playable crossing and restore. The user also accepted
+[IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) on
+2026-12-22. [Playable world locations](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md)
+come next. The remaining [IMP-026](tasks/IMP-026.md) increments stay open.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **Playable locations and maps.** Use a created character in ordinary play.

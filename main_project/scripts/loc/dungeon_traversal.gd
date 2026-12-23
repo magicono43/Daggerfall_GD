@@ -232,7 +232,7 @@ static func nature(owner: Node, stage: Dictionary, ground: Dictionary, placed: N
 		var record := (int(bytes[slot])>>2)-1
 		if bytes[slot] == 255 or record < 1: continue
 		var selector: Dictionary = owner.registry.point_query("av.world-presentation",{"archive":archive,"record":record})
-		if not selector.ok or selector.profile.is_empty(): return failure("RMB ground scenery profile missing.")
+		if not selector.ok or selector.profile.is_empty(): return failure("RMB ground scenery profile missing at %s slot %d, TEXTURE.%03d/%d." % [key,slot,archive,record])
 		var anchor := Frame.point([256*(slot%16),2,256*(16-floori(slot/16.0))])
 		placements.append({"id":"nature-"+Hash.digest([stage.input.identity,key,slot]),"profile":selector.profile,"anchor":anchor})
 	# A complete paired floor uses its border records for generated scenery.

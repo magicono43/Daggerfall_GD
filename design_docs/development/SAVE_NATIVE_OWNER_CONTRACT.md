@@ -455,3 +455,29 @@ Ordinary settled exploration, paused map/note UI and the existing supported movi
 lift capture remain supported. Drafts are discarded on replacement; committed
 notes persist. All existing required participants and capture gates remain in
 force. No parent SAVE or milestone acceptance follows from this extension.
+
+## Occupied buildings and their parent street
+
+The [M3 locations integration](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md)
+extends the current WORLD local payload and LOC scope 2. The dormant PH
+dungeon and its return definition stay attached throughout an exterior or
+building visit. The current location, layout and geography indoors belong
+to the settlement. The clock, character, inventory and effects keep their
+existing owners and capture boundaries.
+
+| Owner and current record | Required consumers | Release and native boundary |
+| --- | --- | --- |
+| DATA site, block grid, access and return version | WORLD fit, membership and preflight, LOC assembly, MOVE surfaces, discovery | Locked until publication retirement. SAVE stores required identities and compatibility, never the catalog. |
+| WORLD current exterior frame and support | MOVE pose, terrain and street demand, Status and SAVE | Retire on transfer or session end. Capture the existing geographic point, conversion, anchor, coverage and supported terrain proof. Rebuild nearby collision before control. |
+| WORLD occupied area | LOC, interaction, ambience, map, SAVE and exact exit | During occupancy only. Save kind, host, parent_site, layout, placement, building, instance, entrance, return_id, version, visit, faction and hidden flag. Visit uses the current access revision. Reject mismatched joins including the original PH traversal and dormant visit. |
+| LOC scoped memory | Closed-map observation, local map, notes, reconstruction | Use site, layout and independent interior id. Persist actual disclosed segments, visit highlights and notes under retention policy. Only dungeons enter the dungeon recency queue. |
+| WORLD discovery and SAVE label | Info, Status, save list, future location readers | Preserve earned policy grants in the existing knowledge record. The save list uses the current public location, without replacing opening knowledge. Restore grants silently. |
+| WORLD demand, terrain and LOC occurrences | Collision, live hits, AV and movement | Discard leases on cancellation, supersession or retirement. Release shared pixels, headers and layout on the last resident occurrence. Rebuild from locked DATA. No native record. |
+| CORE crossing gate, WORLD operation, MOVE provisional handoff and UI popup | One transfer, rollback or covered recovery | Block SAVE throughout. End with release, cancellation or retirement. The entry attestation exists only for synchronous discovery delivery after commitment. Never persist a click, candidate, callback, audio cue or receipt. |
+
+A restored room must have the guarded live exit, current physical pose
+and map scope. No replay of access, entry, clock advancement, discovery,
+loot, reset or effects. A different supported exit uses that surface's
+own link. Inventory drops in a building are refused before custody changes
+until placed-building persistence is available. Dungeon and exterior
+deposits keep their original ownership.

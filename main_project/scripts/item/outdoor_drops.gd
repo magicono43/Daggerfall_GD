@@ -201,7 +201,7 @@ func _settle(id: String) -> Dictionary:
 	var binding: Dictionary = a._contexts.get(c.world.get_instance_id(),{})
 	if c.world._scope != a._scope or pile.get("id") != id or collection.get("id") != clock.container or not binding.get("contexts",{}).has(id) or binding.owner.get_ref() != c.world:
 		return _fail("Current WORLD pile binding required.")
-	if pile.get("container") != clock.container or pile.get("layout") != clock.layout or world.get("location") != clock.site or world.get("traversal",{}).get("exterior") != clock.layout or collection.get("owner") != id or collection.get("context") != id or not a.collections._members.has(key):
+	if pile.get("container") != clock.container or pile.get("layout") != clock.layout or world.get("area",{}).get("parent_site",world.get("location")) != clock.site or world.get("traversal",{}).get("exterior") != clock.layout or collection.get("owner") != id or collection.get("context") != id or not a.collections._members.has(key):
 		return _fail("Missing required outdoor custody or scope.")
 	if not world.claims.is_empty() or not world.ownership.claims.is_empty() or not a.visit_custody._staged.is_empty():
 		return _fail("Resolve required WORLD claims or visit work before expiry.")
@@ -276,7 +276,7 @@ func validate_links(world: Dictionary, item: Dictionary, time: Dictionary) -> Di
 	for pile: Dictionary in world.get("piles",{}).get("records",{}).values():
 		if not pile.has("dropped_at_ms"): continue
 		var clock: Dictionary = clocks.get(pile.id,{})
-		if clock.is_empty() or clock.container != pile.container or clock.layout != pile.layout or clock.site != world.get("location") or clock.layout != world.get("traversal",{}).get("exterior"):
+		if clock.is_empty() or clock.container != pile.container or clock.layout != pile.layout or clock.site != world.get("area",{}).get("parent_site",world.get("location")) or clock.layout != world.get("traversal",{}).get("exterior"):
 			return _fail("Outdoor clock lacks its original exterior placement and container.")
 		if not timestamp(time.get("timestamp")) or not timestamp(pile.dropped_at_ms) or int(pile.dropped_at_ms) > int(clock.last_ms) or int(clock.last_ms) > int(time.timestamp):
 			return _fail("Outdoor chronology disagrees with saved TIME.")

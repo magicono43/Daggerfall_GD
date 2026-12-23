@@ -1,6 +1,8 @@
 extends RefCounted
 ## One current same-session WORLD operation. Providers can prepare collision
 ## immediately or defer for residency. Only the current lease can publish.
+const Areas = preload("res://scripts/data/exterior_areas.gd")
+const Buildings = preload("res://scripts/world/building_routes.gd")
 const Local = preload("res://scripts/world/local_arrival.gd")
 const Routes = preload("res://scripts/world/arrival_routes.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
@@ -44,10 +46,19 @@ func _mark(stage: String) -> void:
 
 func request(owner: Object, target: Dictionary) -> Dictionary:
 	var c := core()
-	if busy() or owner != c.interactions or _shell == null or not owner.crossing_ready() or not target.has_all(["site","id","session","version","ticket","hit"]) or not owner.passage_current(target): return {"ok":false}
+	if busy() or owner != c.interactions or _shell == null or not owner.crossing_ready() or not target.has_all(["site","id","session","ticket","hit"]): return {"ok":false}
+	var building: bool = target.get("category") in ["entrance","building_exit"]
 	var intent := "enter" if world().outdoors() else "exit"
-	var selected: Dictionary = world().routes().resolve(target.site,target.id,intent)
-	if not selected.ok or selected.source != world()._state.layout or selected.route.version != target.version or target.site != world()._state.location: return {"ok":false}
+	var selected: Dictionary
+	if building:
+		if owner.mode not in ["grab","talk"] or owner.target().get("target") != target or not Buildings.settled(world()): return {"ok":false}
+		selected = Buildings.select(world(),target)
+		if not selected.ok: return {"ok":false}
+	else:
+		if not target.has("version") or not owner.passage_current(target): return {"ok":false}
+		selected = world().routes().resolve(target.site,target.id,intent)
+		if not selected.ok or selected.route.version != target.version or target.site != world()._state.location: return {"ok":false}
+	if selected.source != world()._state.layout: return {"ok":false}
 	var route: Dictionary = selected.route
 	var refused := {"ok":false,"reason":route.blocked}
 	if not world().spatial.current(c.placement) or not _permitted() or not shell().ground.retry_activity().ok or not _settled(target.session): return refused
@@ -59,15 +70,33 @@ func request(owner: Object, target: Dictionary) -> Dictionary:
 		"content_ticket":lease.content,"preparation":"world-arrival-v1","layout":selected.destination,
 		"arrival":{"kind":"doorway","route":route.arrival,"doorway":route.doorway}}
 	if intent == "exit": request_data.area = {"kind":"exterior"}
+	elif building: request_data.area = Buildings.room(route.child)
 	var provider: RefCounted = _factory.call() if _factory.is_valid() else Local.new()
 	_work = {"ticket":ticket,"phase":"black","intent":intent,"target":target.duplicate(true),"route":route,
 		"revision":world().interaction_revision(),"lease":lease,"request":request_data,"provider":provider,
 		"source_pose":c.placement.frame_position(),"source_serial":c.placement.placement_serial(),
-		"kind":"exterior" if intent == "exit" else "dungeon"}
+		"kind":"exterior" if intent == "exit" else ("building" if building else "dungeon"),
+		"building":building,"marker":target.id if building else route.arrival,"offset":Vector3.ZERO}
+	if selected.has("street"): _work.street = selected.street
+	if selected.has("policy"): _work.policy = selected.policy
 	_mark("accepted")
-	shell().begin_crossing()
-	_prepare.call_deferred(lease)
+	var greeting := ""
+	if _work.has("policy") and _work.policy.access.quality_text > 0:
+		greeting = preload("res://scripts/ui/shop_greeting.gd").quality(shell(),int(_work.policy.access.quality_text))
+	if not greeting.is_empty():
+		_work.phase = "greeting"
+		shell().show_greeting(ticket,greeting)
+	else:
+		shell().begin_crossing()
+		_prepare.call_deferred(lease)
 	return {"ok":true,"kind":"pending","ticket":ticket.duplicate()}
+
+func proceed(ticket: Dictionary) -> void:
+	if phase() != "greeting" or _work.ticket != ticket: return
+	shell().cover_greeting()
+	if not current(ticket) or not _source_current() or not Buildings.select(world(),_work.target).ok: return _fail("Source access changed during the greeting.")
+	_work.phase = "black"
+	_prepare.call_deferred(_work.lease)
 
 ## Only the current composed route owner can request a local teleport.
 ## Positions are authored layout metres. General routes resolve from locked
@@ -86,7 +115,7 @@ func teleport(owner: Object, request_data: Dictionary, access: Callable) -> Dict
 		if not result.ok: return result
 		for marker: Dictionary in result.area.markers:
 			targets.append({"layout":w._state.layout,"position":marker.position,"marker":marker.id,
-				"bounds":preload("res://scripts/data/exterior_areas.gd").box(result.area),
+				"bounds":Areas.box(result.area),"street":result.area.kind == "settlement",
 				"facing":{"version":1,"yaw":marker.yaw,"pitch":0.0}})
 	elif intent == "coordinate" and request_data.get("point") is Dictionary:
 		var point: Dictionary = request_data.point
@@ -162,6 +191,13 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 			shell().host.get_tree().physics_frame.connect(_work.retry,CONNECT_ONE_SHOT)
 			return {"ok":true,"kind":"pending","ticket":ticket.duplicate()}
 		if Time.get_ticks_msec() >= _work.deadline_ms or not _authorized(ticket,target) or not w.residency.ready(point,4.0): return _end_local(ticket,{"ok":false,"reason":"Access or coverage changed."})
+		if target.get("street",false):
+			var fit: Dictionary = w.residency.approach_height(point,ticket)
+			if not fit.ok: return _end_local(ticket,fit)
+			target.position[1] += fit.height
+			var limits: AABB = target.bounds.grow(Areas.Streets.TILE)
+			limits.position.y += fit.height
+			target.bounds = limits
 		_work.phase = "placing"
 		var result: Dictionary
 		if _work.intent == "recall": result = c.placement.recall_arrival(c.recall,target)
@@ -213,10 +249,11 @@ func _prepare(lease: Dictionary) -> void:
 	if _work.get("lease") != lease: return
 	if not current(lease.ticket): return _fail("Arrival scope changed.")
 	_work.phase = "preparing"
-	var checked: Dictionary = world().visit.preflight(lease.ticket,_work.kind)
+	var checked: Dictionary = {"ok":Buildings.settled(world())} if _work.building else world().visit.preflight(lease.ticket,_work.kind)
 	if not checked.ok: return _fail(checked.get("reason","Source has unresolved obligations."))
 	if _work.get("lease") != lease: return
 	_mark("prepare")
+	if _work.get("lease") != lease: return
 	# Even a provider which never completes cannot strand simulation. End
 	# the callback with this assignment, including on immediate completion.
 	_work.deadline = Timer.new()
@@ -247,10 +284,20 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	_work.phase = "checking"
 	_work.layout = ready.ticket.duplicate(true)
 	var loc: Node = world()._assembly()
-	var binding: Dictionary = loc.traversal_binding(_work.layout,_work.route.doorway)
-	if not binding.ok or binding.route.version != lease.version: return _fail("Unmatched arrival binding.")
+	if _work.kind == "building":
+		if not ready.get("binding_ready",false) or not ready.pending_door_bindings.is_empty() or not ready.pending_action_bindings.is_empty() or not ready.population.is_empty() or not ready.treasure.is_empty(): return _fail("Unresolved interior owners.")
+	else:
+		var binding: Dictionary = loc.traversal_binding(_work.layout,_work.route.doorway)
+		if not binding.ok or binding.route.version != lease.version: return _fail("Unmatched arrival binding.")
 	_mark("collision")
-	var candidate: Dictionary = loc.marker_candidate(_work.layout,_work.route.arrival)
+	if _work.get("lease") != lease: return
+	var candidate: Dictionary
+	if _work.has("street"):
+		# Establish the destination's own origin in its private physics space.
+		_work.offset = world().spatial.delta_for(_work.street.point,world().spatial._policy)
+		if not loc.prepare_offset(_work.layout,_work.offset): return _fail("Destination origin unavailable.")
+		candidate = {"ok":true,"position":_work.street.point}
+	else: candidate = loc.marker_candidate(_work.layout,_work.marker)
 	if not candidate.get("ok",false): return _fail("Destination marker unavailable.")
 	var areas := preload("res://scripts/world/exterior_residency.gd").new(world())
 	_work.areas = areas
@@ -258,7 +305,7 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if not coverage.ok: return _fail(coverage.reason)
 	var deposits := []
 	if _work.kind == "exterior":
-		if not Routes.geography(_work.route,candidate.position).ok: return _fail("Door marker outside authored floor.")
+		if not _work.building and not Routes.geography(_work.route,candidate.position).ok: return _fail("Door marker outside authored floor.")
 		for pile: Dictionary in world().piles.records.values():
 			if pile.layout == _work.request.layout: deposits.append({"position":Frame.vector(pile.placement),"radius":1.0})
 	while true:
@@ -272,14 +319,19 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 		if phase() != "checking" or _work.lease != lease: return
 		if not current(ticket): return _fail("Area assignment changed.")
 	_mark("coverage")
+	if _work.get("lease") != lease: return
 	if not current(ticket) or Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Destination preparation timed out or changed.")
+	if _work.has("street"):
+		candidate = loc.marker_candidate(_work.layout,_work.marker)
+		if not candidate.ok: return _fail("Unmatched live street doorway.")
 	var checked: Dictionary = core().placement.validate(candidate,PHYSICAL)
 	if checked.get("kind") not in ["exact","corrected"]: return _fail("Arrival clearance: "+str(checked.get("reason","missing")))
-	if not Routes.geography(_work.route,checked.position,_work.kind).ok: return _fail("Departure from the qualified doorway.")
-	var projected: Dictionary = world().spatial.prepare(_work.route,_work.kind,checked.position,Vector3.ZERO,areas)
+	if _work.building and not Routes.travel(_work.route,checked.position,_work.kind,_work.offset).ok: return _fail("Invalid building geography.")
+	if not _work.building and not Routes.geography(_work.route,checked.position,_work.kind).ok: return _fail("Departure from the qualified doorway.")
+	var projected: Dictionary = world().spatial.prepare(_work.route,_work.kind,checked.position,_work.offset,areas)
 	if not projected.ok: return _fail(projected.get("reason","Destination geography unavailable."))
 	_work.landing = projected
-	_work.placement = {"placement":checked.kind,"correction":checked.provenance.candidate,"position":checked.position,"doorway":_work.route.doorway}
+	_work.placement = {"placement":checked.kind,"correction":checked.provenance.candidate,"position":checked.position,"doorway":_work.marker if _work.building else _work.route.doorway}
 	_mark("placement")
 	# Separate collision, resource qualification and covered construction.
 	# No inactive owner may start simulation between these frames.
@@ -287,7 +339,8 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if phase() != "checking" or _work.lease != lease: return
 	if not current(ticket) or Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Preparation timed out or changed before owner checks.")
 	_mark("owners")
-	var prepared: Dictionary = world().visit.prepare(ticket,_work.kind,_work.layout)
+	if _work.get("lease") != lease: return
+	var prepared: Dictionary = {"ok":Buildings.settled(world())} if _work.building else world().visit.prepare(ticket,_work.kind,_work.layout)
 	if not prepared.ok: return _fail(prepared.get("reason","Destination owners unavailable."))
 	_mark("qualified")
 	await shell().host.get_tree().process_frame
@@ -298,10 +351,13 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	var definition := Hash.digest(input.data)
 	var access: Dictionary = world().interaction_access({"session":ticket.scope,"actor":core().player_actor,"target":_work.target})
 	if not current(ticket) or not world().spatial.current(core().placement) or not access.ok or not access.allowed or _work.revision != access.revision or not _settled(ticket.scope): return _fail("Source permission or placement changed.")
-	if not _source_current() or not world().playable(ticket.scope) or not areas.ready(checked.position): return _fail("Arrival source or coverage changed.")
+	if not _source_current() or not world().playable(ticket.scope) or not areas.ready(checked.position-_work.offset): return _fail("Arrival source or coverage changed.")
 	if Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Destination preparation timed out.")
 	_stop_deadline()
 	_mark("join")
+	if _work.get("lease") != lease: return
+	if _work.building and (not current(ticket) or not _source_current() or _work.revision != world().interaction_revision() or not Buildings.select(world(),_work.target).ok):
+		return _fail("Entrance access changed before commitment.")
 	_commit(ticket,checked,definition)
 
 func _source_current() -> bool:
@@ -310,6 +366,21 @@ func _source_current() -> bool:
 
 func owns_residency(owner: RefCounted) -> bool:
 	return phase() == "checking" and _work.get("areas") == owner and current(_work.ticket)
+
+func street_link(layout: Dictionary, route: String) -> Dictionary:
+	if not _work.has("street") or _work.marker != route or not owns_layout(layout) or phase() not in ["checking","activating"]: return {}
+	return _work.areas.return_link(self,layout,_work.street)
+
+func committed_building(outcome: Dictionary) -> Dictionary:
+	if phase() != "releasing" or not _work.has("attestation") or outcome != _work.attestation or not current(_work.ticket): return {}
+	var w := world()
+	var t: Dictionary = _work.target
+	var view: Dictionary = w.presence(outcome.session)
+	if w._ticket != _work.layout or w._state.area != _work.route.child or not w.playable(outcome.session) or not view.ok or view.doorway != t.id or view.interior != [t.site,w._state.layout,t.placement,t.building,t.interior]: return {}
+	var link: Dictionary = w._assembly().building_link(_work.layout,t.id)
+	if link.is_empty() or link.interior.id != t.interior or link.exterior.location != t.site or link.get("entry_alias_of",t.id) != t.return_id or w._state.area.host != t.area.host: return {}
+	view.host = w._state.area.host
+	return view
 
 func destination_residency() -> RefCounted: return _work.areas
 func landing() -> Dictionary: return _work.landing
@@ -323,9 +394,9 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	var live: Dictionary = loc.activate_provisional(layout)
 	if not live.get("activated",false): return _fail(live.get("reason","Activation failed."))
 	_work.provisional = true
-	if not loc.registered(layout) or not _work.areas.recheck_space() or not _work.areas.ready(checked.position): return _fail("Live collision registration failed.")
+	if not loc.registered(layout) or not _work.areas.recheck_space() or not _work.areas.ready(checked.position-_work.offset): return _fail("Live collision registration failed.")
 	if not world().stage_boundary(self,ticket,layout,_work.route,definition): return _fail("Destination context changed.")
-	var value: Dictionary = loc.marker_candidate(layout,_work.route.arrival)
+	var value: Dictionary = loc.marker_candidate(layout,_work.marker)
 	# The activation session is part of the handoff. Reissue its proof against
 	# live physics and require the same prepared landing and correction.
 	var fresh: Dictionary = c.placement.validate(value,PHYSICAL)
@@ -335,7 +406,9 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	_work.placed = true
 	_work.phase = "visit"
 	_mark("reset")
-	var visit: Dictionary = world().visit.publish(ticket,_work.kind,_work.route)
+	if _work.building and (not current(ticket) or world().interaction_revision() != _work.revision+1 or not c.placement.crossing_pose_current(self,layout)):
+		return _fail("Building authority or placement lost before release.")
+	var visit: Dictionary = Buildings.verify_destination(world(),ticket.scope) if _work.building else world().visit.publish(ticket,_work.kind,_work.route)
 	while visit.get("ok",false) and visit.get("pending",false):
 		_work.phase = "constructing"
 		_mark("population_paused")
@@ -350,6 +423,7 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	if visit.get("recovery",false): return _recovery(visit.reason)
 	if not visit.ok: return _fail(visit.get("reason","Visit failed."))
 	_mark("release")
+	if _work.building and (not current(ticket) or not c.placement.crossing_pose_current(self,layout)): return _fail("Building handoff changed.")
 	_work.phase = "releasing"
 	if not current(ticket) or not c.casting.leave_geometry(self,ticket): return _recovery("Source effects need recovery.")
 	c.archery.leave_geometry(self,ticket)
@@ -359,26 +433,32 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	if not loc.finish_provisional(layout,true).ok or not c.placement.finish_crossing(self,layout,true): return _recovery("Location publication failed.")
 	world().finish_boundary(self,true)
 	_work.committed_frame = world().spatial.generation()
-	world().visit.notify_committed(ticket)
+	if not _work.building: world().visit.notify_committed(ticket)
+	elif _work.kind == "exterior": c.automap.depart(self,ticket.scope)
+	elif _work.policy.enter:
+		_work.attestation = {"status":"committed","session":ticket.scope,"operation":ticket.id,"assignment":layout.serial}
+		var grant: Dictionary = world().discovery.building_arrived(self,_work.attestation)
+		_work.erase("attestation")
+		if not grant.ok: return _recovery("Building entry disclosure failed.")
 	_release_provider(true)
 	var shown: Dictionary = shell().present_arrival(ticket,_work.kind,layout)
 	if not shown.ok: return _recovery(shown.get("reason","Arrival presentation failed."))
 	_mark("released")
 	var fade: Dictionary = _work.route.fade
-	var duration: float = fade.enter if _work.intent == "enter" else (fade.exit if _outside_initialized else fade.first)
+	var duration: float = fade.enter if _work.intent == "enter" else (fade.exit if _outside_initialized or _work.building else fade.first)
 	_outside_initialized = true
 	_work.phase = "fade"
 	await shell().host.get_tree().process_frame
 	if _work.get("ticket") != ticket: return
 	_mark("reveal")
-	await shell().reveal_arrival(duration)
+	var revealed: bool = await shell().reveal_arrival(duration,func(): return current(ticket) and world().playable(ticket.scope))
 	if _work.get("ticket") != ticket: return
-	if not current(ticket) or not world().playable(ticket.scope): return _recovery("Lost destination before control release.")
+	if not revealed or not current(ticket) or not world().playable(ticket.scope): return _recovery("Lost destination before control release.")
 	_mark("playable")
 	_finish(true,"")
 
 func cancel(ticket: Dictionary) -> bool:
-	if _work.get("ticket") != ticket or phase() not in ["black","preparing","checking","constructing"]: return false
+	if _work.get("ticket") != ticket or phase() not in ["greeting","black","preparing","checking","constructing"]: return false
 	if _work.has("targets"):
 		_end_local(ticket,{"ok":false,"reason":"cancelled"})
 	else: _fail("cancelled")
@@ -395,10 +475,16 @@ func invalidate(lease: Dictionary, changed_frame: bool) -> bool:
 	else: _residency += 1
 	return cancel(lease.ticket)
 
+func _context_reason(reason: String) -> String:
+	if not _work.get("building",false) or reason=="cancelled": return reason
+	var placement: String = _work.target.get("placement",world()._state.area.get("placement",""))
+	return "%s/%s/%s [%s] %s" % [_work.target.site,placement,_work.marker,phase(),reason]
+
 func _fail(reason: String) -> void:
 	_stop_deadline()
 	var loc: Node = world()._assembly()
 	var ticket: Dictionary = _work.ticket
+	reason = _context_reason(reason)
 	_work.phase = "rollback"
 	world().visit.cancel(ticket)
 	if _work.get("placed",false) and not core().placement.finish_crossing(self,_work.layout,false): return _recovery(reason,"placement")
@@ -426,6 +512,7 @@ func _finish(success: bool, reason: String) -> void:
 
 func _recovery(reason: String, rollback := "") -> void:
 	if phase() == "recovery": return
+	if rollback.is_empty(): reason = _context_reason(reason)
 	_detach_retry()
 	var result := {"ok":false,"recovery":true,"ticket":_work.ticket.duplicate(),"intent":_work.intent,"reason":reason}
 	if not rollback.is_empty(): result.rollback = rollback

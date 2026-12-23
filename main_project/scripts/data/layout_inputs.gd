@@ -466,9 +466,43 @@ static func rmb_building_inputs(definition: Dictionary, mapping: Dictionary) -> 
 			buildings[id] = building
 	return {"ok":true,"buildings":buildings}
 
+func _classic_block(read: Dictionary, ref_: String) -> Dictionary:
+	var v: Dictionary = read.record.value
+	if classic == null or not _blocks.has(v.data.mapping): return F.fail("This layout source provider is unavailable.",ref_,null,null,"provider_unavailable")
+	var mapping: Dictionary = _blocks[v.data.mapping]
+	var raw: Dictionary = classic.read_record("BLOCKS.BSA",{"ordinal":int(mapping.ordinal)})
+	if not raw.ok: return raw.merged({"source":_source_paths.get("BLOCKS.BSA",raw.source),"provider":read.record.winner.duplicate(true),"definition":read.record.identity.duplicate(true),"input":v.input.duplicate(true)},true)
+	if raw.identity != mapping.name or Common.sha256(raw.bytes) != mapping.sha256: return F.fail("Mapped block source changed; restart/edition mapping required.",ref_,mapping.name)
+	return raw
+
+## Count prior occurrences by building type without decoding other rooms.
+## This read cannot qualify geometry. It uses the same published edition
+## and exact byte checks as the full decode.
+func street_headers(registry: RefCounted, p: Dictionary) -> Dictionary:
+	if not _index.get("ok",false) or registry.content_ticket() != _ticket: return F.fail("Published block index required.",p.block)
+	var read := lookup(registry,p.block)
+	if not read.ok: return read
+	var v: Dictionary = read.record.value
+	if v.kind != "block" or v.data.format != "RMB": return F.fail("Expected an RMB building header.",p.block)
+	if v.data.mode == "authored": return decode_block(registry,p.block)
+	if v.input.payload_sha256 != p.payload: return F.fail("Building header payload changed.",p.block)
+	var raw := _classic_block(read,p.block)
+	if not raw.ok: return raw
+	var c := F.Cursor.new(raw.bytes)
+	if not c.has(F.RMB_HEADER): return F.fail(c.reason,p.block)
+	var count := c.u8()
+	if count > 32: return F.fail("RMB building count exceeds fixed slots.",p.block)
+	c.seek(3+32*20) # RMB count fields and 32 fixed building poses.
+	var headers := {}
+	var ids: Dictionary = _blocks[v.data.mapping].buildings
+	for i in count:
+		if not ids.has(str(i)): return F.fail("Missing building identity.",p.block,i)
+		var id: String = ids[str(i)]
+		headers[id] = {"id":id,"metadata":F.building(c)}
+	return {"ok":true,"definition":{"building_inputs":headers}}
+
 func decode_block(registry: RefCounted, ref_: String) -> Dictionary:
-	var index: Dictionary = registry.domain_index(DOMAIN)
-	if not index.ok: return index
+	if not _index.get("ok",false) or registry.content_ticket() != _ticket: return F.fail("Published block index required.",ref_)
 	var read := lookup(registry,ref_)
 	if not read.ok: return read
 	var v: Dictionary = read.record.value
@@ -480,12 +514,10 @@ func decode_block(registry: RefCounted, ref_: String) -> Dictionary:
 		for item: Dictionary in definition.records:
 			if item.type == "model" and definition.format == "RDB": item.door_metadata = {"classification":"authored-rdb-door-tags-v1","description":item.get("description",""),"candidate":item.get("model_id",-1) != 72100 and item.get("description","") in ["DOR","DDR","NEW","CAV"]}
 	else:
-		if classic == null or not _blocks.has(v.data.mapping): return F.fail("This layout source provider is unavailable.",ref_,null,null,"provider_unavailable")
+		var raw := _classic_block(read,ref_)
+		if not raw.ok: return raw
 		var mapping: Dictionary = _blocks[v.data.mapping]
 		source_mapping = mapping
-		var raw: Dictionary = classic.read_record("BLOCKS.BSA",{"ordinal":int(mapping.ordinal)})
-		if not raw.ok: return raw.merged({"source":_source_paths.get("BLOCKS.BSA",raw.source),"provider":read.record.winner.duplicate(true),"definition":read.record.identity.duplicate(true),"input":v.input.duplicate(true)},true)
-		if raw.identity != mapping.name or Common.sha256(raw.bytes) != mapping.sha256: return F.fail("Mapped block source changed; restart/edition mapping required.",ref_,mapping.name)
 		definition = F.decode(raw.bytes,mapping.name)
 		if not definition.ok: return definition.merged({"provider":read.record.winner.duplicate(true),"definition":read.record.identity.duplicate(true),"input":v.input.duplicate(true)},true)
 		for r: Dictionary in definition.records:
@@ -641,6 +673,14 @@ func classic_model_matches(request: Dictionary, expected: Dictionary) -> bool:
 	if classic.get_script() != preload("res://scripts/data/classic_access.gd"): return false
 	var raw: Dictionary = classic.read_record("ARCH3D.BSA",int(request.model_id))
 	return raw.ok and raw.identity is int and preload("res://scripts/data/classic_model.gd").source_provenance(raw) == expected
+
+func street_model(request: Dictionary, guard: Dictionary) -> Dictionary:
+	if not _resource_current(request) or request.has("resource") or request.get("model_id") != guard.id or request.get("id") != guard.record:
+		return F.fail("Guarded street model request changed.",DOMAIN,guard)
+	var raw: Dictionary = classic.read_record("ARCH3D.BSA",{"ordinal":int(guard.ordinal)})
+	if not raw.ok or raw.identity != guard.id or Common.sha256(raw.bytes) != guard.sha256:
+		return F.fail("Guarded street model source changed.",DOMAIN,guard)
+	return preload("res://scripts/data/classic_model.gd").new().decode(raw)
 
 func classic_resource(request: Dictionary) -> Dictionary:
 	if not _resource_current(request): return F.fail("Exact active resource content context required.",DOMAIN,null,null,"stale")

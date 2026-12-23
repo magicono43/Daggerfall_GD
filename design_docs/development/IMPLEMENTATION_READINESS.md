@@ -1,5 +1,7 @@
-**2026-12-22 · M3 delivery order approved.** [Discovery facts](handoffs/IMP-026-INCREMENT-1-PROMPT.md)
-are next. Follow the [M3 plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) and
+**2026-12-22 · Discovery facts accepted.** The user confirmed
+[IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) complete.
+[Playable world locations](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md) come next.
+Follow the [M3 plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) and
 [scoped prerequisites](DEPENDENCY_GRAPH.md#m3-delivery-order). The
 World Map and playable Fast Travel are M3 requirements. IMP-027 now
 waits for the M3 route. Planning updates do not establish delivery.
@@ -809,8 +811,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 
 | Current M3 assignment | Execution readiness |
 | --- | --- |
-| IMP-026 Increment 1 | Direct prerequisites accepted. Prompt prepared, awaiting implementation direction. |
-| Playable world locations | After discovery facts. Stock exterior, interior and dungeon traversal must work together. |
+| IMP-026 Increment 1 | User accepted [discovery facts](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) at `2ac8d03`. |
+| Playable world locations | Prerequisites accepted. [Prompt prepared](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md), awaiting implementation direction. Stock exterior, interior and dungeon traversal must work together. |
 | IMP-026 Increment 2 and World Map | After playable locations. Includes the selection portion of IMP-059 Increment 1. |
 | IMP-059 M3 Fast Travel | After map selection, with the required time, environment, payment, placement and character providers. |
 | IMP-027 | The original technical prerequisites are available. Start after the actual M3 Fast Travel route. |

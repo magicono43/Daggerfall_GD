@@ -189,3 +189,15 @@ retains physical receipts and rechecks before registration/recovery. It never
 uses or excludes the player body. Dry ground is qualified; flying/swimming support
 providers remain unavailable. The accepted player doorway path below is unchanged.
 See [the contract](../../../design_docs/development/NPC_CONSTRUCTION_CONTRACT.md).
+
+## Settlement doorway placement
+
+Activation requires the current interaction mode, live occurrence, scoped
+ticket and a nearest physical triangle within reach. Recheck occluders,
+the selected side and WORLD access before committing the transfer.
+Use [LOC's exact pair](../loc/LOCATION_DOORWAYS.md#live-settlement-endpoints)
+and the existing full standing capsule checks. The live candidate must
+match the staged point, facing and policy. Retire inherited motion and
+interpolation with the existing covered handoff. Building continuations
+have no active PH platform. Keep dungeon support and deferred return
+validation separate from the occupied interior.

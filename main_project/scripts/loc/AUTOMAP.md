@@ -338,3 +338,14 @@ An unqualified authored teleporter provider remains unavailable. Controlled
 committed-outcome suppliers can test the directed learning seam, failure/reverse
 rules and endpoint disclosure; Recall and attempted/pre-placement action events
 do not grant authored-route knowledge. That does not close the real-provider gate.
+
+## Placed interiors
+
+The current building visit activates the site's effective layout and
+independent interior id. Scan actual registered room geometry with the
+map closed. Apply segment compatibility and the existing visit highlight
+policy. Keep notes under the placed scope. Building visits never enter
+the dungeon eviction queue. Returning to the street departs the room,
+preserving PH's dormant visit. Reconstruction verifies both joins without
+creating a visit or a discovery event. See the
+[native boundary](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#occupied-buildings-and-their-parent-street).

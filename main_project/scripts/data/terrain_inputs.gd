@@ -69,7 +69,9 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 		var v: Dictionary = row.value
 		if domain == Geo.DOMAIN:
 			if v.has("site"): targets[v.site] = true
-		else: targets[v.get("host",v.get("exterior"))] = true
+		else:
+			targets[v.get("host",v.get("exterior"))] = true
+			if v.get("kind") == "settlement": targets[v.layout] = true
 	return targets.keys()
 
 static func _ref(issues: Array, rows: Dictionary, row: Dictionary, field: String, target: String, kind: String) -> void:
@@ -138,6 +140,19 @@ func validate_references(resources: Dictionary) -> Array:
 							if not channel.is_empty(): issues.append(_overlap_issue(row,other,channel))
 				if not edits.has(p): edits[p] = []
 				edits[p].append(row)
+	for row: Dictionary in Crossings._records(resources):
+		var a: Dictionary = row.value
+		if a.get("kind") != "settlement": continue
+		var s: Dictionary = Crossings._value(resources,Crossings.LAYOUT,a.layout).get("data",{}).get("location_assembly",{}).get("streets",{})
+		var point: Array = Crossings._value(resources,Geo.DOMAIN,a.site).get("data",{}).get("position",[])
+		if s.is_empty() or point.is_empty(): continue # The referring adapter reports missing definitions.
+		var rect := Crossings.Areas.Streets.rect(a,s)
+		for edit: Dictionary in edits.get(Vector2i(point[0],point[1]),[]):
+			var v: Dictionary = edit.value
+			if not v.channels.has("water") and not v.channels.has("height_m"): continue
+			var pad: float = v.blend_m+Schema.STEP
+			if Crossings.Areas._overlap(rect,[v.rect_m[0]-pad,v.rect_m[1]-pad,v.rect_m[2]+pad,v.rect_m[3]+pad]):
+				issues.append(Crossings._issue(edit,"channels","Terrain edit conflicts with dry street support.",a.site))
 	return issues
 
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
@@ -180,6 +195,14 @@ func _hosts(resources: Dictionary) -> void:
 		_index(fit,maxf(_common.profile.blend_m+Schema.STEP,_common.profile.clearance_m))
 	for row: Dictionary in areas:
 		var a: Dictionary = row.value
+		if a.kind == "settlement":
+			var grid: Dictionary = Crossings._value(resources,Crossings.LAYOUT,a.layout).data.location_assembly.streets
+			var site: Dictionary = Crossings._value(resources,Geo.DOMAIN,a.site).data
+			var rect := Crossings.Areas.Streets.rect(a,grid)
+			_index({"id":row.identity.local,"kind":"host","pixel":site.position,"rect_m":rect,
+				"site":a.site,"water":"dry","streets":grid.blocks.map(func(p: Dictionary): return p.id),
+				"width":int(grid.width),"host":a.host},maxf(_common.profile.blend_m+Schema.STEP,_common.profile.clearance_m))
+			continue
 		var host: Dictionary = hosts[a.host]
 		var b := Crossings.Areas.box(a)
 		var x: float = host.origin[0]

@@ -9,6 +9,8 @@ const N = preload("res://scripts/data/actor_input_formats.gd")
 const Registry = preload("res://scripts/data/definition_registry.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const CELL := 8.0
+const Streets = preload("res://scripts/data/settlement_inputs.gd")
+var _districts := {}
 var _hosts := {}
 var _frames := {}
 var _areas := {}
@@ -21,6 +23,7 @@ static func validate(v: Dictionary) -> String:
 	if not Geo.valid_ref(v.get("host")) or not v.get("provenance") is Dictionary or v.provenance.is_empty():
 		return "Expected an exterior host layout and provenance."
 	match v.get("kind"):
+		"settlement": return Streets.reason(v)
 		"frame":
 			if v.size() != 6 or not Geo.valid_ref(v.get("site")) or not v.get("tile_origin") is Array or v.tile_origin.size() != 2 or not N.integer(v.tile_origin[0],0,127) or not N.integer(v.tile_origin[1],0,127):
 				return "Expected one site and southwest tile origin."
@@ -94,6 +97,9 @@ static func _check_presence(row: Dictionary, lo: Vector3, hi: Vector3, seen: Dic
 	return {}
 
 static func box(v: Dictionary) -> AABB:
+	if v.kind == "settlement":
+		if v.has("bounds"): return v.bounds
+		return AABB(Frame.vector(v.center)-Vector3(0,64,v.size[2]),Frame.vector(v.size))
 	var size := Frame.vector(v.size)
 	return AABB(Frame.vector(v.center)-size*0.5,size)
 
@@ -104,6 +110,8 @@ static func references(v: Dictionary, domain: String) -> Array:
 static func blocks(resources: Dictionary, v: Dictionary, lookup: Callable) -> Array:
 	var result := []
 	for layout: String in references(v,"layout.inputs"):
+		for p: Dictionary in lookup.call(resources,"layout.inputs",layout).get("data",{}).get("location_assembly",{}).get("streets",{}).get("blocks",[]):
+			result.append(p.block)
 		for p: Dictionary in lookup.call(resources,"layout.inputs",layout).get("data",{}).get("placements",[]):
 			if p.context == "exterior": result.append(p.block)
 	return result
@@ -118,6 +126,7 @@ static func check(resources: Dictionary, row: Dictionary, lookup: Callable, issu
 	var hi := Frame.vector(env.bounds.maximum)
 	var side := Frame.point([4096,0,0]).x
 	if hi.x-lo.x > side or hi.z-lo.z > side: return issue.call(row,"host","Extent exceeds the single qualified RMB floor.",v.host)
+	if v.kind == "settlement": return _check_streets(resources,row,lookup,issue,seen)
 	if v.kind != "frame":
 		var b := box(v)
 		if not b.position.is_finite() or not b.end.is_finite() or not AABB(lo,hi-lo).encloses(b):
@@ -153,6 +162,41 @@ static func check(resources: Dictionary, row: Dictionary, lookup: Callable, issu
 	if v.has("footprint"): return _check_presence(row,lo,hi,seen,issue)
 	return {}
 
+static func _check_streets(resources: Dictionary, row: Dictionary, lookup: Callable, issue: Callable, seen: Dictionary) -> Dictionary:
+	var v: Dictionary = row.value
+	var site: Dictionary = lookup.call(resources,Geo.DOMAIN,v.site)
+	if site.get("kind") != "location": return issue.call(row,"site","Unknown geographic settlement.",v.site)
+	var key: String = "town/"+v.host+"/"+v.site
+	if seen.has(key): return issue.call(row,"site","Duplicate settlement.",key)
+	seen[key] = row
+	var layout: Dictionary = lookup.call(resources,"layout.inputs",v.layout).get("data",{})
+	var s: Dictionary = layout.get("location_assembly",{}).get("streets",{})
+	if s.is_empty() or layout.location != v.site: return issue.call(row,"layout","A matching street layout is required.",v.layout)
+	if layout.mode == "authored":
+		var problem := Streets.check_grid(s,layout.placements)
+		if not problem.is_empty(): return issue.call(row,"layout",problem,v.layout)
+	for p: Dictionary in s.blocks:
+		var block: Dictionary = lookup.call(resources,"layout.inputs",p.block)
+		if block.get("data",{}).get("format") != "RMB" or (block.data.mode == "classic-source" and block.input.payload_sha256 != p.payload) or (block.data.mode == "authored" and p.payload != ""):
+			return issue.call(row,"layout","Street block or payload mismatch at "+p.id,p.block)
+	for b: Dictionary in v.buildings:
+		if not bound(layout,b.placement,b.building): return issue.call(row,"buildings","Missing placed doorway for "+v.layout,b.placement+"/"+b.building)
+	for item: Dictionary in layout.location_assembly.get("doorways",{}).get("interiors",[]):
+		if not building_policy(v,item.placement,item.building).has("access") or not bound(layout,item.placement,item.building,"",item.id):
+			return issue.call(row,"buildings","Missing required access or return link.",item.id)
+	var rect := Streets.rect(v,s)
+	if minf(rect[0],rect[1]) < 25.6 or maxf(rect[2],rect[3]) > 793.6:
+		return issue.call(row,"tile_origin","The dry support stencil must fit in the site pixel.",v.site)
+	var pixel := "bed/%d/%d" % [int(site.data.position[0]),int(site.data.position[1])]
+	if not seen.has(pixel): seen[pixel] = []
+	for other: Dictionary in seen[pixel]:
+		if _overlap(rect,other.rect): return issue.call(row,"tile_origin","Overlapping physical street beds.",other.site)
+	seen[pixel].append({"rect":rect,"site":v.site})
+	for m: Dictionary in v.markers:
+		if absf(m.position[1]) > 3 or m.position[0] < -Streets.TILE or m.position[0] > s.width*Streets.SIDE+Streets.TILE or m.position[2] > Streets.TILE or m.position[2] < -s.height*Streets.SIDE-Streets.TILE:
+			return issue.call(row,"markers","Arrival outside the fitted street approach.",m.id)
+	return {}
+
 static func bound(layout: Dictionary, placement: String, building: String, entrance := "", interior := "") -> bool:
 	var doors: Dictionary = layout.get("location_assembly",{}).get("doorways",{})
 	for entry: Dictionary in doors.get("interiors",[]):
@@ -160,7 +204,11 @@ static func bound(layout: Dictionary, placement: String, building: String, entra
 		if not interior.is_empty() and entry.id != interior: continue
 		for link: Dictionary in doors.links:
 			if not entrance.is_empty() and link.id != entrance: continue
-			if link.interior == entry.id and link.exterior.placement == placement: return true
+			var canonical := link
+			if link.has("entry_alias_of"):
+				for other: Dictionary in doors.links:
+					if other.id == link.entry_alias_of: canonical = other
+			if canonical.get("interior") == entry.id and link.exterior.placement == placement: return true
 	return false
 
 static func building_policy(area: Dictionary, placement: String, building: String) -> Dictionary:
@@ -184,7 +232,7 @@ static func _index_presence(grid: Dictionary, a: Dictionary, region: String) -> 
 				if not grid.has(k): grid[k] = []
 				grid[k].append(area)
 
-func publish(resources: Dictionary, rows: Array, lookup: Callable) -> void:
+func publish(resources: Dictionary, rows: Array, lookup: Callable, anchors := {}) -> void:
 	var versions := {}
 	for row: Dictionary in rows:
 		var a: Dictionary = row.value.duplicate(true)
@@ -208,6 +256,37 @@ func publish(resources: Dictionary, rows: Array, lookup: Callable) -> void:
 			a.site_region = site.region
 			a.extent = lookup.call(resources,"layout.inputs",a.host).data.location_assembly.actor_environment.bounds.duplicate(true)
 			_frames[a.host] = a
+			continue
+		if a.kind == "settlement":
+			var site: Dictionary = lookup.call(resources,Geo.DOMAIN,a.site).data
+			var home: Dictionary = anchors[a.host]
+			var grid: Dictionary = lookup.call(resources,"layout.inputs",a.layout).data.location_assembly.streets
+			var x: float = ((site.position[0]-home.pixel[0])*128+a.tile_origin[0]-home.tile_origin[0])*Streets.TILE
+			var z: float = ((site.position[1]-home.pixel[1])*128+home.tile_origin[1]-a.tile_origin[1])*Streets.TILE
+			var b := [x,z-grid.height*Streets.SIDE,x+grid.width*Streets.SIDE,z]
+			a.center = [x,0,z] # Southwest origin of the grid.
+			a.pixel = [int(site.position[0]),int(site.position[1])]
+			a.region = site.region
+			a.footprint = {"bounds":b,"priority":a.priority,"hidden":a.hidden}
+			a.size = [grid.width*Streets.SIDE,128,grid.height*Streets.SIDE]
+			for marker: Dictionary in a.markers:
+				marker.position[0] += x
+				marker.position[2] += z
+			var pixel := Vector2i(site.position[0],site.position[1])
+			if not _districts.has(a.host): _districts[a.host] = {}
+			if not _districts[a.host].has(pixel): _districts[a.host][pixel] = []
+			var district := {"id":a.id,"site":a.site,"region":site.region,"policy":"town","bounds":b,"priority":a.priority,
+				"hidden":a.hidden,"separate_discovery":false,"blocks":[]}
+			for i in grid.blocks.size():
+				var p: Dictionary = grid.blocks[i]
+				var id: String = a.id+"/"+p.id
+				var origin := Vector3(x+(i%int(grid.width))*Streets.SIDE,-64,z-(1+i/int(grid.width))*Streets.SIDE)
+				var box_ := AABB(origin,Vector3(Streets.SIDE,128,Streets.SIDE))
+				district.blocks.append({"id":id,"box":box_})
+				_areas[id] = a.merged({"id":id,"placement":p.id,"bounds":box_,"settlement":a.id},true)
+			_districts[a.host][pixel].append(district)
+			_sites[a.host+"/"+a.site] = a.id
+			_areas[a.id] = a
 			continue
 		if a.kind == "town":
 			_sites[a.host+"/"+a.site] = a.id
@@ -236,7 +315,8 @@ func query(q: Dictionary) -> Dictionary:
 		"frame":
 			var route: Dictionary = _frames.get(host,{})
 			return {"ok":true,"route":route.merged({"coverage":version(host)}) if not route.is_empty() else {}}
-		"coverage": return {"ok":true,"version":version(host),"grid":_hosts.get(host,{}).get("grid",{}),"bounds":_hosts.get(host,{}).get("bounds",{}),"presence":_hosts.get(host,{}).get("presence",{})}
+		"district": return {"ok":true,"sites":_districts.get(host,{}).get(q.get("pixel"),[])}
+		"coverage": return {"ok":true,"streets":_districts.has(host),"version":version(host),"grid":_hosts.get(host,{}).get("grid",{}),"bounds":_hosts.get(host,{}).get("bounds",{}),"presence":_hosts.get(host,{}).get("presence",{})}
 		"area":
 			var id: Variant = q.get("id","")
 			if q.get("site") is String: id = _sites.get(host+"/"+q.site,"")

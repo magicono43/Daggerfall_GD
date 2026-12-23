@@ -179,3 +179,19 @@ MOVE shape/pose commitment, NPC/loot/action/QUEST owners, native SAVE, full stor
 entry and WORLD membership/streaming retain their named providers. Fresh-process
 reconstruction verifies geometry compatibility only. See task execution evidence
 for actual commands, counts, captures, failures and acceptance status.
+
+## Streamed RMB blocks
+
+[Geographic settlements](../../content/scenarios/DUNGEON_CROSSINGS.md#geographic-settlements)
+use one private worker per demanded placement. The host owns the dry
+terrain collider. LOC mounts the matching oriented tiles and models,
+withdraws that patch's fallback visual, and restores it on retirement.
+Stage geometry in a private space and yield between record groups.
+Recheck the lease, current terrain surface and Jolt registration at
+publication. The worker reads a detached layout and shares immutable
+image data within the site version. Its material fingerprint includes
+only its own reads. Required unbound actions, unsupported people, treasure
+and owner bindings prevent publication. Unlinked static door polygons
+remain identifiable, solid and explicitly unavailable. An occupied
+room loads only its selected child, with its own guarded sprite and
+body for each declared stationary occupant. No service inference.

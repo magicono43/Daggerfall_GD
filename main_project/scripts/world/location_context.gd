@@ -15,11 +15,12 @@ static func empty() -> Dictionary:
 static func _after(value: float, edge: float, offset: float) -> bool:
 	return value >= minf(Vector2(edge+offset,0).x,Vector2(Vector2(edge,0).x+offset,0).x)
 
-static func at(grid: Dictionary, p: Vector3, origin: Vector3) -> Dictionary:
+static func at(grid: Dictionary, p: Vector3, origin: Vector3, sites := []) -> Dictionary:
 	if not p.is_finite() or not origin.is_finite(): return {"ok":false,"kind":"unavailable"}
 	var result := empty()
-	if grid.is_empty(): return result
+	if grid.is_empty() and sites.is_empty(): return result
 	var candidates: Array = grid.get(Areas.cell(p-origin),[])
+	if not sites.is_empty(): candidates = candidates+sites
 	if candidates.is_empty(): return result
 	var priority := -32769
 	var winners := 0

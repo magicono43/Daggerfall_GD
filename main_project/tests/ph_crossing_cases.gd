@@ -47,9 +47,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage.begins_with("area-") or stage in ["reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage.begins_with("area-") or stage in ["town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
+	if stage.begins_with("town-"):
+		check("ordinary town content setup",true,load("res://tests/settlement_cases.gd").install(self))
+		if not result().ok: return result()
 	if case_mode.begins_with("origin"):
 		var course := "exterior_area_cases" if case_mode.begins_with("origin-areas") else "world_origin_cases"
 		if case_mode == "origin-ground": course = "terrain_play_cases"
@@ -110,15 +113,27 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
+	if stage == "town-invalid" and not load("res://tests/settlement_cases.gd").recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[host.controller.prepared_content.get("kind","unavailable")])
 		return result()
-	host.controller.continue_to_menu("save" if case_mode == "discovery-stock" or stage.begins_with("remains-") or origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
+	host.controller.continue_to_menu("save" if stage.begins_with("town-") or case_mode == "discovery-stock" or stage.begins_with("remains-") or origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
+	if stage.begins_with("town-"):
+		var definitions: RefCounted = host.controller.providers.definitions
+		observations.town_validators = {}
+		for domain: String in ["world.arrivals","geography.inputs","layout.inputs"]:
+			observations.town_validators[domain] = definitions.timings.validators.get(domain,{}).duplicate(true)
+	if stage == "town-invalid":
+		load("res://tests/settlement_cases.gd").recovered(self)
+		return result()
+	if stage == "town-inputs":
+		load("res://tests/settlement_cases.gd").new().inputs(self)
+		return result()
 	if terrain != null:
 		terrain.published(self)
 		return result()
@@ -133,7 +148,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage == "remains-read":
 		await disposition.read_back(self)
-	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["reader","outside","returned","origin-view","origin-reload"]:
+	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -149,7 +164,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
 				if stage == "area-removed":
 					if Discovery.opening(self,2) and origin_cases.new_character(self): await _incompatible()
-				elif stage in ["incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
+				elif stage in ["town-changed","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -198,7 +213,7 @@ func _mark(name: String, usec: int) -> void:
 		var art: Node3D = shell.corpse_visuals
 		observations.before_reveal = {"nodes":art.get_child_count(),"instances":art.instances.size(),"notices":art.notices.size()}
 		check("retire dungeon remains before exterior reveal",true,art.get_child_count() == 0 and art.instances.is_empty() and art.notices.is_empty())
-	if name == "reveal" and stage == "remains-unsafe":
+	if name == "reveal" and stage in ["remains-unsafe","town-loss"]:
 		# The visit and arrival have committed. Lose the destination before reveal.
 		core.world._ticket = {}
 	if name == "placement" and stage == "origin-areas-terrain":
@@ -504,6 +519,9 @@ func _play() -> void:
 		if not await _cross("exit",false): return
 		core.world.visit.faults.clear()
 	if not await _cross("exit"): return
+	if stage.begins_with("town-"):
+		await load("res://tests/settlement_cases.gd").new().outside(self)
+		return
 	if disposition != null: await disposition.check_outside(self)
 	if stage == "room":
 		var models: Dictionary = shell.dungeon_assembly._map_runtime.get("models",{}).get("buffers",{})
@@ -797,7 +815,7 @@ func _exit_room() -> bool:
 func _facts() -> Dictionary:
 	var scope: String = core.snapshot().session
 	var w: RefCounted = core.world
-	var map: Dictionary = core.automap.memory.dungeon(w._state.location,w._state.get("traversal",{}).get("dungeon",w._state.layout))
+	var map: Dictionary = core.automap.memory.dungeon(w._state.area.get("parent_site",w._state.location),w._state.get("traversal",{}).get("dungeon",w._state.layout))
 	var actor: Dictionary = core.actors.projection(scope,core.player_actor).record
 	var special := {}
 	if case_mode in ["special","special-mod"]:
@@ -807,13 +825,22 @@ func _facts() -> Dictionary:
 	if case_mode in Poison.MODES: special = Poison.facts(core)
 	if case_mode in ["quick-writer","lights-writer","lights-mod","lights-changed"]: special = disposition.facts(core)
 	if case_mode.begins_with("expiry-"): special = disposition.facts(core)
-	return {"markers":elevated.facts(self) if elevated != null else {},"special":special,"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
+	var facts := {"markers":elevated.facts(self) if elevated != null else {},"special":special,"character":core.saves.current_character(),"point":Context.vector(shell.placement.snapshot().position),
 		"visit":w._state.visit.duplicate(true),"area":w._state.area.kind,"layout":w._state.layout,
 		"route":w._state.get("traversal",{}).duplicate(true),"dormant":w.visit.dormant.size(),
 		"geography":w.geography(scope),"residents":core.enemies.placement._bodies.size(),
 		"population":w.population.state.sources.keys(),"loot":w.treasure.records.keys(),
 		"piles":w.piles.records.keys(),"current":actor.current.duplicate(true),"notes":map.get("notes",{}).size(),
 		"highlights":map.get("highlights",{}).size(),"equipment":core.interactions._context.inventory.duplicate(true)}
+	if stage.begins_with("town-"):
+		facts["effect_sources"] = core.timed_effects._states.get(core.player_actor,{}).duplicate(true)
+		facts["entry_knowledge"] = w._state.knowledge.get("discovery",{}).get("buildings",{}).duplicate(true)
+		facts["game_time"] = core.calendar.query().timestamp
+		if w._state.area.kind == "building":
+			facts["room_disclosure"] = core.automap.memory.current().discovery.duplicate(true)
+			facts["room_notes"] = core.automap.memory.current().notes.duplicate(true)
+			facts["room_highlights"] = core.automap.memory.current().highlights.duplicate(true)
+	return facts
 
 func _save(label: String) -> bool:
 	_progress("save "+label)
@@ -835,6 +862,14 @@ func _save(label: String) -> bool:
 	var captured: Dictionary = core.world.capture_records(core.provider,core.snapshot().session)
 	check("captured current presence "+label,true,captured.ok)
 	if captured.ok:
+		if stage.begins_with("town-"):
+			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else "Gothway Garden"
+			check("public save label "+label,town,captured.labels.known_location)
+			if label == "occupied":
+				for field: String in ["placement","entrance","return_id","instance","host","visit"]:
+					var bad_child: Dictionary = captured.payload.duplicate(true)
+					bad_child.area[field] = "changed"
+					check("reject forged "+field,false,core.world.save_validate(bad_child).ok)
 		if expected.has("discovered"):
 			var wrong: Dictionary = captured.payload.duplicate(true)
 			wrong.knowledge.discovery.character = "not-a-character"
@@ -846,7 +881,7 @@ func _save(label: String) -> bool:
 			check("optional jobs survive pause outside SAVE",true,core.world.residency._window.pending() and not captured.payload.has("terrain") and not captured.payload.spatial.has("window") and not captured.payload.geography.has("terrain"))
 		if elevated != null: elevated.validate(self,captured.payload)
 		var bad: Dictionary = captured.payload.duplicate(true)
-		bad.visit.reset_due_after_departure = label != "outside"
+		bad.visit.reset_due_after_departure = not captured.payload.visit.reset_due_after_departure
 		check("inconsistent reset refused "+label,false,core.world.save_validate(bad).ok)
 		bad = captured.payload.duplicate(true)
 		bad.routes.clear()
@@ -864,7 +899,8 @@ func _save(label: String) -> bool:
 	return true
 
 func _reader() -> void:
-	if stage == "area-map":
+	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage == "town-room" else "outside"]
+	elif stage == "area-map":
 		if case_mode == "discovery-stock" and expected.has("reader"): expected[stage] = expected.reader
 	elif stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
 		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence","origin-areas-discovery","origin-areas-terrain","origin-ground"] and expected.has("outside"))
@@ -938,6 +974,9 @@ func _reader() -> void:
 	await frames(5)
 	player = core.saves.current_character()
 	check("restored current capsule policy",1,shell.placement._receipts.size())
+	if stage.begins_with("town-"):
+		if result().ok: await load("res://tests/settlement_cases.gd").new().restored(self)
+		return
 	if stage == "area-map":
 		if result().ok: check("stock notebook after Load Game",true,await Discovery.new().notebook(self))
 		return
@@ -991,11 +1030,16 @@ func _incompatible() -> void:
 	var root: Node = shell.dungeon_assembly._live
 	var before := _facts()
 	var random: Dictionary = core.randomness.snapshot().sources
-	if stage in ["quick-changed","lights-changed"]: await load_slot(expected.reader.identity)
+	if stage == "town-changed": await load_slot(expected.occupied.identity)
+	elif stage in ["quick-changed","lights-changed"]: await load_slot(expected.reader.identity)
 	else: await load_slot(expected.returned.identity if stage in ["high-changed","poison-changed"] else expected.outside.identity)
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	if stage == "town-changed":
+		check("changed required binding refused at preflight",true,observations.incompatible.get("result",{}).get("failure_kind") in ["unavailable_content","invalid_local_world"])
+		check("refusal keeps original facts",true,before == _facts() and random == core.randomness.snapshot().sources)
+		return
 	if stage == "area-removed":
 		check("missing known identity rejected during preflight","invalid_discovery",observations.incompatible.get("result",{}).get("failure_kind"))
 		check("other character remains playable and untouched",true,before == _facts() and random == core.randomness.snapshot().sources)

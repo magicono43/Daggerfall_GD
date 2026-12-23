@@ -144,7 +144,7 @@ func _cancel_scan() -> void:
 ## outside without a live LOC index, fan, view, disclosure or arrival marker.
 func depart(owner: RefCounted, scope: String) -> void:
 	var c: RefCounted = _core.get_ref()
-	if scope != _scope or owner != c.world.visit or c.world._state.area.kind != "exterior": return
+	if scope != _scope or owner not in [c.world.visit,c.world.crossing] or c.world._state.area.kind != "exterior": return
 	_cancel_scan()
 	memory.depart(_policy.retention)
 	_index = null
@@ -574,11 +574,15 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if p.get("disabled",false): return {"ok":w.get("area",{}).get("kind") != "dungeon" and not w.has("traversal")}
 	if p.get("owner") != w.get("knowledge",{}).get("discovery",{}).get("character"): return fail("WORLD and LOC require the same save character.")
 	p = Memory.scoped(p)
-	if w.get("area",{}).get("kind") == "exterior" and w.has("traversal"):
-		var site := Memory.address({"site":w.location,"layout":w.traversal.dungeon})
+	if w.get("area",{}).get("kind") in ["exterior","building"] and w.has("traversal"):
+		var active := {}
+		if w.area.kind == "building":
+			active = {"site":w.location,"layout":w.layout,"visit":w.area.visit,"interior":w.area.instance}
+			if p.maps.get(Memory.address(active),{}).get("visit") != w.area.visit: return fail("Missing current placed interior map.")
+		var site := Memory.address({"site":w.area.get("parent_site",w.location),"layout":w.traversal.dungeon})
 		var m: Dictionary = p.get("maps",{}).get(site,{})
 		var resolved := profile()
-		if not resolved.ok or p.get("character") != payloads.get("base/character",{}).get("player") or p.get("active") != {} or p.recency.is_empty() or p.recency.back() != site or m.get("layout") != w.traversal.dungeon or m.get("visit") != w.visit.id or m.get("entrance") != {} or (not resolved.value.retention.highlight_carryover and not m.highlights.is_empty()): return fail("Dormant map must match the departed visit.")
+		if not resolved.ok or p.get("character") != payloads.get("base/character",{}).get("player") or p.get("active") != active or p.recency.is_empty() or p.recency.back() != site or m.get("layout") != w.traversal.dungeon or m.get("visit") != w.visit.id or m.get("entrance") != {} or (not resolved.value.retention.highlight_carryover and not m.highlights.is_empty()): return fail("Dormant map must match the departed visit.")
 		return {"ok":true}
 	if p.get("character") != payloads.get("base/character",{}).get("player") or p.get("active") != {"site":w.get("location"),"layout":w.get("layout"),"visit":w.get("visit",{}).get("id")}: return fail("Required automap character/layout/visit join changed.")
 	return {"ok":true}

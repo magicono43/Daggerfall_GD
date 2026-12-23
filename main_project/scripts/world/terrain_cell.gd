@@ -341,7 +341,7 @@ func fit(host: String, site: String, point: Dictionary, entrances: Dictionary, r
 	if _revision.is_empty(): return fail("Terrain construction incomplete.")
 	var area: Dictionary = _hosts.get(host,{})
 	if area.is_empty() or area.site != site or area.water != "dry" or point.pixel != _source.pixel:
-		return fail("Required dry host or matching terrain point is absent.")
+		return fail("Required dry host %s (%s) at %s absent from terrain %s (%s)." % [host,site,point.pixel,_source.pixel,_hosts.keys()])
 	var b: Array = area.rect_m
 	var x0 := floori(b[0]/STEP)
 	var y0 := floori(b[1]/STEP)

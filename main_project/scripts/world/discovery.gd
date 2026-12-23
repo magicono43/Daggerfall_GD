@@ -192,8 +192,7 @@ func inspect(move: RefCounted, target: Dictionary) -> Dictionary:
 	if not child.ok or child.building != [target.site,child.layout,target.placement,target.building] or child.interior.back() != target.interior: return failure("Entrance binding changed.")
 	return _discover_building(target.area.host,child,"inspect")
 
-## Building travel is not yet a live provider. Require the arrival owner
-## to attest its *committed* LOC child before retiring the operation.
+## Entry proof exists only during the arrival owner's synchronous release.
 func building_arrived(owner: RefCounted, outcome: Dictionary) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	if owner != w.crossing or not current(outcome.get("session","")) or outcome.get("status") != "committed" or not owner.has_method("committed_building"): return failure("No committed building arrival.")

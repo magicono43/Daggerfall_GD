@@ -35,6 +35,9 @@ func current(owner: Object) -> bool:
 func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	var c: RefCounted = core()
 	var scope: String = _world.get_ref()._scope
+	# Neither the dormant dungeon visit nor exterior expiry owns an
+	# interior building deposit. Refuse before selecting art or moving items.
+	if _world.get_ref()._state.get("area",{}).get("kind") == "building": return fail("Cannot leave an item here.")
 	if _world.get_ref().outdoors() and (c.calendar.committing() or c.calendar.pending()): return fail("Finish pending game time before dropping.")
 	if not _work.is_empty() or owner != c.provider or request.get("session") != scope or request.get("context") != c.player_actor or not c.snapshot().ready or c.busy() or not _world.get_ref().unclaimed_physical_context(scope).ok: return fail("A current unclaimed world placement is required.")
 	if not N.integer(request.get("quantity"),1,2147483647) or not c.items.Data.Paths.valid_id(request.get("request","")) or serial >= 9007199254740991: return fail("Enter a supported positive whole quantity.")
@@ -140,7 +143,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 			var surface: Variant = r.support.get("record")
 			if identity.is_empty():
 				var binding := Layout.lookup(core().items.definitions,r.layout)
-				if not binding.ok or binding.record.value.kind != "layout" or binding.record.value.data.get("location") != world.get("location") or not binding.record.value.data.get("placements") is Array:
+				if not binding.ok or binding.record.value.kind != "layout" or binding.record.value.data.get("location") != world.get("area",{}).get("parent_site",world.get("location")) or not binding.record.value.data.get("placements") is Array:
 					return fail("Saved exterior layout is not bound to this site.")
 				identity = binding.record.identity
 				for placement: Dictionary in binding.record.value.data.placements:

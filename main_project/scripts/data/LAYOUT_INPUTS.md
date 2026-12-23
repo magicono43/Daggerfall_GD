@@ -267,3 +267,18 @@ planes and changed source guards reject. LOC resolves aliases after canonical li
 and preserves the alias entrance separately from the canonical exit/return. The
 TVRNBS04 courtyard alias is a documented DFU-observed baseline; it changes no source
 geometry or original marker role/position. See `loc/LOCATION_DOORWAYS.md`.
+
+## Published street occurrences
+
+The [settlement declaration and installed example](../../content/scenarios/DUNGEON_CROSSINGS.md#geographic-settlements)
+qualify a grid through the existing layout winner. Compare every resolved
+exterior placement, grid transform and block reference before staging.
+Geography point lookup and the host/pixel district index are separate
+from footprint membership. Named MAPS metadata is consumed by type in
+southwest-first order. The locked `street_headers` read checks the same
+mapped ordinal and payload as a full decode, then reads just the occupied
+header slots. It cannot qualify geometry or replace an authored or variant
+definition. Require the owner of each linked interior to resolve its
+actual placed block. Full structural and exceptional-action policy stays
+with the block decoder. A model ordinal tie can only use an explicit
+matching placement, record, model id and payload guard.

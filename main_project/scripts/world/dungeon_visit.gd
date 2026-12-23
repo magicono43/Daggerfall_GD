@@ -333,7 +333,7 @@ func dormant_context(value: Dictionary) -> bool:
 
 func validate(w: Dictionary) -> Dictionary:
 	var d: Variant = w.get("dormant")
-	if not w.has("traversal") or w.get("area") != {"kind":"exterior"} or w.get("visit",{}).get("reset_due_after_departure") != true or not d is Dictionary or d.size() != 3 or d.get("schema") != VERSION or not d.get("visit") is String or d.visit != w.visit.get("id") or not d.get("actors") is Dictionary: return fail("Missing departed visit disposition.")
+	if not w.has("traversal") or w.get("area",{}).get("kind") not in ["exterior","building"] or w.get("visit",{}).get("reset_due_after_departure") != true or not d is Dictionary or d.size() != 3 or d.get("schema") != VERSION or not d.get("visit") is String or d.visit != w.visit.get("id") or not d.get("actors") is Dictionary: return fail("Missing departed visit disposition.")
 	var claims := {}
 	for actor: String in d.actors:
 		var r: Variant = d.actors[actor]

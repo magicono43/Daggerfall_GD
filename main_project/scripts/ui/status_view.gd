@@ -68,7 +68,12 @@ func _process(_delta: float) -> void:
 	visible = active() and shell.quit_phase.is_empty() and not shell.core.busy()
 	if visible: refresh()
 func message(text: String, id: String) -> void:
-	var art: RefCounted = shell.host.controller.providers.creation_art
+	var parts := parchment(_canvas,shell.host.controller.providers,text,id)
+	_panels.append(parts.panel)
+	_scroll = parts.scroll
+
+static func parchment(canvas: Control, providers: RefCounted, text: String, id: String) -> Dictionary:
+	var art: RefCounted = providers.creation_art
 	var label := Label.new()
 	# Wrapping must precede text: an unwrapped cached minimum can force a long
 	# condition into one clipped line instead of the bounded scrolling surface.
@@ -77,7 +82,7 @@ func message(text: String, id: String) -> void:
 	var font: Font = art.popup_font(ThemeDB.fallback_font)
 	for i in text.length():
 		if text.unicode_at(i) not in [10,13,32] and not font.has_char(text.unicode_at(i)):
-			var localized: Dictionary = shell.host.controller.providers.presentation.literal(text,"small-ui")
+			var localized: Dictionary = providers.presentation.literal(text,"small-ui")
 			label.text = localized.text; font = localized.font; break
 	label.add_theme_font_override("font",font); label.add_theme_font_size_override("font_size",7)
 	label.add_theme_color_override("font_color",Color("f3ef2c")); label.add_theme_color_override("font_shadow_color",Color("5d4d0c"))
@@ -87,7 +92,7 @@ func message(text: String, id: String) -> void:
 	var panel := Panel.new(); panel.name = id; panel.size = Vector2(width,36)
 	var parchment: StyleBox = art.parchment_style()
 	if parchment != null: panel.add_theme_stylebox_override("panel",parchment)
-	_canvas.add_child(panel); _panels.append(panel)
+	canvas.add_child(panel)
 	var scroll := ScrollContainer.new(); scroll.position = Vector2(14,14); scroll.size = Vector2(width-28,8)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.follow_focus = true; scroll.focus_mode = Control.FOCUS_ALL
 	scroll.add_theme_stylebox_override("focus",StyleBoxEmpty.new())
@@ -95,7 +100,8 @@ func message(text: String, id: String) -> void:
 	var height := float(label.get_line_count())*font.get_height(7)
 	panel.size.y = clampf(height+28,36,120); panel.position = (Vector2(320,200)-panel.size)/2
 	scroll.size.y = panel.size.y-28
-	scroll.call_deferred("grab_focus"); _scroll = scroll
+	scroll.call_deferred("grab_focus")
+	return {"panel":panel,"scroll":scroll}
 func route(event: InputEvent) -> bool:
 	if not active() or not shell.quit_phase.is_empty() or shell.core.busy(): return false
 	var value: Dictionary = shell.action_input.physical_binding(event)

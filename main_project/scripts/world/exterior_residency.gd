@@ -25,6 +25,13 @@ var _world: WeakRef
 var _ticket := {}
 var _content := -1
 var _grid := {}
+var _streets := false
+var _shared := {}
+var _bed_revision := -1
+var _street_point := Vector3.INF
+var _street_reach := -1.0
+var _stationary := {}
+const SIGHT := 128.0
 var _presence := {}
 var revision := 0 # Live activation membership, invalidates passive observations.
 var _bounds := {}
@@ -65,6 +72,7 @@ func configure(ticket: Dictionary, generation: int) -> Dictionary:
 	var coverage: Dictionary = _loc().registry.point_query(Routes.DOMAIN,{"op":"coverage","host":_host})
 	if not coverage.ok: return coverage
 	_grid = coverage.grid
+	_streets = coverage.get("streets",false)
 	_presence = coverage.presence
 	_bounds = coverage.bounds
 	if not _grid.is_empty():
@@ -186,7 +194,63 @@ func site(id: String) -> Dictionary:
 	if not _valid(): return _error("No current exterior.")
 	return _loc().registry.point_query(Routes.DOMAIN,{"host":_host,"op":"area","site":id})
 
+## General approach heights are relative to the installed triangular bed.
+## The caller still needs the current operation, exact marker and MOVE fit.
+func approach_height(p: Vector3, ticket: Dictionary) -> Dictionary:
+	if _operation != ticket or not _live or _window == null or _window.coverage == null or not ready(p,4.0): return _error("Approach has no current terrain.")
+	var ground: Dictionary = _window.coverage.point(Routes.travel(_anchor,p))
+	if not ground.get("available",false) or ground.authored or not ground.water.is_empty(): return _error("No dry settlement approach.")
+	return {"ok":true,"height":ground.height_m-_fit.floor_m}
+
+func street_floor(area: Dictionary) -> MeshInstance3D:
+	if _window == null or _window.coverage == null: return null
+	var surface: RefCounted = _window.coverage.active.get(Vector2i(area.pixel[0],area.pixel[1]))
+	return surface.street_floors.get(area.id) if surface != null else null
+
+func shared_street(area: Dictionary) -> Dictionary:
+	if not _shared.has(area.version): _shared[area.version] = {}
+	return _shared[area.version]
+
+func _districts(pixel: Vector2i) -> Array:
+	var surface: RefCounted = _window.coverage.active.get(pixel)
+	if surface == null or surface.street_floors.is_empty(): return []
+	if surface.districts.is_empty():
+		var read: Dictionary = _loc().registry.point_query(Routes.DOMAIN,{"op":"district","host":_host,"pixel":pixel})
+		if read.ok: surface.districts = read.sites
+	return surface.districts
+
+func membership(p: Vector3, offset: Vector3, point: Dictionary) -> Dictionary:
+	var sites := []
+	if _streets and _window.coverage != null: sites = _districts(Vector2i(point.pixel[0],point.pixel[1]))
+	return preload("res://scripts/world/location_context.gd").at(_presence,p,offset,sites)
+
+func _streets_at(p: Vector3, reach: float, ahead: float, demand: Dictionary) -> void:
+	if _window.coverage == null: return
+	var distance := reach+(SIGHT if ahead > 0 else 0.0)
+	for pixel: Vector2i in _window.coverage.active:
+		var surface: RefCounted = _window.coverage.active[pixel]
+		if surface.street_floors.is_empty(): continue
+		if p.x+distance < surface.corner.x or p.z+distance < surface.corner.z or p.x-distance > surface.corner.x+Routes.PIXEL_METRES or p.z-distance > surface.corner.z+Routes.PIXEL_METRES: continue
+		for district: Dictionary in _districts(pixel):
+			for block: Dictionary in district.blocks:
+				var box: AABB = block.box
+				var gap := maxf(absf(p.x-box.get_center().x)-box.size.x*0.5,absf(p.z-box.get_center().z)-box.size.z*0.5)
+				if gap > distance+Areas.Streets.TILE: continue
+				demand[block.id] = demand.get(block.id,false) or gap <= reach+Areas.Streets.TILE
+
 func _collect(p: Vector3, reach: float, ahead: float, demand: Dictionary) -> void:
+	if _streets and _window != null and _window.coverage != null:
+		# Cache only one lookahead envelope, never the status of a job or
+		# collision object. Point probes and sweeps still join the union.
+		if ahead > 0:
+			if p != _street_point or reach != _street_reach or _window.coverage.revision != _bed_revision:
+				_stationary = {}
+				_streets_at(p,reach,ahead,_stationary)
+				_street_point = p
+				_street_reach = reach
+			for id: String in _stationary: demand[id] = demand.get(id,false) or _stationary[id]
+		else: _streets_at(p,reach,ahead,demand)
+	if _grid.is_empty(): return
 	var radius := reach+ahead
 	# A long projectile sweep can leave the host. Visit only indexed cells.
 	var first := Areas.cell(p-Vector3.ONE*radius).max(_first)
@@ -229,9 +293,19 @@ func _drop(id: String) -> void:
 	if j.phase == "ready": revision += 1
 	_jobs.erase(id)
 	if j.has("unit"): j.unit.close()
+	if j.area.kind == "settlement":
+		if not _jobs.values().any(func(other: Dictionary): return other.area.version == j.area.version): _shared.erase(j.area.version)
 
 func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 	if not _valid(): return _error("Stale exterior assignment.")
+	# Retire bindings to a replaced bed before any next MOVE or contact.
+	# An unchanged seasonal decoration keeps the original physical surface.
+	if _streets and _window != null and _window.coverage != null and _bed_revision != _window.coverage.revision:
+		_bed_revision = _window.coverage.revision
+		_street_point = Vector3.INF
+		for id: String in _jobs.keys():
+			var job: Dictionary = _jobs[id]
+			if job.has("bed") and (not is_instance_valid(job.bed) or job.bed != street_floor(job.area)): _drop(id)
 	if prune:
 		for id: String in _jobs.keys():
 			if not demand.has(id): _drop(id)
@@ -239,17 +313,34 @@ func _apply(demand: Dictionary, prune: bool) -> Dictionary:
 	# Admit one full LOC build per advance. Simple static boxes have
 	# no assets to decode and can share a bounded batch.
 	var budget := 1
+	# Cooperative workers resume every rendered frame. Limit overlapping
+	# decoders, reserving a second slot for a newly required contact.
+	var running := 0
+	if _streets:
+		for job: Dictionary in _jobs.values():
+			if job.area.kind == "settlement" and job.phase in ["requested","building"]: running += 1
 	var boxes := 8
 	for required in [true,false]:
 		for id: String in demand:
 			if demand[id] != required: continue
 			if not _jobs.has(id):
-				if budget == 0:
+				if budget == 0 or (not _bounds.has(id) and running >= (2 if required else 1)):
 					if required: waiting = true
 					continue
 				var definition := _read(id)
 				if not definition.ok: return _error("Missing area "+id)
-				_jobs[id] = {"area":definition.area,"phase":"idle"}
+				var a: Dictionary = definition.area
+				if a.kind == "settlement":
+					var pixel := Vector2i(a.pixel[0],a.pixel[1])
+					var cell: RefCounted = _window.coverage.installed(pixel)
+					if cell == null:
+						if required: waiting = true
+						continue
+					var fit: Dictionary = cell.fit(a.settlement,a.site,{"pixel":a.pixel,"offset":[a.tile_origin[0]*6.4,(128-a.tile_origin[1])*6.4]}, {},_loc().registry)
+					if not fit.ok: return _error(a.site+"/"+id+": "+fit.reason)
+					a.center[1] = fit.floor_m-_fit.floor_m
+				_jobs[id] = {"area":a,"phase":"idle"}
+				if a.kind == "settlement": _jobs[id].bed = street_floor(a)
 			var job: Dictionary = _jobs[id]
 			if job.phase == "idle" and budget > 0:
 				if job.area.kind == "feature" and boxes > 1:
@@ -338,7 +429,7 @@ func destination(p: Vector3, radius := IMMEDIATE, ticket := {}, dependencies := 
 			if not _opened and cells.has(_home):
 				if not _loc().open_perimeter(_ticket,_window.coverage,_home): return _error("Unqualified clearing join.")
 				_opened = true
-	if _grid.is_empty(): return terrain_status
+	if _grid.is_empty() and not _streets: return terrain_status
 	var demand := {}
 	_collect(p,radius,0,demand)
 	for sweep: Dictionary in dependencies: _collect(sweep.position,sweep.radius,0,demand)
@@ -357,7 +448,7 @@ func ready(p: Vector3, radius := IMMEDIATE) -> bool:
 		else:
 			for pixel: Vector2i in cells:
 				if _window.cell(pixel) == null: return false
-	if _grid.is_empty(): return true
+	if _grid.is_empty() and not _streets: return true
 	var demand := {}
 	_collect(p,radius,0,demand)
 	for id: String in demand:
@@ -374,7 +465,7 @@ func subject_coverage(p: Vector3) -> String:
 	if _window != null and _window.coverage != null:
 		var pixels := {}
 		if not Routes.add_sweep(_anchor,p,0.0,pixels,_window.policy.capacity) or not _window.coverage.path(pixels): return "unloaded"
-	if _grid.is_empty(): return "ready"
+	if _grid.is_empty() and not _streets: return "ready"
 	var demand := {}
 	_collect(p,0.0,0.0,demand)
 	var unloaded := false
@@ -399,7 +490,21 @@ func contact(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	if contact_.is_empty(): return {}
 	var record := {"area":id,"placement":id,"record":contact_.key,"version":token.version}
 	var entry := door(token,contact_.entrance) if contact_.has("entrance") else {}
-	return {"record":record,"exterior_area":token,"entrance":entry}
+	return {"record":record,"exterior_area":token,"entrance":entry,"unavailable":contact_.get("unavailable","")}
+
+## Only the current destination can attest a street in its private space.
+func return_link(owner: RefCounted, ticket: Dictionary, selected: Dictionary) -> Dictionary:
+	if _live or owner != _world.get_ref().crossing or ticket != _ticket or not _valid() or not _usable(selected.id): return {}
+	var unit: RefCounted = _jobs[selected.id].unit
+	if unit.definition.version != selected.version: return {}
+	var link: Dictionary = unit.doors.get(selected.link.id,{}).get("link",{})
+	if link.is_empty() or link != selected.link: return {}
+	var bound := link.duplicate(true)
+	var offset: Vector3 = unit.root.global_position
+	bound.outside_position += offset
+	bound.exterior.position += offset
+	for i in bound.exterior.points.size(): bound.exterior.points[i] += offset
+	return bound
 
 func door(token: Dictionary, entrance: String) -> Dictionary:
 	if not token.get("ok",false) or token != handle(token.get("id","")): return _error("Stale area.")
@@ -420,10 +525,13 @@ func sight_ready(ticket: Dictionary, start: Vector3, end: Vector3) -> bool:
 	if _window != null and _window.coverage != null:
 		var pixels := {}
 		if not Routes.add_sweep(_anchor,(start+end)*0.5-origin,start.distance_to(end)*0.5,pixels,_window.policy.capacity) or not _window.coverage.path(pixels): return false
-	if _grid.is_empty(): return true
+	if _grid.is_empty() and not _streets: return true
 	var demand := {}
 	_collect((start+end)*0.5-origin,start.distance_to(end)*0.5,0,demand)
 	for id: String in demand:
+		if not _bounds.has(id):
+			if not _usable(id): return false
+			continue
 		var bounds: AABB = _bounds[id]
 		if bounds.intersects_segment(start-origin,end-origin) != null and not _usable(id): return false
 	return true
@@ -432,7 +540,7 @@ func path_ready(token: Dictionary, start: Vector3, end: Vector3, radius: float) 
 	if not token.get("ok",false) or token != handle(token.get("id","")) or not Frame.bounded(start) or not Frame.bounded(end) or not is_finite(radius) or radius <= 0 or radius > 1.0: return false
 	var origin: Vector3 = _world.get_ref().spatial.translation
 	var r: Dictionary = _world.get_ref().spatial._route
-	if not Routes.geography(r,start,"exterior",origin).ok or not Routes.geography(r,end,"exterior",origin).ok: return false
+	if not Routes.travel(r,start,"exterior",origin).ok or not Routes.travel(r,end,"exterior",origin).ok: return false
 	return ready((start+end)*0.5-origin,start.distance_to(end)*0.5+radius)
 
 func rebase(frame: int) -> void:
@@ -464,7 +572,12 @@ func retire() -> void:
 	_live = false
 	for id: String in _jobs.keys(): _drop(id)
 	_grid = {}
+	_streets = false
+	_shared.clear()
 	_bounds = {}
+	_stationary = {}
+	_street_point = Vector3.INF
+	_bed_revision = -1
 	_release()
 
 func _recover(reason: String) -> bool:
@@ -493,7 +606,7 @@ func before_step(delta: float) -> bool:
 	if _window != null:
 		result = _step_terrain(p,reach,sweeps,origin)
 		if not result.ok: return _recover(result.reason)
-	if not _grid.is_empty():
+	if not _grid.is_empty() or _streets:
 		_collect(p,reach,LOOKAHEAD,demand)
 		for sweep: Dictionary in sweeps: _collect(sweep.position-origin,sweep.radius,LOOKAHEAD,demand)
 		var areas := _apply(demand,true)
