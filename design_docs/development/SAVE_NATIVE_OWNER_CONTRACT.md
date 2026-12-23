@@ -456,10 +456,32 @@ lift capture remain supported. Drafts are discarded on replacement; committed
 notes persist. All existing required participants and capture gates remain in
 force. No parent SAVE or milestone acceptance follows from this extension.
 
+## Generated dungeon visits
+
+[Automatic dungeon evidence](evidence/M3-AUTOMATIC-DUNGEONS-2026-12-23.md).
+The opening scenario identifies the original game and terrain host.
+The current visit can belong to a different dungeon. For those routes
+WORLD adds `site` to `traversal`, alongside the original door, version,
+dungeon layout, exterior host and visit serial. The selector must resolve
+to the same physical entrance and agree with the current visit and host.
+The dormant visit keeps that selector outdoors and in buildings. Its
+population, map and LOC mechanisms refer to the departed dungeon. The
+terrain origin, support and player pose refer to the host. A new visit
+consumes that pending reset only after owner validation and successful
+commitment. Failure preserves the old visit. Outstanding assignment
+choices cannot cross into a different layout.
+
+Hydrate the selected layout against the locked content. Restore current
+enemies, possessions, door poses, map knowledge and placement through
+their existing owners. Do not reroll encounters, invoke the entrance
+or publish discovery a second time. No generated meshes, full MAPS
+catalog, live colliders or completed trip history enter SAVE. The
+existing compatibility, native size and unsupported owner limits remain.
+
 ## Occupied buildings and their parent street
 
 The [M3 locations integration](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md)
-extends the current WORLD local payload and LOC scope 2. The dormant PH
+extends the current WORLD local payload and LOC scope 2. The last departed
 dungeon and its return definition stay attached throughout an exterior or
 building visit. The current location, layout and geography indoors belong
 to the settlement. The clock, character, inventory and effects keep their

@@ -9,7 +9,6 @@ const Doors = preload("res://scripts/data/classic_buildings.gd")
 const VERSION := "maps-rmb-sites-v1"
 var _plans := {}
 var _units := {}
-var _alternates := {}
 var _doors := Doors.new()
 var _maps_stamp := 0
 
@@ -24,21 +23,37 @@ static func remember(cache: Dictionary, id: String, result: Dictionary, capacity
 		cache[id] = result
 	return result
 
+func maps_current(owner: RefCounted) -> bool:
+	var source: String = owner._source_paths.get("MAPS.BSA","")
+	if _maps_stamp == 0: _maps_stamp = owner._published_maps_stamp
+	var stamp := FileAccess.get_modified_time(source)
+	if stamp == 0 or (stamp != _maps_stamp and FileAccess.get_sha256(source) != owner._profile.files["MAPS.BSA"]): return false
+	_maps_stamp = stamp
+	return true
+
 func query(owner: RefCounted, registry: RefCounted, request: Dictionary) -> Dictionary:
 	var site: Variant = request.get("site")
 	if not Geo.valid_ref(site) or not owner._locations.has(site.get_slice("#",1)) or site.get_slice("#",0) != owner.BASE_PATH:
 		return {"ok":false,"kind":"not_classic"}
-	var source: String = owner._source_paths.get("MAPS.BSA","")
-	if _maps_stamp == 0: _maps_stamp = owner._published_maps_stamp
-	var stamp := FileAccess.get_modified_time(source)
-	if stamp == 0 or (stamp != _maps_stamp and FileAccess.get_sha256(source) != owner._profile.files["MAPS.BSA"]):
-		return failure("MAPS source changed. Restart with the published edition.",site)
-	_maps_stamp = stamp
+	if not maps_current(owner): return failure("MAPS source changed. Restart with the published edition.",site)
 	if not _plans.has(site):
 		var loaded := _read(owner,registry,site)
 		if not loaded.ok: return loaded
 		remember(_plans,site,loaded,32)
 	var plan: Dictionary = _plans[site]
+	if request.op == "dungeon-gates":
+		# Deliberate traversal or restore only. Walking by a gate never
+		# decodes the other RMBs or assembles a dungeon.
+		var gates := []
+		if plan.header.dungeon == 255: return {"ok":true,"gates":[]}
+		for id: String in plan.by_id:
+			var selected := query(owner,registry,{"op":"classic-unit","site":site,"placement":id})
+			if not selected.ok: return selected
+			# A unit may outlive its plan when the player visits other sites.
+			if selected.has("dungeon"): plan.dungeon = selected.dungeon
+			for gate: Dictionary in selected.portals:
+				if gate.has("start"): gates.append(gate)
+		return {"ok":true,"header":plan.header,"gates":gates,"dungeon":plan.get("dungeon",{})}
 	if not request.has("placement"): return plan.header
 	var placement: Variant = request.placement
 	if not placement is String or not plan.by_id.has(placement): return failure("Unknown placed RMB.",site)
@@ -55,6 +70,7 @@ func query(owner: RefCounted, registry: RefCounted, request: Dictionary) -> Dict
 			for gate: Dictionary in unit.portals:
 				gate.id = "%s/%s/plane-%d" % [placement,gate.record,gate.plane]
 				gate.site = site
+				gate.doorway = "rdb-"+gate.id.replace("/","-")
 				if dungeon.connected:
 					gate.start = dungeon.starts[0]
 					gate.exit = dungeon.exits[0]
@@ -94,14 +110,7 @@ func _read(owner: RefCounted, registry: RefCounted, site: String) -> Dictionary:
 		var address := "exterior/"+str(int(p.source_ordinal))
 		if not mapping.placements.has(address): return failure("Unmapped "+address,site)
 		p.id = mapping.placements[address]
-		var name: String = p.block_name
-		if not owner._index.names.has(name):
-			# BlocksFile.SearchAlternateRMBName keeps the last match in
-			# physical directory order. Never replace an exact winner.
-			if _alternates.is_empty():
-				for row: Dictionary in owner._profile.blocks:
-					if row.format == "RMB": _alternates[row.name.left(4)+row.name.right(6)] = row.name
-			name = _alternates.get(name.left(4)+name.right(6),"")
+		var name: String = owner.rmb_name(owner._index.names,p.block_name)
 		if not owner._index.names.has(name): return failure("No RMB for "+p.block_name,site+"/"+p.id)
 		p.block = owner._index.names[name]
 		var block: Dictionary = owner.lookup(registry,p.block)

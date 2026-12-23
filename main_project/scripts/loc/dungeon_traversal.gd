@@ -55,6 +55,9 @@ static func prepare(owner: Node, stage: Dictionary, routes: Array, side: String)
 		graph.doors[route.doorway] = door
 		graph.arrivals[route.arrival] = route.doorway
 		versions.append(route.version)
+	if not outdoor and routes.size() == 1 and routes[0].get("automatic_dungeon",false):
+		var extra := _other_exits(owner,stage,graph,routes[0],versions)
+		if not extra.ok: return extra
 	var distinct := distinct_apertures(graph.doors.values())
 	if not distinct.ok: return distinct
 	var intent: Dictionary = request.get("arrival",{})
@@ -66,6 +69,30 @@ static func prepare(owner: Node, stage: Dictionary, routes: Array, side: String)
 		if not bounded.ok: return bounded
 	stage.traversal = graph
 	graph.version = Hash.digest([PROFILE,versions])
+	return {"ok":true}
+
+## A dungeon can have other exit surfaces away from the starting marker.
+## All discharge the current visit through its original exterior entrance.
+static func _other_exits(owner: Node, stage: Dictionary, graph: Dictionary, route: Dictionary, versions: Array) -> Dictionary:
+	for key: String in stage.get("exit_models",{}):
+		var binding: Dictionary = stage.bindings[key]
+		var block: Dictionary = stage.blocks[stage.exit_models[key]]
+		var resource: Dictionary = owner._link_resource(binding.record,block)
+		if not resource.has("value"): return failure("Original exit model unavailable for "+key)
+		var model: Dictionary = resource.value.projection()
+		if model.provenance.sha256 != binding.geometry_provenance.sha256: return failure("Exit model changed for "+key)
+		for plane: Dictionary in model.planes:
+			if int(plane.texture_archive)%100 != 95: continue
+			var endpoint := {"placement":binding.identity.placement,"record":binding.identity.record,"plane":plane.source_plane}
+			var face := _door(model,binding,endpoint,false)
+			if not face.ok: return face
+			if face.id == graph.doors[route.doorway].id: continue
+			face.route = route
+			face.doorway = route.doorway
+			if not graph.surfaces.has(key): graph.surfaces[key] = []
+			graph.surfaces[key].append(face.id)
+			graph.doors[face.id] = face
+			versions.append([face.id,model.provenance.sha256])
 	return {"ok":true}
 
 ## Different record IDs can still put two declared doors on the same patch
@@ -139,8 +166,8 @@ static func _door(model: Dictionary, binding: Dictionary, endpoint: Dictionary, 
 	return {"ok":true,"id":id,"plane":int(endpoint.plane),"placement":endpoint.placement,"record":endpoint.record,
 		"points":points,"triangles":triangles,"normal":normal,"position":centre/points.size(),"geometry_ready":true}
 
-static func candidate(view: Dictionary, route_id: String, marker: Dictionary) -> Dictionary:
-	var door: Dictionary = view.traversal.doors[view.traversal.arrivals[route_id]]
+static func candidate(view: Dictionary, route_id: String, marker: Dictionary, remote := {}) -> Dictionary:
+	var door: Dictionary = remote if not remote.is_empty() else view.traversal.doors[view.traversal.arrivals[route_id]]
 	var route: Dictionary = door.route
 	var outdoor: bool = view.has("area")
 	var surface := door.duplicate()
@@ -148,10 +175,11 @@ static func candidate(view: Dictionary, route_id: String, marker: Dictionary) ->
 	surface = surface.duplicate(true)
 	var out := marker
 	if outdoor:
+		var offset: Vector3 = door.normal*route.outside_distance if not remote.is_empty() else Frame.vector(route.outside_offset)
 		out = {"ok":true,"kind":"marker_anchor","ticket":view.ticket.duplicate(true),"route":route_id,
 			"route_kind":"doorway","doorway":route.doorway,"entrance":surface,"exit":route.exit.duplicate(true),
 			"marker":{"layout":view.layout.duplicate(true),"placement":door.placement,"record":door.record,"plane":door.plane,"kind":"exterior-door-anchor"},
-			"return":route.exit.duplicate(true),"position":door.position+Frame.vector(route.outside_offset),
+			"return":route.exit.duplicate(true),"position":door.position+offset,
 			"forward":door.normal,"frame":Frame.FRAME,"pose_kind":"authored-doorway-anchor",
 			"desired_context":{"space":{"kind":"exterior","layout":view.layout.duplicate(true)},"doorway_side":"exterior","movement_owner_pending":true},
 			"placement_policy":view.placement_policy.duplicate(true),"layout_version":view.layout_version,
@@ -163,13 +191,14 @@ static func candidate(view: Dictionary, route_id: String, marker: Dictionary) ->
 	else:
 		if not marker.ok: return marker
 		var link: Dictionary = marker["return"]
-		if marker.doorway != route.doorway or marker.purpose != "dungeon-start" or not link.record_resolved or link.id != route.doorway or link.layout.local != route.exterior or link.placement != route.entrance.placement or link.record != route.entrance.record:
+		if marker.doorway != route.doorway or marker.purpose != "dungeon-start" or not link.record_resolved or link.id != route.doorway or link.layout.local != (route.site if route.get("automatic_dungeon",false) else route.exterior) or link.placement != route.entrance.placement or link.record != route.entrance.record:
 			return failure("The resolved Start and exterior return link do not agree.")
 		out.entrance = route.entrance.duplicate(true)
 		out.exit = surface
 		out.desired_context.doorway_side = "interior"
 		out.binding_ready = true
 		out.activation_version = view.get("activation_version","")
+	if route.get("automatic_dungeon",false): out.classic_threshold = true
 	out.handoff_id = Hash.digest([view.ticket,out.activation_session,out.activation_version,view.layout_version,
 		view.geometry_version,out.marker_version,route.version,route_id,out.marker,out.placement_policy])
 	return out

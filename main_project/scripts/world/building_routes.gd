@@ -69,8 +69,8 @@ static func select(w: RefCounted, t: Dictionary) -> Dictionary:
 	var link: Dictionary = w._assembly().building_link(w._ticket,t.id)
 	if a.is_empty() or a.version != s.area.version or link.is_empty() or link.has("entry_alias_of") or link.interior.id != s.area.instance or link.interior.placement != s.area.placement or link.interior.building != s.area.building:
 		return failed("The matched street exit changed.")
-	var home: Dictionary = w.routes().resolve(s.area.parent_site,s.traversal.doorway,"exit")
-	if not home.ok or home.destination != a.host or home.route.version != s.traversal.version: return failed("Exterior frame changed.")
+	var home: Dictionary = w.routes().saved_home(s)
+	if not home.ok or home.destination != a.host or home.route.site != s.area.parent_site: return failed("Exterior frame changed.")
 	home.route.fade = a.fade
 	home.route.blocked = a.blocked
 	home.source = s.layout

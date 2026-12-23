@@ -4,6 +4,8 @@ extends RefCounted
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Actions = preload("res://scripts/data/mechanism_actions.gd")
 
+const DIRECT := [2,6,7,8,9]
+
 static func invalid(key: String, reason: String) -> Dictionary:
 	return {"ok":false,"key":key,"reason":reason+" "+key}
 
@@ -36,7 +38,7 @@ static func build(entries: Array, layout: String) -> Dictionary:
 		var direction_set := key
 		while not at.is_empty():
 			if not nodes.has(at) or at in path or path.size() >= 64: return invalid(at,"Missing required mechanism link or unsupported cycle.")
-			if incoming.get(at,0) > 1 or int(nodes[at].get("trigger",0)) in [2,6,7,9]: direction_set = at
+			if incoming.get(at,0) > 1 or int(nodes[at].get("trigger",0)) in DIRECT: direction_set = at
 			if not direction_sets.has(key): direction_sets[key] = {}
 			direction_sets[key][at] = direction_set
 			path.append(at)
@@ -67,6 +69,8 @@ static func build(entries: Array, layout: String) -> Dictionary:
 
 static func binding_reason(spec: Dictionary, record: Dictionary, target: String, resource: Dictionary) -> String:
 	if record.get("model_id") != spec.model or record.get("action",{}).get("kind") != spec.action or record.get("trigger_starting_lock") != spec.trigger or target != spec.link: return "Required secret source binding changed."
+	if spec.get("door_action",false):
+		return "" if record.get("door_metadata",{}).get("candidate",false) and spec.action in [16,17,18,20] else "Expected linked ordinary door."
 	if spec.has("motion"): return Actions.binding_reason(spec,{"record":record,"geometry_provenance":resource})
 	if int(spec.action) not in [8,30] or (int(spec.action) == 8 and int(record.action.axis) != 4): return "Unsupported selected action."
 	return ""

@@ -23,6 +23,29 @@ func resolve(site: String, doorway: String, intent: String) -> Dictionary:
 	result.intent = intent
 	return result
 
+## The exterior terrain has its own fixed frame. A remote visit may be
+## dormant while the player is outdoors or inside a building on that frame.
+func home(route: Dictionary) -> Dictionary:
+	if not route.get("automatic_dungeon",false):
+		return {"ok":true,"route":route,"destination":route.exterior}
+	var host := resolve(route.home_site,route.home_doorway,"exit")
+	if not host.ok or host.destination != route.exterior: return {"ok":false}
+	return host
+
+func saved(state: Dictionary) -> Dictionary:
+	var t: Dictionary = state.traversal
+	var site: Variant = t.get("site",state.area.get("parent_site",state.location))
+	if not site is String: return {"ok":false}
+	var found := resolve(site,t.doorway,"exit" if state.area.kind == "dungeon" else "enter")
+	if not found.ok or found.route.get("automatic_dungeon",false) != t.has("site") or found.route.version != t.get("version"):
+		return {"ok":false}
+	return found
+
+func saved_home(state: Dictionary) -> Dictionary:
+	var found := saved(state)
+	if not found.ok: return found
+	return home(found.route)
+
 func anchors(layout: String, side: String) -> Array:
 	var routes := for_layout(layout,side)
 	if side == "exterior" and routes.is_empty():

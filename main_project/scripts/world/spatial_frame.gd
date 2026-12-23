@@ -100,9 +100,14 @@ func initialize(scope: String) -> Dictionary:
 		var scenarios := preload("res://scripts/data/m2_scenarios.gd")
 		return refuse("Missing required dungeon anchor.") if s.get("scenario",{}).get("key") == scenarios.ENTRY_KEY else {"ok":true}
 	var route := {}
+	var expected: String = s.get("traversal",{}).get("doorway","")
+	if s.area.kind == "exterior" and s.get("traversal",{}).has("site"):
+		var home: Dictionary = w.routes().saved_home(s)
+		if not home.ok: return refuse("Required dungeon terrain host unavailable.")
+		expected = home.route.doorway
 	for r: Dictionary in candidates:
 		if r.site != s.location: continue
-		if s.area.kind != "building" and s.has("traversal") and s.traversal.doorway != r.doorway: continue
+		if s.area.kind != "building" and s.has("traversal") and expected != r.doorway: continue
 		if not route.is_empty() and (r.pixel != route.pixel or r.tile_origin != route.tile_origin or r.site_region != route.site_region):
 			return refuse("Ambiguous WORLD site anchor.")
 		route = r

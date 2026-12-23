@@ -57,7 +57,21 @@ func request(owner: Object, target: Dictionary) -> Dictionary:
 	else:
 		if not target.has("version") or not owner.passage_current(target): return {"ok":false}
 		selected = world().routes().resolve(target.site,target.id,intent)
-		if not selected.ok or selected.route.version != target.version or target.site != world()._state.location: return {"ok":false}
+		if not selected.ok or selected.route.version != target.version: return {"ok":false}
+		if selected.route.get("automatic_dungeon",false):
+			var generated: Dictionary = selected.route
+			if intent == "enter":
+				if not target.has("area") or generated.home_site != world()._state.location: return {"ok":false}
+			else:
+				if target.site != world()._state.location or world()._state.traversal.doorway != target.id: return {"ok":false}
+				var host: Dictionary = world().routes().home(generated)
+				if not host.ok: return {"ok":false}
+				var id: String = target.site+"/"+generated.entrance.placement
+				var area: Dictionary = world()._assembly().registry.point_query(Routes.DOMAIN,{"op":"area","host":generated.exterior,"id":id})
+				if not area.ok or not area.get("portals",[]).has(generated.entrance) or not area.area.has("bounds"): return {"ok":false}
+				selected.street = {"id":id,"portal":generated,"version":area.area.version,"point":area.area.bounds.get_center()}
+				selected.host = host.route
+		elif target.site != world()._state.location: return {"ok":false}
 	if selected.source != world()._state.layout: return {"ok":false}
 	var route: Dictionary = selected.route
 	var refused := {"ok":false,"reason":route.blocked}
@@ -77,6 +91,9 @@ func request(owner: Object, target: Dictionary) -> Dictionary:
 		"source_pose":c.placement.frame_position(),"source_serial":c.placement.placement_serial(),
 		"kind":"exterior" if intent == "exit" else ("building" if building else "dungeon"),
 		"building":building,"marker":target.id if building else route.arrival,"offset":Vector3.ZERO}
+	_work.anchor = selected.get("host",route)
+	if selected.has("host"):
+		request_data.arrival = {"kind":"doorway","route":selected.host.arrival,"doorway":selected.host.doorway}
 	if selected.has("street"): _work.street = selected.street
 	if selected.has("policy"): _work.policy = selected.policy
 	_mark("accepted")
@@ -287,8 +304,8 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if _work.kind == "building":
 		if not ready.get("binding_ready",false) or not ready.pending_door_bindings.is_empty() or not ready.pending_action_bindings.is_empty() or not ready.population.is_empty() or not ready.treasure.is_empty(): return _fail("Unresolved interior owners. Doors %s, actions %d, population %d, treasure %d." % [ready.pending_door_bindings,ready.pending_action_bindings.size(),ready.population.size(),ready.treasure.size()])
 	else:
-		var binding: Dictionary = loc.traversal_binding(_work.layout,_work.route.doorway)
-		if not binding.ok or binding.route.version != lease.version: return _fail("Unmatched arrival binding.")
+		var binding: Dictionary = loc.traversal_binding(_work.layout,_work.anchor.doorway)
+		if not binding.ok or binding.route.version != _work.anchor.version: return _fail("Unmatched arrival binding.")
 	_mark("collision")
 	if _work.get("lease") != lease: return
 	var candidate: Dictionary
@@ -305,7 +322,7 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if not coverage.ok: return _fail(coverage.reason)
 	var deposits := []
 	if _work.kind == "exterior":
-		if not _work.building and not Routes.geography(_work.route,candidate.position).ok: return _fail("Door marker outside authored floor.")
+		if not _work.has("street") and not _work.building and not Routes.geography(_work.route,candidate.position).ok: return _fail("Door marker outside authored floor.")
 		for pile: Dictionary in world().piles.records.values():
 			if pile.layout == _work.request.layout: deposits.append({"position":Frame.vector(pile.placement),"radius":1.0})
 	while true:
@@ -326,9 +343,9 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 		if not candidate.ok: return _fail("Unmatched live street doorway.")
 	var checked: Dictionary = core().placement.validate(candidate,PHYSICAL)
 	if checked.get("kind") not in ["exact","corrected"]: return _fail("Arrival clearance: "+str(checked.get("reason","missing")))
-	if _work.building and not Routes.travel(_work.route,checked.position,_work.kind,_work.offset).ok: return _fail("Invalid building geography.")
-	if not _work.building and not Routes.geography(_work.route,checked.position,_work.kind).ok: return _fail("Departure from the qualified doorway.")
-	var projected: Dictionary = world().spatial.prepare(_work.route,_work.kind,checked.position,_work.offset,areas)
+	if (_work.has("street") or _work.building) and not Routes.travel(_work.anchor,checked.position,_work.kind,_work.offset).ok: return _fail("Invalid street geography.")
+	if not _work.has("street") and not _work.building and not Routes.geography(_work.route,checked.position,_work.kind).ok: return _fail("Departure from the qualified doorway.")
+	var projected: Dictionary = world().spatial.prepare(_work.anchor,_work.kind,checked.position,_work.offset,areas)
 	if not projected.ok: return _fail(projected.get("reason","Destination geography unavailable."))
 	_work.landing = projected
 	_work.placement = {"placement":checked.kind,"correction":checked.provenance.candidate,"position":checked.position,"doorway":_work.marker if _work.building else _work.route.doorway}
@@ -347,7 +364,7 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	if phase() != "checking" or _work.lease != lease: return
 	if not current(ticket) or Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Destination assignment timed out or changed.")
 	var input: Dictionary = loc.layouts.location_inputs(loc.registry,_work.request.layout)
-	if not input.ok or input.data.location != _work.route.site: return _fail("Destination changed.")
+	if not input.ok or input.data.location != _work.anchor.site: return _fail("Destination changed.")
 	var definition := Hash.digest(input.data)
 	var access: Dictionary = world().interaction_access({"session":ticket.scope,"actor":core().player_actor,"target":_work.target})
 	if not current(ticket) or not world().spatial.current(core().placement) or not access.ok or not access.allowed or _work.revision != access.revision or not _settled(ticket.scope): return _fail("Source permission or placement changed.")

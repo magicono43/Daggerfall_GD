@@ -86,7 +86,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	if _mesh_content != a.registry.content_ticket(): _source_meshes.clear(); _mesh_content = a.registry.content_ticket()
 	var layout: Dictionary = a.layouts.location_inputs(a.registry,payload.layout)
 	if not layout.ok: return layout
-	var admission: Dictionary = a.registry.query(Data.DOMAIN,"layouts",payload.layout.get_slice("#",1))
+	var admission: Dictionary = preload("res://scripts/loc/mechanisms.gd").admission(a.registry,payload.layout,layout)
 	var expected := {}
 	var plan := Plan.build(admission.record.value.secrets if admission.ok else [],payload.layout)
 	if not plan.ok: return fail(plan.reason)
@@ -98,6 +98,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		var blocks := {}
 		var resource_identities := {}
 		var source_records := {}
+		var generated: Dictionary = layout.data.get("classic_dungeon",{})
 		for p: Dictionary in layout.data.placements:
 			if p.context != "dungeon": continue
 			if not blocks.has(p.block): blocks[p.block] = a.layouts.decode_block(a.registry,p.block)
@@ -105,6 +106,10 @@ func save_validate(payload: Dictionary) -> Dictionary:
 			if not block.ok: return block
 			for record: Dictionary in block.definition.records:
 				var key: String = p.id+"/"+record.id
+				if generated.get("sealed",{}).has(key) and not admission.record.value.overrides.has(key): continue
+				if generated.get("suppressed",{}).has(key):
+					if secrets.has(key) or admission.record.value.overrides.has(key): return fail("Required saved door was suppressed: "+key)
+					continue
 				source_records[key] = {"record":record,"context":block.content_context}
 				if record.get("door_metadata",{}).get("candidate",false) or secrets.has(key):
 					var resource_key := Hash.digest(record.get("resource",{"model_id":record.get("model_id")}))
@@ -141,7 +146,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 						prepared_geometry[key].record = identity
 					elif payload.records.get(key,{}).has("motion"): return fail("Unsupported motion supplied for stationary owner: "+key)
 					if prepared_geometry.has(key): prepared_geometry[key].definition = expected[key]
-					if secrets.has(key):
+					if secrets.has(key) and not secrets[key].get("door_action",false):
 						var state: Dictionary = payload.records.get(key,{})
 						if state.get("lock",0) != 0 or state.get("failed_skill") != null or state.get("pending",false) or (int(record.get("action",{}).get("kind",0)) == 30 and state.get("open",false)): return fail("Non-door mechanism cannot inherit door/control state: "+key)
 		for s: Dictionary in secrets.values():
@@ -156,7 +161,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	if expected.size() != payload.records.size(): return fail("Required saved mechanism binding count changed: "+str(expected.size())+" / "+str(payload.records.size()))
 	for key: String in expected:
 		if not payload.records.has(key) or payload.records[key].definition != expected[key]: return fail("Required saved mechanism definition changed: "+key)
-	if (Hash.digest(expected) if not expected.is_empty() else "") != payload.definition: return fail("Required mechanism binding-set fingerprint differs.")
+	if (Hash.digest(expected) if admission.ok else "") != payload.definition: return fail("Required mechanism binding-set fingerprint differs.")
 	var nodes: Dictionary = plan.nodes
 	var covered := {}
 	for root: String in payload.motion.chains:
@@ -226,7 +231,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if state.has("room"):
 		if child.get("kind") != "building" or child.get("visit") != state.room.visit or child.get("layout") != state.room.layout: return fail("Saved room mechanism visit differs.")
 	if world.get("traversal",{}).get("dungeon",world.get("layout")) != state.get("layout") or world.get("visit",{}).get("id") != state.get("visit"): return fail("Saved WORLD/LOC layout or visit differs.")
-	if world.get("scenario",{}).get("capability") == "dungeon-doors-native-v1" and state.get("records",{}).is_empty(): return fail("Door capability requires actual door state.")
+	if world.get("scenario",{}).get("capability") == "dungeon-doors-native-v1" and state.get("records",{}).is_empty() and not world.get("traversal",{}).has("site"): return fail("Door capability requires actual door state.")
 	return {"ok":true}
 func save_restore_dependencies(_payload: Dictionary) -> Dictionary: return {"ok":true,"identities":[],"references":[],"later":[]}
 func save_reconstruction_validate(packet: Dictionary) -> Dictionary: return {"ok":save_validate(packet.payload).ok,"request":packet,"phases":["hydrate","link"]}

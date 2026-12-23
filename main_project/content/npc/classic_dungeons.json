@@ -1,0 +1,331 @@
+{
+  "domain": "npc.archetypes",
+  "path": "catalog",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "classic-dungeon-0",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 0,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-skeleton", "dungeon-bat", "dungeon-rat", "dungeon-skeleton", "dungeon-bat", "dungeon-bat", "dungeon-skeleton", "dungeon-skeleton", "dungeon-skeleton", "dungeon-skeleton", "dungeon-skeleton", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-vampire", "dungeon-vampire", "dungeon-vampire" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters Crypt (0)",
+          "original": [ "Rat", "SkeletalWarrior", "GiantBat", "Rat", "SkeletalWarrior", "GiantBat", "Mummy", "SkeletalWarrior", "Spider", "Zombie", "Ghost", "Zombie", "Zombie", "Ghost", "Ghost", "Wraith", "Wraith", "Vampire", "VampireAncient", "Lich" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-1",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 1,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-bat", "dungeon-orc", "dungeon-orc", "dungeon-grizzly-bear", "dungeon-orc", "dungeon-skeleton", "dungeon-orc", "dungeon-orc", "dungeon-orc", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-warlord", "dungeon-orc-warlord", "dungeon-orc-warlord", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-warlord" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters OrcStronghold (1)",
+          "original": [ "Rat", "GiantBat", "Orc", "OrcSergeant", "GrizzlyBear", "Orc", "SkeletalWarrior", "Orc", "OrcSergeant", "SabertoothTiger", "Giant", "OrcShaman", "Spider", "OrcShaman", "OrcWarlord", "GiantScorpion", "Daedroth", "GiantScorpion", "OrcShaman", "OrcWarlord" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-3",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 3,
+        "correlation": "source",
+        "candidates": [ "dungeon-bat", "dungeon-rat", "dungeon-rat", "dungeon-skeleton", "dungeon-skeleton", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-barbarian", "dungeon-thief", "dungeon-thief", "dungeon-thief", "dungeon-thief", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters Prison (3)",
+          "original": [ "GiantBat", "Rat", "Bard", "SkeletalWarrior", "Burglar", "Spider", "Nightblade", "Spider", "Barbarian", "Thief", "FleshAtronach", "Thief", "Assassin", "Zombie", "Nightblade", "IronAtronach", "Wraith", "Ghost", "Zombie", "Burglar" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-4",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 4,
+        "correlation": "source",
+        "candidates": [ "dungeon-bat", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-skeleton", "dungeon-skeleton", "dungeon-skeleton", "dungeon-skeleton", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters DesecratedTemple (4)",
+          "original": [ "GiantBat", "Imp", "Healer", "Monk", "Sorcerer", "SkeletalWarrior", "Harpy", "Monk", "Mummy", "Monk", "OrcShaman", "Gargoyle", "Wraith", "Daedroth", "DaedraSeducer", "Monk", "FrostDaedra", "FireDaedra", "Dragonling", "DaedraLord" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-5",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 5,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-bat", "dungeon-grizzly-bear", "dungeon-grizzly-bear", "dungeon-skeleton", "dungeon-skeleton", "dungeon-nightblade", "dungeon-orc", "dungeon-orc", "dungeon-thief", "dungeon-thief", "dungeon-thief", "dungeon-warrior", "dungeon-warrior", "dungeon-warrior", "dungeon-thief", "dungeon-thief", "dungeon-vampire", "dungeon-nightblade", "dungeon-nightblade" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters Mine (5)",
+          "original": [ "Rat", "GiantBat", "GrizzlyBear", "Spider", "SkeletalWarrior", "Spider", "Nightblade", "Orc", "OrcSergeant", "Giant", "Thief", "Giant", "Warrior", "IceAtronach", "IronAtronach", "FireDaedra", "Thief", "Vampire", "Nightblade", "VampireAncient" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-6",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 6,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-bat", "dungeon-grizzly-bear", "dungeon-grizzly-bear", "dungeon-grizzly-bear", "dungeon-grizzly-bear", "dungeon-orc", "dungeon-orc", "dungeon-barbarian", "dungeon-barbarian", "dungeon-barbarian", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-warrior", "dungeon-warrior", "dungeon-barbarian", "dungeon-barbarian", "dungeon-barbarian" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters NaturalCave (6)",
+          "original": [ "Rat", "GiantBat", "GrizzlyBear", "SabertoothTiger", "GrizzlyBear", "Spider", "Orc", "Werewolf", "Barbarian", "Harpy", "Wereboar", "Giant", "GiantScorpion", "OrcShaman", "Ghost", "Warrior", "Monk", "Barbarian", "Dragonling", "Lich" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-7",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 7,
+        "correlation": "source",
+        "candidates": [ "dungeon-imp", "dungeon-bat", "dungeon-bat", "dungeon-bat", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-spellsword", "dungeon-spellsword", "dungeon-spellsword", "dungeon-spellsword", "dungeon-spellsword", "dungeon-spellsword", "dungeon-spellsword", "dungeon-spellsword", "dungeon-spellsword", "dungeon-spellsword" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters Coven (7)",
+          "original": [ "Imp", "GiantBat", "Mage", "Sorcerer", "Harpy", "Nightblade", "Nymph", "FleshAtronach", "FireAtronach", "IronAtronach", "Nymph", "Daedroth", "Sorcerer", "Spellsword", "DaedraSeducer", "FireDaedra", "Battlemage", "Mage", "FrostDaedra", "DaedraLord" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-8",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 8,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-rat", "dungeon-bat", "dungeon-bat", "dungeon-nightblade", "dungeon-nightblade", "dungeon-skeleton", "dungeon-skeleton", "dungeon-skeleton", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-vampire", "dungeon-wraith", "dungeon-vampire", "dungeon-vampire", "dungeon-vampire", "dungeon-vampire", "dungeon-vampire", "dungeon-vampire" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters VampireHaunt (8)",
+          "original": [ "Rat", "Rat", "GiantBat", "Spider", "Werewolf", "Nightblade", "SkeletalWarrior", "SkeletalWarrior", "Ghost", "Mummy", "Wraith", "Ghost", "Vampire", "Wraith", "Vampire", "Vampire", "VampireAncient", "Vampire", "VampireAncient", "VampireAncient" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-9",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 9,
+        "correlation": "source",
+        "candidates": [ "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters Laboratory (9)",
+          "original": [ "Imp", "Mage", "Sorcerer", "Battlemage", "Zombie", "Mage", "Sorcerer", "FleshAtronach", "Battlemage", "IceAtronach", "FireAtronach", "IronAtronach", "Gargoyle", "Daedroth", "Sorcerer", "Lich", "Mage", "Sorcerer", "Lich", "AncientLich" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-10",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 10,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-warrior", "dungeon-bat", "dungeon-bat", "dungeon-bat", "dungeon-bat", "dungeon-skeleton", "dungeon-skeleton", "dungeon-skeleton", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-nightblade", "dungeon-nightblade", "dungeon-rogue", "dungeon-vampire", "dungeon-vampire", "dungeon-vampire", "dungeon-vampire", "dungeon-vampire" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters HarpyNest (10)",
+          "original": [ "Rat", "Warrior", "GiantBat", "Harpy", "GiantBat", "Harpy", "SkeletalWarrior", "Spider", "Burglar", "Harpy", "GiantScorpion", "OrcShaman", "Nightblade", "Harpy", "Rogue", "Vampire", "DaedraSeducer", "Harpy", "DaedraSeducer", "DaedraLord" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-11",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 11,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-bat", "dungeon-warrior", "dungeon-orc", "dungeon-skeleton", "dungeon-skeleton", "dungeon-skeleton", "dungeon-knight", "dungeon-knight", "dungeon-knight", "dungeon-knight", "dungeon-knight", "dungeon-knight", "dungeon-knight", "dungeon-wraith", "dungeon-warrior", "dungeon-knight", "dungeon-knight", "dungeon-knight", "dungeon-knight" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters RuinedCastle (11)",
+          "original": [ "Rat", "GiantBat", "Warrior", "Orc", "SkeletalWarrior", "Spider", "OrcSergeant", "Werewolf", "Knight", "Wereboar", "Zombie", "Giant", "Knight", "Ghost", "Wraith", "Warrior", "Knight", "Lich", "AncientLich", "VampireAncient" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-12",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 12,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-bat", "dungeon-bat", "dungeon-bat", "dungeon-skeleton", "dungeon-skeleton", "dungeon-skeleton", "dungeon-rogue", "dungeon-rogue", "dungeon-rogue", "dungeon-rogue", "dungeon-thief", "dungeon-thief", "dungeon-thief", "dungeon-thief", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters SpiderNest (12)",
+          "original": [ "Rat", "GiantBat", "GiantBat", "Spider", "SkeletalWarrior", "Spriggan", "Ranger", "Spider", "GiantScorpion", "Rogue", "Harpy", "Spider", "Thief", "Ghost", "Mummy", "Spider", "Wraith", "Spider", "Assassin", "Lich" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-13",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 13,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-grizzly-bear", "dungeon-grizzly-bear", "dungeon-orc", "dungeon-orc", "dungeon-orc", "dungeon-orc", "dungeon-orc-warlord", "dungeon-orc-warlord", "dungeon-orc-warlord", "dungeon-orc-warlord", "dungeon-orc-warlord", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-shaman", "dungeon-orc-warlord", "dungeon-orc-warlord", "dungeon-orc-warlord", "dungeon-orc-warlord" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters GiantStronghold (13)",
+          "original": [ "Rat", "GrizzlyBear", "SabertoothTiger", "Orc", "Giant", "OrcSergeant", "GiantScorpion", "Giant", "Wereboar", "Giant", "OrcWarlord", "GiantScorpion", "OrcShaman", "Giant", "Daedroth", "FireDaedra", "Dragonling", "Giant", "OrcWarlord", "FrostDaedra" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-14",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 14,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-bat", "dungeon-centaur", "dungeon-centaur", "dungeon-centaur", "dungeon-knight", "dungeon-knight", "dungeon-knight", "dungeon-knight", "dungeon-knight", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-knight", "dungeon-vampire", "dungeon-vampire", "dungeon-thief", "dungeon-thief", "dungeon-thief" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters DragonsDen (14)",
+          "original": [ "Rat", "GiantBat", "Centaur", "Burglar", "GiantScorpion", "Werewolf", "Knight", "Harpy", "Spider", "Gargoyle", "Sorcerer", "Nymph", "Nightblade", "Mage", "Knight", "Vampire", "Battlemage", "Thief", "AncientLich", "DaedraLord" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-15",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 15,
+        "correlation": "source",
+        "candidates": [ "dungeon-warrior", "dungeon-barbarian", "dungeon-rat", "dungeon-bat", "dungeon-warrior", "dungeon-centaur", "dungeon-rogue", "dungeon-archer", "dungeon-archer", "dungeon-barbarian", "dungeon-archer", "dungeon-archer", "dungeon-warrior", "dungeon-warrior", "dungeon-vampire", "dungeon-rogue", "dungeon-barbarian", "dungeon-barbarian", "dungeon-barbarian", "dungeon-barbarian" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters BarbarianStronghold (15)",
+          "original": [ "Warrior", "Barbarian", "Rat", "GiantBat", "Warrior", "Centaur", "Rogue", "Archer", "Werewolf", "Barbarian", "Archer", "Wereboar", "Spider", "Warrior", "Vampire", "Rogue", "Barbarian", "VampireAncient", "Sorcerer", "AncientLich" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-16",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 16,
+        "correlation": "source",
+        "candidates": [ "dungeon-bat", "dungeon-imp", "dungeon-imp", "dungeon-barbarian", "dungeon-barbarian", "dungeon-barbarian", "dungeon-barbarian", "dungeon-barbarian", "dungeon-barbarian", "dungeon-barbarian", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters VolcanicCaves (16)",
+          "original": [ "GiantBat", "Imp", "SabertoothTiger", "SabertoothTiger", "Barbarian", "FireAtronach", "Harpy", "Wereboar", "Giant", "Ghost", "GiantScorpion", "IronAtronach", "FireAtronach", "Mage", "IronAtronach", "Wraith", "Daedroth", "FireDaedra", "DaedraLord", "AncientLich" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-17",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 17,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-bat", "dungeon-bat", "dungeon-skeleton", "dungeon-skeleton", "dungeon-thief", "dungeon-thief", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-wraith", "dungeon-wraith", "dungeon-wraith", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade", "dungeon-nightblade" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters ScorpionNest (17)",
+          "original": [ "Rat", "GiantBat", "Spider", "SkeletalWarrior", "GiantScorpion", "Thief", "GiantScorpion", "Zombie", "Imp", "Ghost", "GiantScorpion", "Gargoyle", "Wraith", "Healer", "GiantScorpion", "Nightblade", "DaedraSeducer", "GiantScorpion", "Daedroth", "DaedraLord" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    },
+    {
+      "id": "classic-dungeon-18",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "population",
+        "dungeon_type": 18,
+        "correlation": "source",
+        "candidates": [ "dungeon-rat", "dungeon-rat", "dungeon-bat", "dungeon-rat", "dungeon-thief", "dungeon-bat", "dungeon-skeleton", "dungeon-bat", "dungeon-orc", "dungeon-archer", "dungeon-orc", "dungeon-imp", "dungeon-orc", "dungeon-imp", "dungeon-imp", "dungeon-imp", "dungeon-rogue", "dungeon-rogue", "dungeon-rat", "dungeon-rat" ],
+        "classic_candidates": {
+          "location_id": 0
+        },
+        "provenance": {
+          "source": "DFU 1.1.1 MIT RandomEncounters Cemetery (18)",
+          "original": [ "Rat", "Rat", "GiantBat", "Rat", "Thief", "GiantBat", "SkeletalWarrior", "GiantBat", "Orc", "Archer", "Orc", "Imp", "Orc", "Imp", "Zombie", "Mummy", "Bard", "Rogue", "Rat", "Rat" ],
+          "scope": "MAPDITEM supplies LocationId. Unsupported dry slots use nearest supported position in this table, lower first."
+        }
+      }
+    }
+  ]
+}

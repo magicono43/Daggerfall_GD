@@ -16,13 +16,15 @@ var _doors := {}
 var _layouts := {}
 const Areas = preload("res://scripts/data/exterior_areas.gd")
 var _areas := Areas.new()
+const Dungeons = preload("res://scripts/data/dungeon_index.gd")
+var _dungeons: RefCounted
 var _automatic: RefCounted
 var _registry: WeakRef
 var _bounds := []
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,LAYOUT,Geo.DOMAIN],
-		"reference_projection":{LAYOUT:"selected_values",Geo.DOMAIN:"selected_values"},
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,LAYOUT,Geo.DOMAIN]+Dungeons.CATALOGS,
+		"reference_projection":{LAYOUT:"selected_values",Geo.DOMAIN:"selected_values","npc.archetypes":"selected_values","item.loot":"selected_values","loc.mechanisms":"selected_values"},
 		"operations":["add","replace","patch"],"required_resources":["packs/ph"],"capabilities":["data."+VERSION]}
 
 func bundled_contributions() -> Array:
@@ -59,6 +61,8 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 					if base[key].has(id) and delta[key][id] is Dictionary:
 						rules[key][id] = base[key][id].merged(delta[key][id],true)
 		value.building_rules = rules
+	if previous.has("dungeon_rules") and fields.get("dungeon_rules") is Dictionary:
+		value.dungeon_rules = Dungeons.patch(previous.dungeon_rules,fields.dungeon_rules)
 	return {"ok":true,"value":value}
 
 static func _keys(value: Variant, fields: Array) -> bool:
@@ -67,10 +71,13 @@ static func _keys(value: Variant, fields: Array) -> bool:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") == Areas.VERSION: return Areas.validate(v)
 	if not v.get("classic_locations",false) is bool: return "Expected a classic location switch."
+	if v.has("dungeon_rules"):
+		var issue := Dungeons.reason(v.dungeon_rules)
+		if not issue.is_empty(): return issue
 	if v.has("building_rules") or v.get("classic_locations",false):
 		var issue := preload("res://scripts/data/classic_building_policy.gd").validate(v.get("building_rules"))
 		if not issue.is_empty(): return issue
-	if not _keys(v,["schema","site","dungeon","exterior","doorway","arrival","tile_origin","exit","entrance","outside_offset","retention","fade","blocked","provenance"]+(["classic_locations"] if v.has("classic_locations") else [])+(["building_rules"] if v.has("building_rules") else [])) or v.schema != VERSION:
+	if not _keys(v,["schema","site","dungeon","exterior","doorway","arrival","tile_origin","exit","entrance","outside_offset","retention","fade","blocked","provenance"]+(["classic_locations"] if v.has("classic_locations") else [])+(["building_rules"] if v.has("building_rules") else [])+(["dungeon_rules"] if v.has("dungeon_rules") else [])) or v.schema != VERSION:
 		return "Complete versioned crossing required."
 	if not Geo.valid_ref(v.site) or not Geo.valid_ref(v.dungeon) or not Geo.valid_ref(v.exterior) or not Door.stable_id(v.doorway) or not Door.stable_id(v.arrival):
 		return "Explicit site, layouts, doorway and return route required."
@@ -105,6 +112,11 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 	var targets := {}
 	for row: Dictionary in _records(resources):
 		var v: Dictionary = row.value
+		if domain in Dungeons.CATALOGS:
+			if v.has("dungeon_rules"):
+				targets.merge(Dungeons.targets(v.dungeon_rules,domain))
+			continue
+		for site: String in v.get("dungeon_rules",{}).get("sites",{}): targets[site] = true
 		if v.schema == Areas.VERSION:
 			for ref_: String in Areas.references(v,domain): targets[ref_] = true
 		elif domain == Geo.DOMAIN:
@@ -176,6 +188,16 @@ static func _link_error(resources: Dictionary, row: Dictionary) -> Dictionary:
 	var v: Dictionary = row.value
 	if _value(resources,Geo.DOMAIN,v.site).get("kind") != "location": return _issue(row,"site","Required geographic site missing.",v.site)
 	if v.get("classic_locations",false):
+		if v.has("dungeon_rules"):
+			for site: String in v.dungeon_rules.sites:
+				if _value(resources,LAYOUT,site).get("data",{}).get("location") != site or _value(resources,Geo.DOMAIN,site).get("data",{}).get("dungeon",255) == 255:
+					return _issue(row,"dungeon_rules","Unknown dungeon site.",site)
+			for domain: String in Dungeons.CATALOGS:
+				var targets := Dungeons.targets(v.dungeon_rules,domain)
+				for ref_: String in targets:
+					var value := _value(resources,domain,ref_)
+					if value.get("kind") != targets[ref_] or (domain == "item.loot" and value.get("level_mode") != "player"):
+						return _issue(row,"dungeon_rules","Missing or incompatible "+domain+" definition.",ref_)
 		# Limit this join to declared exceptions. Block and record guards
 		# are checked when a placement is streamed, never by scanning towns.
 		for key: String in v.building_rules.overrides:
@@ -291,6 +313,7 @@ func begin_candidate(_mods: RefCounted, ticket: int, registry: RefCounted) -> vo
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_doors.clear()
 	_layouts.clear()
+	_dungeons = null
 	_areas = Areas.new()
 	if not valid: return
 	_automatic = preload("res://scripts/data/settlement_index.gd").new(_registry.get_ref(),_areas)
@@ -311,6 +334,7 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		if v.schema == Areas.VERSION: continue
 		var route := v.duplicate(true)
 		route.erase("building_rules")
+		route.erase("dungeon_rules")
 		route.id = row.identity.local
 		route.identity = row.identity.duplicate(true)
 		route.extent = _value(resources,LAYOUT,v.exterior).data.location_assembly.actor_environment.bounds.duplicate(true)
@@ -331,6 +355,8 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		var coverage := _areas.version(v.exterior)
 		if not coverage.is_empty(): bindings.append(coverage)
 		route.version = Hash.digest_plain([Registry.persistence_record(row),bindings,Routes.FRAME])
+		if v.get("classic_locations",false) and v.has("dungeon_rules"):
+			_dungeons = Dungeons.new(_registry.get_ref(),route,v.dungeon_rules)
 		_doors[v.site+"/"+v.doorway] = route
 		for side: String in ["dungeon","exterior"]:
 			var key: String = side+":"+v[side]
@@ -346,8 +372,15 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 		return _automatic.beds(context.pixel,context.pad,_bounds)
 	if context.get("host") is String: return _automatic.query(context)
 	if context.has_all(["layout","side"]) and context.side in ["dungeon","exterior"] and context.layout is String:
+		if _dungeons != null and context.side == "dungeon" and not _layouts.has("dungeon:"+context.layout):
+			return _dungeons.resolve(context.layout)
 		return {"ok":true,"routes":_layouts.get(context.side+":"+context.layout,[])}
 	if context.get("site") is String and context.get("doorway") is String:
 		var key: String = context.site+"/"+context.doorway
 		if _doors.has(key) and _doors[key].site == context.site and _doors[key].doorway == context.doorway: return {"ok":true,"route":_doors[key]}
+		if _dungeons != null and context.doorway.begins_with("rdb-") and not _layouts.has("dungeon:"+context.site):
+			var generated: Dictionary = _dungeons.resolve(context.site)
+			if not generated.ok: return generated
+			for route: Dictionary in generated.routes:
+				if route.doorway == context.doorway: return {"ok":true,"route":route}
 	return {"ok":false,"reason":"Required site doorway is unavailable."}

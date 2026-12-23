@@ -32,12 +32,16 @@ static func _profile_guard(record: Dictionary, policy: Dictionary, level: int) -
 
 # Local to one assignment or validation. On restore the first source fixes
 # the profile's branch. Every subsequent source must agree with its guard.
-func _policy(cache: Dictionary, id: String, alternate: bool, level: int) -> Dictionary:
+func _policy(cache: Dictionary, id: String, alternate: bool, level: int, site_seed := -1) -> Dictionary:
 	if not cache.has(id):
 		var p: Dictionary = core().actors.definitions.query("npc.archetypes","catalog",id)
 		if not p.ok or p.record.value.kind != "population": return {}
-		var policy := Archetypes.population_policy(p.record.value,alternate,level).duplicate()
+		var definition: Dictionary = p.record.value
+		if site_seed >= 0 and definition.get("classic_candidates") is Dictionary:
+			definition = definition.merged({"classic_candidates":{"location_id":site_seed}},true)
+		var policy := Archetypes.population_policy(definition,alternate,level).duplicate()
 		policy.guard = _profile_guard(p.record,policy,level)
+		if site_seed >= 0: policy.guard = Hash.digest([policy.guard,site_seed])
 		policy.switchable = not p.record.value.get("classic_candidates",[]).is_empty()
 		policy.mapped = policy.has("columns") or (not Archetypes.ordered(policy) and policy.candidates[0].has("flag"))
 		cache[id] = policy
@@ -167,7 +171,7 @@ func _select(source: Dictionary, policies: Dictionary) -> Dictionary:
 	if s.selection.kind == "fixed":
 		_work.archetype = s.selection.id; _work._selected = true
 		return {"ok":true}
-	var policy := _policy(policies,s.selection.id,alternate_random_enemy_selection,state.context.level)
+	var policy := _policy(policies,s.selection.id,alternate_random_enemy_selection,state.context.level,int(source.get("site_seed",-1)))
 	if policy.is_empty(): return fail("Required population profile absent.")
 	_work.profile = s.selection.id
 	_work.profile_guard = policy.guard
@@ -224,7 +228,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 	var input: Dictionary = a.layouts.location_inputs(c.actors.definitions,world.get("traversal",{}).get("dungeon",world.layout))
 	if not input.ok: return input
 	if not input.data.has("population"): return {"ok":value is Dictionary and value.is_empty()}
-	if not value is Dictionary or value.size() != 4 or value.get("schema") != "dungeon-population-state-v1" or value.get("visit") != world.visit.id or not value.get("sources") is Dictionary or not value.get("context") is Dictionary or value.context.size() != 4 or not N.integer(value.context.get("level"),1,4096) or value.context.get("location") != world.area.get("parent_site",world.location) or value.context.get("dungeon_type") != input.data.population.dungeon_type or value.context.get("claims") != "ordinary-unclaimed-only-v1": return fail("Complete original captured population context required.")
+	if not value is Dictionary or value.size() != 4 or value.get("schema") != "dungeon-population-state-v1" or value.get("visit") != world.visit.id or not value.get("sources") is Dictionary or not value.get("context") is Dictionary or value.context.size() != 4 or not N.integer(value.context.get("level"),1,4096) or value.context.get("location") != input.data.location or value.context.get("dungeon_type") != input.data.population.dungeon_type or value.context.get("claims") != "ordinary-unclaimed-only-v1": return fail("Complete original captured population context required.")
 	var expected: Dictionary = Sources.declarations(input,c.actors.definitions)
 	if not expected.ok or value.sources.size() != expected.sources.size(): return fail("Population source set differs.")
 	var actors := {}
@@ -244,7 +248,7 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 			if not r.reason.is_empty() or r.actor.is_empty() or actors.has(r.actor): return fail("Duplicate or missing actor source ownership.")
 			actors[r.actor] = id
 		if s.selection.kind == "profile":
-			var policy := _policy(policies,s.selection.id,r.slot_index == -1,int(value.context.level))
+			var policy := _policy(policies,s.selection.id,r.slot_index == -1,int(value.context.level),int(input.data.get("classic_dungeon",{}).get("seed",-1)))
 			if policy.is_empty() or r.profile != s.selection.id or r.profile_guard != policy.guard: return fail("Required saved random profile changed.")
 			if policy.switchable:
 				if not visit_policy.is_empty() and visit_policy != policy.correlation: return fail("Inconsistent random selection within visit.")

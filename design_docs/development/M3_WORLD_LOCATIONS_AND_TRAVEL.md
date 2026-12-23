@@ -34,8 +34,9 @@ The [assignment](handoffs/M3-PLAYABLE-WORLD-LOCATIONS-PROMPT.md) now has a
 [connected Gothway Garden route and focused checks](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md).
 The [automatic location follow-up](evidence/M3-AUTOMATIC-LOCATIONS-2026-12-23.md)
 extends that route to classic sites by map pixel. Individual building
-bindings and room data are derived on demand. General RDB gameplay,
-unresolved bindings and complete atlas verification remain open.
+bindings and room data are derived on demand. The [dungeon follow-up](evidence/M3-AUTOMATIC-DUNGEONS-2026-12-23.md)
+extends ordinary crossing and restore to source-derived dungeon visits.
+Unresolved bindings, unsupported gameplay and atlas verification remain open.
 User acceptance remains open. WORLD coordinates activation with DATA, LOC, MOVE,
 CORE and SAVE. Build on [classic inputs](tasks/IMP-010.md),
 [location assembly](tasks/IMP-013.md), [dungeons](tasks/IMP-061.md),

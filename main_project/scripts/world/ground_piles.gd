@@ -142,8 +142,13 @@ func validate(value: Variant, world: Dictionary) -> Dictionary:
 		if outside:
 			var surface: Variant = r.support.get("record")
 			if identity.is_empty():
+				var host: String = world.get("area",{}).get("parent_site",world.get("location",""))
+				if traversal.has("site"):
+					var home: Dictionary = _world.get_ref().routes().saved_home(world)
+					if not home.ok: return fail("Saved dungeon host is unavailable.")
+					host = home.route.site
 				var binding := Layout.lookup(core().items.definitions,r.layout)
-				if not binding.ok or binding.record.value.kind != "layout" or binding.record.value.data.get("location") != world.get("area",{}).get("parent_site",world.get("location")) or not binding.record.value.data.get("placements") is Array:
+				if not binding.ok or binding.record.value.kind != "layout" or binding.record.value.data.get("location") != host or not binding.record.value.data.get("placements") is Array:
 					return fail("Saved exterior layout is not bound to this site.")
 				identity = binding.record.identity
 				for placement: Dictionary in binding.record.value.data.placements:

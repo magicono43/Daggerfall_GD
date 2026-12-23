@@ -68,31 +68,7 @@ func prepare_geometry() -> Dictionary:
 		# Exact axis-aligned boxes are proved from six complete rectangular faces.
 		# Everything else uses its actual triangle surface, with a 0.1 mm query
 		# skin. These query prisms never replace installed source collision.
-		var vertices := {}
-		for p: Vector3 in points: vertices[p] = true
-		var box_mesh := vertices.size() == 8 and points.size() == 36
-		for p: Vector3 in vertices:
-			var offset: Vector3 = (p-s.centre).abs()-s.box.size*0.5
-			if offset.abs().length() > 0.00001: box_mesh = false
-		if box_mesh:
-			var faces := {}
-			for at in range(0,points.size(),3):
-				var normal := (points[at+1]-points[at]).cross(points[at+2]-points[at]).normalized()
-				var axis := normal.abs().max_axis_index()
-				if absf(normal[axis]) < 0.99999: box_mesh = false; break
-				var face := str(axis)+"/"+str(points[at][axis])
-				if not faces.has(face): faces[face] = []
-				faces[face].append([points[at],points[at+1],points[at+2]])
-			if faces.size() != 6: box_mesh = false
-			for triangles: Array in faces.values():
-				if triangles.size() != 2: box_mesh = false; break
-				var shared := []; var corners := {}
-				for p: Vector3 in triangles[0]: corners[p] = true; if p in triangles[1]: shared.append(p)
-				for p: Vector3 in triangles[1]: corners[p] = true
-				if corners.size() != 4 or shared.size() != 2: box_mesh = false; break
-				var diagonal: Vector3 = (shared[0]-shared[1]).abs()
-				if [diagonal.x,diagonal.y,diagonal.z].filter(func(n: float): return n > 0.00001).size() != 2: box_mesh = false; break
-		if s.motion_definition.family == "rotation" and not box_mesh: return owner().fail("Local-axis source controls currently require proved rectangular collision geometry: "+key)
+		var box_mesh := preload("res://scripts/data/mechanism_actions.gd").rectangular(points,s.centre,s.box.size)
 		if box_mesh: shapes.append({"shape":s.box,"transform":Transform3D(Basis.IDENTITY,s.centre)})
 		else:
 			for at in range(0,points.size(),3):
@@ -102,6 +78,7 @@ func prepare_geometry() -> Dictionary:
 				for p: Vector3 in points.slice(at,at+3): face.append(p+normal); face.append(p-normal)
 				prism.points = face
 				shapes.append({"shape":prism,"transform":Transform3D.IDENTITY})
+		if shapes.is_empty(): return owner().fail("Source motion requires a nondegenerate surface: "+key)
 		query_shapes[key] = shapes
 	var plan: Dictionary = owner().plan
 	if not plan.ok or plan.indices.size() != states.size() or plan.policy != policy_id: return owner().fail("Incomplete source plan.")

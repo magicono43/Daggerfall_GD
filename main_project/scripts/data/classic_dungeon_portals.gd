@@ -1,6 +1,7 @@
 extends RefCounted
 ## DATA-only connections for classic dungeons. RDB placement is independent of
 ## dungeon gameplay approval. A discovered gate must never resume another visit.
+const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const Placement = preload("res://scripts/data/layout_placements.gd")
 const VERSION := "classic-dungeon-portal-v1"
 
@@ -13,6 +14,7 @@ static func resolve(owner: RefCounted, registry: RefCounted, site: String, doors
 	var result := {"ok":true,"schema":VERSION,"site":site,"present":dungeon.present,"placements":[],
 		"starts":[],"entries":[],"exits":[],"connected":false,"playable":false}
 	if not dungeon.present: return result
+	result.location_id = dungeon.header.location_id
 	for p: Dictionary in dungeon.placements:
 		var address := "dungeon/"+str(int(p.source_ordinal))
 		if not mapping.placements.has(address) or not owner._index.names.has(p.block_name):
@@ -40,8 +42,17 @@ static func resolve(owner: RefCounted, registry: RefCounted, site: String, doors
 			guard.model_sha256 = model.sha
 			record.model_id = r.model_id
 			for plane: Dictionary in model.planes:
-				if plane.role == "exit": result.exits.append(record.merged({"plane":plane.index}))
-	# Preserve every alternate. Multiple starts or exits need explicit
-	# authoring instead of silently selecting the first from the array.
-	result.connected = result.starts.size() == 1 and result.exits.size() == 1
+				if plane.role != "exit": continue
+				var normal: Vector3 = Frame.pose(r.transform).basis*plane.normal
+				var center: Vector3 = Frame.pose(r.transform)*plane.center
+				result.exits.append(record.merged({"plane":plane.index,"forward":[normal.x,normal.y,normal.z],
+					"center":[center.x,center.y,center.z]}))
+	# PlayerEnterExit faces the nearest dungeon exit in the starting block.
+	# Keep other original doors available as exits, each returning to the
+	# same selected exterior. Do not substitute a new-game entrance marker.
+	result.connected = result.starts.size() == 1 and not result.exits.is_empty()
+	if result.connected:
+		var origin := Frame.pose(result.starts[0].guard.transform).origin
+		result.exits.sort_custom(func(a: Dictionary,b: Dictionary):
+			return origin.distance_squared_to(Frame.vector(a.center)) < origin.distance_squared_to(Frame.vector(b.center)))
 	return result

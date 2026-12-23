@@ -579,7 +579,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if w.area.kind == "building":
 			active = {"site":w.location,"layout":w.layout,"visit":w.area.visit,"interior":w.area.instance}
 			if p.maps.get(Memory.address(active),{}).get("visit") != w.area.visit: return fail("Missing current placed interior map.")
-		var site := Memory.address({"site":w.area.get("parent_site",w.location),"layout":w.traversal.dungeon})
+		var site := Memory.address({"site":w.traversal.get("site",w.area.get("parent_site",w.location)),"layout":w.traversal.dungeon})
 		var m: Dictionary = p.get("maps",{}).get(site,{})
 		var resolved := profile()
 		if not resolved.ok or p.get("character") != payloads.get("base/character",{}).get("player") or p.get("active") != active or p.recency.is_empty() or p.recency.back() != site or m.get("layout") != w.traversal.dungeon or m.get("visit") != w.visit.id or m.get("entrance") != {} or (not resolved.value.retention.highlight_carryover and not m.highlights.is_empty()): return fail("Dormant map must match the departed visit.")

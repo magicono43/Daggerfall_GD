@@ -1706,6 +1706,17 @@ func validate(value: Dictionary, physical: Dictionary, policy: Dictionary = {}) 
 		anchor_adjustment = right*(clampf(sole.dot(right),low+clearance,high-clearance)-sole.dot(right))
 		if anchor_adjustment.length() > p.max_distance: return _result(value,"anchor_conversion_bound")
 		sole += anchor_adjustment
+	if value.get("classic_threshold",false):
+		# MAPDITEM Start flats can float above their floor. Project at the
+		# exact marker XZ (outside, the selected front-face offset). This
+		# converts the anchor only. Capsule, side, route and support checks
+		# below still apply. Never cross an intervening floor to find a fit.
+		var ray := PhysicsRayQueryParameters3D.create(sole+Vector3.UP*0.25,sole-Vector3.UP*2.0,1)
+		var floor_hit := space.intersect_ray(ray)
+		if floor_hit.is_empty() or floor_hit.normal.y < cos(deg_to_rad(p.max_slope_degrees)):
+			return _result(value,"unsupported_classic_threshold")
+		anchor_adjustment.y = floor_hit.position.y-sole.y
+		sole.y = floor_hit.position.y
 	var exact: Vector3 = sole+Vector3.UP*(p.height*0.5+p.margin*2)
 	var candidates: Array[Vector3] = [exact]
 	for offset: Vector3 in p.offsets: candidates.append(exact+right*offset.x+normal*offset.y+Vector3.UP*offset.z)

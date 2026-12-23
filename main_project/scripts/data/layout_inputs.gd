@@ -22,6 +22,7 @@ var _blocks := {}
 var _locations := {}
 var _receipts := {}
 var _index := {}
+var _rmb_alternates := {}
 var _ticket := -1
 var _baseline := PackedByteArray()
 var _source_paths := {}
@@ -35,6 +36,7 @@ func declaration() -> Dictionary:
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_ticket = ticket
 	_index.clear()
+	_rmb_alternates.clear()
 
 func finish_candidate(_resources: Dictionary, valid: bool) -> void:
 	if not valid: _index.clear()
@@ -564,6 +566,15 @@ func dungeon_music_seed(site: String) -> Dictionary:
 	return {"ok":true,"seed":int(field.field) ^ (region << 8),
 		"field":field.field,"region":region,"record":ordinal,"address":field.address}
 
+## DFU BlocksFile.SearchAlternateRMBName keeps the last physical match.
+## The exterior stream and the dungeon return must resolve the same RMB.
+func rmb_name(names: Dictionary, original: String) -> String:
+	if names.has(original): return original
+	if _rmb_alternates.is_empty():
+		for row: Dictionary in _profile.blocks:
+			if row.format == "RMB": _rmb_alternates[row.name.left(4)+row.name.right(6)] = row.name
+	return _rmb_alternates.get(original.left(4)+original.right(6),"")
+
 func location_inputs(registry: RefCounted, ref_: String) -> Dictionary:
 	var committed_index: Dictionary = registry.domain_index(DOMAIN)
 	if not committed_index.ok: return committed_index
@@ -590,16 +601,16 @@ func location_inputs(registry: RefCounted, ref_: String) -> Dictionary:
 	if not exterior.ok: return exterior
 	var dungeon := P.dungeon(ditem.bytes,int(mapping.location_id),ditem.source)
 	if not dungeon.ok: return dungeon
-	var index: Dictionary = registry.domain_index(DOMAIN)
-	if not index.ok: return index
+	var names: Dictionary = committed_index.names
 	var placements: Array = []
 	for context in ["exterior","dungeon"]:
 		var decoded: Dictionary = exterior if context == "exterior" else dungeon
 		for p: Dictionary in decoded.placements:
 			var address := "%s/%d" % [context,int(p.source_ordinal)]
-			if not mapping.placements.has(address) or not index.names.has(p.block_name): return F.fail("Required placement mapping/block absent.",ref_,address,p.block_name)
+			var name_: String = rmb_name(names,p.block_name) if context == "exterior" else p.block_name
+			if not mapping.placements.has(address) or not names.has(name_): return F.fail("Required placement mapping/block absent.",ref_,address,p.block_name)
 			p.id = mapping.placements[address]
-			p.block = index.names[p.block_name]
+			p.block = names[name_]
 			placements.append(p)
 	var data := {"location":d.location,"placements":placements,"exterior":exterior,"dungeon":dungeon}
 	if d.has("location_assembly"): data.location_assembly = d.location_assembly.duplicate(true)

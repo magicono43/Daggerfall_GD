@@ -62,6 +62,13 @@ static func dungeon(b: PackedByteArray, location_id: int, source: String) -> Dic
 		var index := bits >> 11
 		if index >= 6: return F.fail("Unsupported dungeon block class.",source,i,index,"unsupported")
 		placements.append({"source_ordinal":i,"context":"dungeon","grid":[x,z],"starting_block":bool(bits & 1024),"source_bits":bits,"block_name":"%s%07d.RDB" % [["N","W","L","S","B","M"][index],bits & 1023]})
+	# DFU MapsFile.ReadMapDItem, Orsinium. Keep the original
+	# signed grid for diagnostics. Never move an edited or occupied cell.
+	if location_id == 50014 and header.location_id == 50015 and placements.size() == 16:
+		var cap: Dictionary = placements[13]
+		if cap.source_bits == 8195 and cap.grid == [-1,-1] and placements[5].source_bits == 65 and placements[5].grid == cap.grid and not placements.any(func(p: Dictionary): return p.grid == [-1,-2]):
+			cap.source_grid = cap.grid
+			cap.grid = [-1,-2]
 	return {"ok":true,"present":true,"header":header,"raw":raw,"unknown":unknown,"placements":placements,"end":c.position}
 
 static func dungeon_music_field(b: PackedByteArray, location_id: int, source: String) -> Dictionary:

@@ -135,7 +135,7 @@ func _enemy_bindings(services: Array) -> Dictionary:
 		if pending.has(owner.get_instance_id()): return {"ok":false,"reason":"Duplicate NPC requester."}
 		var contexts := {}
 		for context in service.enemy_contexts:
-			if not preload("res://scripts/mod/package_library.gd").valid_id(context) or not preload("res://scripts/data/enemy_archetypes.gd").ids(service.enemy_contexts[context]): return {"ok":false,"reason":"Unique authored slot grants required."}
+			if not preload("res://scripts/mod/package_library.gd").valid_id(context) or not preload("res://scripts/data/enemy_archetypes.gd").ids(service.enemy_contexts[context],1024 if context == "dungeon-population" and service.owner == "LOC" and owner == provider else 64): return {"ok":false,"reason":"Unique authored slot grants required."}
 			var slots := {}
 			for slot: String in service.enemy_contexts[context]: slots[slot] = true
 			contexts[context] = slots

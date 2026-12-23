@@ -5,7 +5,7 @@ const VERSION = "automap-triangles-3m-v1"
 const EDGE_M = 3.0
 const CELL_M = 2.0 # Local metres. A padded 3 m subdivision spans at most 3 cells per axis.
 const MAX_RESOURCE_PARTS = 32768
-const MAX_LAYOUT_PARTS = 65536 # Matches the current bounded native collection envelope.
+const MAX_LAYOUT_PARTS = 65536 # Per authored layout or classic RDB occurrence.
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const BLOCK_METRES := Frame.GRID_SIDE * Frame.CLASSIC_METRES
@@ -95,6 +95,10 @@ static func capture(input: Dictionary) -> Dictionary:
 		var collision: RefCounted = p.get("climb_mesh")
 		var script: Script = collision.get_script() if collision != null else null
 		var record := {"shape":shape,"transform":source.transform,"collision":collision.get_instance_id() if collision != null else 0}
+		# A classic MAPDITEM layout has separately bounded RDB occurrences.
+		# Its live geometry index includes undiscovered faces. Only disclosed
+		# knowledge crosses the native boundary.
+		record.placement = source.identity.placement if input.get("classic_grid",false) else ""
 		record.unit = source.get("discovery_unit","triangles")
 		if script != null and script.resource_path == "res://scripts/loc/climb_mesh.gd":
 			record.tree = collision.tree
@@ -132,12 +136,15 @@ func build(input: Dictionary, interrupt: Semaphore = null) -> Dictionary:
 	var started = Time.get_ticks_usec(); var cache = {}; var tree_cache = {}; var hit_cache = {}
 	var plane_groups := {}
 	var endings := {}
+	var counts := {}
 	lookup_build_usec = 0
 	for key: String in input.sources:
 		# One worker, one candidate. Finish the current placed model before
 		# dropping a cancelled build. No live scene or WORLD reads here.
 		if interrupt != null and interrupt.try_wait(): return {"ok":false,"kind":"cancelled"}
 		var s: Dictionary = input.sources[key]
+		var placement: String = s.get("placement","")
+		var count: int = counts.get(placement,0)
 		var cache_key: int = s.shape
 		if not cache.has(cache_key):
 			var p: Dictionary = input.models[cache_key]
@@ -203,7 +210,8 @@ func build(input: Dictionary, interrupt: Semaphore = null) -> Dictionary:
 			var piece: Variant = null if pieces.is_empty() else pieces[faces[key].size()]
 			var ids = []
 			for leaf: Dictionary in leaves:
-				if segments.size() >= MAX_LAYOUT_PARTS: return {"ok":false,"kind":"unsupported_automap_geometry","reason":"Layout exceeds the supported native map collection envelope."}
+				if count >= MAX_LAYOUT_PARTS: return {"ok":false,"kind":"unsupported_automap_geometry","reason":"Layout or block exceeds the supported geometry envelope."}
+				count += 1
 				var suffix := suffixes[part]
 				part += 1
 				var id := "segment-"+(id_prefix+suffix).sha256_text()
@@ -211,6 +219,7 @@ func build(input: Dictionary, interrupt: Semaphore = null) -> Dictionary:
 				segments[id] = leaf.merged({"source":key,"compatibility":signature,"piece":piece,"center":(leaf.points[0]+leaf.points[1]+leaf.points[2])/3})
 				source_segments[key].append(id)
 				ids.append(id)
+			counts[placement] = count
 			faces[key].append(ids)
 			if piece != null: piece.members.append_array(ids)
 	build_usec = Time.get_ticks_usec()-started

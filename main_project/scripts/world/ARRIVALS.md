@@ -428,6 +428,12 @@ WORLD reads one pixel's districts on demand. Resolve a placement when
 mounting the actual street or validating a specific room, policy or
 discovery record. Explicit declarations take precedence. The long-range
 horizontal translation is separate from the existing per-pose limits.
-Dungeon start and exit identities exposed by the DATA reader remain
-structural until a live dungeon provider can own that destination.
-The existing PH route keeps its qualified visit and reset rules.
+For [automatic dungeons](../../content/scenarios/DUNGEON_CROSSINGS.md#automatic-classic-dungeons),
+a streamed gate supplies a physical target. WORLD requires the current
+occurrence, exact plane, content and site before admitting a crossing.
+Resolve the signed RDB grid under the exclusive arrival ticket. Preserve
+the selected gate across an active visit and native hydration. Rebuild
+the original terrain host and the target street in private on exit.
+Resolve the gate there before publishing the exterior. Never use an
+outstanding dungeon handoff as the terrain coordinate frame. The explicit
+PH opening and its ordinary route keep their existing policies.

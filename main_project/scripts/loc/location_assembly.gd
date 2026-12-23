@@ -370,6 +370,11 @@ func _doors() -> Dictionary:
 	var side: String = request.get("area",{}).get("kind","dungeon")
 	if side != "interior":
 		var routes := Routes.new(registry).for_layout(request.layout,side)
+		if side == "dungeon" and _stage.input.data.has("classic_dungeon"):
+			# Alternative exterior gates can share one interior aperture.
+			var chosen: String = request.get("arrival",{}).get("doorway","")
+			routes = routes.filter(func(r: Dictionary): return r.doorway == chosen)
+			if routes.size() != 1: return _result("missing_route","Exact originating dungeon gate required.")
 		if not routes.is_empty():
 			var traversal := Traversal.prepare(self,_stage,routes,side)
 			if not traversal.ok: return traversal
@@ -775,6 +780,7 @@ func marker_candidate(ticket: Dictionary, route: String, index := 0) -> Dictiona
 	if view.is_empty(): return _result("stale")
 	if index == 0 and view.get("area",{}).get("kind") == "exterior" and core != null and core.get("world") != null and core.world.crossing != null:
 		var street_link: Dictionary = core.world.crossing.street_link(ticket,route)
+		if street_link.has("route"): return Traversal.candidate(view,route,{},street_link)
 		if not street_link.is_empty(): return _door_anchor(view,ticket,route,street_link,true)
 	if view.get("traversal",{}).get("arrivals",{}).has(route):
 		if index != 0: return _result("exhausted","A named doorway has no substitute landing.")
@@ -950,7 +956,7 @@ static func _traversal_surface(graph: Dictionary, key: String, hit: Dictionary, 
 				break
 	if selected.is_empty(): return {"ok":false,"reason":"Outside the doorway aperture."}
 	var route: Dictionary = graph.doors[selected].route
-	return {"ok":true,"doorway":selected,"distance":distance,"route":{"site":route.site,"version":route.version}}
+	return {"ok":true,"doorway":graph.doors[selected].doorway,"distance":distance,"route":{"site":route.site,"version":route.version}}
 
 func traversal_binding(ticket: Dictionary, doorway: String) -> Dictionary:
 	var door: Dictionary = _view(ticket).get("traversal",{}).get("doors",{}).get(doorway,{})

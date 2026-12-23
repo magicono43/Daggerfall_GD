@@ -247,6 +247,12 @@ func target() -> Dictionary:
 			if hit.collider.has_meta("exterior_area"):
 				if _provider == null or _provider.get_ref() != core.world: return result("blocked")
 				var surface: Dictionary = core.world.residency.contact(physics.ticket,hit)
+				if surface.has("portal"):
+					var portal: Dictionary = surface.portal
+					return {"ok":true,"target":{"category":"passage","session":_scope,"geometry_serial":physics.serial,
+						"ticket":physics.ticket,"policy":"ordinary","site":portal.site,"area":surface.exterior_area,
+						"id":portal.doorway,"version":portal.version,"distance":ray.origin.distance_to(hit.position),
+						"hit":[hit.position.x,hit.position.y,hit.position.z]}}
 				if surface.has("dungeon_pending"): return result("blocked",surface.dungeon_pending,"mode_unavailable")
 				if not surface.get("unavailable","").is_empty(): return result("blocked",Greeting.label(shell,"unavailable","This house has nothing of value."),"mode_unavailable")
 				var entry: Dictionary = surface.get("entrance",{})
@@ -339,8 +345,18 @@ func passage_current(t: Dictionary) -> bool:
 	var profile := policy(t.policy)
 	if not aim.ok or not profile.ok or aim.origin.distance_to(point) > float(profile.record.value.reach.door)+0.00001: return false
 	var end: Vector3 = point+aim.origin.direction_to(point)*0.025
-	var checked := _passage(physics,aim.origin,end,point)
-	if not checked.ok or checked.target.id != t.id or checked.target.version != t.version or checked.target.site != t.site: return false
+	if t.has("area"):
+		var residency: RefCounted = _core.get_ref().world.residency
+		if not residency.sight_ready(physics.ticket,aim.origin,point): return false
+		var ray := PhysicsRayQueryParameters3D.create(aim.origin,end,0xFFFFFFFF,physics.exclude)
+		var hit: Dictionary = physics.space.intersect_ray(ray)
+		if hit.is_empty() or point.distance_to(hit.position) > 0.002: return false
+		var surface: Dictionary = residency.contact(physics.ticket,hit)
+		if not surface.has("portal") or surface.exterior_area != t.area: return false
+		if [surface.portal.site,surface.portal.doorway,surface.portal.version] != [t.site,t.id,t.version]: return false
+	else:
+		var checked := _passage(physics,aim.origin,end,point)
+		if not checked.ok or checked.target.id != t.id or checked.target.version != t.version or checked.target.site != t.site: return false
 	var areas := PhysicsRayQueryParameters3D.create(aim.origin,point,TARGET_LAYER,physics.exclude)
 	areas.collide_with_bodies = false
 	areas.collide_with_areas = true

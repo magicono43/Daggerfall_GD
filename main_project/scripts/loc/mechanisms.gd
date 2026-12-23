@@ -58,9 +58,16 @@ static func resource_identity(provenance: Dictionary) -> Dictionary:
 	return {"sha256":provenance.get("sha256",""),"converter":provenance.get("converter",""),"profile":provenance.get("profile","")}
 
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"mechanism_unavailable","reason":reason}
-func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticket: Dictionary, room := {}) -> Dictionary:
+static func admission(registry: RefCounted, layout_ref: String, input: Dictionary) -> Dictionary:
+	var selection: Dictionary = registry.query(Data.DOMAIN,"layouts",layout_ref.get_slice("#",1))
+	if not selection.ok and input.get("data",{}).has("classic_dungeon"):
+		var profile_id: String = input.data.classic_dungeon.profile
+		return {"ok":true,"record":{"identity":input.identity,"value":{"layout":layout_ref,"profile":profile_id,"secrets":input.data.classic_dungeon.secrets,"overrides":{}}}}
+	return selection
+
+func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticket: Dictionary, room := {}, input := {}) -> Dictionary:
 	assembly = owner; ticket = layout_ticket.duplicate(true)
-	var selection: Dictionary = owner.registry.query(Data.DOMAIN,"layouts",layout_ref.get_slice("#",1))
+	var selection := admission(owner.registry,layout_ref,input)
 	automatic_room = not room.is_empty()
 	if automatic_room:
 		selection = {"ok":true,"record":{"identity":room,"value":{"layout":layout_ref,"profile":"ordinary","secrets":[],"overrides":{}}}}
@@ -88,12 +95,17 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 			var peer: Dictionary = bindings.get(contact.key,{})
 			if peer.is_empty() or Hash.digest(peer.record) != contact.record_sha256 or peer.get("geometry_provenance",{}).get("sha256") != contact.resource_sha256: return fail("Authored sweep contact source changed: "+contact.key)
 	var identities := {}
+	var generated: Dictionary = input.get("data",{}).get("classic_dungeon",{})
 	for key: String in bindings:
 		var b: Dictionary = bindings[key]
+		if generated.get("sealed",{}).has(key) and not spec.overrides.has(key): continue
+		if generated.get("suppressed",{}).has(key):
+			if secrets.has(key) or spec.overrides.has(key): return fail("Required door was suppressed: "+key)
+			continue
 		var ordinary: bool = b.record.get("door_metadata",{}).get("candidate",false)
 		if not ordinary and not secrets.has(key): continue
 		if not is_instance_valid(b.get("node")) or not is_instance_valid(b.get("body")): return fail("Required physical mechanism resource absent: "+key)
-		if ordinary and int(b.record.get("action",{}).get("kind",0)) != 0: return fail("Ordinary door attached action needs a qualified composition: "+key)
+		if ordinary and not input.get("data",{}).has("classic_dungeon") and int(b.record.get("action",{}).get("kind",0)) != 0: return fail("Ordinary door attached action needs a qualified composition: "+key)
 		var lock := 0
 		if ordinary:
 			var raw: int = b.record.trigger_starting_lock
@@ -103,7 +115,9 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 				var o: Dictionary = spec.overrides[key]
 				if o.model != b.record.model_id or o.raw_lock != raw: return fail("Lock correction input guard differs: "+key)
 				lock = int(o.lock)
-			if lock >= HELD_LOCK: return fail("Required magical lock owner unavailable: "+key)
+			# A classic held lock still supports inspection and the MAGIC
+			# opening request. Picking and bashing remain ineligible.
+			if lock >= HELD_LOCK and not input.get("data",{}).has("classic_dungeon"): return fail("Required magical lock owner unavailable: "+key)
 		var node: Node3D = b.node
 		var body: StaticBody3D = b.body
 		var collision: CollisionShape3D = body.get_child(0)
@@ -125,6 +139,7 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 		target.shape = box; target.transform = Transform3D(Basis.IDENTITY,local_bounds.get_center())
 		var guard := Plan.fingerprint(owner.registry,b.identity,b.record,resource_identity(b.geometry_provenance),spec.overrides.get(key,{}),secrets.get(key,{}),profile,selection.record.identity,read.record.identity,b.transform)
 		_states[key] = {"id":"mechanism-"+Hash.digest([layout_ref,key]),"key":key,"ordinary":ordinary,"node":node,"body":body,"area":area,"base":node.transform,"box":box,"centre":local_bounds.get_center(),"definition":guard,"lock":lock,"failed_skill":null,"open":false,"pending":false,"motion":{},"revision":0,"action":b.record.get("action",{}).duplicate(true),"link":b.get("action_target",""),"trigger":int(b.record.get("trigger_starting_lock",0)),"identity":b.identity.duplicate(true)}
+		_states[key].starting_lock = lock
 		_states[key].magic_protected = spec.overrides.get(key,{}).get("magic_protected",false)
 		_states[key].sound = int(b.record.get("sound_index",0))
 		_states[key].motion_definition = secrets.get(key,{}).get("motion",{}).duplicate(true)
@@ -144,11 +159,12 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 		identities[key] = guard
 	for key: String in secrets:
 		var s: Dictionary = _states[key]
-		if not s.motion_definition.is_empty(): continue
+		if not s.motion_definition.is_empty() or secrets[key].get("door_action",false): continue
+		if s.action.kind == 30 and secrets.get(s.link,{}).get("door_action",false) and s.trigger in Plan.DIRECT: continue
 		if s.action.kind == 8:
 			if not s.link.is_empty() or s.trigger != 0: return fail("Rotation requires the qualified linked-only terminal mapping: "+key)
 		else:
-			if s.trigger not in [2,6,7,9] or s.link.is_empty() or not _states.has(s.link) or _states[s.link].ordinary or (_states[s.link].action.kind != 8 and _states[s.link].motion_definition.is_empty()): return fail("Required direct-to-motion mapping unavailable: "+key)
+			if s.trigger not in Plan.DIRECT or s.link.is_empty() or not _states.has(s.link) or _states[s.link].ordinary or (_states[s.link].action.kind != 8 and _states[s.link].motion_definition.is_empty()): return fail("Required direct-to-motion mapping unavailable: "+key)
 	for key: String in spec.overrides:
 		if not _states.has(key) or not _states[key].ordinary: return fail("Lock override requires its exact ordinary door binding: "+key)
 	definition = Hash.digest(identities)
@@ -182,7 +198,7 @@ func permits_enemy_overlap(layout: Dictionary, body: Object) -> bool:
 	if s.is_empty() or s.ordinary or not registered_body(layout,body): return false
 	return source_passes_enemies if not s.motion_definition.is_empty() else panel_passes_enemies and s.action.kind == 8
 
-## Vertical source surfaces only. Stable values cross SAVE. The frame and
+## Translating source surfaces only. Stable values cross SAVE. The frame and
 ## body below are synchronous witnesses, never part of the attachment.
 func corpse_frame(layout: Dictionary, support: Dictionary) -> Dictionary:
 	var key: String = support.get("member","")
@@ -277,7 +293,7 @@ func npc_bash(owner: Object, r: Dictionary) -> Dictionary:
 	return {"ok":true,"kind":"bashed"}
 func _capabilities(s: Dictionary) -> Array:
 	if s.ordinary: return ["inspect","activate","pick","bash","open","lock"]
-	return ["inspect","activate"] if s.trigger in [2,6,7,9] else ["inspect"]
+	return ["inspect","activate"] if s.trigger in Plan.DIRECT else ["inspect"]
 
 func target_binding(requester: Object, key: String) -> Dictionary:
 	if requester != assembly.core.interactions or not live() or not _states.has(key): return fail("Current MOVE registration owner required.")
@@ -378,7 +394,7 @@ func info_operates(key: String) -> bool:
 	if not live() or not _states.has(key): return false
 	var s: Dictionary = _states[key]
 	if s.ordinary: return profile.modes.info == "toggle_unlocked" and s.lock == 0 and s.motion.is_empty()
-	return "info" in profile.get("direct_modes",[]) and s.trigger in [2,6,7,9]
+	return "info" in profile.get("direct_modes",[]) and s.trigger in Plan.DIRECT
 
 func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	if owner != assembly.core.interactions or not owner.mechanism_request_current(target,mode) or not target_current(target): return fail("Stale mechanism request.")
@@ -394,7 +410,7 @@ func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 			if intent == "pick" and s.lock < HELD_LOCK: return _pick(s)
 			return inspect(s,"locked")
 		return _begin(s)
-	if mode not in profile.get("direct_modes",["grab","talk"]) or s.trigger not in [2,6,7,9]: return fail("This mechanism does not accept that trigger.")
+	if mode not in profile.get("direct_modes",["grab","talk"]) or s.trigger not in Plan.DIRECT: return fail("This mechanism does not accept that trigger.")
 	return _activate_chain(s.key)
 
 func _activate_chain(key: String) -> Dictionary:
@@ -408,8 +424,39 @@ func _activate_chain(key: String) -> Dictionary:
 		if state.is_empty() or not is_instance_valid(state.node) or not is_instance_valid(state.body): return fail("Required linked geometry unavailable: "+member)
 		if state.link != (path[index+1] if index+1 < path.size() else ""): return fail("Required linked graph changed before activation: "+member)
 		if not state.motion.is_empty(): return {"ok":true,"kind":"busy","reason":"The linked mechanism is moving."}
+	if plan.nodes[path.back()].get("door_action",false):
+		return _door_controls(path)
 	chains[key] = {"members":path.duplicate(),"waiting":[],"age":0.0}
 	return _dispatch_chain(key,key)
+
+## Direct source activate -> linked door actions. The whole path and all
+## members were checked above. Ordinary swings retain collision, pending
+## closure, audio and SAVE ownership. No separate dispatch state survives.
+func _door_controls(path: Array) -> Dictionary:
+	var moving := false
+	for i in range(path.size()-1,0,-1):
+		var door: Dictionary = _states[path[i]]
+		var before: int = door.lock
+		match int(door.action.kind):
+			16:
+				if door.lock == 0: door.lock = 16
+			17: door.lock = 0
+			18:
+				if not door.open:
+					door.lock = 0
+					_begin(door)
+					moving = true
+			20:
+				if door.open:
+					_begin(door)
+					door.lock = door.starting_lock
+					moving = true
+		if before != door.lock:
+			door.failed_skill = null
+			_index_opening(door)
+			_changed(door)
+	_changed(_states[path[0]])
+	return {"ok":true,"kind":"moving" if moving else "handled","reason":""}
 
 func _dispatch_chain(root: String, key: String) -> Dictionary:
 	var start := []; var at := key

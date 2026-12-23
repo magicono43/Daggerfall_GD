@@ -18,7 +18,7 @@ func validate_resource_path(path: String) -> String:
 func bundled_contributions() -> Array:
 	var result := []
 	var files := ["archetypes.json"]
-	if include_m2: files.append_array(["m2_encounter.json","dungeon_enemies.json","outfits.json","casters.json","caster_population.json","archers.json","archer_capabilities.json","stronghold.json"])
+	if include_m2: files.append_array(["m2_encounter.json","dungeon_enemies.json","outfits.json","casters.json","caster_population.json","archers.json","archer_capabilities.json","stronghold.json","classic_dungeons.json"])
 	for file in files: result.append({"root":"res://content/npc","file":file,"version":VERSION,"bytes":FileAccess.get_file_as_bytes("res://content/npc/"+file)})
 	return result
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
@@ -48,8 +48,8 @@ static func keys(value: Variant, fields: Array) -> bool:
 	return true
 static func number(value: Variant, low: float, high: float) -> bool:
 	return typeof(value) in [TYPE_INT,TYPE_FLOAT] and is_finite(float(value)) and value >= low and value <= high
-static func ids(values: Variant) -> bool:
-	if not values is Array or values.size() > 64: return false
+static func ids(values: Variant, limit := 64) -> bool:
+	if not values is Array or values.size() > limit: return false
 	var seen := {}
 	for id in values:
 		if not IDs.valid_id(id) or seen.has(id): return false

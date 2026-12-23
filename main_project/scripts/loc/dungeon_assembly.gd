@@ -177,6 +177,22 @@ func _after_block(_block: Dictionary, _p: Dictionary, _placed: Node3D) -> Dictio
 func _candidate_extension(candidate: Dictionary) -> void:
 	var declarations: Dictionary = _stage.input.data.get("location_assembly",{})
 	candidate.actor_environment = declarations.get("actor_environment",{}).duplicate(true)
+	if _stage.input.data.has("classic_dungeon"): candidate.classic_grid = true
+	if _stage.input.data.has("classic_dungeon") and candidate.actor_environment.is_empty():
+		# The loaded signed RDB footprint bounds actor placement independently
+		# of the RMB exterior. Dry actors cannot occupy declared water.
+		var minimum := Vector3.INF
+		var maximum := -Vector3.INF
+		var width := Frame.CLASSIC_METRES*Frame.GRID_SIDE
+		for p: Dictionary in _stage.placements:
+			var origin := Frame.placement(p).origin
+			minimum = minimum.min(origin+Vector3(0,-128,-width))
+			maximum = maximum.max(origin+Vector3(width,128,0))
+		var wet := []
+		for volume: Dictionary in _stage.input.data.context.water:
+			wet.append(preload("res://scripts/loc/dungeon_environment.gd").box(volume.bounds))
+		candidate.actor_environment = {"water":"dry","volumes":wet,"bounds":{"minimum":[minimum.x,minimum.y,minimum.z],
+			"maximum":[maximum.x,maximum.y,maximum.z]},"provenance":{"source":"Registered RDB grid and water extents"}}
 	candidate.placement_policy = preload("res://scripts/data/placement_policy.gd").resolved(declarations.get("placement_policy",preload("res://scripts/data/placement_policy.gd").baseline()))
 
 func _current(request: Dictionary) -> bool:
@@ -286,6 +302,7 @@ func begin(request: Dictionary) -> Dictionary:
 	_stage.palette = palette
 	_stage.environment = environment
 	_stage.materials = preload("res://scripts/loc/dungeon_materials.gd").new()
+	_stage.materials.automatic = input.data.has("classic_dungeon")
 	_stage.materials.classic = layouts.classic
 	_stage.materials.media = layouts.media
 	_stage.materials.ticket = registry.content_ticket()
@@ -390,6 +407,8 @@ func _prepare_model(key: String, request: Dictionary) -> Dictionary:
 	if not prototype.ok: return prototype
 	if not compiled.is_empty(): _stage.map_runtime.models.buffers[key] = compiled
 	if not resource.is_empty(): _stage.cache[key] = resource
+	if _stage.input.data.has("classic_dungeon"):
+		prototype.exit_surface = prototype.surface_keys.any(func(k: String): return int(k.get_slice("/",0))%100 == 95)
 	_stage.geometry_cache[key] = prototype
 	return {"ok":true}
 
@@ -465,7 +484,12 @@ func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Di
 		if not Frame.bounded(binding.transform.origin): return _discard("unsupported_geometry","Local geometry precision extent exceeded.",binding.identity)
 		if record.has("action") and not record.action.target.is_empty(): binding.action_target = record_key(p.id,record.action.target)
 		if record.get("action",{}).get("kind",0) != 0: _stage.pending_action_bindings.append(binding.identity.duplicate(true))
-		if _geometry_record(record):
+		# DFU RDBLayout only instantiates 70300 in the starting block.
+		# Keep the source binding in diagnostics. Authored geometry and
+		# action targets still require their own explicit model.
+		if record.get("model_id") == 70300 and _stage.input.data.has("classic_dungeon") and not p.starting_block and binding.attack_handling == "static-impact" and block.definition.get("mode","") != "authored" and not record.has("resource"):
+			binding.omitted = "non-start-exit"
+		elif _geometry_record(record):
 			var resource_key := _model_key(record)
 			if not _stage.geometry_cache.has(resource_key):
 				var resource_request := record.duplicate(true)
@@ -487,6 +511,9 @@ func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Di
 			var decoration := preload("res://scripts/data/geometry_solidity.gd").decoration(_stage.solidity,record,geometry.prototype,protected_targets.has(record.id))
 			binding.solidity = "decoration" if decoration else "solid"
 			geometry.collision.disabled = decoration
+			if geometry.prototype.get("exit_surface",false) and not decoration and binding.attack_handling == "static-impact":
+				if not _stage.has("exit_models"): _stage.exit_models = {}
+				_stage.exit_models[key] = p.block
 			if not decoration and _stage.ticket.request.get("area",{}).get("kind","dungeon") in ["dungeon","interior"]:
 				_stage.map_runtime.required_shapes.append(geometry.collision)
 			geometry.collision.set_meta("scoped_record",key)
@@ -561,6 +588,11 @@ static func _hit_record(body: CollisionObject3D, shape_index: int) -> String:
 
 func _doors() -> Dictionary:
 	var relations := {}
+	var incoming := {}
+	if not _stage.assembly.door_relationships.is_empty():
+		for binding: Dictionary in _stage.bindings.values():
+			if binding.record.get("action",{}).get("kind",0) != 0:
+				incoming[binding.get("action_target","")] = true
 	for relation: Dictionary in _stage.assembly.door_relationships:
 		var a: String = relation.a
 		var b: String = relation.b
@@ -578,17 +610,27 @@ func _doors() -> Dictionary:
 			if removed in _stage.suppressed.values(): return _result("invalid","Previously retained door cannot be suppressed.")
 			if _stage.bindings[removed].record.has("action") and _stage.bindings[removed].record.action.kind != 0: return _result("provider_pending","Suppressed action-bearing door needs its real owner compatibility check.")
 			if _stage.bindings[removed].record.has("unused_action"): return _result("provider_pending","Suppressed unknown-action door retains a pending owner compatibility gate.")
-			for binding: Dictionary in _stage.bindings.values():
-				if binding.get("action_target","") == removed and binding.record.get("action",{}).get("kind",0) != 0: return _result("provider_pending","Suppressed door is a required action target; real owner compatibility required.")
+			if incoming.has(removed): return _result("provider_pending","Suppressed door is a required action target; real owner compatibility required.")
 			for required: Dictionary in _stage.assembly.required_bindings:
 				if required.record == removed: return _result("provider_pending","Suppressed door has required owner references; no automatic remapping.")
 			_stage.suppressed[removed] = retained
 			_stage.bindings[removed].body.collision_layer = 0
 			_stage.bindings[removed].node.visible = false
-	for a: String in _stage.doors:
-		for b: String in _stage.doors:
-			if a >= b: continue
-			if _stage.bindings[a].bounds.intersects(_stage.bindings[b].bounds) and not relations.has(JSON.stringify([a,b])): return _result("door_conflict","Overlapping candidate doors require an explicit relationship.")
+			if _stage.input.data.has("classic_dungeon"):
+				_stage.body_nodes.erase(_stage.bindings[removed].body.get_instance_id())
+				_stage.map_runtime.sources.erase(removed)
+	# Sorted lower bounds exclude distant records before exact AABB checks.
+	var doors: Array = _stage.doors.keys().filter(func(k: String): return not _stage.suppressed.has(k))
+	doors.sort_custom(func(a: String,b: String): return _stage.bindings[a].bounds.position.x < _stage.bindings[b].bounds.position.x)
+	for i in doors.size():
+		var a: String = doors[i]
+		var box: AABB = _stage.bindings[a].bounds
+		for j in range(i+1,doors.size()):
+			var b: String = doors[j]
+			var peer: AABB = _stage.bindings[b].bounds
+			if peer.position.x >= box.end.x: break
+			if box.intersects(peer) and not relations.has(JSON.stringify([a,b] if a < b else [b,a])):
+				return _result("door_conflict","Overlapping candidate doors require an explicit relationship.")
 	return {"ok":true}
 
 func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
@@ -601,7 +643,12 @@ func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dicti
 		if not selector.ok: return selector
 		# Undeclared source families retain their existing owner-pending status;
 		# AV never guesses dimensions, timing, gameplay meaning or optionality.
-		if selector.profile.is_empty(): continue
+		if selector.profile.is_empty():
+			if _stage.input.data.has("classic_dungeon") and record.texture.archive != 199:
+				var image: Dictionary = _stage.materials.image(record.texture.archive,record.texture.record,0)
+				if not image.ok: return image
+				preload("res://scripts/loc/dungeon_traversal.gd").static_flat(placed,image,_record_pose(record,block,p).origin)
+			continue
 		placements.append({"id":("loc-"+Hash.digest([_stage.input.identity,p.id,record.id])).to_lower(),"profile":selector.profile,"anchor":_record_pose(record,block,p).origin})
 	if placements.is_empty(): return {"ok":true}
 	var visuals := preload("res://scripts/av/world_billboards.gd").new()
@@ -738,7 +785,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 		if required.owner != "LOC-structure": return _discard("provider_pending","Required gameplay binding/state needs its real owner.",required)
 	if _stage.input.data.has("arrivals"):
 		_stage.markers = preload("res://scripts/loc/dungeon_markers.gd").new()
-		var checked_markers: Dictionary = _stage.markers.prepare(_stage.input.data.arrivals,_stage.input,_stage.bindings,_stage.blocks,func(ref_: String): return layouts.location_inputs(registry,ref_),func(ref_: String): return layouts.decode_block(registry,ref_))
+		var checked_markers: Dictionary = _stage.markers.prepare(_stage.input.data.arrivals,_stage.input,_stage.bindings,_stage.blocks,func(ref_: String): return _stage.input if ref_ == ticket.request.layout else layouts.location_inputs(registry,ref_),func(ref_: String): return layouts.decode_block(registry,ref_))
 		if not checked_markers.ok: return _discard(checked_markers.kind,checked_markers.reason,checked_markers.get("referring"))
 		if ticket.request.has("arrival"):
 			var intended: Dictionary = ticket.request.arrival
@@ -753,7 +800,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 	mechanisms.name = "Mechanisms"
 	_stage.root.add_child(mechanisms)
 	var room: Dictionary = _stage.input.identity if _stage.input.get("automatic",false) and ticket.request.area.kind == "interior" else {}
-	var mechanism_result: Dictionary = mechanisms.prepare(self,_stage.bindings,ticket.request.layout,ticket,room)
+	var mechanism_result: Dictionary = mechanisms.prepare(self,_stage.bindings,ticket.request.layout,ticket,room,_stage.input)
 	if not mechanism_result.ok: return _discard("invalid_mechanisms",mechanism_result.reason)
 	for key: String in _stage.bindings:
 		var binding: Dictionary = _stage.bindings[key].duplicate(true)
@@ -771,10 +818,18 @@ func finish(ticket: Dictionary) -> Dictionary:
 	candidate.action_axis_owner_ready = _stage.pending_action_axis_bindings.is_empty()
 	candidate.marker_ready = _stage.markers != null
 	candidate.marker_version = _stage.markers.version if _stage.markers != null else ""
-	candidate.door_bindings = _stage.doors.keys().duplicate()
 	candidate.operating_door_bindings = mechanisms.ordinary_keys()
+	var closed_edges: Dictionary = _stage.input.data.get("classic_dungeon",{}).get("sealed",{})
+	candidate.sealed_borders = closed_edges.keys().filter(func(key: String): return key not in candidate.operating_door_bindings)
+	candidate.door_bindings = _stage.doors.keys().filter(func(key: String):
+		return not _stage.suppressed.has(key) and key not in candidate.sealed_borders)
 	candidate.pending_door_bindings = candidate.door_bindings.filter(func(key: String): return key not in candidate.operating_door_bindings)
-	candidate.pending_action_bindings = candidate.pending_action_bindings.filter(func(identity: Dictionary): return record_key(identity.placement,identity.record) not in mechanisms.registration_keys())
+	# A registered leaf owns its lock and swing. Registration alone
+	# cannot discharge a separate attached source action.
+	var registered_mechanisms := mechanisms.registration_keys()
+	candidate.pending_action_bindings = candidate.pending_action_bindings.filter(func(identity: Dictionary):
+		var key := record_key(identity.placement,identity.record)
+		return key not in registered_mechanisms or (key in candidate.operating_door_bindings and not mechanisms.plan.nodes.get(key,{}).get("door_action",false)))
 	candidate.door_state_owner_ready = candidate.pending_door_bindings.is_empty()
 	candidate.mechanism_definition = mechanisms.definition
 	var geometry_input: Dictionary = _stage.input.data.duplicate()
@@ -1139,7 +1194,9 @@ func actor_environment(ticket: Dictionary) -> Dictionary:
 	var high: Array = environment.bounds.maximum
 	var minimum := Vector3(low[0],low[1],low[2])
 	var maximum := Vector3(high[0],high[1],high[2])
-	return {"ok":true,"ticket":ticket.duplicate(true),"water":environment.water,"bounds":AABB(minimum+layout_offset(view.ticket),maximum-minimum),"provenance":environment.provenance.duplicate(true)}
+	var result := {"ok":true,"ticket":ticket.duplicate(true),"water":environment.water,"bounds":AABB(minimum+layout_offset(view.ticket),maximum-minimum),"provenance":environment.provenance.duplicate(true)}
+	if environment.has("volumes"): result.volumes = environment.volumes.duplicate()
+	return result
 
 ## Narrow current facts for movement. No copied ticket/provenance on a hot point
 ## read; the exact same LOC view fences still apply to every invocation.
@@ -1151,7 +1208,9 @@ func _environment_facts(view: Dictionary) -> Dictionary:
 	if environment.is_empty(): return _result("actor_environment_unavailable")
 	var low: Array = environment.bounds.minimum; var high: Array = environment.bounds.maximum
 	var minimum := Vector3(low[0],low[1],low[2]); var maximum := Vector3(high[0],high[1],high[2])
-	return {"ok":true,"water":environment.water,"bounds":AABB(minimum+layout_offset(view.ticket),maximum-minimum)}
+	var result := {"ok":true,"water":environment.water,"bounds":AABB(minimum+layout_offset(view.ticket),maximum-minimum)}
+	if environment.has("volumes"): result.volumes = environment.volumes.duplicate()
+	return result
 
 func geometry_ray(ticket: Dictionary, from: Vector3, to: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	# The stock pure composition needs the collision fence, not a detached full
@@ -1255,7 +1314,7 @@ func automap_sources(ticket: Dictionary) -> Dictionary:
 		var prototype: Dictionary = runtime.sources[key].prototype
 		sources[key] = {"identity":b.identity.duplicate(true),"transform":b.transform,"prototype":prototype,"material":material,
 			"discovery_unit":_discovery_unit(b,prototype)}
-	return {"ok":true,"sources":sources,"cells":runtime.cells,"version":current.layout_version}
+	return {"ok":true,"sources":sources,"cells":runtime.cells,"version":current.layout_version,"classic_grid":current.get("classic_grid",false)}
 
 # DFU builds separate renderers for uncombined dungeon models. A classic
 # room kit can span multiple storeys, so its original planes stay distinct.

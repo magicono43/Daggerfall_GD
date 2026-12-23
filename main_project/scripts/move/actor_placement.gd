@@ -245,6 +245,8 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 	var environment: Dictionary = assembly.actor_environment(r.layout_ticket)
 	if not environment.get("ok",false): return failure("actor_environment_unavailable")
 	if environment.water != body.water: return failure("water_context_mismatch")
+	for wet: AABB in environment.get("volumes",[]):
+		if wet.has_point(sole): return failure("water_context_mismatch")
 	var extent := Vector3(float(body.radius)+0.005,float(body.height)*0.5+0.005,float(body.radius)+0.005)
 	if not environment.bounds.has_point(centre-extent) or not environment.bounds.has_point(centre+extent): return failure("outside_declared_environment")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(r.layout_ticket)

@@ -103,7 +103,7 @@ func publish(operation: Dictionary, target_kind: String, route: Dictionary) -> D
 		c.enemies.depart_visit(self,operation.scope)
 		c.automap.depart(self,operation.scope)
 	else:
-		if w._state.visit.id == _pending.visit or w._state.visit.reset_due_after_departure or loc == null or loc.empty(): return fail("A fresh return requires current dungeon geometry and a new visit.")
+		if w._state.visit.id == _pending.visit or w._state.visit.reset_due_after_departure or loc == null or (loc.empty() and not route.get("automatic_dungeon",false)): return fail("A fresh return requires current dungeon geometry and a new visit.")
 		return _start_reset(operation,route.retention.keep_abandoned_drops,loc)
 	c.publish_visit_bindings(self,operation,_pending.mechanism_id,bindings)
 	_pending.committed = true
@@ -115,6 +115,10 @@ func _start_reset(operation: Dictionary, keep_drop: bool, loc: Node) -> Dictiona
 	var c := core()
 	var w: RefCounted = c.world
 	var items: RefCounted = c.items.visit_custody
+	# Retry decisions and retained drops belong only to their original
+	# layout. An unrelated visit must not materialize another site's piles.
+	if _reserved.get("layout",w._state.layout) != w._state.layout: _reserved.clear()
+	keep_drop = keep_drop and w._source.state.traversal.dungeon == w._state.layout
 	var plan: Dictionary = items.plan(self,dormant,keep_drop)
 	if not plan.ok: return plan
 	reserving()
@@ -293,7 +297,7 @@ func _guard_selections(complete: bool) -> bool:
 			if decisions.get(id) != _reserved.decisions[id]: return false
 		if _reserved.decisions.size() > decisions.size(): return true
 	if not complete and (not decisions.is_empty() or not selected.is_empty() or not appearances.is_empty()):
-		_reserved = {"level":pop.state.context.level,"alternate":pop.alternate_random_enemy_selection,"decisions":decisions,"coatings":coatings,"appearances":appearances,"selected":selected}
+		_reserved = {"layout":_pending.layout.request.layout,"level":pop.state.context.level,"alternate":pop.alternate_random_enemy_selection,"decisions":decisions,"coatings":coatings,"appearances":appearances,"selected":selected}
 	return true
 
 func delivering(operation: Dictionary, appearance: RefCounted) -> bool:

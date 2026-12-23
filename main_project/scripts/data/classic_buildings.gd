@@ -52,6 +52,7 @@ func build(owner: RefCounted, registry: RefCounted, plan: Dictionary, p: Diction
 			var endpoint := {"placement":p.id,"record":r.id,"plane":plane.index,
 				"guard":{"transform":r.transform,"payload_sha256":p.payload,"model_sha256":model.sha}}
 			if plane.role == "entry" and r.record_context == "exterior":
+				endpoint.block = p.block
 				result.portals.append(endpoint)
 			elif plane.role == "building" and generated:
 				group[r.record_context].append({"position":Frame.pose(r.transform)*plane.center,"endpoint":endpoint})
@@ -188,7 +189,10 @@ func planes(owner: RefCounted, r: Dictionary, guard: Dictionary) -> Dictionary:
 				if offset < 0 or offset%12 != 0 or offset >= points*12: return bad
 				var pos := start+offset
 				center += Frame.model_point([bytes.decode_s32(pos),bytes.decode_s32(pos+4),bytes.decode_s32(pos+8)])
-			result.planes.append({"index":index,"center":center/n,"role":role})
+			var normal := bytes.decode_s32(52)+index*12
+			if normal < 64 or normal+12 > bytes.size(): return bad
+			var forward := Frame.normal([bytes.decode_s32(normal),bytes.decode_s32(normal+4),bytes.decode_s32(normal+8)])
+			result.planes.append({"index":index,"center":center/n,"role":role,"normal":forward})
 		at += n*8
 	if not result.planes.is_empty() or not guard.is_empty(): result.sha = owner.Common.sha256(bytes)
 	if not guard.is_empty() and result.sha != guard.sha256: return bad

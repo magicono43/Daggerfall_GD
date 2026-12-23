@@ -47,9 +47,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage.begins_with("area-") or stage in ["town-auto-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage.begins_with("area-") or stage in ["rdb-read","rdb-outside","rdb-changed","town-auto-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
+	if case_mode in ["rdb-mod","rdb-mod-play"] or stage == "rdb-changed":
+		check("installed gates and loose offset",true,load("res://tests/classic_dungeon_cases.gd").install(self))
+		if not result().ok: return result()
 	if stage.begins_with("town-"):
 		check("ordinary town content setup",true,load("res://tests/settlement_cases.gd").install(self))
 		if not result().ok: return result()
@@ -131,6 +134,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage == "town-invalid":
 		load("res://tests/settlement_cases.gd").recovered(self)
 		return result()
+	if stage in ["rdb-inputs","rdb-mod"]:
+		load("res://tests/classic_dungeon_cases.gd").new().inputs(self)
+		return result()
 	if stage in ["town-inputs","town-auto-inputs"]:
 		await load("res://tests/settlement_cases.gd").new().inputs(self)
 		return result()
@@ -148,7 +154,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage == "remains-read":
 		await disposition.read_back(self)
-	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["town-auto-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
+	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["rdb-read","rdb-outside","town-auto-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -162,11 +168,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,(shell.placement.snapshot().position-core.world.spatial.translation).distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
-				if stage == "town-auto-geometry":
+				if stage == "rdb-geometry":
+					await load("res://tests/classic_dungeon_cases.gd").new().geometry(self)
+				elif stage == "town-auto-geometry":
 					await load("res://tests/settlement_cases.gd").new().geometry(self)
 				elif stage == "area-removed":
 					if Discovery.opening(self,2) and origin_cases.new_character(self): await _incompatible()
-				elif stage in ["town-changed","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
+				elif stage in ["rdb-changed","town-changed","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -521,6 +529,9 @@ func _play() -> void:
 		if not await _cross("exit",false): return
 		core.world.visit.faults.clear()
 	if not await _cross("exit"): return
+	if stage.begins_with("rdb-"):
+		await load("res://tests/classic_dungeon_cases.gd").new().outside(self)
+		return
 	if stage.begins_with("town-"):
 		await load("res://tests/settlement_cases.gd").new().outside(self)
 		return
@@ -817,7 +828,7 @@ func _exit_room() -> bool:
 func _facts() -> Dictionary:
 	var scope: String = core.snapshot().session
 	var w: RefCounted = core.world
-	var map: Dictionary = core.automap.memory.dungeon(w._state.area.get("parent_site",w._state.location),w._state.get("traversal",{}).get("dungeon",w._state.layout))
+	var map: Dictionary = core.automap.memory.dungeon(w._state.get("traversal",{}).get("site",w._state.area.get("parent_site",w._state.location)),w._state.get("traversal",{}).get("dungeon",w._state.layout))
 	var actor: Dictionary = core.actors.projection(scope,core.player_actor).record
 	var special := {}
 	if case_mode in ["special","special-mod"]:
@@ -864,6 +875,11 @@ func _save(label: String) -> bool:
 	var captured: Dictionary = core.world.capture_records(core.provider,core.snapshot().session)
 	check("captured current presence "+label,true,captured.ok)
 	if captured.ok:
+		if stage.begins_with("rdb-"):
+			for field in ["doorway","site","dungeon","serial"]:
+				var invalid: Dictionary = captured.payload.duplicate(true)
+				invalid.traversal[field] = 2 if field == "serial" else "wrong"
+				check("reject forged traversal "+field,false,core.world.save_validate(invalid).ok)
 		if stage.begins_with("town-"):
 			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else ("Burgley" if case_mode == "town-auto" else "Gothway Garden")
 			check("public save label "+label,town,captured.labels.known_location)
@@ -937,6 +953,7 @@ func _reader() -> void:
 		observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
 		check("incompatible bed cannot reveal or replay",true,observed.is_empty() and not core.snapshot().ready and not core.gates.simulation() and boundaries.is_empty() and outcomes.is_empty() and observations.refusal.get("reconstruction_failure",{}).get("reason") == "Saved terrain support changed.")
 		return
+	if stage.begins_with("rdb-") and observed.is_empty(): observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
 	check("separate process reconstructed",true,core.snapshot().ready and observed.size() == 1)
 	if observed.is_empty(): return
 	var after: Dictionary = observed[0]
@@ -976,6 +993,9 @@ func _reader() -> void:
 	await frames(5)
 	player = core.saves.current_character()
 	check("restored current capsule policy",1,shell.placement._receipts.size())
+	if stage.begins_with("rdb-"):
+		if result().ok: await load("res://tests/classic_dungeon_cases.gd").new().restored(self)
+		return
 	if stage.begins_with("town-"):
 		if result().ok: await load("res://tests/settlement_cases.gd").new().restored(self)
 		return
@@ -1032,13 +1052,14 @@ func _incompatible() -> void:
 	var root: Node = shell.dungeon_assembly._live
 	var before := _facts()
 	var random: Dictionary = core.randomness.snapshot().sources
-	if stage == "town-changed": await load_slot(expected.occupied.identity)
+	if stage == "rdb-changed": await load_slot(expected["rdb-read"].identity)
+	elif stage == "town-changed": await load_slot(expected.occupied.identity)
 	elif stage in ["quick-changed","lights-changed"]: await load_slot(expected.reader.identity)
 	else: await load_slot(expected.returned.identity if stage in ["high-changed","poison-changed"] else expected.outside.identity)
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
-	if stage == "town-changed":
+	if stage in ["rdb-changed","town-changed"]:
 		check("changed required binding refused at preflight",true,observations.incompatible.get("result",{}).get("failure_kind") in ["unavailable_content","invalid_local_world"])
 		check("refusal keeps original facts",true,before == _facts() and random == core.randomness.snapshot().sources)
 		return

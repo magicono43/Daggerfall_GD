@@ -41,6 +41,7 @@ static func declarations(input: Dictionary, registry: RefCounted) -> Dictionary:
 		var id := source_id(input,s)
 		var identity := {"layout":input.identity.duplicate(true),"placement":s.placement,"record":s.record,"role":s.role}
 		result[id] = {"id":id,"identity":identity,"definition":Hash.digest([s,placed[0]]),"declaration":s.duplicate(true),"slot":{"schema":"npc-archetypes-v1","kind":"slot","layout":input.identity.local,"placement":s.placement,"record":s.record,"archetypes":archetypes,"poses":poses,"required":s.required,"support":s.support.duplicate(true),"provenance":s.provenance.duplicate(true)}}
+		if input.data.has("classic_dungeon"): result[id].site_seed = input.data.classic_dungeon.seed
 	return {"ok":true,"sources":result}
 static func prepare(input: Dictionary, bindings: Dictionary, blocks: Dictionary, registry: RefCounted) -> Dictionary:
 	var prepared := declarations(input,registry)

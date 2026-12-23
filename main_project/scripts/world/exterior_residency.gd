@@ -493,6 +493,12 @@ func contact(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	var entry := door(token,contact_.entrance) if contact_.has("entrance") else {}
 	var unavailable: String = contact_.get("unavailable","")
 	if not unavailable.is_empty() and _jobs[id].unit.dungeon_portals.has(unavailable):
+		var gate: Dictionary = _jobs[id].unit.dungeon_portals[unavailable]
+		var face: Dictionary = _jobs[id].unit.unavailable[unavailable]
+		if gate.has("start") and face.normal.dot(hit.get("normal",Vector3.ZERO)) >= 0.999:
+			var found: Dictionary = _world.get_ref().routes().resolve(gate.site,gate.doorway,"enter")
+			if found.ok and found.source == _host and found.route.entrance == gate:
+				return {"record":record,"exterior_area":token,"portal":found.route}
 		return {"record":record,"exterior_area":token,"entrance":{},"unavailable":unavailable,
 			"dungeon_pending":_jobs[id].area.blocked}
 	return {"record":record,"exterior_area":token,"entrance":entry,"unavailable":unavailable}
@@ -502,6 +508,23 @@ func return_link(owner: RefCounted, ticket: Dictionary, selected: Dictionary) ->
 	if _live or owner != _world.get_ref().crossing or ticket != _ticket or not _valid() or not _usable(selected.id): return {}
 	var unit: RefCounted = _jobs[selected.id].unit
 	if unit.definition.version != selected.version: return {}
+	if selected.has("portal"):
+		var route: Dictionary = selected.portal
+		var gate: Dictionary = route.entrance
+		if unit.dungeon_portals.get(gate.id) != gate: return {}
+		var face: Dictionary = unit.unavailable[gate.id]
+		if absf(face.normal.y) > 0.00001: return {}
+		var points: PackedVector3Array = face.triangles
+		if points.size() < 3: return {}
+		var box := AABB(points[0],Vector3.ZERO)
+		for point: Vector3 in points: box = box.expand(point)
+		# Return to the actual sill on this occurrence in the destination
+		# physics space, including the private exterior's origin shift.
+		var centre: Vector3 = box.get_center()+unit.root.global_position
+		points = points.duplicate()
+		for i in points.size(): points[i] += unit.root.global_position
+		return {"id":gate.id,"route":route,"position":centre,"normal":face.normal,"points":points,"geometry_ready":true,
+			"placement":gate.placement,"record":gate.record,"plane":gate.plane,"provenance":face.provenance}
 	var link: Dictionary = unit.doors.get(selected.link.id,{}).get("link",{})
 	if link.is_empty() or link != selected.link: return {}
 	var bound := link.duplicate(true)

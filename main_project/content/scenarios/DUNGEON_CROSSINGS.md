@@ -229,10 +229,10 @@ pixel, including the pixel already containing PH.
    including any building entrances. A `doorway` is separate from the
    crossing record ID. The current visit provider retains one dormant
    visit. Connect as many doors as needed between the same pair of
-   layouts. Every other dungeon needs its own exterior layout. A shared
-   exterior with several independent dungeons would require WORLD and
-   SAVE to track multiple pending visits, including their separate item
-   dispositions, and a corresponding update to this DATA validation.
+   layouts. These explicit pairs retain their own exterior layouts.
+   [Automatic classic dungeons](#automatic-classic-dungeons) use the
+   streamed terrain host, consuming the previous pending reset only when
+   the next dungeon visit commits.
 2. In the dungeon's `arrivals`, name a route of kind `doorway` with that
    exact arrival ID and doorway. Use an explicit `dungeon-start` landing,
    `selection: "authored-order"` and no backups. Its return ID is the
@@ -354,8 +354,9 @@ No per-town arrival record is needed. For the exterior, DATA resolves
 the selected RMB records and uses the original block order, tile origin
 and climate. For each building, LOC requires an actual placed exterior
 door and a corresponding interior exit before entry. Source NPCs and
-doors need their winning resources. A dungeon portal can have a resolved
-RDB destination while gameplay and visit ownership remain unavailable.
+doors need their winning resources. A discovered portal describes the
+structural connection. The destination becomes usable once LOC and WORLD
+qualify its geometry and visit.
 
 Use [the scoped patch example](../../../design_docs/development/evidence/M3-AUTOMATIC-LOCATIONS-2026-12-23.md#replaceable-defaults-and-source-limits)
 to change access, names or discovery. The keys under
@@ -455,3 +456,64 @@ Ambient energy defaults to 0.86 (0.05–1), camera light energy to 0.5
 (0–3) and range to 5 metres (2–20). The Wayside override sets
 `{"ambient":0.8,"energy":0.4,"range":5.5}`. Dungeon light profiles
 and the exterior sky keep their own bindings.
+
+## Automatic classic dungeons
+
+With `classic_locations` enabled, the stock `entrance` record supplies
+`dungeon_rules`. No per-site scene, spawn coordinates or door list is
+needed. The exterior occurrence and plane identify the return gate even
+when two gates share a Start marker. Stock Privateer's Hold retains its
+explicit opening, ordinary entrance and reviewed corrections.
+
+For example, install the following contribution with capability
+`data.dungeon-crossing-v1` or place it in the loose Overrides directory.
+
+```json
+{
+  "domain": "world.arrivals",
+  "path": "packs/ph",
+  "operation": "patch",
+  "entries": [{
+    "id": "entrance",
+    "value": {
+      "dungeon_rules": {
+        "sites": {
+          "packs/classic#place-04311": {
+            "profile": "classic-dungeon-1",
+            "outside_distance": 1.8
+          }
+        }
+      }
+    }
+  }]
+}
+```
+
+This selects the orc stronghold profile at Castle Masterwing. A later
+patch to just `outside_distance` at the same site keeps that profile.
+Distance is measured in metres from the actual exterior face. Valid
+values range from 0.5 to 4. The supported site fields are `profile`,
+`outside_distance`, `doors` (LOC profile) and `treasure` (player-level
+ITEM loot profile). Global `profiles` and `fixed` dictionaries patch
+one original numeric dungeon type or mobile ID at a time. Values are
+NPC population or archetype IDs, respectively. See the [stock rules](ph_crossing.json)
+and [encounter profiles](../npc/classic_dungeons.json).
+
+The effective layout and block winners remain authoritative. When
+patching `layout.inputs`, preserve the complete classic source data field
+and its mapping. Explicit assembly, context, arrivals, treasure and
+population declarations take precedence over generated defaults. Keep
+the original gate and Start bindings or supply a complete authored pair
+for a changed route. A `loc.mechanisms` layout admission overrides generated
+door behaviour. For door relationships, an explicit assembly replaces
+automatic pair selection and the stock border rule. Empty outer edges
+of original B blocks retain their solid, visible leaf. For example, when
+the signed west cell is absent, an unlinked door on that western edge
+cannot open into the void. Explicit door overrides can select such a
+leaf. Known linked controls can only dispatch a complete supported path.
+A missing or incompatible required reference prevents
+use of that binding. Republish after editing. Restore with compatible
+winners, placements, marker identities and actor definitions.
+
+See [the implementation evidence](../../../design_docs/development/evidence/M3-AUTOMATIC-DUNGEONS-2026-12-23.md)
+for source coverage, limits and remaining gameplay owners.

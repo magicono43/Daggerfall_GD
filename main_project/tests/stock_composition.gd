@@ -54,7 +54,7 @@ const EXPECTED := {
 	"move.interactions":{"profiles":2},
 	"move.mechanism":{"policy":3},
 	"move.traversal":{"policy":1},
-	"npc.archetypes":{"catalog":74},
+	"npc.archetypes":{"catalog":92},
 	"npc.movement":{"profiles":6},
 	"npc.relevance":{"profiles":1},
 	"npc.sensing":{"policies":1},
