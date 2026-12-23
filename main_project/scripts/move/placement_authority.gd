@@ -1598,6 +1598,18 @@ func _query(shape: Shape3D, position: Vector3, margin: float) -> PhysicsShapeQue
 	if is_instance_valid(_actor): query.exclude = [_actor.get_rid()]
 	return query
 
+## A platform can pass through a bat. Its rider still needs a clear capsule.
+## Replace lagging Jolt proxies only after proving the current MOVE corridor.
+func rider_clearance(query: PhysicsShapeQueryParameters3D, target: Vector3) -> bool:
+	var shape: CapsuleShape3D = query.shape
+	if not _current_actor_route(shape,query.transform.origin,target,query.margin): return false
+	var enemies: Variant = core.get("enemies") if core != null else null
+	var residents: Node = enemies.get("placement") if is_instance_valid(enemies) else null
+	if is_instance_valid(residents) and residents.has_method("exclude_enemies") and _state.has("ticket"):
+		var excluded := query.exclude
+		if residents.exclude_enemies(_actor_scope,_state.ticket,excluded): query.exclude = excluded
+	return true
+
 func _current_actor_volume(shape: CapsuleShape3D, position: Vector3, margin: float) -> bool:
 	return _current_actor_route(shape,position,position,margin)
 

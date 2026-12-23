@@ -186,6 +186,23 @@ func register_corpse(collider: Area3D, s: Dictionary) -> bool:
 	_targets[collider.get_instance_id()] = {"session":s.session,"actor":s.actor,"id":s.corpse,"category":"corpse","ticket":s.source.layout_ticket.duplicate(true),"position":s.placement.position.duplicate(),"policy":s.policy.get("interaction","")}
 	_bind_target(collider,s.corpse)
 	return true
+
+## Preserve the actual query shape and its policy offset. Invalidate any
+## previous ray even if the same member later returns to its original pose.
+func move_corpse(area: Area3D, actor: String, corpse: String, point: Vector3) -> void:
+	var t: Dictionary = _targets.get(area.get_instance_id(),{})
+	if t.get("category") != "corpse" or t.actor != actor or t.id != corpse or t.session != _scope: return
+	var binding: Dictionary = _bindings.get(corpse,{})
+	if binding.is_empty() or binding.collider.get_ref() != area: return
+	var offset: float = area.get_meta("centre_height")
+	area.global_position = _core.get_ref().world.spatial.translation+point+Vector3.UP*offset
+	area.force_update_transform()
+	t.position = [point.x,point.y,point.z]
+	_incarnation += 1
+	t.incarnation = _incarnation
+	binding.incarnation = _incarnation
+	binding.position = area.global_position
+
 func _bind_target(collider: CollisionObject3D, id: String) -> void:
 	_incarnation += 1
 	_bindings[id] = {"collider":weakref(collider),"incarnation":_incarnation,"position":collider.global_position}

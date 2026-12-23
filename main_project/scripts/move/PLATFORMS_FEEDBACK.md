@@ -1,3 +1,20 @@
+**December 22, 2026.** LOC-016-D04 scopes earlier NPC obstruction text.
+See the [repair evidence and examples](../../../design_docs/development/evidence/PH-MOVING-REMAINS-2026-12-22.md). MOVE indexes
+enemy body RIDs at validated construction or native reconstruction, by
+session and layout ticket. Death collision retirement, removal and session
+retirement release them. Passage installs this scoped set before the first
+solid test, including envelope, cast and overlap. Blocking still tests
+current capsules and Jolt proxies. Both carriage providers check current
+player clearance against the MOVE spatial index before excluding stale
+enemy proxies from the same sweep. Other bodies and peer constraints remain.
+
+An NPC may separate from a currently intersecting eligible member only.
+Recheck the complete volume against everything else. Keep the exemption
+local to one synchronous route, including native motion, ground witnesses,
+flight probes and endpoint checks. Recompute on the next proposal and
+native validation. A stationary platform is solid on approach from outside.
+The collision masks, AI, projectiles and normal actor interaction are unchanged.
+
 **Current P5 extension, 2026-12-03:** [Local audio and matching capture agreement](../../../design_docs/development/M2_LOCAL_PRESENTATION_CONTRACT.md) supersedes historical placeholder-only/non-spatial descriptions below within the same ordinary M2 scope. Synchronous owner-only capture still returns placeholder; ordinary publication awaits the held render/readback path. No completed cue/capture history is retained. Independent focused evidence is recorded in the P5 execution ledger; P5 user acceptance and parent/joint/comprehensive/export gates remain open.
 
 **Current lifetime rule:** [State lifetime policy](../../../design_docs/development/STATE_LIFETIME_POLICY.md) governs current interfaces. Retained work means genuinely unfinished work, not a completed action history. Use the current activity/combat/impact contracts before reusing older component-course assertions below.

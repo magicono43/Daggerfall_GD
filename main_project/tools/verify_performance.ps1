@@ -10,7 +10,7 @@ $run=Assert-RunArtifactPath (Join-Path $project "tests/.runs/performance-$Mode-$
 New-Item -ItemType Directory -Path $run | Out-Null
 Write-Output "Performance $Mode $Case at $run"
 $scriptName='performance_cases'
-if($Case -in @('scale','wait_revision','refine')){$scriptName='source_mechanism_cases'}
+if($Case -in @('scale','wait_revision','refine','enemy_policy')){$scriptName='source_mechanism_cases'}
 if($Case -eq 'idle'){$scriptName='source_mechanism_idle_cases'}
 New-Item -ItemType Directory -Path "$run/user" | Out-Null
 @{case=$Case;mode=$Mode;script=$scriptName;fps=60;engine=(Get-FileHash -LiteralPath $Godot).Hash;

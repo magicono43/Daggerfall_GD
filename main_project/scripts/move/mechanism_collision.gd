@@ -1,7 +1,7 @@
 extends RefCounted
 ## Detached full-capsule planning for qualified upright box mechanisms.
-## Queries exclude only the player and this sample's moving box. Every other
-## solid remains an opposing obstruction. No camera ray certifies compression.
+## Current MOVE capsules replace their lagging proxies. Every opposing solid
+## still constrains the rider. No camera ray certifies compression.
 static func overlaps(center: Vector3, height: float, radius: float, transform: Transform3D, size: Vector3, margin: float) -> bool:
 	var point := transform.affine_inverse()*center
 	var half := size*0.5
@@ -23,6 +23,7 @@ static func query(body: Node3D, center: Vector3, height: float, radius: float, m
 static func route(body: Node3D, start: Vector3, target: Vector3, height: float, radius: float, margin: float, geometry: StaticBody3D) -> Dictionary:
 	var space: PhysicsDirectSpaceState3D = body._actor.get_world_3d().direct_space_state
 	var q := query(body,start,height,radius,margin,geometry)
+	if body.has_method("rider_clearance") and not body.rider_clearance(q,target): return {"ok":false,"reason":"occupied rider route"}
 	if not space.intersect_shape(q,1).is_empty(): return {"ok":false,"reason":"initial opposing overlap","opposing":space.get_rest_info(q),"start":start,"target":target,"height":height}
 	q.motion = target-start
 	var fractions := space.cast_motion(q)

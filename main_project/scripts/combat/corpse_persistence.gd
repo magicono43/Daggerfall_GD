@@ -5,6 +5,8 @@ const VERSION := "corpse-native-v2"
 const Context = preload("res://scripts/save/native_context.gd")
 const Plain = preload("res://scripts/save/bounded_json.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
+const Lift = preload("res://scripts/move/moving_remains.gd")
+const E = preload("res://scripts/data/enemy_archetypes.gd")
 const FIELDS := ["session","actor","event","corpse","source","state","reason","container","placement","ready","empty","revision","presentation","policy","policy_identity"]
 var _owner: WeakRef
 var _published := {}
@@ -25,6 +27,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	var deaths := {}
 	for actor in a._deaths:
 		var state: Dictionary = a._deaths[actor]
+		if not a.support_current(state): return fail("The current corpse support is unavailable.")
 		if not state.ready or not state.requests.is_empty() or not state.work.is_empty() or not state.cleanup.is_empty() or not state.transfers.is_empty() or not state.late.is_empty(): return fail("Unfinished corpse owner work requires recovery before capture.")
 		deaths[actor] = {}
 		for field in FIELDS: deaths[actor][field] = state[field]
@@ -61,15 +64,50 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		if placement.get("ok") != true or placement.get("blocking") != false or not Context.finite_vector(placement.get("position")) or not Context.finite_vector(placement.get("sole")) or placement.get("layout_ticket") != source.layout_ticket or placement.get("content") != 0 or not placement.get("support") is Dictionary or placement.support.get("ok") != true: return fail("Invalid retained corpse placement/support.")
 		var point: Vector3 = Context.unpack(placement.position)
 		var corpse_data = preload("res://scripts/data/corpses.gd")
-		if corpse_data.uses_actor_centre(state.policy,source.body):
+		var attached := Lift.attached(placement)
+		if attached or corpse_data.uses_actor_centre(state.policy,source.body):
 			var shape: Variant = source.pose.get("shape")
 			var e = preload("res://scripts/data/enemy_archetypes.gd")
 			if not e.keys(shape,["height","radius"]) or not e.number(shape.radius,0.05,1.0) or absf(float(shape.radius)-float(source.body.get("radius",0))) > 0.000001 or not e.number(shape.height,float(shape.radius)*2-0.000001,float(source.body.get("height",0))+0.000001): return fail("Invalid captured actor-centre death shape.")
 		var origin: Vector3 = Context.unpack(source.pose.sole)+Vector3.UP*corpse_data.origin_height(state.policy,source.body,source.pose)
 		var drop: float = origin.y-point.y
-		if absf(point.x-origin.x) > 0.000001 or absf(point.z-origin.z) > 0.000001 or drop < -0.000001 or drop > float(state.policy.drop)+0.000001 or not N.equal_input(placement.get("shape"),{"radius":state.policy.radius,"height":state.policy.height}) or (Context.unpack(placement.sole)-(point-Vector3.UP*float(state.policy.height)*0.5)).length() > 0.000001: return fail("Corpse pose differs from its captured horizontal death position or bounded support policy.")
+		var support: Dictionary = placement.support
+		if support.get("ticket") != source.layout_ticket or not support.get("record") is Dictionary: return fail("Corpse support ticket or identity differs.")
+		if attached:
+			if not E.keys(support,["ok","ticket","policy","record","visit","member","definition","local_point"]) or not support.member is String or not support.visit is String or not support.definition is String or not Context.finite_vector(support.local_point,64): return fail("Invalid corpse attachment.")
+			# A negative correction is separation from a deck intersecting
+			# the captured body, bounded by that capsule's actual crown.
+			var minimum: float = corpse_data.origin_height(state.policy,source.body,source.pose)-float(source.pose.shape.height)-float(state.policy.height)*0.5-Lift.GAP
+			if not E.number(placement.get("correction_metres"),minimum-0.00001,float(state.policy.drop)+0.00001): return fail("Invalid initial corpse correction.")
+		elif support.get("policy") != "original-static-geometry-v1" or support.size() != 4 or drop < -0.000001 or drop > float(state.policy.drop)+0.000001:
+			return fail("Invalid bounded static corpse drop.")
+		var tolerance := 0.0001 if attached else 0.000001
+		if absf(point.x-origin.x) > tolerance or absf(point.z-origin.z) > tolerance or not N.equal_input(placement.get("shape"),{"radius":state.policy.radius,"height":state.policy.height}) or (Context.unpack(placement.sole)-(point-Vector3.UP*float(state.policy.height)*0.5)).length() > 0.000001: return fail("Corpse pose differs from its captured horizontal death position or bounded support policy.")
 	if contexts != payload.contexts: return fail("Corpse context index differs from retained associations.")
 	return {"ok":true}
+
+func _support_link(state: Dictionary, loc: Dictionary, geometry: Dictionary) -> bool:
+	var p: Dictionary = state.placement
+	var s: Dictionary = p.support
+	var g: Dictionary = geometry.get(s.member,{})
+	if g.is_empty() or g.motion.family != "translation" or g.definition != s.definition or g.record != s.record or loc.visit != s.visit or loc.layout != s.ticket.layout: return false
+	var point := Context.unpack(p.position)
+	if point.distance_to(Lift.position(p,g.pose)) > 0.0001: return false
+	var origin_y: float = float(state.source.pose.sole[1])+preload("res://scripts/data/corpses.gd").origin_height(state.policy,state.source.body,state.source.pose)
+	var start := Lift.position(p,g.initial)
+	var travel: float = (origin_y-float(p.correction_metres)-start.y)/float(g.motion.amount)
+	if travel < -0.0001 or travel > 1.0001: return false
+	# Preflight the exact member's upward triangle at the saved relative
+	# point. MOVE still certifies the whole volume in hydrated physics.
+	var foot := point-Vector3.UP*(float(p.shape.height)*0.5+Lift.GAP)
+	var points: PackedVector3Array = g.points
+	for i in range(0,points.size(),3):
+		var a: Vector3 = g.pose*points[i]
+		var b: Vector3 = g.pose*points[i+1]
+		var c: Vector3 = g.pose*points[i+2]
+		if (c-a).cross(b-a).normalized().y < cos(deg_to_rad(float(state.policy.slope))): continue
+		if preload("res://scripts/loc/climb_mesh.gd").closest(foot,a,b,c).distance_to(foot) <= 0.001: return true
+	return false
 
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var payload: Dictionary = payloads.get("base/corpse",{})
@@ -78,6 +116,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var npc: Dictionary = payloads.get("base/npc",{}).get("defeated",{})
 	var items: Dictionary = payloads.get("base/item",{})
 	var world: Dictionary = payloads.get("base/world",{})
+	var loc: Dictionary = payloads.get("base/mechanisms",{})
+	var geometry := {}
 	# A departed visit retains the inventory/remains claim, with no live
 	# death or NPC record. Require the entire owner association before
 	# accepting an otherwise orphaned no-grant context.
@@ -95,6 +135,13 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		if context.pool.is_empty() and not empty_inventory and not pile and not source and not payload.contexts.has(context.id): return fail("No-grant ITEM context requires its qualified inventory, source, corpse or WORLD pile association.")
 	for actor in payload.deaths:
 		var state: Dictionary = payload.deaths[actor]
+		if Lift.attached(state.placement):
+			if geometry.is_empty():
+				var native: RefCounted = _owner.get_ref()._core.get_ref().enemies.placement.assembly.mechanism_native_owner()
+				var prepared: Dictionary = native.source_geometry(loc)
+				if not prepared.ok: return prepared
+				geometry = prepared.geometry
+			if not _support_link(state,loc,geometry): return fail("Corpse attachment differs from the saved source geometry or visit.")
 		var npc_payload: Dictionary = payloads.get("base/npc",{})
 		var construction: Dictionary = npc_payload.get("records",{}).get(npc_payload.get("actors",{}).get(actor,""),{})
 		if construction.is_empty() or not N.equal_input(state.source.body,construction.body) or state.source.archetype != construction.definition or state.source.inventory != construction.get("inventory",{}) or state.source.layout != construction.loadout.equipment_layout or state.source.layout_ticket != construction.request.layout_ticket or state.source.policy != construction.archetype.get("corpse",""): return fail("Corpse source differs from its retained NPC construction.")

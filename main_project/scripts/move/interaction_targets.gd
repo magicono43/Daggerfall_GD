@@ -6,6 +6,13 @@ var instances := {}
 var _mechanisms: WeakRef
 func bind(core: RefCounted) -> void:
 	_core = weakref(core); core.retiring.connect(retire_scope)
+	core.corpses.repositioned.connect(_reposition)
+
+func _reposition(actor: String, corpse: String, point: Vector3) -> void:
+	if not instances.has(corpse): return
+	var area: Area3D = instances[corpse]
+	_core.get_ref().interactions.move_corpse(area,actor,corpse,point)
+
 func _physics_process(_delta: float) -> void: synchronize()
 func _activated(assembly: Node, ticket: Dictionary) -> bool:
 	return assembly.activation_current(ticket) if assembly.has_method("activation_current") else assembly.readiness(ticket).get("activated",false)
@@ -75,6 +82,7 @@ func synchronize() -> void:
 			box.size = Vector3(radius*2,height,radius*2)
 			shape.shape = box
 		area.add_child(shape); add_child(area)
+		area.set_meta("centre_height",centre)
 		area.global_position = core.world.spatial.translation+Vector3(s.placement.position[0],s.placement.position[1]+centre,s.placement.position[2])
 		if core.interactions.register_corpse(area,s): instances[s.corpse] = area
 		else: area.free()

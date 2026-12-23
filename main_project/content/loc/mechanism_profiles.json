@@ -8,6 +8,7 @@
       "value": {
         "schema": "nonmagical-mechanisms-v1",
         "kind": "profile",
+        "panel_enemy_obstruction": "inherit",
         "duration": 1.5,
         "angle_degrees": 90,
         "lock_lookup": [

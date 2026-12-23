@@ -621,6 +621,8 @@ The user answered “Yes” to each recommendation.
 
 The user answered “Yes” to each recommendation.
 
+- **LOC-016-D04 — 2026-12-22, user direction.** Lifts, moving platforms and other moving mechanisms pass through the current enemy population by default, including flying and pacified members. Validated mods can restore enemy obstruction. This scopes D02 and MOVE-008-D04. Ordinary door clearance, player collision and other solid constraints remain authoritative. Clipping alone causes no damage, displacement, disposition change or activation. An enemy killed over a qualified lift leaves one lootable body on it through travel and native restore under COMBAT-021-D09. A recoverable exit refusal preserves the playable visit. See the [repair and review](../development/evidence/PH-MOVING-REMAINS-2026-12-22.md).
+
 ## LOC-015 interview decisions
 
 - **LOC-015-A01 — 2026-11-14.** The user approved Draft v1 with “I approve”. The [LOC-015 specification](systems/LOC/LOC-015.md) is finalized as v1.

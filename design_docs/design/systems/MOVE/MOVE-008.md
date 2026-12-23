@@ -1,5 +1,7 @@
 # MOVE-008 — Moving platforms and collision consequences
 
+**2026-12-22 user direction.** LOC-016-D04 narrows which occupants obstruct a moving mechanism. Ignore current enemy bodies by default for that motion only. An actual enemy in the player's swept path still constrains carriage. An intersecting enemy may separate from just that member. The member is solid again on approach from clear space. See the [PH evidence](../../../development/evidence/PH-MOVING-REMAINS-2026-12-22.md).
+
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-07: “I approve”.
 Updated: 2026-11-07.
 

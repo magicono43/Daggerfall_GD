@@ -13,8 +13,17 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	var value := previous.duplicate(true)
 	for key in fields: value[key] = fields[key]
 	return {"ok":true,"value":value}
+## Complete v1 replacements can omit the new field. Canonicalize only this
+## default for compatibility with their existing LOC and MOVE fingerprints.
+static func compatibility(value: Dictionary) -> Dictionary:
+	if value.get("enemy_obstruction") != "pass": return value
+	var result := value.duplicate()
+	result.erase("enemy_obstruction")
+	return result
+
 static func reason(value: Variant) -> String:
-	if not value is Dictionary or value.size() != 9 or value.get("schema") != VERSION or value.get("shape") not in ["upright-box","source-mesh-group"] or value.get("lethal_mode") not in ["none","grounded-crouch"] or not value.get("provenance") is Dictionary or value.provenance.is_empty() or not value.get("exceptions") is Array or value.exceptions.size() > 16: return "Complete mechanism policy and provenance required."
+	if not value is Dictionary or value.size() != 9+int(value.has("enemy_obstruction")) or value.get("schema") != VERSION or value.get("shape") not in ["upright-box","source-mesh-group"] or value.get("lethal_mode") not in ["none","grounded-crouch"] or not value.get("provenance") is Dictionary or value.provenance.is_empty() or not value.get("exceptions") is Array or value.exceptions.size() > 16: return "Complete mechanism policy and provenance required."
+	if value.get("enemy_obstruction","pass") not in ["pass","block"]: return "enemy_obstruction must be pass or block."
 	for field in ["carry","push","crush"]:
 		if typeof(value.get(field)) != TYPE_BOOL: return "Explicit mechanism booleans required."
 	if value.crush and (not value.push or value.lethal_mode != "grounded-crouch"): return "Crush requires pushing and qualified grounded posture policy."

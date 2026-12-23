@@ -108,6 +108,10 @@ func occupancy(t: RefCounted) -> void:
 	var template: Dictionary = provider._members(1.0/60.0).filter(func(m: Dictionary): return m.key.ends_with("00304"))[0]
 	var found := false
 	var placement: Node = t.core.enemies.placement
+	# Keep the earlier blocking regression on an explicit, synchronous
+	# blocking proposal. The installed-policy course tests real publication.
+	var passes: bool = loc.source_passes_enemies
+	loc.source_passes_enemies = false
 	for entry: Dictionary in placement._bodies.values():
 		if not is_instance_valid(entry.node) or entry.node.collision_layer == 0: continue
 		var m: Dictionary = template.duplicate(true)
@@ -116,7 +120,8 @@ func occupancy(t: RefCounted) -> void:
 		m.to = m.from; m.to.origin.y += 0.01
 		if provider._obstructed([m]) and provider.obstruction.get("class") == "CharacterBody3D":
 			found = true; t.observations.actual_npc_occupancy = {"actor":entry.get("actor","registered source NPC"),"probe":provider.obstruction.duplicate(true),"kind":"read-only translated source-mesh proposal against actual current NPC body"}; break
-	t.check("actual registered NPC solid occupancy blocks source-mesh query",true,found)
+	loc.source_passes_enemies = passes
+	t.check("actual registered NPC solid occupancy blocks blocking-policy query",true,found)
 	var state: Dictionary = loc._states[template.key]
 	var solid := RigidBody3D.new(); solid.freeze = true; solid.collision_layer = 1; solid.collision_mask = 1
 	var collision := CollisionShape3D.new(); var box := BoxShape3D.new(); box.size = Vector3.ONE*0.2; collision.shape = box; solid.add_child(collision)
@@ -189,3 +194,98 @@ func modes(t: RefCounted, identity: Dictionary) -> void:
 		t.check("Slow Fall retains its resolved descent cap beside moving source",true,t.shell.placement.air.velocity.y >= -float(caps.slow_fall_speed)-0.001)
 		await remove(t,"slow-fall","lift-slow-fall-end")
 		t.check("real dry PH does not invent a swimming context",false,t.shell.placement.traversal_water_context().swimming)
+
+## Separate from the read-only proposals above. The visit fixture stages
+## exact enemy starts, then uses the production motor and current capsules.
+func separation(t, course: RefCounted, bat: String, thief: String, loc: Node) -> void:
+	var c: RefCounted = t.core
+	var move: Node = c.enemies.placement
+	var slab: Dictionary = loc._states[course.SLAB]
+	var door: Dictionary = loc._states[course.changed]
+	var scope: String = c.gates.session
+	var hold: int = c.gates.acquire("placement-check",scope,["simulation"])
+	var saved: Dictionary = c.sensing._language.duplicate()
+	c.sensing._language[thief] = "peace"
+	var older: Vector3 = move._bodies[thief].node.global_position
+	t.check("pacified population member retained",true,c.sensing.protects(thief,c.player_actor))
+	t.check("ordinary door and wrong ticket never allow separation",true,not loc.permits_enemy_overlap(loc.ticket,door.body) and not loc.permits_enemy_overlap({},slab.body))
+	var witness: Array[RID] = []
+	t.check("no foreign exclusion",true,not move.exclude_enemies(scope,{},witness) and not move.exclude_enemies("previous",loc.ticket,witness) and witness.is_empty())
+	var template: Dictionary = loc.motion_provider._members(1.0/60.0).filter(func(m): return m.key == course.SLAB)[0]
+	template.to.origin.y += 0.018
+	var peers: Array[RID] = [loc._states[course.SEAT].body.get_rid(),loc._states[course.LEVER].body.get_rid()]
+	var wall := StaticBody3D.new()
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.05,2.0,1.1)
+	collision.shape = box
+	wall.add_child(collision)
+	loc.assembly._live.add_child(wall)
+	wall.global_position = Vector3(40.45,26.55,-25.16)
+	await t.frames(2)
+	t.observations.separation = {}
+	for actor: String in [thief,bat]:
+		var entry: Dictionary = move._bodies[actor]
+		var motor: Node = entry.motor
+		var old: Vector3 = entry.node.global_position
+		var start := Vector3(41.68,25.61+float(motor._shape.shape.height)*0.5,-25.16)
+		var surface: Dictionary = c.movement.profile(actor).value.surface
+		var ground := actor == thief
+		if not ground: start.y = 26.78
+		course.position_enemy(t,actor,start)
+		await t.frames(2)
+		var q: PhysicsShapeQueryParameters3D = motor._query(motor._shape.shape,start,0.0)
+		var space: PhysicsDirectSpaceState3D = entry.node.get_world_3d().direct_space_state
+		var contacts: Array = space.intersect_shape(q,16)
+		t.check("actual deck overlap "+actor,true,contacts.any(func(hit): return hit.collider == slab.body))
+		t.check("current and Jolt enemy do not hold source "+actor,false,loc.motion_provider._obstructed([template],peers))
+		var travel: Dictionary = motor.segment(start,Vector3.LEFT*0.68,surface,ground)
+		var wall_test: Dictionary = motor.segment(start,Vector3.LEFT*1.9,surface,ground)
+		t.observations.separation[actor] = {"start":start,"travel":travel,"wall":wall_test,"contacts":contacts.size()}
+		t.check("unrelated wall stops escape "+actor,true,not wall_test.ok or wall_test.position.x > 40.75)
+		t.check("separate through actual motor "+actor,true,travel.ok and travel.position.x < 41.11)
+		if travel.ok:
+			motor.perform(travel,surface)
+			move._index_body(actor)
+			var back: Dictionary = motor.segment(entry.node.global_position,Vector3.RIGHT*0.9,surface,ground)
+			t.observations.separation[actor].back = back
+			t.check("stationary deck solid on re-entry "+actor,true,not back.ok or back.position.x < 41.53)
+		t.check("no retained exceptions "+actor,true,motor._separating.is_empty())
+		course.position_enemy(t,actor,old)
+	wall.free()
+	# An older physics proxy and a newly published MOVE pose disagree.
+	var p: Vector3 = c.placement.frame_position()
+	var target := p+Vector3.UP*0.02
+	var group := preload("res://scripts/move/source_mechanism_collision.gd")
+	var upright := preload("res://scripts/move/mechanism_collision.gd")
+	var members: Array = loc.motion_provider._members(1.0/60.0)
+	course.position_enemy(t,thief,p+Vector3.DOWN*0.1)
+	t.check("real rider constraint both providers",true,not group.route(c.placement,members,p,target,1.8,0.4,0.001) and not upright.route(c.placement,p,target,1.8,0.4,0.001,slab.body).ok)
+	await t.frames(2)
+	course.position_enemy(t,thief,Vector3(42.0,p.y,-25.12))
+	t.check("old proxy cannot veto cleared rider",true,group.route(c.placement,members,p,target,1.8,0.4,0.001) and upright.route(c.placement,p,target,1.8,0.4,0.001,slab.body).ok)
+	var panel_checked := false
+	for panel: Dictionary in loc._states.values():
+		if panel.ordinary or not panel.motion_definition.is_empty() or panel.action.kind != 8: continue
+		var pose: Transform3D = loc._pose(panel,0.1)
+		if loc._occupied(panel,pose): continue
+		course.position_enemy(t,thief,panel.node.get_parent().global_transform*pose*panel.centre)
+		await t.frames(2)
+		t.check("secret rotation passes enemy",false,loc._occupied(panel,pose))
+		loc.panel_passes_enemies = false
+		t.check("blocking profile protects same panel",true,loc._occupied(panel,pose))
+		loc.panel_passes_enemies = true
+		panel_checked = true
+		break
+	t.check("actual qualified non-door panel",true,panel_checked)
+	course.position_enemy(t,thief,door.node.get_parent().global_transform*door.base*door.centre)
+	t.check("current occupant blocks ordinary door",true,loc._occupied(door,door.base))
+	c.gates.release(hold,"placement-check")
+	loc._begin(door)
+	loc._physics_process(float(loc.profile.duration))
+	t.observations.closure = {"pending":door.pending,"layer":door.body.collision_layer,"current":loc.registered_body(loc.ticket,door.body),"open":door.open,"elapsed":door.motion.get("elapsed"),"occupied":loc._occupied(door,door.base)}
+	t.check("ordinary closure waits nonblocking",true,door.pending and door.body.collision_layer == 0 and loc.assembly.registered(loc.ticket))
+	course.position_enemy(t,thief,older)
+	c.sensing._language = saved
+	await t.frames(4)
+	t.check("cleared door becomes solid",true,not door.pending and not door.open and door.body.collision_layer == 1 and loc.assembly.registered(loc.ticket))

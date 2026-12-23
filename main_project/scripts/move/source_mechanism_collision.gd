@@ -53,6 +53,7 @@ static func route(body: Node3D, members: Array, start: Vector3, target: Vector3,
 	var excluded: Array[RID] = q.exclude
 	for m: Dictionary in members: excluded.append(m.body.get_rid())
 	q.exclude = excluded
+	if body.has_method("rider_clearance") and not body.rider_clearance(q,target): return false
 	var space: PhysicsDirectSpaceState3D = body._actor.get_world_3d().direct_space_state
 	if not space.intersect_shape(q,1).is_empty(): return false
 	q.motion = target-start

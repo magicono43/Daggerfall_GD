@@ -1,3 +1,25 @@
+**December 22, 2026, COMBAT-021-D09.** The [lift repair](evidence/PH-MOVING-REMAINS-2026-12-22.md)
+extends the earlier static-only boundary for dry ground and flying enemies.
+MOVE selects the actual first eligible supporting contact at death, before
+deferred work. Test the profile's full volume and bounded drop or signed
+separation from the intersecting deck. Preserve the captured horizontal
+point and require an upward, slope-valid support. A failed selected landing
+stays with its death for local recovery. Retry sweeps from the original
+death position to the first landing, then through any intervening vertical
+travel. An uncleared ledge still blocks settlement. Release that candidate
+on qualified placement. Subsequent checks use the committed member pose
+and original local point. Travel is independent of the initial drop.
+A settled nonblocking body can be under the rider on native restore.
+
+COMBAT owns one current attachment per supported death. Its live member
+index and signal binding drive the existing AV node, MOVE target, access
+and detector projections. Revalidate old hits after motion. ITEM retains
+the original destination and identities through preparation, retry and
+looting, including equipment and recovered ammunition. No transfer, grant,
+cleanup or AV death event is issued by motion. Release the index and
+subscription at visit or session retirement. A refused departure preserves
+them. Other support and unresolved obligation limits still apply.
+
 **PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 An ordinary weapon transfers with its current optional coating. Death
 neither assigns nor spends poison. ITEM blocks conflicting mutations

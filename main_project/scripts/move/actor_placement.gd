@@ -3,10 +3,12 @@ extends Node3D
 ## Dry ground and innate flight share the same current capsule registry.
 const AirSweep = preload("res://scripts/move/npc_kinematic_motor.gd").AirSweep
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
+const MovingRemains = preload("res://scripts/move/moving_remains.gd")
 var assembly: Node
 var _core: WeakRef
 var _bodies := {}
 var _combat_bodies := {} # Object identity -> stable actor; maintained with custody.
+var _enemy_groups: Array[Dictionary] = [] # One RID array per bound scope and layout.
 var _body_cells := {} # Current capsule cells only; no past positions or SAVE data.
 var _cell_bodies := {}
 var _pose_revision := 0 # Current physical presentation generation; never SAVE/history.
@@ -28,6 +30,7 @@ func capture_death(owner: RefCounted, scope: String, actor: String, ticket: Dict
 	var node: CharacterBody3D = _bodies[actor].node
 	# Living collision is retired only after the actual current pose is captured.
 	node.collision_layer = 0; node.collision_mask = 0
+	_unbind_enemy(_bodies[actor])
 	_index_body(actor)
 	_invalidate_pose(actor)
 	return {"ok":true,"sole":[sole.x,sole.y,sole.z],"forward":[pose.forward.x,pose.forward.y,pose.forward.z],"shape":pose.shape.duplicate(true)}
@@ -40,6 +43,10 @@ func native_validate_corpse(owner: Object, packet: Dictionary, s: Dictionary) ->
 	var ticket: Dictionary = s.source.layout_ticket
 	var ready: Dictionary = assembly.readiness(ticket)
 	if not ready.get("collision_ready",false) or not ready.get("activated",false): return failure("native_corpse_geometry_unavailable")
+	if MovingRemains.attached(s.placement):
+		var checked := MovingRemains.qualify(self,s,s.placement,false)
+		if checked.ok: core.corpses.bind_support(s)
+		return checked
 	var position: Vector3 = Vector3(s.placement.position[0],s.placement.position[1],s.placement.position[2])+assembly.layout_offset(s.source.layout_ticket)
 	var shape := BoxShape3D.new()
 	shape.size = Vector3(float(s.policy.radius)*2,float(s.policy.height),float(s.policy.radius)*2)
@@ -60,7 +67,8 @@ func native_validate_corpse(owner: Object, packet: Dictionary, s: Dictionary) ->
 	if not support.get("ok",false) or support.get("record") != s.placement.support.get("record") or support.get("policy") != s.placement.support.get("policy"): return failure("native_corpse_support_changed")
 	return {"ok":true,"position":s.placement.position.duplicate(),"blocking":false,"support":support}
 
-## Exact horizontal death position; only a bounded downward full-volume sweep.
+## Exact horizontal death position. Preserve any attached first landing
+## across retries, even if the lift has since travelled beyond drop range.
 ## This conservative profile cannot cross a wall, room or locked barrier.
 func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
@@ -71,6 +79,8 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	if s.source.body.locomotion not in ["ground","flying"] or s.source.body.water != "dry": return failure("corpse_support_provider_unavailable")
 	var pose: Dictionary = s.source.pose
 	if not pose.get("ok",false): return failure("death_pose_unavailable")
+	if MovingRemains.attached(s.placement): return MovingRemains.qualify(self,s,s.placement,false)
+	if s.has("landing"): return MovingRemains.qualify(self,s,s.landing,true)
 	var sole: Vector3 = Vector3(pose.sole[0],pose.sole[1],pose.sole[2])+assembly.layout_offset(ticket)
 	if not Frame.bounded(sole): return failure("invalid_death_pose")
 	var policy: Dictionary = s.policy
@@ -99,6 +109,7 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	if not assembly.has_method("corpse_support"): return failure("corpse_support_identity_unavailable")
 	var support_identity: Dictionary = assembly.corpse_support(ticket,contact)
 	if not support_identity.get("ok",false): return failure(support_identity.get("kind","corpse_support_identity_unavailable"))
+	if support_identity.get("policy") == MovingRemains.TYPE: return failure("corpse_death_support_changed")
 	var position: Vector3 = centre+Vector3.DOWN*float(policy.drop)*cast[0]-assembly.layout_offset(ticket)
 	return {"ok":true,"position":[position.x,position.y,position.z],"sole":[position.x,position.y-float(policy.height)*0.5,position.z],"layout_ticket":ticket.duplicate(true),"content":s.source.content,"support":support_identity,"correction_metres":float(policy.drop)*cast[0],"shape":{"radius":policy.radius,"height":policy.height},"blocking":false,"targeting":"increment-3"}
 
@@ -113,6 +124,7 @@ func _exit_tree() -> void:
 	for entry: Dictionary in _bodies.values():
 		if is_instance_valid(entry.motor): entry.motor.free()
 	_bodies.clear(); _combat_bodies.clear(); _receipts.clear()
+	_enemy_groups.clear()
 	_body_cells.clear(); _cell_bodies.clear()
 	_pose_revision += 1
 	_membership_revision += 1
@@ -239,6 +251,12 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 	var volume := _query(shape,centre,excluded)
 	if _native_permit.get("request") == r and _native_permit.has("margin"): volume.margin = _native_permit.margin
 	var overlaps := space.intersect_shape(volume,4)
+	var separating: Array[RID] = []
+	if not overlaps.is_empty() and _native_permit.get("request") == r and _native_permit.has("surface"):
+		separating = preload("res://scripts/move/npc_kinematic_motor.gd").separating_members(assembly,r.layout_ticket,space,volume)
+		if not separating.is_empty():
+			volume.exclude = excluded + separating
+			overlaps = space.intersect_shape(volume,4)
 	if not overlaps.is_empty():
 		var touching: bool = _native_permit.get("request") == r and _native_permit.has("surface") and preload("res://scripts/move/npc_kinematic_motor.gd").tiny_contacts(space,volume,minf(0.001,float(_native_permit.surface.motion_margin)))
 		if not touching:
@@ -256,6 +274,7 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 		var collider := CollisionShape3D.new(); collider.shape = shape; dormant.add_child(collider)
 		var motor := preload("res://scripts/move/actor_motor.gd").new()
 		motor.configure(dormant,collider,assembly,r.layout_ticket)
+		motor._separating = separating
 		# After a physics frame the candidate collider is in this space.
 		# The detached support witness must exclude exactly the same actor
 		# as the full-volume recheck, never a neighbor or a floor collider.
@@ -359,6 +378,7 @@ func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, ac
 	motor.configure(actor,collider,assembly,r.layout_ticket)
 	_bodies[r.actor] = {"node":actor,"motor":motor,"request":r.duplicate(true),"sequence":0,"last":{},"session":r.session,"layout_ticket":r.layout_ticket.duplicate(true),"position":fresh.position,"body":body.duplicate(true)}
 	_combat_bodies[actor.get_instance_id()] = r.actor
+	_bind_enemy(_bodies[r.actor])
 	_index_body(r.actor)
 	_invalidate_pose(r.actor)
 	_receipts[key] = {"input":input,"result":result.duplicate(true)}
@@ -367,6 +387,7 @@ func commit(r: Dictionary, body: Dictionary, sole: Vector3, forward: Vector3, ac
 
 func remove(scope: String, actor: String) -> void:
 	if not _bodies.has(actor) or _bodies[actor].session != scope: return
+	_unbind_enemy(_bodies[actor])
 	_unindex_body(actor)
 	var body: Node = _bodies[actor].node
 	if is_instance_valid(body): _combat_bodies.erase(body.get_instance_id())
@@ -660,6 +681,35 @@ func current_route_contact(scope: String, ticket: Dictionary, from: Vector3, to:
 		if candidate.dot(to-from) < opposition: normal = candidate; opposition = candidate.dot(to-from)
 	return {"blocked":true,"fraction":low,"normal":normal,"recovery":normal.length_squared() < 0.5}
 
+## Only commit() after the live enemy/native permit can populate this index.
+## It deliberately tracks membership, independent of AI state and proxy pose.
+func _enemy_group(scope: String, ticket: Dictionary) -> Dictionary:
+	for group in _enemy_groups:
+		if group.scope == scope and group.ticket == ticket: return group
+	return {}
+
+func _bind_enemy(state: Dictionary) -> void:
+	var group := _enemy_group(state.session,state.layout_ticket)
+	if group.is_empty():
+		var bodies: Array[RID] = []
+		group = {"scope":state.session,"ticket":state.layout_ticket.duplicate(true),"bodies":bodies}
+		_enemy_groups.append(group)
+	state.enemy_rid = state.node.get_rid()
+	group.bodies.append(state.enemy_rid)
+
+func _unbind_enemy(state: Dictionary) -> void:
+	if not state.has("enemy_rid"): return
+	var group := _enemy_group(state.session,state.layout_ticket)
+	group.bodies.erase(state.enemy_rid)
+	state.erase("enemy_rid")
+	if group.bodies.is_empty(): _enemy_groups.erase(group)
+
+func exclude_enemies(scope: String, ticket: Dictionary, excluded: Array[RID]) -> bool:
+	var group := _enemy_group(scope,ticket)
+	if group.is_empty(): return false
+	excluded.append_array(group.bodies)
+	return true
+
 func current_body(scope: String, ticket: Dictionary, node: Object) -> bool:
 	if not is_instance_valid(node): return false
 	var actor: String = _combat_bodies.get(node.get_instance_id(),"")
@@ -688,6 +738,9 @@ func current_box_occupied(scope: String, ticket: Dictionary, transform: Transfor
 		if s.session != scope or s.layout_ticket != ticket or s.node.collision_layer == 0: continue
 		var shape: CapsuleShape3D = s.motor._shape.shape
 		if _capsule_box(s.node.global_position,shape.height,shape.radius,transform,size): return true
+	return player_box_occupied(scope,ticket,transform,size)
+
+func player_box_occupied(scope: String, ticket: Dictionary, transform: Transform3D, size: Vector3) -> bool:
 	var core: RefCounted = _core.get_ref()
 	if is_instance_valid(core.placement):
 		var player: Dictionary = core.placement.sensory_pose(scope,ticket)
@@ -856,7 +909,12 @@ func first_air_route(owner: RefCounted, scope: String, actor: String, ticket: Di
 	var state: Dictionary = _bodies[actor]
 	if state.body.locomotion != "flying": return failure("invalid_air_route")
 	var motor: Node = state.motor
-	if not motor.contact_volume_clear(prepared.space,motor._shape.shape,start,tuning): return {"ok":true,"available":true}
+	if not motor.start_clear(prepared.space,start,tuning): return {"ok":true,"available":true}
+	var selected := _air_search(scope,actor,ticket,start,across,offsets,angles,tuning,bounds,level,directions,prepared,motor)
+	motor.finish_probe()
+	return selected
+
+func _air_search(scope: String, actor: String, ticket: Dictionary, start: Vector3, across: Vector3, offsets: Array[Vector3], angles: Array[float], tuning: Dictionary, bounds: AABB, level: Array[Vector3], directions: Array[Vector3], prepared: Dictionary, motor: Node) -> Dictionary:
 	var sweep := AirSweep.new(motor,prepared.space,tuning)
 	var sample: Dictionary = _motion_sample(actor) if measure_motion else {}
 	if measure_motion: sample.searches += 1
@@ -920,6 +978,11 @@ func first_ground_route(owner: RefCounted, scope: String, actor: String, ticket:
 	var prepared := _route_context(owner,scope,actor,ticket,start)
 	if not prepared.ok or not prepared.available: return prepared
 	var motor: Node = _bodies[actor].motor
+	var selected := _ground_search(scope,actor,ticket,start,motions,tuning,bounds,prepared,motor)
+	motor.finish_probe()
+	return selected
+
+func _ground_search(scope: String, actor: String, ticket: Dictionary, start: Vector3, motions: Array[Vector3], tuning: Dictionary, bounds: AABB, prepared: Dictionary, motor: Node) -> Dictionary:
 	var loaded: Dictionary = prepared.environment
 	if measure_motion: _motion_sample(actor).searches += 1
 	var support: Dictionary = motor._ground_start(prepared.space,start,tuning,false)

@@ -125,10 +125,15 @@ func containment(scope: String, area: Dictionary, entrance: String) -> Dictionar
 ## Recheck the actual joint assignment at each final release boundary.
 ## A legacy unmapped room has only its own registered LOC host.
 func playable(scope: String) -> bool:
-	if scope != _scope or _ticket.is_empty() or not _assembly().registered(_ticket): return false
-	if not spatial.active(): return not _state.has("traversal") and routes().anchors(_state.layout,_state.area.kind).is_empty()
+	return playability_failure(scope).is_empty()
+
+func playability_failure(scope: String) -> String:
+	if scope != _scope or _ticket.is_empty(): return "assignment"
+	if not _assembly().registered(_ticket): return "registration"
+	if not spatial.active(): return "" if not _state.has("traversal") and routes().anchors(_state.layout,_state.area.kind).is_empty() else "frame"
 	var placement: Node3D = _core.get_ref().placement
-	return spatial.current(placement) and residency.ready(placement.frame_position()-spatial.translation)
+	if not spatial.current(placement): return "frame"
+	return "" if residency.ready(placement.frame_position()-spatial.translation) else "residency"
 
 func placed(state: Dictionary) -> void:
 	if _source.is_empty() and spatial.active() and state.get("session") == _scope:

@@ -401,12 +401,16 @@ func _fail(reason: String) -> void:
 	var ticket: Dictionary = _work.ticket
 	_work.phase = "rollback"
 	world().visit.cancel(ticket)
-	if _work.get("placed",false) and not core().placement.finish_crossing(self,_work.layout,false): return _recovery(reason)
+	if _work.get("placed",false) and not core().placement.finish_crossing(self,_work.layout,false): return _recovery(reason,"placement")
 	world().finish_boundary(self,false)
-	if _work.get("provisional",false) and not loc.finish_provisional(_work.layout,false).ok: return _recovery(reason)
+	if _work.get("provisional",false) and not loc.finish_provisional(_work.layout,false).ok: return _recovery(reason,"provisional")
 	_release_provider(false)
 	if _work.has("areas"): _work.areas.retire()
-	if world().geometry(ticket.scope).is_empty() or not core().placement.ground_context(ticket.scope).ok or not _source_current() or not world().playable(ticket.scope): return _recovery(reason)
+	if world().geometry(ticket.scope).is_empty(): return _recovery(reason,"geometry")
+	if not core().placement.ground_context(ticket.scope).ok: return _recovery(reason,"ground")
+	if not _source_current(): return _recovery(reason,"source_pose_or_frame")
+	var failure: String = world().playability_failure(ticket.scope)
+	if not failure.is_empty(): return _recovery(reason,failure)
 	_finish(false,reason)
 
 func _finish(success: bool, reason: String) -> void:
@@ -420,13 +424,14 @@ func _finish(success: bool, reason: String) -> void:
 	if not success and reason != "cancelled": core().diagnostic.emit(reason)
 	finished.emit(result)
 
-func _recovery(reason: String) -> void:
+func _recovery(reason: String, rollback := "") -> void:
 	if phase() == "recovery": return
 	_detach_retry()
 	var result := {"ok":false,"recovery":true,"ticket":_work.ticket.duplicate(),"intent":_work.intent,"reason":reason}
+	if not rollback.is_empty(): result.rollback = rollback
 	_work.phase = "recovery"
 	shell().crossing_recovery()
-	core().diagnostic.emit(reason)
+	core().diagnostic.emit(reason if rollback.is_empty() else reason+" (source rollback failed at "+rollback+")")
 	finished.emit(result)
 
 func _release_provider(committed: bool) -> void:

@@ -1,5 +1,7 @@
 # ITEM-022 — Container, corpse and dropped item access
 
+**2026-12-22 user direction.** An attached marker follows the current support. Refresh ray and access against its current position. Motion never creates another container, item, arrow or grant. Empty feedback and normal transfer checks still apply. See the [PH evidence](../../../development/evidence/PH-MOVING-REMAINS-2026-12-22.md).
+
 Approval status — **Approved and finalized v1 on 2026-11-10**
 
 ## Gameplay purpose and intended experience

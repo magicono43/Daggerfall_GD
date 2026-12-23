@@ -84,6 +84,9 @@ func validate_record(_id: String, v: Dictionary) -> String:
 			if not key is String or not o is Dictionary or not E.keys(o,["model","raw_lock","lock"]+(["magic_protected"] if o.has("magic_protected") else [])) or not o.get("magic_protected",false) is bool or not E.N.integer(o.model,0,999999) or not E.N.integer(o.raw_lock,0,4294967295) or not E.N.integer(o.lock,0,19): return "Guarded physical lock override required."
 		return ""
 	var fields := ["schema","kind","duration","angle_degrees","lock_lookup","pick","bash","sounds","show_exact","difficulty_labels","modes","collision","provenance"]
+	if v.has("panel_enemy_obstruction"):
+		fields.append("panel_enemy_obstruction")
+		if v.panel_enemy_obstruction not in ["inherit","pass","block"]: return "Panel enemy obstruction must inherit, pass or block."
 	if v.has("direct_modes"):
 		fields.append("direct_modes")
 		if not v.direct_modes is Array or v.direct_modes.size() > 4: return "Explicit direct mechanism modes required."

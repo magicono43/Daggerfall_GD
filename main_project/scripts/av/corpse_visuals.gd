@@ -10,9 +10,14 @@ signal visible_death(actor: String)
 func bind(core: RefCounted, providers: RefCounted) -> void:
 	_core = weakref(core)
 	core.corpses.attach_visuals(self)
+	core.corpses.repositioned.connect(_reposition)
 	resources.definitions = providers.definitions; resources.classic = providers.classic; resources.media = providers.media
 	preferences = providers.combat_preferences
 	core.retiring.connect(retire_scope)
+func _reposition(actor: String, corpse: String, point: Vector3) -> void:
+	if instances.has(actor) and instances[actor].corpse == corpse:
+		instances[actor].root.global_position = _core.get_ref().world.spatial.translation+point
+
 func _process(_seconds: float) -> void: synchronize()
 func synchronize() -> void:
 	if _core == null: return

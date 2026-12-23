@@ -104,7 +104,10 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 		if pose.shape.height != float(Vector2(body.body.height,0).x): return fail("Temporary NPC clearance must settle before native capture.")
 		var volume := PhysicsShapeQueryParameters3D.new(); volume.shape = body.motor._shape.shape; volume.transform.origin = pose.position; volume.margin = 0.0; volume.exclude = [body.node.get_rid()]
 		var space: PhysicsDirectSpaceState3D = body.node.get_world_3d().direct_space_state
-		if not space.intersect_shape(volume,1).is_empty() and not preload("res://scripts/move/npc_kinematic_motor.gd").tiny_contacts(space,volume,0.001): return fail("NPC "+actor+" current capsule is not clear for native reconstruction.")
+		if not space.intersect_shape(volume,1).is_empty():
+			const Motor = preload("res://scripts/move/npc_kinematic_motor.gd")
+			volume.exclude = volume.exclude + Motor.separating_members(a.assembly,body.layout_ticket,space,volume)
+			if not space.intersect_shape(volume,1).is_empty() and not Motor.tiny_contacts(space,volume,0.001): return fail("NPC "+actor+" current capsule is not clear for native reconstruction.")
 		npcs[actor] = {"position":Context.vector(pose.position),"forward":Context.vector(pose.forward),"velocity":Context.vector(body.node.velocity),"body":body.body.duplicate(true)}
 		if not body.last.is_empty(): return fail("NPC physical movement delivery is unfinished: "+actor)
 		if body.sequence != 0:

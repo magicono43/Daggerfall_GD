@@ -1,5 +1,17 @@
 # Definition publication — IMP-005 increment 3
 
+**Mechanism obstruction, 2026-12-22.** See the [repair evidence and examples](../../../design_docs/development/evidence/PH-MOVING-REMAINS-2026-12-22.md).
+The optional v1 `enemy_obstruction` accepts `pass` (default) or `block`
+on a MOVE mechanism policy. The optional v1 LOC profile field
+`panel_enemy_obstruction` accepts those values and `inherit` (default).
+Inheritance follows the layout's validated common motion policy and falls
+back to passage if the layout has no source assembly. It cannot change
+ordinary door safety. Omission and the corresponding explicit default
+share the same compatibility input. Preserve other fields, provenance,
+placed identities and nondefault policy differences. Real startup and
+native preflight resolve the same DATA paths. Existing package and loose
+ordering, locking and restart rules apply. No new capability or script API.
+
 **IMP-057 Increment 2, 2026-12-22.** The active v1 terrain profile can
 carry a validated [window](../../content/geography/TERRAIN.md#provisional-terrain-window).
 During preparation the adapter keeps the validated shipped field for

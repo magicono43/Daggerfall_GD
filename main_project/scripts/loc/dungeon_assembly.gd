@@ -268,7 +268,7 @@ func begin(request: Dictionary) -> Dictionary:
 	_stage.geometry_instances = 0
 	_stage.geometry_cache = {}
 	_stage.body_nodes = {}
-	_stage.map_runtime = {"sources":{},"cells":{}}
+	_stage.map_runtime = {"sources":{},"cells":{},"required_shapes":[]}
 	_stage.reused_models = 0
 	_stage.previous_models = {}
 	# Only the actual paired dungeon can seed or consume this single set.
@@ -466,6 +466,8 @@ func step(ticket: Dictionary) -> Dictionary:
 			var decoration := preload("res://scripts/data/geometry_solidity.gd").decoration(_stage.solidity,record,geometry.prototype,protected_targets.has(record.id))
 			binding.solidity = "decoration" if decoration else "solid"
 			geometry.collision.disabled = decoration
+			if not decoration and _stage.ticket.request.get("area",{}).get("kind","dungeon") == "dungeon":
+				_stage.map_runtime.required_shapes.append(geometry.collision)
 			geometry.collision.set_meta("scoped_record",key)
 			geometry.collision.set_meta("climb_mesh",geometry.prototype.climb_mesh)
 			if not geometry.collision.shape.has_meta("climb_bound"):
@@ -772,6 +774,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 	_candidate_extension(candidate)
 	# Current physics witnesses stay private to the incarnation.
 	_stage.map_runtime.collision = _stage.body_nodes.values()
+	_stage.map_runtime.mechanisms = mechanisms
 	measurements = {"assembly_usec":Time.get_ticks_usec()-_stage.started,"blocks":_stage.next,"unique_block_decodes":_stage.blocks.size(),"unique_resource_decodes":_stage.resource_decodes,"unique_geometry_builds":_stage.geometry_cache.size(),"geometry_instances":_stage.geometry_instances,"physics_bodies":_stage.body_nodes.size(),"physics_body_limit":_stage.body_limit,"triangles":_stage.triangles}
 	measurements.unique_image_resources = _stage.materials.reads
 	measurements.reused_models = _stage.reused_models
@@ -1065,8 +1068,20 @@ func registered(ticket: Dictionary) -> bool:
 	var space := root.get_world_3d().space
 	var runtime := _prepared_map_runtime if root == _prepared_root else _map_runtime
 	if not runtime.has("collision") or runtime.collision.is_empty(): return false
+	var mechanisms: Node = runtime.mechanisms
+	if not is_instance_valid(mechanisms) or mechanisms.get_parent() != root or mechanisms.ticket != ticket: return false
+	var checked := 0
 	for body: StaticBody3D in runtime.collision:
-		if not is_instance_valid(body) or body.collision_layer == 0 or PhysicsServer3D.body_get_space(body.get_rid()) != space or PhysicsServer3D.body_get_shape_count(body.get_rid()) < 1: return false
+		if not is_instance_valid(body) or not root.is_ancestor_of(body) or PhysicsServer3D.body_get_space(body.get_rid()) != space or PhysicsServer3D.body_get_shape_count(body.get_rid()) < 1: return false
+		if mechanisms.colliders.has(body.get_instance_id()):
+			if not mechanisms.registered_body(ticket,body): return false
+			checked += 1
+		elif body.collision_layer == 0: return false
+	if checked != mechanisms._states.size(): return false
+	# Only dungeon placements retain this list. Exterior before_step must
+	# never traverse the entire compound shape inventory each physics tick.
+	for shape: CollisionShape3D in runtime.required_shapes:
+		if not is_instance_valid(shape) or shape.disabled or shape.shape == null or not root.is_ancestor_of(shape): return false
 	return true
 
 func frame_current(ticket: Dictionary, expected: Vector3) -> bool:
@@ -1349,14 +1364,21 @@ func ground_surface(ticket: Dictionary, hit: Dictionary) -> bool:
 	if root == null or not root.is_ancestor_of(body): return false
 	return preload("res://scripts/data/steep_connector_policy.gd").permits(shape_owner,int(hit.get("face_index",-1)),hit.get("normal",Vector3.ZERO),hit.get("position",Vector3.INF),root.position)
 
-## Stable original imported/authored static support. Mechanism/platform owners
-## must supply a separate declared attachment contract before they can support remains.
+## Both support types require the original collision owner. A StaticBody3D
+## alone is insufficient evidence for either type.
 func corpse_support(ticket: Dictionary, contact: Dictionary) -> Dictionary:
 	var body: Object = instance_from_id(int(contact.get("collider_id",0)))
 	if not body is StaticBody3D: return _result("corpse_moving_support_unavailable")
+	if _view(ticket).is_empty() or contact.get("rid") != body.get_rid() or not area_root(ticket).is_ancestor_of(body): return _result("corpse_foreign_support")
 	if body.has_meta("terrain_pixel"): return _result("corpse_terrain_owner_required")
 	var surface := attack_surface(ticket,{"collider":body,"shape":int(contact.get("shape",-1))})
 	if not surface.ok: return _result("corpse_foreign_support")
+	if surface.get("handling") == "mechanism" and contact.get("shape") == 0 and contact.get("normal",Vector3.ZERO).y > 0.0:
+		var owner := mechanism_owner(ticket)
+		var key: String = owner.key_for(body)
+		var support := {"ok":true,"record":surface.record,"ticket":ticket.duplicate(true),"policy":"source-lift-v1",
+			"member":key,"definition":owner._states[key].definition,"visit":owner.visit()}
+		if owner.corpse_frame(ticket,support).get("body") == body: return support
 	if surface.get("handling") != "static-impact": return _result("corpse_moving_support_unavailable")
 	return {"ok":true,"record":surface.record.duplicate(true),"ticket":ticket.duplicate(true),"policy":"original-static-geometry-v1"}
 

@@ -2,6 +2,10 @@ extends RefCounted
 ## Retained COMBAT death association, never a possession store. Each bounded
 ## resume performs outstanding owner work only; inspections are side-effect free.
 const Data = preload("res://scripts/data/corpses.gd")
+const Lift = preload("res://scripts/move/moving_remains.gd")
+var _attached := {} # Member -> actors in this visit only.
+var _support_owner: WeakRef
+signal repositioned(actor: String, corpse: String, position: Vector3)
 var _core: WeakRef
 var _deaths := {} # actor -> one death/corpse association for this session
 var _permit := {}
@@ -33,10 +37,50 @@ func capture(owner: RefCounted, fact: Dictionary, source: Dictionary) -> Diction
 	if read.ok:
 		s.policy = read.record.value.duplicate(true)
 		s.policy_identity = read.record.identity.duplicate(true)
+		var move: Object = core.enemies.placement
+		if move is Node and move.has_method("capture_death"):
+			var landing := Lift.capture(move,s)
+			if not landing.is_empty():
+				s.landing = landing
+				var placed: Dictionary = move.place_corpse(self,s)
+				if placed.ok:
+					s.placement = placed
+					bind_support(s)
 	else: s.reason = "required-death-policy"
 	changed.emit(projection(fact.session,fact.actor))
 	call_deferred("resume",fact.session,fact.actor)
 	return projection(fact.session,fact.actor)
+
+func bind_support(s: Dictionary) -> void:
+	if not Lift.attached(s.placement) or not is_same(_deaths.get(s.actor),s): return
+	var loc: Node = _core.get_ref().enemies.placement.assembly.mechanism_owner(s.source.layout_ticket)
+	var key: String = s.placement.support.member
+	if not _attached.has(key): _attached[key] = {}
+	_attached[key][s.actor] = true
+	if not loc.support_moved.is_connected(_follow_support):
+		_support_owner = weakref(loc)
+		loc.support_moved.connect(_follow_support)
+	s.erase("landing")
+
+func _follow_support(loc: Node, key: String) -> void:
+	if not _attached.has(key) or _support_owner.get_ref() != loc: return
+	# Attachment identities are immutable and individually qualified on bind.
+	# Attest the member once for this committed transform, even in a pile.
+	var live := {}
+	for actor: String in _attached[key]:
+		var s: Dictionary = _deaths[actor]
+		if live.is_empty():
+			live = loc.corpse_frame(s.source.layout_ticket,s.placement.support)
+			if live.is_empty(): return
+		Lift.project(s.placement,live.pose)
+		utility_revision += 1
+		repositioned.emit(actor,s.corpse,preload("res://scripts/save/native_context.gd").unpack(s.placement.position))
+
+func support_current(s: Dictionary) -> bool:
+	if not Lift.attached(s.placement): return true
+	var frame := Lift.frame(_core.get_ref().enemies.placement.assembly,s.source.layout_ticket,s.placement.support)
+	return not frame.is_empty() and Lift.position(s.placement,frame.pose).distance_to(preload("res://scripts/save/native_context.gd").unpack(s.placement.position)) <= 0.0001
+
 func current(scope: String, actor: String) -> bool:
 	var core: RefCounted = _core.get_ref()
 	return core != null and scope == core.snapshot().session and _deaths.has(actor) and _deaths[actor].session == scope and core.actors.death_fact_current(scope,actor,_deaths[actor].event)
@@ -117,6 +161,7 @@ func _advance(s: Dictionary) -> Dictionary:
 		var placed: Dictionary = core.enemies.placement.place_corpse(self,s)
 		if not placed.ok: return _pending(s,placed.kind,true,placed.get("reason",""))
 		s.placement = placed.duplicate(true)
+		bind_support(s)
 	s.state = "prepared"
 	for obligation: String in s.policy.work:
 		if s.work.has(obligation): continue
@@ -208,11 +253,13 @@ func access(scope: String, actor: String) -> Dictionary:
 	if not current(scope,actor): return failure("stale_death")
 	if not _deaths[actor].ready: return failure("remains-not-ready")
 	var s: Dictionary = _deaths[actor]
+	if not support_current(s): return failure("corpse_support_changed")
 	return {"ok":true,"corpse":s.corpse,"container":s.container.duplicate(true),"revision":s.revision}
 func target_status(scope: String, actor: String) -> Dictionary:
 	if not current(scope,actor): return failure("stale_death")
 	var s: Dictionary = _deaths[actor]
 	# Point revalidation never copies item receipts or death-work histories.
+	if not support_current(s): return failure("corpse_support_changed")
 	return {"ok":true,"corpse":s.corpse,"position":s.placement.get("position",[]).duplicate(),"ready":s.ready,"revision":s.revision}
 ## Empty feedback retires the click response, not the target or its custody.
 ## Scoped to the current empty state so a subsequent deposit re-enables it.
@@ -259,6 +306,11 @@ func depart_visit(owner: RefCounted, scope: String) -> void:
 	if owner != c.enemies or scope != c.snapshot().session or not c.crossing_current(c.world.visit.ticket()): return
 	_release_deaths(scope)
 func _release_deaths(scope: String) -> void:
+	if _support_owner != null:
+		var loc: Node = _support_owner.get_ref()
+		if is_instance_valid(loc) and loc.support_moved.is_connected(_follow_support): loc.support_moved.disconnect(_follow_support)
+		_support_owner = null
+	_attached.clear()
 	for actor in _deaths.keys():
 		if _deaths[actor].session == scope: _deaths.erase(actor)
 	_contexts.clear()
@@ -282,6 +334,7 @@ func utility_subjects(scope: String, ticket: Dictionary) -> Dictionary:
 	var result := []
 	for s: Dictionary in _deaths.values():
 		if not current(scope,s.actor) or not s.ready or s.source.layout_ticket != ticket: continue
+		if not support_current(s): return failure("corpse_support_changed")
 		var read: Dictionary = _core.get_ref().items.collections.contents_summary(scope,s.container)
 		if not read.ok: return read
 		if int(read.count) == 0: continue

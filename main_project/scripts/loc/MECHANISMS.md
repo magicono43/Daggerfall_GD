@@ -1,5 +1,23 @@
 # Nonmagical door owner — IMP-042 D1
 
+**December 22, 2026.** LOC-016-D04 scopes the earlier NPC obstruction
+paragraphs below. See the [repair evidence and examples](../../../design_docs/development/evidence/PH-MOVING-REMAINS-2026-12-22.md).
+A source assembly resolves one `move.mechanism/policy` for all its members.
+Stock motion passes through bound enemies. The ordinary door profile's
+`panel_enemy_obstruction` applies only to non-door panels, inheriting
+the assembly choice by default. Occupied ordinary closures still wait
+indefinitely with the leaf on layer zero. An open or moving ordinary door
+also requires zero. Other committed required members require layer one.
+Match the exact shape, placement, server pose, body and space of the staged
+or active layout. A motion tick flushes the final leaf transform before
+same-tick registration. Missing solids remain a failure.
+
+LOC exposes upward contacts on qualified vertical source meshes as
+`source-lift-v1`. The visit and placed member identity, guarded definition
+and current frame must agree. Rotation controls and ordinary doors do not
+qualify. LOC publishes changed support frames after all simultaneous poses
+are committed. COMBAT holds the affected markers until visit retirement.
+
 ## Current mechanism plan and clocks · December 12, 2026
 
 See [continuation evidence](../../../design_docs/development/evidence/DUNGEON-MECHANISMS-CONTINUATION-2026-12-12.md).
@@ -122,8 +140,8 @@ pose. The bridge cannot write the player transform or release CORE holds.
 The qualified policy is actual source-mesh carry/push with last-valid-pose waiting
 and no lethal mode. It does not replace the throne with an enclosing collision
 box, remove shaft collision, infer an elevator/model-name exception, or enable
-unsupported source crush hazards. Static, rigid and NPC solids obstruct motion;
-only the coordinated player's collision-valid carry/push is handled separately.
+unsupported source crush hazards. Static and rigid solids obstruct motion. With `block`, enemy solids do too.
+The coordinated player's collision-valid carry/push is handled separately.
 Translation uses continuous solid sweeps of cached convex primitives; local-axis
 controls use bounded corner/angle probes and require proved rectangular geometry.
 Player consequences use full-capsule sweeps and bounded interior probes. Other
@@ -136,7 +154,7 @@ pose are attested against the incarnation. Geometry envelopes are finite (32 m,
 6.4 m/s. These are provider qualification limits, not configurable vanilla values.
 The existing qualified upright-box hazard provider remains separate.
 
-NPC obstruction also reads `actor_placement.source_occupants`: a bounded spatial
+The blocking policy also reads `actor_placement.source_occupants`: a bounded spatial
 projection of current upright capsules for this exact session/layout ticket.
 Those poses may have committed earlier in the same interval while native space
 still exposes an older NPC proxy. Prospective transforms query these capsules
@@ -220,7 +238,7 @@ review. General selected panels retain solid collision and wait on obstruction,
 checking substeps of at most one degree. Only explicit DATA `sweep_contacts`
 admit authored interpenetration with exact record/model-payload hash guards.
 PH's bookshelf 230 sweeps through fixed bookcases 232/233; those peers remain
-solid to the player. Other static/character/rigid obstructions stop motion at its
+solid to the player. Other static, character and rigid obstructions outside the scoped exception stop motion at its
 last valid pose and must clear before it continues. A saturated query blocks.
 
 The single classic conversion remains `layout_geometry_frame.gd`. Ordinary doors

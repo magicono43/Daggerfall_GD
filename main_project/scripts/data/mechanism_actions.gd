@@ -36,4 +36,4 @@ static func compatibility(registry: RefCounted, motion: Dictionary, initial: Tra
 	var read: Dictionary = registry.query("move.mechanism","policy",motion.policy)
 	var pose := []
 	for vector_: Vector3 in [initial.basis.x,initial.basis.y,initial.basis.z,initial.origin]: pose.append([vector_.x,vector_.y,vector_.z])
-	return {"policy":read.get("record",{}).get("value",{}),"identity":read.get("record",{}).get("identity",{}),"initial":pose}
+	return {"policy":preload("res://scripts/data/mechanism_policy.gd").compatibility(read.get("record",{}).get("value",{})),"identity":read.get("record",{}).get("identity",{}),"initial":pose}

@@ -187,6 +187,10 @@ func _obstructed(members: Array, simultaneous: Array[RID] = []) -> bool:
 		if m.body.get_rid() not in excluded: excluded.append(m.body.get_rid())
 	if is_instance_valid(player): excluded.append(player.get_rid())
 	var space: PhysicsDirectSpaceState3D = a.placement_space(owner().ticket)
+	var npc: Node = a.core.enemies.placement
+	# A first-hit cast cannot be repaired by discarding its first witness.
+	# Install the same owner exclusion for envelope, cast and final overlap.
+	var passes: bool = is_instance_valid(npc) and npc.has_method("exclude_enemies") and owner().source_passes_enemies and npc.exclude_enemies(owner().scope(),owner().ticket,excluded)
 	for m: Dictionary in members:
 		if m.from == m.to: continue
 		var s: Dictionary = states[m.key]
@@ -194,8 +198,7 @@ func _obstructed(members: Array, simultaneous: Array[RID] = []) -> bool:
 		var corner: float = m.dimensions.length()*0.5+m.centre.length()
 		var slices := maxi(1,maxi(ceili((m.from.origin.distance_to(m.to.origin)+corner*angle)/0.01),ceili(angle/deg_to_rad(1.0))))
 		if slices > 64: return true
-		var npc: Node = a.core.enemies.placement
-		if is_instance_valid(npc):
+		if not passes and is_instance_valid(npc):
 			var local := AABB(m.centre-m.dimensions*0.5,m.dimensions)
 			var bounds: AABB = (m.from*local).merge(m.to*local).grow(corner*angle+0.005)
 			if _npc_at(m,npc.source_occupants(owner().scope(),owner().ticket,bounds),space,slices): return true

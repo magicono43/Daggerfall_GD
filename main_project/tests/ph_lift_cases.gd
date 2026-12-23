@@ -25,6 +25,10 @@ func observe_flying_volumes() -> void:
 		var space: PhysicsDirectSpaceState3D = body.node.get_world_3d().direct_space_state
 		npc_volume_samples += 1
 		if space.intersect_shape(query,1).is_empty(): continue
+		var separating := preload("res://scripts/move/npc_kinematic_motor.gd").separating_members(shell.dungeon_assembly,body.layout_ticket,space,query)
+		if not separating.is_empty():
+			query.exclude = query.exclude + separating
+			if space.intersect_shape(query,1).is_empty(): continue
 		var points := space.collide_shape(query,32); var depth := 0.0
 		for index in range(0,points.size()-1,2): depth = maxf(depth,points[index].distance_to(points[index+1]))
 		npc_contact_depth = maxf(npc_contact_depth,depth)

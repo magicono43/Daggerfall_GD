@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('terrain-smoke','terrain-physical','terrain-seams','origin-ground','area-ground','area-ground-invalid','area-ground-loss','area-ground-mod','terrain-jobs','terrain-cells','terrain-review','terrain-growth','origin-areas-fit','origin-areas-terrain','area-terrain','area-winter','area-recolor','area-capacity','smoke','origin','origin-installed','origin-stock','origin-areas','origin-areas-presence','origin-areas-review','origin-areas-smoke','origin-areas-growth','origin-areas-live','origin-areas-edge','area-presence','area-seam','area-play','area-routes','area-failure','area-loss','area-local-loss','area-flight','origin-review','origin-edge','origin-physical','origin-failure','origin-view','origin-reload','origin-changed','expiry-smoke','expiry-stock','expiry-boundary','expiry-owner','expiry-cost','expiry-play','expiry-writer','expiry-mod','expiry-loose','expiry-changed','expiry-review','lights-smoke','lights-owner','lights-play','lights-writer','lights-mod','lights-changed','lights-review','inventory','special','special-mod','special-items','special-stock','special-powers','quick-smoke','quick-play','quick-writer','quick-strict','quick-loose','quick-changed','quick-review','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth','high-inputs','poison-inputs','poison-play','poison-immediate','poison-review','high-poison','high-poison-loose','high-setup','high-classic','high-alternate','high-retry','high-blocked','high-validation','high-installed','high-loose','high-mapped','high-weighted','high-changed','poison-changed')][string]$Focus='smoke',
+    [ValidateSet('remains-unsafe','remains-motion','remains-control','remains-open','remains-closed','remains-settled','remains-loss','remains-ride','remains-read','remains-block','remains-loose','remains-review','terrain-smoke','terrain-physical','terrain-seams','origin-ground','area-ground','area-ground-invalid','area-ground-loss','area-ground-mod','terrain-jobs','terrain-cells','terrain-review','terrain-growth','origin-areas-fit','origin-areas-terrain','area-terrain','area-winter','area-recolor','area-capacity','smoke','origin','origin-installed','origin-stock','origin-areas','origin-areas-presence','origin-areas-review','origin-areas-smoke','origin-areas-growth','origin-areas-live','origin-areas-edge','area-presence','area-seam','area-play','area-routes','area-failure','area-loss','area-local-loss','area-flight','origin-review','origin-edge','origin-physical','origin-failure','origin-view','origin-reload','origin-changed','expiry-smoke','expiry-stock','expiry-boundary','expiry-owner','expiry-cost','expiry-play','expiry-writer','expiry-mod','expiry-loose','expiry-changed','expiry-review','lights-smoke','lights-owner','lights-play','lights-writer','lights-mod','lights-changed','lights-review','inventory','special','special-mod','special-items','special-stock','special-powers','quick-smoke','quick-play','quick-writer','quick-strict','quick-loose','quick-changed','quick-review','trip','room','journey','bend','upper','corridor','writer','reader','outside','returned','incompatible','missing-items','delay','disposition','installed','loose','growth','high-inputs','poison-inputs','poison-play','poison-immediate','poison-review','high-poison','high-poison-loose','high-setup','high-classic','high-alternate','high-retry','high-blocked','high-validation','high-installed','high-loose','high-mapped','high-weighted','high-changed','poison-changed')][string]$Focus='smoke',
     [string]$ReadRun='',
     [ValidateRange(0,10000)][int]$EdgeDelayMilliseconds=1300,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
@@ -12,7 +12,7 @@ if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode 
 $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
 $run=Join-Path $project ('tests/.checks/ph-crossing-'+$Mode+'-'+[Guid]::NewGuid().ToString('N'))
-if($Focus -in @('reader','outside','returned')){
+if($Focus -in @('reader','outside','returned','remains-read')){
     $run=[IO.Path]::GetFullPath($ReadRun)
     $allowed=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))+[IO.Path]::DirectorySeparatorChar
     if(!$run.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $run 'crossing.json'))){throw 'Reader requires an existing owned PH crossing run with committed expected facts.'}
@@ -31,7 +31,7 @@ if($Focus -like 'area-*' -or $Focus -in @('incompatible','missing-items','high-c
 $identity=[ordered]@{head=(& git -C "$project/.." rev-parse HEAD);engine_sha256=(Get-FileHash -LiteralPath $Godot).Hash;files=[ordered]@{}}
 $extra=@('tests/world_origin_cases.gd','tests/ph_geometry_cases.gd','tests/ph_movement_cases.gd','tests/ph_door_cases.gd','tests/ph_lift_cases.gd','tests/ph_crossing_cases.gd','tests/ph_crossing_mods.gd','tests/ph_lift_physics_cases.gd','tests/m2_persistence_cases.gd','tests/m2_entry_cases.gd','tests/dungeon_opening_geometry_observation.json','tools/verify_ph_geometry.ps1','tools/verify_ph_crossing.ps1','project.godot','scenes/startup.tscn','native/storage/bin/storage_windows.dll','native/media/bin/media_windows.dll')
 $extra+=@('tests/ph_return_cases.gd','tests/ph_return_inputs.gd','tests/ph_weapon_poison.gd','tests/ph_weapon_duels.gd','tests/ph_weapon_review.gd','tests/ph_return_mods.gd','tests/fixtures/StrongholdNightblade/mod.json','tests/fixtures/StrongholdNightblade/population.json','tests/ph_stronghold_cases.gd','tests/ph_marker_placement.gd','tests/ph_population_setting_cases.gd','tests/ph_ambient_roster_cases.gd','tests/ph_rest_cases.gd','tests/ph_ambient_effect_cases.gd','tests/magic_casting_cases.gd','tools/build_enemy_visual_catalog.gd')
-$extra+=@('tests/special_loot_visit.gd','tests/reading_inventory_cases.gd','tests/ph_visit_checks.gd','tests/automap_ph_route.gd','scripts/av/view_color.gdshader','scripts/av/view_color_passthrough.gdshader')
+$extra+=@('tests/special_loot_visit.gd','tests/reading_inventory_cases.gd','tests/ph_visit_checks.gd','tests/ph_moving_remains.gd','tests/ph_lift_mod_cases.gd','tests/automap_ph_route.gd','scripts/av/view_color.gdshader','scripts/av/view_color_passthrough.gdshader')
 if($Focus -in @('special','special-mod','special-powers','outside','returned','reader') -and (Test-Path "$project/tests/enchanted_inventory_cases.gd")){$extra+='tests/enchanted_inventory_cases.gd'}
 $extra+=@('tests/terrain_cases.gd','tests/geography_source_observation.json')
 if($Focus -eq 'origin-ground' -or $Focus -like 'area-ground*'){$extra+='tests/terrain_play_cases.gd'}
@@ -39,7 +39,7 @@ $extra+=@('content/text/portable_lights.csv','content/text/quick_use.csv','conte
 if($Focus -like 'area-*' -or $Focus -like 'origin-areas*' -or $Focus -in @('outside','origin-changed','origin-view','origin-reload')){
     $extra+=@('tests/exterior_area_cases.gd','tests/location_doorway_cases.gd','tests/location_doorway_observation.json')
 }
-if($Focus -like 'lights-*' -or $Focus -like 'expiry-*' -or $Focus -in @('reader','outside','returned')){$extra+=@('tests/portable_light_cases.gd','tests/portable_light_mods.gd','tests/outdoor_drop_cases.gd')}
+if($Focus -like 'lights-*' -or $Focus -like 'expiry-*' -or $Focus -in @('reader','outside','returned','remains-read')){$extra+=@('tests/portable_light_cases.gd','tests/portable_light_mods.gd','tests/outdoor_drop_cases.gd')}
 if($Focus -like 'quick-*' -or $Focus -eq 'reader'){
     $extra+=@('tests/quick_use_cases.gd','tests/quick_use_mods.gd','tests/replacement_fixture.gd')
     $extra+=@('tests/fixtures/IdentifyFirst/mod.json','tests/fixtures/IdentifyFirst/powers.json')
@@ -51,7 +51,7 @@ if($Focus -in @('trip','growth','installed','loose')){$extra+='tests/ph_arrival_
 foreach($entry in (@(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json')}) + @($extra | ForEach-Object {Get-Item -LiteralPath (Join-Path $project $_)}))){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
 }
-$identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $run $(if($Focus -in @('reader','outside','returned')){''+$Focus+'-source-identity.json'}else{'source-identity.json'}))
+$identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $run $(if($Focus -in @('reader','outside','returned','remains-read')){''+$Focus+'-source-identity.json'}else{'source-identity.json'}))
 $manifest=Get-Content -Raw -LiteralPath "$project/content/scenarios/ph_geometry_resources.json" | ConvertFrom-Json
 $guards=@()
 try {

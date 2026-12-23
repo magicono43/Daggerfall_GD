@@ -4,6 +4,7 @@ extends "res://scripts/move/placement_authority.gd"
 ## No query observation, engine floor flag or velocity survives a movement call.
 var _motion_parameters: PhysicsTestMotionParameters3D
 var _motion_result: PhysicsTestMotionResult3D
+var _separating: Array[RID] = [] # Scratch for the current plan only.
 func configure(body: CharacterBody3D, collider: CollisionShape3D, locations: Node, ticket: Dictionary) -> void:
 	_actor = body; _shape = collider; assembly = locations; _state = {"ticket":ticket.duplicate(true)}
 
@@ -16,6 +17,41 @@ static func tiny_contacts(space: PhysicsDirectSpaceState3D, query: PhysicsShapeQ
 	for index in range(0,points.size(),2):
 		if points[index].distance_to(points[index+1]) > tolerance: return false
 	return true
+
+## Only an existing volume intersection is eligible. Retest the entire
+## capsule after removing those exact members so walls and other occupants
+## still veto the pose. Used for continuation, never fresh placement.
+static func separating_members(loc: Node, ticket: Dictionary, space: PhysicsDirectSpaceState3D, query: PhysicsShapeQueryParameters3D) -> Array[RID]:
+	var result: Array[RID] = []
+	if not is_instance_valid(loc) or not loc.has_method("mechanism_owner"): return result
+	var owner: Node = loc.mechanism_owner(ticket)
+	if owner == null or owner.ticket != ticket or not owner.live() or loc.placement_space(ticket) != space: return result
+	var hits := space.intersect_shape(query,64)
+	if hits.size() == 64: return result
+	for hit: Dictionary in hits:
+		if owner.permits_enemy_overlap(ticket,hit.collider) and hit.rid not in result: result.append(hit.rid)
+	return result
+
+func _query(shape: Shape3D, position: Vector3, margin: float) -> PhysicsShapeQueryParameters3D:
+	var query := super._query(shape,position,margin)
+	if not _separating.is_empty(): query.exclude = query.exclude + _separating
+	return query
+
+func start_clear(space: PhysicsDirectSpaceState3D, start: Vector3, tuning: Dictionary) -> bool:
+	_separating.clear()
+	var q := _query(_shape.shape,start,0.0)
+	if space.intersect_shape(q,1).is_empty(): return true
+	var tolerance := minf(0.001,float(tuning.motion_margin))
+	if tiny_contacts(space,q,tolerance): return true
+	if start != _actor.global_position: return false
+	_separating = separating_members(assembly,_state.ticket,space,q)
+	if _separating.is_empty(): return false
+	if contact_volume_clear(space,_shape.shape,start,tuning): return true
+	finish_probe()
+	return false
+
+func finish_probe() -> void:
+	if not _separating.is_empty(): _separating.clear()
 
 func contact_volume_clear(space: PhysicsDirectSpaceState3D, shape: Shape3D, position: Vector3, tuning: Dictionary) -> bool:
 	var query := _query(shape,position,0.0)
@@ -44,6 +80,7 @@ class AirSweep:
 		parameters.from = pose
 		parameters.margin = float(tuning.motion_margin)*2
 		parameters.max_collisions = 1
+		parameters.exclude_bodies = motor._separating
 
 	func probe(start: Vector3, motion: Vector3) -> Dictionary:
 		if start != pose.origin:
@@ -60,6 +97,7 @@ func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tu
 		if parameters == null: parameters = PhysicsTestMotionParameters3D.new()
 		parameters.from = Transform3D(_actor.global_basis,from); parameters.motion = motion
 		parameters.margin = float(tuning.motion_margin)*2; parameters.max_collisions = 4
+		parameters.exclude_bodies = _separating
 		var hit: PhysicsTestMotionResult3D = _motion_result
 		if hit == null: hit = PhysicsTestMotionResult3D.new()
 		var blocked := PhysicsServer3D.body_test_motion(_actor.get_rid(),parameters,hit)
@@ -111,7 +149,7 @@ func _footing(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Dicti
 		witness.radius = _shape.shape.radius-precision
 		witness.height = _shape.shape.height-precision*2
 		var query := _query(witness,position,0.0); query.motion = Vector3.DOWN*depth
-		if incumbent.is_valid(): query.exclude = [incumbent]
+		if incumbent.is_valid(): query.exclude = [incumbent] + _separating
 		var fractions := space.cast_motion(query)
 		hit = {"blocked":false,"travel":Vector3.ZERO,"normal":Vector3.ZERO,"point":Vector3.ZERO,"collider":null}
 		if fractions.size() == 2 and fractions[0] < 1.0:
@@ -132,7 +170,7 @@ func _floor(space: PhysicsDirectSpaceState3D, position: Vector3, tuning: Diction
 	# Short restore casts still require real capsule contact, while this floor ray
 	# may reach the preceding tread within the declared step height.
 	var ray := PhysicsRayQueryParameters3D.create(position,position+Vector3.DOWN*(_shape.shape.height*0.5+depth+float(tuning.step_up)))
-	ray.exclude = [incumbent if incumbent.is_valid() else _actor.get_rid()]
+	ray.exclude = [incumbent if incumbent.is_valid() else _actor.get_rid()] + _separating
 	var floor := space.intersect_ray(ray)
 	if floor.is_empty(): return {"ok":false,"reason":"centre_support_missing"}
 	# A walkable centre ray already qualifies for travel. Only steep floors,
@@ -156,7 +194,7 @@ func _supported_path(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector
 	# support/step solver every 5 cm. Native sweeps still cover the whole capsule.
 	var pieces := maxi(1,ceili(from.distance_to(to)/maxf(0.025,minf(_shape.shape.radius*0.5,0.25))))
 	if pieces == 1: return true # No intermediate samples. _follow still proves the endpoint.
-	var ray := PhysicsRayQueryParameters3D.new(); ray.exclude = [_actor.get_rid()]
+	var ray := PhysicsRayQueryParameters3D.new(); ray.exclude = [_actor.get_rid()] + _separating
 	# Endpoint support is certified by _follow; only intermediate points remain.
 	for index in range(1,pieces):
 		var point := from.lerp(to,float(index)/float(pieces))
@@ -211,6 +249,11 @@ func _step(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3, tun
 	return {"ok":true,"position":followed.position,"path":[from,raised,end]+followed.path.slice(1)}
 
 func ground_route(start: Vector3, displacement: Vector3, tuning: Dictionary) -> Dictionary:
+	var result := _ground_plan(start,displacement,tuning)
+	finish_probe()
+	return result
+
+func _ground_plan(start: Vector3, displacement: Vector3, tuning: Dictionary) -> Dictionary:
 	var space := _actor.get_world_3d().direct_space_state
 	var stationary := displacement.length_squared() < 1e-12
 	var support := _ground_start(space,start,tuning,stationary)
@@ -219,7 +262,7 @@ func ground_route(start: Vector3, displacement: Vector3, tuning: Dictionary) -> 
 	return _ground_travel(space,start,displacement,tuning,support.normal,false)
 
 func _ground_start(space: PhysicsDirectSpaceState3D, start: Vector3, tuning: Dictionary, stationary: bool) -> Dictionary:
-	if not contact_volume_clear(space,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
+	if not start_clear(space,start,tuning): return {"ok":false,"kind":"initial_overlap"}
 	# Observe the current floor for direction. Actual full-capsule support is
 	# required after movement, so a second full start cast adds no route proof.
 	var depth := float(tuning.step_down)+float(tuning.contact_gap)*2
@@ -281,13 +324,14 @@ func segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded
 	var previous_parameters := _motion_parameters; var previous_result := _motion_result
 	_motion_parameters = PhysicsTestMotionParameters3D.new(); _motion_result = PhysicsTestMotionResult3D.new()
 	var result := _segment(start,displacement,tuning,grounded)
+	finish_probe()
 	_motion_parameters = previous_parameters; _motion_result = previous_result
 	return result
 
 func _segment(start: Vector3, displacement: Vector3, tuning: Dictionary, grounded: bool) -> Dictionary:
-	if grounded: return ground_route(start,displacement,tuning)
+	if grounded: return _ground_plan(start,displacement,tuning)
 	var space := _actor.get_world_3d().direct_space_state
-	if not contact_volume_clear(space,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
+	if not start_clear(space,start,tuning): return {"ok":false,"kind":"initial_overlap"}
 	var hit := _sweep(space,start,displacement,tuning)
 	if hit.blocked: return {"ok":false,"kind":"blocked"}
 	return _air_endpoint(space,start,hit.travel,tuning)
@@ -310,8 +354,13 @@ func forced_segment(start: Vector3, motion: Vector3, tuning: Dictionary, airborn
 		var departure := segment(start,motion,tuning,false)
 		if departure.ok: departure.airborne = true
 		return departure
+	var result := _forced_air(start,motion,tuning,drop)
+	finish_probe()
+	return result
+
+func _forced_air(start: Vector3, motion: Vector3, tuning: Dictionary, drop: float) -> Dictionary:
 	var space := _actor.get_world_3d().direct_space_state
-	if not contact_volume_clear(space,_shape.shape,start,tuning): return {"ok":false,"kind":"initial_overlap"}
+	if not start_clear(space,start,tuning): return {"ok":false,"kind":"initial_overlap"}
 	var path := [start]
 	var point := start
 	if not motion.is_zero_approx():
@@ -352,9 +401,12 @@ func perform(plan: Dictionary, _tuning: Dictionary) -> Dictionary:
 	# Publish the final kinematic transform; direct-space snapshots can still lag,
 	# so MOVE uses its current registry for same-packet actor occupancy.
 	_actor.force_update_transform()
+	_separating.clear()
 	return {"position":_actor.global_position,"path":actual,"blocked":false}
 
 func resize(height: float, position: Vector3, tuning: Dictionary) -> bool:
-	if not contact_volume_clear(_actor.get_world_3d().direct_space_state,_shape.shape,_actor.global_position,tuning): return false
+	if not start_clear(_actor.get_world_3d().direct_space_state,_actor.global_position,tuning): return false
 	var shape := CapsuleShape3D.new(); shape.radius = _shape.shape.radius; shape.height = height
-	return _volume(_actor.get_world_3d().direct_space_state,shape,position,{"margin":tuning.motion_margin})
+	var clear := _volume(_actor.get_world_3d().direct_space_state,shape,position,{"margin":tuning.motion_margin})
+	finish_probe()
+	return clear

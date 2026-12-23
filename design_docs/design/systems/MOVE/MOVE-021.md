@@ -1,5 +1,7 @@
 # MOVE-021 — Interior doors, mechanisms and fixtures
 
+**2026-12-22 user direction.** LOC-016-D04 retains the door close rule, including occupied pending closures and their native restore. Secret moving panels use the declared non-door enemy policy. Required shape, layer, pose and space must match the current member even for a nonblocking door. See the [PH evidence](../../../development/evidence/PH-MOVING-REMAINS-2026-12-22.md).
+
 **2026-12-16 amendment.** LOC owns stationary lock state and noncrushing motion. A future static LOC-003 entrance needs a stable doorway identity and MOVE-020 persistence. A successful spell changes its lock only. Static art stays still. Separate activation, entry, ownership, permission and LAW checks remain required. Validate forward touch before debit and again at release. The first projectile collision controls. A nearer actor, ambiguity, obstruction, expiry, stale identity, motion, protection or wrong lock state earns no attempt. Refund only actual debit through CHAR up to current capacity. An eligible hit rolls once before testing captured level. Failure remains paid. See the [PH magic follow-up](../../../development/evidence/PH-MAGIC-FOLLOWUP-2026-12-16.md).
 
 Approval status: **Approved — finalized v1.** User approved the complete Draft v1 on 2026-11-08: “I approve”.

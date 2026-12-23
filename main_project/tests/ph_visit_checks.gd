@@ -56,16 +56,7 @@ func setup(h) -> bool:
 			break
 	h.check("armed authored Thief",true,not subject.is_empty())
 	if subject.is_empty(): return false
-	var lab := preload("res://tests/magic_casting_cases.gd").Laboratory.new()
-	lab.core = weakref(c)
-	var bound: Dictionary = c._validate_vital_bindings([{"role":"controlled-population-setup","owner":"CHAR","lifetime":"session","ready":true,"provider":lab,"vital_intake":"casting-laboratory"}])
-	h.check("controlled CHAR vital prerequisite",true,bound.ok)
-	if not bound.ok: return false
-	c._vital_bindings.merge(bound.bindings,true)
-	var death: Dictionary = lab.set_pool(subject,"health",0)
-	for key in bound.bindings: c._vital_bindings.erase(key)
-	h.check("controlled lethal state",true,death.ok)
-	if not death.ok: return false
+	if not lethal(h,subject): return false
 	await h.frames(4)
 	remains = c.corpses.projection(scope,subject)
 	h.check("actual corpse created",true,remains.get("ready",false))
@@ -89,7 +80,26 @@ func setup(h) -> bool:
 	abandoned = _drop(h,"dungeon")
 	if abandoned.is_empty(): return false
 	_protected_custody(h)
-	var loc: Node = c.placement.assembly.mechanism_owner()
+	var opened := await open_door(h)
+	equipment = c.items.equipment._actors[actor].items.duplicate(true)
+	h.observations.visit_setup = {"visit":prior.id,"thief":subject,"corpse":remains.corpse,"carried":carried,"treasure":depleted.id,"drop":abandoned.id,"door":changed,"note":note.id}
+	return opened
+
+func lethal(h, id: String) -> bool:
+	var c: RefCounted = h.core
+	var lab := preload("res://tests/magic_casting_cases.gd").Laboratory.new()
+	lab.core = weakref(c)
+	var bound: Dictionary = c._validate_vital_bindings([{"role":"controlled-population-setup","owner":"CHAR","lifetime":"session","ready":true,"provider":lab,"vital_intake":"casting-laboratory"}])
+	h.check("controlled CHAR vital prerequisite",true,bound.ok)
+	if not bound.ok: return false
+	c._vital_bindings.merge(bound.bindings,true)
+	var death: Dictionary = lab.set_pool(id,"health",0)
+	for key in bound.bindings: c._vital_bindings.erase(key)
+	h.check("controlled lethal state",true,death.ok)
+	return death.ok
+
+func open_door(h) -> bool:
+	var loc: Node = h.core.placement.assembly.mechanism_owner()
 	for state: Dictionary in loc._states.values():
 		if not state.ordinary or state.open or state.lock != 0: continue
 		if not _activate(h,state.id,state.node.global_transform*state.centre): continue
@@ -102,8 +112,6 @@ func setup(h) -> bool:
 		break
 	var opened: bool = not changed.is_empty() and loc.snapshot().records[changed].open
 	h.check("real unlocked door opened",true,opened)
-	equipment = c.items.equipment._actors[actor].items.duplicate(true)
-	h.observations.visit_setup = {"visit":prior.id,"thief":subject,"corpse":remains.corpse,"carried":carried,"treasure":depleted.id,"drop":abandoned.id,"door":changed,"note":note.id}
 	return opened
 
 func _protected_custody(h) -> void:

@@ -72,6 +72,10 @@ static func binding_reason(spec: Dictionary, record: Dictionary, target: String,
 	return ""
 
 static func fingerprint(registry: RefCounted, identity: Dictionary, record: Dictionary, resource: Dictionary, override: Dictionary, secret: Dictionary, profile: Dictionary, layout_id: Dictionary, profile_id: Dictionary, initial: Transform3D) -> String:
-	var parts := [identity,record,resource,override,secret,profile,layout_id,profile_id]
+	var effective := profile
+	if profile.get("panel_enemy_obstruction") == "inherit":
+		effective = profile.duplicate()
+		effective.erase("panel_enemy_obstruction")
+	var parts := [identity,record,resource,override,secret,effective,layout_id,profile_id]
 	if secret.has("motion"): parts.append(Actions.compatibility(registry,secret.motion,initial))
 	return Hash.digest(parts)

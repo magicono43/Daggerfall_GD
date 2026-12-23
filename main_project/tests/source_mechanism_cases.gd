@@ -30,7 +30,14 @@ class TestCore extends Core:
 	var gates := Gates.new()
 class Occupants extends Node:
 	var poses := []
+	var owned: Array[RID] = []
 	func source_occupants(_scope,_ticket,_bounds) -> Array: return poses
+	func exclude_enemies(scope, ticket, excluded) -> bool:
+		if scope != "fixture" or ticket.request.layout != "fixture-layout" or owned.is_empty(): return false
+		excluded.append_array(owned)
+		return true
+	func current_box_occupied(_scope,_ticket,_transform,_size) -> bool: return not poses.is_empty()
+	func player_box_occupied(_scope,_ticket,_transform,_size) -> bool: return false
 class ActorView extends Node3D:
 	var _actor: CharacterBody3D
 	var _ground_owner: WeakRef
@@ -349,6 +356,54 @@ func clamp() -> void:
 	check("current NPC pose blocks",true,step(1) and local._states.npc.blocked)
 	occupants.poses.clear()
 	check("NPC clears",true,step(2) and not local._states.npc.blocked)
+	finish()
+
+func enemy_policy() -> void:
+	setup()
+	member("slide",Vector3.ZERO)
+	check("source policy geometry",true,bind_sources().ok)
+	var occupants := Occupants.new()
+	room.add_child(occupants)
+	control.enemies.placement = occupants
+	var enemy := CharacterBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = CapsuleShape3D.new()
+	shape.shape.height = 1.8
+	shape.shape.radius = 0.4
+	enemy.add_child(shape)
+	room.add_child(enemy)
+	enemy.position = Vector3(0,1.905,0)
+	occupants.owned.append(enemy.get_rid())
+	var s: Dictionary = local._states.slide
+	var m: Dictionary = bridge._members(DT)[0]
+	m.to.origin.y += 0.1
+	await physics_frame
+	await physics_frame
+	local.source_passes_enemies = false
+	check("lagging native proxy blocks under previous policy",true,bridge._obstructed([m]))
+	local.source_passes_enemies = true
+	check("lagging proxy alone cannot veto cast",false,bridge._obstructed([m]))
+	var wall := cube(Vector3(0,2.06,0))
+	await physics_frame
+	await physics_frame
+	check("later wall behind ignored first hit still blocks",true,bridge._obstructed([m]))
+	wall.free()
+	occupants.poses = [{"actor":"registered","height":1.8,"radius":0.4,"position":enemy.position}]
+	var panel: Transform3D = s.base.translated(Vector3.UP*0.1).rotated_local(Vector3.UP,0.04)
+	check("rotating panel clears both projections",false,local._occupied(s,panel))
+	local.panel_passes_enemies = false
+	check("panel obstruction override",true,local._occupied(s,panel))
+	local.panel_passes_enemies = true
+	s.ordinary = true
+	check("occupied ordinary closure waits",true,local._occupied(s,panel))
+	occupants.poses.clear()
+	check("ordinary closure also sees lagging proxy",true,local._occupied(s,panel))
+	s.ordinary = false
+	occupants.owned.clear()
+	check("unbound character stays solid",true,bridge._obstructed([m]) and local._occupied(s,panel))
+	enemy.free()
+	await physics_frame
+	check("separation releases clearance",false,bridge._obstructed([m]))
 	finish()
 
 func refine() -> void:
@@ -674,7 +729,7 @@ func patch(registry: RefCounted, base: Dictionary, fields: Dictionary, provider:
 
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
-	var stages := ["saturation","blocked_info","shared","opposing","clamp","scale","wait_revision","refine","push","throne","keyed","closure","linked_contact"]
+	var stages := ["saturation","blocked_info","shared","opposing","clamp","scale","wait_revision","refine","push","throne","keyed","closure","linked_contact","enemy_policy"]
 	if args.is_empty(): args = PackedStringArray(stages.filter(func(stage): return stage not in ["scale","throne"]))
 	for stage in args:
 		if stage not in stages: failures.append("Unknown stage "+stage); break

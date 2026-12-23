@@ -111,6 +111,8 @@ func save_validate(payload: Dictionary) -> Dictionary:
 						# rotate about their actual model pivot.
 						var pose: Transform3D = Frame.placement(p)*Actions.pose(Frame.pose(record.transform),motion,progress)
 						prepared_geometry[key] = {"definition":"","motion":motion.duplicate(true),"pose":pose,"points":_source_meshes[resource_key],"support":plan.supports[key]}
+						prepared_geometry[key].initial = initial
+						prepared_geometry[key].record = identity
 					elif payload.records.get(key,{}).has("motion"): return fail("Unsupported motion supplied for stationary owner: "+key)
 					if prepared_geometry.has(key): prepared_geometry[key].definition = expected[key]
 					if secrets.has(key):

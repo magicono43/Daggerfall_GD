@@ -12,6 +12,8 @@ const LEAF_LAYER := 1 << 21 # Nonblocking, targetable door leaves only.
 const HELD_LOCK := 20
 var assembly: Node
 var profile := {}
+var source_passes_enemies := true
+var panel_passes_enemies := true
 var _states := {}
 var _ids := {} # Current ordinary stable ID -> state key, built with preparation.
 var colliders := {}
@@ -50,6 +52,7 @@ var paths := {} # Validated immutable graph paths, indexed once per incarnation.
 var chains := {} # Only active dispatch/completion work; removed when settled.
 signal cue(key: String, kind: String, point: Vector3)
 signal status(key: String, message: String)
+signal support_moved(provider: Node, key: String)
 static func resource_identity(provenance: Dictionary) -> Dictionary:
 	return {"sha256":provenance.get("sha256",""),"converter":provenance.get("converter",""),"profile":provenance.get("profile","")}
 
@@ -65,6 +68,12 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 	profile = read.record.value.duplicate(true)
 	plan = Plan.build(spec.secrets,layout_ref)
 	if not plan.ok: return fail(plan.reason)
+	if not plan.policy.is_empty():
+		var policy: Dictionary = owner.registry.query("move.mechanism","policy",plan.policy)
+		if not policy.ok: return fail("Required motion policy unavailable.")
+		source_passes_enemies = policy.record.value.get("enemy_obstruction","pass") == "pass"
+	var panel: String = profile.get("panel_enemy_obstruction","inherit")
+	panel_passes_enemies = source_passes_enemies if panel == "inherit" else panel == "pass"
 	paths = plan.paths
 	var secrets: Dictionary = plan.nodes
 	for s: Dictionary in spec.secrets:
@@ -116,9 +125,11 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 		_states[key].sound = int(b.record.get("sound_index",0))
 		_states[key].motion_definition = secrets.get(key,{}).get("motion",{}).duplicate(true)
 		_states[key].blocked = false
+		_states[key].collision = collision
+		_states[key].shape_id = collision.shape.get_instance_id()
+		_states[key].shape_pose = collision.transform
 		if not _states[key].motion_definition.is_empty():
 			_states[key].sound = _states[key].motion_definition.sound
-			_states[key].collision = collision
 			_states[key].map_shape = collision.shape
 		if ordinary:
 			_ids[_states[key].id] = key
@@ -142,6 +153,42 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 		var qualified: Dictionary = motion_provider.prepare_geometry()
 		if not qualified.ok: return qualified
 	return {"ok":true}
+
+## Also used in the isolated staging world, before live() can succeed.
+## A nonblocking leaf still requires its original registered shape and pose.
+func registered_body(layout: Dictionary, body: StaticBody3D) -> bool:
+	if ticket != layout or assembly.area_root(layout) != get_parent(): return false
+	var s: Dictionary = _states.get(key_for(body),{})
+	if s.is_empty() or body != s.body or body.get_parent() != s.node: return false
+	var shape: CollisionShape3D = s.collision
+	if not is_instance_valid(shape) or shape.get_parent() != body or shape.disabled or shape.transform != s.shape_pose or shape.shape == null or shape.shape.get_instance_id() != s.shape_id or not shape.shape.get_meta("climb_pristine",false): return false
+	var rid := body.get_rid()
+	if PhysicsServer3D.body_get_shape_count(rid) != 1 or PhysicsServer3D.body_get_shape(rid,0) != shape.shape.get_rid(): return false
+	var layer := 0 if s.ordinary and (s.open or s.pending or not s.motion.is_empty()) else 1
+	if body.collision_layer != layer or PhysicsServer3D.body_get_collision_layer(rid) != layer: return false
+	var progress: float = (1.0 if s.open else 0.0) if s.motion.is_empty() else lerpf(s.motion.from,s.motion.to,s.motion.elapsed/s.motion.duration)
+	var expected: Transform3D = s.node.get_parent().global_transform*_pose(s,progress)
+	return body.transform == Transform3D.IDENTITY and preload("res://scripts/move/mechanism_motion.gd").same_physics_transform(body.global_transform,expected) and preload("res://scripts/move/mechanism_motion.gd").same_physics_transform(PhysicsServer3D.body_get_state(rid,PhysicsServer3D.BODY_STATE_TRANSFORM),expected)
+
+## Only existing penetration of a qualified moving member can be separated.
+## Ordinary doors, static triggers, foreign actions and replaced shapes fail.
+func permits_enemy_overlap(layout: Dictionary, body: Object) -> bool:
+	if ticket != layout or not body is StaticBody3D: return false
+	var s: Dictionary = _states.get(key_for(body),{})
+	if s.is_empty() or s.ordinary or not registered_body(layout,body): return false
+	return source_passes_enemies if not s.motion_definition.is_empty() else panel_passes_enemies and s.action.kind == 8
+
+## Vertical source surfaces only. Stable values cross SAVE. The frame and
+## body below are synchronous witnesses, never part of the attachment.
+func corpse_frame(layout: Dictionary, support: Dictionary) -> Dictionary:
+	var key: String = support.get("member","")
+	var s: Dictionary = _states.get(key,{})
+	if ticket != layout or motion_provider == null or s.is_empty() or not live(): return {}
+	if s.motion_definition.get("family") != "translation" or not motion_provider._mesh_current(key,s) or not registered_body(layout,s.body): return {}
+	if support.get("ticket") != ticket or support.get("visit") != visit() or support.get("definition") != s.definition or support.get("record") != s.identity: return {}
+	var pose: Transform3D = s.body.global_transform
+	pose.origin -= assembly.layout_offset(layout)
+	return {"pose":pose,"body":s.body}
 
 func scope() -> String:
 	if assembly.has_method("prepared_actor_queries") and assembly.prepared_actor_queries() == true and assembly.has_method("activation_scope"):
@@ -411,6 +458,11 @@ func commit_source(provider: RefCounted, sample: Dictionary) -> Dictionary:
 			s.motion = {}
 			s.blocked = false
 		_changed(s)
+	# Publish only after all simultaneous members have their committed poses.
+	if support_moved.has_connections():
+		for m: Dictionary in sample.members:
+			if m.from != m.to and _states[m.key].motion_definition.family == "translation":
+				support_moved.emit(self,m.key)
 	# A drive, follower and control may all stop together. Report the
 	# first transitioning member in directed path order once per chain.
 	if not notices.is_empty():
@@ -565,8 +617,13 @@ func _occupied(s: Dictionary, pose: Transform3D) -> bool:
 	query.transform = s.node.get_parent().global_transform*pose*Transform3D(Basis.IDENTITY,s.centre)
 	var enemies: Object = assembly.core.get("enemies")
 	var placement: Node = enemies.get("placement") if enemies != null else null
-	if is_instance_valid(placement) and placement.current_box_occupied(scope(),ticket,query.transform,s.box.size): return true
-	query.collision_mask = 0xffffffff & ~TARGET_LAYER; query.exclude = [s.body.get_rid()]
+	var excluded: Array[RID] = [s.body.get_rid()]
+	if is_instance_valid(placement):
+		var passes: bool = not s.ordinary and panel_passes_enemies and placement.has_method("exclude_enemies") and placement.exclude_enemies(scope(),ticket,excluded)
+		if passes:
+			if placement.player_box_occupied(scope(),ticket,query.transform,s.box.size): return true
+		elif placement.current_box_occupied(scope(),ticket,query.transform,s.box.size): return true
+	query.collision_mask = 0xffffffff & ~TARGET_LAYER; query.exclude = excluded
 	# Actual complete solid actor/rigid shapes, never a centre-distance heuristic.
 	var hits: Array = s.node.get_world_3d().direct_space_state.intersect_shape(query,128)
 	if hits.size() == 128: return true # Saturation never licenses new blocking.
@@ -594,6 +651,10 @@ func _physics_process(delta: float) -> void:
 				if not s.ordinary and _occupied(s,pose): break
 				if s.node.transform != pose: _geometry_changed()
 				m.elapsed = at; s.node.transform = pose; _changed(s)
+			if m.elapsed != previous:
+				# A covered crossing can validate this leaf in the same tick,
+				# before Godot flushes the parent's transform notification.
+				s.body.force_update_transform()
 			if m.elapsed == m.duration:
 				s.open = m.to == 1.0; s.motion = {}; s.pending = s.ordinary and not s.open
 				_target_layer(s)

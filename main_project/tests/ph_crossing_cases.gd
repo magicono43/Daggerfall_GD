@@ -35,6 +35,13 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	edge_delay_ms = int(fixture.get("edge_delay_ms",0))
 	rendered = DisplayServer.get_name() != "headless"
 	case_mode = stage
+	if stage.begins_with("remains-"):
+		disposition = load("res://tests/ph_moving_remains.gd").new()
+		if stage == "remains-read":
+			expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
+			case_mode = expected.mode
+		elif not disposition.install(self,fixture): return result()
+		if stage == "remains-review": return result()
 	var terrain: RefCounted
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
@@ -108,7 +115,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[host.controller.prepared_content.get("kind","unavailable")])
 		return result()
-	host.controller.continue_to_menu("save" if origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
+	host.controller.continue_to_menu("save" if stage.begins_with("remains-") or origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	host.render()
 	shell.synchronize_startup()
 	if terrain != null:
@@ -123,7 +130,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core.world.crossing.finished.connect(_finished)
 	core.world.crossing.observer = _mark
 	host.get_tree().process_frame.connect(_sample_frame)
-	if stage.begins_with("area-") or stage in ["reader","outside","returned","origin-view","origin-reload"]:
+	if stage == "remains-read":
+		await disposition.read_back(self)
+	elif stage.begins_with("area-") or stage in ["reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -164,6 +173,8 @@ func _boundary(previous: Dictionary, current: Dictionary) -> void:
 	boundaries.append({"from":previous,"to":current,"pose":shell.placement.snapshot().position,"time":core.calendar.query().timestamp})
 
 func _finished(value: Dictionary) -> void:
+	if stage.begins_with("remains-") and not value.ok:
+		disposition.observe_failure(self)
 	outcomes.append(value.merged({"time":core.calendar.query().timestamp}))
 	measure_next = value.ok and not current_sample.is_empty()
 	_progress("terminal "+str(value))
@@ -177,6 +188,12 @@ func _mark(name: String, usec: int) -> void:
 		fade_read = false
 		current_sample = {"time":core.calendar.query().timestamp,"before":_counts()}
 	current_sample[name] = usec-start_time
+	if name == "owners" and stage in ["remains-open","remains-settled","remains-read"]:
+		var layout: Dictionary = core.world.crossing._work.layout
+		check("staged collision current before owner preflight",true,shell.dungeon_assembly.registered(layout))
+	if name == "reveal" and stage == "remains-unsafe":
+		# The visit and arrival have committed. Lose the destination before reveal.
+		core.world._ticket = {}
 	if name == "placement" and stage == "origin-areas-terrain":
 		terrain_candidate = weakref(core.world.crossing.destination_residency()._terrain)
 		terrain_window = weakref(core.world.crossing.destination_residency()._window)
@@ -278,7 +295,7 @@ func _progress(label: String) -> void:
 func _door() -> Dictionary:
 	return shell.dungeon_assembly.traversal_binding(core.world._ticket,doorway)
 
-func _approach(opening := false) -> bool:
+func _approach(opening := false, checkpoint := Vector3.INF) -> bool:
 	if stage == "journey": return await _journey()
 	var loc: Node = shell.dungeon_assembly
 	var scope: String = core.snapshot().session
@@ -288,6 +305,7 @@ func _approach(opening := false) -> bool:
 	point.y = 39.32
 	if stage == "origin-physical": point = Vector3(42.25,26.52,-27.86)
 	if opening: point = Vector3(12.75,0.91,-41.8)
+	if checkpoint.is_finite(): point = checkpoint
 	if stage == "room": point = Vector3(26.17,39.32,-21.62)
 	if stage == "bend": point = Vector3(33.14,39.32,-3.42)
 	if stage == "upper": point = Vector3(46,32.92,-26.7)
@@ -405,6 +423,9 @@ func _cross(intent: String, success := true) -> bool:
 	return core.gates.simulation()
 
 func _play() -> void:
+	if stage.begins_with("remains-"):
+		await disposition.play(self)
+		return
 	observations.initial = _counts()
 	observations.entry_map = core.automap.measurements.duplicate()
 	observations.entry_usec = core.provider.timings.get("entry_usec")

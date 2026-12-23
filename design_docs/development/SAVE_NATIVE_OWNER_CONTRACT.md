@@ -1,3 +1,21 @@
+**December 22, 2026.** The [PH lift repair](evidence/PH-MOVING-REMAINS-2026-12-22.md)
+extends settled `corpse-native-v2` placement with a discriminated
+`source-lift-v1` support. Keep the ordinary static branch. Retain the
+layout reference, visit, placed member, record, guarded definition, local
+point and signed initial correction in metres together with the current
+placement. These facts live as long as the death. Resolve runtime tickets
+anew. Validate the original correction against the captured body and
+policy, achievable member travel, exact current pose and upward mesh
+triangle. MOVE checks the real hydrated volume and support before reveal.
+A settled lift marker can share the restored rider's foot space. Exclude
+only that exact bound player from the marker's restored support test.
+Player placement, terrain, solid obstructions and the original corpse drop
+keep their own clearance checks. A legitimate live enemy overlap is
+freshly proved at capture and placement.
+Neither an exclusion list nor a scene reference survives. Existing CHAR,
+NPC, ITEM and visit checks still apply. No replay or migration. Unsettled
+work still refuses capture.
+
 **IMP-057 Increment 3, 2026-12-22.** For a paired exterior, WORLD now
 captures `spatial.support` for the committed geographic contact. The
 compatibility digest covers sampler version, original floor datum,
