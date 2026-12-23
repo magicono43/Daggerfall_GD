@@ -169,7 +169,7 @@ func movement(ground: RefCounted) -> void:
 		_contact_ready = true
 		var result := trigger(key,kind)
 		_contact_ready = false
-		if result.ok: _delay[key] = INTERVAL
+		if result.ok: _delay[key] = maxf(INTERVAL,_delay.get(key,0.0))
 		if _freeze > 0 or not c.gates.simulation(): break
 
 func trigger(key: String, cause: String, request := {}, mode := "") -> Dictionary:
@@ -201,6 +201,14 @@ func _run(key: String) -> Dictionary:
 		if state.is_empty() or not is_instance_valid(state.node) or not is_instance_valid(state.body) or at in path or path.size() >= 64:
 			return m.fail("Required dungeon action no longer bound.")
 		if not state.motion.is_empty() or _moving.has(at): return {"ok":true,"kind":"busy"}
+		if op.has("wait") and _delay.has(at): return {"ok":true,"kind":"busy"}
+		# Check all predicates up to the next question before any successor
+		# commits. On a correct answer the next path reads the new flag state.
+		if op.patch.has("when"):
+			var gate: Dictionary = op.patch.when
+			var flag: Dictionary = m.assembly.core.dungeon_flags.read(m.scope(),int(gate.flag))
+			if not flag.ok: return flag
+			if flag.value != gate.get("set"): return {"ok":true,"kind":"inactive","reason":""}
 		path.append(at)
 		# Retain coherent source-mesh groups even when reached through
 		# a flat, riddle, damage or teleport action.
@@ -233,6 +241,14 @@ func _execute(op: Dictionary) -> Dictionary:
 	var key: String = op.key
 	var count: int = _facts.get(key,0)
 	var handled := {"ok":true,"kind":"handled","reason":""}
+	if op.has("reference"):
+		# The successor already ran. Do not invent dialogue, move geometry
+		# along a guessed axis or turn an unrelated object into a lock.
+		if op.get("wait",0.0) > 0.0:
+			_delay[key] = op.wait
+			m._changed(m._targets[key])
+			if op.index > 0: m.cue.emit(key,"open",m._targets[key].node.global_position)
+		return handled
 	match int(op.kind):
 		1,2,3,4,5,6,7,8:
 			if op.flat:
@@ -265,7 +281,7 @@ func _execute(op: Dictionary) -> Dictionary:
 			else: amount *= level
 			var applied: Dictionary = c.casting.dungeon_drain(m,op,amount) if op.kind == 28 else c.physical.dungeon_trap(m,op,amount)
 			return handled if applied.ok else applied
-		11,12: return _message(op)
+		11,12,29: return _message(op)
 		14:
 			var arrival: Dictionary = c.world.crossing.dungeon_teleport(m,op)
 			if not arrival.ok: return arrival
@@ -348,7 +364,10 @@ static func valid(program: Dictionary, value: Variant) -> bool:
 		var limit := 21 if op.kind == 9 else 19 if op.kind == 21 else 1 if op.kind == 99 or (op.flat and op.kind in range(2,8)) else 0
 		if not N.integer(value.facts[key],1,limit): return false
 	for key: String in value.delay:
-		if program.get(key,{}).get("trigger") not in [1,3,8,9] or not preload("res://scripts/data/enemy_archetypes.gd").number(value.delay[key],0,INTERVAL): return false
+		var op: Dictionary = program.get(key,{})
+		var limit := INTERVAL if op.get("trigger") in [1,3,8,9] else 0.0
+		limit = maxf(limit,op.get("wait",0.0))
+		if limit <= 0.0 or not preload("res://scripts/data/enemy_archetypes.gd").number(value.delay[key],0,limit) or value.delay[key] <= 0.0: return false
 	return true
 
 func restore(value: Dictionary) -> void:

@@ -1,3 +1,12 @@
+**2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
+An actor may supply a `corpse_form.winged_variant` key pointing to
+an image in the selected corpse policy's variant map. NPC reads the
+completed wing state before retiring movement. Capture the selected
+variant once in the existing death source. A death before completion
+retains the ordinary variant. Native links check the selected key against
+the retained archetype. The placement, access and custody rules continue
+unchanged.
+
 **December 22, 2026, COMBAT-021-D09.** The [lift repair](evidence/PH-MOVING-REMAINS-2026-12-22.md)
 extends the earlier static-only boundary for dry ground and flying enemies.
 MOVE selects the actual first eligible supporting contact at death, before

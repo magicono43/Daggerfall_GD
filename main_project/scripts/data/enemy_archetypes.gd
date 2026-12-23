@@ -235,7 +235,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				if not IDs.valid_id(v.archery): return "Typed archery profile required."
 			if v.has("corpse_form"):
 				fields.append("corpse_form")
-				if not keys(v.corpse_form,["gender","variant"]) or v.corpse_form.gender not in ["male","female","unspecified"] or not IDs.valid_id(v.corpse_form.variant): return "Explicit corpse gender/body variant required."
+				var form_fields := ["gender","variant"]
+				if v.corpse_form is Dictionary and v.corpse_form.has("winged_variant"):
+					if not IDs.valid_id(v.corpse_form.winged_variant): return "Stable winged corpse variant required."
+					form_fields.append("winged_variant")
+				if not keys(v.corpse_form,form_fields) or v.corpse_form.gender not in ["male","female","unspecified"] or not IDs.valid_id(v.corpse_form.variant): return "Explicit corpse gender/body variant required."
 			if v.has("corpse"):
 				fields.append("corpse")
 				if not IDs.valid_id(v.corpse): return "Typed explicit corpse preparation policy required."
@@ -392,6 +396,16 @@ func validate_references(resources: Dictionary) -> Array:
 			var selected_motion: Dictionary = motion_row.get("value",{})
 			var body_row: Dictionary = records.get(v.body,{})
 			var selected_body: Dictionary = body_row.get("value",{})
+			var winged_variant: String = v.get("corpse_form",{}).get("winged_variant","")
+			if not winged_variant.is_empty():
+				var remains: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(v.get("corpse",""),{}).get("value",{})
+				if not remains.get("variants",{}).has(winged_variant):
+					issues.append(_reference_issue(records[id],"corpse_form",winged_variant,"Winged corpse variant missing from the selected policy."))
+			if selected_motion.has("wings"):
+				var visual: Dictionary = resources.get("av.enemy-visuals:catalog",{}).get("records",{}).get(v.get("visual","none"),{}).get("value",{})
+				var states: Dictionary = visual.get("states",{})
+				if not states.has("transform") or selected_body.get("locomotion") != "ground" or selected_body.get("water") != "dry":
+					issues.append(_reference_issue(records[id],"movement",profile,"Wing transformation requires a dry ground body and transform, winged and winged-attack sequences."))
 			if selected_motion.get("schema") != "npc-movement-v1":
 				issues.append(_reference_issue(records[id],"movement",profile,"Required movement profile absent."))
 			var force: Dictionary = selected_motion.get("knockback",{})

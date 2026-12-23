@@ -85,7 +85,7 @@ func attack_restrictions(r: Dictionary) -> Dictionary:
 
 func _attack_flags(actor: String, a: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	return {"ok":true,"paralyzed":c.timed_effects.statuses(actor).paralyzed,"disabled":not a.voluntary,"knockback":c.movement.knocked_back(actor),"block_start":c.casting.casting(actor),"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse/MAGIC busy state; validated no-effects encounter"} if a.ok else a
+	return {"ok":true,"paralyzed":c.timed_effects.statuses(actor).paralyzed,"disabled":not a.voluntary or c.movement.transforming(actor),"knockback":c.movement.knocked_back(actor),"block_start":c.casting.casting(actor),"interrupt":false,"provenance":"Actual CHAR voluntary state/NPC impulse/MAGIC busy state; validated no-effects encounter"} if a.ok else a
 
 ## The step port spans only consecutive pure actor reads. A custom schedule,
 ## source, or authority keeps the ordinary monitored restriction path.

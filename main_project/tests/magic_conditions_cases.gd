@@ -46,7 +46,7 @@ func install_conditions() -> void:
 		var social: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/utility_social_models.json")).entries.filter(func(e): return e.id == "pacify-humanoid")[0].value
 		social.value.save_modifier = -10000
 		write(root.path_join("benign-social.json"),JSON.stringify({"domain":"magic.health","path":"profiles","operation":"patch","entries":[{"id":"pacify-humanoid","value":social}]}))
-	if stage in ["contact","contact-native","contact-fatigue","contact-fatigue-capacity","contact-ward","contact-ward-poison"]:
+	if stage in ["contact","contact-native","contact-fatigue","contact-fatigue-capacity","contact-drain","contact-touch","contact-ward","contact-ward-poison"]:
 		package.content.append_array(["rat-slot.json","rat.json","rat-motion.json","rat-attack.json","rat-physical.json","reflex.json","pacification.json"])
 		package.capabilities.append_array(["data.npc-archetypes-v1","data.npc-movement-v1","data.enemy-attacks-v1","data.physical-combat-v1","data.creation-identity-v1","data.magic-health-v1"])
 		var identity: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/char/identity.json")).entries[0].value
@@ -58,7 +58,9 @@ func install_conditions() -> void:
 		var slot: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Timed/slot.json"))).entries[0].value
 		slot.archetypes = ["dungeon-rat"]; slot.poses = [{"sole":[12.75,0,-43.0],"forward":[0,0,1]}]
 		write(root.path_join("rat-slot.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"timed-review","value":slot}]}))
-		write(root.path_join("rat.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-rat","value":{"attack":"course-contact","movement":"course-contact"}}]}))
+		var rat_patch := {"attack":"course-contact","movement":"course-contact"}
+		if stage == "contact-touch": rat_patch.level = {"mode":"authored","minimum":20,"maximum":20}
+		write(root.path_join("rat.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"dungeon-rat","value":rat_patch}]}))
 		var motion: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/npc/movement.json")).entries[0].value
 		motion.speed = 0.05; motion.knockback.enabled = false; motion.enhanced_positioning = false
 		write(root.path_join("rat-motion.json"),JSON.stringify({"domain":"npc.movement","path":"profiles","operation":"add","entries":[{"id":"course-contact","value":motion}]}))
@@ -70,7 +72,9 @@ func install_conditions() -> void:
 		var phase: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/physical.json")).entries.filter(func(e): return e.id == "disease-rat-hit")[0].value
 		phase.frequency.chance = 100
 		var rat_model: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/combat/physical.json")).entries.filter(func(e): return e.id == "dungeon-rat")[0].value
-		rat_model.components[0].range = [1,1]; rat_model.components[1].active = stage not in ["contact-fatigue","contact-fatigue-capacity"]; rat_model.components[1].range = [1,1]
+		if stage == "contact-drain": rat_model.strike = "fatigue-leech-hit"
+		if stage == "contact-touch": rat_model.strike = "spider-touch-hit"
+		rat_model.components[0].range = [1,1]; rat_model.components[1].active = stage not in ["contact-fatigue","contact-fatigue-capacity","contact-drain","contact-touch"]; rat_model.components[1].range = [1,1]
 		write(root.path_join("rat-physical.json"),JSON.stringify({"domain":"combat.physical","path":"profiles","operation":"patch","entries":[{"id":"disease-rat-hit","value":phase},{"id":"stock","value":policy},{"id":"dungeon-rat","value":rat_model}]}))
 	var profiles := []; var models := []; var spells := []; var costs := []
 	var life: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/condition_profiles.json")).entries[0].value
@@ -163,11 +167,13 @@ func install_conditions() -> void:
 	spells.append(authored("course-pacify-humanoid","area-self","magic",[{"effect":"pacify-humanoid","variant":"pacify-humanoid.default","settings":{"chance":{"base":100,"plus":0,"per_level":1}}}]))
 	spells.append(authored("course-baseline-disease-self","self","poison",[condition_component("inflict-disease-witches-pox")]))
 	spells.append(authored("course-pacify-animal","area-self","magic",[{"effect":"pacify-animal","variant":"pacify-animal.default","settings":{"chance":{"base":100,"plus":0,"per_level":1}}}]))
-	if stage in ["contact-fatigue","contact-fatigue-capacity"]:
-		package.content.append_array(["contact-fatigue-policy.json","fatigue-contact.json"]); package.capabilities.append("data.resource-consequences-v1")
+	if stage in ["contact-fatigue","contact-fatigue-capacity","contact-drain"]:
+		package.content.append("contact-fatigue-policy.json"); package.capabilities.append("data.resource-consequences-v1")
 		var policy: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/actors/resource_consequences.json")).entries[0].value
 		policy.threat = {"near_metres":0,"aware_metres":0,"pursuit":false}
 		write(root.path_join("contact-fatigue-policy.json"),JSON.stringify({"domain":"actor.resource-consequences","path":"profiles","operation":"replace","entries":[{"id":"default","value":policy}]}))
+	if stage in ["contact-fatigue","contact-fatigue-capacity"]:
+		package.content.append("fatigue-contact.json")
 		var contact: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/magic/condition_contacts.json")).entries[0].value
 		contact.value.model = "inflict-course-contact-capacity" if stage == "contact-fatigue-capacity" else "inflict-course-contact-fatigue"
 		write(root.path_join("fatigue-contact.json"),JSON.stringify({"domain":"magic.conditions","path":"profiles","operation":"patch","entries":[{"id":"disease-rat-hit","value":contact}]}))
@@ -192,9 +198,17 @@ func install_conditions() -> void:
 	for spell: Dictionary in spells:
 		if spell.value.kind == "spell": grants.append({"spell":spell.id,"source":"conditions-fixture","protected":false})
 	var scenario := {"magic":{"grants":grants}}
-	if stage in ["contact","contact-native","contact-fatigue","contact-fatigue-capacity","contact-ward","contact-ward-poison"]:
+	if stage in ["contact","contact-native","contact-fatigue","contact-fatigue-capacity","contact-drain","contact-touch","contact-ward","contact-ward-poison"]:
 		var requirements: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Timed/scenario.json"))).entries[0].value.requirements
 		requirements.opponents = [{"slot":"timed-review","archetype":"dungeon-rat"}]; scenario.requirements = requirements
+	if stage.begins_with("wings-"):
+		package.content.append("seducer-slot.json")
+		package.capabilities.append("data.npc-archetypes-v1")
+		var slot: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Timed/slot.json"))).entries[0].value
+		slot.archetypes = ["dungeon-daedra-seducer"]; slot.poses = [{"sole":[12.75,0,-43.0],"forward":[0,0,1]}]
+		write(root.path_join("seducer-slot.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"timed-review","value":slot}]}))
+		var requirements: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(host.controller.mods.root.path_join("Mods/Timed/scenario.json"))).entries[0].value.requirements
+		requirements.opponents = [{"slot":"timed-review","archetype":"dungeon-daedra-seducer"}]; scenario.requirements = requirements
 	write(root.path_join("scenario.json"),JSON.stringify({"domain":"session.scenarios","path":"catalog","operation":"patch","entries":[{"id":"privateers-hold-geometry","value":scenario}]}))
 	write(root.path_join("mod.json"),JSON.stringify(package)); host.controller.mods.rescan()
 	if not host.controller.mods.pending().entries.any(func(e: Dictionary): return e.id == "conditions.fixture" and e.enabled): host.controller.mods.edit("conditions.fixture","toggle")
@@ -204,19 +218,20 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	if stage == "invalid":
 		observations.publication = host.controller.prepared_content; invalid_condition_fields(input.classic_source); return result()
 	if not host.controller.prepared_content.ok: observations.publication = host.controller.prepared_content; return result()
-	host.controller.continue_to_menu("save" if stage in ["native","contact-native","actors","mod-review","disease-writer","disease-reader"] else "run"); host.render(); shell.synchronize_startup()
+	host.controller.continue_to_menu("save" if stage in ["native","contact-native","actors","mod-review","wings-writer","wings-reader","wings-remains","disease-writer","disease-reader"] else "run"); host.render(); shell.synchronize_startup()
 	var provider := ConditionEntry.new(shell); provider.course_clock = course_clock; core.provider = provider; core.provider.laboratory = lab; lab.core = weakref(core)
 	core.health_effects.applied.connect(observe); core.health_effects.resolved.connect(resolved); core.state_changed.connect(entry_state); core.state_changed.connect(hold_native)
 	core.conditions.symptom.connect(symptom)
-	if stage == "disease-reader":
-		await Disease.read_save(self)
+	if stage in ["disease-reader","wings-reader","wings-remains"]:
+		if stage.begins_with("wings-"): await wing_restore()
+		else: await Disease.read_save(self)
 		if hold: core.gates.release(hold,"casting-test"); hold = 0
 		if core.snapshot().ready: await return_title()
 		return result()
 	start_scenario(); await wait_entry(); await frames(3)
 	check("ordinary PH session enters",true,core.snapshot().ready)
 	if not core.snapshot().ready: observations.entry = {"state":core.snapshot(),"message":shell.message,"initialization":provider.initialization}; return result()
-	if stage in ["native","contact-native","actors","mod-review","disease-writer"]:
+	if stage in ["native","contact-native","actors","mod-review","wings-writer","wings-reader","wings-remains","disease-writer"]:
 		# This clock-controlled course disables physics processing, including
 		# the normal completion of the map owner's required visit index.
 		var map_ready: Dictionary = core.automap.ensure()
@@ -232,7 +247,9 @@ func run(h: Control, input: Dictionary) -> Dictionary:
 	elif stage == "scaling": await scaling_conditions()
 	elif stage == "actors": await actor_conditions()
 	elif stage == "benign": await benign_conditions()
-	elif stage in ["contact-fatigue","contact-fatigue-capacity"]: await contact_fatigue_conditions()
+	elif stage == "wings-writer": await wing_course()
+	elif stage == "contact-touch": contact_touch()
+	elif stage in ["contact-fatigue","contact-fatigue-capacity","contact-drain"]: await contact_fatigue_conditions()
 	elif stage in ["contact-ward","contact-ward-poison"]: await contact_ward_conditions()
 	elif stage in ["contact","contact-native"]: await contact_conditions()
 	else: await basic_conditions()
@@ -771,9 +788,59 @@ func invalid_condition_fields(classic_source: String) -> void:
 	host.controller.mods.rescan(); host.controller.select_folder(classic_source)
 	check("corrected condition candidates publish atomically",true,host.controller.prepared_content.ok)
 
+func contact_touch() -> void:
+	var scope: String = core.snapshot().session
+	var actor: String = core.enemies.sensory_roster(scope)[0]
+	core.physical.component_settled.connect(record_contact)
+	check("touch physical health setup",true,set_pool(core.player_actor,"health",20).ok)
+	var before: Dictionary = core.actors.magic_context(scope,actor,[])
+	var serial: int = core.casting._serial
+	core.physical.faults.after_strike_commit = true
+	var current := {}
+	for i in 250:
+		current = tick(50)
+		if not current.ok or not physical_events.is_empty(): break
+	check("touch commit reached before physical damage",false,current.get("ok",false))
+	check("one free cast committed",serial+1,core.casting._serial)
+	check("physical damage still owed",20,health())
+	check("touch strike awaits exact parent",1,core.conditions.contacts.pending.size())
+	if core.conditions.contacts.pending.size() != 1:
+		observations.touch_error = {"step":current,"contact":core.conditions.contacts.work.duplicate(true)}
+		return
+	var result: Dictionary = core.conditions.contacts.pending.values()[0].result
+	var paralyzed: bool = core.timed_effects.statuses(core.player_actor).paralyzed
+	check("touch result agrees with timed status","applied" if paralyzed else "resisted",result.kind)
+	observations.touch = result.kind
+	check("high-level touch caused real paralysis",true,paralyzed)
+	core.gates.release(hold,"casting-test"); hold = 0
+	current = shell.retry_enemy_attacks()
+	hold = core.gates.acquire("casting-test",scope,["simulation"])
+	check("strike retry succeeds",true,current.ok)
+	check("no second cast",serial+1,core.casting._serial)
+	check("no MP debit",before.magicka,core.actors.magic_context(scope,actor,[]).magicka)
+	check("physical damage delivered once",19,health())
+	check("touch assignment released",true,core.conditions.contacts.pending.is_empty() and core.conditions.contacts.work.is_empty())
+	var snapshot: Dictionary = core.timed_effects.persistence.capture_state()
+	check("applied paralysis native state",true,core.timed_effects.persistence.save_validate(snapshot).ok)
+
 func contact_fatigue_conditions() -> void:
 	var scope: String = core.snapshot().session; var actor: String = core.player_actor
 	core.physical.component_settled.connect(record_contact)
+	if stage == "contact-drain":
+		# First observe a non-saturating drain. A subsequent strike covers
+		# collapse, interrupted parent delivery and the exact retry below.
+		check("non-saturating fatigue setup",true,set_pool(actor,"fatigue",4096).ok)
+		var previous := 0
+		for i in 250:
+			previous = int(core.actors.vital_projection(scope,actor).current.fatigue)
+			if not tick(50).ok: check("initial drain settles",true,false); return
+			if not physical_events.is_empty(): break
+		check("initial monster contact",1,physical_events.size())
+		if physical_events.size() != 1: return
+		var loss := previous-int(core.actors.vital_projection(scope,actor).current.fatigue)
+		check("two displayed points per damage in internal units",128*int(physical_events[0].component.D0),loss)
+		check("remaining fatigue avoids collapse",false,core.resource_consequences.active())
+		physical_events.clear()
 	check("contact fatigue setup uses actual CHAR",true,set_pool(actor,"fatigue",1).ok)
 	check("contact physical health setup uses actual CHAR",true,set_pool(actor,"health",20).ok)
 	core.physical.faults.after_strike_commit = true
@@ -843,3 +910,110 @@ func contact_ward_conditions() -> void:
 	check("canceled exposure applies no poison payload",hp,health())
 	check("warded contacts leave no phase receipts",true,core.conditions.contacts.pending.is_empty() and core.conditions.capture_ready())
 	observations.ward = {"physical":physical_events.duplicate(true),"kind":stage,"source_chance":100}
+
+func probe_flight(actor: String, expected: bool) -> void:
+	var scope: String = core.snapshot().session
+	var ticket: Dictionary = core.enemies.movement_actor(scope,actor,true).layout_ticket
+	var surface: Dictionary = core.movement.placement_surface(actor).surface
+	core.gates.release(hold,"casting-test"); hold = 0
+	var probe: Dictionary = core.enemies.placement.probe_motion(core.movement,scope,actor,ticket,Vector3.UP*0.05,surface,"air")
+	hold = core.gates.acquire("casting-test",scope,["simulation"])
+	check("MOVE checks current form",expected,probe.ok)
+	if not expected: check("ground form cannot fly","locomotion_mismatch",probe.get("kind"))
+	if probe.ok != expected: observations.probe = probe
+
+func wing_course() -> void:
+	var scope: String = core.snapshot().session
+	var actor: String = core.enemies.sensory_roster(scope)[0]
+	check("Seducer starts on the ground",-1.0,core.movement.wing_phase(actor))
+	probe_flight(actor,false)
+	var v: Dictionary = core.actors.vital_projection(scope,actor)
+	check("real hurt creature",true,set_pool(actor,"health",int(v.maximum.health)-1).ok)
+	for i in 100:
+		var step := tick(50)
+		if not step.ok: check("transform simulation",true,step.ok); return
+		if core.movement.transforming(actor): break
+	check("hurt while targeting player starts transformation",true,core.movement.transforming(actor))
+	if not core.movement.transforming(actor):
+		observations.intent = core.movement.projection(scope,actor)
+		return
+	var w: Dictionary = core.movement.profile(actor).value.wings
+	var clock := {"elapsed":0}
+	core.movement.advance_wings(clock,w,8000000000,false,true)
+	check("target required",0,clock.elapsed)
+	core.movement.advance_wings(clock,w,7999999999,true,false)
+	check("unhurt still waiting",7999999999,clock.elapsed)
+	core.movement.advance_wings(clock,w,1,true,false)
+	check("unhurt timer reaches transformation",int(w.target_ns),clock.elapsed)
+	var sampled := []
+	for record in ["23","22","20","21"]:
+		shell.enemy_visuals.render()
+		var image: String = shell.enemy_visuals.instances.get(actor,{}).get("image","")
+		sampled.append(image)
+		check("Seducer archive record "+record,true,image.begins_with("mobile-284-"+record+"-"))
+		if record == "21": break
+		if record == "20":
+			# The stock actor attacks immediately on completing the transition.
+			# Await the actual end of recovery before requesting a settled save.
+			for i in 100:
+				if not tick(50).ok: check("winged attack recovery",true,false); return
+				if not core.combat.presentation(scope,actor).get("active",false) and core.combat.native_capture().ok: break
+		else:
+			for i in 30:
+				if not tick(50).ok: check("continuous wing transition",true,false); return
+	observations.frames = sampled
+	check("transformation completes",true,core.movement.winged(actor))
+	probe_flight(actor,true)
+	var snapshot: Dictionary = core.movement.native_capture()
+	check("winged locomotion snapshot",true,snapshot.ok)
+	if not snapshot.ok: observations.motion = snapshot; return
+	var broken: Dictionary = snapshot.payload.duplicate(true)
+	broken.states[actor].wings.elapsed += 1
+	check("impossible transformation clock rejected",false,core.movement.native_validate(broken).ok)
+	if not core.saves.terminal.is_connected(_record_save_terminal): core.saves.terminal.connect(_record_save_terminal)
+	var slot := await save_named("Winged encounter")
+	check("transformed creature save",false,slot.is_empty())
+	if slot.is_empty(): observations.save_failure = {"message":shell.message,"state":core.snapshot()}; return
+	var sequences: Dictionary = shell.enemy_visuals.instances[actor].profile.value.states
+	var casting_frames: Dictionary = sequences["winged-cast"].directions[0]
+	var released := {"elapsed_ns":199,"windup_ns":100,"recovery_ns":100}
+	var frame := preload("res://scripts/av/enemy_visuals.gd").frame_index(casting_frames,"winged-cast",0.0,released)
+	check("winged cast plays its last frame","mobile-284-20-3",casting_frames.images[frame])
+	# The separate reader uses the living generation saved above.
+	var lethal := set_pool(actor,"health",0)
+	check("winged defeat through CHAR",true,lethal.ok and lethal.get("phase") == "dead")
+	if not lethal.ok or lethal.get("phase") != "dead": observations.lethal = lethal; return
+	await frames(3)
+	shell.corpse_visuals.synchronize()
+	var remains: Dictionary = shell.corpse_visuals.instances.get(actor,{})
+	check("retired actor no longer flies",false,core.movement.winged(actor))
+	check("winged corpse variant","corpse-daedra-seducer-winged",remains.get("art"))
+	check("real winged corpse image loaded",false,remains.get("fallback",true))
+	if not result().ok: return
+	if shell.save_picker != null and shell.save_picker.active(): shell.save_picker.back()
+	var corpse := await save_named("Winged remains")
+	check("winged remains saved",false,corpse.is_empty())
+	if corpse.is_empty(): return
+	var expected := {"identity":slot,"corpse":corpse,"actor":actor}
+	write(sandbox.path_join("wings-expected.json"),preload("res://scripts/save/generation_bundle.gd").json_bytes(expected).get_string_from_utf8())
+
+func wing_restore() -> void:
+	var decoded := preload("res://scripts/save/bounded_json.gd").new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("wings-expected.json")))
+	check("saved Seducer available",true,decoded.ok)
+	if not decoded.ok: return
+	_pause_native = true
+	await load_slot(decoded.value.corpse if stage == "wings-remains" else decoded.value.identity)
+	check("independent winged restore",true,core.snapshot().ready)
+	if not core.snapshot().ready: observations.restore_error = shell.message; return
+	var actor: String = decoded.value.actor
+	if stage == "wings-remains":
+		shell.corpse_visuals.synchronize()
+		var remains: Dictionary = shell.corpse_visuals.instances.get(actor,{})
+		check("restored winged corpse","corpse-daedra-seducer-winged",remains.get("art"))
+		check("restored typed art",false,remains.get("fallback",true))
+		check("defeated creature has no wing clock",-1.0,core.movement.wing_phase(actor))
+		return
+	check("winged form without replay",true,core.movement.winged(actor))
+	probe_flight(actor,true)
+	check("resumes pursuit",true,tick(100).ok)
+	check("stays transformed",true,core.movement.winged(actor))

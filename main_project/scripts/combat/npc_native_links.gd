@@ -59,8 +59,16 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 		var op: Dictionary = npc.records[npc.actors[actor]]
 		var policy: Dictionary = definitions.query("npc.movement","profiles",op.archetype.get("movement","stock"))
 		var expected: String = "air" if op.body.locomotion == "flying" else "aquatic" if op.body.locomotion == "swimming" else "ground"
-		if not policy.ok or policy.record.value.mode != expected or state.mode not in ["",expected] or not N.equal_input(motion.profiles.get(op.archetype.get("movement","stock")),policy.record.value): return fail("NPC flight/body/movement profile association differs.")
-		if motion.get("impulses",{}).has(actor) and not matching_force(motion.impulses[actor],op.body,policy.record.value):
+		if not policy.ok or policy.record.value.mode != expected or not N.equal_input(motion.profiles.get(op.archetype.get("movement","stock")),policy.record.value): return fail("NPC flight/body/movement profile association differs.")
+		var effective: Dictionary = policy.record.value
+		if state.has("wings") != effective.has("wings"): return fail("NPC transformation capability differs.")
+		if state.has("wings"):
+			if state.wings.profile != op.archetype.movement: return fail("NPC transformation profile differs.")
+			if int(state.wings.elapsed) == int(effective.wings.target_ns)+int(effective.wings.transition_ns):
+				effective = preload("res://scripts/npc/movement.gd").flight_profile(effective)
+				expected = "air"
+		if state.mode not in ["",expected]: return fail("NPC active locomotion differs.")
+		if motion.get("impulses",{}).has(actor) and not matching_force(motion.impulses[actor],op.body,effective):
 			return fail("Saved force differs from NPC body or selected movement profile.")
 	return {"ok":true}
 

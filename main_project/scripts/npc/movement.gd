@@ -45,7 +45,7 @@ func required_updates() -> Array:
 	for actor: String in falls.checks: actors[actor] = true
 	for actor: String in _states:
 		var s: Dictionary = _states[actor]
-		if not s.get("complete",false) or not s.pending.is_empty() or not s.pending_media.is_empty() or not s.choice.is_empty() or s.has_route:
+		if not s.get("complete",false) or not s.pending.is_empty() or not s.pending_media.is_empty() or not s.choice.is_empty() or s.has_route or (s.has("wings") and transforming(actor)):
 			actors[actor] = true
 	return actors.keys()
 
@@ -72,7 +72,7 @@ func physical_impulse(owner: Object, r: Dictionary) -> Dictionary:
 			else:
 				var properties: Dictionary = core.actors.enemy_properties(_scope,r.actor)
 				if not properties.ok: return properties
-				var proposed := preload("res://scripts/rule/knockback.gd").propose(r.Dp,properties.base_weight_classic,r.direction,selected.value.mode,selected.value.knockback)
+				var proposed := preload("res://scripts/rule/knockback.gd").propose(r.Dp,properties.base_weight_classic,r.direction,"air" if winged(r.actor) else selected.value.mode,selected.value.knockback)
 				if not proposed.ok: return proposed
 				result.kind = proposed.kind
 				if proposed.strength > 0:
@@ -704,6 +704,37 @@ func _crowded_step(actor: String, a: Dictionary, intent: Dictionary, start: Vect
 	if nearest.is_empty(): return motion
 	return Doorway.merge_step(opening.frame,passage,nearest,Doorway.precedes(passage,actor,nearest,neighbour),motion)
 
+## NPC owns transformation time. A negative phase is the original form,
+## [0,1) is the non-looping transition and 1 is permanent flight.
+func wing_phase(actor: String) -> float:
+	if not _states.has(actor) or not _states[actor].has("wings"): return -1.0
+	var state: Dictionary = _states[actor].wings
+	var w: Dictionary = _profiles[state.profile].wings
+	if int(state.elapsed) < int(w.target_ns): return -1.0
+	return float(int(state.elapsed)-int(w.target_ns))/float(w.transition_ns)
+
+func winged(actor: String) -> bool:
+	return wing_phase(actor) == 1.0
+
+func transforming(actor: String) -> bool:
+	var phase := wing_phase(actor)
+	return phase >= 0.0 and phase < 1.0
+
+static func advance_wings(state: Dictionary, w: Dictionary, elapsed_ns: int, targets_player: bool, hurt: bool) -> void:
+	var end := int(w.target_ns)+int(w.transition_ns)
+	var now := int(state.elapsed)
+	if now >= end: return
+	if now < int(w.target_ns):
+		if not targets_player: return
+		if hurt: now = int(w.target_ns)
+	state.elapsed = mini(end,now+elapsed_ns)
+
+static func flight_profile(base: Dictionary) -> Dictionary:
+	var effective := base.duplicate()
+	effective.mode = "air"
+	effective.automatic_clearance = false
+	return effective
+
 func _advance_actor(actor: String) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var sampled: Dictionary = core.sensing.runtime_movement_read(_scope,actor) if core.sensing.has_method("runtime_movement_read") else core.sensing.movement_read(_scope,actor)
@@ -730,7 +761,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	var pose: Dictionary
 	if stock:
 		# A changed binding clears the retry below. Never suppress its due plan.
-		var waiting: bool = not prior.is_empty() and _elapsed < int(prior.retry) and prior.target == intent.target and prior.ticket == a.layout_ticket
+		var waiting: bool = not prior.is_empty() and not prior.has("wings") and _elapsed < int(prior.retry) and prior.target == intent.target and prior.ticket == a.layout_ticket
 		var stopped: bool = intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0
 		idle = stopped or waiting
 		# A target can remain selected without a useful destination. First
@@ -751,7 +782,22 @@ func _advance_actor(actor: String) -> Dictionary:
 		if not _states.has(actor): return {"ok":true,"kind":"defeated"}
 		if s.done == _packet.elapsed_ns: return _finish(s,{"ok":true,"kind":"landed"})
 	if s.interval == _packet.interval and s.get("complete",false): return s.result.duplicate(true)
-	if s.interval != _packet.interval: s.interval = _packet.interval; s.done = 0; s.complete = false; s.doors.clear()
+	if s.interval != _packet.interval:
+		if p.has("wings"):
+			if not s.has("wings"): s.wings = {"elapsed":0,"profile":a.movement}
+			var targets_player: bool = intent.target == core.player_actor
+			var hurt := false
+			if targets_player and int(s.wings.elapsed) < int(p.wings.target_ns):
+				var health: Dictionary = core.actors.vital_projection(_scope,actor)
+				if not health.ok: return health
+				hurt = health.current.health < health.maximum.health
+			advance_wings(s.wings,p.wings,int(_packet.elapsed_ns),targets_player,hurt)
+			if winged(actor) and s.mode != "air":
+				s.mode = "air"
+				s.choice.clear(); s.draws.clear(); s.has_route = false
+				s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
+		s.interval = _packet.interval; s.done = 0; s.complete = false; s.doors.clear()
+	if s.has("wings") and winged(actor): p = flight_profile(p)
 	if s.ticket != a.layout_ticket or s.target != intent.target:
 		s.ticket = a.layout_ticket.duplicate(true); s.target = intent.target; s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.until = 0; s.retry = 0; s.erase("preparation"); s.erase("route_until")
 	if not stock:
@@ -767,6 +813,7 @@ func _advance_actor(actor: String) -> Dictionary:
 	if intent.target.is_empty() or intent.destination.is_empty() or intent.track.get("remaining",0) <= 0:
 		s.choice.clear(); s.draws.clear(); s.has_route = false; s.erase("air_route"); s.retry = 0; s.erase("preparation"); s.erase("route_until")
 		return _finish(s,{"ok":true,"kind":"pursuit_stopped"})
+	if s.has("wings") and transforming(actor): return _finish(s,{"ok":true,"kind":"transforming"})
 	if c.attack_movement == "hold": return _finish(s,{"ok":true,"kind":"attack_hold"})
 	var destination: Variant = intent.destination.get("position",intent.destination.get("centre"))
 	if not destination is Vector3 or not destination.is_finite(): return failure("destination_precision")
@@ -1165,6 +1212,11 @@ func native_validate(payload: Dictionary) -> Dictionary:
 	for actor in decoded.states:
 		var s: Variant = decoded.states[actor]
 		if not E.IDs.valid_id(actor) or not s is Dictionary or not E.keys(_without_preparation(s),["target","ticket","mode","enhanced","choice","draws","until","retry","sequence","interval","done","forward","doors","pending_media","pending","route","has_route","complete","result"]): return failure("invalid_native_npc_motion_state")
+		if s.has("wings"):
+			if not E.keys(s.wings,["profile","elapsed"]) or not E.IDs.valid_id(s.wings.profile): return failure("invalid_native_npc_wings")
+			var w: Dictionary = decoded.profiles.get(s.wings.profile,{}).get("wings",{})
+			if w.is_empty() or not E.N.integer(s.wings.elapsed,0,int(w.target_ns)+int(w.transition_ns)): return failure("invalid_native_npc_wing_clock")
+			if (s.mode == "air") != (int(s.wings.elapsed) == int(w.target_ns)+int(w.transition_ns)): return failure("invalid_native_npc_wing_mode")
 		if not s.target is String or (not s.target.is_empty() and not E.IDs.valid_id(s.target)) or s.mode not in ["","ground","air","aquatic"] or typeof(s.enhanced) != TYPE_BOOL or typeof(s.has_route) != TYPE_BOOL or s.complete != true: return failure("invalid_native_npc_motion_state")
 		for field in ["choice","draws","doors","pending_media","pending","result"]:
 			if not s[field] is Dictionary: return failure("invalid_native_npc_motion_state")
@@ -1219,4 +1271,4 @@ func release_impulse(owner: Object, request: Dictionary) -> bool:
 	return true # Active impulse strength/direction remain until motion consumes them.
 
 func _without_preparation(state: Dictionary) -> Dictionary:
-	var copy := state.duplicate(); copy.erase("preparation"); copy.erase("route_until"); return copy
+	var copy := state.duplicate(); copy.erase("preparation"); copy.erase("route_until"); copy.erase("wings"); return copy

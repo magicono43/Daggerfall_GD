@@ -20,6 +20,36 @@ and reference the NPC tactical purpose for each grant. Loot uses the
 Original data, mappings and limits are in the
 [dungeon evidence](../../../design_docs/development/evidence/M3-DUNGEON-MECHANICS-2026-12-23.md).
 
+### Creature strikes and the Seducer
+
+A monster's `strike` in [physical combat](../combat/physical.json)
+selects a phase. Set it to `none` to disable the hook. The phase owns
+frequency and must use the monster route and `magic.condition-contact-v1`.
+The same ID in [MAGIC contacts](../magic/condition_contacts.json) binds
+exactly one of the following fields.
+
+| Contact field | Stock behavior |
+| --- | --- |
+| `model` | Zombie and Mummy use the existing disease list C models. Their strike chances are 2% and 5% per positive component. |
+| `paralysis_spell` | Spider and Giant Scorpion deliver `classic-spell-061` (legacy 66) to the struck actor. The replacement must be a touch spell with one timed paralysis effect. Incumbent paralysis prevents another cast. |
+| `fatigue_per_damage` | Lamia and Nymph drain two displayed points per point of positive physical damage before health limits. The accepted integer range is 1–64. CHAR uses 64 internal units per displayed point. |
+
+The Seducer has Transfer Health and Energy Leech. Its
+[`seducer-wings` movement policy](movement.json) requires a dry ground
+body, flight probes and a compatible [visual profile](classic_visuals.json).
+In `wings`, `target_ns` counts time targeting the player (1–600 billion ns).
+Being hurt while targeting the player skips the wait. `transition_ns`
+runs the change once (1–60 billion ns). The three single-direction states
+are `transform`, `winged` and `winged-attack`. NPC determines the transition
+duration, AV samples the transition by normalized progress, and COMBAT
+controls the attack. A fourth single-direction state `winged-cast` may
+supply a separate spell sequence. To distinguish the final corpse, set
+`corpse_form.winged_variant` to an ID in the selected [corpse policy](../combat/m2_corpses.json)
+variant map. The stock Seducer uses TEXTURE.400 record 5 after the
+change and record 6 otherwise. Choose a regular ground movement profile to disable
+the change. Patches to nested records replace those fields together.
+See the [follow-up evidence](../../../design_docs/development/evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).
+
 ## One-use weapon poison, 2026-12-21
 
 [Outfits](outfits.json) includes a loadout map and reusable policies.
@@ -62,7 +92,8 @@ The later loose patch keeps the package's chance. Restart to republish.
 
 * `minimum_level` is an inclusive integer from 1 to 1,000,000 using the
   captured player level. `chance` is an integer from 0 to 100. Zero
-  disables both draws. Stock uses 2 and 5. A successful roll selects one
+  disables both draws. The stock minimum level is 2. The Assassin chance
+  is 60%, while other eligible loadouts use 5%. A successful roll selects one
   of 1–256 ordered positions uniformly. Duplicates give extra weight.
   The shipped eight are the specific exposures for IDs 128–135. The
   expanded example includes Sursum outside that range.

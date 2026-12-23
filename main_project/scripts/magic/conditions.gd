@@ -45,6 +45,8 @@ func release_physical_phase(request: Dictionary) -> Dictionary: return contacts.
 func physical_supported(id: String) -> Dictionary:
 	var bound: Dictionary = contacts.binding(id)
 	if not bound.ok: return bound
+	if bound.value.has("fatigue_per_damage"): return {"ok":true}
+	if bound.value.has("paralysis_spell"): return contacts.touch_spell(bound.value.paralysis_spell)
 	var read := model(bound.value.model)
 	return {"ok":true} if read.ok and read.value.action in ["poison","disease"] and read.value.save_type in ["poison","disease"] else fail("Qualified ordinary physical exposure model required.")
 func rest_current(scope: String, version: int) -> bool: return version == 1 and scope == _scope and ready()
@@ -255,8 +257,13 @@ func release(operation: String) -> Dictionary:
 	if _busy or _application.get("operation") != operation or _application.get("phase") != "done": return fail("Exact completed condition application required.")
 	_application.clear(); return maintenance()
 func attribute_request_current(request: Dictionary) -> bool: return _busy and not _attribute.is_empty() and _attribute == request
-func vital_operation_current(request: Dictionary) -> bool: return _busy and _event.get("vital") == request and _event.get("phase") in ["intake","consequence","release"]
-func consequence_current(request: Dictionary, result: Dictionary) -> bool: return vital_operation_current(request) and _event.get("result") == result
+func vital_operation_current(request: Dictionary) -> bool:
+	if not _busy: return false
+	if contacts.work.get("phase") == "drain": return contacts.work.get("vital") == request
+	return _event.get("vital") == request and _event.get("phase") in ["intake","consequence","release"]
+func consequence_current(request: Dictionary, result: Dictionary) -> bool:
+	if not vital_operation_current(request): return false
+	return (contacts.work if contacts.work.get("phase") == "drain" else _event).get("result") == result
 func physical_resource_handoff(request: Dictionary) -> Dictionary:
 	if not vital_operation_current(request) or contacts.work.get("request",{}).is_empty(): return {}
 	return _core.get_ref().physical.resource_handoff_context(self,contacts.work.request)

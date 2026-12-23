@@ -1,3 +1,14 @@
+**2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
+NPC motion states for a transforming actor carry only the matching
+movement profile ID and capped elapsed nanoseconds. Check the clock
+against that definition, body, mode and actor on native validation.
+Restore air clearance only for completed transformations. Keep the
+base capsule identity. Initial placement remains grounded. The state
+ends when the actor leaves NPC motion ownership. LOC saves a remaining
+zero-vector delay through the visit cooldown field. QUEST conditions
+read existing character state without adding another saved flag.
+Outstanding physical contact or MAGIC delivery work still blocks capture.
+
 **December 22, 2026.** The [PH lift repair](evidence/PH-MOVING-REMAINS-2026-12-22.md)
 extends settled `corpse-native-v2` placement with a discriminated
 `source-lift-v1` support. Keep the ordinary static branch. Retain the

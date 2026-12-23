@@ -100,7 +100,7 @@ static func orientation(forward: Vector3, toward_camera: Vector3) -> int:
 static func frame_index(direction: Dictionary, state: String, phase: float, attack: Dictionary) -> int:
 	var count: int = direction.images.size()
 	if state == "attack" and attack.has("image_slot"): return attack.image_slot
-	if state in ["attack","cast","bow"]:
+	if state in ["attack","cast","bow","winged-attack","winged-cast"]:
 		var strike: int = direction.strike
 		if attack.elapsed_ns < attack.windup_ns:
 			return mini(strike-1,int(float(attack.elapsed_ns)/float(attack.windup_ns)*strike))
@@ -205,6 +205,7 @@ func advance(packet: Dictionary) -> void:
 		var moving: bool = instance.last_sole.is_finite() and sole.distance_squared_to(instance.last_sole) > 0.00000001
 		instance.last_sole = sole
 		var state := "move" if moving else "idle"
+		if instance.profile.value.states.has("winged") and core.movement.winged(actor): state = "winged"
 		if instance.state != state: instance.phase = 0.0
 		instance.state = state
 		if audible and instance.has("audio"): _advance_audio(actor,instance,pose,moving,int(packet.elapsed_ns))
@@ -413,10 +414,18 @@ func render() -> void:
 		if state == "hurt" and preferences != null and not preferences.value(preferences.BLOOD) and instance.profile.value.get("hurt_blood",true): state = living_state
 		if epoch != _binding_epoch or generation != _generation: return
 		if omitted: continue
-		var value: Dictionary = states[state]
-		var direction := orientation(pose.forward,camera.global_position-pose.position)
-		var sequence: Dictionary = value.directions[direction]
 		var phase: float = instance.phase
+		if states.has("transform") and state != "death":
+			var progress: float = core.movement.wing_phase(actor)
+			if progress == 1.0:
+				state = "winged-attack" if not attack.is_empty() and living_state in ["attack","cast","bow"] else "winged"
+				if not cast.is_empty() and states.has("winged-cast"): state = "winged-cast"
+			elif progress >= 0.0:
+				state = "transform"
+				phase = progress
+		var value: Dictionary = states[state]
+		var direction := 0 if value.directions.size() == 1 else orientation(pose.forward,camera.global_position-pose.position)
+		var sequence: Dictionary = value.directions[direction]
 		if state in ["hurt","death"]: phase = minf(0.999999,float(instance.cue_ns)/1e9*float(value.fps)/value.directions[0].images.size())
 		var index := frame_index(sequence,state,phase,attack)
 		var id: String = sequence.images[index]

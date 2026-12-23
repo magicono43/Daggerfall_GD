@@ -429,6 +429,19 @@
       }
     },
     {
+      "id": "classic-spell-048",
+      "value": {
+        "schema": "npc-spellcasting-v1",
+        "kind": "spell",
+        "purpose": "harm",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyEntity.SeducerSpells, SPELLS.STD index 52, Transfer Health",
+          "license": "DFU MIT, external Bethesda data",
+          "authority": "NPC-005-D03, NPC-016-D01 through D05"
+        }
+      }
+    },
+    {
       "id": "classic-spell-062",
       "value": {
         "schema": "npc-spellcasting-v1",

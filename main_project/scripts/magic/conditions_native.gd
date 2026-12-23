@@ -36,7 +36,7 @@ func save_validate(p: Dictionary) -> Dictionary:
 			else:
 				if not D.keys(r.source,["kind","caster","attack","component","effect","contact","contact_signature"]) or not D.IDs.valid_id(r.source.attack) or not D.IDs.valid_id(r.source.component) or not D.IDs.valid_id(r.source.contact) or not r.source.contact_signature is String: return fail("Stable original physical exposure required.")
 				var bound: Dictionary = a.contacts.binding(r.source.contact)
-				if not bound.ok or bound.value.model != r.source.effect or bound.signature != r.source.contact_signature: return fail("Required creature exposure mapping changed.")
+				if not bound.ok or bound.value.get("model") != r.source.effect or bound.signature != r.source.contact_signature: return fail("Required creature exposure mapping changed.")
 			var profile: Dictionary = a.profile(r.profile)
 			if not profile.ok or profile.value != r.model or profile.signature != r.signature: return fail("Required current condition profile is absent or changed.")
 			var model: Dictionary = a.model(r.source.effect)

@@ -8,7 +8,7 @@ const ANSWERS := {
 	4:["bow","bow arrow","crossbow","bows","crossbows"],6:["one","1"],
 	23:["benefactor","the benefactor"],24:["shut up","shutup","shaddup"],
 	64:["yes","ok","i agree","y","agreed","done","fine","okay","sure","yep"]}
-const COMMANDS := [9,11,12,14,16,17,18,20,21,22,23,24,25,26,28,30,31,99]
+const COMMANDS := [9,11,12,14,16,17,18,20,21,22,23,24,25,26,28,29,30,31,99]
 const DOORS := [16,17,18,20]
 
 static func patch_reason(patches: Variant) -> String:
@@ -26,12 +26,18 @@ static func patch_reason(patches: Variant) -> String:
 					if not N.integer(v,0,10) or int(v) not in [0,1,2,3,5,6,8,9,10]: return "Unknown action trigger."
 				"flag":
 					if int(patch.kind) not in [12,30,31] or not N.integer(v,0,63): return "Invalid classic story flag."
+				"when":
+					if not v is Dictionary or v.size() != 2 or not N.integer(v.get("flag"),0,63) or not v.get("set") is bool:
+						return "Expected a classic flag and its required boolean value."
+				"motion_axis":
+					if int(patch.kind) not in [1,8] or not v is Dictionary or v.size() != 2 or not N.integer(v.get("raw"),7,255) or not N.integer(v.get("use"),1,6):
+						return "Expected the exceptional raw axis and an explicit replacement."
 				"spell":
 					if int(patch.kind) != 9 or not N.integer(v,0,255): return "Invalid classic trap spell."
 				"damage":
 					if int(patch.kind) not in [21,22,23,24,25,28] or not N.integer(v,0,255): return "Invalid trap amount."
 				"text":
-					if int(patch.kind) not in [11,12,30,99] or not v is String or v.strip_edges().is_empty() or v.length() > 2048: return "Invalid action text."
+					if int(patch.kind) not in [11,12,29,30,99] or not v is String or v.strip_edges().is_empty() or v.length() > 2048: return "Invalid action text."
 				"answers":
 					if int(patch.kind) not in [12,30] or not v is Array or v.is_empty() or v.size() > 64 or v.any(func(a): return not a is String or a.strip_edges().is_empty() or a.length() > 20 or a.contains("\n") or a.contains("\r")): return "Invalid riddle answers."
 				_: return "Unsupported dungeon action override."
@@ -69,6 +75,9 @@ static func compile_program(provider: RefCounted, owner: RefCounted, placements:
 				"trigger":int(patch.get("trigger",trigger)),"source":Hash.digest(r),"origin":(Frame.placement(p)*Frame.pose(r.transform)).origin,
 				"axis":int(r.magnitude if flat else action.axis),"amount":int(action.get("magnitude",r.get("magnitude",0))),
 				"link":p.id+"/"+target if not target.is_empty() else "","patch":patch}
+			if patch.has("motion_axis") and (not r.has("action_axis_metadata") or op.axis != int(patch.motion_axis.raw)):
+				return invalid(key,"Motion correction no longer matches the source axis.")
+			if door and patch.has("when"): return invalid(key,"Gate the control, not an ordinary leaf.")
 			if kind == 31 or patch.has("flag"):
 				op.flag = int(patch.get("flag",op.axis))
 				if op.flag < 0 or op.flag >= 64: continue
@@ -81,16 +90,27 @@ static func compile_program(provider: RefCounted, owner: RefCounted, placements:
 				op.kind = 12
 				op.answers = patch.get("answers",ANSWERS.get(index,[]))
 				if op.answers.is_empty(): continue
+			elif kind == 29:
+				# DFU has no Dialogue delegate. Preserve the normal successor
+				# and require explicit content for an actual message.
+				if not patch.has("text"): op.reference = "dialogue-without-handler"
+			elif kind in [16,17] and not door:
+				# GetDoor() fails on a TRP. Do not borrow a nearby door.
+				op.reference = "missing-lock-component"
 			elif kind in DOORS and not door:
 				# DFU adds DaggerfallActionDoorSpecial to non-door open/close models.
 				if flat or kind not in [18,20]: continue
 				op.special = true
 			elif kind <= 8:
-				if r.has("action_axis_metadata"): continue
-				if flat:
+				if r.has("action_axis_metadata") and not patch.has("motion_axis") and r.action_axis_metadata.dfu_baseline == "zero-motion-vector":
+					# DFU still activates the next object and occupies the
+					# original duration. This does not qualify an unknown axis.
+					op.reference = "zero-motion-vector"
+					op.wait = float(action.duration)/20.0
+				elif flat:
 					if kind not in range(2,8) or op.axis <= 0 or op.axis > 255: continue
 				elif not selected.has(key):
-					var motion: Dictionary = provider._motion(owner,r)
+					var motion: Dictionary = provider._motion(owner,r,patch.get("motion_axis",{}))
 					if not motion.ok: return motion
 					if not motion.has("value"): continue
 					op.motion = motion.value
@@ -118,6 +138,7 @@ static func compile_program(provider: RefCounted, owner: RefCounted, placements:
 		var spec := {"key":key,"model":op.model,"action":op.kind,"trigger":op.trigger,"link":"",
 			"program_source":op.source,"program_link":op.link,"sweep_contacts":[]}
 		if op.has("motion"): spec.motion = op.motion; op.erase("motion")
+		if op.patch.has("motion_axis"): spec.motion_axis = op.patch.motion_axis
 		selected[key] = spec
 	return {"ok":true,"secrets":selected.values(),"program":ops}
 

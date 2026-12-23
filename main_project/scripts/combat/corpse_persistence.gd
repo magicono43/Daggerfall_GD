@@ -145,6 +145,12 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var npc_payload: Dictionary = payloads.get("base/npc",{})
 		var construction: Dictionary = npc_payload.get("records",{}).get(npc_payload.get("actors",{}).get(actor,""),{})
 		if construction.is_empty() or not N.equal_input(state.source.body,construction.body) or state.source.archetype != construction.definition or state.source.inventory != construction.get("inventory",{}) or state.source.layout != construction.loadout.equipment_layout or state.source.layout_ticket != construction.request.layout_ticket or state.source.policy != construction.archetype.get("corpse",""): return fail("Corpse source differs from its retained NPC construction.")
+		# The dead actor has released its live movement clock. Only the
+		# selected form is needed by the surviving corpse and its presentation.
+		var form: Dictionary = construction.archetype.get("corpse_form",{})
+		var base: String = form.get("variant","default")
+		if state.source.get("variant") not in [base,form.get("winged_variant",base)]:
+			return fail("Corpse form differs from the declared actor variants.")
 		var record: Dictionary = characters.get(actor,{}).get("record",{})
 		if record.get("lethal",{}).get("dead") != state.event or record.get("current",{}).get("health") != 0 or npc.get(actor,{}).get("event") != state.event: return fail("Corpse lacks the exact CHAR/NPC death association.")
 		var container := {}

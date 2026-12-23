@@ -1,5 +1,10 @@
 # M3 playable locations, World Map and Fast Travel
 
+**2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
+The generated dungeon work now includes conditional action chains,
+exceptional-axis handling, additional creature strikes and a saved
+Seducer transformation. The same parent gates and review limits apply.
+
 **User direction, 2026-12-22.** Bring the World Map and usable Fast Travel
 into [M3](MILESTONES.md#m3) before civilian and service population. These
 are delivery and acceptance changes. The approved

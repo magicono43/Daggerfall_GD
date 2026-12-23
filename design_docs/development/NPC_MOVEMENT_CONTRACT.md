@@ -1,3 +1,15 @@
+**2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
+A dry ground profile may declare `wings` with a required flight policy.
+While the player is targeted, count eligible simulation time once per
+interval. Injury skips the waiting period. Continue a started transition
+even if the target changes. Retain the actor for updates during the
+transition. The stock adapter blocks new voluntary attacks and movement
+during the change. Forced motion and valid interrupts keep their owners.
+On completion retire the ground plan, expose air motion to MOVE and
+exclude this actor from both sides of infighting. Release the current
+clock and form with the actor. Native restore resumes the bounded clock
+under the matching policy without consuming offline time.
+
 **Dry Wraith, 2026-12-20.** [Ambient arrival and restore](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
 use the existing dry flight owner. The sole starts 1.5 m above valid support.
 Full height, radius, bounds, occupants, doors and blocked routes still

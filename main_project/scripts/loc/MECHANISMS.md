@@ -18,6 +18,16 @@ expand into explicit `sweep_contacts` under the same source guards as
 authored panels. Only qualified rotation and fixed scenery pairs can
 use this rule. Restore repeats the binding checks.
 
+A non-door occurrence may check a QUEST flag through `when`. Check
+every condition up to the next riddle before committing the segment.
+Successful answers release the next segment against current QUEST state.
+No trigger stores a history. Visit-local remaining delays include the
+DFU zero-vector wait for an unrecognized motion axis. Preserve raw
+parameters, target and diagnostic readiness alongside any qualified
+TRP or mod resolution. The layout exposes `reference_actions` for silent
+dialogue, componentless locks and zero-vector motions. This inventory
+is independent of unknown opcodes, which never execute or dispatch links.
+
 WORLD commits the destination before LOC can learn a directed route.
 QUEST owns the classic story flag beyond this visit. Ordinary action
 readiness and charges end with the visit. See the

@@ -42,7 +42,11 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if not D.keys(v,["schema","kind","value","provenance"]) or v.schema != VERSION or not v.provenance is Dictionary or v.provenance.is_empty(): return "Versioned condition record/provenance required."
 	var p: Variant = v.value
 	if v.kind == "contact":
-		if not D.keys(p,["model"]) or not D.IDs.valid_id(p.model): return "Explicit ordinary exposure model binding required."
+		if D.keys(p,["fatigue_per_damage"]):
+			if not D.N.integer(p.fatigue_per_damage,1,64): return "Positive fatigue loss per damage point required."
+		elif D.keys(p,["paralysis_spell"]):
+			if not D.IDs.valid_id(p.paralysis_spell): return "Paralysis spell ID required."
+		elif not D.keys(p,["model"]) or not D.IDs.valid_id(p.model): return "Explicit ordinary exposure model binding required."
 	elif v.kind == "model":
 		if not D.keys(p,["action","school","recipients","save_modifier","save_type","candidates","cure_profiles"]) or p.action not in ACTIONS or p.school not in preload("res://scripts/data/casting_rules.gd").SCHOOLS or p.recipients not in ["living-any","living-self","living-others"] or not D.N.integer(p.save_modifier,-1000000,1000000) or p.save_type not in ["spell","poison","disease"] or not p.candidates is Array or p.candidates.size() > 256 or not D.ids(p.cure_profiles): return "Complete supported exposure/remedy model required."
 		var total := 0; var seen := {}
@@ -73,7 +77,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var issues := []
 	for id: String in records:
 		var row: Dictionary = records[id].value
-		if row.kind == "contact":
+		if row.kind == "contact" and row.value.has("model"):
 			if records.get(row.value.model,{}).get("value",{}).get("kind") != "model" or records.get(row.value.model,{}).get("value",{}).get("value",{}).get("action") not in ["poison","disease"]: issues.append({"source":id,"reason":"Required executable ordinary contact exposure model missing."})
 			elif records[row.value.model].value.value.save_type not in ["poison","disease"]: issues.append({"source":id,"reason":"Physical contacts require an explicit poison/disease resistance type; no spell element exists."})
 		if row.kind != "model": continue

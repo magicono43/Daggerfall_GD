@@ -43,6 +43,8 @@ func _result(kind: String) -> Dictionary:
 func _advance() -> Dictionary:
 	var a: RefCounted = _owner.get_ref(); var c: RefCounted = a._core.get_ref(); var request: Dictionary = work.request
 	if work.phase == "done": return work.result.duplicate(true)
+	if work.phase == "touch": return _touch()
+	if work.phase == "drain": return _drain()
 	if work.phase == "prepare":
 		var effect: String
 		if request.has("weapon"):
@@ -51,6 +53,12 @@ func _advance() -> Dictionary:
 			var bound := binding(request.definition.record)
 			if not bound.ok: return bound
 			work.binding = bound
+			if bound.value.has("paralysis_spell"):
+				work.phase = "touch"
+				return _touch()
+			if bound.value.has("fatigue_per_damage"):
+				work.phase = "drain"
+				return _drain()
 			effect = bound.value.model
 		var entry := {"effect":effect,"settings":{}}
 		var model: Dictionary = a.model(entry.effect)
@@ -111,3 +119,83 @@ func release(request: Dictionary) -> Dictionary:
 	if a._busy or not c.physical.effect_request_current(a,request,true) or pending.get(request.operation,{}).get("request") != request: return fail("Exact consumed COMBAT exposure result required.")
 	pending.erase(request.operation); return {"ok":true}
 func retire() -> void: work.clear(); pending.clear()
+
+func touch_spell(id: String) -> Dictionary:
+	var c: RefCounted = _owner.get_ref()._core.get_ref()
+	var read: Dictionary = c.magic.definitions.point_query("magic.definitions",{"op":"spell","id":id})
+	if not read.ok: return read
+	if read.spell.target != "touch" or read.spell.effects.size() != 1: return fail("Single creature touch spell required.")
+	var timed: Dictionary = c.timed_effects.model(read.spell.effects[0].effect)
+	if not timed.ok or timed.value.action != "paralysis": return fail("Timed paralysis model required.")
+	var supported: Dictionary = c.health_effects.compatibility(read.spell)
+	if not supported.ok: return supported
+	return {"ok":true,"selection":{"settings":read.spell,"spell":id,"entry":id,"fingerprint":read.fingerprint},"effect_rules":supported.fingerprint}
+
+func payload_current(payload: Dictionary) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	return a._busy and work.get("phase") == "touch" and work.get("payload") == payload and a._core.get_ref().physical.effect_request_current(a,work.request)
+
+func _touch() -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	var r: Dictionary = work.request
+	if not work.has("payload"):
+		if c.timed_effects.statuses(r.target).paralyzed: return _result("resisted")
+		var read := touch_spell(work.binding.value.paralysis_spell)
+		if not read.ok: return read
+		var power: Dictionary = c.actors.magic_context(r.session,r.actor,[])
+		if not power.ok: return power
+		var cast: Dictionary = c.casting.contact_cast(a,r)
+		if not cast.ok: return cast
+		work.payload = {"session":r.session,"caster":r.actor,"cast":cast.cast,"selection":read.selection,
+			"power":{"level":power.level},"controlled":false,"receiver":cast.receiver,
+			"payment":{"cost":0,"debit":0},"effect_rules":read.effect_rules,"contact":r.operation}
+		# The parent melee contact supplies the physical witness.
+		work.delivery = {"kind":"physical-contact","mode":"touch","targets":[r.target],"origin":[]}
+	if not work.has("ticket"):
+		var prepared: Dictionary = c.health_effects.delivery_prepare(work.payload,work.delivery)
+		if not prepared.ok: return prepared
+		work.ticket = prepared.ticket
+	var committed: Dictionary = c.health_effects.delivery_commit(work.ticket,work.payload,work.delivery)
+	if not committed.ok: return committed
+	var released: Dictionary = c.health_effects.delivery_finish(work.ticket)
+	if not released.ok: return released
+	return _result("applied" if c.timed_effects.statuses(r.target).paralyzed else "resisted")
+
+## FormulaHelper.FatigueDamage uses displayed points. CHAR uses 1/64 points.
+## Keep intake and collapse acknowledgement only until this strike settles.
+func _drain() -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	var r: Dictionary = work.request
+	if not work.has("vital"):
+		var boundary: Dictionary = c.provider.magic_actor_boundary({"session":r.session,"actor":r.target})
+		if not boundary.ok: return boundary
+		var vital: Dictionary = c.actors.vital_projection(r.session,r.target)
+		if not vital.ok: return vital
+		if vital.zero_health or int(vital.current.fatigue) <= 0: return _result("resisted")
+		var units := mini(int(vital.current.fatigue),64*int(r.D0)*int(work.binding.value.fatigue_per_damage))
+		work.vital = {"schema":"vital-intake-v1","caller":"magic-condition","session":r.session,"actor":r.target,
+			"operation":r.operation,"content":vital.content,"revision":vital.revision,"pool":"fatigue","unit":"internal-64",
+			"action":"damage","amount":units,"attribution":{"source":r.actor,"cause":"fatigue","component":r.definition.record}}
+	if not work.has("result"):
+		var admitted: Dictionary = c.resource_consequences.admit(a,work.vital)
+		if not admitted.ok: return admitted
+		if not admitted.get("allowed",false):
+			if admitted.get("reason") != "unsupported-npc-fatigue-depletion": return fail(admitted.get("reason","Fatigue consequence unavailable."))
+			c.diagnostic.emit(admitted.reason)
+			return _result("resisted")
+		var result: Dictionary = c.actors.vital_intake(a,work.vital)
+		if not result.ok: return result
+		work.result = result
+	if not work.get("settled",false):
+		var consequence: Dictionary = c.resource_consequences.settle(a,work.vital,work.result)
+		if not consequence.ok: return consequence
+		work.settled = true
+	if not work.get("acknowledged",false) and work.result.get("phase") != "dead":
+		var acknowledged: Dictionary = c.actors.acknowledge_vital(a,work.vital)
+		if not acknowledged.ok: return acknowledged
+		work.acknowledged = true
+	var released: Dictionary = c.actors.release_vital(a,work.vital)
+	if not released.ok: return released
+	return _result("applied")

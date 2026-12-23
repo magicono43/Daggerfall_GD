@@ -349,7 +349,7 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 		var target: String = state.delivery.targets[state.target]
 		# Drinking validates the living actor and carried unit through CHAR
 		# and ITEM. No spatial sweep or spell contact is involved.
-		if state.entry == 0 and state.current.is_empty() and not payload.has("potion") and state.delivery.get("kind") != "trap":
+		if state.entry == 0 and state.current.is_empty() and not payload.has("potion") and state.delivery.get("kind") != "trap" and not payload.has("contact"):
 			var contact: Dictionary = c.casting.world.recipient_current(payload.caster,state.delivery,target)
 			if not contact.ok: return contact
 			if not contact.eligible: state.target += 1; continue

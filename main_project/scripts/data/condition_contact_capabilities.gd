@@ -16,4 +16,7 @@ static func physical_model(resources: Dictionary, model: Dictionary) -> bool:
 	var conditions: Dictionary = resources.get("magic.conditions:profiles",{}).get("records",{})
 	var binding: Dictionary = conditions.get(id,{}).get("value",{})
 	var exposure: Dictionary = conditions.get(binding.get("value",{}).get("model",""),{}).get("value",{})
-	return model.get("model") == "monster" and phase.get("kind") == "phase" and phase.get("phase") == "strike" and phase.get("provider") == "magic.condition-contact-v1" and phase.get("routes") == ["monster"] and binding.get("kind") == "contact" and exposure.get("kind") == "model" and exposure.get("value",{}).get("action") in ["poison","disease"]
+	var qualified: bool = model.get("model") == "monster" and phase.get("kind") == "phase" and phase.get("phase") == "strike" and phase.get("provider") == "magic.condition-contact-v1" and phase.get("routes") == ["monster"] and binding.get("kind") == "contact"
+	if not qualified: return false
+	if binding.value.has("fatigue_per_damage") or binding.value.has("paralysis_spell"): return true
+	return exposure.get("kind") == "model" and exposure.get("value",{}).get("action") in ["poison","disease"]

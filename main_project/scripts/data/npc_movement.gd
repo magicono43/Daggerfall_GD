@@ -66,9 +66,15 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if v.has("speed_per_point"):
 		if not E.number(v.speed_per_point,0,1): return "Bounded movement per Speed point required."
 		v = v.duplicate(); v.erase("speed_per_point")
+	var transforms := v.has("wings")
+	if transforms:
+		var w: Variant = v.wings
+		if v.get("mode") != "ground" or not v.has("flight") or not E.keys(w,["target_ns","transition_ns"]) or not E.N.integer(w.target_ns,1,600000000000) or not E.N.integer(w.transition_ns,1,60000000000):
+			return "Wing transformation requires ground, flight and bounded nanosecond clocks."
+		v = v.duplicate(); v.erase("wings")
 	if v.has("flight"):
 		var flight: Variant = v.flight
-		if v.get("mode") != "air" or not E.keys(flight,["vertical_step","vertical_probes"]) or not E.number(flight.vertical_step,0.05,1) or not E.N.integer(flight.vertical_probes,1,8) or float(flight.vertical_step)*int(flight.vertical_probes) > 4: return "Bounded air-only vertical detour policy required."
+		if (not transforms and v.get("mode") != "air") or not E.keys(flight,["vertical_step","vertical_probes"]) or not E.number(flight.vertical_step,0.05,1) or not E.N.integer(flight.vertical_probes,1,8) or float(flight.vertical_step)*int(flight.vertical_probes) > 4: return "Bounded air-only vertical detour policy required."
 		v = v.duplicate(); v.erase("flight")
 	for field in ["preparation_ns","route_ns"]:
 		if not v.has(field): continue

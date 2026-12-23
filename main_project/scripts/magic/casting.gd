@@ -166,9 +166,23 @@ func dungeon_pending() -> bool:
 		if flight.payload.has("trap"): return true
 	return false
 
+## A physical strike already established the recipient and positive damage.
+## Allocate one ordinary cast ID without targeting a second time or charging MP.
+func contact_cast(owner: RefCounted, request: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if _busy or _controlled or owner != c.conditions or not c.physical.effect_request_current(owner,request) or _scope not in ["",request.session]:
+		return fail("stale_contact","Current creature strike required.")
+	var loaded := _load()
+	if not loaded.ok: return loaded
+	if _serial >= 9007199254740990: return fail("sequence_exhausted","Cast identity exhausted.")
+	_scope = request.session
+	_serial += 1
+	return {"ok":true,"cast":"cast-"+str(_serial),"receiver":_receiver_id}
+
 func effect_request_current(payload: Dictionary) -> bool:
 	var c: RefCounted = _core.get_ref()
 	if payload.get("session") == c.snapshot().session and payload.get("receiver") == _receiver_id:
+		if payload.has("contact"): return c.conditions.contacts.payload_current(payload)
 		if not _trap_payload.is_empty() and _trap_payload == payload: return true
 		if c.health_effects.potions.payload_current(payload): return true
 		if c.items.enchantments.payload_current(payload): return true

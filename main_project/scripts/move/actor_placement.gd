@@ -168,6 +168,7 @@ func native_commit(owner: Object, packet: Dictionary, r: Dictionary, body: Dicti
 		# The incoming MOVE participant has validated this exact actor's
 		# unresolved segment and linked it to the saved motion cursor.
 		_native_permit["falling"] = packet.payload.get("npc_falls",{}).get("actors",{}).has(r.actor)
+		_native_permit["winged"] = core.movement.winged(r.actor)
 	var result := commit(r,body,sole,forward,func(_r): return {"ok":core.reconstruction.participant_current(owner,packet)})
 	if result.ok: release_construction(r) # Native link consumed placement; current body survives.
 	_native_permit.clear()
@@ -269,7 +270,7 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 			for index in range(0,contacts.size()-1,2): depth = maxf(depth,contacts[index].distance_to(contacts[index+1]))
 			return failure("blocked","Capsule "+str(sole)+" height "+str(body.height)+" penetration "+str(depth)+" m overlaps "+str(overlaps.map(func(hit: Dictionary): return assembly._hit_record(hit.collider,hit.shape))))
 	var support_policy: Dictionary = _native_permit.get("surface",{}) if _native_permit.get("request") == r else r.get("surface",{})
-	if body.locomotion in ["flying","swimming"] or (_native_permit.get("request") == r and _native_permit.get("falling",false)):
+	if body.locomotion in ["flying","swimming"] or (_native_permit.get("request") == r and (_native_permit.get("falling",false) or _native_permit.get("winged",false))):
 		pass # Full volume, bounds and occupants still apply to airborne poses.
 	elif not support_policy.is_empty():
 		# Use the existing live MOVE kernel for continued poses, including Jolt's
@@ -842,7 +843,7 @@ func _probe_current_motion(scope: String, actor: String, displacement: Vector3, 
 	if mode == "ground" and absf(displacement.y) > 0.000001: return failure("ground_vertical_request")
 	var state: Dictionary = _bodies[actor]
 	if (mode == "aquatic") != (state.body.locomotion == "swimming"): return failure("locomotion_mismatch")
-	if mode == "air" and state.body.locomotion != "flying": return failure("locomotion_mismatch")
+	if mode == "air" and state.body.locomotion != "flying" and not _core.get_ref().movement.winged(actor): return failure("locomotion_mismatch")
 	var position: Vector3 = state.node.global_position
 	if clearance_height == 0.0: return _probe_body_motion(scope,actor,displacement,tuning,mode,position,prepared)
 	var original: CollisionShape3D = state.motor._shape
@@ -866,7 +867,7 @@ func probe_air_route(owner: RefCounted, scope: String, actor: String, ticket: Di
 	var admitted := _motion_context(owner,scope,actor,ticket)
 	if not admitted.ok: return admitted
 	var s: Dictionary = _bodies[actor]
-	if s.body.locomotion != "flying" or points.is_empty() or points.size() > 3: return failure("invalid_air_route")
+	if (s.body.locomotion != "flying" and not owner.winged(actor)) or points.is_empty() or points.size() > 3: return failure("invalid_air_route")
 	var position: Vector3 = s.node.global_position
 	var length := 0.0
 	var path: Array = [position]
@@ -913,7 +914,7 @@ func first_air_route(owner: RefCounted, scope: String, actor: String, ticket: Di
 	var prepared := _route_context(owner,scope,actor,ticket,start)
 	if not prepared.ok or not prepared.available: return prepared
 	var state: Dictionary = _bodies[actor]
-	if state.body.locomotion != "flying": return failure("invalid_air_route")
+	if state.body.locomotion != "flying" and not owner.winged(actor): return failure("invalid_air_route")
 	var motor: Node = state.motor
 	if not motor.start_clear(prepared.space,start,tuning): return {"ok":true,"available":true}
 	var selected := _air_search(scope,actor,ticket,start,across,offsets,angles,tuning,bounds,level,directions,prepared,motor)
@@ -1081,7 +1082,7 @@ func advance_forced(owner: RefCounted, r: Dictionary, tuning: Dictionary) -> Dic
 	if valid.has("result"): return valid.result
 	var state: Dictionary = _bodies[r.actor]
 	if not r.motion.is_finite() or r.motion.length() > 8.0 or r.motion.y != 0 or not is_finite(r.drop) or r.drop < 0 or r.drop > 5.00001: return failure("invalid_forced_segment")
-	if r.mode not in ["ground","air"] or (r.mode == "air" and state.body.locomotion != "flying"): return failure("locomotion_mismatch")
+	if r.mode not in ["ground","air"] or (r.mode == "air" and state.body.locomotion != "flying" and not owner.winged(r.actor)): return failure("locomotion_mismatch")
 	var player := _player_capsule(r.session,r.layout_ticket,valid.context)
 	var shape: CapsuleShape3D = state.motor._shape.shape
 	var checked: Dictionary = state.motor.forced_segment(r.from,r.motion,tuning,r.airborne,r.drop)

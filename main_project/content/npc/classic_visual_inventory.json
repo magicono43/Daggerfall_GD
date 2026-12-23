@@ -11534,7 +11534,7 @@
 	"new_images": 3704,
 	"new_profiles": 73,
 	"new_records": 3839,
-	"pending": "Auxiliary ranged/spell/transform records and alternate multi-marker sequences retained as source inventory; future gameplay owners must explicitly select and qualify them. All archive frames are addressable images.",
+	"pending": "Seducer transformation and winged states use records 23 to 20. Other auxiliary records and alternate multi-marker sequences remain source inventory. All archive frames are addressable images.",
 	"schema": "classic-enemy-visual-inventory-v1",
 	"source_sha256": "743e92a606dccd7d32a491d5d93a3962cae8d7072c6d87e6763cc4bf145a967c"
 }

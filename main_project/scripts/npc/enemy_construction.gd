@@ -43,13 +43,17 @@ func confirm_defeat(authority: Object, scope: String, actor: String, event: Dict
 	_visual_revision += 1
 	var state: Dictionary = _residents[_actors[actor]]
 	var death_pose: Dictionary = placement.capture_death(core.corpses,scope,actor,state.request.layout_ticket)
+	# Capture the final form before movement releases its actor clock.
+	var form: Dictionary = state.archetype.get("corpse_form",{})
+	var variant: String = form.get("variant","default")
+	if form.has("winged_variant") and core.movement.winged(actor): variant = form.winged_variant
 	# Death retires this actor's intent, threat and unreleased attack work now,
 	# independently of corpse preparation or required owner acknowledgment.
 	core.sensing.actor_unavailable(self,scope,actor,"defeated")
 	core.movement.actor_unavailable(self,scope,actor)
 	core.combat.actor_unavailable(self,scope,actor)
 	core.physical.actor_unavailable(self,scope,actor)
-	core.corpses.capture(self,fact,{"policy":state.archetype.get("corpse",""),"gender":state.archetype.get("corpse_form",{}).get("gender","unspecified"),"variant":state.archetype.get("corpse_form",{}).get("variant","default"),"inventory":state.get("inventory",{}),"layout":state.loadout.equipment_layout,"pose":death_pose,"body":state.body.duplicate(true),"layout_ticket":state.request.layout_ticket.duplicate(true),"content":state.content,"archetype":state.definition.duplicate(true)})
+	core.corpses.capture(self,fact,{"policy":state.archetype.get("corpse",""),"gender":form.get("gender","unspecified"),"variant":variant,"inventory":state.get("inventory",{}),"layout":state.loadout.equipment_layout,"pose":death_pose,"body":state.body.duplicate(true),"layout_ticket":state.request.layout_ticket.duplicate(true),"content":state.content,"archetype":state.definition.duplicate(true)})
 	actor_defeated.emit(fact.duplicate(true))
 	return true
 signal actor_available(fact: Dictionary)

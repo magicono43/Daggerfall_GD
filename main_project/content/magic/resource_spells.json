@@ -446,7 +446,7 @@
         "variants": [
           "transfer-health.default"
         ],
-        "classic": [],
+        "classic": [{"type":11,"subtype":8,"variant":"transfer-health.default"}],
         "services": {
           "spellmaking": true,
           "enchanting": false,
@@ -454,7 +454,7 @@
         },
         "recipes": [],
         "provenance": {
-          "source": "Approved MAGIC-017/018/019; native resource effect increment, 2026-12-10",
+          "source": "MAGIC-017/018/019. DFU 1.1.1 Destruction/TransferHealth.cs, classic key 11/8.",
           "license": "Project-authored definitions/runtime; DFU MIT behavioral reference",
           "difference": "Replaceable native training values; fatigue display magnitudes convert once by64; magicka transfer is an explicit extension without a vanilla/starter spell"
         }

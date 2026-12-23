@@ -1854,17 +1854,17 @@
     {
       "id": "dungeon-orc-sergeant-loadout",
       "value": {
-        "quality": "fixed",
+        "quality": "player-level",
         "kind": "loadout",
         "provenance": {
           "source": "DFU 1.1.1 EnemyBasics 12 and ENEMY012.CFG",
           "career_sha256": "09c943fd8bfb9f6eb2249fc512c7edcd6fa04ca26b42129771aad2b67527b41f",
           "license": "DFU MIT, external Bethesda career and art",
-          "scope": "Project capsule, combat and equipment policies."
+          "scope": "DFU EnemyEntity.SetEnemyCareer assigns equipment variant 1 at player quality."
         },
-        "entries": [],
+        "entries": [{"mode":"outfit","variants":["dungeon-variant-1"]}],
         "schema": "npc-archetypes-v1",
-        "equipment_layout": "none",
+        "equipment_layout": "stock",
         "loot": {
           "profile": "dungeon-a-map-1-loot",
           "body": "male-human",
@@ -3083,7 +3083,8 @@
           "mode": "explicit",
           "tiers": [],
           "entries": [
-            "classic-spell-062"
+            "classic-spell-048",
+              "classic-spell-062"
           ]
         },
         "reaction": "hostile",
@@ -3132,13 +3133,14 @@
           "skill_offset": 30,
           "casting_skill": 80
         },
-        "movement": "door-capable",
+        "movement": "seducer-wings",
         "visual": "classic-29-male",
         "physical": "dungeon-daedra-seducer",
         "corpse": "dungeon-daedra-seducer",
         "corpse_form": {
           "gender": "unspecified",
-          "variant": "default"
+          "variant": "default",
+          "winged_variant": "winged"
         },
         "spellcasting": "stock-caster",
         "attack": "dungeon-daedra-seducer"

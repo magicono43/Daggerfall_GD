@@ -1,5 +1,13 @@
 # Reusable dungeon population — PH-07/08
 
+**2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
+The ordinary loadout map includes the human class careers, Orc,
+Orc Sergeant and Centaur. The Assassin's coating policy has a separate
+level and chance. Character and ITEM construction still decide what
+was equipped and whether the weapon can carry a coating. Zombie and
+submerged Zombie share a physical model. See the
+[creature guide](../../main_project/content/npc/README.md#creature-strikes-and-the-seducer).
+
 **[Generated roster](evidence/M3-DUNGEON-MECHANICS-2026-12-23.md), 2026-12-23.**
 For generated visits the winning dungeon rules map 60 fixed mobile IDs and
 select the dry population profile or separate type 19 underwater table.

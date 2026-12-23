@@ -1,3 +1,12 @@
+**2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
+A transforming profile supplies all three single-direction sequences
+`transform`, `winged` and `winged-attack`. Use NPC transition progress,
+then a looping winged pose or the existing release timing. An optional
+`winged-cast` sequence supplies the fourth spell frame. Mobile 29
+uses archive 284 records 23, 22, 21 and 20. No animation callback
+decides flight, damage or allegiance. Normal states still require eight
+explicit directions.
+
 **PH-08 / PH-16, 2026-12-20.** [Additional in-world profiles](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
 share images by resource identity. Optional profile booleans `spectral`
 and `no_shadow` default to false. The former applies DFU's spectral
@@ -239,8 +248,9 @@ points to **Retry enemy presentation** in Pause. The failure alone grants no
 simulation hold. Installed content changes require configuration repair and
 restart. No optional image
 fallback exists. Deliberate legacy omission and explicit death omission are the
-only baseline omissions. Unsupported animated 3D/shader/executable, spell,
-ranged and transformation providers are rejected/unavailable rather than inferred.
+only baseline omissions. Extra spell, ranged and transformation
+states require their respective qualified bindings above. Animated 3D
+models, procedural shaders and executable sprite providers remain unsupported.
 
 Sprites use upright camera billboards, unlit palette color, alpha scissor at 0.5,
 world depth and Classic nearest sampling. Each frame's normalized pivot is placed

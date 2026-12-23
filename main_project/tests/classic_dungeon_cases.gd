@@ -15,9 +15,13 @@ static func install(h) -> bool:
 	var installed := {NEAR:{"profile":"classic-dungeon-1","outside_distance":1.8,
 		"actions":{occurrence:{"kind":24,"damage":5,"trigger":1},
 			"placement-00006/record-00307":{"kind":9,"spell":7},
-			"placement-00006/record-00138":{"kind":30,"flag":42,"text":"How many keys open all six doors?","answers":["one","1"]}}}}
+			"placement-00006/record-00138":{"kind":30,"flag":42,"when":{"flag":42,"set":false},"text":"How many keys open all six doors?","answers":["one","1"]}}}}
 	var loose := {NEAR:{"outside_distance":2.25 if h.stage == "rdb-changed" else 2.0,
 		"actions":{occurrence:{"damage":7}}}}
+	if h.stage == "rdb-mod":
+		installed[LARGE] = {"actions":{"placement-00009/record-00317":{"kind":8,"motion_axis":{"raw":10,"use":2}}}}
+		loose[LARGE] = {"actions":{"placement-00009/record-00317":{"motion_axis":{"raw":10,"use":4}}}}
+		installed[ORSINIUM] = {"actions":{"placement-00001/record-00062":{"kind":29,"trigger":2,"text":"The door is barred."}}}
 	if not Mods._put(root.path_join("rules.json"),_patch(installed)): return false
 	if not Mods._put(root.path_join("mod.json"),{"manifest_version":1,"id":"gates","version":"1.0.0",
 			"name":"Gates","capabilities":["data.dungeon-crossing-v1"],"content":["rules.json"]}): return false
@@ -33,6 +37,23 @@ func inputs(h) -> void:
 	var loc: Node = h.core.world._assembly()
 	var registry: RefCounted = loc.registry
 	h.observations.examples = {}
+	for mapping in [[52,"classic-spell-048","transfer-health"],[66,"classic-spell-061","paralysis"]]:
+		var spell: Dictionary = registry.point_query("magic.definitions",{"op":"classic","legacy":mapping[0]})
+		h.check("classic creature spell "+str(mapping[0]),true,spell.ok)
+		if not spell.ok: return
+		h.check("spell ID "+str(mapping[0]),mapping[1],spell.id)
+		h.check("resolved effect "+str(mapping[0]),mapping[2],spell.spell.effects[0].effect)
+	for pair in [["zombie","disease-zombie-hit",2],["mummy","disease-mummy-hit",5],["spider","spider-touch-hit",100],["giant-scorpion","spider-touch-hit",100],["nymph","fatigue-leech-hit",100],["lamia","fatigue-leech-hit",100]]:
+		var profile: Dictionary = registry.query("combat.physical","profiles","dungeon-"+pair[0])
+		var phase: Dictionary = registry.query("combat.physical","profiles",pair[1])
+		h.check("creature contact "+pair[0],pair[1],profile.get("record",{}).get("value",{}).get("strike"))
+		h.check("contact frequency "+pair[0],pair[2],phase.get("record",{}).get("value",{}).get("frequency",{}).get("chance"))
+	var coatings: Dictionary = registry.query("npc.archetypes","catalog","starting-weapon-coatings").record.value.loadouts
+	h.check("Assassin weapon policy","assassin-weapon-poison",coatings.get("dungeon-assassin-loadout"))
+	h.check("Assassin poison chance",60,registry.query("npc.archetypes","catalog","assassin-weapon-poison").record.value.chance)
+	h.check("Orc Sergeant equipment",["dungeon-variant-1"],registry.query("npc.archetypes","catalog","dungeon-orc-sergeant-loadout").record.value.entries[0].variants)
+	h.check("both Seducer spells",["classic-spell-048","classic-spell-062"],registry.query("npc.archetypes","catalog","dungeon-daedra-seducer").record.value.spells.entries)
+	if not h.result().ok: return
 	for probe in [[CRYPT,5,1],[NEAR,8,2],[LARGE,14,1]]:
 		var site: String = probe[0]
 		var t := Time.get_ticks_usec()
@@ -59,6 +80,30 @@ func inputs(h) -> void:
 		row.placements = input.data.dungeon.placements
 		row.selected = input.data.classic_dungeon.secrets.size()
 		row.program = input.data.classic_dungeon.program
+		if site == LARGE and h.stage == "rdb-mod":
+			var key := "placement-00009/record-00317"
+			var corrected: Array = input.data.classic_dungeon.secrets.filter(func(s: Dictionary): return s.key == key)
+			h.check("actual source model still guarded",true,corrected.size() == 1 and corrected[0].has("motion"))
+			if not h.result().ok: return
+			h.check("original axis retained",10,row.program[key].axis)
+			h.check("loose motion wins",[0,-1,0],corrected[0].motion.axis)
+			h.check("replacement no longer waits",false,row.program[key].has("reference"))
+			h.check("original amount",true,is_equal_approx(496.0*TAU/2048.0,corrected[0].motion.amount))
+			# Exercise the actual reconstructed source rather than the
+			# pre-link byte shape kept in the axis diagnostics.
+			var placement: Dictionary = row.placements.filter(func(p: Dictionary): return p.id == key.get_slice("/",0))[0]
+			var block: Dictionary = loc.layouts.decode_block(registry,placement.block)
+			var record: Dictionary = block.definition.records.filter(func(r: Dictionary): return r.id == key.get_slice("/",1))[0]
+			var decoded: Dictionary = loc.layouts.classic.decode_model(int(record.model_id))
+			h.check("independent model read",true,decoded.ok)
+			if not decoded.ok: return
+			var resource: Dictionary = decoded.value.projection().provenance
+			const Plan = preload("res://scripts/data/mechanism_plan.gd")
+			h.check("rebuilt source and geometry match","",Plan.binding_reason(corrected[0],record,"",resource))
+			var stale: Dictionary = corrected[0].duplicate(true)
+			stale.motion_axis.use = 2
+			h.check("changed resolution rejected",false,Plan.binding_reason(stale,record,"",resource).is_empty())
+			h.check("changed geometry rejected",false,Plan.binding_reason(corrected[0],record,"",{"sha256":"0".repeat(64)}).is_empty())
 		if site == NEAR:
 			_contact_rules(h,loc,doors.rules,input.data.classic_dungeon.secrets)
 			if not h.result().ok: return
@@ -101,6 +146,11 @@ func inputs(h) -> void:
 					"model":r.get("model_id"),"tag":r.get("model",{}).get("description"),"texture":r.get("texture"),"axis":r.get("action_axis_metadata")}
 		h.observations.pending = trace
 		h.observations.orsinium = orc.data.classic_dungeon.program
+		if h.stage == "rdb-mod":
+			var dialogue: Dictionary = h.observations.orsinium["placement-00001/record-00062"]
+			h.check("explicit dialogue override","The door is barred.",dialogue.patch.get("text"))
+			h.check("dialogue trigger",2,dialogue.trigger)
+			h.check("explicit message replaces silent default",false,dialogue.has("reference"))
 	h.check("cemetery enemies",16,h.observations.examples[CRYPT].enemies)
 	h.check("cemetery loot",1,h.observations.examples[CRYPT].treasure)
 	h.check("forged gate",false,registry.point_query("world.arrivals",{"site":NEAR,"doorway":"rdb-wrong"}).ok)
@@ -134,7 +184,7 @@ func _action_contracts(h) -> void:
 	const Program = preload("res://scripts/data/dungeon_program.gd")
 	const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 	var id := "placement-00001/record-00001"
-	for bad: Dictionary in [{"kind":50},{"kind":30,"answers":["one"]},{"kind":24,"damage":256},{"kind":31,"flag":64},{"kind":12,"answers":[""]},{"kind":14,"spell":3}]:
+	for bad: Dictionary in [{"kind":50},{"kind":30,"answers":["one"]},{"kind":24,"damage":256},{"kind":31,"flag":64},{"kind":12,"answers":[""]},{"kind":14,"spell":3},{"kind":30,"when":{"flag":64,"set":false}},{"kind":1,"motion_axis":{"raw":11,"use":7}}]:
 		h.check("invalid action patch "+str(bad),false,Program.patch_reason({id:bad}).is_empty())
 	var pose := {"frame":Frame.FRAME,"position":[0,0,0],"rotation":[0,0,0]}
 	var question := {"id":"record-00001","transform":pose,"type":"flat","flags":2,"magnitude":0,"sound_index":6,
@@ -157,6 +207,17 @@ func _action_contracts(h) -> void:
 	h.check("unknown envelope preserved",128,flag.unused_action.raw.target_address)
 	question.action.target = "record-99999"
 	h.check("missing required target",false,Program.compile_program(null,null,placements,source,{},{}).ok)
+	var raw := {"kind":8,"axis":13,"magnitude":392,"target_address":0,"duration":24}
+	var resolved := raw.merged({"target":"","link_required":false,"link_classification":"absent"})
+	var trp := {"action":resolved,"model":{"description":"TRP"},"action_axis_metadata":{"raw":raw.duplicate()}}
+	const Motion = preload("res://scripts/data/mechanism_actions.gd")
+	h.check("DFU trapdoor axis",1,Motion.resolved_motion(trp,{}).axis)
+	h.check("DFU trapdoor angle",400,Motion.resolved_motion(trp,{}).magnitude)
+	h.check("unchanged classic amount",392,trp.action.magnitude)
+	h.check("explicit axis substitution",4,Motion.resolved_motion(trp,{"raw":13,"use":4}).axis)
+	h.check("changed axis guard",{},Motion.resolved_motion(trp,{"raw":12,"use":4}))
+	trp.action.target_address = 22
+	h.check("changed source target guard",{},Motion.resolved_motion(trp,{}))
 	var maps := preload("res://scripts/loc/automap_memory.gd").new()
 	var context := {"site":NEAR,"layout":NEAR,"visit":"visit-1"}
 	var retention := {"discovery_carryover":true,"highlight_carryover":true,"unlimited":true}
@@ -296,6 +357,8 @@ func geometry(h) -> void:
 			row.suppressed = read.suppressed
 			h.check("all retained doors operate "+site,[],read.pending_door_bindings)
 			row.actions = read.pending_action_bindings.size()
+			row.reference = read.reference_actions
+			h.check("known source actions classified "+site,0,row.actions)
 			row.sealed = read.sealed_borders
 			row.exits = read.traversal.doors.size()
 			row.omitted = read.bindings.values().filter(func(b: Dictionary): return b.get("omitted") == "non-start-exit").size()
@@ -316,12 +379,30 @@ func geometry(h) -> void:
 			row.paths = worker.mechanism_owner(ticket).paths.duplicate(true)
 			if site == ORSINIUM:
 				var active: Node = worker.mechanism_owner(ticket)
+				h.check("Orsinium reference defaults",10,row.reference.size())
+				h.check("no dialogue delegate",4,row.reference.values().count("dialogue-without-handler"))
+				h.check("no lock component",2,row.reference.values().count("missing-lock-component"))
+				h.check("no invented axes",4,row.reference.values().count("zero-motion-vector"))
+				h.check("linked lever retained","placement-00003/record-00110",active.program.get("placement-00003/record-00048",{}).get("link"))
+				h.check("pressure control retained","placement-00003/record-00238",active.program.get("placement-00003/record-00154",{}).get("link"))
+				h.check("lever duration",4.5,active.program.get("placement-00003/record-00110",{}).get("wait"))
+				h.check("axis diagnostics retained",4,read.pending_action_axis_bindings.size())
 				for id: String in ["placement-00003/record-00075","placement-00003/record-00163"]:
 					h.check("hidden leaf "+id,true,active.program.get(id,{}).get("special",false) and not active._states[id].ordinary and not active._targetable(active._states[id]))
 			if site == LARGE:
 				h.check("direct linked door",["placement-00007/record-00170","placement-00007/record-00189"],row.paths.get("placement-00007/record-00170",[]))
 				h.check("lever, trapdoor and linked lift",4,row.paths.get("placement-00008/record-00058",[]).size())
-				h.check("exceptional axis stays metadata",false,row.paths.has("placement-00009/record-00317"))
+				var key := "placement-00009/record-00317"
+				h.check("exceptional axis stays metadata",true,not read.action_axis_owner_ready and not worker.mechanism_owner(ticket).plan.nodes.get(key,{}).has("motion"))
+				h.check("DFU zero vector","zero-motion-vector",read.reference_actions.get(key))
+				var program: Dictionary = worker.mechanism_owner(ticket).program
+				var duration: float = program[key].wait
+				var saved := {"facts":{},"delay":{},"freeze":0.0}
+				if duration > 0.0:
+					saved.delay[key] = duration
+					h.check("zero vector duration remains a current cooldown",true,preload("res://scripts/loc/dungeon_actions.gd").valid(program,saved))
+				saved.delay[key] = duration+1.0
+				h.check("longer cooldown rejected",false,preload("res://scripts/loc/dungeon_actions.gd").valid(program,saved))
 			h.check("prepared map "+site,true,row.map.ok)
 			row.enemies = read.population.size()
 			row.treasure = read.treasure.size()

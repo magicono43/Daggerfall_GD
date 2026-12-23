@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('basic','disease','disease-native','native','mod-review','replacement','completion','invalid','calendar','contact','contact-native','contact-fatigue','contact-fatigue-capacity','contact-ward','contact-ward-poison','scaling','actors','benign')][string]$Stage='basic',
+    [ValidateSet('basic','disease','disease-native','native','mod-review','replacement','completion','invalid','calendar','contact','contact-native','contact-fatigue','contact-fatigue-capacity','contact-drain','contact-touch','wings','contact-ward','contact-ward-poison','scaling','actors','benign')][string]$Stage='basic',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=240
@@ -21,7 +21,7 @@ foreach($case in $cases){$casePath=Join-Path $project ('tests/'+$case+$(if($case
 $inputs+=@(Get-Item $PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")
 foreach($entry in $inputs){$identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash}
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
-$courses=if($Stage -eq 'disease-native'){@('disease-writer','disease-reader')}else{@($Stage)}
+$courses=if($Stage -eq 'disease-native'){@('disease-writer','disease-reader')}elseif($Stage -eq 'wings'){@('wings-writer','wings-reader','wings-remains')}else{@($Stage)}
 foreach($course in $courses){
     $fixture=@{sandbox=$run.Replace('\','/');mode='m2-entry';fixture='magic-conditions-v1';stage=$course;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence='ordinary PH / real paid casts and impacts / explicit scoped COMBAT and MOVE consumers'}}
     $fixturePath=Join-Path $run ($course+'-fixture.json')

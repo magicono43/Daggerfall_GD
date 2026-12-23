@@ -174,7 +174,10 @@ func _eligibility(observer: String, target: String, relation: Dictionary = {}, r
 	var b: Dictionary = read.target_actor if read != null and read.has("target_actor") else _actor(target)
 	if read != null: read.observer = a; read.target_actor = b
 	if not a.ok or not b.ok or a.player: return {"ok":true,"eligible":false}
-	if not b.player and a.layout_ticket != b.layout_ticket: return {"ok":true,"eligible":false}
+	if not b.player:
+		if a.layout_ticket != b.layout_ticket: return {"ok":true,"eligible":false}
+		var motion: RefCounted = _core.get_ref().movement
+		if motion != null and (motion.winged(observer) or motion.winged(target)): return {"ok":true,"eligible":false}
 	var r := _relation(observer,target) if relation.is_empty() else relation
 	if not r.ok: return r
 	if not r.allowed or not r.quest_allowed or r.protection: return {"ok":true,"eligible":false}

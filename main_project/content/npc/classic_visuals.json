@@ -54856,6 +54856,81 @@
 							}
 						],
 						"fps": 6
+					},
+					"transform": {
+						"directions": [
+							{
+								"images": [
+									"mobile-284-23-0",
+									"mobile-284-23-1",
+									"mobile-284-23-2",
+									"mobile-284-23-3",
+									"mobile-284-23-4",
+									"mobile-284-23-5",
+									"mobile-284-23-6",
+									"mobile-284-23-7",
+									"mobile-284-23-8",
+									"mobile-284-22-0",
+									"mobile-284-22-1",
+									"mobile-284-22-2",
+									"mobile-284-22-3",
+									"mobile-284-22-4",
+									"mobile-284-22-5",
+									"mobile-284-22-6",
+									"mobile-284-22-7",
+									"mobile-284-22-8"
+								],
+								"mirror": false,
+								"strike": 0
+							}
+						],
+						"fps": 6
+					},
+					"winged": {
+						"directions": [
+							{
+								"images": [
+									"mobile-284-21-0",
+									"mobile-284-21-1",
+									"mobile-284-21-2",
+									"mobile-284-21-3",
+									"mobile-284-21-4",
+									"mobile-284-21-5",
+									"mobile-284-21-6",
+									"mobile-284-21-7"
+								],
+								"mirror": false,
+								"strike": 0
+							}
+						],
+						"fps": 6
+					},
+					"winged-cast": {
+						"directions": [
+							{
+								"images": [
+									"mobile-284-20-0",
+									"mobile-284-20-1",
+									"mobile-284-20-2",
+									"mobile-284-20-3"
+								],
+								"mirror": false,
+								"strike": 2
+							}
+						]
+					},
+					"winged-attack": {
+						"directions": [
+							{
+								"images": [
+									"mobile-284-20-0",
+									"mobile-284-20-1",
+									"mobile-284-20-2"
+								],
+								"mirror": false,
+								"strike": 2
+							}
+						]
 					}
 				}
 			}

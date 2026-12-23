@@ -1,3 +1,10 @@
+**2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
+The Seducer now has both classic spells, including legacy 52 Transfer
+Health. The candidate validator also checks that a physical paralysis
+binding resolves to one touch effect in the current spell and timed
+definitions. A committed physical hit supplies its own contact and
+does not consume a tactical spell opportunity or spell points.
+
 **Ambient casters, 2026-12-20.** [Source crosswalk and costs](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md).
 Spellsword uses seven tiers, clamped by its assigned level, with no bow.
 Nightblade's single tier stays clamped independently. Wraith learns Far

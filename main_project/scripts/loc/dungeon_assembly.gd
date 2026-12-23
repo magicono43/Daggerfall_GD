@@ -836,6 +836,10 @@ func finish(ticket: Dictionary) -> Dictionary:
 	# A registered leaf owns its lock and swing. Registration alone
 	# cannot discharge a separate attached source action.
 	var registered_mechanisms := mechanisms.registration_keys()
+	candidate.reference_actions = {}
+	for key: String in mechanisms.program:
+		var op: Dictionary = mechanisms.program[key]
+		if op.has("reference"): candidate.reference_actions[key] = op.reference
 	candidate.pending_action_bindings = candidate.pending_action_bindings.filter(func(identity: Dictionary):
 		var key := record_key(identity.placement,identity.record)
 		return not mechanisms.program.has(key) and (key not in registered_mechanisms or (key in candidate.operating_door_bindings and not mechanisms.plan.nodes.get(key,{}).get("door_action",false))))

@@ -30,6 +30,14 @@ func run(h, course: RefCounted) -> void:
 		h.check("no trap replay",h.expected.vitals,_pools(c))
 		h.check("no active dispatch",true,m.scripts.settled())
 		h.check("story flag restored once",h.case_mode == "rdb-mod-play",c.dungeon_flags.read(m.scope(),42).value)
+		if h.case_mode == "rdb-mod-play":
+			var ready: bool = await course._reach(h,m._targets[SWITCH])
+			h.check("restored switch reachable",true,ready)
+			if not ready: return
+			await Interact.new()._click_entrance(h)
+			await h.frames(3)
+			h.check("saved flag suppresses repeat question",true,h.shell.windows.top().is_empty() and m.scripts.settled())
+			h.check("gated chain stays open",true,doors.all(func(s: Dictionary): return s.open and s.motion.is_empty()))
 		if h.expected.get("moved_flat",false):
 			_check_endpoint(h,m)
 		return

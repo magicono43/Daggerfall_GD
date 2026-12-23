@@ -131,6 +131,73 @@
       "id": "door-capable"
     },
     {
+      "value": {
+        "schema": "npc-movement-v1",
+        "mode": "ground",
+        "wings": {"target_ns": 8000000000, "transition_ns": 3000000000},
+        "flight": {"vertical_step": 0.4, "vertical_probes": 6},
+        "speed": 3.75,
+        "spacing": 2.25,
+        "crowded": 1.1,
+        "decision_ns": 1000000000,
+        "retry_ns": 250000000,
+        "detour_metres": 2.0,
+        "detour_probes": 8,
+        "strafe_multiplier": 0.25,
+        "backstep_multiplier": 0.5,
+        "attack_multiplier": 1,
+        "automatic_clearance": true,
+        "clearance_height": 1.65,
+        "open_doors": true,
+        "bash_doors": true,
+        "door_reach": 2.0,
+        "hazard_policy": "contact",
+        "surface": {
+          "crouch_height": 0.9,
+          "standing_eye": 1.6,
+          "crouched_eye": 0.75,
+          "posture_seconds": 0.18,
+          "stair_seconds": 0.12,
+          "walk_degrees": 45.0,
+          "support_degrees": 80.0,
+          "step_up": 0.5,
+          "step_down": 0.5,
+          "contact_gap": 0.01,
+          "probe_stride": 0.05,
+          "camera_radius": 0.1,
+          "motion_margin": 0.001
+        },
+        "provenance": {
+          "license": "project; DFU reference MIT attribution retained",
+          "source": "DFU 1.1.1 DaedraSeducerMobileBehaviour and DaggerfallMobileUnit, movement and flight parameters from project dry movement profiles",
+          "speed": "DFU 1.1.1 EnemyMotor.TakeAction, PlayerSpeedChanger.dfWalkBase, MeshReader.GlobalScale. COMBAT supplies the Enhanced one-shot reduction once."
+        },
+        "approach_multiplier": 2.75,
+        "enhanced_positioning": true,
+        "level_retreat": true,
+        "strafe_chance": {
+          "numerator": 1,
+          "denominator": 4
+        },
+        "knockback": {
+          "resistance": 0.0,
+          "minimum": 3.7974683544303796,
+          "enabled": true,
+          "speed_cap": 6.329113924050633,
+          "direction_epsilon": 1e-06,
+          "decay": 20.253164556962023,
+          "maximum": 10.126582278481012,
+          "conversion": 3.95,
+          "combination": "stronger",
+          "damage_factor": 10.0,
+          "strength_factor": 40.0
+        },
+        "speed_per_point": 0.025,
+        "enhanced_slowdown_only": true
+      },
+      "id": "seducer-wings"
+    },
+    {
       "id": "flying-melee",
       "value": {
         "schema": "npc-movement-v1",

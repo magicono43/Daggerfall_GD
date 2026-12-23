@@ -960,7 +960,7 @@
         "kind": "preparation",
         "art": "corpse-daedra-seducer",
         "female": "",
-        "variants": {},
+        "variants": {"winged": "corpse-daedra-seducer-winged"},
         "fallback": "generic-remains-v1",
         "radius": 0.05,
         "height": 0.08,
@@ -974,7 +974,7 @@
           "source": "DFU 1.1.1 EnemyBasics 29 and ENEMY029.CFG",
           "career_sha256": "35a0ee24555cfa4203a127f489a59de0fc345ac76d3843fdb57a34fbaf63e53a",
           "license": "DFU MIT, external Bethesda career and art",
-          "scope": "Project capsule, combat and equipment policies."
+          "scope": "MobileUnit.SetSpecialTransformationCompleted selects TEXTURE.400 record 5 for the winged form."
         },
         "interaction": "ordinary",
         "origin": "actor-centre"

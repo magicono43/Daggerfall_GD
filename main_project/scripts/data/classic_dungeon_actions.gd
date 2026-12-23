@@ -6,7 +6,6 @@ const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Plan = preload("res://scripts/data/mechanism_plan.gd")
 const Motion = preload("res://scripts/data/mechanism_actions.gd")
 const DIRECT := [2,6,8,9]
-const ROTATION := [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,-1],[0,0,1]]
 var _geometry := {}
 var _fixed_resources := {}
 
@@ -78,8 +77,9 @@ func declarations(owner: RefCounted, placed: Array, blocks: Dictionary, layout: 
 					spec.sweep_contacts.append(guard.merged({"key":p.id+"/"+guard.key},true))
 	return result
 
-func _motion(owner: RefCounted, r: Dictionary) -> Dictionary:
-	var a: Dictionary = r.action
+func _motion(owner: RefCounted, r: Dictionary, override_axis := {}) -> Dictionary:
+	var a := Motion.resolved_motion(r,override_axis)
+	if a.is_empty(): return {"ok":true}
 	var rotation: bool = a.kind == 8
 	var axis: int = int(a.axis) if rotation else Motion.translation_axis(a)
 	if axis < 1 or axis > 6: return {"ok":true}
@@ -95,16 +95,16 @@ func _motion(owner: RefCounted, r: Dictionary) -> Dictionary:
 	var amount := float(a.axis*8 if directional else a.magnitude)*(TAU/2048.0 if rotation else Frame.CLASSIC_METRES)
 	# DFU RDBLayout treats the WHE and LID model tags as motion
 	# instructions. Only apply to the reviewed classic input shapes.
-	if rotation and r.model.description == "WHE" and a.magnitude in [2048,4096]:
+	if rotation and override_axis.is_empty() and r.model.description == "WHE" and a.magnitude in [2048,4096]:
 		axis = 3
 		amount = TAU
-	elif rotation and r.model.description == "LID" and a.magnitude == 512:
+	elif rotation and override_axis.is_empty() and r.model.description == "LID" and a.magnitude == 512:
 		axis = 5
 		amount = PI/2
 	var speed := minf(PI,6.4/float(limits.radius)) if rotation else 2.0
 	var duration := maxf(2.5 if directional else float(a.duration)/20.0,amount/speed+0.00001)
 	var motion := {"family":"rotation" if rotation else "translation",
-		"axis":(ROTATION if rotation else Motion.DISPLACEMENT)[axis-1],
+		"axis":(Motion.ROTATION if rotation else Motion.DISPLACEMENT)[axis-1],
 		"amount":amount,
 		"duration":duration,"link_timing":"activation","repeat":"toggle",
 		"policy":"source-lift","label":"Mechanism","sound":{"classic_id":r.sound_index} if r.sound_index > 0 else 0,

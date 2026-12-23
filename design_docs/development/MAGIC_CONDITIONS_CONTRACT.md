@@ -1,3 +1,13 @@
+**2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
+A monster strike may choose an exposure model, one touch paralysis
+spell or fatigue per positive damage point. COMBAT owns frequency,
+the exact current request and physical damage. MAGIC uses existing
+defenses and timed effects for touch, or CHAR intake and resource
+settlement for fatigue. Retain a prepared cast ticket or vital request
+only until that strike finishes. An interrupted acknowledgement returns
+the assigned result to COMBAT without reapplying the effect. Pending
+contacts block capture. Settled current effects and pools save normally.
+
 **Mobile 28, 2026-12-20.** The [ambient Vampire](evidence/PH-08-16-AMBIENT-ROSTER-2026-12-20.md)
 uses melee and Sleep. DFU's `FormulaHelper.OnMonsterHit` tests the same
 roll for vampirism and then Plague. That branch remains deferred to

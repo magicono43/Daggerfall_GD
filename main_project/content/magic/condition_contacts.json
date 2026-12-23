@@ -34,6 +34,24 @@
       }
     },
     {
+      "id": "spider-touch-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "contact",
+        "value": {"paralysis_spell": "classic-spell-061"},
+        "provenance": {"source": "DFU1.1.1 FormulaHelper.OnMonsterHit spider/giant-scorpion", "license": "DFU MIT behavior/data, native integration project-authored"}
+      }
+    },
+    {
+      "id": "fatigue-leech-hit",
+      "value": {
+        "schema": "magic-conditions-v1",
+        "kind": "contact",
+        "value": {"fatigue_per_damage": 2},
+        "provenance": {"source": "DFU1.1.1 FormulaHelper.OnMonsterHit nymph/lamia", "license": "DFU MIT behavior/data, native integration project-authored"}
+      }
+    },
+    {
       "id": "disease-zombie-hit",
       "value": {
         "schema": "magic-conditions-v1",

@@ -18,12 +18,49 @@
           "dungeon-knight-loadout": "ordinary-weapon-poison",
           "dungeon-barbarian-loadout": "ordinary-weapon-poison",
           "dungeon-orc-loadout": "ordinary-weapon-poison",
+          "dungeon-mage-loadout": "ordinary-weapon-poison",
+          "dungeon-battlemage-loadout": "ordinary-weapon-poison",
+          "dungeon-sorcerer-loadout": "ordinary-weapon-poison",
+          "dungeon-healer-loadout": "ordinary-weapon-poison",
+          "dungeon-bard-loadout": "ordinary-weapon-poison",
+          "dungeon-burglar-loadout": "ordinary-weapon-poison",
+          "dungeon-acrobat-loadout": "ordinary-weapon-poison",
+          "dungeon-assassin-loadout": "assassin-weapon-poison",
+          "dungeon-monk-loadout": "ordinary-weapon-poison",
+          "dungeon-ranger-loadout": "ordinary-weapon-poison",
+          "dungeon-orc-sergeant-loadout": "ordinary-weapon-poison",
           "dungeon-centaur-loadout": "ordinary-weapon-poison"
         },
         "provenance": {
           "source": "DFU 1.1.1 EnemyEntity.SetEnemyCareer and ItemHelper.AssignEnemyStartingEquipment",
           "license": "DFU MIT behavioral reference",
-          "scope": "Dry PH loadouts. Orc Sergeant and Assassin absent."
+          "scope": "DFU class careers, Orc, Centaur and Orc Sergeant. Assassin has a separate 60 percent policy."
+        }
+      }
+    },
+    {
+      "id": "assassin-weapon-poison",
+      "value": {
+        "schema": "npc-archetypes-v1",
+        "kind": "coating",
+        "minimum_level": 2,
+        "chance": 60,
+        "pool": [
+          "inflict-poison-nux-vomica",
+          "inflict-poison-arsenic",
+          "inflict-poison-moonseed",
+          "inflict-poison-drothweed",
+          "inflict-poison-somnalius",
+          "inflict-poison-pyrrhic-acid",
+          "inflict-poison-magebane",
+          "inflict-poison-thyrwort"
+        ],
+        "trigger": "positive-melee",
+        "consume": "attempt",
+        "provenance": {
+          "source": "DFU 1.1.1 ItemHelper.AssignEnemyStartingEquipment, Assassin, Poisons 128 through 135",
+          "license": "DFU MIT behavioral reference",
+          "rules": "RULE-016-D01–D03, MAGIC-020"
         }
       }
     },
@@ -197,7 +234,7 @@
         "provenance": {
           "source": "DFU 1.1.1 ItemHelper.AssignEnemyStartingEquipment, EnemyEntity.SetEnemyCareer",
           "license": "MIT, see DFU_LICENSE.txt",
-          "difference": "Single percentile for exclusive off-hand outcomes. Two-handed staff remains carried. Poison not rolled."
+          "difference": "Single percentile for exclusive off-hand outcomes. Two-handed staff remains carried. Weapon poison has a separate loadout policy."
         }
       }
     },
@@ -327,7 +364,7 @@
         "provenance": {
           "source": "DFU 1.1.1 ItemHelper.AssignEnemyStartingEquipment, EnemyEntity.SetEnemyCareer",
           "license": "MIT, see DFU_LICENSE.txt",
-          "difference": "Single percentile for exclusive off-hand outcomes. Two-handed staff remains carried. Poison not rolled."
+          "difference": "Single percentile for exclusive off-hand outcomes. Two-handed staff remains carried. Weapon poison has a separate loadout policy."
         }
       }
     },

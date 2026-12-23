@@ -89,6 +89,20 @@ func profile(id: String, archive: int, enemy: int, label: String, idle: bool, fl
 			directions.append({"images":images,"mirror":mirror,"strike":strike if state == "attack" else 0})
 		var move_loop: bool = state == "move" or (state == "idle" and (not idle or label in ["Ghost","Wraith","Slaughterfish"]))
 		states[state] = {"directions":directions} if state == "attack" else {"fps":10 if state in ["idle","move"] and flying else 6 if move_loop else 4,"directions":directions}
+	if enemy == 29:
+		# DFU always faces the player after transformation. The attack
+		# sequence below uses the primary damage marker only for AV timing.
+		var transformation := []
+		var winged := []
+		var strike_frames := []
+		for record in [23,22]:
+			for i in 9: transformation.append(frame_id(archive,record,i))
+		for i in 8: winged.append(frame_id(archive,21,i))
+		for i in 3: strike_frames.append(frame_id(archive,20,i))
+		states.transform = {"directions":[{"images":transformation,"mirror":false,"strike":0}],"fps":6}
+		states.winged = {"directions":[{"images":winged,"mirror":false,"strike":0}],"fps":6}
+		states["winged-attack"] = {"directions":[{"images":strike_frames,"mirror":false,"strike":2}]}
+		states["winged-cast"] = {"directions":[{"images":strike_frames+[frame_id(archive,20,3)],"mirror":false,"strike":2}]}
 	entries.append({"id":id,"value":{"schema":"enemy-visuals-v1","kind":"profile","scale":1.0,"sampling":"nearest","states":states,"hurt_blood":true,"death":"omit","provenance":{"source":data.file,"sha256":data.sha256,"classic_id":enemy,"corrections":corrections.filter(func(c: Dictionary): return c.profile == id),"mapping":"Pinned DFU primary sequence, first damage marker only as visual phase boundary; no additional gameplay callbacks"}}})
 	profile_count += 1
 func _initialize() -> void:
@@ -136,6 +150,6 @@ func _initialize() -> void:
 	var archives := {}
 	for archive in headers: archives[str(archive)] = headers[archive]
 	file = FileAccess.open("res://content/npc/classic_visual_inventory.json",FileAccess.WRITE)
-	file.store_string(JSON.stringify({"schema":"classic-enemy-visual-inventory-v1","source_sha256":Formats.sha256(bytes),"appearances":inventory,"archives":archives,"corrections":corrections,"new_images":image_count,"new_profiles":profile_count,"new_records":entries.size(),"pending":"Auxiliary ranged/spell/transform records and alternate multi-marker sequences retained as source inventory; future gameplay owners must explicitly select and qualify them. All archive frames are addressable images."},"\t")+"\n"); file.close()
+	file.store_string(JSON.stringify({"schema":"classic-enemy-visual-inventory-v1","source_sha256":Formats.sha256(bytes),"appearances":inventory,"archives":archives,"corrections":corrections,"new_images":image_count,"new_profiles":profile_count,"new_records":entries.size(),"pending":"Seducer transformation and winged states use records 23 to 20. Other auxiliary records and alternate multi-marker sequences remain source inventory. All archive frames are addressable images."},"\t")+"\n"); file.close()
 	print(JSON.stringify({"appearances":inventory.size(),"archives":headers.size(),"new_images":image_count,"new_profiles":profile_count,"new_records":entries.size()}))
 	quit()

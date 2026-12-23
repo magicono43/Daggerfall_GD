@@ -719,6 +719,22 @@
       }
     },
     {
+      "id": "corpse-daedra-seducer-winged",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {"kind": "classic", "archive": 400, "record": 5, "frame": 0},
+        "world_size": [1.95, 0.9],
+        "pivot": [0.5, 1],
+        "provenance": {
+          "source": "TEXTURE.400",
+          "sha256": "cdc057a7bdcf50b02b8bcfa75b26c0c3ebe95b4ba69ab9abbd3ea3c467ff86e6",
+          "mapping": "DFU MobileUnit.SetSpecialTransformationCompleted, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
       "id": "corpse-daedra-seducer",
       "value": {
         "schema": "enemy-visuals-v1",

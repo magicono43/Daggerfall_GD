@@ -487,6 +487,7 @@ For example, install the following contribution with capability
               "placement-00006/record-00138": {
                 "kind":30,
                 "flag":42,
+                "when":{"flag":42,"set":false},
                 "text":"How many keys open all six doors?",
                 "answers":["one","1"]
               }
@@ -519,17 +520,33 @@ to seven and keeps trigger 1. Fields merge within an occurrence. Use
 the same capability as above. The merged `kind` must match the source
 code. The example replaces the spell with Wizard's Fire and requires an
 answer at the existing six-door control. It preserves all six source links.
-The example also sets classic story flag 42 on the correct answer. Use an appropriate flag for your own
-content or leave that field out to avoid changing story state.
+The example asks the question while flag 42 is clear. A correct answer
+sets the flag and releases the six doors. Approaching the same switch
+after a save and reload leaves it inactive. These are character-wide
+classic story flags. Choose an appropriate index for your content or
+leave both fields out.
 
 | Field | Meaning |
 | --- | --- |
 | `trigger` | 0 linked only, 1 walk on, 2 or 6 direct, 3 walk into, 5 weapon strike, 8 direct/strike/walk into, 9 direct/walk into, 10 door |
 | `damage` | Integer 0–255. Action 21 uses the lower range parameter with a minimum of one. Actions 22–25 multiply by player level. Action 28 drains that many magicka points with a minimum of one. |
 | `flag` | Classic story index 0–63. Action 31 otherwise uses the original index. Actions 12 and 30 may explicitly set one on success. The value persists with the character. |
+| `when` | A non-door control may require one classic story flag and its boolean state. LOC checks the linked segment before executing it. A question starts a new segment after a correct answer. |
+| `motion_axis` | Optional for an exceptional-axis model of kind 1 or 8. Supply both the exact original `raw` byte (7–255) and `use` (1–6). Source identity, resources, links and motion limits are still checked. |
 | `spell` | Action 9 only. Use the original spell index, 0–255, with a unique winning MAGIC mapping. The caster level is the player's level. |
-| `text` | Replace a message (11), question (12) or door warning (99). Up to 2048 characters. Without a patch the HUD translation key is `dungeon.action.<TEXT.RSC number>`, then the original text. |
+| `text` | Replace a message (11), question (12) or door warning (99), or explicitly supply dialogue (29). Up to 2048 characters. Without a patch the HUD translation key is `dungeon.action.<TEXT.RSC number>`, then the original text. |
 | `answers` | Replace the list on a question, or supply together with `text` for a linked activate control (30). Use 1–64 nonempty strings of at most 20 characters. The comparison ignores case and leading/trailing input spaces. |
+
+At `packs/classic#place-04467` the occurrence `placement-00009/record-00317`
+has raw axis 10 in the reviewed data. The example override
+`{"kind":8,"motion_axis":{"raw":10,"use":4}}` requests a rotation
+about Godot negative Y for that input. This illustrates a mod choice.
+It does not establish intended movement in classic.
+Translation and rotation use their respective classic axis conventions.
+The raw record remains available to diagnostics. In the absence of an
+override a missing dialogue handler produces no message. A lock action
+on scenery does not change a nearby door. Either can still have a valid
+successor.
 
 Changing a source kind, removing a required link, or targeting an
 unresolved action rejects the override when preparing that layout.

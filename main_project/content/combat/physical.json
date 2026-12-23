@@ -21,6 +21,42 @@
       }
     },
     {
+      "id": "disease-zombie-hit",
+      "value": {
+        "schema": "physical-combat-v1", "kind": "phase", "phase": "strike",
+        "provider": "magic.condition-contact-v1", "routes": ["monster"],
+        "frequency": {"every": 1, "chance": 2, "cooldown_ms": 0, "policy": "positive-component/every-then-cooldown-then-chance/settled-including-resisted/session"},
+        "provenance": {"source": "DFU1.1.1 FormulaHelper.OnMonsterHit zombie", "license": "DFU MIT behavior/data, native phase integration project-authored"}
+      }
+    },
+    {
+      "id": "disease-mummy-hit",
+      "value": {
+        "schema": "physical-combat-v1", "kind": "phase", "phase": "strike",
+        "provider": "magic.condition-contact-v1", "routes": ["monster"],
+        "frequency": {"every": 1, "chance": 5, "cooldown_ms": 0, "policy": "positive-component/every-then-cooldown-then-chance/settled-including-resisted/session"},
+        "provenance": {"source": "DFU1.1.1 FormulaHelper.OnMonsterHit mummy", "license": "DFU MIT behavior/data, native phase integration project-authored"}
+      }
+    },
+    {
+      "id": "spider-touch-hit",
+      "value": {
+        "schema": "physical-combat-v1", "kind": "phase", "phase": "strike",
+        "provider": "magic.condition-contact-v1", "routes": ["monster"],
+        "frequency": {"every": 1, "chance": 100, "cooldown_ms": 0, "policy": "positive-component/every-then-cooldown-then-chance/settled-including-resisted/session"},
+        "provenance": {"source": "DFU1.1.1 FormulaHelper.OnMonsterHit spider/giant-scorpion", "license": "DFU MIT behavior/data, native phase integration project-authored"}
+      }
+    },
+    {
+      "id": "fatigue-leech-hit",
+      "value": {
+        "schema": "physical-combat-v1", "kind": "phase", "phase": "strike",
+        "provider": "magic.condition-contact-v1", "routes": ["monster"],
+        "frequency": {"every": 1, "chance": 100, "cooldown_ms": 0, "policy": "positive-component/every-then-cooldown-then-chance/settled-including-resisted/session"},
+        "provenance": {"source": "DFU1.1.1 FormulaHelper.OnMonsterHit nymph/lamia", "license": "DFU MIT behavior/data, native phase integration project-authored"}
+      }
+    },
+    {
       "id": "stock",
       "value": {
         "schema": "physical-combat-v1",
@@ -1636,7 +1672,7 @@
         "model": "monster",
         "minimum_rank": 0,
         "skill": "hand-to-hand",
-        "strike": "none",
+        "strike": "spider-touch-hit",
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",
@@ -1744,7 +1780,7 @@
         "model": "monster",
         "minimum_rank": 2,
         "skill": "hand-to-hand",
-        "strike": "none",
+        "strike": "fatigue-leech-hit",
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",
@@ -2068,7 +2104,7 @@
         "model": "monster",
         "minimum_rank": 0,
         "skill": "hand-to-hand",
-        "strike": "none",
+        "strike": "disease-zombie-hit",
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",
@@ -2176,7 +2212,7 @@
         "model": "monster",
         "minimum_rank": 2,
         "skill": "hand-to-hand",
-        "strike": "none",
+        "strike": "disease-mummy-hit",
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",
@@ -2230,7 +2266,7 @@
         "model": "monster",
         "minimum_rank": 0,
         "skill": "hand-to-hand",
-        "strike": "none",
+        "strike": "spider-touch-hit",
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",
@@ -3148,7 +3184,7 @@
         "model": "monster",
         "minimum_rank": 0,
         "skill": "hand-to-hand",
-        "strike": "none",
+        "strike": "fatigue-leech-hit",
         "payload": "none",
         "natural_rank": 0,
         "kind": "model",

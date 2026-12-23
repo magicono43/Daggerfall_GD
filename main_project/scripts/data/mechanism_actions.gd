@@ -5,6 +5,7 @@ const E = preload("res://scripts/data/enemy_archetypes.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 # DFU RDBLayout translation in world axes, reflected across Godot Z.
+const ROTATION := [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,-1],[0,0,1]]
 const DISPLACEMENT := [[1,0,0],[-1,0,0],[0,-1,0],[0,1,0],[0,0,-1],[0,0,1]]
 
 # The directional variants encode distance in the raw byte normally
@@ -14,6 +15,25 @@ static func translation_axis(action: Dictionary) -> int:
 	if E.N.integer(action.get("kind"),2,7) and E.N.integer(action.get("axis"),1,255):
 		return [2,1,4,3,6,5][int(action.kind)-2]
 	return 0
+
+## Only the resolved motion can change. Keep the exceptional source,
+## metadata and identity intact for diagnostics and reconstruction.
+static func resolved_motion(record: Dictionary, override_axis: Dictionary) -> Dictionary:
+	var raw: Dictionary = record.get("action",{})
+	if not record.has("action_axis_metadata"): return raw if override_axis.is_empty() else {}
+	# The importer snapshots the byte fields before layout_inputs resolves
+	# target and link metadata. Compare the original target address here.
+	# Binding separately checks the digest of the complete resolved record.
+	var source: Dictionary = record.action_axis_metadata.raw
+	if not E.keys(source,["axis","duration","magnitude","target_address","kind"]): return {}
+	for field: String in source:
+		if raw.get(field) != source[field]: return {}
+	if not override_axis.is_empty():
+		if override_axis.get("raw") != raw.axis or not E.N.integer(override_axis.get("use"),1,6): return {}
+		return raw.merged({"axis":int(override_axis.use)},true)
+	if raw.kind == 8 and raw.axis == 13 and record.model.description == "TRP":
+		return raw.merged({"axis":1,"magnitude":400},true)
+	return {}
 
 static func reason(value: Variant) -> String:
 	if not value is Dictionary or not E.keys(value,["family","axis","amount","duration","link_timing","repeat","policy","label","sound","record_sha256","resource_sha256"]): return "Complete source motion declaration required."
@@ -30,7 +50,12 @@ static func reason(value: Variant) -> String:
 static func binding_reason(spec: Dictionary, binding: Dictionary) -> String:
 	var m: Dictionary = spec.motion
 	if Hash.digest(binding.record) != m.record_sha256 or binding.get("geometry_provenance",{}).get("sha256") != m.resource_sha256: return "Required motion source/resource guard changed."
-	var a: Dictionary = binding.record.get("action",{})
+	var a := resolved_motion(binding.record,spec.get("motion_axis",{}))
+	if a.is_empty(): return "Required motion interpretation missing."
+	if binding.record.has("action_axis_metadata"):
+		var vectors: Array = ROTATION if a.kind == 8 else DISPLACEMENT
+		var amount := float(a.magnitude)*(TAU/2048.0 if a.kind == 8 else Frame.CLASSIC_METRES)
+		if m.axis != vectors[a.axis-1] or not is_equal_approx(m.amount,amount): return "Exceptional-axis motion changed."
 	# Authored JSON numbers arrive as floats. Accept the same validated integral
 	# axes as classic integer records, while still rejecting fractions/range errors.
 	if (m.family == "translation" and (translation_axis(a) == 0 or Frame.vector(m.axis) != Frame.vector(DISPLACEMENT[translation_axis(a)-1]))) or (m.family == "rotation" and (a.get("kind") != 8 or not E.N.integer(a.get("axis"),1,6))): return "Unsupported source action/axis mapping."

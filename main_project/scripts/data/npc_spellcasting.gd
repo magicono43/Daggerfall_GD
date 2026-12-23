@@ -81,6 +81,18 @@ func validate_references(resources: Dictionary) -> Array:
 	var attribute_models: Dictionary = resources.get("magic.attribute:profiles",{}).get("records",{})
 	var condition_models: Dictionary = resources.get("magic.conditions:profiles",{}).get("records",{})
 	var issues := []; var checked := {}
+	# This adapter has the complete candidate spell projection, including
+	# classic mappings and any later overrides in the same publication.
+	for id: String in condition_models:
+		var contact: Dictionary = condition_models[id].value
+		if contact.kind != "contact" or not contact.value.has("paralysis_spell"): continue
+		var spell: String = contact.value.paralysis_spell
+		var read: Dictionary = magic_definitions.candidate_spell_settings(_ticket,spell) if magic_definitions != null else {"ok":false}
+		var valid: bool = read.ok and read.spell.target == "touch" and read.spell.effects.size() == 1
+		if valid:
+			var timed: Dictionary = timed_models.get(read.spell.effects[0].effect,{}).get("value",{})
+			valid = timed.get("kind") == "effect" and timed.value.action == "paralysis"
+		if not valid: issues.append({"source":id,"target":spell,"reason":"Physical touch requires one executable paralysis spell."})
 	for id: String in archetypes:
 		var a: Dictionary = archetypes[id].value
 		if a.get("kind") != "archetype" or a.get("spellcasting","none") == "none": continue
