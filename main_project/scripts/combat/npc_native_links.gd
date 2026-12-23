@@ -58,7 +58,7 @@ static func validate(payloads: Dictionary, definitions: RefCounted) -> Dictionar
 		if pose.is_empty() or state.sequence != pose.get("motion",{}).get("sequence",0): return fail("NPC tactical and physical operation sequence differs.")
 		var op: Dictionary = npc.records[npc.actors[actor]]
 		var policy: Dictionary = definitions.query("npc.movement","profiles",op.archetype.get("movement","stock"))
-		var expected: String = "air" if op.body.locomotion == "flying" else "ground"
+		var expected: String = "air" if op.body.locomotion == "flying" else "aquatic" if op.body.locomotion == "swimming" else "ground"
 		if not policy.ok or policy.record.value.mode != expected or state.mode not in ["",expected] or not N.equal_input(motion.profiles.get(op.archetype.get("movement","stock")),policy.record.value): return fail("NPC flight/body/movement profile association differs.")
 		if motion.get("impulses",{}).has(actor) and not matching_force(motion.impulses[actor],op.body,policy.record.value):
 			return fail("Saved force differs from NPC body or selected movement profile.")

@@ -36,6 +36,10 @@ The [automatic location follow-up](evidence/M3-AUTOMATIC-LOCATIONS-2026-12-23.md
 extends that route to classic sites by map pixel. Individual building
 bindings and room data are derived on demand. The [dungeon follow-up](evidence/M3-AUTOMATIC-DUNGEONS-2026-12-23.md)
 extends ordinary crossing and restore to source-derived dungeon visits.
+The [mechanics follow-up](evidence/M3-DUNGEON-MECHANICS-2026-12-23.md)
+adds occurrence-based actions, traps, teleporters and additional enemies.
+It includes a narrow story flag writer for original actions. General quest
+execution stays with IMP-028.
 Unresolved bindings, unsupported gameplay and atlas verification remain open.
 User acceptance remains open. WORLD coordinates activation with DATA, LOC, MOVE,
 CORE and SAVE. Build on [classic inputs](tasks/IMP-010.md),

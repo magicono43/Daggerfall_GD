@@ -466,6 +466,1113 @@
         "interaction": "ordinary",
         "origin": "actor-centre"
       }
+    },
+    {
+      "id": "dungeon-spriggan",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-spriggan",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.47500000000000003,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 2 and ENEMY002.CFG",
+          "career_sha256": "ac5797d2b6fc31345256b174a13fde1932a1c40e2bca219a5443c73372e64f39",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-sabertooth-tiger",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-sabertooth-tiger",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.30000000000000004,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 5 and ENEMY005.CFG",
+          "career_sha256": "32f6d900cf7946a23ae26d7f5a54fa2ff91e620b04b6a51c864926a54c968651",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-spider",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-spider",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.625,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 6 and ENEMY006.CFG",
+          "career_sha256": "67cc8ced0f4665d44e06afe909d31c2cb50d83f8e1a6b1fd31d782e738cd70e1",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-werewolf",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-werewolf",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.3875,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 9 and ENEMY009.CFG",
+          "career_sha256": "d542696779deb8105f8d6434eb541f857cb30f477339006e24e8c30c7d1f1f23",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-nymph",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-nymph",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.375,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 10 and ENEMY010.CFG",
+          "career_sha256": "596201ffda0e839fa6932c9e6a2996f1a0e2469e0f616d7e1b8b6866ba863021",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-slaughterfish",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-slaughterfish",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 11 and ENEMY011.CFG",
+          "career_sha256": "00c52c70ce214907256864514daf710e072d6474258717c2c7ac6259172da0c7",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-orc-sergeant",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-orc-sergeant",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.42500000000000004,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 12 and ENEMY012.CFG",
+          "career_sha256": "09c943fd8bfb9f6eb2249fc512c7edcd6fa04ca26b42129771aad2b67527b41f",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-harpy",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-harpy",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.325,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 13 and ENEMY013.CFG",
+          "career_sha256": "0b1ac2645a702e1c7769081c88df41caa7a3fd842a6c55fd9e46b958ef8ca1db",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-wereboar",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-wereboar",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.3875,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 14 and ENEMY014.CFG",
+          "career_sha256": "8d83a04bd0cee1b323e599f8c209ecc7d983aebcd3b8c93a70842c98d2f69333",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-giant",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-giant",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.625,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 16 and ENEMY016.CFG",
+          "career_sha256": "44b433bcd2e869e80a42e57bd2f38e25652e8ff67e5a281ddd2d95723ef35251",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-zombie",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-zombie",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4375,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 17 and ENEMY017.CFG",
+          "career_sha256": "0d1b7fb45e76aeca61866d0c0843d1e38f204ba3beec70d3b09ec6695340e6ea",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-ghost",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-ghost",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.275,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 18 and ENEMY018.CFG",
+          "career_sha256": "ebd5d8623abcbbc8f885f4f800b17c134160bf0c087daab955e60b7b388ead0b",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-mummy",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-mummy",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4625,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 19 and ENEMY019.CFG",
+          "career_sha256": "16e8e8649b40cd892e345f0ab0e88588e16d64fabe4fb3fca8382827811acaa4",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-giant-scorpion",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-giant-scorpion",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.5625,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 20 and ENEMY020.CFG",
+          "career_sha256": "619fb62e6e11f8e6eb54d084a2375e8196dbd682b9d7cc4e3d37bc5efe0076cf",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-gargoyle",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-gargoyle",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.47500000000000003,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 22 and ENEMY022.CFG",
+          "career_sha256": "204c5acb5ae443fa5c8856e57edd461522e8ac60cab77f0ef062b723e0fb2250",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-frost-daedra",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-frost-daedra",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.6000000000000001,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 25 and ENEMY025.CFG",
+          "career_sha256": "edd95637a7b8cb259d853919c51030b22df3de9ee6305a87a154a41563f73175",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-fire-daedra",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-fire-daedra",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 26 and ENEMY026.CFG",
+          "career_sha256": "553e4157ea61620048aeb167948bce58e363d822b8f65ab9f263f1311b7122f8",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-daedroth",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-daedroth",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4375,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 27 and ENEMY027.CFG",
+          "career_sha256": "00f862f7dd21f86b2b2277b97571216f2c878f33979d8a4d32fba74d19ad9d95",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-daedra-seducer",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-daedra-seducer",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 29 and ENEMY029.CFG",
+          "career_sha256": "35a0ee24555cfa4203a127f489a59de0fc345ac76d3843fdb57a34fbaf63e53a",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-vampire-ancient",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-vampire-ancient",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4375,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 30 and ENEMY030.CFG",
+          "career_sha256": "7c1c34c7274daab81268b93e118b3354548f5a69d4fa3896ba88fbfc63ae043b",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-daedra-lord",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-daedra-lord",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4625,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 31 and ENEMY031.CFG",
+          "career_sha256": "e8a64ecee6deedc8dcb8786308e0124707d86f3805b64ea2a8887306409abce5",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-lich",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-lich",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.525,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 32 and ENEMY032.CFG",
+          "career_sha256": "27e6b263d2b5570fbd3c79e0052d8952c7e2031c72d9c6f2d96f770d7f91ab46",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-ancient-lich",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-ancient-lich",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.55,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 33 and ENEMY033.CFG",
+          "career_sha256": "632f3538c663e6f30e245b52b36cdd761e49b36b4a66767eab84acf9f95ae998",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-dragonling",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-dragonling",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.275,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 34 and ENEMY034.CFG",
+          "career_sha256": "c61fe20ccc93a4e2424b4a71922c811428a548cf220c6059f2b40cfe1097afbf",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-fire-atronach",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-fire-atronach",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 35 and ENEMY035.CFG",
+          "career_sha256": "4d6989514ba8576c350bec17680c1bf7431183946ebe04cc4d920745dc561a89",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-iron-atronach",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-iron-atronach",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.41250000000000003,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 36 and ENEMY036.CFG",
+          "career_sha256": "5c862d46887c4c5ae4f06d3b8e1d726cf439eabf0135796bbfee6ac95ab0f995",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-flesh-atronach",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-flesh-atronach",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 37 and ENEMY037.CFG",
+          "career_sha256": "e3d368ecb9133067e3124ad05d519f0ce3ebc33371a3fdb776287570abcabbdf",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-ice-atronach",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-ice-atronach",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.4,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 38 and ENEMY038.CFG",
+          "career_sha256": "ace2b0cc0a1bf700da18bb258dbb05f42d4149c3c3dbe88d2ab1fcd46455bb13",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-dragonling-alternate",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-dragonling-alternate",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.275,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 40 and ENEMY040.CFG",
+          "career_sha256": "75099cf07a19ca46cd345b4da38b4e3326eea778a5802de2b60f3f703df8d4b6",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-dreugh",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-dreugh",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.23750000000000002,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 41 and ENEMY041.CFG",
+          "career_sha256": "be0e7a92d4f31607760b95571a2202c41bc733bf2c21244083342af2d98c5b85",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-lamia",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-lamia",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.42500000000000004,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 42 and ENEMY042.CFG",
+          "career_sha256": "215f8d14886c545581468759463070230f4d8a64be36c71c51b2f4218fb32f0d",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-mage",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 128 and CLASS00.CFG",
+          "career_sha256": "be68beedc4f12bef56a25b409b94a2d267f6c0ab574f88ed160b7ff54c49c870",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-battlemage",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 130 and CLASS02.CFG",
+          "career_sha256": "31ddbd67a9a0b2e1fb6df78762864974e4d03a8dae6f0540eccd9cc04cf95075",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-sorcerer",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 131 and CLASS03.CFG",
+          "career_sha256": "0fb6bbbd90bcf6561903f1c2dd22e04ab72fb3f81630f32cca4d1f640958beba",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-healer",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 132 and CLASS04.CFG",
+          "career_sha256": "e6988b484f7672221ecdbd347e3547e2c7de28c50143027293af954bf3d457a0",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-bard",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 134 and CLASS06.CFG",
+          "career_sha256": "2793378bb3d86c00d7cbeb1935d52b0fdc0e83f96c1a42b0547bee5b60823504",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-burglar",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 135 and CLASS07.CFG",
+          "career_sha256": "a636f60219779f3e2957959bd1541fb22df9526a76d8bbe44dc7eb27c17007a2",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-acrobat",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 137 and CLASS09.CFG",
+          "career_sha256": "6fd9161e884a74b1a2d6010876e190637c90ee9f1fe73c6e3378dca6774d9937",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-assassin",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 139 and CLASS11.CFG",
+          "career_sha256": "57bd796553a5fa251f885652f28fe5e3ccd0818130e067954346eb24f2f38082",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-monk",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 140 and CLASS12.CFG",
+          "career_sha256": "99c1b6d177a73fc29d12f91b9bb1cad949b7710043df11d114386b0b7dcfb4e0",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
+    },
+    {
+      "id": "dungeon-ranger",
+      "value": {
+        "schema": "corpse-preparation-v1",
+        "kind": "preparation",
+        "art": "corpse-human",
+        "female": "",
+        "variants": {},
+        "fallback": "generic-remains-v1",
+        "radius": 0.05,
+        "height": 0.08,
+        "drop": 16,
+        "target_radius": 0.6,
+        "target_center_height": 0.45,
+        "slope": 55,
+        "work": [],
+        "cleanup": "retain",
+        "provenance": {
+          "source": "DFU 1.1.1 EnemyBasics 142 and CLASS14.CFG",
+          "career_sha256": "550567bbb9ba7aa37aa7d53092f2e5d27096ecfe1b9fe7acd9560ea8a9891765",
+          "license": "DFU MIT, external Bethesda career and art",
+          "scope": "Project capsule, combat and equipment policies."
+        },
+        "interaction": "ordinary",
+        "origin": "actor-centre"
+      }
     }
   ],
   "domain": "combat.corpses"

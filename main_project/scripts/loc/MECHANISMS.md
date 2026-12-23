@@ -1,5 +1,31 @@
 # Nonmagical door owner — IMP-042 D1
 
+## Generated classic dungeon actions, 2026-12-23
+
+[DungeonProgram](../data/dungeon_program.gd) builds a bounded source graph
+for the selected visit. A complete `loc.mechanisms` declaration remains a
+replacement. [DungeonActions](dungeon_actions.gd) binds model bodies and flat
+areas to the same placement/record identities as doors. It receives only
+admitted MOVE interactions, COMBAT strikes, or MOVE contacts on a live
+layout. A linked successor has a different cause from a direct click.
+A riddle delays the successor until its own accepted reply. A pure source
+motion group still uses the original MOVE contract. Special linked-only
+leaves use door clearance without ordinary lock, bash, pick or spell access.
+The contact index includes full translation paths and conservative hinge
+sweeps in layout space. MOVE checks the current shape in world space.
+For generated layouts, [block contact groups](../../content/scenarios/DUNGEON_CROSSINGS.md#trapdoor-and-frame-contacts)
+expand into explicit `sweep_contacts` under the same source guards as
+authored panels. Only qualified rotation and fixed scenery pairs can
+use this rule. Restore repeats the binding checks.
+
+WORLD commits the destination before LOC can learn a directed route.
+QUEST owns the classic story flag beyond this visit. Ordinary action
+readiness and charges end with the visit. See the
+[mod examples](../../content/scenarios/DUNGEON_CROSSINGS.md#action-overrides),
+[save boundaries](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#generated-dungeon-visits)
+and [verification](../../../design_docs/development/evidence/M3-DUNGEON-MECHANICS-2026-12-23.md).
+The earlier scopes below still apply to authored mechanisms.
+
 **December 22, 2026.** LOC-016-D04 scopes the earlier NPC obstruction
 paragraphs below. See the [repair evidence and examples](../../../design_docs/development/evidence/PH-MOVING-REMAINS-2026-12-22.md).
 A source assembly resolves one `move.mechanism/policy` for all its members.

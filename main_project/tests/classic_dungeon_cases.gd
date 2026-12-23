@@ -11,8 +11,13 @@ const Mods = preload("res://tests/ph_crossing_mods.gd")
 static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/Gates")
-	var installed := {NEAR:{"profile":"classic-dungeon-1","outside_distance":1.8}}
-	var loose := {NEAR:{"outside_distance":2.25 if h.stage == "rdb-changed" else 2.0}}
+	var occurrence := "placement-00006/record-00165"
+	var installed := {NEAR:{"profile":"classic-dungeon-1","outside_distance":1.8,
+		"actions":{occurrence:{"kind":24,"damage":5,"trigger":1},
+			"placement-00006/record-00307":{"kind":9,"spell":7},
+			"placement-00006/record-00138":{"kind":30,"flag":42,"text":"How many keys open all six doors?","answers":["one","1"]}}}}
+	var loose := {NEAR:{"outside_distance":2.25 if h.stage == "rdb-changed" else 2.0,
+		"actions":{occurrence:{"damage":7}}}}
 	if not Mods._put(root.path_join("rules.json"),_patch(installed)): return false
 	if not Mods._put(root.path_join("mod.json"),{"manifest_version":1,"id":"gates","version":"1.0.0",
 			"name":"Gates","capabilities":["data.dungeon-crossing-v1"],"content":["rules.json"]}): return false
@@ -23,6 +28,8 @@ static func _patch(sites: Dictionary) -> Dictionary:
 	return Mods.envelope(Mods.DOMAIN,"packs/ph","patch",[{"id":"entrance","value":{"dungeon_rules":{"sites":sites}}}])
 
 func inputs(h) -> void:
+	_action_contracts(h)
+	if not h.result().ok: return
 	var loc: Node = h.core.world._assembly()
 	var registry: RefCounted = loc.registry
 	h.observations.examples = {}
@@ -51,6 +58,25 @@ func inputs(h) -> void:
 		row.context = input.data.context
 		row.placements = input.data.dungeon.placements
 		row.selected = input.data.classic_dungeon.secrets.size()
+		row.program = input.data.classic_dungeon.program
+		if site == NEAR:
+			_contact_rules(h,loc,doors.rules,input.data.classic_dungeon.secrets)
+			if not h.result().ok: return
+			h.check("source teleporter",14,row.program.get("placement-00003/record-00057",{}).get("kind"))
+			h.check("linked flat control",12 if h.stage == "rdb-mod" else 30,row.program.get("placement-00006/record-00138",{}).get("kind"))
+			h.check("walking health trap",24,row.program.get("placement-00006/record-00165",{}).get("kind"))
+			h.check("walking magicka trap",28,row.program.get("placement-00006/record-00357",{}).get("kind"))
+			h.check("original spell",9,row.program.get("placement-00006/record-00307",{}).get("kind"))
+			var hurt: Dictionary = row.program.get("placement-00006/record-00165",{})
+			h.check("retained trigger",1,hurt.get("trigger"))
+			if h.stage == "rdb-mod":
+				h.check("gated control",["one","1"],row.program.get("placement-00006/record-00138",{}).get("answers"))
+			h.check("effective action parameters",{"kind":24.0,"damage":7.0,"trigger":1.0} if h.stage == "rdb-mod" else {},hurt.get("patch"))
+			h.check("fixed species count",60,doors.rules.fixed.size())
+			h.check("water population","classic-dungeon-19",doors.rules.underwater)
+			for pair in [["0",6,"dungeon-mummy"],["0",8,"dungeon-spider"],["19",0,"dungeon-slaughterfish"]]:
+				var read: Dictionary = registry.query("npc.archetypes","catalog","classic-dungeon-"+pair[0])
+				h.check("original slot "+pair[0]+"-"+str(pair[1]),pair[2],read.record.value.candidates[pair[1]])
 		row.enemies = input.data.population.sources.size()
 		row.treasure = input.data.treasure.size()
 		h.check("signed RDB grid "+site,probe[1],row.placements.size())
@@ -61,11 +87,171 @@ func inputs(h) -> void:
 		var again: Dictionary = loc.layouts.location_inputs(registry,site)
 		row.again_usec = Time.get_ticks_usec()-t
 		h.check("detached "+site,true,again.ok and not again.data.arrivals.is_empty())
+	var orc: Dictionary = loc.layouts.location_inputs(registry,ORSINIUM)
+	h.check("Orsinium program",true,orc.ok)
+	if orc.ok:
+		var trace := {}
+		for p: Dictionary in orc.data.dungeon.placements:
+			var block: Dictionary = loc.layouts.decode_block(registry,p.block)
+			for r: Dictionary in block.definition.records:
+				if r.get("action",{}).get("kind",0) == 0: continue
+				var key: String = p.id+"/"+r.id
+				if orc.data.classic_dungeon.program.has(key): continue
+				trace[key] = {"action":r.action,"trigger":r.get("flags",r.get("trigger_starting_lock")),
+					"model":r.get("model_id"),"tag":r.get("model",{}).get("description"),"texture":r.get("texture"),"axis":r.get("action_axis_metadata")}
+		h.observations.pending = trace
+		h.observations.orsinium = orc.data.classic_dungeon.program
 	h.check("cemetery enemies",16,h.observations.examples[CRYPT].enemies)
 	h.check("cemetery loot",1,h.observations.examples[CRYPT].treasure)
 	h.check("forged gate",false,registry.point_query("world.arrivals",{"site":NEAR,"doorway":"rdb-wrong"}).ok)
 
+func _contact_rules(h, loc: Node, rules: Dictionary, secrets: Array) -> void:
+	const Index = preload("res://scripts/data/dungeon_index.gd")
+	const Motions = preload("res://scripts/data/classic_dungeon_actions.gd")
+	var block := "packs/classic#block-1018"
+	var source := "placement-00006/record-00154"
+	var selected := secrets.filter(func(s: Dictionary): return s.key == source)
+	h.check("qualified rotation",true,selected.size() == 1 and selected[0].sweep_contacts.size() == 1)
+	if not h.result().ok: return
+	h.check("only fixed frame admitted","placement-00006/record-00171",selected[0].sweep_contacts[0].key)
+	var changed: Dictionary = rules.rotation_contacts.duplicate(true)
+	var group: Dictionary = changed[block][0]
+	group.peers[0].key = group.source.key
+	h.check("self exclusion refused",false,Index._rotation_reason(changed).is_empty())
+	h.check("per-block clear",[],Index.patch(rules,{"rotation_contacts":{block:[]}}).rotation_contacts[block])
+	changed = rules.rotation_contacts.duplicate(true)
+	changed[block][0].peers[0].resource_sha256 = "0".repeat(64)
+	var records: Dictionary = loc.layouts.decode_block(loc.registry,block)
+	var placement := {"block":block,"id":"test","grid":[0,0]}
+	if not records.ok:
+		h.check("source block available",true,false)
+		return
+	var checked := Motions.new().declarations(loc.layouts,[placement],{block:records},NEAR,{},changed)
+	var guarded: Array = checked.get("secrets",[]).filter(func(s: Dictionary): return s.key == "test/record-00154")
+	h.check("changed mesh keeps collision",true,checked.ok and guarded.size() == 1 and guarded[0].sweep_contacts.is_empty())
+
+func _action_contracts(h) -> void:
+	const Program = preload("res://scripts/data/dungeon_program.gd")
+	const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
+	var id := "placement-00001/record-00001"
+	for bad: Dictionary in [{"kind":50},{"kind":30,"answers":["one"]},{"kind":24,"damage":256},{"kind":31,"flag":64},{"kind":12,"answers":[""]},{"kind":14,"spell":3}]:
+		h.check("invalid action patch "+str(bad),false,Program.patch_reason({id:bad}).is_empty())
+	var pose := {"frame":Frame.FRAME,"position":[0,0,0],"rotation":[0,0,0]}
+	var question := {"id":"record-00001","transform":pose,"type":"flat","flags":2,"magnitude":0,"sound_index":6,
+		"action":{"kind":12,"target":"record-00002"}}
+	var flag := {"id":"record-00002","transform":pose,"type":"flat","flags":0,"magnitude":7,"sound_index":0,
+		"action":{"kind":31,"target":""}}
+	var placements := [{"id":"placement-00001","block":"test","grid":[0,0]}]
+	var source := {"test":{"definition":{"records":[question,flag]}}}
+	var built := Program.compile_program(null,null,placements,source,{},{})
+	h.check("riddle successor declared",true,built.ok and built.program.size() == 2)
+	if not built.ok or built.program.size() != 2: return
+	h.check("classic aliases",["one","1"],built.program[id].answers)
+	h.check("global index",7,built.program[built.program[id].link].flag)
+	h.check("mismatched original kind",false,Program.compile_program(null,null,placements,source,{},{id:{"kind":11}}).ok)
+	flag.action.target = question.id
+	h.check("cycle cannot run",{},Program.compile_program(null,null,placements,source,{},{}).program)
+	flag.erase("action")
+	flag.unused_action = {"non_executing":true,"raw":{"kind":50,"target_address":128}}
+	h.check("unknown target remains inert",{},Program.compile_program(null,null,placements,source,{},{}).program)
+	h.check("unknown envelope preserved",128,flag.unused_action.raw.target_address)
+	question.action.target = "record-99999"
+	h.check("missing required target",false,Program.compile_program(null,null,placements,source,{},{}).ok)
+	var maps := preload("res://scripts/loc/automap_memory.gd").new()
+	var context := {"site":NEAR,"layout":NEAR,"visit":"visit-1"}
+	var retention := {"discovery_carryover":true,"highlight_carryover":true,"unlimited":true}
+	h.check("active route scope",true,maps.visit("player",context,retention).ok)
+	var digest := "a".repeat(64)
+	var endpoint := {"segment":"source","compatibility":digest,"anchor":[0,0,0]}
+	var contact := {"status":"committed","authored_route":"gate-1","visit":"visit-1","route_compatibility":digest,
+		"source":endpoint,"destination":endpoint.merged({"segment":"first"},true)}
+	h.check("portal learned",true,maps.learned_route(contact).ok)
+	contact.destination.segment = "second"
+	h.check("updated support learned",true,maps.learned_route(contact).ok)
+	h.check("one connection per authored portal",1,maps.current().routes.size())
+	maps.discover("source",digest)
+	h.check("hidden destination",[],maps.routes({"gate-1":digest}))
+	maps.discover("second",digest)
+	h.check("current support disclosed",1,maps.routes({"gate-1":digest}).size())
+
+func _moving_contacts(h) -> void:
+	const Program = preload("res://scripts/data/dungeon_program.gd")
+	const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
+	const Placement = preload("res://scripts/move/placement_authority.gd")
+	const Actions = preload("res://scripts/loc/dungeon_actions.gd")
+	var record := {"id":"record-00001","type":"flat","flags":3,"magnitude":60,
+		"transform":{"frame":Frame.FRAME,"position":[0,0,0],"rotation":[0,0,0]},
+		"action":{"kind":3,"target":""}}
+	var key := "placement-00001/record-00001"
+	var placed := [{"id":"placement-00001","block":"test","grid":[0,0]}]
+	var built := Program.compile_program(null,null,placed,{"test":{"definition":{"records":[record]}}},{},{})
+	h.check("moving contact compiled",true,built.ok and built.program.has(key))
+	if not h.result().ok: return
+	var shifted := Node3D.new()
+	h.host.add_child(shifted)
+	shifted.position = Vector3(60,3,20)
+	var owner := preload("res://scripts/loc/mechanisms.gd").new()
+	shifted.add_child(owner)
+	owner.program = built.program
+	owner.ticket = {"request":{"layout":"test"}}
+	var runtime := Actions.new(owner)
+	var ready := runtime.prepare({key:{"record":record,"identity":{},"transform":Transform3D.IDENTITY}})
+	h.check("moving contact prepared",true,ready.ok)
+	if ready.ok:
+		var flat: Dictionary = runtime._flats[key]
+		var start := AABB(shifted.global_position,Vector3.ONE)
+		var end := AABB(start.position+Vector3(12,0,0),Vector3.ONE)
+		h.check("flat indexed at far end",[key],runtime._cells.get(Vector3i(3,0,0),[]))
+		h.check("contact at shifted start",true,Placement.flat_contact(flat,start))
+		h.check("empty path cannot trigger",false,Placement.flat_contact(flat,end))
+		runtime.restore({"delay":{},"freeze":0.0,"facts":{key:1}})
+		h.check("restored far end can trigger",true,Placement.flat_contact(flat,end))
+		h.check("old position no longer triggers",false,Placement.flat_contact(flat,start))
+	shifted.free()
+	var box := AABB(Vector3(9,-1,-1),Vector3(2,2,2))
+	var state := {"motion_definition":{"family":"rotation","axis":[0,1,0]}}
+	var arc := Actions.model_extent(box,Transform3D.IDENTITY,state)
+	h.check("swept rotation includes side contact",true,arc.has_point(Vector3(0,0,10)))
+	state.motion_definition = {"family":"translation","axis":[1,0,0],"amount":12}
+	state.base = Transform3D.IDENTITY
+	var rotated := Transform3D(Basis(Vector3.UP,PI/2),Vector3.ZERO)
+	var travel := Actions.model_extent(rotated*box,rotated,state)
+	h.check("block rotates travel axis",true,travel.has_point(Vector3(0,0,-22)))
+
+# Use the actual source sweep primitives to identify scenery intersecting
+# a rotating panel. This never moves a body or changes its collisions.
+func _rotation_contacts(worker, ticket: Dictionary, bindings: Dictionary, key: String) -> Dictionary:
+	const Hash = preload("res://scripts/data/variant_resolution.gd")
+	var m: Node = worker.mechanism_owner(ticket)
+	var s: Dictionary = m._states[key]
+	var space: PhysicsDirectSpaceState3D = worker.placement_space(ticket)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.collision_mask = 1
+	q.exclude = [s.body.get_rid()]
+	q.margin = 0.0001
+	var touched := {}
+	for step in 91:
+		var pose: Transform3D = s.node.get_parent().global_transform*m._pose(s,float(step)/90)
+		for primitive: Dictionary in m.motion_provider.query_shapes[key]:
+			q.shape = primitive.shape
+			q.transform = pose*primitive.transform
+			for hit: Dictionary in space.intersect_shape(q,128):
+				if hit.collider is StaticBody3D:
+					var peer: String = worker._hit_record(hit.collider,hit.shape)
+					if not touched.has(peer): touched[peer] = [step,step]
+					touched[peer][1] = step
+	var facts := {}
+	for id: String in [key]+touched.keys():
+		if not bindings.has(id): continue
+		var b: Dictionary = bindings[id]
+		facts[id] = {"model":b.record.get("model_id"),"name":b.record.get("model",{}).get("description"),
+			"bounds":b.bounds,"pose":b.transform,"source":Hash.digest(b.record),"resource":b.geometry_provenance.sha256,
+			"contact":touched.get(id,[]),"action":b.record.get("action",{})}
+	return facts
+
 func geometry(h) -> void:
+	_moving_contacts(h)
+	if not h.result().ok: return
 	var loc: Node = h.core.world._assembly()
 	var before: Dictionary = h.core.world.presence(h.core.gates.session)
 	h.observations.scenes = {}
@@ -121,10 +307,17 @@ func geometry(h) -> void:
 				var hit: Dictionary = worker.placement_space(ticket).intersect_ray(PhysicsRayQueryParameters3D.create(point,point+Vector3.BACK*2,1))
 				h.check("unused border stays solid",true,row.sealed.has(key) and not hit.is_empty() and worker._hit_record(hit.collider,hit.shape) == key)
 				h.check("usable internal door retained",true,read.operating_door_bindings.has("placement-00003/record-00019"))
+				row.sweep = _rotation_contacts(worker,ticket,read.bindings,"placement-00006/record-00154")
+				h.check("trapdoor in fixed frame",[0,90],row.sweep.get("placement-00006/record-00171",{}).get("contact",[]))
+				h.check("only matching frame contact",["placement-00006/record-00171"],worker.mechanism_owner(ticket)._states["placement-00006/record-00154"].sweep_contacts)
 			var index := preload("res://scripts/loc/automap_index.gd").new()
 			row.map = index.prepare(worker.automap_sources(ticket))
 			row.segments = index.segments.size()
 			row.paths = worker.mechanism_owner(ticket).paths.duplicate(true)
+			if site == ORSINIUM:
+				var active: Node = worker.mechanism_owner(ticket)
+				for id: String in ["placement-00003/record-00075","placement-00003/record-00163"]:
+					h.check("hidden leaf "+id,true,active.program.get(id,{}).get("special",false) and not active._states[id].ordinary and not active._targetable(active._states[id]))
 			if site == LARGE:
 				h.check("direct linked door",["placement-00007/record-00170","placement-00007/record-00189"],row.paths.get("placement-00007/record-00170",[]))
 				h.check("lever, trapdoor and linked lift",4,row.paths.get("placement-00008/record-00058",[]).size())
@@ -253,7 +446,9 @@ func _leave(h) -> bool:
 func restored(h) -> void:
 	var w: RefCounted = h.core.world
 	h.check("original generated site",NEAR,w._state.traversal.site)
-	if h.stage == "rdb-read": await _leave(h)
+	if h.stage in ["rdb-actions","rdb-strike","rdb-continue"]:
+		await load("res://tests/dungeon_action_cases.gd").new().run(h,self)
+	elif h.stage == "rdb-read": await _leave(h)
 	else:
 		h.check("restored exterior gate",true,w.outdoors() and w.residency.handle(UNIT).ok)
 		if not h.result().ok: return

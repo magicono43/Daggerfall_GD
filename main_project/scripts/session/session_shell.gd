@@ -430,6 +430,7 @@ func m2_walking() -> bool:
 var _arrival_layer: CanvasLayer
 var _arrival_cover: ColorRect
 var greeting: Control
+var dungeon_message: Control
 
 func show_greeting(ticket: Dictionary, text: String) -> void:
 	begin_crossing()
@@ -2003,6 +2004,21 @@ func render() -> void:
 	var native_view := native_gameplay_view()
 	var margin: MarginContainer = host.panel.get_parent().get_parent()
 	var top_window: String = windows.top().get("window","")
+	var top_prompt := windows.top()
+	var dungeon_text: bool = top_window == "prompt" and top_prompt.data.get("dungeon",false) and quit_phase.is_empty() and not core.busy()
+	if is_instance_valid(dungeon_message) and (not dungeon_text or dungeon_message.layer.id != top_prompt.id):
+		dungeon_message.hide()
+		dungeon_message.queue_free()
+		dungeon_message = null
+	if dungeon_text:
+		if backdrop != null: backdrop.visible = false
+		margin.visible = false
+		if not is_instance_valid(dungeon_message):
+			dungeon_message = preload("res://scripts/ui/dungeon_message.gd").new()
+			host.add_child(dungeon_message)
+			dungeon_message.open(self,top_prompt,_prompt_owners[top_prompt.id])
+		view._sync()
+		return
 	var picker_on_top := top_window == "magic_item"
 	var standalone := top_window in ["status-info","character-sheet","spellbook","magic_item","reading","automap","automap-child"] and not core.busy()
 	if picker_on_top and (action_input.disconnect_pending() or core.busy() or not quit_phase.is_empty()):

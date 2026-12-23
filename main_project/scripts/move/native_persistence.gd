@@ -223,7 +223,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 		if (climb.mode != "secure" and physical.velocity != p.air.velocity) or not N.equal_input(physical.fall_history,{"segment":p.air.segment,"peak":p.air.peak,"origin_y":p.air.origin_y,"protected":protections.keys()}): return fail("Air velocity or fall history differs from actual MOVE state.")
 	elif not physical.fall_history.is_empty(): return fail("Grounded record carries unresolved fall history.")
 	for pose in payload.npcs.values():
-		if not pose is Dictionary or pose.size() != 4+int(pose.has("motion")) or not Context.finite_vector(pose.get("position"),Frame.MAX_LOCAL_METRES) or not Context.finite_vector(pose.get("forward"),1.0) or not Context.finite_vector(pose.get("velocity"),2000) or not pose.get("body") is Dictionary or pose.body.get("locomotion") not in ["ground","flying"] or pose.body.get("water") != "dry": return fail("Unsupported native NPC physical pose.")
+		if not pose is Dictionary or pose.size() != 4+int(pose.has("motion")) or not Context.finite_vector(pose.get("position"),Frame.MAX_LOCAL_METRES) or not Context.finite_vector(pose.get("forward"),1.0) or not Context.finite_vector(pose.get("velocity"),2000) or not pose.get("body") is Dictionary or pose.body.get("locomotion") not in ["ground","flying","swimming"] or pose.body.get("water") != ("required" if pose.body.locomotion == "swimming" else "dry"): return fail("Unsupported native NPC physical pose.")
 		if absf(Context.unpack(pose.forward).length()-1.0) > 0.000001 or absf(float(pose.forward[1])) > 0.000001: return fail("Invalid saved NPC facing.")
 		if pose.has("motion"):
 			var m: Variant = pose.motion

@@ -77,10 +77,15 @@ static func build(owner: RefCounted, registry: RefCounted, input: Dictionary, fo
 	for relation: Dictionary in data.assembly.door_relationships:
 		if relation.kind == "duplicate":
 			suppressed[relation.a if relation.b == relation.retained else relation.b] = relation.retained
-	var actions := preload("res://scripts/data/classic_dungeon_actions.gd").new().declarations(owner,data.dungeon.placements,blocks,site)
+	var actions := preload("res://scripts/data/classic_dungeon_actions.gd").new().declarations(owner,data.dungeon.placements,
+		blocks,site,found.rules.get("actions",{}),found.rules.get("rotation_contacts",{}))
 	if not actions.ok: return actions
+	for op: Dictionary in actions.program.values():
+		if op.patch.has("spell"):
+			var spell: Dictionary = registry.point_query("magic.definitions",{"op":"classic","legacy":int(op.patch.spell)})
+			if not spell.ok: return preload("res://scripts/data/dungeon_program.gd").invalid(op.key,"Unresolved dungeon spell override.")
 	for key: String in linked: sealed.erase(key)
-	data.classic_dungeon = {"sealed":sealed,"seed":found.seed,"profile":found.rules.doors,"suppressed":suppressed,"secrets":actions.secrets}
+	data.classic_dungeon = {"sealed":sealed,"seed":found.seed,"profile":found.rules.doors,"suppressed":suppressed,"secrets":actions.secrets,"program":actions.program}
 	return input
 
 ## Border pieces contain independent corridors for several orientations.
@@ -146,7 +151,7 @@ static func _enemy(s: Dictionary, r: Dictionary, rules: Dictionary, observed: Di
 		if rules.fixed.has(id): s.selection = {"kind":"fixed","id":rules.fixed[id],"pending":[]}
 		else: s.selection = {"kind":"excluded","id":"mobile-"+id,"pending":["unsupported-fixed-archetype"]}
 	elif observed.get("water_present",false) and Frame.pose(r.transform).origin.y < -float(observed.native_height)*Frame.CLASSIC_METRES:
-		s.selection = {"kind":"excluded","id":"underwater","pending":["aquatic-movement"]}
+		s.selection = {"kind":"profile","id":rules.underwater,"pending":[]} if not rules.underwater.is_empty() else {"kind":"excluded","id":"underwater","pending":["missing-water-profile"]}
 	else:
 		s.selection = {"kind":"profile","id":rules.profile,"pending":[]}
 

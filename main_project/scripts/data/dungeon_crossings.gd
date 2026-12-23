@@ -124,6 +124,7 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 			if v.get("classic_locations",false): targets[Geo.ref("extent")] = true
 		else:
 			for key: String in [v.dungeon,v.exterior,v.exit.block,v.entrance.block]: targets[key] = true
+			for block: String in v.get("dungeon_rules",{}).get("rotation_contacts",{}): targets[block] = true
 		if v.get("classic_locations",false):
 			for key: String in v.building_rules.overrides:
 				targets[Geo.ref(key.get_slice("/",0))] = true
@@ -189,6 +190,10 @@ static func _link_error(resources: Dictionary, row: Dictionary) -> Dictionary:
 	if _value(resources,Geo.DOMAIN,v.site).get("kind") != "location": return _issue(row,"site","Required geographic site missing.",v.site)
 	if v.get("classic_locations",false):
 		if v.has("dungeon_rules"):
+			for block: String in v.dungeon_rules.get("rotation_contacts",{}):
+				var value := _value(resources,LAYOUT,block)
+				if value.get("kind") != "block" or value.data.format != "RDB":
+					return _issue(row,"dungeon_rules","Expected an RDB contact block.",block)
 			for site: String in v.dungeon_rules.sites:
 				if _value(resources,LAYOUT,site).get("data",{}).get("location") != site or _value(resources,Geo.DOMAIN,site).get("data",{}).get("dungeon",255) == 255:
 					return _issue(row,"dungeon_rules","Unknown dungeon site.",site)

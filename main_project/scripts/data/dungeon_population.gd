@@ -37,7 +37,7 @@ static func references(v: Dictionary, resources: Dictionary) -> Array:
 		if not s.enabled or s.selection.kind == "excluded": continue
 		if s.selection.kind == "profile":
 			var p: Dictionary = records.get(s.selection.id,{}).get("value",{})
-			if p.get("kind") != "population" or p.get("dungeon_type") != v.dungeon_type:
+			if p.get("kind") != "population" or p.get("dungeon_type") not in [v.dungeon_type,19]:
 				issues.append({"source":s.record,"reason":"Required typed population profile/context missing."})
 				continue
 			# The NPC adapter validates the complete distinct pool, even for

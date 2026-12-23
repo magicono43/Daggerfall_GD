@@ -72,12 +72,8 @@ func validate_record(_id: String, v: Dictionary) -> String:
 				var issue := preload("res://scripts/data/mechanism_actions.gd").reason(s.motion)
 				if not issue.is_empty(): return issue
 				if s.motion.family == "translation" and not s.sweep_contacts.is_empty(): return "Source translation qualifies continuous solid sweeps without authored static-interpenetration exclusions."
-			var contacts := {}
-			for contact: Variant in s.sweep_contacts:
-				if not contact is Dictionary or not E.keys(contact,["key","record_sha256","resource_sha256"]) or not contact.key is String or contact.key == s.key or contacts.has(contact.key): return "Distinct authored sweep contact required."
-				for digest: Variant in [contact.record_sha256,contact.resource_sha256]:
-					if not digest is String or digest.length() != 64 or not digest.is_valid_hex_number(false): return "Exact source/geometry contact guards required."
-				contacts[contact.key] = true
+			var contact_error := contact_reason(s.key,s.sweep_contacts)
+			if not contact_error.is_empty(): return contact_error
 			seen[s.key] = true
 		for key in v.overrides:
 			var o: Variant = v.overrides[key]
@@ -141,3 +137,12 @@ func validate_references(resources: Dictionary) -> Array:
 		var plan := preload("res://scripts/data/mechanism_plan.gd").build(r.value.get("secrets",[]),r.value.layout)
 		if not plan.ok: issues.append({"source":DOMAIN+":layouts","target":plan.key,"reason":plan.reason})
 	return issues
+
+static func contact_reason(key: String, peers: Array) -> String:
+	var seen := {}
+	for contact: Variant in peers:
+		if not contact is Dictionary or not E.keys(contact,["key","record_sha256","resource_sha256"]) or not contact.key is String or contact.key == key or seen.has(contact.key): return "Distinct authored sweep contact required."
+		for digest: Variant in [contact.record_sha256,contact.resource_sha256]:
+			if not digest is String or digest.length() != 64 or not digest.is_valid_hex_number(false): return "Exact source/geometry contact guards required."
+		seen[contact.key] = true
+	return ""

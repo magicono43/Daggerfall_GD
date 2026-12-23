@@ -8,7 +8,7 @@
       "schema": "dungeon-crossing-v1",
       "classic_locations": true,
       "dungeon_rules": {
-        "provenance": "DFU 1.1.1 MIT RandomEncounters, MobileTypes and RDBLayout. Project supported dry actors and ordinary treasure.",
+        "provenance": "DFU 1.1.1 MIT RandomEncounters, MobileTypes and RDBLayout. Dungeon enemies and ordinary treasure.",
         "doors": "ordinary",
         "treasure": "ph-ordinary-treasure",
         "outside_distance": 1.5,
@@ -31,28 +31,88 @@
           "15": "classic-dungeon-15",
           "16": "classic-dungeon-16",
           "17": "classic-dungeon-17",
-          "18": "classic-dungeon-18"
+          "18": "classic-dungeon-18",
+          "19": "classic-dungeon-19"
         },
         "fixed": {
           "0": "dungeon-rat",
           "1": "dungeon-imp",
+          "2": "dungeon-spriggan",
           "3": "dungeon-bat",
           "4": "dungeon-grizzly-bear",
+          "5": "dungeon-sabertooth-tiger",
+          "6": "dungeon-spider",
           "7": "dungeon-orc",
           "8": "dungeon-centaur",
+          "9": "dungeon-werewolf",
+          "10": "dungeon-nymph",
+          "11": "dungeon-slaughterfish",
+          "12": "dungeon-orc-sergeant",
+          "13": "dungeon-harpy",
+          "14": "dungeon-wereboar",
           "15": "dungeon-skeleton",
+          "16": "dungeon-giant",
+          "17": "dungeon-zombie",
+          "18": "dungeon-ghost",
+          "19": "dungeon-mummy",
+          "20": "dungeon-giant-scorpion",
           "21": "dungeon-orc-shaman",
+          "22": "dungeon-gargoyle",
           "23": "dungeon-wraith",
           "24": "dungeon-orc-warlord",
+          "25": "dungeon-frost-daedra",
+          "26": "dungeon-fire-daedra",
+          "27": "dungeon-daedroth",
           "28": "dungeon-vampire",
+          "29": "dungeon-daedra-seducer",
+          "30": "dungeon-vampire-ancient",
+          "31": "dungeon-daedra-lord",
+          "32": "dungeon-lich",
+          "33": "dungeon-ancient-lich",
+          "34": "dungeon-dragonling",
+          "35": "dungeon-fire-atronach",
+          "36": "dungeon-iron-atronach",
+          "37": "dungeon-flesh-atronach",
+          "38": "dungeon-ice-atronach",
+          "40": "dungeon-dragonling-alternate",
+          "41": "dungeon-dreugh",
+          "42": "dungeon-lamia",
+          "128": "dungeon-mage",
           "129": "dungeon-spellsword",
+          "130": "dungeon-battlemage",
+          "131": "dungeon-sorcerer",
+          "132": "dungeon-healer",
           "133": "dungeon-nightblade",
+          "134": "dungeon-bard",
+          "135": "dungeon-burglar",
           "136": "dungeon-rogue",
+          "137": "dungeon-acrobat",
           "138": "dungeon-thief",
+          "139": "dungeon-assassin",
+          "140": "dungeon-monk",
           "141": "dungeon-archer",
+          "142": "dungeon-ranger",
           "143": "dungeon-barbarian",
           "144": "dungeon-warrior",
           "145": "dungeon-knight"
+        },
+        "rotation_contacts": {
+          "packs/classic#block-1018": [
+            {
+              "source": {
+                "key": "record-00154",
+                "record_sha256": "64d7a394ca15781857a5a3dd258e1ae1839c60ee3a9ed7f9998452b6d62ff292",
+                "resource_sha256": "a9ddebeb8c49665ae66838a989a00d00d5723bd19552d046e5ab34a81d807eed"
+              },
+              "peers": [
+                {
+                  "key": "record-00171",
+                  "record_sha256": "9a46c50c5af6f7c44412e0f996895089db9c7d49375b7841e479796c7032054d",
+                  "resource_sha256": "ce6c031ca1d4c4690fc0cc78be8df8d09415e284e0939eba6d6f1315761e3c3d"
+                }
+              ]
+            }
+          ]
         },
         "sites": {}
       },

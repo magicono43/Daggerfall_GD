@@ -68,6 +68,10 @@ static func build(entries: Array, layout: String) -> Dictionary:
 	return {"ok":true,"nodes":nodes,"paths":paths,"directions":direction_sets,"policy":policy,"indices":indices,"supports":supports,"groups":groups,"membership":membership,"contacts":contacts}
 
 static func binding_reason(spec: Dictionary, record: Dictionary, target: String, resource: Dictionary) -> String:
+	if spec.has("program_source"):
+		if Hash.digest(record) != spec.program_source or target != spec.program_link: return "Required program source changed."
+		if spec.has("motion"): return Actions.binding_reason(spec,{"record":record,"geometry_provenance":resource})
+		return ""
 	if record.get("model_id") != spec.model or record.get("action",{}).get("kind") != spec.action or record.get("trigger_starting_lock") != spec.trigger or target != spec.link: return "Required secret source binding changed."
 	if spec.get("door_action",false):
 		return "" if record.get("door_metadata",{}).get("candidate",false) and spec.action in [16,17,18,20] else "Expected linked ordinary door."

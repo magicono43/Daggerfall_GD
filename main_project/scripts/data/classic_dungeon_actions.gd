@@ -8,8 +8,9 @@ const Motion = preload("res://scripts/data/mechanism_actions.gd")
 const DIRECT := [2,6,8,9]
 const ROTATION := [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,-1],[0,0,1]]
 var _geometry := {}
+var _fixed_resources := {}
 
-func declarations(owner: RefCounted, placed: Array, blocks: Dictionary, layout: String) -> Dictionary:
+func declarations(owner: RefCounted, placed: Array, blocks: Dictionary, layout: String, overrides := {}, contacts := {}) -> Dictionary:
 	var selected := {}
 	for p: Dictionary in placed:
 		var block: Dictionary = blocks[p.block].definition
@@ -51,7 +52,31 @@ func declarations(owner: RefCounted, placed: Array, blocks: Dictionary, layout: 
 			elif members.back().action == 30 or members.slice(1).any(func(s: Dictionary): return s.action == 30): continue
 			if not Plan.build(members,layout).ok: continue
 			selected.merge(path)
-	return {"ok":true,"secrets":selected.values()}
+	var result := preload("res://scripts/data/dungeon_program.gd").compile_program(self,owner,placed,blocks,selected,overrides)
+	if not result.ok or contacts.is_empty(): return result
+	for p: Dictionary in placed:
+		if not contacts.has(p.block) or blocks[p.block].definition.get("mode") == "authored": continue
+		var records := {}
+		for r: Dictionary in blocks[p.block].definition.records: records[r.id] = r
+		for rule: Dictionary in contacts[p.block]:
+			var key: String = p.id+"/"+rule.source.key
+			var spec: Dictionary = selected.get(key,{})
+			if spec.get("motion",{}).get("family") != "rotation": continue
+			if spec.motion.record_sha256 != rule.source.record_sha256 or spec.motion.resource_sha256 != rule.source.resource_sha256: continue
+			for guard: Dictionary in rule.peers:
+				var fixed: Dictionary = records.get(guard.key,{})
+				# Qualify only this exact static mesh. Replacements keep their
+				# normal collision even when they reuse a numeric model ID.
+				if fixed.get("type") != "model" or fixed.has("resource") or Hash.digest(fixed) != guard.record_sha256: continue
+				if fixed.get("action",{}).get("kind",0) != 0 or fixed.has("unused_action") or fixed.door_metadata.candidate:
+					return Plan.invalid(key,"Rotation contact must be fixed scenery.")
+				if not _fixed_resources.has(fixed.model_id):
+					var read: Dictionary = owner.classic.decode_model(int(fixed.model_id))
+					if not read.ok: return read
+					_fixed_resources[fixed.model_id] = read.value.projection().provenance.sha256
+				if _fixed_resources[fixed.model_id] == guard.resource_sha256:
+					spec.sweep_contacts.append(guard.merged({"key":p.id+"/"+guard.key},true))
+	return result
 
 func _motion(owner: RefCounted, r: Dictionary) -> Dictionary:
 	var a: Dictionary = r.action
@@ -68,6 +93,14 @@ func _motion(owner: RefCounted, r: Dictionary) -> Dictionary:
 	# the qualified source-mesh speed instead of changing its end pose.
 	var directional: bool = a.kind >= 2 and a.kind <= 7
 	var amount := float(a.axis*8 if directional else a.magnitude)*(TAU/2048.0 if rotation else Frame.CLASSIC_METRES)
+	# DFU RDBLayout treats the WHE and LID model tags as motion
+	# instructions. Only apply to the reviewed classic input shapes.
+	if rotation and r.model.description == "WHE" and a.magnitude in [2048,4096]:
+		axis = 3
+		amount = TAU
+	elif rotation and r.model.description == "LID" and a.magnitude == 512:
+		axis = 5
+		amount = PI/2
 	var speed := minf(PI,6.4/float(limits.radius)) if rotation else 2.0
 	var duration := maxf(2.5 if directional else float(a.duration)/20.0,amount/speed+0.00001)
 	var motion := {"family":"rotation" if rotation else "translation",

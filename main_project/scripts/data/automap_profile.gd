@@ -14,6 +14,7 @@ const SHORTCUT_LABELS = {"slice_up":"Raise slice","slice_down":"Lower slice","zo
 const MICROMAP = {"enabled":true,"qol":true,"rect":[32,60,28,28],"border":"fab403ff","inner":"d487d0ff","yellow":"ffeb04ff","entrance":"00ff00ff","player":"ff0000ff"}
 const NAVIGATION = {"mode":"transparent","fov":45,"top_fov":15,"top_m":150,"turn_dps":50,"pivot_mps":10,"fov_dps":50,"zoom_speed":3,"wheel_step":0.06}
 const TEXT = {"you_note":"You note:","save":"Save","cancel":"Cancel","remove":"Delete","back":"Back","surface":"Discovered surface","height":"Height","empty":"Explore to reveal map surfaces.","archive":"Your notes","no_notes":"No notes yet. Double-click a discovered surface to add a note.","bindings":"Keyboard shortcuts","rejected":"Your note could not be saved.","player_beacon":"player position beacon","pivot_beacon":"rotation pivot axis","entrance_beacon":"entrance/exit position beacon","entrance_marker":"entrance/exit","player_marker":"player marker","context_changed":"The dungeon map changed. Open the current map again."}
+const PORTAL_COLORS = {"teleporter_in":"8366ff","teleporter_out":"5b47b3"}
 const EXTRA_COLORS = {"entrance":"00ff00","black":"000000","purple":"331a4d","red":"4d1a33"}
 var views: RefCounted
 var media: RefCounted
@@ -26,7 +27,7 @@ func bundled_contributions() -> Array:
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: return {"ok":true,"value":previous.merged(fields,true).duplicate(true)}
 static func resolved(value: Dictionary) -> Dictionary:
 	var result := value.duplicate()
-	result.colors = EXTRA_COLORS.merged(value.colors,true)
+	result.colors = EXTRA_COLORS.merged(PORTAL_COLORS).merged(value.colors,true)
 	result.colors.camera_clear = value.colors.get("camera_clear","314d79")
 	result.tooltip = value.get("tooltip",TOOLTIP)
 	result.shortcut_labels = value.get("shortcut_labels",SHORTCUT_LABELS)
@@ -124,6 +125,8 @@ func validate_record(id: String, v: Dictionary) -> String:
 		used[key] = true
 	var palette = ["background","current","prior","player","pivot","note","ink"]
 	if v.colors is Dictionary and v.colors.has("camera_clear"): palette.append("camera_clear")
+	for key: String in PORTAL_COLORS:
+		if v.colors is Dictionary and v.colors.has(key): palette.append(key)
 	if not D.keys(v.colors,palette) and not D.keys(v.colors,palette+EXTRA_COLORS.keys()): return "Complete automap palette required."
 	for value in v.colors.values():
 		if not _hex(value,6): return "Six-digit automap RGB colors required."

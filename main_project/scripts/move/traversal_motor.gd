@@ -35,7 +35,7 @@ func intent(mode: String, facing: Dictionary, allowed: bool) -> Vector3:
 		_mode = mode; reset()
 	if not g.input.held("jump"): _up_ready = true
 	if not g.input.held("crouch"): _down_ready = true
-	if not allowed: return Vector3.ZERO
+	if not allowed or g.gait.landing_hold: return Vector3.ZERO
 	var pair: Vector2 = g.input.movement()
 	var vertical := int(_up_ready and g.input.held("jump"))-int(_down_ready and g.input.held("crouch"))
 	var value := Vector3(pair.x,0.0,pair.y)

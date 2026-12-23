@@ -3131,6 +3131,884 @@
           "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
         }
       }
+    },
+    {
+      "id": "dungeon-b-map-0-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-b",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "P1": "special-p1",
+          "P2": "special-p2"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, B map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, B potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, B recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table B, 0% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-a-map-1-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-a",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "CL": "ph-player-clothing"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, A map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, A potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, A recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table A, 1% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-d-map-0-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-d",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "RL": "special-rl"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, D map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, D potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, D recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table D, 0% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-f-map-1-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-f",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, F map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, F potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, F recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table F, 1% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-g-map-1-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-g",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "CL": "ph-player-clothing"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, G map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, G potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, G recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table G, 1% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-e-map-1-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-e",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "CL": "ph-player-clothing",
+          "BK": "special-bk",
+          "RL": "special-rl"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, E map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, E potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, E recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table E, 1% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-j-map-0-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-j",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "MI": "special-mi"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, J map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, J potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, J recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table J, 0% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-e-map-0-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-e",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "CL": "ph-player-clothing",
+          "BK": "special-bk",
+          "RL": "special-rl"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, E map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, E potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, E recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table E, 0% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-q-map-1-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-q",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "CL": "ph-player-clothing",
+          "BK": "special-bk"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 1,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, Q map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, Q potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, Q recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table Q, 1% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-s-map-0-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-s",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, S map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, S potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, S recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table S, 0% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-s-map-4-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-s",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 4,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, S map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, S potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, S recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table S, 4% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-r-map-0-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-r",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "M1": "special-m1",
+          "MI": "special-mi"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, R map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, R potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, R recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table R, 0% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-u-map-2-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-u",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "M2": "special-m2",
+          "MI": "special-mi",
+          "BK": "special-bk",
+          "RL": "special-rl"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, U map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, U potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, U recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table U, 2% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
+    },
+    {
+      "id": "dungeon-o-map-0-loot",
+      "value": {
+        "schema": "loot-v1",
+        "kind": "profile",
+        "table": "dfu-o",
+        "level_mode": "player",
+        "scaling": "baseline-level",
+        "probability": "repeat-truncate-v1",
+        "pools": {
+          "WP": "ph-player-weapons",
+          "AM": "ph-player-armor",
+          "C1": "special-c1",
+          "C2": "special-c2",
+          "C3": "special-c3",
+          "P1": "special-p1",
+          "P2": "special-p2",
+          "M1": "special-m1",
+          "MI": "special-mi"
+        },
+        "gold": "gold",
+        "limit": 128,
+        "stages": [
+          {
+            "id": "map",
+            "pool": "special-map",
+            "mode": "chance",
+            "count": 1,
+            "chance": 0,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, O map",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "potion",
+            "pool": "special-potion",
+            "mode": "chance",
+            "count": 1,
+            "chance": 3,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, O potion",
+              "license": "MIT"
+            }
+          },
+          {
+            "id": "recipe",
+            "pool": "special-recipe",
+            "mode": "chance",
+            "count": 1,
+            "chance": 2,
+            "provenance": {
+              "source": "DFU 1.1.1 EnemyBasics and EnemyEntity, O recipe",
+              "license": "MIT"
+            }
+          }
+        ],
+        "provenance": {
+          "source": "DFU 1.1.1 table O, 0% map supplement (LootTables, EnemyBasics and EnemyEntity)",
+          "license": "MIT, DFU_LICENSE.txt",
+          "difference": "Explicit finite pools, applicable body, ITEM-020 draw order and truncation."
+        }
+      }
     }
   ]
 }

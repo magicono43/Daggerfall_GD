@@ -10,6 +10,7 @@ var _beacons: Node3D
 var _background: ColorRect
 var _saved_camera := {}
 var _focus_beacon := 0
+var _portal_pan := {}
 var _fov := 45.0
 var _closing := ""
 var _reader: TextEdit
@@ -99,6 +100,7 @@ func open() -> Dictionary:
 func retire(session: String) -> void:
 	if scope == session: clear()
 func clear() -> void:
+	_portal_pan.clear()
 	_epoch += 1; hide(); layer = ""; scope = ""; _child = ""; selected.clear(); model.clear(); profile.clear(); _held.clear(); _down.clear(); _entries.clear(); _nodes.clear(); _materials.clear(); _shaders.clear(); _child_buttons.clear(); _edit_hit.clear(); _edit_note = ""; _drag = 0
 	if is_instance_valid(_canvas):
 		_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -428,6 +430,15 @@ func pick(point: Vector2) -> Dictionary:
 	if not note.is_empty():
 		return {"segment":note.segment,"compatibility":note.compatibility,"anchor":preload("res://scripts/save/native_context.gd").unpack(note.anchor),"position":note.position,"note":note.id,"text":note.text}
 	return found
+func _portal_at(point: Vector2) -> bool:
+	for route: Dictionary in model.get("routes",[]):
+		for i in 2:
+			var here: Vector3 = route.points[i]
+			if here.y > slice_y or camera.is_position_behind(here) or screen_point(here).distance_to(point) > 5: continue
+			_portal_pan = {"elapsed":0.0,"from":center,"pivot":pivot,"offset":route.points[1-i]-here}
+			return true
+	return false
+
 func _pin_at(point: Vector2) -> Dictionary:
 	for note: Dictionary in model.notes:
 		if note.position.y > slice_y or camera.is_position_behind(note.position): continue
@@ -449,6 +460,8 @@ func map_input(event: InputEvent, source: Control) -> void:
 			update_camera()
 			return
 		_map.grab_focus()
+		_portal_pan.clear()
+		if event.double_click and event.button_index == MOUSE_BUTTON_LEFT and _portal_at(event.position): return
 		selected = pick(event.position)
 		_drag = 0
 		if event.ctrl_pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -522,6 +535,7 @@ func poll() -> void:
 			model = full
 			rebuild_geometry()
 		else:
+			model.routes = read.routes
 			model.notes = read.notes
 			model.entrance = read.entrance
 			model.micromap = read.micromap
@@ -566,6 +580,13 @@ func _process(delta: float) -> void:
 		if layer.is_empty(): return
 	_controls.tick(delta)
 	if _child.is_empty():
+		if not _portal_pan.is_empty():
+			_portal_pan.elapsed = minf(1.0,_portal_pan.elapsed+delta)
+			var step: Vector3 = _portal_pan.offset*(0.5-0.5*cos(PI*_portal_pan.elapsed))
+			center = _portal_pan.from+step
+			pivot = _portal_pan.pivot+step
+			update_camera()
+			if _portal_pan.elapsed >= 1.0: _portal_pan.clear()
 		if _drag: _apply_drag(minf(delta,0.05))
 		for identity in _held:
 			var hold: Dictionary = _held[identity]

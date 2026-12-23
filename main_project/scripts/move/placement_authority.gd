@@ -628,6 +628,53 @@ func recall_arrival(owner: RefCounted, anchor: Dictionary) -> Dictionary:
 		return {"ok":false,"reason":"Recall destination collision unavailable."}
 	return _arrive(anchor,true)
 
+## Only moving ticks within a trigger cell reach physics. Walk-on uses the
+## actual floor under the capsule. Side contacts require the body's own
+## registered shape. A billboard uses its non-solid interaction volume.
+func dungeon_contacts(ground: RefCounted, loc: Node, nearby: Array, flats: Dictionary) -> Dictionary:
+	var result := {}
+	if _ground_owner == null or ground != _ground_owner.get_ref() or loc != assembly.mechanism_owner() or _state.ticket != loc.ticket or not loc.live(): return result
+	var centre := _actor.global_position
+	var capsule: CapsuleShape3D = _shape.shape
+	var extent := Vector3(capsule.radius,capsule.height*0.5,capsule.radius)
+	var volume := AABB(centre-extent,extent*2.0)
+	var space := _actor.get_world_3d().direct_space_state
+	var floor_key := ""
+	var sides := {}
+	var checked := false
+	for key: String in nearby:
+		var op: Dictionary = loc.program[key]
+		if op.flat:
+			if flat_contact(flats[key],volume): result[key] = "on" if op.trigger == 1 else "into"
+			continue
+		if not checked:
+			checked = true
+			var ray := PhysicsRayQueryParameters3D.create(centre,centre-Vector3.UP*(extent.y+0.09),1,[_actor.get_rid()])
+			var floor_hit := space.intersect_ray(ray)
+			if floor_hit.get("normal",Vector3.ZERO).y > 0.5: floor_key = loc.key_for(floor_hit.collider)
+			var query := _query(capsule,centre,0.035)
+			for hit: Dictionary in space.intersect_shape(query,24):
+				sides[loc.key_for(hit.collider)] = true
+		if floor_key == key: result[key] = "on"
+		elif sides.has(key): result[key] = "into"
+	return result
+
+static func flat_contact(flat: Dictionary, volume: AABB) -> bool:
+	# The actor capsule is world-space. A shifted layout still uses
+	# local metres for the contact index and authored start pose.
+	var box: AABB = flat.box
+	box.position += flat.area.global_position-flat.start
+	return box.intersects(volume)
+
+func dungeon_arrival(owner: RefCounted, anchor: Dictionary, layout: Dictionary) -> Dictionary:
+	if owner != core.world.crossing or not owner.teleport_current(anchor) or _actor_scope != core.snapshot().session or _state.ticket != layout or _committing or core.gates.simulation() or _ground_owner == null or _ground_owner.get_ref() == null:
+		return {"ok":false,"reason":"Current gated dungeon landing required."}
+	# An original destination can be suspended above a pit. Keep the actual
+	# anchor and begin a fresh fall if it has no support, as with Recall.
+	var result := _arrive(anchor,true,true)
+	if result.ok: result.kind = "teleported"
+	return result
+
 func local_arrival(owner: RefCounted, ticket: Dictionary, target: Dictionary) -> Dictionary:
 	if owner != core.world.crossing or not owner.placing(ticket,target) or _actor_scope != ticket.scope or _committing or core.gates.simulation():
 		return {"ok":false,"reason":"Current gated WORLD landing required."}
@@ -635,7 +682,7 @@ func local_arrival(owner: RefCounted, ticket: Dictionary, target: Dictionary) ->
 
 ## Same-layout requests share the active physical policy, traversal support,
 ## facing and displacement commit. Only Recall permits fresh unsupported air.
-func _arrive(anchor: Dictionary, recall: bool) -> Dictionary:
+func _arrive(anchor: Dictionary, recall: bool, dungeon := false) -> Dictionary:
 	var ground: RefCounted = _ground_owner.get_ref()
 	if ground._busy or not ground._pending.is_empty() or not ground._after_pending.is_empty() or not air.pending.is_empty() or not ground._air_sources.is_empty() or not ground._platform.is_empty() or not ground.mechanisms.attachment.is_empty() or not ground.crush_pending.is_empty() or not ground.crush_outcomes.is_empty() or not ground._jump_debt.is_empty(): return {"ok":false,"reason":"Settle physical movement/support providers before arrival."}
 	# A registered PH source bridge is present even far from its moving
@@ -656,9 +703,19 @@ func _arrive(anchor: Dictionary, recall: bool) -> Dictionary:
 	var intended: Vector3 = ContextVector(anchor.position)+core.world.spatial.translation
 	var forward := Vector3.FORWARD.rotated(Vector3.UP,deg_to_rad(-float(anchor.facing.yaw)))
 	var right := forward.cross(Vector3.UP)
-	var positions: Array[Vector3] = [intended]
-	for offset: Vector3 in p.offsets: positions.append(intended+right*offset.x+forward*offset.y+Vector3.UP*offset.z)
 	var space := _actor.get_world_3d().direct_space_state
+	if dungeon:
+		# Some RDB teleporter anchors lie between the sole and centre.
+		# Raise only to clear directly underlying support. Never search
+		# laterally, cross a ceiling or relocate around an occupied exit.
+		var ray := PhysicsRayQueryParameters3D.create(intended+Vector3.UP*0.02,intended-Vector3.UP*land_height*0.5,1,[_actor.get_rid()])
+		ray.hit_from_inside = true
+		var floor_hit := space.intersect_ray(ray)
+		if floor_hit.get("normal",Vector3.ZERO).y > 0.7:
+			intended.y = floor_hit.position.y+land_height*0.5+0.01
+	var positions: Array[Vector3] = [intended]
+	if not dungeon:
+		for offset: Vector3 in p.offsets: positions.append(intended+right*offset.x+forward*offset.y+Vector3.UP*offset.z)
 	var selected := Vector3.ZERO
 	var found := false
 	var correction := 0
@@ -679,7 +736,7 @@ func _arrive(anchor: Dictionary, recall: bool) -> Dictionary:
 		selected_mode = "levitation" if caps.levitation else "swimming" if swimming else ""
 		selected_posture = "swimming" if swimming else desired
 		selected = position; found = true; correction = index; break
-	if not found: return {"ok":false,"unplaceable":true,"reason":"Recall destination and declared bounded corrections are obstructed; anchor retained." if recall else "No clear, supported landing within the declared correction policy."}
+	if not found: return {"ok":false,"unplaceable":true,"reason":"The teleporter destination is obstructed." if dungeon else "Recall destination and declared bounded corrections are obstructed; anchor retained." if recall else "No clear, supported landing within the declared correction policy."}
 	if not core.world.spatial.accepts_placement(_actor_scope,_state.ticket,selected):
 		return {"ok":false,"reason":"Recall is outside the current geographic assignment."}
 	if not ground.view.place_facing(_actor_scope,anchor.facing): return {"ok":false,"reason":"Recall facing owner unavailable; anchor retained."}

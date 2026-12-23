@@ -488,6 +488,8 @@ static func _reference_issue(row: Dictionary, field: String, target: String, rea
 		"provider":source,"token":token,"omittable":not token.is_empty() and not str(source.get("provider","")).begins_with("@shipped/")}
 
 static func _flight_mismatch(body: Dictionary, motion: Dictionary) -> bool:
+	if body.get("locomotion") == "swimming" or motion.get("mode") == "aquatic" or body.get("water") == "required":
+		return body.get("locomotion") != "swimming" or motion.get("mode") != "aquatic" or body.get("water") != "required"
 	var flying: bool = body.get("locomotion") == "flying"
 	var air: bool = motion.get("mode") == "air"
 	return flying != air or (flying and (body.get("water") != "dry" or not motion.has("flight")))
@@ -497,10 +499,10 @@ static func population_archetype_reason(resources: Dictionary, id: String) -> St
 	var a: Dictionary = records.get(id,{}).get("value",{})
 	var body: Dictionary = records.get(a.get("body",""),{}).get("value",{})
 	var loadout: Dictionary = records.get(a.get("loadout",""),{}).get("value",{})
-	if a.get("kind") != "archetype" or body.get("locomotion") not in ["ground","flying"] or body.get("water") != "dry" or a.get("reaction") != "hostile": return "Population candidate requires supported ordinary hostile locomotion."
+	if a.get("kind") != "archetype" or body.get("locomotion") not in ["ground","flying","swimming"] or body.get("water") != ("required" if body.locomotion == "swimming" else "dry") or a.get("reaction") != "hostile": return "Population candidate requires supported ordinary hostile locomotion."
 	if a.get("spells") != {"mode":"explicit","entries":[],"tiers":[]} and a.get("spellcasting","none") == "none": return "Assigned population spells require qualified autonomous spellcasting."
 	var movement: Dictionary = resources.get("npc.movement:profiles",{}).get("records",{}).get(a.get("movement","stock"),{}).get("value",{})
-	var expected_mode: String = "air" if body.locomotion == "flying" else "ground"
+	var expected_mode: String = "air" if body.locomotion == "flying" else "aquatic" if body.locomotion == "swimming" else "ground"
 	if movement.get("mode") != expected_mode or (expected_mode == "air" and not movement.has("flight")): return "Population locomotion and qualified movement policy must agree."
 	var model: Dictionary = resources.get("combat.physical:profiles",{}).get("records",{}).get(a.get("physical",""),{}).get("value",{})
 	var corpse: Dictionary = resources.get("combat.corpses:profiles",{}).get("records",{}).get(a.get("corpse",""),{}).get("value",{})

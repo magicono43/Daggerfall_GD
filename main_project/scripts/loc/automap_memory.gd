@@ -111,15 +111,21 @@ func remove(id: String) -> Dictionary:
 	var m = current()
 	if m.is_empty() or not m.notes.has(id): return fail("The selected note is stale.")
 	m.notes.erase(id); return {"ok":true}
-## Controlled suppliers qualify this seam; production awaits an actual committed
-## directed authored-route provider. Attempts/Recall/endpoint coincidence do not.
+## Only committed authored routes qualify. Attempts, Recall and matching
+## coordinates alone cannot teach the player a connection.
 func learned_route(outcome: Dictionary) -> Dictionary:
 	if not D.keys(outcome,["status","authored_route","route_compatibility","visit","source","destination"]) or outcome.status != "committed" or not D.IDs.valid_id(outcome.authored_route) or not outcome.route_compatibility is String or outcome.route_compatibility.length() != 64 or outcome.visit != state.active.get("visit"): return fail("Successful compatible authored directed-route outcome required.")
 	for endpoint in [outcome.source,outcome.destination]:
 		if not D.keys(endpoint,["segment","compatibility","anchor"]) or not C.finite_vector(endpoint.anchor): return fail("Compatible typed route endpoints required.")
 	var key: String = outcome.authored_route+":"+outcome.source.segment+":"+outcome.destination.segment
+	# A moving support or a different disclosed face can rebind an endpoint.
+	# Replace that old projection of this portal, preserving other portals.
+	var routes: Dictionary = current().routes
+	for previous: String in routes.keys():
+		if previous != key and routes[previous].authored_route == outcome.authored_route:
+			routes.erase(previous)
 	# The traversal envelope is finished. Retain the learned gameplay fact only.
-	current().routes[key] = {"authored_route":outcome.authored_route,"route_compatibility":outcome.route_compatibility,"source":outcome.source.duplicate(true),"destination":outcome.destination.duplicate(true)}; return {"ok":true}
+	routes[key] = {"authored_route":outcome.authored_route,"route_compatibility":outcome.route_compatibility,"source":outcome.source.duplicate(true),"destination":outcome.destination.duplicate(true)}; return {"ok":true}
 func routes(bindings: Dictionary = {}) -> Array:
 	var result = []
 	for route: Dictionary in current().get("routes",{}).values():

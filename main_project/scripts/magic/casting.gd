@@ -106,9 +106,70 @@ func _requester_current(owner: Object, actor := "", action := "") -> bool:
 	var c: RefCounted = _core.get_ref()
 	if owner == c.enemy_spells: return not _controlled and owner.authorized(actor,action)
 	return owner == c.provider and (not _controlled or (_requester != null and owner == _requester.get_ref()))
+## A triggered classic spell has no purchased cost, practice or learned
+## selection. Resolve the winning legacy mapping and use the ordinary effect
+## receiver, including defenses, traversal, timed effects and CHAR intake.
+var _trap_payload := {}
+func dungeon_spell(owner: Node, op: Dictionary, level: int) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if _busy or not _trap_payload.is_empty() or _controlled or owner != c.placement.assembly.mechanism_owner() or not owner.script_current(op) or op.kind != 9 or owner.scope() != c.snapshot().session or _scope not in ["",owner.scope()]:
+		return fail("stale_trap","Current dungeon spell operation required.")
+	var policy_read := _load()
+	if not policy_read.ok: return policy_read
+	_scope = owner.scope()
+	var read: Dictionary = c.actors.definitions.point_query("magic.definitions",{"op":"classic","legacy":int(op.patch.get("spell",op.index))})
+	if not read.ok: return read
+	var supported: Dictionary = c.health_effects.compatibility(read.spell)
+	if not supported.ok: return supported
+	if _serial >= 9007199254740990: return fail("sequence_exhausted","Cast identity exhausted.")
+	_serial += 1
+	var source := "trap-"+str(op.source)
+	_trap_payload = {"session":_scope,"cast":"cast-"+str(_serial),"caster":c.player_actor if read.spell.target == "self" else source,
+		"selection":{"settings":read.spell,"spell":read.id,"entry":source,"fingerprint":read.fingerprint},"power":{"level":level},
+		"controlled":false,"receiver":_receiver_id,"payment":{"cost":0,"debit":0},"effect_rules":supported.fingerprint,"trap":source}
+	var self_cast: bool = read.spell.target == "self"
+	var point: Vector3 = op.origin+c.world.spatial.translation
+	var delivery := {"kind":"trap","mode":"self","targets":[c.player_actor],"origin":[point.x,point.y,point.z]}
+	if not self_cast:
+		# DFU starts the missile 40 classic units above the source. The
+		# trajectory aims from the source pivot. Touch uses a ranged hit.
+		var start := point+Vector3.UP*40.0*preload("res://scripts/data/layout_geometry_frame.gd").CLASSIC_METRES
+		var toward: Vector3 = c.placement.frame_position()+c.world.spatial.translation-point
+		if not toward.is_finite():
+			_trap_payload = {}
+			return fail("stale_trap","Current player pose required.")
+		var direction := toward.normalized() if not toward.is_zero_approx() else Vector3.DOWN
+		var policy: Dictionary = _policy.flight
+		delivery = {"ok":true,"kind":"flight","mode":"area-range" if read.spell.target in ["area-self","area-range"] else "projectile",
+			"position":[start.x,start.y,start.z],"direction":[direction.x,direction.y,direction.z],
+			"radius":float(policy.radius),"speed":float(policy.speed),"area_radius":float(policy.area_radius)}
+	var result: Dictionary = c.health_effects.delivery_prepare(_trap_payload,delivery)
+	if result.ok:
+		if self_cast:
+			var ticket: Dictionary = result.ticket
+			result = c.health_effects.delivery_commit(ticket,_trap_payload,delivery)
+			if result.ok: result = c.health_effects.delivery_finish(ticket)
+			else: c.health_effects.delivery_cancel(ticket)
+		else:
+			_flights[_trap_payload.cast] = {"flight":delivery,"prepared":result,"payload":_trap_payload,
+				"remaining_ns":int(_policy.flight.lifetime_ms)*1000000}
+			_cue("release",{"session":_scope,"cast":_trap_payload.cast,"caster":source,"spell":read.id,"element":read.spell.element,
+				"mode":delivery.mode,"source":delivery.position.duplicate(),"point":delivery.position.duplicate(),"flight":true})
+	_trap_payload = {}
+	return result
+
+## A released trap has no actor spellbook. The visit must settle this
+## short flight before capture or retirement, just as for an active prompt.
+func dungeon_pending() -> bool:
+	if not _trap_payload.is_empty() or not _trap_drain.is_empty(): return true
+	for flight: Dictionary in _flights.values():
+		if flight.payload.has("trap"): return true
+	return false
+
 func effect_request_current(payload: Dictionary) -> bool:
 	var c: RefCounted = _core.get_ref()
 	if payload.get("session") == c.snapshot().session and payload.get("receiver") == _receiver_id:
+		if not _trap_payload.is_empty() and _trap_payload == payload: return true
 		if c.health_effects.potions.payload_current(payload): return true
 		if c.items.enchantments.payload_current(payload): return true
 	if payload.get("session") != _scope or _scope != _core.get_ref().snapshot().session or payload.get("receiver") != _receiver_id: return false
@@ -748,7 +809,28 @@ func deferred_award(payload: Dictionary, component: int) -> Dictionary:
 	var plan := practice_awards(q,int(payload.payment.debit),payload.caster)
 	if not plan.ok: return plan
 	return {"ok":true,"awards":plan.get("pending",{}).get(component,{}),"shared":_policy.practice.mode != "per-effect"}
+var _trap_drain := {}
+func dungeon_drain(owner: Node, op: Dictionary, amount: int) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if _busy or not _trap_drain.is_empty() or owner != c.placement.assembly.mechanism_owner() or not owner.script_current(op) or op.kind != 28 or owner.scope() != c.snapshot().session or _scope not in ["",owner.scope()]:
+		return fail("stale_trap","Current magicka drain required.")
+	_scope = owner.scope()
+	var v: Dictionary = c.actors.vital_projection(_scope,c.player_actor)
+	if not v.ok: return v
+	var source := "trap-"+str(op.source)
+	var operation := "drain-"+JSON.stringify([owner.visit(),op.key,v.revision,source]).sha256_text()
+	_trap_drain = {"schema":"vital-intake-v1","session":_scope,"actor":c.player_actor,"caller":"magic-casting",
+		"operation":operation,"content":v.content,"revision":v.revision,"action":"drain","pool":"magicka","unit":"points","amount":amount,
+		"attribution":{"source":source,"cause":"dungeon-trap","component":operation}}
+	var result: Dictionary = c.actors.vital_intake(self,_trap_drain)
+	if result.ok:
+		result = c.actors.acknowledge_vital(self,_trap_drain)
+		if result.ok: result = c.actors.release_vital(self,_trap_drain)
+	_trap_drain = {}
+	return result
+
 func vital_operation_current(r: Dictionary) -> bool:
+	if not _trap_drain.is_empty() and r == _trap_drain: return true
 	return not _work.is_empty() and _work.get("request") == r and _work.phase == "payment"
 func practice_current(r: Dictionary) -> bool: return not _work.is_empty() and _work.get("practice") == r and _work.phase == "practice"
 func retry_release() -> Dictionary:

@@ -22,7 +22,7 @@ var _fixed: Array[Dictionary] = []
 var _full: Array[Dictionary] = []
 var _sprites: Array[Dictionary] = []
 var _loops: Array[Dictionary] = []
-var _visibility_dirty := {} # Pending current visibility only; consumed by render.
+var _visibility_dirty := {} # Current visibility and batched transform changes, consumed by render.
 func begin(session: String) -> void:
 	retire_scope(scope)
 	scope = session; elapsed = 0.0; _generation += 1
@@ -115,10 +115,11 @@ func publish_preset(candidate: Dictionary, id: String) -> void:
 	_publish(candidate,true)
 
 func _publish(candidate: Dictionary, replacing_view: bool) -> void:
-	# A tree-entry callback may have changed visibility after preparation.
-	# Preserve it for the same placements on preset changes and rebatching.
+	# Preserve current placement and visibility across view replacement.
 	if replacing_view:
-		for id in candidate.instances: candidate.instances[id].visible = _instances[id].visible
+		for id in candidate.instances:
+			candidate.instances[id].visible = _instances[id].visible
+			candidate.instances[id].anchor = _instances[id].anchor
 	var old := _root
 	_root = candidate.root; _instances = candidate.instances; _batches = candidate.batches
 	_submitted_view = []; _visibility_dirty.clear()
@@ -188,6 +189,18 @@ func rebatch(independent: bool) -> Dictionary:
 func shift_origin(origin: Vector3) -> bool:
 	if not origin.is_finite(): return false
 	_origin = origin
+	return true
+## LOC remains authoritative for moving objects. Keep the logical anchor
+## through preset changes, without invalidating unrelated batch members.
+func move_anchor(id: String, anchor: Vector3) -> bool:
+	if not anchor.is_finite() or not _instances.has(id): return false
+	var instance: Dictionary = _instances[id]
+	if instance.anchor == anchor: return true
+	instance.anchor = anchor
+	if instance.path == "independent":
+		instance.sprite.position = anchor-_origin
+	else:
+		_visibility_dirty[id] = true
 	return true
 func set_culled(id: String, culled: bool) -> void:
 	if not _instances.has(id): return

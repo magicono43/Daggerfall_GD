@@ -115,6 +115,29 @@ func proceed(ticket: Dictionary) -> void:
 	_work.phase = "black"
 	_prepare.call_deferred(_work.lease)
 
+## Synchronous transfer within one live dungeon. No change to visit, region,
+## outstanding crossing or exterior return gate. MOVE validates the capsule.
+var _teleporter := {}
+func dungeon_teleport(owner: Node, op: Dictionary) -> Dictionary:
+	var c := core()
+	var w := world()
+	if busy() or not _teleporter.is_empty() or not _permitted() or not w.playable(w._scope) or owner != c.placement.assembly.mechanism_owner() or not owner.script_current(op) or op.kind != 14:
+		return {"ok":false,"reason":"Stale dungeon teleport."}
+	if not shell().ground.retry_activity().ok: return {"ok":false,"reason":"Movement settlement required."}
+	var gate: int = c.gates.acquire("dungeon-teleport",w._scope,["simulation","input","save"])
+	if gate == 0: return {"ok":false,"reason":"Placement gate unavailable."}
+	var pose: Transform3D = op.destination
+	var forward := -pose.basis.z
+	_teleporter = {"layout":w._state.layout,"position":[pose.origin.x,pose.origin.y,pose.origin.z],
+		"facing":{"version":1,"yaw":rad_to_deg(atan2(forward.x,-forward.z)),"pitch":0.0}}
+	var result: Dictionary = c.placement.dungeon_arrival(self,_teleporter,owner.ticket)
+	_teleporter = {}
+	c.gates.release(gate,"dungeon-teleport")
+	return result
+
+func teleport_current(anchor: Dictionary) -> bool:
+	return not _teleporter.is_empty() and _teleporter == anchor
+
 ## Only the current composed route owner can request a local teleport.
 ## Positions are authored layout metres. General routes resolve from locked
 ## DATA, never caller-supplied markers. No-hint selects the declared default.

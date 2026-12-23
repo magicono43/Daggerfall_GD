@@ -458,6 +458,17 @@ force. No parent SAVE or milestone acceptance follows from this extension.
 
 ## Generated dungeon visits
 
+[Action and enemy follow-up](evidence/M3-DUNGEON-MECHANICS-2026-12-23.md).
+Current additions in the generated dungeon scope are listed below.
+
+| Owner and purpose | Consumers and release |
+| --- | --- |
+| LOC `base/mechanisms.actions` | The current or dormant visit carries only nonzero periodic and spell counts, warned doors, moved flat endpoints, contact delays and the residual teleport hold. Validate against the selected program, source guards and limits. Resume timers on eligible simulation. Clear expired timers, release the visit on committed replacement, and release the incarnation on teardown. A dispatch, unfinished input reply or moving flat prevents capture. |
+| MAGIC and COMBAT | Ordinary vitals and supported timed effects survive through their current owners. Resolve the trigger, release CHAR delivery and finish trap flight before capture. A trap has no actor spellbook to restore. Do not reproduce a cast, roll, damage intake, charge payment or cue on load. |
+| QUEST `base/dungeon-flags` | Omit before the first true flag. Once present it is a required character record. Hydrate the sorted true subset of the 64 declared `packs/classic#global-NN` booleans, with the original save character and player actor. Other bits default to false. A dungeon reset keeps story state. Session retirement releases the live values. No quest log or past activation list. |
+| LOC `base/automap` | Retain a directed connection per successful known portal within the remembered character/site/layout. Validate authored occurrence, both anchors and source compatibility. Both endpoint segments must be currently disclosed for presentation. Map eviction or incompatible binding ends usability. The camera pan has no SAVE state. |
+| NPC and MOVE | Reconstruct the existing placed enemy, body mode, current equipment and combat state. A submerged body must still fit the registered volume. This does not introduce a separate encounter reroll or additional placement receipts. |
+
 [Automatic dungeon evidence](evidence/M3-AUTOMATIC-DUNGEONS-2026-12-23.md).
 The opening scenario identifies the original game and terrain host.
 The current visit can belong to a different dungeon. For those routes

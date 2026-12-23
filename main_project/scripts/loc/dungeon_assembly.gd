@@ -636,6 +636,7 @@ func _doors() -> Dictionary:
 func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 	if presentation == null: return {"ok":true}
 	var placements: Array = []
+	var movable := {}
 	var records := _records(block,p)
 	for record: Dictionary in records:
 		if record.type != "flat" or not record.has("texture"): continue
@@ -647,9 +648,15 @@ func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dicti
 			if _stage.input.data.has("classic_dungeon") and record.texture.archive != 199:
 				var image: Dictionary = _stage.materials.image(record.texture.archive,record.texture.record,0)
 				if not image.ok: return image
-				preload("res://scripts/loc/dungeon_traversal.gd").static_flat(placed,image,_record_pose(record,block,p).origin)
+				var sprite := preload("res://scripts/loc/dungeon_traversal.gd").static_flat(placed,image,_record_pose(record,block,p).origin)
+				if record.has("action"):
+					_stage.bindings[record_key(p.id,record.id)].action_sprite = sprite
 			continue
-		placements.append({"id":("loc-"+Hash.digest([_stage.input.identity,p.id,record.id])).to_lower(),"profile":selector.profile,"anchor":_record_pose(record,block,p).origin})
+		var id := ("loc-"+Hash.digest([_stage.input.identity,p.id,record.id])).to_lower()
+		var anchor := _record_pose(record,block,p).origin
+		placements.append({"id":id,"profile":selector.profile,"anchor":anchor})
+		if _stage.input.data.has("classic_dungeon") and record.get("action",{}).get("kind") in range(2,8):
+			movable[record_key(p.id,record.id)] = {"id":id,"anchor":anchor}
 	if placements.is_empty(): return {"ok":true}
 	var visuals := preload("res://scripts/av/world_billboards.gd").new()
 	visuals.resources = presentation
@@ -660,6 +667,8 @@ func _prepare_scenery(block: Dictionary, p: Dictionary, placed: Node3D) -> Dicti
 	var committed: Dictionary = visuals.commit(prepared.token)
 	if not committed.ok: visuals.free(); return committed
 	placed.add_child(visuals)
+	for key: String in movable:
+		_stage.bindings[key].action_billboard = movable[key].merged({"view":visuals})
 	return {"ok":true}
 
 func _presentation_context() -> Dictionary:
@@ -829,7 +838,7 @@ func finish(ticket: Dictionary) -> Dictionary:
 	var registered_mechanisms := mechanisms.registration_keys()
 	candidate.pending_action_bindings = candidate.pending_action_bindings.filter(func(identity: Dictionary):
 		var key := record_key(identity.placement,identity.record)
-		return key not in registered_mechanisms or (key in candidate.operating_door_bindings and not mechanisms.plan.nodes.get(key,{}).get("door_action",false)))
+		return not mechanisms.program.has(key) and (key not in registered_mechanisms or (key in candidate.operating_door_bindings and not mechanisms.plan.nodes.get(key,{}).get("door_action",false))))
 	candidate.door_state_owner_ready = candidate.pending_door_bindings.is_empty()
 	candidate.mechanism_definition = mechanisms.definition
 	var geometry_input: Dictionary = _stage.input.data.duplicate()

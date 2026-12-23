@@ -518,10 +518,50 @@ func projection(scope: String, geometry = true, previous: Dictionary = {}) -> Di
 	read.notes = notes
 	read.entrance = entrance
 	read.micromap = micro
-	read.routes = memory.routes()
+	read.routes = _routes(transforms)
 	if geometry or previous.is_empty(): read.profile = _policy.duplicate(true)
 	if mechanisms < 0 and (read.revision != revision or not current(scope)): return fail("The dungeon map context changed.")
 	return read
+## Called only after MOVE has committed the directed, same-visit displacement.
+## Learning a connection grants no surface disclosure at either end.
+func dungeon_route(owner: Node, op: Dictionary, arrival: Dictionary) -> void:
+	if not arrival.get("ok",false) or arrival.get("kind") != "teleported" or owner != _assembly().mechanism_owner() or not owner.script_current(op) or op.kind != 14: return
+	if not ensure().ok or owner.ticket != _ticket: return
+	var pose: Dictionary = _core.get_ref().placement.automap_context(_scope,_ticket)
+	if not pose.ok or pose.position.distance_to(C.unpack(arrival.position)) > 0.001: return
+	var source := _endpoint(op.origin,pose.excluded)
+	var destination := _endpoint(op.destination.origin,pose.excluded)
+	if source.is_empty() or destination.is_empty(): return
+	var learned: Dictionary = memory.learned_route({"status":"committed","visit":memory.state.active.visit,
+		"authored_route":owner._targets[op.key].id,"route_compatibility":Hash.digest(op),
+		"source":source,"destination":destination})
+	if learned.ok: revision += 1
+
+func _endpoint(point: Vector3, excluded: Array[RID]) -> Dictionary:
+	for offset: Vector3 in [Vector3.DOWN*6,Vector3.FORWARD*2,Vector3.BACK*2,Vector3.LEFT*2,Vector3.RIGHT*2]:
+		var hit: Dictionary = _assembly().automap_ray(_ticket,point+Vector3.UP*0.15,point+offset,excluded)
+		var id: String = _index.hit_segment(hit)
+		if id.is_empty(): continue
+		var segment: Dictionary = _index.segments[id]
+		var frame: Dictionary = _assembly().automap_transform(_ticket,segment.source)
+		if frame.ok:
+			return {"segment":id,"compatibility":segment.compatibility,"anchor":C.vector(point)}
+	return {}
+
+func _routes(transforms: Dictionary) -> Array:
+	if memory.current().routes.is_empty(): return []
+	var owner: Node = _assembly().mechanism_owner()
+	if owner == null or not owner.live(): return []
+	var shown := []
+	for route: Dictionary in memory.routes(owner.route_bindings):
+		var points := []
+		for endpoint: Dictionary in [route.source,route.destination]:
+			var s: Dictionary = _index.segments.get(endpoint.segment,{})
+			if s.get("compatibility") != endpoint.compatibility or not transforms.get(s.source,{}).get("ok",false): break
+			points.append(C.unpack(endpoint.anchor))
+		if points.size() == 2: shown.append(route.merged({"points":points}))
+	return shown
+
 func edit_note(scope: String, hit: Dictionary, text: String, id = "") -> Dictionary:
 	if not editable(scope) or not hit.has_all(["segment","compatibility","anchor","visit","layout"]) or hit.visit != memory.state.active.visit or hit.layout != memory.state.active.layout: return fail("Current editable disclosed visit/selection required.")
 	if not _index.segments.has(hit.segment): return fail("Selected segment retired.")
@@ -567,7 +607,22 @@ func save_validate(p: Dictionary) -> Dictionary:
 	var checked: Dictionary = memory.validate(p)
 	if not checked.ok: return checked
 	for m: Dictionary in p.maps.values():
-		if not m.routes.is_empty(): return fail("Authored route knowledge requires its qualified current native provider, which is not delivered yet.")
+		if m.routes.is_empty(): continue
+		var a := _assembly()
+		if a == null or not m.interior.is_empty() or m.layout != m.site or not m.layout.begins_with("packs/classic#place-"):
+			return fail("Dungeon route knowledge needs its original layout.")
+		var input: Dictionary = a.layouts.location_inputs(a.registry,m.layout)
+		if not input.ok: return fail("Route source layout unavailable.")
+		var authored := {}
+		for op: Dictionary in input.data.get("classic_dungeon",{}).get("program",{}).values():
+			if op.kind == 14: authored["mechanism-"+Hash.digest([m.layout,op.key])] = op
+		for route: Dictionary in m.routes.values():
+			var op: Dictionary = authored.get(route.authored_route,{})
+			if op.is_empty() or Hash.digest(op) != route.route_compatibility or C.unpack(route.source.anchor) != op.origin or C.unpack(route.destination.anchor) != op.destination.origin:
+				return fail("Directed teleport endpoints or source changed.")
+			for end: Dictionary in [route.source,route.destination]:
+				if not end.segment.begins_with("segment-") or end.segment.length() != 72: return fail("Invalid endpoint disclosure binding.")
+			authored.erase(route.authored_route)
 	return checked
 func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var p: Dictionary = payloads.get("base/automap",{}); var w: Dictionary = payloads.get("base/world",{})

@@ -27,23 +27,85 @@
           "dungeon-spellsword": "humanoid",
           "dungeon-wraith": "dungeon-wraith",
           "dungeon-vampire": "monster",
-          "dungeon-orc-shaman": "dungeon-orc"
+          "dungeon-orc-shaman": "dungeon-orc",
+          "dungeon-spriggan": "monster",
+          "dungeon-sabertooth-tiger": "monster",
+          "dungeon-spider": "monster",
+          "dungeon-werewolf": "monster",
+          "dungeon-nymph": "monster",
+          "dungeon-slaughterfish": "monster",
+          "dungeon-orc-sergeant": "monster",
+          "dungeon-harpy": "monster",
+          "dungeon-wereboar": "monster",
+          "dungeon-giant": "monster",
+          "dungeon-zombie": "monster",
+          "dungeon-ghost": "dungeon-wraith",
+          "dungeon-mummy": "monster",
+          "dungeon-giant-scorpion": "monster",
+          "dungeon-gargoyle": "monster",
+          "dungeon-frost-daedra": "monster",
+          "dungeon-fire-daedra": "monster",
+          "dungeon-daedroth": "monster",
+          "dungeon-daedra-seducer": "monster",
+          "dungeon-vampire-ancient": "monster",
+          "dungeon-daedra-lord": "monster",
+          "dungeon-lich": "monster",
+          "dungeon-ancient-lich": "monster",
+          "dungeon-dragonling": "monster",
+          "dungeon-fire-atronach": "monster",
+          "dungeon-iron-atronach": "monster",
+          "dungeon-flesh-atronach": "monster",
+          "dungeon-ice-atronach": "monster",
+          "dungeon-dragonling-alternate": "monster",
+          "dungeon-dreugh": "monster",
+          "dungeon-lamia": "monster",
+          "dungeon-mage": "humanoid",
+          "dungeon-battlemage": "humanoid",
+          "dungeon-sorcerer": "humanoid",
+          "dungeon-healer": "humanoid",
+          "dungeon-bard": "humanoid",
+          "dungeon-burglar": "humanoid",
+          "dungeon-acrobat": "humanoid",
+          "dungeon-assassin": "humanoid",
+          "dungeon-monk": "humanoid",
+          "dungeon-ranger": "humanoid"
         },
         "profiles": {
           "dungeon-wraith": {
-            "body_fall": [15],
+            "body_fall": [
+              15
+            ],
             "parry": [],
             "voice_chance": 40,
             "humanoid": false,
-            "impact": [108,109,110,111,112],
+            "impact": [
+              108,
+              109,
+              110,
+              111,
+              112
+            ],
             "heavy_voice": [],
             "anatomy": "DFU 1.1.1 Wraith BloodIndex 2, no parry or humanoid pain voice.",
             "light_voice": [],
-            "blood": {"flashing":false,"archive":380,"size":0.9,"required":false,"fps":10,"blood":true,"record":2},
-            "heavy_threshold": {"numerator":1,"denominator":4}
+            "blood": {
+              "flashing": false,
+              "archive": 380,
+              "size": 0.9,
+              "required": false,
+              "fps": 10,
+              "blood": true,
+              "record": 2
+            },
+            "heavy_threshold": {
+              "numerator": 1,
+              "denominator": 4
+            }
           },
           "humanoid": {
-            "body_fall": [15],
+            "body_fall": [
+              15
+            ],
             "voice_chance": 40,
             "impact": [
               108,
@@ -87,7 +149,9 @@
             }
           },
           "monster": {
-            "body_fall": [15],
+            "body_fall": [
+              15
+            ],
             "parry": [],
             "voice_chance": 40,
             "humanoid": false,

@@ -9,6 +9,7 @@ var crouch_selected := false
 var run_selected := false
 var sneak_selected := false
 var autorun := false
+var landing_hold := false # Only while MOVE integrates the current physics step.
 var _sequence := 0
 var _scope := ""
 var _sources: Dictionary = {}
@@ -81,6 +82,7 @@ func resolve(input: RefCounted, capability: Dictionary, profile: Dictionary, for
 	if not direction.is_finite(): return {"ok":false,"reason":"Nonfinite movement intent."}
 	if direction.y > 0 or input.continuous_held("backward"): autorun = false
 	if autorun: direction.y = -1.0
+	if landing_hold: direction = Vector2.ZERO
 	direction = direction.limit_length()
 	var running: bool = autorun or (input.continuous_held("run") if run_mode == "hold" else run_selected)
 	var sneaking: bool = input.continuous_held("sneak") if sneak_mode == "hold" else sneak_selected

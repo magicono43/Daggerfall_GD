@@ -5,6 +5,9 @@ const Data = preload("res://scripts/data/mechanisms.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
 const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const Actions = preload("res://scripts/data/mechanism_actions.gd")
+const STRIKE_LAYER := 1 << 22
+var flat_targets := {}
+var route_bindings := {}
 const TARGET_LAYER := 1 << 20
 const LEAF_LAYER := 1 << 21 # Nonblocking, targetable door leaves only.
 ## Matches the existing source guard and NPC exclusion. A live Lock spell
@@ -16,6 +19,9 @@ var profile := {}
 var source_passes_enemies := true
 var panel_passes_enemies := true
 var _states := {}
+var _targets := {}
+var program := {}
+var scripts: RefCounted
 var _ids := {} # Current ordinary stable ID -> state key, built with preparation.
 var colliders := {}
 var ticket := {}
@@ -96,6 +102,8 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 			if peer.is_empty() or Hash.digest(peer.record) != contact.record_sha256 or peer.get("geometry_provenance",{}).get("sha256") != contact.resource_sha256: return fail("Authored sweep contact source changed: "+contact.key)
 	var identities := {}
 	var generated: Dictionary = input.get("data",{}).get("classic_dungeon",{})
+	if selection.record.identity == input.get("identity",{}):
+		program = generated.get("program",{})
 	for key: String in bindings:
 		var b: Dictionary = bindings[key]
 		if generated.get("sealed",{}).has(key) and not spec.overrides.has(key): continue
@@ -140,6 +148,7 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 		var guard := Plan.fingerprint(owner.registry,b.identity,b.record,resource_identity(b.geometry_provenance),spec.overrides.get(key,{}),secrets.get(key,{}),profile,selection.record.identity,read.record.identity,b.transform)
 		_states[key] = {"id":"mechanism-"+Hash.digest([layout_ref,key]),"key":key,"ordinary":ordinary,"node":node,"body":body,"area":area,"base":node.transform,"box":box,"centre":local_bounds.get_center(),"definition":guard,"lock":lock,"failed_skill":null,"open":false,"pending":false,"motion":{},"revision":0,"action":b.record.get("action",{}).duplicate(true),"link":b.get("action_target",""),"trigger":int(b.record.get("trigger_starting_lock",0)),"identity":b.identity.duplicate(true)}
 		_states[key].starting_lock = lock
+		_states[key].special = program.get(key,{}).get("special",false)
 		_states[key].magic_protected = spec.overrides.get(key,{}).get("magic_protected",false)
 		_states[key].sound = int(b.record.get("sound_index",0))
 		_states[key].motion_definition = secrets.get(key,{}).get("motion",{}).duplicate(true)
@@ -159,7 +168,7 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 		identities[key] = guard
 	for key: String in secrets:
 		var s: Dictionary = _states[key]
-		if not s.motion_definition.is_empty() or secrets[key].get("door_action",false): continue
+		if secrets[key].has("program_source") or not s.motion_definition.is_empty() or secrets[key].get("door_action",false): continue
 		if s.action.kind == 30 and secrets.get(s.link,{}).get("door_action",false) and s.trigger in Plan.DIRECT: continue
 		if s.action.kind == 8:
 			if not s.link.is_empty() or s.trigger != 0: return fail("Rotation requires the qualified linked-only terminal mapping: "+key)
@@ -167,7 +176,12 @@ func prepare(owner: Node, bindings: Dictionary, layout_ref: String, layout_ticke
 			if s.trigger not in Plan.DIRECT or s.link.is_empty() or not _states.has(s.link) or _states[s.link].ordinary or (_states[s.link].action.kind != 8 and _states[s.link].motion_definition.is_empty()): return fail("Required direct-to-motion mapping unavailable: "+key)
 	for key: String in spec.overrides:
 		if not _states.has(key) or not _states[key].ordinary: return fail("Lock override requires its exact ordinary door binding: "+key)
-	definition = Hash.digest(identities)
+	_targets = _states.duplicate()
+	if not program.is_empty():
+		scripts = preload("res://scripts/loc/dungeon_actions.gd").new(self)
+		var prepared: Dictionary = scripts.prepare(bindings)
+		if not prepared.ok: return prepared
+	definition = Hash.digest(identities) if program.is_empty() else Hash.digest([identities,program])
 	if _states.values().any(func(s: Dictionary): return not s.motion_definition.is_empty()):
 		motion_provider = preload("res://scripts/move/source_mechanisms.gd").new(self)
 		var qualified: Dictionary = motion_provider.prepare_geometry()
@@ -224,13 +238,13 @@ func service_binding() -> Dictionary:
 	return {"role":"LOC-nonmagical-mechanisms","owner":"LOC","lifetime":"session","ready":true,"required":true,"provider":self,"random_purposes":["combat"],"formula_hooks":["loc.lockpick-raw","loc.lockpick-chance"],"rest_participant":{"id":"loc-mechanisms","version":1,"required":true,"fallback":"block","roles":["guard"]}}
 func rest_current(session: String, version: int) -> bool: return live() and session == scope() and version == 1
 func time_skip_status() -> Dictionary:
-	var moving: bool = not chains.is_empty() or not _pick_pending.is_empty() or _states.values().any(func(s: Dictionary): return not s.motion.is_empty())
+	var moving: bool = (scripts != null and not scripts.settled()) or not chains.is_empty() or not _pick_pending.is_empty() or _states.values().any(func(s: Dictionary): return not s.motion.is_empty())
 	return {"ok":not moving,"reason":"Wait for the moving mechanism before advancing calendar activities." if moving else ""}
 func rest_query(_packet: Dictionary) -> Dictionary:
 	return {"kind":"allowed" if time_skip_status().ok else "blocked","reason":"restricted","revision":maxi(1,revision),"cutoff":-1}
 func key_for(collider: Object) -> String: return colliders.get(collider.get_instance_id(),"") if is_instance_valid(collider) else ""
-func empty() -> bool: return _states.is_empty()
-func registration_keys() -> Array: return _states.keys()
+func empty() -> bool: return _targets.is_empty()
+func registration_keys() -> Array: return _targets.keys()
 func ordinary_keys() -> Array: return _states.keys().filter(func(key: String): return _states[key].ordinary)
 func acoustic_bodies() -> Array:
 	return _states.values().filter(func(s: Dictionary): return s.ordinary).map(func(s: Dictionary): return s.body)
@@ -296,28 +310,29 @@ func _capabilities(s: Dictionary) -> Array:
 	return ["inspect","activate"] if s.trigger in Plan.DIRECT else ["inspect"]
 
 func target_binding(requester: Object, key: String) -> Dictionary:
-	if requester != assembly.core.interactions or not live() or not _states.has(key): return fail("Current MOVE registration owner required.")
-	var s: Dictionary = _states[key]
+	if requester != assembly.core.interactions or not live() or not _targets.has(key): return fail("Current MOVE registration owner required.")
+	var s: Dictionary = _targets[key]
 	return {"ok":true,"id":s.id,"area":s.area,"body":s.body,"category":"door" if s.ordinary else "mechanism","capabilities":_capabilities(s)}
 func owns_target(key: String, collider: Object) -> bool:
-	return live() and _states.has(key) and _states[key].area == collider
+	return live() and _targets.has(key) and _targets[key].area == collider
 func audio_projection(key: String, kind: String) -> Dictionary:
-	if not live() or not _states.has(key) or not profile.sounds.has(kind): return {"ok":false}
-	var s: Dictionary = _states[key]
-	var sound: Variant = int(profile.sounds[kind]) if s.ordinary else s.sound if not s.motion_definition.is_empty() else {"classic_id":int(s.sound)} if s.sound > 0 else 0
+	if not live() or not _targets.has(key) or not profile.sounds.has(kind): return {"ok":false}
+	var s: Dictionary = _targets[key]
+	var sound: Variant = int(profile.sounds[kind]) if s.ordinary or s.get("special",false) else s.sound if not s.motion_definition.is_empty() else {"classic_id":int(s.sound)} if s.sound > 0 else 0
 	return {"ok":true,"sound":sound.duplicate(true) if sound is Dictionary else sound,"revision":revision}
 func audio_anchor(key: String, session: String, source: String) -> Dictionary:
-	if not live() or scope() != session or not _states.has(key): return {}
-	var s: Dictionary = _states[key]
+	if not live() or scope() != session or not _targets.has(key): return {}
+	var s: Dictionary = _targets[key]
 	return {"session":session,"source":source,"position":s.node.global_transform*s.centre}
 func projection(key: String) -> Dictionary:
-	if not live() or not _states.has(key): return fail("Current scoped mechanism unavailable.")
-	var s: Dictionary = _states[key]
+	if not live() or not _targets.has(key): return fail("Current scoped mechanism unavailable.")
+	var s: Dictionary = _targets[key]
 	return {"ok":true,"id":s.id,"key":key,"session":scope(),"visit":visit(),"ticket":ticket.duplicate(true),"revision":s.revision,"definition":s.definition,"lock":s.lock,"failed_skill":s.failed_skill,"open":s.open,"moving":not s.motion.is_empty(),"blocked":s.blocked,"pending":s.pending,"ordinary":s.ordinary,"transform":s.node.global_transform,"identity":s.identity.duplicate(true)}
 func target_current(t: Dictionary) -> bool:
 	var p := projection(t.get("key",""))
-	return p.ok and t.get("category") == ("door" if p.ordinary else "mechanism") and t.get("capabilities") == _capabilities(_states[p.key]) and _targetable(_states[p.key]) and p.session == t.get("session") and p.visit == t.get("visit") and p.ticket == t.get("ticket") and p.revision == t.get("owner_revision") and p.definition == t.get("definition") and p.id == t.get("id")
+	return p.ok and t.get("category") == ("door" if p.ordinary else "mechanism") and t.get("capabilities") == _capabilities(_targets[p.key]) and _targetable(_targets[p.key]) and p.session == t.get("session") and p.visit == t.get("visit") and p.ticket == t.get("ticket") and p.revision == t.get("owner_revision") and p.definition == t.get("definition") and p.id == t.get("id")
 func _targetable(s: Dictionary) -> bool:
+	if s.get("special",false): return false
 	return not s.ordinary or (bool(profile.collision.target_moving) if not s.motion.is_empty() else bool(profile.collision.target_open) if s.open else true)
 func _target_layer(s: Dictionary) -> void:
 	var leaf: bool = s.ordinary and (s.open or not s.motion.is_empty())
@@ -359,29 +374,33 @@ func npc_opening(session: String, layout_ticket: Dictionary, position: Vector3) 
 	return {"frame":root*found.frame,"size":found.box.size}
 
 func classification(hit: Dictionary) -> Dictionary:
-	var key := key_for(hit.get("collider"))
+	var body: Object = hit.get("collider")
+	if not flat_targets.is_empty() and body is Area3D and flat_targets.has(body.get_instance_id()) and live():
+		var flat: Dictionary = _targets[flat_targets[body.get_instance_id()]]
+		return {"ok":true,"id":flat.id,"kind":"trigger","targetable":flat.trigger in [5,8],"handling":"mechanism","record":flat.identity.duplicate(true)}
+	var key := key_for(body)
 	if key.is_empty() or not live(): return {}
 	var s: Dictionary = _states[key]
 	return {"ok":true,"id":s.id,"kind":"door" if s.ordinary else "solid","state":"moving" if not s.motion.is_empty() else "open" if s.open else "closed","targetable":_targetable(s),"handling":"mechanism","record":s.identity.duplicate(true)}
 func _changed(s: Dictionary) -> void: revision += 1; s.revision += 1
 func _pose(s: Dictionary, progress: float) -> Transform3D:
 	if not s.motion_definition.is_empty(): return Actions.pose(s.base,s.motion_definition,progress)
-	var angle: float = deg_to_rad(float(profile.angle_degrees)) if s.ordinary else -float(s.action.magnitude)*TAU/2048.0
+	var angle: float = deg_to_rad(float(profile.angle_degrees)) if s.ordinary else PI/2 if s.special else -float(s.action.magnitude)*TAU/2048.0
 	return s.base*Transform3D(Basis(Vector3.UP,angle*progress),Vector3.ZERO)
 func _begin(s: Dictionary) -> Dictionary:
 	if not s.motion.is_empty(): return {"ok":true,"kind":"busy","reason":"The mechanism is moving."}
 	if s.ordinary and s.lock > 0 and not s.open: return {"ok":true,"kind":"locked","reason":"The door is locked."}
-	var duration: float = float(s.motion_definition.duration) if not s.motion_definition.is_empty() else float(profile.duration) if s.ordinary else float(s.action.duration)/20.0
+	var duration: float = float(s.motion_definition.duration) if not s.motion_definition.is_empty() else float(profile.duration) if s.ordinary else 1.5 if s.special else float(s.action.duration)/20.0
 	if duration <= 0: return fail("Invalid motion duration.")
 	s.motion = {"from":1.0 if s.open else 0.0,"to":0.0 if s.open else 1.0,"elapsed":0.0,"duration":duration}
 	s.pending = false
 	if s.motion_definition.is_empty(): _local_motion[s.key] = s
-	if s.ordinary and s.body.collision_layer != 0:
+	if (s.ordinary or s.special) and s.body.collision_layer != 0:
 		s.body.collision_layer = 0
 		_geometry_changed()
 	_target_layer(s)
 	_changed(s)
-	if not s.ordinary or not s.open: cue.emit(s.key,"open",s.node.global_position)
+	if not (s.ordinary or s.special) or not s.open: cue.emit(s.key,"open",s.node.global_position)
 	return {"ok":true,"kind":"moving","reason":""}
 ## A prepared power can replace a supported door toggle, never a disabled
 ## interaction or an explicit picking request. Info remains a separate read.
@@ -391,14 +410,14 @@ func admits_prepared_mode(mode: String) -> bool:
 ## MOVE must apply physical reach and access whenever Info can change LOC.
 ## Linked panels and locked or moving doors remain descriptive.
 func info_operates(key: String) -> bool:
-	if not live() or not _states.has(key): return false
-	var s: Dictionary = _states[key]
+	if not live() or not _targets.has(key): return false
+	var s: Dictionary = _targets[key]
 	if s.ordinary: return profile.modes.info == "toggle_unlocked" and s.lock == 0 and s.motion.is_empty()
 	return "info" in profile.get("direct_modes",[]) and s.trigger in Plan.DIRECT
 
 func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	if owner != assembly.core.interactions or not owner.mechanism_request_current(target,mode) or not target_current(target): return fail("Stale mechanism request.")
-	var s: Dictionary = _states[target.key]
+	var s: Dictionary = _targets[target.key]
 	if mode == "info" and not info_operates(s.key): return inspect(s)
 	if not _pick_pending.is_empty(): return fail("A lockpicking result is still being delivered.")
 	if not s.motion.is_empty(): return {"ok":true,"kind":"busy","reason":"The mechanism is moving."}
@@ -406,12 +425,23 @@ func activate(owner: Object, target: Dictionary, mode: String) -> Dictionary:
 	if s.ordinary:
 		var intent: String = profile.modes.get(mode,"unavailable")
 		if intent == "unavailable": return fail("This interaction is unavailable for this door.")
+		if program.has(s.key) and program[s.key].kind == 99 and s.trigger in [2,6,8,9,10] and not s.open and s.lock == 0:
+			var warning: Dictionary = scripts.trigger(s.key,"door" if s.trigger == 10 else "direct",target,mode)
+			if not warning.ok or warning.kind == "warned": return warning
 		if s.lock > 0:
 			if intent == "pick" and s.lock < HELD_LOCK: return _pick(s)
 			return inspect(s,"locked")
+		if program.has(s.key) and program[s.key].trigger in [2,6,8,9,10] and program[s.key].kind != 99:
+			var cause := "door" if s.trigger == 10 else "direct"
+			var attached: Dictionary = scripts.trigger(s.key,cause,target,mode)
+			if not attached.ok or not s.motion.is_empty(): return attached
 		return _begin(s)
 	if mode not in profile.get("direct_modes",["grab","talk"]) or s.trigger not in Plan.DIRECT: return fail("This mechanism does not accept that trigger.")
+	if program.has(s.key): return scripts.trigger(s.key,"direct",target,mode)
 	return _activate_chain(s.key)
+
+func script_current(op: Dictionary) -> bool:
+	return scripts != null and live() and scripts.current(op)
 
 func _activate_chain(key: String) -> Dictionary:
 	var path: Array = paths.get(key,[])
@@ -422,7 +452,7 @@ func _activate_chain(key: String) -> Dictionary:
 		var member: String = path[index]
 		var state: Dictionary = _states.get(member,{})
 		if state.is_empty() or not is_instance_valid(state.node) or not is_instance_valid(state.body): return fail("Required linked geometry unavailable: "+member)
-		if state.link != (path[index+1] if index+1 < path.size() else ""): return fail("Required linked graph changed before activation: "+member)
+		if state.link != plan.nodes[member].get("program_link",path[index+1] if index+1 < path.size() else ""): return fail("Required linked graph changed before activation: "+member)
 		if not state.motion.is_empty(): return {"ok":true,"kind":"busy","reason":"The linked mechanism is moving."}
 	if plan.nodes[path.back()].get("door_action",false):
 		return _door_controls(path)
@@ -435,28 +465,33 @@ func _activate_chain(key: String) -> Dictionary:
 func _door_controls(path: Array) -> Dictionary:
 	var moving := false
 	for i in range(path.size()-1,0,-1):
-		var door: Dictionary = _states[path[i]]
-		var before: int = door.lock
-		match int(door.action.kind):
-			16:
-				if door.lock == 0: door.lock = 16
-			17: door.lock = 0
-			18:
-				if not door.open:
-					door.lock = 0
-					_begin(door)
-					moving = true
-			20:
-				if door.open:
-					_begin(door)
-					door.lock = door.starting_lock
-					moving = true
-		if before != door.lock:
-			door.failed_skill = null
-			_index_opening(door)
-			_changed(door)
+		var result := _door_command(path[i])
+		if not result.ok: return result
+		moving = moving or result.kind == "moving"
 	_changed(_states[path[0]])
 	return {"ok":true,"kind":"moving" if moving else "handled","reason":""}
+
+func _door_command(key: String) -> Dictionary:
+	var door: Dictionary = _states[key]
+	var before: int = door.lock
+	var result := {"ok":true,"kind":"handled","reason":""}
+	match int(door.action.kind):
+		16:
+			if door.lock == 0: door.lock = 16
+		17: door.lock = 0
+		18:
+			if not door.open:
+				door.lock = 0
+				result = _begin(door)
+		20:
+			if door.open:
+				result = _begin(door)
+				if result.ok: door.lock = door.starting_lock
+	if before != door.lock:
+		door.failed_skill = null
+		if door.ordinary: _index_opening(door)
+		_changed(door)
+	return result
 
 func _dispatch_chain(root: String, key: String) -> Dictionary:
 	var start := []; var at := key
@@ -465,9 +500,9 @@ func _dispatch_chain(root: String, key: String) -> Dictionary:
 		var s: Dictionary = _states.get(at,{})
 		if s.is_empty() or not is_instance_valid(s.node) or not is_instance_valid(s.body): return fail("Required action path became unavailable: "+at)
 		start.append(at)
-		if not s.link.is_empty() and s.motion_definition.get("link_timing","activation") == "completion":
+		if not plan.nodes[at].link.is_empty() and s.motion_definition.get("link_timing","activation") == "completion":
 			chains[root].waiting.append(at); break
-		at = s.link
+		at = plan.nodes[at].link
 	# DFU Play dispatches the successor before starting its own motion/cue.
 	start.reverse()
 	for member: String in start:
@@ -630,10 +665,11 @@ func bash(owner: Object, request: Dictionary) -> Dictionary:
 	if owner != core.physical or not owner.environment_request_current(self,request) or request.get("session") != scope() or not core.world.nonmagical_context(scope()).ok: return fail("Current admitted COMBAT environmental strike required.")
 	var identity: Dictionary = request.contact.get("binding",{})
 	var key: String = str(identity.get("placement",""))+"/"+str(identity.get("record",""))
-	if not _states.has(key) or request.target != _states[key].id: return fail("Original strike binding changed.")
-	var s: Dictionary = _states[key]
+	if not _targets.has(key) or request.target != _targets[key].id: return fail("Original strike binding changed.")
+	var s: Dictionary = _targets[key]
 	if not _pick_pending.is_empty() and _pick_pending.request.key == key: return {"ok":true,"kind":"busy"}
-	if not s.ordinary: return {"ok":true,"kind":"wrong_trigger"} # Direct-only source mechanism.
+	if program.has(key) and program[key].trigger in [5,8]: return scripts.trigger(key,"attack",request)
+	if not s.ordinary: return {"ok":true,"kind":"wrong_trigger"}
 	if not s.motion.is_empty(): return {"ok":true,"kind":"busy"}
 	cue.emit(key,"bash",request.contact.point)
 	if s.open or s.lock == 0: return _begin(s)
@@ -688,6 +724,7 @@ func _occupied(s: Dictionary, pose: Transform3D) -> bool:
 			if assembly._hit_record(hit.collider,int(hit.shape)) not in s.sweep_contacts: return true
 	return false
 func _physics_process(delta: float) -> void:
+	if scripts != null and scripts.active() and live() and assembly.core.gates.simulation(): scripts.advance(delta*assembly.core.gates.intended_rate)
 	if _local_motion.is_empty() and _pick_pending.is_empty(): return
 	if not live() or not assembly.core.gates.simulation(): return
 	if not _pick_pending.is_empty(): _finish_pick()
@@ -697,11 +734,11 @@ func _physics_process(delta: float) -> void:
 			var m: Dictionary = s.motion
 			var next: float = minf(m.duration,m.elapsed+elapsed)
 			var previous: float = m.elapsed
-			var slices := 1 if s.ordinary else maxi(1,int(ceil(absf(float(s.action.magnitude))*TAU/2048.0*(next-previous)/m.duration/deg_to_rad(1.0))))
+			var slices := 1 if s.ordinary or s.special else maxi(1,int(ceil(absf(float(s.action.magnitude))*TAU/2048.0*(next-previous)/m.duration/deg_to_rad(1.0))))
 			for step in slices:
 				var at := lerpf(previous,next,float(step+1)/slices)
 				var pose := _pose(s,lerpf(m.from,m.to,at/m.duration))
-				if not s.ordinary and _occupied(s,pose): break
+				if not (s.ordinary or s.special) and _occupied(s,pose): break
 				if s.node.transform != pose: _geometry_changed()
 				m.elapsed = at; s.node.transform = pose; _changed(s)
 			if m.elapsed != previous:
@@ -709,9 +746,9 @@ func _physics_process(delta: float) -> void:
 				# before Godot flushes the parent's transform notification.
 				s.body.force_update_transform()
 			if m.elapsed == m.duration:
-				s.open = m.to == 1.0; s.motion = {}; s.pending = s.ordinary and not s.open
+				s.open = m.to == 1.0; s.motion = {}; s.pending = (s.ordinary or s.special) and not s.open
 				_target_layer(s)
-				if s.ordinary and not s.open: cue.emit(s.key,"close",s.node.global_position)
+				if (s.ordinary or s.special) and not s.open: cue.emit(s.key,"close",s.node.global_position)
 		if s.pending and not _occupied(s,s.base):
 			s.body.collision_layer = 1; s.pending = false; _changed(s); _geometry_changed()
 		if not s.pending and s.motion.is_empty(): _local_motion.erase(s.key)
@@ -719,6 +756,7 @@ func _physics_process(delta: float) -> void:
 	if not finished.ok: assembly.core.required_service_lost(scope(),"mechanism-chain")
 
 func save_status() -> Dictionary:
+	if scripts != null and not scripts.settled(): return fail("Finish the current dungeon action before saving.")
 	for s: Dictionary in _states.values():
 		if not s.motion.is_empty() and s.motion_definition.is_empty(): return {"ok":false,"reason":"Wait for the door or mechanism to finish moving."}
 	var ground: RefCounted = assembly.core.placement._ground_owner.get_ref() if assembly.core.placement._ground_owner != null else null
@@ -730,7 +768,10 @@ func snapshot() -> Dictionary:
 		var s: Dictionary = _states[key]
 		records[key] = {"definition":s.definition,"lock":s.lock,"failed_skill":s.failed_skill,"open":s.open,"pending":s.pending}
 		if not s.motion_definition.is_empty(): records[key]["motion"] = s.motion.duplicate(true); records[key]["blocked"] = s.blocked
-	return {"schema":"mechanisms-native-v2","layout":ticket.request.layout,"visit":visit(),"definition":definition,"records":records,"motion":{"sequence":motion_provider.revision if motion_provider != null else 0,"chains":chains.duplicate(true)},"rules":assembly.core.formulas.persistence_compatibility(["loc."])}
+	var result := {"schema":"mechanisms-native-v2","layout":ticket.request.layout,"visit":visit(),"definition":definition,"records":records,"motion":{"sequence":motion_provider.revision if motion_provider != null else 0,"chains":chains.duplicate(true)},"rules":assembly.core.formulas.persistence_compatibility(["loc."])}
+	if scripts != null: result["actions"] = scripts.snapshot()
+	return result
+
 func hydrate(participant: Object, packet: Dictionary) -> Dictionary:
 	if participant != assembly.mechanism_native_owner() or not assembly.core.reconstruction.participant_current(participant,packet) or packet.phase != "hydrate": return fail("Exact current LOC native hydration required.")
 	var payload: Dictionary = packet.payload.get("room",{}) if automatic_room else packet.payload
@@ -750,10 +791,11 @@ func hydrate(participant: Object, packet: Dictionary) -> Dictionary:
 		var progress: float = (1.0 if s.open else 0.0) if s.motion.is_empty() else lerpf(s.motion.from,s.motion.to,s.motion.elapsed/s.motion.duration)
 		s.node.transform = _pose(s,progress)
 		PhysicsServer3D.body_set_state(s.body.get_rid(),PhysicsServer3D.BODY_STATE_TRANSFORM,s.body.global_transform)
-		if s.ordinary: s.body.collision_layer = 1 if not s.open and not s.pending else 0
+		if s.ordinary or s.special: s.body.collision_layer = 1 if not s.open and not s.pending else 0
 		_target_layer(s)
 		_changed(s)
 	_geometry_changed()
+	if scripts != null: scripts.restore(payload.actions)
 	chains = payload.motion.chains.duplicate(true)
 	if motion_provider != null: motion_provider.revision = int(payload.motion.sequence); motion_provider.acknowledged = int(payload.motion.sequence)
 	return {"ok":true}

@@ -741,7 +741,7 @@ func _input(event: InputEvent) -> void:
 	# Observe releases even when a GUI control/IME consumes the event. Only
 	# unhandled eligible presses can become gameplay intent.
 	session_shell.action_input.observe(event)
-	if is_instance_valid(session_shell.greeting) and session_shell.greeting.route(event):
+	if (is_instance_valid(session_shell.dungeon_message) and session_shell.dungeon_message.route(event)) or (is_instance_valid(session_shell.greeting) and session_shell.greeting.route(event)):
 		session_shell.action_input.finish_consumed(event)
 		get_viewport().set_input_as_handled()
 		return

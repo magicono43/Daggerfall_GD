@@ -252,7 +252,7 @@ static func _bound_exterior(stage: Dictionary, extent: Dictionary) -> Dictionary
 	stage.environment = preload("res://scripts/loc/dungeon_environment.gd").new()
 	return stage.environment.prepare({"water":[],"areas":[]})
 
-static func static_flat(placed: Node3D, pixels: Dictionary, anchor: Vector3) -> void:
+static func static_flat(placed: Node3D, pixels: Dictionary, anchor: Vector3) -> Sprite3D:
 	var sprite := Sprite3D.new()
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -261,6 +261,7 @@ static func static_flat(placed: Node3D, pixels: Dictionary, anchor: Vector3) -> 
 	sprite.pixel_size = Frame.CLASSIC_METRES
 	sprite.position = anchor+Vector3.UP*sprite.pixel_size*pixels.size.y*0.5
 	placed.add_child(sprite)
+	return sprite
 
 static func nature(owner: Node, stage: Dictionary, ground: Dictionary, placed: Node3D, key: String) -> Dictionary:
 	var archive: int = stage.input.data.location_assembly.nature_archive

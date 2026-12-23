@@ -223,7 +223,15 @@ func placement_view_position(state: Dictionary) -> Vector3:
 
 func can_configure(candidate: Dictionary) -> bool: return gait.can_configure(candidate)
 func configure(candidate: Dictionary) -> bool: return gait.configure(candidate)
+func _dungeon_actions() -> RefCounted:
+	if not is_instance_valid(placement) or not is_instance_valid(placement.assembly) or not placement.assembly.has_method("mechanism_owner"): return null
+	var loc: Node = placement.assembly.mechanism_owner()
+	return loc.scripts if loc != null else null
+
 func edge(value: Dictionary) -> bool:
+	if value.get("action") in ["jump","crouch","autorun"]:
+		var actions := _dungeon_actions()
+		if actions != null and actions.landing_hold(): return true
 	if value.get("action") in ["jump","crouch"] and traversal.active(): return true
 	if value.get("action") == "crouch" and climbing.active():
 		if value.get("kind") == "started" and input.context_current(value):
@@ -510,9 +518,14 @@ func physics_step(delta: Variant) -> Dictionary:
 		return {"ok":true,"rate_held":true}
 	delta *= rate
 	if not is_finite(delta) or delta > 0.1: return _stop("Scaled CORE physics interval requires a supported smaller step.")
+	# Keep support physics, falling and owner clocks live while the player
+	# motor is briefly held at a teleporter exit. Never queue a jump.
+	var actions := _dungeon_actions()
+	gait.landing_hold = actions != null and actions.landing_hold()
 	_busy = true
 	var result := _advance_coordinated(delta)
 	_busy = false
+	gait.landing_hold = false
 	if not _scope_current(step_scope): return _retired_result()
 	if not result.get("ok",false):
 		if climbing.state.mode in ["rappel","top-out"]:
@@ -580,6 +593,8 @@ func physics_step(delta: Variant) -> Dictionary:
 	_busy = true
 	committed.emit(last.duplicate(true))
 	_busy = false
+	if actions != null and _scope_current(step_scope) and core.gates.simulation() and (gait.autorun or not input.movement().is_zero_approx()):
+		actions.movement(self)
 	return result
 
 ## Moving geometry and the player share bounded swept slices. Providers prepare

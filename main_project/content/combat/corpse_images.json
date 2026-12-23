@@ -231,6 +231,843 @@
           "license": "DFU MIT, Bethesda pixels remain external"
         }
       }
+    },
+    {
+      "id": "corpse-spriggan",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 406,
+          "record": 3,
+          "frame": 0
+        },
+        "world_size": [
+          1.725,
+          0.9500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.406",
+          "sha256": "96f59d7192d9c5c859029caed812c49b627a3c9d8f0c45657bf4e301d183e4a3",
+          "mapping": "DFU EnemyBasics 2 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-sabertooth-tiger",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 401,
+          "record": 3,
+          "frame": 0
+        },
+        "world_size": [
+          1.55,
+          0.6000000000000001
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.401",
+          "sha256": "ed01c0564fe92a4707f14dd47e46ae12bc008c19efc85bf6e4ac597f19cde89e",
+          "mapping": "DFU EnemyBasics 5 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-spider",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 401,
+          "record": 4,
+          "frame": 0
+        },
+        "world_size": [
+          2.375,
+          1.25
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.401",
+          "sha256": "ed01c0564fe92a4707f14dd47e46ae12bc008c19efc85bf6e4ac597f19cde89e",
+          "mapping": "DFU EnemyBasics 6 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-werewolf",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 96,
+          "record": 5,
+          "frame": 0
+        },
+        "world_size": [
+          1.75,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.096",
+          "sha256": "63538968d94c63a2701f28b25fb3baebaac92fd1d94eb592900b86bd4268eb1c",
+          "mapping": "DFU EnemyBasics 9 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-nymph",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 406,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.2000000000000002,
+          0.75
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.406",
+          "sha256": "96f59d7192d9c5c859029caed812c49b627a3c9d8f0c45657bf4e301d183e4a3",
+          "mapping": "DFU EnemyBasics 10 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-slaughterfish",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 305,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          2.4000000000000004,
+          0.8
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.305",
+          "sha256": "185fca6f49c1f9dd10288e34e0115912e02ef2be48f418bb0c7d5a7565f06cb1",
+          "mapping": "DFU EnemyBasics 11 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-orc-sergeant",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 96,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.875,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.096",
+          "sha256": "63538968d94c63a2701f28b25fb3baebaac92fd1d94eb592900b86bd4268eb1c",
+          "mapping": "DFU EnemyBasics 12 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-harpy",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 406,
+          "record": 4,
+          "frame": 0
+        },
+        "world_size": [
+          2.0500000000000003,
+          0.65
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.406",
+          "sha256": "96f59d7192d9c5c859029caed812c49b627a3c9d8f0c45657bf4e301d183e4a3",
+          "mapping": "DFU EnemyBasics 13 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-wereboar",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 96,
+          "record": 5,
+          "frame": 0
+        },
+        "world_size": [
+          1.75,
+          0.775
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.096",
+          "sha256": "63538968d94c63a2701f28b25fb3baebaac92fd1d94eb592900b86bd4268eb1c",
+          "mapping": "DFU EnemyBasics 14 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-giant",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 406,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          2.125,
+          1.25
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.406",
+          "sha256": "96f59d7192d9c5c859029caed812c49b627a3c9d8f0c45657bf4e301d183e4a3",
+          "mapping": "DFU EnemyBasics 16 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-zombie",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 306,
+          "record": 4,
+          "frame": 0
+        },
+        "world_size": [
+          1.6,
+          0.875
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.306",
+          "sha256": "17b4e6c9614766f3bdae65b6e4728e6e589a1ef815a83fca6737283de8ab07a1",
+          "mapping": "DFU EnemyBasics 17 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-ghost",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 306,
+          "record": 0,
+          "frame": 0
+        },
+        "world_size": [
+          1.1500000000000001,
+          0.55
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.306",
+          "sha256": "17b4e6c9614766f3bdae65b6e4728e6e589a1ef815a83fca6737283de8ab07a1",
+          "mapping": "DFU EnemyBasics 18 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-mummy",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 306,
+          "record": 5,
+          "frame": 0
+        },
+        "world_size": [
+          1.8,
+          0.925
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.306",
+          "sha256": "17b4e6c9614766f3bdae65b6e4728e6e589a1ef815a83fca6737283de8ab07a1",
+          "mapping": "DFU EnemyBasics 19 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-giant-scorpion",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 401,
+          "record": 5,
+          "frame": 0
+        },
+        "world_size": [
+          1.85,
+          1.125
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.401",
+          "sha256": "ed01c0564fe92a4707f14dd47e46ae12bc008c19efc85bf6e4ac597f19cde89e",
+          "mapping": "DFU EnemyBasics 20 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-gargoyle",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 96,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          1.875,
+          0.9500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.096",
+          "sha256": "63538968d94c63a2701f28b25fb3baebaac92fd1d94eb592900b86bd4268eb1c",
+          "mapping": "DFU EnemyBasics 22 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-frost-daedra",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 400,
+          "record": 3,
+          "frame": 0
+        },
+        "world_size": [
+          1.55,
+          1.2000000000000002
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.400",
+          "sha256": "cdc057a7bdcf50b02b8bcfa75b26c0c3ebe95b4ba69ab9abbd3ea3c467ff86e6",
+          "mapping": "DFU EnemyBasics 25 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-fire-daedra",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 400,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.6,
+          0.8
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.400",
+          "sha256": "cdc057a7bdcf50b02b8bcfa75b26c0c3ebe95b4ba69ab9abbd3ea3c467ff86e6",
+          "mapping": "DFU EnemyBasics 26 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-daedroth",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 400,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          1.875,
+          0.875
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.400",
+          "sha256": "cdc057a7bdcf50b02b8bcfa75b26c0c3ebe95b4ba69ab9abbd3ea3c467ff86e6",
+          "mapping": "DFU EnemyBasics 27 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-daedra-seducer",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 400,
+          "record": 6,
+          "frame": 0
+        },
+        "world_size": [
+          1.5750000000000002,
+          0.8
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.400",
+          "sha256": "cdc057a7bdcf50b02b8bcfa75b26c0c3ebe95b4ba69ab9abbd3ea3c467ff86e6",
+          "mapping": "DFU EnemyBasics 29 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-vampire-ancient",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 96,
+          "record": 3,
+          "frame": 0
+        },
+        "world_size": [
+          1.975,
+          0.875
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.096",
+          "sha256": "63538968d94c63a2701f28b25fb3baebaac92fd1d94eb592900b86bd4268eb1c",
+          "mapping": "DFU EnemyBasics 30 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-daedra-lord",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 400,
+          "record": 4,
+          "frame": 0
+        },
+        "world_size": [
+          1.225,
+          0.925
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.400",
+          "sha256": "cdc057a7bdcf50b02b8bcfa75b26c0c3ebe95b4ba69ab9abbd3ea3c467ff86e6",
+          "mapping": "DFU EnemyBasics 31 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-lich",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 306,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.875,
+          1.05
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.306",
+          "sha256": "17b4e6c9614766f3bdae65b6e4728e6e589a1ef815a83fca6737283de8ab07a1",
+          "mapping": "DFU EnemyBasics 32 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-ancient-lich",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 306,
+          "record": 3,
+          "frame": 0
+        },
+        "world_size": [
+          1.925,
+          1.1
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.306",
+          "sha256": "17b4e6c9614766f3bdae65b6e4728e6e589a1ef815a83fca6737283de8ab07a1",
+          "mapping": "DFU EnemyBasics 33 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-dragonling",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 96,
+          "record": 0,
+          "frame": 0
+        },
+        "world_size": [
+          1.425,
+          0.55
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.096",
+          "sha256": "63538968d94c63a2701f28b25fb3baebaac92fd1d94eb592900b86bd4268eb1c",
+          "mapping": "DFU EnemyBasics 34 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-fire-atronach",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 405,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.6,
+          0.8
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.405",
+          "sha256": "bcc3b09e845ff6c5cdeceb578eb1d3d6dbd35e3041ea17c5bdf2df442397c48a",
+          "mapping": "DFU EnemyBasics 35 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-iron-atronach",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 405,
+          "record": 1,
+          "frame": 0
+        },
+        "world_size": [
+          1.6,
+          0.8250000000000001
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.405",
+          "sha256": "bcc3b09e845ff6c5cdeceb578eb1d3d6dbd35e3041ea17c5bdf2df442397c48a",
+          "mapping": "DFU EnemyBasics 36 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-flesh-atronach",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 405,
+          "record": 0,
+          "frame": 0
+        },
+        "world_size": [
+          1.725,
+          0.8
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.405",
+          "sha256": "bcc3b09e845ff6c5cdeceb578eb1d3d6dbd35e3041ea17c5bdf2df442397c48a",
+          "mapping": "DFU EnemyBasics 37 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-ice-atronach",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 405,
+          "record": 3,
+          "frame": 0
+        },
+        "world_size": [
+          1.6,
+          0.8
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.405",
+          "sha256": "bcc3b09e845ff6c5cdeceb578eb1d3d6dbd35e3041ea17c5bdf2df442397c48a",
+          "mapping": "DFU EnemyBasics 38 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-dragonling-alternate",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 96,
+          "record": 0,
+          "frame": 0
+        },
+        "world_size": [
+          1.425,
+          0.55
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.096",
+          "sha256": "63538968d94c63a2701f28b25fb3baebaac92fd1d94eb592900b86bd4268eb1c",
+          "mapping": "DFU EnemyBasics 40 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-dreugh",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 305,
+          "record": 0,
+          "frame": 0
+        },
+        "world_size": [
+          1.85,
+          0.47500000000000003
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.305",
+          "sha256": "185fca6f49c1f9dd10288e34e0115912e02ef2be48f418bb0c7d5a7565f06cb1",
+          "mapping": "DFU EnemyBasics 41 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
+    },
+    {
+      "id": "corpse-lamia",
+      "value": {
+        "schema": "enemy-visuals-v1",
+        "kind": "image",
+        "source": {
+          "kind": "classic",
+          "archive": 305,
+          "record": 2,
+          "frame": 0
+        },
+        "world_size": [
+          1.8,
+          0.8500000000000001
+        ],
+        "pivot": [
+          0.5,
+          1
+        ],
+        "provenance": {
+          "source": "TEXTURE.305",
+          "sha256": "185fca6f49c1f9dd10288e34e0115912e02ef2be48f418bb0c7d5a7565f06cb1",
+          "mapping": "DFU EnemyBasics 42 CorpseTexture, classic size and scale",
+          "license": "DFU MIT, external Bethesda art"
+        }
+      }
     }
   ]
 }

@@ -1,5 +1,16 @@
 # Reusable dungeon population — PH-07/08
 
+**[Generated roster](evidence/M3-DUNGEON-MECHANICS-2026-12-23.md), 2026-12-23.**
+For generated visits the winning dungeon rules map 60 fixed mobile IDs and
+select the dry population profile or separate type 19 underwater table.
+The latter applies below the source water plane. The marker's original
+binding, scope, flag, provenance and ordered candidates remain required.
+A swimmer requires a compatible aquatic body and movement policy, a supported
+volume and actual capsule clearance on placement, movement and restore.
+A dry actor cannot use the submerged placement rule. Existing assignment,
+unavailable-marker, current visit and replacement rules retain their owners.
+See the [content guide](../../main_project/content/npc/README.md).
+
 **[PH-14 / PH-27 special loot](evidence/PH-SPECIAL-LOOT-2026-12-20.md), 2026-12-20.** The shared O
 and U tables now have separate Rogue and Nightblade profiles for the
 different map chances. All nine profiles resolve complete matrices and

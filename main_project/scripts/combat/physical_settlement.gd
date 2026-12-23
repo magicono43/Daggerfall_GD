@@ -158,6 +158,29 @@ func observe(packet: Dictionary) -> void:
 	if not available() or packet == _last_packet or packet != _core.get_ref()._calendar_current or not _core.get_ref().calendar.ordinary_interval_settled(packet): return
 	_elapsed_ns += int(packet.elapsed_ns); _last_packet = packet.duplicate(true)
 func formula_operation_current(operation: Dictionary) -> bool: return current() and not _formula.is_empty() and _formula == operation
+## Contact consequences originate only in the live, compiled LOC program.
+## Use the normal CHAR shield, depletion, prevention and death boundary.
+func dungeon_trap(owner: Node, op: Dictionary, amount: int) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not current() or owner != c.placement.assembly.mechanism_owner() or not owner.script_current(op) or op.kind not in [21,22,23,24,25] or amount < 0:
+		return fail("stale_dungeon_trap")
+	var v: Dictionary = c.actors.vital_projection(_scope,c.player_actor)
+	if not v.ok: return v
+	var source := "trap-"+str(op.source)
+	var operation := child([owner.visit(),op.key,v.revision,source])
+	var request := {"schema":"vital-intake-v1","session":_scope,"actor":c.player_actor,"caller":"combat-physical",
+		"operation":operation,"content":v.content,"revision":v.revision,"action":"damage",
+		"pool":"health","unit":"points","amount":amount,
+		"attribution":{"source":source,"cause":"dungeon-trap","component":operation}}
+	_issued[operation] = request
+	var result: Dictionary = c.actors.vital_intake(self,request)
+	var dead: bool = result.get("schema") == "lethal-outcome-v1" and result.get("phase") == "dead"
+	if result.ok or dead:
+		if not dead and not c.actors.acknowledge_vital(self,request).ok: return fail("trap_acknowledgement")
+		if not c.actors.release_vital(self,request).ok: return fail("trap_release")
+	_issued.erase(operation)
+	return {"ok":true,"kind":"terminal"} if dead else result
+
 func vital_operation_current(request: Dictionary) -> bool: return current(true) and _issued.get(request.get("operation"),{}) == request
 func cost_current(request: Dictionary) -> bool: return current(true) and _costs.get(request.get("operation"),{}) == request
 func practice_current(request: Dictionary) -> bool: return current(true) and _practice.get(request.get("operation"),{}) == request

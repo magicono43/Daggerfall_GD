@@ -76,7 +76,7 @@ func place_corpse(owner: RefCounted, s: Dictionary) -> Dictionary:
 	var ticket: Dictionary = s.source.layout_ticket
 	var ready: Dictionary = assembly.readiness(ticket)
 	if not ready.get("activated",false) or not ready.get("collision_ready",false) or s.source.content != ticket.get("request",{}).get("content_ticket"): return failure("death_geometry_unavailable")
-	if s.source.body.locomotion not in ["ground","flying"] or s.source.body.water != "dry": return failure("corpse_support_provider_unavailable")
+	if s.source.body.locomotion not in ["ground","flying","swimming"] or s.source.body.water != ("required" if s.source.body.locomotion == "swimming" else "dry"): return failure("corpse_support_provider_unavailable")
 	var pose: Dictionary = s.source.pose
 	if not pose.get("ok",false): return failure("death_pose_unavailable")
 	if MovingRemains.attached(s.placement): return MovingRemains.qualify(self,s,s.placement,false)
@@ -194,7 +194,7 @@ func ground_source(r: Dictionary, body: Dictionary, marker: Vector3, policy: Dic
 	if not _current(r): return failure("stale")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(r.layout_ticket)
 	if space == null: return failure("actor_environment_unavailable")
-	if body.get("locomotion") == "flying":
+	if body.get("locomotion") in ["flying","swimming"]:
 		# Imported flying markers are centres, with a declared source/controller
 		# offset. They never ask a floor ray to invent their initial altitude.
 		var centre := marker+Vector3.UP*float(policy.get("flying_centre_y",0.0))
@@ -238,16 +238,19 @@ func release_construction(r: Dictionary) -> void:
 
 func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RID] = []) -> Dictionary:
 	if not _current(r): return failure("stale")
-	if body.get("locomotion") not in ["ground","flying"] or body.get("water") != "dry": return failure("support_provider_unavailable")
+	if body.get("locomotion") not in ["ground","flying","swimming"] or body.get("water") != ("required" if body.locomotion == "swimming" else "dry"): return failure("support_provider_unavailable")
 	if not Frame.bounded(sole) or not preload("res://scripts/data/enemy_archetypes.gd").number(body.get("radius"),0.05,1.0) or not preload("res://scripts/data/enemy_archetypes.gd").number(body.get("height"),float(body.radius)*2,3.0): return failure("unsupported_shape_or_pose")
 	var shape := _shape(body)
 	var centre := sole+Vector3.UP*(float(body.height)*0.5+0.01)
 	var environment: Dictionary = assembly.actor_environment(r.layout_ticket)
 	if not environment.get("ok",false): return failure("actor_environment_unavailable")
-	if environment.water != body.water: return failure("water_context_mismatch")
-	for wet: AABB in environment.get("volumes",[]):
-		if wet.has_point(sole): return failure("water_context_mismatch")
 	var extent := Vector3(float(body.radius)+0.005,float(body.height)*0.5+0.005,float(body.radius)+0.005)
+	var submerged := false
+	for wet: AABB in environment.get("volumes",[]):
+		if body.water == "dry" and wet.has_point(sole): return failure("water_context_mismatch")
+		if wet.encloses(AABB(centre-extent,extent*2.0)): submerged = true
+	if body.water == "required" and not submerged: return failure("water_context_mismatch")
+	if body.water == "dry" and environment.water != "dry": return failure("water_context_mismatch")
 	if not environment.bounds.has_point(centre-extent) or not environment.bounds.has_point(centre+extent): return failure("outside_declared_environment")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(r.layout_ticket)
 	var volume := _query(shape,centre,excluded)
@@ -266,7 +269,7 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 			for index in range(0,contacts.size()-1,2): depth = maxf(depth,contacts[index].distance_to(contacts[index+1]))
 			return failure("blocked","Capsule "+str(sole)+" height "+str(body.height)+" penetration "+str(depth)+" m overlaps "+str(overlaps.map(func(hit: Dictionary): return assembly._hit_record(hit.collider,hit.shape))))
 	var support_policy: Dictionary = _native_permit.get("surface",{}) if _native_permit.get("request") == r else r.get("surface",{})
-	if body.locomotion == "flying" or (_native_permit.get("request") == r and _native_permit.get("falling",false)):
+	if body.locomotion in ["flying","swimming"] or (_native_permit.get("request") == r and _native_permit.get("falling",false)):
 		pass # Full volume, bounds and occupants still apply to airborne poses.
 	elif not support_policy.is_empty():
 		# Use the existing live MOVE kernel for continued poses, including Jolt's
@@ -838,6 +841,7 @@ func _probe_current_motion(scope: String, actor: String, displacement: Vector3, 
 	if not displacement.is_finite() or displacement.length() > 8.0 or mode not in ["ground","aquatic","air"]: return failure("invalid_segment")
 	if mode == "ground" and absf(displacement.y) > 0.000001: return failure("ground_vertical_request")
 	var state: Dictionary = _bodies[actor]
+	if (mode == "aquatic") != (state.body.locomotion == "swimming"): return failure("locomotion_mismatch")
 	if mode == "air" and state.body.locomotion != "flying": return failure("locomotion_mismatch")
 	var position: Vector3 = state.node.global_position
 	if clearance_height == 0.0: return _probe_body_motion(scope,actor,displacement,tuning,mode,position,prepared)

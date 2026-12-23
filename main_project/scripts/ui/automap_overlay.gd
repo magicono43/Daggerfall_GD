@@ -63,6 +63,14 @@ static func micro_image(micro: Dictionary, style: Dictionary) -> Image:
 func _draw() -> void:
 	if view == null or view.model.is_empty() or not is_instance_valid(view.camera): return
 	var c: Camera3D = view.camera; var model: Dictionary = view.model
+	for route: Dictionary in model.get("routes",[]):
+		for i in 2:
+			var at: Vector3 = route.points[i]
+			if at.y > view.slice_y or c.is_position_behind(at): continue
+			var ink := Color(view.profile.colors.get("teleporter_in" if i == 0 else "teleporter_out","8366ff" if i == 0 else "5b47b3"))
+			draw_set_transform(view.screen_point(at),0,Vector2(1,2))
+			draw_circle(Vector2.ZERO,2.0,ink)
+			draw_set_transform(Vector2.ZERO)
 	for n: Dictionary in model.notes:
 		if n.position.y > view.slice_y or c.is_position_behind(n.position): continue
 		var point = view.screen_point(n.position); var ink = Color(view.profile.colors.note)

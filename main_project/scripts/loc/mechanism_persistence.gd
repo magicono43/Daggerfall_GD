@@ -78,7 +78,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 			if not preload("res://scripts/save/bounded_json.gd").plain(payload[key]): fields.append(str(key))
 		return fail("Nonportable mechanism fields: "+str(fields))
 	if payload.get("rules") != _assembly.get_ref().core.formulas.persistence_compatibility(["loc."]): return fail("Effective mechanism formula policy changed.")
-	if not preload("res://scripts/save/bounded_json.gd").plain(payload) or payload.size() != 7 or payload.get("schema") != "mechanisms-native-v2" or not payload.get("layout") is String or not payload.get("visit") is String or payload.visit.is_empty() or not payload.get("definition") is String or not payload.get("records") is Dictionary or payload.records.size() > 1024 or payload.get("rules") != _assembly.get_ref().core.formulas.persistence_compatibility(["loc."]) or not payload.get("motion") is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(payload.motion,["sequence","chains"]) or not N.integer(payload.motion.sequence,0,1000000000) or not payload.motion.chains is Dictionary or payload.motion.chains.size() > 64: return fail("Complete required LOC visit, current-state and formula policy payload required.")
+	if not preload("res://scripts/save/bounded_json.gd").plain(payload) or payload.size() != 7+int(payload.has("actions")) or payload.get("schema") != "mechanisms-native-v2" or not payload.get("layout") is String or not payload.get("visit") is String or payload.visit.is_empty() or not payload.get("definition") is String or not payload.get("records") is Dictionary or payload.records.size() > 1024 or payload.get("rules") != _assembly.get_ref().core.formulas.persistence_compatibility(["loc."]) or not payload.get("motion") is Dictionary or not preload("res://scripts/data/enemy_archetypes.gd").keys(payload.motion,["sequence","chains"]) or not N.integer(payload.motion.sequence,0,1000000000) or not payload.motion.chains is Dictionary or payload.motion.chains.size() > 64: return fail("Complete required LOC visit, current-state and formula policy payload required.")
 	for key: String in payload.records:
 		var r: Variant = payload.records[key]
 		if not r is Dictionary or r.size() != 5+2*int(r.has("motion")) or not r.get("definition") is String or not N.integer(r.get("lock"),0,1000000) or (r.get("failed_skill") != null and not N.integer(r.failed_skill,-1000000,1000000)) or typeof(r.get("open")) != TYPE_BOOL or typeof(r.get("pending")) != TYPE_BOOL or (r.pending and r.open): return fail("Invalid lock/pose/failed-skill/pending state: "+key)
@@ -90,6 +90,13 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	var expected := {}
 	var plan := Plan.build(admission.record.value.secrets if admission.ok else [],payload.layout)
 	if not plan.ok: return fail(plan.reason)
+	var program := {}
+	if admission.ok and admission.record.identity == layout.get("identity",{}):
+		program = layout.data.get("classic_dungeon",{}).get("program",{})
+	if program.is_empty():
+		if payload.has("actions"): return fail("Unexpected saved dungeon actions.")
+	elif not preload("res://scripts/loc/dungeon_actions.gd").valid(program,payload.get("actions")):
+		return fail("Invalid saved dungeon action state.")
 	if admission.ok:
 		if admission.record.value.layout != payload.layout: return fail("Layout mechanism identity differs.")
 		var read: Dictionary = a.registry.query(Data.DOMAIN,"profiles",admission.record.value.profile)
@@ -148,7 +155,9 @@ func save_validate(payload: Dictionary) -> Dictionary:
 					if prepared_geometry.has(key): prepared_geometry[key].definition = expected[key]
 					if secrets.has(key) and not secrets[key].get("door_action",false):
 						var state: Dictionary = payload.records.get(key,{})
-						if state.get("lock",0) != 0 or state.get("failed_skill") != null or state.get("pending",false) or (int(record.get("action",{}).get("kind",0)) == 30 and state.get("open",false)): return fail("Non-door mechanism cannot inherit door/control state: "+key)
+						var special: bool = program.get(key,{}).get("special",false)
+						var stationary: bool = not special and not secrets[key].has("motion") and (secrets[key].has("program_source") or record.get("action",{}).get("kind") == 30)
+						if state.get("lock",0) != 0 or state.get("failed_skill") != null or (not special and state.get("pending",false)) or (stationary and state.get("open",false)): return fail("Non-door mechanism cannot inherit door/control state: "+key)
 		for s: Dictionary in secrets.values():
 			for contact: Dictionary in s.sweep_contacts:
 				var peer: Dictionary = source_records.get(contact.key,{})
@@ -161,7 +170,7 @@ func save_validate(payload: Dictionary) -> Dictionary:
 	if expected.size() != payload.records.size(): return fail("Required saved mechanism binding count changed: "+str(expected.size())+" / "+str(payload.records.size()))
 	for key: String in expected:
 		if not payload.records.has(key) or payload.records[key].definition != expected[key]: return fail("Required saved mechanism definition changed: "+key)
-	if (Hash.digest(expected) if admission.ok else "") != payload.definition: return fail("Required mechanism binding-set fingerprint differs.")
+	if (Hash.digest([expected,program]) if not program.is_empty() else Hash.digest(expected) if admission.ok else "") != payload.definition: return fail("Required mechanism binding-set fingerprint differs.")
 	var nodes: Dictionary = plan.nodes
 	var covered := {}
 	for root: String in payload.motion.chains:

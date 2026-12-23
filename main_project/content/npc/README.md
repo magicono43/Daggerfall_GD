@@ -1,5 +1,25 @@
 # Bounded NPC course baseline
 
+## Generated dungeons, 2026-12-23
+
+[Classic dungeon records](classic_dungeons.json) extend the shared
+`npc.archetypes` catalog. Patch the winning `population` record to
+change the ordered candidates for a dungeon type. Type 2 retains the
+Human Stronghold rules below. Type 19 supplies the underwater table.
+[Site rules](../scenarios/DUNGEON_CROSSINGS.md#automatic-classic-dungeons)
+map the numeric fixed-enemy IDs and select the population tables.
+A patch can also select a different profile for one site.
+
+Follow a stable archetype such as `dungeon-lich` to its body, loadout,
+visual, movement, physical, attack, corpse and spell entries. Update
+related definitions together. The five `-submerged` actors have separate
+body records for their medium. A submerged actor needs a registered
+water volume containing its capsule. Keep explicit supported spell IDs
+and reference the NPC tactical purpose for each grant. Loot uses the
+[existing matrices and supplements](../items/LOOT_PROVENANCE.md).
+Original data, mappings and limits are in the
+[dungeon evidence](../../../design_docs/development/evidence/M3-DUNGEON-MECHANICS-2026-12-23.md).
+
 ## One-use weapon poison, 2026-12-21
 
 [Outfits](outfits.json) includes a loadout map and reusable policies.

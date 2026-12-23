@@ -24,6 +24,9 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	var core := lifecycle()
 	var owners := {"base/character":[core.actors.persistence,"char-native-v4"],"base/npc":[core.enemies.persistence,"npc-native-v4"],"base/corpse":[core.corpses.persistence,"corpse-native-v2"],"base/interaction":[core.interactions.persistence,"interaction-native-v2"],"base/world":[core.world,"world-local-native-v1"],"base/movement":[core.placement.persistence,"movement-native-v6"],"base/rules":[core.physical.persistence,"combat-native-v2"]}
 	var profile := {}
+	# No record before the character first sets a flag. A written
+	# record is always required and has no recovery substitution.
+	profile[core.dungeon_flags.RECORD] = {"owner":core.dungeon_flags,"schema":core.dungeon_flags.VERSION,"required":false,"recovery":"","consequence":""}
 	owners["base/automap"] = [core.automap,"automap-native-v1"]
 	owners["base/arrows"] = [core.archery.persistence,"physical-arrows-native-v1"]
 	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v3"]
@@ -50,6 +53,9 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 	var item: Dictionary = p["base/item"]
 	var character: Dictionary = p["base/character"]
 	var knowledge: Dictionary = p["base/world"].get("knowledge",{})
+	var flags: Dictionary = p.get(lifecycle().dungeon_flags.RECORD,{})
+	if not flags.is_empty() and flags.character != request.selection.reference.identity.character:
+		return unavailable("Story flags belong to a different character.")
 	if knowledge.has("discovery") and knowledge.discovery.character != request.selection.reference.identity.character:
 		return unavailable("Discovery belongs to a different save character.")
 	var disabled: bool = p["base/rules"].owners.physical.get("disabled",false)
@@ -155,6 +161,9 @@ func save_target_context() -> Dictionary:
 	return {"identity":{"character":_selection.get("reference",{}).get("identity",{}).get("character","") if core.snapshot().ready and core.provider == self else ""}}
 func save_capture_profile(_scope: String) -> Dictionary:
 	var profile := save_restore_profile({})
+	var flags: RefCounted = lifecycle().dungeon_flags
+	if flags.populated(): profile[flags.RECORD].required = true
+	else: profile.erase(flags.RECORD)
 	for id in profile:
 		profile[id].erase("consequence")
 		profile[id].metadata = id in ["base/character","base/world"]

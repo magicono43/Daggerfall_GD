@@ -9,6 +9,20 @@ To compare against the read-only snapshot, import
 and compare its returned entries with that prefix. Preserve all subsequent
 project declarations when updating the baseline.
 
+## Additional dungeon enemies, 2026-12-23
+
+The [new loadouts](../npc/classic_dungeons.json) use the same DFU
+`EnemyBasics` mobile loot key and MapChance. Keyed enemies receive the
+`EnemyEntity` 3% potion and 2% recipe stages after the map check.
+Fourteen additional profiles cover A1, B0, D0, E0, E1, F1, G1, J0,
+O0, Q1, R0, S0, S4 and U2, where the number is the map percentage.
+Other matching pairs reuse existing profiles. No-key monsters keep
+their empty loadouts. Patch the winning ITEM profile, table, pool or
+the actor's loadout reference to vary them independently. Matrix rates
+are separate from carried equipment. The new human classes currently
+use the existing shared warrior outfits and ammunition.
+See [action and enemy evidence](../../../design_docs/development/evidence/M3-DUNGEON-MECHANICS-2026-12-23.md).
+
 ## Ordinary loot in Privateer’s Hold · 2026-12-20
 
 The table compares pinned DFU 1.1.1 with stock at `80b8568` and the

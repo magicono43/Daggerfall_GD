@@ -1165,7 +1165,7 @@ func native_validate(payload: Dictionary) -> Dictionary:
 	for actor in decoded.states:
 		var s: Variant = decoded.states[actor]
 		if not E.IDs.valid_id(actor) or not s is Dictionary or not E.keys(_without_preparation(s),["target","ticket","mode","enhanced","choice","draws","until","retry","sequence","interval","done","forward","doors","pending_media","pending","route","has_route","complete","result"]): return failure("invalid_native_npc_motion_state")
-		if not s.target is String or (not s.target.is_empty() and not E.IDs.valid_id(s.target)) or s.mode not in ["","ground","air"] or typeof(s.enhanced) != TYPE_BOOL or typeof(s.has_route) != TYPE_BOOL or s.complete != true: return failure("invalid_native_npc_motion_state")
+		if not s.target is String or (not s.target.is_empty() and not E.IDs.valid_id(s.target)) or s.mode not in ["","ground","air","aquatic"] or typeof(s.enhanced) != TYPE_BOOL or typeof(s.has_route) != TYPE_BOOL or s.complete != true: return failure("invalid_native_npc_motion_state")
 		for field in ["choice","draws","doors","pending_media","pending","result"]:
 			if not s[field] is Dictionary: return failure("invalid_native_npc_motion_state")
 		if not s.pending.is_empty() or not s.pending_media.is_empty() or not s.doors.is_empty() or s.result.get("ok") != true: return failure("unfinished_native_npc_motion")

@@ -349,7 +349,7 @@ func _run(state: Dictionary, payload: Dictionary) -> Dictionary:
 		var target: String = state.delivery.targets[state.target]
 		# Drinking validates the living actor and carried unit through CHAR
 		# and ITEM. No spatial sweep or spell contact is involved.
-		if state.entry == 0 and state.current.is_empty() and not payload.has("potion"):
+		if state.entry == 0 and state.current.is_empty() and not payload.has("potion") and state.delivery.get("kind") != "trap":
 			var contact: Dictionary = c.casting.world.recipient_current(payload.caster,state.delivery,target)
 			if not contact.ok: return contact
 			if not contact.eligible: state.target += 1; continue
@@ -440,6 +440,7 @@ func _entry(state: Dictionary, payload: Dictionary, entry: Dictionary) -> Dictio
 				work["action"] = "recover"; work["pool"] = "magicka"; work["amount"] = intercepted.amount; work["raw"] = intercepted.amount; work["percentage"] = 100; work["absorbed"] = true; work["resolution"] = "absorbed"; work.phase = "intake"
 				break
 			if intercepted.kind == "reflection":
+				if payload.has("trap"): return {"ok":true,"kind":"reflected"} # No living caster at the trap.
 				state.feedback["reflected"] = true
 				var destination: String = work.get("sender",payload.caster)
 				if not c.actors._actors.has(destination):

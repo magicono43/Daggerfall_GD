@@ -29,7 +29,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 		if not E.N.integer(v.band_ns,0,1000000000): return "Bounded eligible activation-band nanoseconds required."
 		v = v.duplicate(); v.erase("band_ns")
 	if not E.keys(v,["schema","units","mode","archetypes","source_index","fallback_band","distance_limit","probe_ns","bands","provenance"]) or v.schema != VERSION or v.units != "metres" or v.mode not in ["always","distance-or-sight"]: return "Complete explicit NPC relevance profile required."
-	if not E.ids(v.archetypes) or v.archetypes.size() > 256 or typeof(v.source_index) != TYPE_BOOL or not E.N.integer(v.probe_ns,1000000,1000000000) or not E.number(v.distance_limit,0.01,2048): return "Bounded relevance bindings, range and eligible probe interval required."
+	if not E.ids(v.archetypes,256) or typeof(v.source_index) != TYPE_BOOL or not E.N.integer(v.probe_ns,1000000,1000000000) or not E.number(v.distance_limit,0.01,2048): return "Bounded relevance bindings, range and eligible probe interval required."
 	if not v.bands is Array or v.bands.is_empty() or v.bands.size() > 256 or not E.N.integer(v.fallback_band,0,v.bands.size()-1): return "Explicit indexed bands and fallback required."
 	for band in v.bands:
 		if not band is Dictionary or not E.keys(band,["enter_radius","enter_lower","enter_upper","retain_radius","retain_lower","retain_upper"]): return "Complete radius/vertical band required."
