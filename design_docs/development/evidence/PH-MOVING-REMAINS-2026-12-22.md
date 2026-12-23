@@ -247,6 +247,73 @@ No player-facing text, UI styling or sound resources changed. Cue
 assertions concern the actual blocked/resumed events, without a new
 audio playback or DFU UI qualification.
 
+## Exterior corpse visuals
+
+**December 22, 2026 follow-up on `47036ce`.** A player leaving PH saw
+several remains hanging over the meadow. During a real exit COMBAT
+retired the death associations, then AV synchronized an empty roster.
+Its scene roots belonged to the still-running session. They stayed at
+the dungeon positions after LOC switched layouts. This same omission
+is present in `120e11d` (December 20), before terrain publication and the
+lift change. The earlier control check covered departure, custody and
+targets. It could miss a sprite outside the initial camera view.
+
+[COMBAT](../../../main_project/scripts/combat/corpse_preparation.gd)
+now emits `remains_released` from the existing per-death removal loop.
+[AV](../../../main_project/scripts/av/corpse_visuals.gd) discards the
+corpse's local message flag and frees the matching actor and corpse root
+synchronously. The refusal path removes nothing. The extra work is one
+notification and indexed removal per departed death, without a new
+per-frame scan or a teardown history. Image reuse remains session scoped.
+[Custody, settlement and SAVE](../CORPSE_PREPARATION_CONTRACT.md) are
+unchanged.
+
+[The maintained case](../../../main_project/tests/ph_moving_remains.gd)
+uses controlled deaths, one thief on a static floor and one bat on lift
+304 at (42.04, 26.55, −25.2) m. Both original roots survived the refused
+exit. Before repair the successful retry had zero active deaths, two
+scene roots, two visual entries and two notice flags outdoors. After
+repair the [pre-reveal check](../../../main_project/tests/ph_crossing_cases.gd)
+found zero of each. Weak references confirmed actual release. Walking
+outside and returning to a fresh visit did not bring the old markers back.
+
+Compare [before](../../../main_project/tests/.checks/ph-crossing-rendered-74937b60f59d468e80f15bd4452d0df0/exterior-deck-sightline.png)
+and [after](../../../main_project/tests/.checks/ph-crossing-rendered-1b9d482259cc44fe958d50abc76f7f5a/exterior-deck-sightline.png)
+at the same player position (67.60624, 0.885, −65.56498) m. Check the
+sky just above the reticle to the left of the tree. At 1152 × 648,
+the distant bat occupied 17 dark pixels around (576,286). In the
+rectangle x 556–596, y 240–292 the number of pixels with blue below
+185 fell from 17 to zero. This is an offline observation of these two
+captures. The regression assertions use object lifetimes.
+
+Run `& ./main_project/tools/verify_ph_crossing.ps1 -Mode <mode> -Focus <focus>`.
+Each ID completes `main_project/tests/.checks/ph-crossing-<mode>-<id>`.
+Same Windows engine, GPU, seed, DATA clock, import cache and isolated
+settings as above. The two readers used `-ReadRun` with their own new
+roots. Each copied the witness and eight hash-checked settings, save and
+override inputs from its earlier headless writer. The original archives
+and player storage remained untouched.
+
+| Mode and focus | ID | Outcome |
+| --- | --- | --- |
+| headless remains-settled | f324062a01db459d8f7a77dd3370e6c3 | Reproduced both stale nodes before reveal and outside. |
+| rendered remains-settled | 4a2fb3bac8a041508178f6c05d0a1516 | Same failure. The tree obscured the first view. |
+| rendered remains-settled | 74937b60f59d468e80f15bd4452d0df0 | Same failure after adding a short walk for a clear view. |
+| headless remains-settled | b3bf85dc4def46fe8e2c1b52847c1702 | 96 passed. Refusal, retry and fresh visit. |
+| rendered remains-settled | 1b9d482259cc44fe958d50abc76f7f5a | 99 passed. Same meadow view, clear sky. |
+| headless remains-open | bfdf4ebca1be425a894fa9f47d7346b9 | 87 passed. Pending death, pause retry, exit and return. |
+| headless remains-read | 88e79db9889f4313b3b9ff728de84a5b | Inapplicable setup. Writer `5ae049240c73474bb3c8e5ebbce9e16d` puts the rider beside the body, failing the current overlap prerequisite before the exit. |
+| headless remains-read | 13d2ac3a12394f48bb3958cd5ab8cf97 | 77 passed with writer `e79d7f25decd443a972acefa7c07242e`. Stood over the body, stepped away and looted once. No markers at reveal. One item retained on return. |
+
+[Cleanup](../RUN_ARTIFACT_CLEANUP.md#default-retention-policy) covered
+these eight roots only. Checked process exits, inactivity, containment,
+reparse points and exclusive access. Kept the reports, logs, screenshots
+and 34 inputs in eight entry-hash-verified `remains-inputs.zip` archives.
+Removed loose duplicates and 53 disposable runtime files. Retained 100
+files, 3,032,289 logical bytes, zero builds. The known headless Windows
+certificate store diagnostic did not affect these offline checks.
+No change to prior acceptance, comprehensive verification or export gates.
+
 ## Performance and publication
 
 These exact roots are relative to `main_project/tests/.runs/`.

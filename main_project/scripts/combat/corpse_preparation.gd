@@ -6,8 +6,9 @@ const Lift = preload("res://scripts/move/moving_remains.gd")
 var _attached := {} # Member -> actors in this visit only.
 var _support_owner: WeakRef
 signal repositioned(actor: String, corpse: String, position: Vector3)
+signal remains_released(actor: String, corpse: String)
 var _core: WeakRef
-var _deaths := {} # actor -> one death/corpse association for this session
+var _deaths := {} # actor -> current death until visit departure or session retirement
 var _permit := {}
 var _contexts := {}
 var _busy := false
@@ -311,8 +312,11 @@ func _release_deaths(scope: String) -> void:
 		if is_instance_valid(loc) and loc.support_moved.is_connected(_follow_support): loc.support_moved.disconnect(_follow_support)
 		_support_owner = null
 	_attached.clear()
-	for actor in _deaths.keys():
-		if _deaths[actor].session == scope: _deaths.erase(actor)
+	for actor: String in _deaths.keys():
+		var death: Dictionary = _deaths[actor]
+		if death.session != scope: continue
+		_deaths.erase(actor)
+		remains_released.emit(actor,death.corpse)
 	_contexts.clear()
 	_permit.clear()
 func retire_scope(scope: String) -> void:

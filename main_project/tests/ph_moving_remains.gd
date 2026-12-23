@@ -100,7 +100,27 @@ func play(h) -> void:
 	h.observations.remains = {"reason":remains.reason,"pose":remains.source.pose,"ready":remains.ready}
 	h.check("selected pending or ready remains",not pending,remains.ready)
 	h.check("prepared on expected kind of support","source-lift-v1" if subject == bat else "original-static-geometry-v1",remains.placement.get("support",{}).get("policy"))
-	if remains.ready == pending: return
+	if not h.result().ok: return
+	# Keep both an ordinary floor death and a high lift death in one visit.
+	# A retained dungeon sprite at the deck's Y is in the exterior sky.
+	if h.stage == "remains-settled":
+		position_enemy(h,bat,Vector3(42.04,27.08,-25.2))
+		if not lethal(h,bat): return
+		await h.frames(5)
+		var deck: Dictionary = c.corpses.projection(scope,bat)
+		h.check("second death settled on deck",true,deck.get("ready",false) and Lift.attached(deck.placement))
+		if not h.result().ok: return
+	var art: Node3D = h.shell.corpse_visuals
+	var markers := {}
+	for death: Dictionary in c.corpses.presentation_roster(scope):
+		var root: Node3D = art.instances.get(death.actor,{}).get("root")
+		h.check("visible visit marker "+death.actor,true,is_instance_valid(root) and root.is_visible_in_tree() and art.instances[death.actor].corpse == death.corpse)
+		if not h.result().ok: return
+		markers[death.actor] = weakref(root)
+	h.check("expected active markers",2 if h.stage == "remains-settled" else 1,markers.size())
+	if not h.result().ok: return
+	var old_point: Vector3 = art.instances[bat if markers.has(bat) else subject].root.global_position
+	h.observations.departing_art = {"nodes":art.get_child_count(),"point":old_point}
 	start_pose = c.placement.frame_position()
 	start_serial = c.placement.placement_serial()
 	start_doors = loc.snapshot()
@@ -111,6 +131,9 @@ func play(h) -> void:
 	h.check("recoverable source resumes",true,resumed)
 	if not resumed: return
 	w.visit.faults.clear()
+	for actor: String in markers:
+		var original: Node3D = markers[actor].get_ref()
+		h.check("refusal keeps original marker "+actor,true,is_instance_valid(original) and art.instances.get(actor,{}).get("root") == original and original.is_visible_in_tree())
 	h.check("provider starts only past preflight",not pending,h.observations.rollback.provider_started)
 	h.check("placement only after preflight",not pending,h.observations.rollback.joined)
 	h.check("covered source and time unchanged",true,h.observations.rollback.playable and h.observations.rollback.pose and h.observations.rollback.serial and h.outcomes.back().time == h.samples.back().time)
@@ -129,9 +152,25 @@ func play(h) -> void:
 		await h.frames(4)
 	if not h.result().ok or not await h._cross("exit"): return
 	h.check("released visit deaths",true,c.corpses._deaths.is_empty())
+	h.observations.exterior_art = {"nodes":art.get_child_count(),"instances":art.instances.size(),"notices":art.notices.size(),"roster":c.corpses.presentation_roster(scope).size()}
 	if not await h._walk_outside(): return
+	if h.rendered and markers.has(bat):
+		# Step clear of the tree between the arch and the old lift position.
+		var start: Vector3 = c.placement.frame_position()+Vector3.UP*0.1
+		var step := Vector3(1.25,0,1.25)
+		var clear: bool = await h.walk_path([start+step,start+step*2,start+step*3])
+		h.check("clear deck sightline from the meadow",true,clear)
+		if not clear: return
+		h.observations.meadow_view = c.placement.frame_position()
+		h.aim(old_point-Vector3.UP*5.0)
+		await h.frames(3)
+		await h.capture(h.host,"exterior-deck-sightline")
+		h.check("back to the arch",true,await h.walk_path([start+step*2,start+step,start]))
+	h.check("departed sprites freed",true,markers.values().all(func(ref): return ref.get_ref() == null) and art.get_child_count() == 0 and art.instances.is_empty() and art.notices.is_empty())
+	if not h.result().ok: return
 	if not await h._cross("enter"): return
 	h.check("one fresh visit, retired remains",true,h.boundaries.size() == 2 and c.corpses._deaths.is_empty())
+	h.check("fresh visit has no earlier markers",true,art.get_child_count() == 0 and art.instances.is_empty() and art.notices.is_empty())
 
 const C = preload("res://scripts/save/native_context.gd")
 const Equal = preload("res://scripts/data/actor_input_formats.gd")

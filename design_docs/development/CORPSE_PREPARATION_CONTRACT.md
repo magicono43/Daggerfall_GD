@@ -20,6 +20,13 @@ cleanup or AV death event is issued by motion. Release the index and
 subscription at visit or session retirement. A refused departure preserves
 them. Other support and unresolved obligation limits still apply.
 
+**December 22, 2026, [departure presentation repair](evidence/PH-MOVING-REMAINS-2026-12-22.md#exterior-corpse-visuals).**
+When COMBAT removes a current death association it emits `remains_released`
+with its actor and corpse IDs. AV immediately frees that pair's scene
+root and drops the corpse's local notification flag. The camera and
+session can survive the visit. A refused departure keeps the same marker.
+The signal carries no loot, ownership or SAVE changes.
+
 **PH-08 / PH-14, 2026-12-21.** See the [weapon poison evidence](evidence/PH-08-14-WEAPON-POISON-2026-12-21.md).
 An ordinary weapon transfers with its current optional coating. Death
 neither assigns nor spends poison. ITEM blocks conflicting mutations

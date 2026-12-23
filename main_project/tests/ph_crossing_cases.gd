@@ -191,6 +191,10 @@ func _mark(name: String, usec: int) -> void:
 	if name == "owners" and stage in ["remains-open","remains-settled","remains-read"]:
 		var layout: Dictionary = core.world.crossing._work.layout
 		check("staged collision current before owner preflight",true,shell.dungeon_assembly.registered(layout))
+	if name == "released" and stage in ["remains-open","remains-settled","remains-read"] and core.world.outdoors():
+		var art: Node3D = shell.corpse_visuals
+		observations.before_reveal = {"nodes":art.get_child_count(),"instances":art.instances.size(),"notices":art.notices.size()}
+		check("retire dungeon remains before exterior reveal",true,art.get_child_count() == 0 and art.instances.is_empty() and art.notices.is_empty())
 	if name == "reveal" and stage == "remains-unsafe":
 		# The visit and arrival have committed. Lose the destination before reveal.
 		core.world._ticket = {}

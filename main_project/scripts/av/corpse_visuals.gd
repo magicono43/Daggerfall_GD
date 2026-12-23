@@ -11,12 +11,22 @@ func bind(core: RefCounted, providers: RefCounted) -> void:
 	_core = weakref(core)
 	core.corpses.attach_visuals(self)
 	core.corpses.repositioned.connect(_reposition)
+	core.corpses.remains_released.connect(_released)
 	resources.definitions = providers.definitions; resources.classic = providers.classic; resources.media = providers.media
 	preferences = providers.combat_preferences
 	core.retiring.connect(retire_scope)
 func _reposition(actor: String, corpse: String, point: Vector3) -> void:
 	if instances.has(actor) and instances[actor].corpse == corpse:
 		instances[actor].root.global_position = _core.get_ref().world.spatial.translation+point
+
+## The visit can end while the session and camera stay live. The next
+## roster no longer includes this death, so release its marker immediately.
+func _released(actor: String, corpse: String) -> void:
+	notices.erase(corpse)
+	if not instances.has(actor) or instances[actor].corpse != corpse: return
+	var root: Node3D = instances[actor].root
+	instances.erase(actor)
+	root.free()
 
 func _process(_seconds: float) -> void: synchronize()
 func synchronize() -> void:
