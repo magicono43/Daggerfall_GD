@@ -183,7 +183,7 @@ func activate(checked: Dictionary) -> Dictionary:
 		var music_path := _active_source.path_join("MIDI.BSA")
 		_optional_music_check = _optional_music_reader.initialize(music_path)
 		_optional_music_modified = FileAccess.get_modified_time(music_path) if _optional_music_check.ok else 0
-	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear(); _casting_sources.clear()
+	_mobile_sources.clear(); _civilian_sources.clear(); _civilian_faces.clear(); _mobile_palette.clear(); _weapon_sources.clear(); _casting_sources.clear()
 	_prepared = {}
 	_prepared_source = ""
 	_prepared_ticket = 0
@@ -376,6 +376,28 @@ func inventory_icon_source(archive: int, record: int) -> Dictionary:
 	return {"ok":true,"pixels":source.value.projection(),"colors":colors}
 
 var _mobile_sources := {}
+# Independent of the enemy archive budget. Replaced only with the classic binding.
+var _civilian_sources := {}
+var _civilian_faces := {}
+const PEOPLE_FACES := "TFAC00I0.RCI"
+const PEOPLE_EDITION := "40c67eb3ec4c93dfe035dfc7b8fabc7d9529329782803689d60cd8931b2ff190"
+
+func civilian_frame(archive: int, record: int, frame: int) -> Dictionary:
+	if archive not in range(381,400) and archive not in range(451,457): return {"ok":false}
+	return _mobile_image(archive,record,frame,_civilian_sources)
+
+func civilian_portrait(record: int) -> Dictionary:
+	if not ready() or record<0 or record>=360: return {"ok":false}
+	if _civilian_faces.is_empty():
+		var bytes := FileAccess.get_file_as_bytes(_active_source.path_join(PEOPLE_FACES))
+		var digest := ActorFormats.sha256(bytes)
+		# This edition has 503 complete 64x64 portraits followed by seven bytes.
+		if digest==PEOPLE_EDITION: bytes.resize(503*4096)
+		_civilian_faces = {"bytes":bytes,"sha256":digest}
+	var decoded := preload("res://scripts/data/classic_image.gd").new().decode(_civilian_faces.bytes,PEOPLE_FACES,record,0)
+	if not decoded.ok: return decoded
+	return {"ok":true,"file":PEOPLE_FACES,"record":record,"sha256":_civilian_faces.sha256}
+
 var _mobile_palette := {}
 var _weapon_sources := {}
 var _casting_sources := {}
@@ -652,7 +674,7 @@ func dispose() -> void:
 	if _optional_music_reader != null: _optional_music_reader.close()
 	_optional_music_reader = null
 	_optional_music_check.clear()
-	_mobile_sources.clear(); _mobile_palette.clear(); _weapon_sources.clear(); _casting_sources.clear()
+	_mobile_sources.clear(); _civilian_sources.clear(); _civilian_faces.clear(); _mobile_palette.clear(); _weapon_sources.clear(); _casting_sources.clear()
 	_portrait_files.clear(); _portrait_palette.clear(); _portrait_source = ""
 	discard_prepared()
 	for reader: RefCounted in _active.values():

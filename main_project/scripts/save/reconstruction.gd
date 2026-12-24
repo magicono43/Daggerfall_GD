@@ -237,7 +237,9 @@ func exterior_demand(owner: Object, packet: Dictionary) -> Dictionary:
 	var records: Dictionary = _work.input.payloads
 	var arrows: Dictionary = records.get("base/arrows",{}).get("flights",{})
 	var spells: Dictionary = records.get("base/magic",{}).get("casting",{}).get("flights",{})
-	return {"ok":true,"sweeps":core.archery.flight_demand(arrows,0.0)+core.casting.flight_demand(spells,0.0)}
+	var people: Dictionary = records.get("base/civilians",{})
+	var offset: Vector3 = core.world.spatial.translation
+	return {"ok":true,"sweeps":core.archery.flight_demand(arrows,0.0)+core.casting.flight_demand(spells,0.0)+core.civilians.persistence.sweeps(people,offset)}
 
 func early_ready(ticket: Dictionary) -> bool:
 	return _current() and _work.ticket == ticket and _work.phase == 1 and _work.next == 0 and _work.awaiting.is_empty()

@@ -54,8 +54,8 @@ Follow the [M3 delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) in this order.
 1. The user accepted [IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) on 2026-12-22. Discovery facts now connect to gameplay and native saves.
 2. The user accepted [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) on 2026-12-23. Settlements, building interiors and dungeon entrances connect to the walkable exterior.
 3. The user accepted [IMP-026 Increment 2](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance) on 2026-12-23, including regional search and TIME-012 destination selection.
-4. [IMP-059 Fast Travel](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md) connects quotes, fares, elapsed consequences, interruption, arrival and native continuation between supported locations. [The M3 route awaits review](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md).
-5. [IMP-027](tasks/IMP-027.md) populates those places with civilians and service actors.
+4. The user accepted [IMP-059 Fast Travel for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) on 2026-12-23, including quotes, fares, elapsed consequences, interruption, arrival and native continuation.
+5. [IMP-027](tasks/IMP-027.md) begins with [outdoor civilians](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md) on the same streets, now in review. Placed people, services and property follow.
 
 Bring in [climate and light](tasks/IMP-035.md) as needed for the route.
 Keep the remaining map, quest, faction, spell, [opening](tasks/IMP-036.md)

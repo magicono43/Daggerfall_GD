@@ -475,6 +475,38 @@ func subject_coverage(p: Vector3) -> String:
 		elif not _usable(id): return "unavailable"
 	return "unloaded" if unloaded else "ready"
 
+## Narrow, detached street projection. The caller rebuilds on membership,
+## origin or revision change. Never cause demand for ambient navigation.
+func civilian_blocks(town: String) -> Dictionary:
+	var result := {}
+	if not _live or not _valid(): return result
+	var offset: Vector3 = _world.get_ref().spatial.translation
+	for id: String in _jobs:
+		var job: Dictionary = _jobs[id]
+		if job.area.get("site")!=town or job.area.kind!="settlement" or not _usable(id): continue
+		var unit: RefCounted = job.unit
+		var a: Dictionary = job.area
+		var low: Vector3 = a.bounds.position
+		var doors := PackedVector3Array()
+		for door: Dictionary in unit.doors.values():
+			doors.append(door.entrance.position+unit.root.global_position-offset)
+		for door: Dictionary in unit.unavailable.values():
+			if door.get("position") is Vector3: doors.append(door.position+unit.root.global_position-offset)
+		result[id] = {"box":Rect2(low.x,low.z,Areas.Streets.SIDE,Areas.Streets.SIDE),
+			"tiles":unit.street_tiles,"height":a.center[1],"assignment":job.lease.assignment,"doors":doors}
+	return result
+
+func civilian_occluder(hit: Dictionary) -> bool:
+	if not hit.get("collider") is StaticBody3D: return false
+	var id: String = hit.collider.get_meta("exterior_area","")
+	if id.is_empty(): return civilian_support(hit)
+	return handle(id).ok and hit.collider in _jobs[id].unit.bodies
+
+func civilian_support(hit: Dictionary) -> bool:
+	if _window==null or _window.coverage==null: return false
+	var sample: Dictionary = _window.coverage.contact(hit)
+	return not sample.is_empty() and sample.water.is_empty() and sample.normal.y>=0.9
+
 func handle(id: String) -> Dictionary:
 	if not _live or not _valid() or not _usable(id):
 		return {"ok":false,"kind":_jobs.get(id,{}).get("phase","unloaded")}

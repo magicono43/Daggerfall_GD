@@ -1,0 +1,16 @@
+{
+  "domain": "world.arrivals",
+  "path": "packs/ph",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "entrance",
+      "value": {
+        "civilians": {
+          "cap": 8,
+          "pace": 1.8
+        }
+      }
+    }
+  ]
+}

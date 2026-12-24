@@ -9,7 +9,8 @@ var _directories := {}
 # Only private child assemblers borrow a qualified host floor.
 var _floor_host: WeakRef
 const Streets = preload("res://scripts/data/settlement_inputs.gd")
-var street := {} # Assigned only to a private, single-placement worker.
+var street := {}
+var street_tiles := PackedByteArray() # Assigned only to a private, single-placement worker.
 var shared_street := {}
 
 func _layout_input(request: Dictionary) -> Dictionary:
@@ -346,6 +347,7 @@ func _ground(block: Dictionary, p: Dictionary, placed: Node3D) -> Dictionary:
 			return applied
 	placed.add_child(visual)
 	if not street.is_empty():
+		street_tiles = raw
 		# WORLD owns the entire fitted collision bed.
 		return Traversal.nature(self,_stage,ground,placed,record_key(p.id,"@ground")) if presentation != null and _stage.input.data.location_assembly.has("nature_archive") else {"ok":true}
 	var body := StaticBody3D.new()

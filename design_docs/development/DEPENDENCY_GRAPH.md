@@ -41,8 +41,8 @@ The user accepted the complete P1 → P2 → P3 → P4 → P5 sequence and
 IMP-023 and IMP-024 agreement on the saved scene and its preview.
 [IMP-025 acceptance](tasks/IMP-025.md) satisfied the original prerequisites
 for [IMP-027](tasks/IMP-027.md), [IMP-035](tasks/IMP-035.md) and
-[IMP-057](tasks/IMP-057.md). IMP-027 now also waits for the
-[M3 travel route](tasks/IMP-059.md#m3-fast-travel). The user accepted
+[IMP-057](tasks/IMP-057.md). Acceptance of the [M3 travel route](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance)
+on 2026-12-23 cleared the additional IMP-027 prerequisite. The user accepted
 [IMP-057 publication and the parent task](evidence/IMP-057-3-PUBLICATION-2026-12-22.md)
 on 2026-12-22, satisfying the last listed prerequisite for [IMP-026](tasks/IMP-026.md).
 The [current graph](#direct-task-prerequisites) reflects the revised order.
@@ -359,8 +359,8 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) · accepted | Accepted IMP-023, IMP-025 and IMP-057. |
 | [Playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) · accepted | Discovery facts accepted at `2ac8d03`. The real DATA, LOC, WORLD, MOVE, terrain and native entry paths supply the prerequisites for this joint integration. |
 | [IMP-026 Increment 2 and IMP-059 destination selection](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance) · accepted | Playable locations accepted through `a061f857`. UI-019 and TIME-012 use the same discovery facts. |
-| [M3 Fast Travel](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md) | Map selection accepted at `c24e4b0c`. [Trip for review](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md) joins TIME, tender, native session and geography with scoped IMP-035 and IMP-039 contributions. Repeat with population and later quest owners. |
-| IMP-027 | Its original prerequisites and the playable M3 trip, including arrival and continuation. |
+| [M3 Fast Travel](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md) | Map selection accepted at `c24e4b0c`. [M3 trip accepted](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) at `49068eb5` with scoped IMP-035 and IMP-039 contributions. Repeat with population and later quest owners. |
+| [IMP-027 Increment 1](handoffs/IMP-027-INCREMENT-1-PROMPT.md) | Its original prerequisites and the playable M3 trip, including arrival and continuation, are available. [Populated walking and travel checks](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md) await user review. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

@@ -1,10 +1,22 @@
 # IMP-059 · Playable Fast Travel · 2026-12-23
 
 The [issued assignment](../handoffs/IMP-059-FAST-TRAVEL-PROMPT.md)
-continues the accepted TIME-012 selection at `c24e4b0c`. This delivers
-the quotation part of Increment 1 and the M3 parts of Increments 2 and 3
-for user review. [IMP-059](../tasks/IMP-059.md), [M3](../M3_WORLD_LOCATIONS_AND_TRAVEL.md)
-and the wider IMP-035 and IMP-039 cards remain open. PH and M2 stay closed.
+continues the accepted TIME-012 selection at `c24e4b0c`.
+
+## M3 acceptance
+
+On 2026-12-23 the user confirmed **IMP-059 Fast Travel complete for M3**
+at `49068eb5`. This covers the quote in Increment 1 and the playable M3
+parts of departure and arrival in Increments 2 and 3, including payment,
+elapsed consequences, destination conditions and native continuation.
+The [outdoor civilian assignment](../handoffs/IMP-027-INCREMENT-1-PROMPT.md)
+now checks arrivals on populated streets. Service, quest and world restore
+checks follow with their owners.
+
+This records user acceptance of the work below. It adds no verification
+runs. The [remaining M4 integrations](../M3_WORLD_LOCATIONS_AND_TRAVEL.md#providers-and-later-work),
+parent [IMP-059](../tasks/IMP-059.md), wider IMP-035 and IMP-039 cards
+and M3 remain open. PH and M2 stay closed.
 
 ## Try the trip
 

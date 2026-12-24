@@ -208,6 +208,41 @@ func outside(h, loaded: bool) -> void:
 		var x: float = a.center[0]+318.6
 		if not await terrain._place(h,x,430,180): return
 		if not await terrain._place(h,x,a.center[2]-58.575,-90): return
+	if h.stage in ["town-fast-day","town-fast-retry"]:
+		if not await towns._settle_streets(h,"source_street"): return
+		var crowd := preload("res://tests/civilian_cases.gd").new()
+		if not crowd._bind(h): return
+		providers.append(crowd.provider)
+		var npc: RefCounted = h.core.civilians
+		for i in 140:
+			if npc.actors.size()>=3: break
+			await h.frames(1)
+		h.check("occupied departure",true,npc.town==HOME and npc.actors.size()>=3)
+		if not h.result().ok: return
+		var victim: Dictionary = npc.actors.values()[0].token
+		h.check("vacancy before preview",true,crowd.provider.commit(npc,victim,"death").get("actor")==victim.actor and npc.vacancies=={HOME:1})
+		if not h.result().ok: return
+		if h.stage=="town-fast-day":
+			# The two 121-minute journeys fit before dusk. Use an actual
+			# outward trip so the second trip also proves visit release.
+			if not await map._open(h,KEY_M,"world"): return
+			var menu: Control = h.shell.place_map
+			menu.select_place(AWAY,"picker")
+			await h.frames(3)
+			h.check("early outward trip",true,menu.dialog.kind=="preview" and menu.dialog.token.get("ok",false))
+			if not h.result().ok: return
+			await map.press(h,KEY_S)
+			await map.press(h,KEY_N)
+			h.check("outward camp",true,menu.dialog.token.minutes==121 and menu.dialog.token.gold==0 and npc.vacancies=={HOME:1})
+			if not h.result().ok: return
+			await map.press(h,KEY_B)
+			for i in 540:
+				if not h.core.travel.active() or h.core.travel.failed(): break
+				await h.frames(1)
+			h.observations.burgley_start = [h.core.travel.projection(),w.presence(w._scope),npc.vacancies.duplicate()]
+			h.check("committed departure retains reservation",true,npc.town==AWAY and npc.vacancies=={HOME:1} and not h.core.travel.active())
+			if not h.result().ok: return
+			loaded = true
 	if not await terrain._settle(h) or not await towns._settle_streets(h,"origin_street"): return
 	var place := AWAY if loaded else HOME
 	var target := HOME if loaded else AWAY
@@ -215,7 +250,7 @@ func outside(h, loaded: bool) -> void:
 	h.observations.departure = [w.spatial.context(w._scope),facts(h),h.core.calendar.query(),h.core.climate.view,h.core.gates._holds.duplicate(true)]
 	h.check("actual street",place,w.presence(w._scope).town)
 	h.check("known destination",true,w.discovery.exact(w._scope,target))
-	h.check("real player tender",145 if loaded and h.stage=="town-fast-reader" else (150 if not loaded else 141),funds(h.core))
+	h.check("real player tender",145 if loaded and h.stage=="town-fast-reader" else (150 if not loaded or h.stage=="town-fast-day" else 141),funds(h.core))
 	h.check("activity binding",true,h.core.calendar._activities.has("fast-travel"))
 	if not h.result().ok: return
 	if h.stage=="town-fast-live":
@@ -312,8 +347,11 @@ func outside(h, loaded: bool) -> void:
 		h.check("replaced shortcut cannot confirm",true,v.active() and not h.core.travel.active())
 		if not h.result().ok: return
 	if loaded:
-		await map.press(h,KEY_S)
-		await map.press(h,KEY_N)
+		if h.stage!="town-fast-day":
+			await map.press(h,KEY_S)
+			await map.press(h,KEY_N)
+		else:
+			h.check("outward options retained",true,v.dialog.token.gold==0 and v.dialog.token.minutes==121)
 		await map.capture(h,"camp")
 		h.check("free reckless camp",true,v.dialog.token.ok and v.dialog.token.gold==0 and v.dialog.token.minutes==(943 if modified else 121))
 	elif h.stage!="town-fast-mod":
@@ -508,6 +546,7 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	h.check("inventory and ECON agree",balance,inventory.get("coins"))
 	if not h.result().ok: return
 	var now: int = c.calendar.committed_ms(w._scope)
+	var source_people: Dictionary = c.civilians.persistence.snapshot()
 	var depart := func(e): events.append(e)
 	var finish := func(e): finished.append([e,facts(h),c.calendar.committed_ms(w._scope),w.spatial.point(),c.actors.vital_projection(w._scope,c.player_actor)])
 	t.departed.connect(depart,CONNECT_ONE_SHOT)
@@ -568,6 +607,7 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 		h.check("no premature pose",serial,c.placement.placement_serial())
 		if retry:
 			var current: Dictionary = c.actors.vital_projection(w._scope,c.player_actor).current
+			h.check("placement refusal kept source people and vacancies",source_people,c.civilians.persistence.snapshot())
 			h.check("one MAGIC pulse at region dawn",start_pools.health-12,current.health)
 			h.check("pending magicka refill",start_pools.magicka,current.magicka)
 		h.check("no spurious departure",0 if payment else 1,events.size())
@@ -591,7 +631,7 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	var reveal := func():
 		if h.observations.has("reveal") or t.phase()!="fade" or h.shell._arrival_cover.color.a>=1.0: return
 		var frame: Image = h.host.get_viewport().get_texture().get_image()
-		h.observations.reveal = {"alpha":h.shell._arrival_cover.color.a,"clock":c.calendar.committed_ms(w._scope),
+		h.observations.reveal = {"people":c.civilians.actors.size(),"alpha":h.shell._arrival_cover.color.a,"clock":c.calendar.committed_ms(w._scope),
 			"playable":w.playable(w._scope),"controlled":c.gates.gameplay_input(),"sky":c.climate.view.duplicate(true),
 			"position":w.spatial.point(),"saved":not frame.is_empty() and frame.save_png(h.sandbox.path_join("reveal.png"))==OK}
 	if h.rendered: RenderingServer.frame_post_draw.connect(reveal)
@@ -673,6 +713,25 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	if not h.result().ok: return
 	await map.capture(h,"arrival")
 	if not await towns._settle_streets(h,"arrival_street"): return
+	if h.stage in ["town-fast-writer","town-fast-reader","town-fast-day","town-fast-retry"]:
+		var npc: RefCounted = c.civilians
+		for i in 120:
+			if not c.climate.view.daylight or not npc.actors.is_empty(): break
+			await h.frames(1)
+		var before_walk: Dictionary = npc.persistence.snapshot()
+		await h.frames(24)
+		var after_walk: Dictionary = npc.persistence.snapshot()
+		h.observations.crowd = [npc.town,npc.limit(),after_walk.people.size(),c.climate.view.daylight,npc.visuals.failure]
+		h.check("committed pedestrian destination",true,npc.town==target and npc.limit()==24 and c.gates.gameplay_input())
+		if h.stage=="town-fast-day": h.check("one return releases capacity",true,npc.vacancies.is_empty() and npc.limit()==24 and finished[0][0].placement.marker=="east-street")
+		if h.stage=="town-fast-retry": h.check("departure retains reservation after retry",true,npc.vacancies=={HOME:1})
+		if h.stage=="town-fast-reader":
+			h.check("no new people after dark",true,not c.climate.view.daylight and after_walk.people.is_empty() and after_walk.serial==source_people.serial)
+		elif h.stage!="town-fast-retry":
+			h.check("daylight walkers",true,c.climate.view.daylight and before_walk.people.keys().any(func(id):return after_walk.people.has(id) and before_walk.people[id].foot!=after_walk.people[id].foot))
+			if h.rendered: h.check("settled daylight before fade",true,h.observations.reveal.sky.daylight and h.observations.reveal.people>0)
+		if not h.result().ok: return
+	if h.stage=="town-fast-day" and h.rendered and h.result().ok: await _show_return(h)
 	var job: Dictionary = w.residency._jobs.get(AWAY+"/placement-00000",{})
 	if not job.is_empty():
 		h.observations.doors = {}
@@ -680,3 +739,33 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 			var link: Dictionary = job.unit.doors[id].link.exterior
 			h.observations.doors[id] = [job.unit.root.global_position+link.position-w.spatial.translation,link.normal]
 	if h.stage in ["town-fast-writer","town-fast-mod"]: await h._save("outside")
+
+## Landing faces the protected street. After the motion sample, turn to
+## a visible walker without moving the player or changing any placement.
+func _show_return(h) -> void:
+	var npc: RefCounted = h.core.civilians
+	var course := preload("res://tests/civilian_cases.gd").new()
+	await h.frames(110)
+	var closest := INF
+	var selected := ""
+	for id: String in npc.actors:
+		var pose: Dictionary = npc.motion.poses[id]
+		var distance: float = npc.motion.player.distance_to(pose.foot)
+		if not pose.walking or distance<3.0 or distance>=closest: continue
+		if npc.motion.sight(npc._eye,pose.foot)!=1 or course._target(h,id).get("actor")!=id: continue
+		closest = distance
+		selected = id
+	h.check("visible walker on the return street",true,not selected.is_empty())
+	if selected.is_empty(): return
+	var token: Dictionary = npc.actors[selected].token
+	var start: Vector3 = npc.motion.poses[selected].foot
+	course._target(h,selected)
+	await map.capture(h,"east-street")
+	await h.frames(15)
+	if not npc.current(token):
+		h.check("same return lease",true,false)
+		return
+	var end: Vector3 = npc.motion.poses[selected].foot
+	h.observations.return_walker = [selected,closest,start,end]
+	h.check("walked on the revealed street",true,start.distance_to(end)>0.1 and npc.visuals.live[selected].area.is_visible_in_tree() and h.core.gates.gameplay_input())
+	await map.capture(h,"east-street-step")

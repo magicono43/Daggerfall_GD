@@ -1,0 +1,70 @@
+{
+  "domain": "world.arrivals",
+  "path": "packs/ph",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "entrance",
+      "value": {
+        "travel": {
+          "schedules": {
+            "packs/classic#region-17": [14, 18, 17, 8]
+          }
+        },
+        "civilians": {
+          "night": true,
+          "density": 16,
+          "cap": 13,
+          "building_return": false,
+          "roles": [1, 1],
+          "watch": [0, 1],
+          "ordinary": [0, 1],
+          "outfits": [1, 0, 0, 0],
+          "faces": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+          "ancestry": {
+            "Breton": 1
+          },
+          "looks": {
+            "Breton-female-0": {
+              "archive": 455,
+              "portrait": 24
+            }
+          },
+          "regions": {
+            "packs/classic#region-17": "packs/night.streets#locals"
+          },
+          "banks": {
+            "packs/night.streets#locals": {
+              "male": [
+                [
+                  "René"
+                ]
+              ],
+              "female": [
+                [
+                  "Zoë"
+                ]
+              ],
+              "surname": [
+                [
+                  "d'Arcy"
+                ]
+              ],
+              "join": " "
+            }
+          },
+          "visibility": 85,
+          "distance": 110,
+          "pace": 1,
+          "street": 96,
+          "forward": 80,
+          "turn": 12,
+          "approach": 3,
+          "threat": 22,
+          "retry": 0.3,
+          "failures": 4
+        }
+      }
+    }
+  ]
+}

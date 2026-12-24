@@ -16,6 +16,7 @@ var actors: RefCounted: # CHAR owns no physical body/pose.
 var items: RefCounted # ITEM privately owns possessions; no automatic grants.
 var magic: RefCounted # MAGIC knowledge and scoped selection.
 var enemies: RefCounted
+var civilians: RefCounted
 var sensing: RefCounted
 var movement: RefCounted
 var combat: RefCounted
@@ -299,6 +300,9 @@ func _init(material_provider: Callable = Callable()) -> void:
 	reconstruction = preload("res://scripts/save/reconstruction.gd").new(self)
 	completion = preload("res://scripts/save/completion.gd").new(self)
 	world = preload("res://scripts/world/local_session.gd").new(self)
+	civilians = preload("res://scripts/npc/civilian_population.gd").new(self)
+	retiring.connect(civilians.retire)
+	world.origin_shifted.connect(civilians.rebase)
 	retiring.connect(world.retire_scope)
 	automap = preload("res://scripts/loc/automap.gd").new(self)
 	retiring.connect(automap.retire)
@@ -1028,6 +1032,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if attack_binding.available: random_services.append(combat.service_binding())
 	if movement_binding.available: random_services.append(movement.service_binding())
 	random_services.append(enemies.service_binding())
+	random_services.append(civilians.service_binding())
 	random_services.append(climate.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())
 	if magic.definitions != null: random_services.append(health_effects.service_binding())

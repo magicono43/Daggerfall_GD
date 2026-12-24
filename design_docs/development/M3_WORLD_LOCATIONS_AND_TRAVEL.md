@@ -1,10 +1,10 @@
 # M3 playable locations, World Map and Fast Travel
 
-**2026-12-23 · [Fast Travel ready for user review](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md).**
+**2026-12-23 · [Fast Travel accepted for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance).**
 The paid walk from Gothway Garden to Burgley and free camp return include
 native continuation, an accessible market and the M3 environment and
-progression contributions. Leave acceptance and the population, quest and
-M4 provider checks open.
+progression contributions. [Outdoor civilians](#outdoor-civilians) are ready
+for user review. Population, quest and M4 provider checks remain open.
 
 **2026-12-23 · [Local maps and World Map selection accepted](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance).**
 The [M3 Fast Travel prompt](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md) takes
@@ -28,15 +28,15 @@ and feature owners still apply. M3 is open. This plan starts no implementation.
 | 1 | [IMP-026 Increment 1](handoffs/IMP-026-INCREMENT-1-PROMPT.md) · [Accepted](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) | The player's discoveries drive ordinary map items, Status, inspection, local exploration and native continuation. |
 | 2 | [Playable world locations](#playable-world-locations) · [Accepted](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) | Walk from the PH exterior to a real settlement, enter and leave a building, and reach a working dungeon entrance through the same world. |
 | 3 | [Local maps and World Map](#local-maps-and-world-map) · [Accepted](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance) | IMP-026 Increment 2 and the destination selection part of IMP-059 Increment 1 let the player browse regions and select a known site. |
-| 4 | [Fast Travel](#fast-travel) · [For review](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md) | Finish the route quote in IMP-059 Increment 1 and deliver the M3 portions of Increments 2 and 3. Confirm a trip, experience elapsed time and costs, arrive, play and reload. |
-| 5 | [IMP-027](tasks/IMP-027.md) | Populate the same places with civilians, placed people and services. Reach them by foot and Fast Travel. |
+| 4 | [Fast Travel](#fast-travel) · [Accepted for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) | The quote in IMP-059 Increment 1 and M3 portions of Increments 2 and 3 cover confirmation, elapsed time and costs, playable arrival and reload. |
+| 5 | [IMP-027](tasks/IMP-027.md) · [Outdoor civilians in review](#outdoor-civilians) | Populate the same places with civilians, placed people and services. Reach them by foot and Fast Travel. |
 
 On 2026-12-22 the user accepted discovery facts at `2ac8d03` following
 [IMP-025](tasks/IMP-025.md) and [IMP-057](tasks/IMP-057.md). The accepted
 [PH crossing](evidence/IMP-057-3-PUBLICATION-2026-12-22.md#acceptance-evidence)
 proves terrain traversal and restore. The [two-town package](../../main_project/content/scenarios/DUNGEON_CROSSINGS.md#town-footprints)
-exercises installed content on that host. Stock town traversal now uses
-the same world. Travel by map still needs production integration.
+exercises installed content on that host. Walking and [travel by map](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#try-the-trip)
+now reach the same stock streets.
 
 Each step uses the same created character, stable sites, live owner state
 and ordinary controls. Split the work into focused increments as necessary.
@@ -177,6 +177,24 @@ progression and rest, transport and ship origins, banking and credit,
 encounter policies, legal consequences and specialized ECON-018 services.
 Verify each with its real provider before closing that scope. Retain the
 full provider requirements for [IMP-051](tasks/IMP-051.md).
+
+## Outdoor civilians
+
+**2026-12-23 · [Implementation and targeted evidence](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md).**
+The ordinary street owner now serves the walk into Gothway Garden, occupied
+building returns, the paid trip to Burgley, cold continuation and return
+by daylight or after dark. See the [short route](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#try-the-streets)
+and [installed package](../../main_project/content/geography/MAPS.md#outdoor-civilian-package).
+Conversation and committed civilian outcomes have checked boundaries
+with controlled providers. User acceptance and the later live joins remain open.
+
+The [Increment 1 assignment](handoffs/IMP-027-INCREMENT-1-PROMPT.md)
+covers NPC-001 through NPC-003 on real settlement streets. Approach the
+same town on foot and by daylight Fast Travel, meet pedestrians, return
+from a building and reload. Check quiet streets after dark, visit
+vacancies and actor identity across scene reuse. Placed people and
+services follow in Increment 2. Wider name banks and property follow in
+Increment 3. Keep the later service and quest travel checks open.
 
 ## Evidence for each assignment
 

@@ -5,6 +5,11 @@ const Routes = preload("res://scripts/world/arrival_routes.gd")
 const Buildings = preload("res://scripts/world/building_routes.gd")
 const Location = preload("res://scripts/world/location_context.gd")
 var _transition := 0
+var _context_delivery := {}
+
+func delivering_context(event: Dictionary) -> bool:
+	return not _context_delivery.is_empty() and is_same(event,_context_delivery) and _transition==event.transition and event.session==_world.get_ref()._scope
+
 var _offer := {} # Synchronous delivery only. Observers never receive this handle.
 const Policy = preload("res://scripts/data/origin_policy.gd")
 const Context = preload("res://scripts/save/native_context.gd")
@@ -159,6 +164,9 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 		change = Location.change(previous,published,cause,_transition+1,published.doorway if cause == "door" else "")
 	if not change.is_empty():
 		_transition += 1
+		_context_delivery = change
+		w._core.get_ref().civilians.changed(self,change)
+		_context_delivery = {}
 		w.context_changed.emit(change.duplicate(true))
 		if not is_same(published,_view) or _transition != change.transition: return
 		var source := {"session":w._scope,"transition":change.transition,"cause":cause,"entrance":change.entrance}

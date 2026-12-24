@@ -81,6 +81,41 @@ hashlib/PCG calculation gives initstate `038e3b7282817983`, initseq
 See the [sensing contract](NPC_SENSING_CONTRACT.md) for eligibility and clocks and
 the [execution ledger](evidence/IMP-020-INCREMENT-2-2026-11-29.md) for exact versions.
 
+## IMP-027 outdoor civilians
+
+CORE binds two additional `rpg-rng-v1` purposes solely to
+[the outdoor NPC owner](../../main_project/scripts/npc/civilian_population.gd).
+Enemy construction keeps `npc-generation`. PCG32, bounded rejection and
+existing purpose keys are unchanged. With 32 zero bytes, an independent
+little-endian SHA-256 initialization and unsigned 64-bit PCG32 calculation gives
+
+| Purpose | Initial state | Sequence | First six 32-bit outputs |
+| --- | --- | --- | --- |
+| `civilian-generation` | `6148cf543ebeaa10` | `23cd028664f1dbd2` | `6b6e83e6 bfa8bb45 7dedd3c1 eb77b037 bd2847f5 fcf47fde` |
+| `civilian-navigation` | `ef82dfbbf0571249` | `3946ae3e134bbf9a` | `fe1ac8f3 1de7d2e3 097b5bc2 218d77f3 ef677bcf e73efe9f` |
+
+- Navigation samples a direction and distance per candidate and a facing
+  for a viable placement. Planning takes a turn/forward roll, rotation of
+  the four directions and a street preference. Each eligible retry is a
+  new planning decision. A held or paused step spends no planning draw.
+- Generation starts only after a valid initial placement. Draw role, gender
+  for that role, ancestry by sorted key, ordinary outfit if applicable,
+  face and regional name components in order. Weighted selectors include
+  singletons. A watch member uses outfit zero. A Redguard male first rolls
+  for the optional final component. Empty required sets fail validation.
+- One pending person may wait for frame decoding. Keep the assigned facts
+  across ticks and recheck light, suppression, capacity, placement and
+  visibility before granting an ID. On cancellation or capture discard the
+  unfinished choice. Never refund spent draws or retain completed choices.
+  A later admission gets a new decision. Capture current people and the
+  actor allocator. Native session initialization uses the usual fresh
+  material for future decisions. Loading the assigned people draws nothing.
+- Art, visibility tests, display, detached reads, previews, stale callbacks
+  and repeated outcomes consume neither stream. Lease incarnation is a
+  session discriminator independent of gameplay random choices.
+
+See [targeted observations](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md).
+
 ## IMP-020 NPC generation extension — 2026-11-28
 
 The additional purpose key is `npc-generation`, derived by the unchanged

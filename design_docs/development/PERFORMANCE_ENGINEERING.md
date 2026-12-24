@@ -122,6 +122,18 @@ architectural change compare designs first, then vary one relevant quantity.
 Use the existing evidence rules before repeating an expensive course.
 See [measured examples and limits](evidence/PERFORMANCE-TOOLING-2026-12-12.md).
 
+For [outdoor civilians](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md), run
+`& ./main_project/tools/verify_ph_crossing.ps1 -Mode headless -Focus town-crowd-cost`.
+Compare matched `result.json` observations offline. Read `quiet`, `cross`,
+`idle`, `walking`, `doors` and `returned_idle` separately. Each records up to
+150 synchronous physics samples in microseconds, total window time, live
+people, effective limit, blocks, attempted step reservations, nearby segment
+comparisons and sight queries. `first` is elapsed time from the final approach
+to the first observed town tick. Read startup and door wall time separately.
+For the focused 64-block comparison use `town-crowd-growth` and `large`.
+Only compare that settled window with settled stock ticks. The long-distance
+travel setup is outside that sample. The normal game has no active probe.
+
 For [Inventory](evidence/IMP-018-INVENTORY-PERFORMANCE-2026-12-21.md), run
 `& ./main_project/tools/verify_ph_crossing.ps1 -Mode rendered -Focus inventory`.
 Read `observations.inventory_modes` in `result.json`. Compare the eight

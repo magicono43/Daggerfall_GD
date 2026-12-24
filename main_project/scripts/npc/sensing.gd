@@ -938,6 +938,13 @@ func _rest_sight(enemy: String, actor: String, track: Dictionary) -> Dictionary:
 	# the current cone and obstruction without refreshing the observation.
 	return _geometry(enemy,actor,true)
 
+## Independent civilian calm check. No rest bands, stealth rolls or pursuit history.
+func civilian_threat(scope: String, actor: String, metres: float) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if scope!=c.gates.session or actor!=c.player_actor: return failure("civilian_scope")
+	if c.enemies.sensory_roster(scope).is_empty(): return {"ok":true,"blocked":false}
+	return _local_threat(scope,actor,{"near_metres":metres,"aware_metres":0},false)
+
 func rest_threat(scope: String, actor: String, safety: Dictionary) -> Dictionary:
 	return _local_threat(scope,actor,safety,true,safety.get("rule") == "target-sight")
 ## Exhaustion uses its own declared criteria, independent of rest vetoes.

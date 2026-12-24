@@ -1,0 +1,12 @@
+{
+  "manifest_version": 1,
+  "id": "night.streets",
+  "name": "Night Streets",
+  "version": "1.0.0",
+  "capabilities": [
+    "data.dungeon-crossing-v1"
+  ],
+  "content": [
+    "people.json"
+  ]
+}

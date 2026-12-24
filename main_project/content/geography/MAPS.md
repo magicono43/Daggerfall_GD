@@ -182,6 +182,88 @@ A replacement map view still delegates trip setup to the host child.
 No view, localization, installed data or restricted script may approve
 payment, grant knowledge or advance the clock.
 
+## Outdoor civilian package
+
+[Install Night Streets](../../tests/fixtures/NightStreets/mod.json) by placing
+that manifest and [people.json](../../tests/fixtures/NightStreets/people.json)
+together in `Mods/NightStreets/` under a disposable mod profile. Enable
+`night.streets` and load a fresh game with the classic files available.
+Optionally copy [the competing loose file](../../tests/fixtures/night_streets_loose.json)
+to `Overrides/street.json`. Apply content changes before opening a session.
+Check Gothway Garden at 13:30. The example deliberately moves regional dawn
+to 14:00 and enables pedestrians at night. It changes the shared regional
+light schedule too. Omit the `travel` field to keep normal daylight hours.
+
+The example uses the existing `data.dungeon-crossing-v1` capability,
+`world.arrivals`, path `packs/ph`, patch entry `entrance`, field
+`civilians`. Use the equivalent crossing for another supported exterior.
+Conflicting profiles for one exterior are rejected. The package sets a
+13-person ceiling and 1 m/s. The loose file wins only the ceiling (8) and
+pace (1.8 m/s). Expect a mix of watch and ordinary roles, with the same
+regional name, and a different ordinary sprite and portrait than stock.
+Fewer can appear while safe hidden positions are unavailable.
+
+| Setting | Stock and supported input |
+| --- | --- |
+| `day`, `night` | Booleans, true and false. Use [the travel schedule](#fast-travel-package) for dawn and dusk. Eligibility follows settled daylight, independent of city lights. |
+| `density`, `cap` | Integers 0–256. Multiply density (24) by whole-town block count divided by 16, rounded down and clamped to 1–4. Apply the ceiling (96), then subtract current death vacancies with a floor of zero. |
+| `building_return`, `town_return` | Both true. Turn either off to keep reservations across that kind of return. With both off, reservations stay with the town across saves. No clock reset. |
+| `visibility`, `distance` | Metres. Require behind or solid occlusion within 120 (0–512). Prefer retirement beyond 150 (4–512), still subject to visibility and holds. Admission samples nearby loaded streets up to the distance limit. |
+| `pace`, `approach`, `threat` | 1.3 m/s (0.1–5), 2.5 m (0–12), 18 m (0–120). The player must also meet the calm approach conditions. |
+| `street`, `forward`, `turn` | Percentages 0–100. Stock 80, 90, 2.5. Street preference is independent. A turn takes precedence over continuing forward on the same roll. A blocked direction never grants movement. |
+| `retry`, `failures` | Wait 0.5 simulation seconds (0.1–30). After 5 failures (integer 1–100) request safe retirement. Held or visible actors may recover. |
+| `roles`, `ordinary`, `watch` | Ordered weights for ordinary/watch [31,1], ordinary male/female [1,1], watch male/female [1,0]. The watch uses a shared armored sprite and outfit 0. No combat or arrest authority. |
+| `outfits`, `faces` | Four ordinary outfit weights and 24 portrait offsets, respectively. All stock weights equal. |
+| `ancestry` | Optional dictionary of weights keyed by Breton, Nord or Redguard. Otherwise the settlement's climate selects a supported appearance. Independent of weather table edits. |
+| `places` | Dictionary keyed by geographic location ID. Per-place settings win over host settings. Nested tables (`regions`, `banks`, `looks`, `places`) cannot be placed inside a place. |
+
+Use nonnegative integer weights up to 1,000,000 per entry with a positive
+total. Partial patches preserve unrelated fields. Weights replace a whole
+selector. `places` merges by site and setting. `regions`, `banks` and
+`looks` merge by key, replacing a complete mapping or bank at that key.
+
+### Street names and portraits
+
+1. Choose a regional `regions` mapping by stable region ID. Without one,
+   the classic region table selects Breton or Redguard. For additional
+   regions without an explicit mapping the chosen ancestry supplies the
+   bank. These mappings serve outdoor pedestrians only. Character names,
+   building names and existing indoor people have their own consumers.
+2. A mapping can select the stock biography inputs `Breton`, `Redguard`,
+   `Nord` or a stable `packs/<package-id>#<bank-id>` declared in `banks`.
+   Use your own package ID for new banks. For each of `male`, `female`,
+   `surname`, supply an ordered array of components. Each component is
+   a nonempty array of words. The game chooses one word per component
+   and concatenates them in order. Use `surname: []` for a single name.
+   `join` separates the two parts only when a surname exists. Each part
+   supports up to eight components, each word up to 64 characters and
+   the join up to eight. Unicode, punctuation and duplicate names are valid.
+   To repeat the reload case, patch the complete example bank with
+   `"female": [["Léa"]]` in a new loose file. Existing Zoë d'Arcy
+   assignments survive. New people use the revised spelling.
+3. Map `looks` by ancestry, sex and zero-based outfit, for example
+   `"Breton-female-0": {"archive": 455, "portrait": 24}`.
+   Choose a world archive and portrait base from the same ancestry
+   and sex row below. Each pair is the stock archive/base for that
+   outfit. The face offset is added to the base. Watch archive 399
+   is reserved. These are references into the player's classic files.
+   Packages contain no classic art.
+
+| Ancestry and sex | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| Breton male | 385/192 | 386/216 | 391/288 | 394/240 |
+| Breton female | 453/72 | 454/72 | 455/24 | 456/72 |
+| Redguard male | 381/336 | 382/312 | 383/336 | 384/312 |
+| Redguard female | 395/144 | 396/144 | 397/120 | 398/96 |
+| Nord male | 387/240 | 388/264 | 389/168 | 390/192 |
+| Nord female | 392/72 | 393/0 | 451/48 | 452/0 |
+
+[Validated defaults and selection](../../scripts/data/civilian_policy.gd)
+and [verification](../../../design_docs/development/evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md)
+describe the supported inputs. Names are settled data. Activation feedback
+still uses the existing interaction text and HUD catalog. No new script
+capability or global callback grants access to actors, placement or outcomes.
+
 ## Example package
 
 The installed manifest uses the existing DATA operations.

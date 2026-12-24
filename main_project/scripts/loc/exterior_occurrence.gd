@@ -5,6 +5,7 @@ const Frame = preload("res://scripts/data/layout_geometry_frame.gd")
 const Geometry = preload("res://scripts/loc/dungeon_geometry.gd")
 const Areas = preload("res://scripts/data/exterior_areas.gd")
 var definition: Dictionary
+var street_tiles := PackedByteArray()
 var root: Node3D
 var bodies := []
 var _shapes: Array[CollisionShape3D] = []
@@ -84,6 +85,8 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 	var bounds := Areas.box(area).grow(0.001)
 	bounds.position -= _base
 	if street:
+		street_tiles = worker.street_tiles
+		if street_tiles.size()!=256: return _failed("Street tile projection unavailable.")
 		bounds.position.y += _offset.y
 		bounds = bounds.grow(Areas.Streets.TILE)
 		for id: String in result.unavailable_doors: unavailable[id] = result.doors[id]

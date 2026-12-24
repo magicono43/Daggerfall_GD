@@ -108,7 +108,9 @@ func _bank(binding: RefCounted, side: Vector2i) -> bool:
 		var z := along if side.y == 0 else edge
 		if binding.pixel == _home and binding._hole.has_point(Vector2(x,z)/Cell.STEP): continue
 		var sample: Dictionary = binding.cell.ground([x,z])
-		var position: Vector3 = root.global_transform*binding._position(x/Cell.STEP,z/Cell.STEP,sample.height_m)
+		# TerrainSurface vertices are body-local. Distant bodies carry a
+		# horizontal base in addition to the floating origin on their parent.
+		var position: Vector3 = binding.body.global_transform*binding._position(x/Cell.STEP,z/Cell.STEP,sample.height_m)
 		var ray := PhysicsRayQueryParameters3D.create(position+Vector3.UP,position-Vector3.UP,Surface.PROBE_LAYER)
 		var hit := space.intersect_ray(ray)
 		if hit.get("collider") != binding.body or hit.position.distance_to(position) > Surface.TOLERANCE or hit.normal.dot(sample.normal) < 0.9999: return false

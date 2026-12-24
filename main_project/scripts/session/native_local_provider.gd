@@ -27,6 +27,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	# No record before the character first sets a flag. A written
 	# record is always required and has no recovery substitution.
 	profile[core.dungeon_flags.RECORD] = {"owner":core.dungeon_flags,"schema":core.dungeon_flags.VERSION,"required":false,"recovery":"","consequence":""}
+	owners[core.civilians.persistence.RECORD] = [core.civilians.persistence,core.civilians.persistence.VERSION]
 	owners["base/automap"] = [core.automap,"automap-native-v1"]
 	owners["base/arrows"] = [core.archery.persistence,"physical-arrows-native-v1"]
 	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v3"]

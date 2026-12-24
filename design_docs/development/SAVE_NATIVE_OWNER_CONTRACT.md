@@ -217,6 +217,32 @@ See [scope and evidence](evidence/PH-21-CROSSING.md).
 
 # Native local reconstruction owner records
 
+## Outdoor civilians
+
+[IMP-027 Increment 1](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md) adds required
+`base/civilians` (`outdoor-civilians-v1`) on the native local provider.
+The [NPC participant](../../main_project/scripts/npc/civilian_native.gd)
+shares the capture fence and recovery path. Use a fresh writer. There is
+no migration or synthetic empty replacement for an absent required record.
+
+| Current state | Consumer and release |
+| --- | --- |
+| Town, plus WORLD's occupied area and parent | NPC admission and SAVE use the committed visit. Replace on genuine transitions only. An occupied building has no street actors. Initial reconstruction never applies a return. |
+| Nonzero vacancy count by stable town | NPC subtracts it from capacity until an enabled committed return. Keep across local waits, distance, suppression, night, departure and loads. Remove the entry on release. Death notifications leave no retained receipt. |
+| Identity serial, actor ID, settled name, source bank ID, ancestry, role, gender, outfit, archive, portrait and attempted flag | NPC, AV, targeting and SAVE keep each person through their active lifetime. A changed name bank affects future rolls. Death, conversion or retirement revoke the lease and remove the person. A later durable incident owner must retain its own actor link. The high-water serial prevents ID reuse without a retired set. |
+| Feet and facing in exterior layout metres | MOVE supplies the current pose. Reconstruction asks WORLD for the required collision, validates terrain and clearance, then rebinds AV and targets under cover. Abandon all step reservations on interruption, rebase or loss. |
+| Pending admission, step goal, retry count, dialogue hold, render cache, lease and callback | Runtime only. Cancel unfinished presentation at capture. Refuse capture during an unsupported conversation or crossing. Release holds through their participant or actor retirement. Restore no handles, claims, timers, receipts or completed events. |
+
+Validate allocation, canonical IDs, current actor uniqueness across owners,
+town membership from the saved MOVE frame, role-compatible resources and
+geographic joins. Recheck live membership, actual decoded art, terrain,
+collision and mutual clearance before revealing any person. Refusal uses
+normal load recovery. Preserve the source generation. A valid restored
+person keeps their identity even if current density, light or demographic
+weights changed. Ordinary eligibility and retirement resume after release.
+Enemy `base/npc`, dungeon population and MOVE's enemy pose rules remain
+separate. Later conversation, quest, combat and legal joins stay open.
+
 ## Settled Fast Travel
 
 [IMP-059](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md) extends the routed scenario. WORLD holds

@@ -238,6 +238,12 @@ func target() -> Dictionary:
 	if hit.is_empty(): return result("not_applicable")
 	if not _core.get_ref().world.residency.sight_ready(physics.ticket,ray.origin,hit.position): return result("blocked")
 	var s: Dictionary = _targets.get(hit.collider.get_instance_id(),{})
+	if s.is_empty() and hit.collider is Area3D:
+		var crowd: RefCounted = _core.get_ref().civilians
+		var token: Dictionary = crowd.visuals.binding(hit.collider)
+		if not crowd.current(token): return result("blocked")
+		s = {"session":_scope,"id":token.actor,"actor":token.actor,"category":"npc","ticket":physics.ticket,
+			"policy":"npc-visible","civilian":token,"collider":hit.collider.get_instance_id()}
 	if s.is_empty():
 		var core: RefCounted = _core.get_ref()
 		var actor: Dictionary = core.enemies.placement.combat_actor(_scope,hit.collider)
@@ -409,7 +415,7 @@ func spell_admission(t: Dictionary, action: String) -> String:
 	return _core.get_ref().placement.assembly.mechanism_owner().magic_admission(t,action,true)
 
 func _current(t: Dictionary, inspection := false) -> bool:
-	if t.get("category") == "entrance": return target().get("target") == t
+	if t.has("civilian") or t.get("category") == "entrance": return target().get("target") == t
 	if t.get("category") == "passage": return passage_current(t)
 	var physics := _physics()
 	if not physics.ok or t.get("session") != _scope or t.get("ticket") != physics.ticket or t.get("geometry_serial") != physics.serial: return false
@@ -540,6 +546,12 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var reach: float = (v.info_reach if inspection else v.reach)[_reach_key(t)]
 	var core: RefCounted = _core.get_ref()
 	var world_target: bool = _provider != null and _provider.get_ref() == core.world
+	if t.has("civilian"):
+		if not world_target or not _current(t): return result("blocked",v.feedback.stale)
+		if spell_state!="none" or selected=="steal": return result("blocked","","mode_unavailable")
+		if t.distance>v.reach.npc: return result("blocked",v.feedback.far,"too_far")
+		if core.civilians.interact(self,t.civilian,selected): return result("handled")
+		return result("blocked",v.feedback.unavailable,"mode_unavailable")
 	if t.category in ["entrance","building_exit"]:
 		if t.distance > reach: return result("blocked",v.feedback.far,"too_far")
 		if selected == "info" and world_target and is_same(t,_entrance):

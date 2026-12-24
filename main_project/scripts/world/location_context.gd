@@ -85,3 +85,16 @@ static func change(previous: Dictionary, current: Dictionary, cause: String, ser
 		if site not in previous.eligible: offers.append(site)
 	return {"session":current.session,"transition":serial,"cause":cause,"entrance":entrance,
 		"previous":previous,"current":current,"fields":fields,"reactions":reactions,"offers":offers}
+
+## Check the saved MOVE position against the same resolved street membership
+## before accepting an exterior visit. The live fit is checked again at reveal.
+static func saved_street(registry: RefCounted, host: String, pixel: Array, pose: Vector3, origin: Vector3) -> Dictionary:
+	var coverage: Dictionary = registry.point_query("world.arrivals",{"op":"coverage","host":host})
+	if not coverage.ok: return coverage
+	var sites := []
+	if coverage.get("streets",false):
+		var cell := Vector2i(int(pixel[0]),int(pixel[1]))
+		var read: Dictionary = registry.point_query("world.arrivals",{"op":"district","host":host,"pixel":cell})
+		if not read.ok: return read
+		sites = read.sites
+	return at(coverage.presence,pose,origin,sites)
