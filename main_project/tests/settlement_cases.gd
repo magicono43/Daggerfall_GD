@@ -314,7 +314,7 @@ func outside(h) -> void:
 	var terrain := preload("res://tests/terrain_play_cases.gd").new()
 	h.observations.placements = []
 	if not await terrain._settle(h): return
-	if h.stage in ["town-auto","town-auto-mod","town-map-mod"]:
+	if h.stage in ["town-auto","town-auto-mod","town-map-mod","town-market"]:
 		await _auto_street(h,terrain)
 		return
 	if h.case_mode in ["town-mod","town-loose","town-growth"]: site = EXTRA
@@ -437,6 +437,9 @@ func _auto_street(h, terrain) -> void:
 		return
 	if not await _trip(h,interact,"building"): return
 	await h.frames(8)
+	if h.stage=="town-market":
+		await load("res://tests/placed_cases.gd").new().visit(h,"record-00602","market")
+		return
 	var leaves: Node = w._assembly().mechanism_owner()
 	var key := "placement-00000/record-00609"
 	var state: Dictionary = leaves.projection(key)
@@ -686,6 +689,7 @@ func _enter(h) -> void:
 		if not await h._save("occupied"): return
 	if h.stage=="town-door":
 		if not await interact._status(h,"Gothway Garden","indoors"): return
+		if not h.rendered and not await _occupied_cost(h): return
 	if h.stage in ["town-walk","town-street"]:
 		var start := _position(h)
 		h.key(KEY_W,true)
@@ -715,6 +719,31 @@ func _enter(h) -> void:
 		if not await h._save("occupied"): return
 	await _leave(h)
 
+func _occupied_cost(h) -> bool:
+	var scene: Dictionary = h.core.world._assembly()._committed
+	var key := "placement-00003/record-00661"
+	h.check("measured actual shop",true,scene.occupants.has(key))
+	if not h.result().ok: return false
+	var binding: Dictionary = scene.bindings[key]
+	var room: RefCounted = h.core.placed_people.live
+	room.probe = {"lookups":0,"sight":0}
+	h.aim(room.rows["record-00661"].point+Vector3.UP*1.2+h.core.world.spatial.translation)
+	await h.frames(5)
+	await _idle(h,"occupied")
+	var times := []
+	var hit: Dictionary
+	for i in 64:
+		var start := Time.get_ticks_usec()
+		hit = h.core.interactions.target()
+		times.append(Time.get_ticks_usec()-start)
+	h.observations.town_staff = [room.probe.duplicate(),h.core.placed_people.people.duplicate(true),room.building_key,room.location_index]
+	h.check("actual placed body",true,hit.get("target",{}).has("placed") and room.probe.lookups==64 and room.probe.sight==0)
+	room.probe = {}
+	h.observations.occupied = {"record":binding.record,"area":scene.area,"count":scene.occupants.size(),
+		"target_us":times,"hit":hit,"foot":binding.transform.origin,"position":_position(h),
+		"markers":scene.markers.keys(),"doors":scene.action_doors.keys()}
+	return h.result().ok
+
 func _leave(h) -> void:
 	var w: RefCounted = h.core.world
 	var interact := preload("res://tests/exterior_area_cases.gd").new()
@@ -734,6 +763,7 @@ func _leave(h) -> void:
 		h.aim(scene.bindings[key].transform.origin+Vector3.UP*1.2+w.spatial.translation)
 		await h.frames(5)
 		await h.capture(h.host,"occupant")
+		if h.stage=="town-door" and not await load("res://tests/placed_cases.gd").new().visit(h): return
 	h.aim(door.exit.position)
 	await h.frames(4)
 	h.observations.exit_target = h.core.interactions.target()
@@ -748,13 +778,15 @@ func _leave(h) -> void:
 	if not h.result().ok: return
 	if h.stage=="town-map-read" and not await load("res://tests/map_cases.gd").new().interrupted_exit(h): return
 	if not await _trip(h,interact,"exterior"): return
+	if h.stage=="town-door":
+		h.check("room released",true,h.core.placed_people.live==null)
 	h.observations.returned = w.presence(w._scope)
 	h.check("same town",site,h.observations.returned.town)
 	var expected_x := 61.7 if site == SITE else 188.8+(1.45 if h.case_mode == "town-loose" else 1.1)
 	h.check("effective matched street offset",true,absf(_position(h).x-expected_x)<0.02 and absf(_position(h).z-856.625)<0.02)
 	if h.rendered: await h.capture(h.host,"returned")
 
-func _trip(h, interact, side: String) -> bool:
+func _trip(h, interact, side: String, greeting := true) -> bool:
 	var w: RefCounted = h.core.world
 	var count: int = h.outcomes.size()
 	var start: int = h.core.calendar.query().timestamp
@@ -766,7 +798,7 @@ func _trip(h, interact, side: String) -> bool:
 	var serial: int = audio._serial
 	var attempt: Dictionary = await interact._click_entrance(h)
 	h.observations[side+"_click"] = attempt
-	if side == "building":
+	if side=="building" and greeting:
 		h.check("covered greeting with no carried click",true,is_instance_valid(h.shell.greeting) and w.crossing.phase()=="greeting" and not h.core.gates.gameplay_input() and h.core.gates.blocked("save") and not h.core.gates.simulation())
 		if not h.result().ok:
 			w.crossing.dismiss()
@@ -1029,6 +1061,9 @@ static func recover(h) -> bool:
 	if h.stage == "town-auto-mod": pending = {"z-unknown.json":["Missing classic site for place-99999/","building_rules"]}
 	if h.stage=="town-map-invalid":
 		pending = {"z-region.json":["Missing rulers reference","building_rules"],"z-view.json":["Required place map view","default"]}
+	if h.stage=="town-placed-invalid":
+		pending = {"z-clash.json":["Ambiguous placement","placed.slots.packs/inn.staff#conflict.record"],
+			"z-missing.json":["Invalid placed reference","placed.slots.packs/inn.staff#clerk.bank"]}
 	if h.stage=="town-crowd-invalid":
 		pending = {"z-bad-weights.json":["Invalid civilian roles weights","entrance"],
 			"z-empty.json":["Invalid civilian banks","entrance"],
@@ -1061,6 +1096,7 @@ static func recover(h) -> bool:
 	if not h.result().ok: return false
 	var ready: int = controller.prepared_content.ticket
 	h.check("clean candidate",true,registry.check_commit(ready,controller.mods).ok)
+	if h.stage=="town-placed-invalid": return load("res://tests/placed_cases.gd").repair_package(h,ready)
 	if h.stage=="town-crowd-invalid": return load("res://tests/civilian_mod_cases.gd").stale(h,ready)
 	if h.stage in ["town-auto-mod","town-map-invalid","town-fast-invalid"]: return h.result().ok
 	# Replace the disposable manifest and inputs with the original valid mod.

@@ -258,7 +258,7 @@ func notify(session: String, descriptor: Dictionary) -> String:
 	if session != scope or scope.is_empty(): return "stale"
 	if not descriptor.get("key") is String: return "invalid"
 	var fallback := "off"
-	if descriptor.key in ["character.skills","combat.equipping","combat.equipped","encounter.pacified","interaction.building"]: fallback = "routine"
+	if descriptor.key in ["character.skills","combat.equipping","combat.equipped","encounter.pacified","interaction.building","interaction.person"]: fallback = "routine"
 	elif descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected"]: fallback = "announcement"
 	var route: String = profile.notices.routes.get(descriptor.key,fallback)
 	if route == "off": return "filtered"

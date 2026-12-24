@@ -809,6 +809,7 @@ func _physics_process(_delta: float) -> void:
 		if session_shell.ground != null: session_shell.ground.physics_step(_delta)
 		session_shell.update_costs.player_motion_usec = Time.get_ticks_usec()-ground_started
 		session_shell.core.civilians.step(_delta)
+		if session_shell.core.placed_people.pending(): session_shell.core.placed_people.step(_delta)
 		# Navigation acquires its input/simulation hold before exploration scans.
 		# A map-opening press cannot donate one extra disclosure frame.
 		var map_started := Time.get_ticks_usec()

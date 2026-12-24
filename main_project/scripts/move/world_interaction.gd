@@ -238,6 +238,13 @@ func target() -> Dictionary:
 	if hit.is_empty(): return result("not_applicable")
 	if not _core.get_ref().world.residency.sight_ready(physics.ticket,ray.origin,hit.position): return result("blocked")
 	var s: Dictionary = _targets.get(hit.collider.get_instance_id(),{})
+	if s.is_empty() and hit.collider is StaticBody3D:
+		var people: RefCounted = _core.get_ref().placed_people
+		if people.live!=null:
+			var person: Dictionary = people.target(physics.ticket,hit.collider)
+			if not person.is_empty():
+				s = {"session":_scope,"id":person.actor,"actor":person.actor,"category":"npc","ticket":physics.ticket,
+					"policy":"npc-visible","placed":person,"collider":hit.collider.get_instance_id()}
 	if s.is_empty() and hit.collider is Area3D:
 		var crowd: RefCounted = _core.get_ref().civilians
 		var token: Dictionary = crowd.visuals.binding(hit.collider)
@@ -415,7 +422,7 @@ func spell_admission(t: Dictionary, action: String) -> String:
 	return _core.get_ref().placement.assembly.mechanism_owner().magic_admission(t,action,true)
 
 func _current(t: Dictionary, inspection := false) -> bool:
-	if t.has("civilian") or t.get("category") == "entrance": return target().get("target") == t
+	if t.has("placed") or t.has("civilian") or t.get("category") == "entrance": return target().get("target") == t
 	if t.get("category") == "passage": return passage_current(t)
 	var physics := _physics()
 	if not physics.ok or t.get("session") != _scope or t.get("ticket") != physics.ticket or t.get("geometry_serial") != physics.serial: return false
@@ -495,7 +502,7 @@ func activate() -> Dictionary:
 	if selected == "info" and found.get("target",{}).get("category") == "entrance": _entrance = found.target
 	var outcome := _activate(found,selected)
 	_entrance = {}
-	var mergeable: bool = outcome.has("notice_key") and outcome.notice_key not in ["enemy","body"]
+	var mergeable: bool = outcome.has("notice_key") and outcome.notice_key not in ["enemy","body","person"]
 	if not mergeable: _notice_sequence += 1
 	# Only explicitly classified outcomes may merge. Others remain distinct,
 	# even if their localized text happens to be identical.
@@ -546,6 +553,11 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var reach: float = (v.info_reach if inspection else v.reach)[_reach_key(t)]
 	var core: RefCounted = _core.get_ref()
 	var world_target: bool = _provider != null and _provider.get_ref() == core.world
+	if t.has("placed"):
+		if not world_target or not v.has("placed") or not _access(t).ok: return result("blocked",v.feedback.stale,"stale")
+		if spell_state!="none" or selected=="steal": return result("blocked","","mode_unavailable")
+		if t.distance>(v.placed.info_reach if selected=="info" else v.placed.reach): return result("blocked",v.feedback.far,"too_far")
+		return core.placed_people.request(self,t,selected,v.placed[selected])
 	if t.has("civilian"):
 		if not world_target or not _current(t): return result("blocked",v.feedback.stale)
 		if spell_state!="none" or selected=="steal": return result("blocked","","mode_unavailable")

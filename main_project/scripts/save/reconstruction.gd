@@ -61,7 +61,7 @@ func _prepare(owner: Object, ticket: Dictionary, token: int) -> Dictionary:
 func _phases(id: String) -> Array:
 	match id:
 		"base/world": return ["early","geometry","hydrate","link"]
-		"base/rules": return ["early","hydrate","link"]
+		"base/rules","base/placed": return ["early","hydrate","link"]
 		"base/movement": return ["hydrate","link","placement"]
 	return ["hydrate","link"]
 

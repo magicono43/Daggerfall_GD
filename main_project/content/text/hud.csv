@@ -3,3 +3,12 @@ text-catalog-v1,text-token-v1,hud,en,combat.equipping,add,en,false,false,item:st
 text-catalog-v1,text-token-v1,hud,en,combat.equipped.right,add,en,false,false,,false,Right hand equipped.
 text-catalog-v1,text-token-v1,hud,en,combat.equipped.left,add,en,false,false,,false,Left hand equipped.
 text-catalog-v1,text-token-v1,hud,en,combat.ammunition,add,en,false,false,,false,You have no arrows.
+text-catalog-v1,text-token-v1,hud,en,placed.info,add,en,false,false,name:string:plain,false,You see {name:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,placed.closed,add,en,false,false,,false,This service is closed.
+text-catalog-v1,text-token-v1,hud,en,placed.unavailable,add,en,false,false,,false,This interaction is not available.
+text-catalog-v1,text-token-v1,hud,en,placed.unstaffed,add,en,false,false,,false,The provider is away.
+text-catalog-v1,text-token-v1,hud,en,placed.restricted,add,en,false,false,,false,You cannot use this service.
+text-catalog-v1,text-token-v1,hud,en,placed.muted,add,en,false,false,,false,This person cannot speak to you.
+text-catalog-v1,text-token-v1,hud,en,placed.reserved,add,en,false,false,,false,This person is occupied.
+text-catalog-v1,text-token-v1,hud,en,placed.busy,add,en,false,false,,false,Finish your current conversation.
+text-catalog-v1,text-token-v1,hud,en,placed.stale,add,en,false,false,,false,This offer has changed. Speak to the person again.

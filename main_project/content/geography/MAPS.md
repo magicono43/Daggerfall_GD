@@ -182,6 +182,78 @@ A replacement map view still delegates trip setup to the host child.
 No view, localization, installed data or restricted script may approve
 payment, grant knowledge or advance the clock.
 
+## Placed people package
+
+Copy [mod.json](../../tests/fixtures/InnStaff/mod.json) and
+[staff.json](../../tests/fixtures/InnStaff/staff.json) together into
+`Mods/InnStaff/` in a disposable profile. Enable `inn.staff` before starting
+a session. Optionally put [the loose example](../../tests/fixtures/inn_staff_loose.json)
+in `Overrides/placed.json`. It changes only the art of both shop staff to
+184/2. Enter First Class Supply Store in Gothway Garden during opening hours.
+Both people answer to Éloi. Use Info, then Grab or Talk on each. The clerk
+offers the store's sell and repair service, the assistant its training
+service. Both currently give the normal unavailable message in play.
+In Burgley the factionless trainer at the inn has a personal service.
+The example contains no transaction code.
+
+Use the existing `data.dungeon-crossing-v1` capability to patch
+`world.arrivals`, path `packs/ph`, entry `entrance`, field `placed`. Patches
+merge the dictionaries `slots`, `banks`, `regions` and `merchants` by key.
+Each supplied slot field replaces that field, including a complete array,
+successor map or service. Nested service attributes are supplied together.
+Use distinct package-qualified keys. A later unrelated field leaves earlier
+values and diagnostic attribution intact. Content is locked during play.
+
+* Supply `room` in order as site, layout, block occurrence, building and
+  interior instance. Use the resolved local `record` as anchor. Omit
+  `extra` to dress, move or rename that original. Only one override may
+  claim it. Use `extra: true` and explicit poses to add a distinct person.
+  Door aliases use the same room. A physical copy needs its own assignment.
+* List `poses` as one to sixteen [x, y, z] offsets in room metres from the
+  imported foot. The default is the original foot. Required records have
+  priority over optional records, then existing records over additions,
+  then stable keys. Set `required` false for optional absence if no spot
+  is usable. Missing source guards and failed image loads still fail.
+  Use a classic [archive, record] pair or a declared image export with
+  `provider`, `key` and `type` set to `image` for `art`. Exports use
+  `data.media-v1` and the normal media loader.
+* Set `name` for an explicit public name, or choose a `bank` for a
+  generated name on a source with a classic address. Fixed individual
+  factions supply their own name unless overridden. Use a regional
+  `regions` mapping or the stock regional selection. Each custom bank
+  needs nonempty `male` and `female` part lists. Each part contains
+  alternative strings. `surname` may be an empty array. `join` separates
+  the assembled given and family names. Bank edits affect new names.
+* Use `presence` for [inclusive opening hour, exclusive closing hour]
+  and `conditions` to specify individual exclusions from `ownership`,
+  `faction`, `quest` and `permission`. Ownership and guild-house membership
+  still apply independently. Service closing alone does not hide the clerk.
+  Use `dialogue` for ordinary speech eligibility and `faction` for a
+  numeric role, including 0 for none. A role grants no membership.
+* A `service` requires a stable `id`, an `owner` of `establishment` or
+  `actor`, and one `capability` from `sell`, `sell-repair`, `bank`, `inn`,
+  `guild`, `train` or `dialogue`. Set `hours` to `building`, `guild`,
+  `always` or a daily hour pair. List allowed rooms in `contexts`,
+  including this room. A context allows operation there and does not
+  move a person. List `original` and any authorized `successors` keys
+  in `providers`. An actor-owned service accepts only its original.
+  The example's deputy can serve the store, the visitor cannot.
+  A substitution needs an explicit owner request. The definitions alone
+  cannot replace a person or authorize a transfer of property.
+* The stock role table maps merchant social group and building type to
+  capabilities. `guilds` lists service faction IDs. Explicit assignments
+  take precedence. The `npc-visible` policy in
+  [interactions.json](../move/interactions.json) controls placed reach
+  and actions. Supply its whole `placed` object when changing the mapping.
+  [HUD text](../text/hud.csv) uses `placed.*` keys and a plain name token.
+  Keep the normal unavailable route where a service owner is pending.
+
+See [native compatibility](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#placed-people)
+and [the exercised example](../../../design_docs/development/evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md).
+Restart the session after an edit. Preserve source and actor keys, authorized
+successors, service identity and any currently assigned pose. Incompatible
+saves are rejected. No script permission or new package capability is implied.
+
 ## Outdoor civilian package
 
 [Install Night Streets](../../tests/fixtures/NightStreets/mod.json) by placing

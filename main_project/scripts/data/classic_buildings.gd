@@ -115,7 +115,7 @@ static func _index_through(owner: RefCounted, registry: RefCounted, plan: Dictio
 	return {"ok":true}
 
 static func _person(r: Dictionary, interior: String) -> Dictionary:
-	return {"record":r.id,"interior":interior,"texture":[r.texture.archive,r.texture.record],"faction":r.faction_id}
+	return {"record":r.id,"interior":interior,"texture":r.resource if r.has("resource") else [r.texture.archive,r.texture.record],"faction":r.faction_id}
 
 static func _nearest(points: Array, target: Vector3) -> Dictionary:
 	var best := {}

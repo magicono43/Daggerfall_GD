@@ -17,6 +17,7 @@ var items: RefCounted # ITEM privately owns possessions; no automatic grants.
 var magic: RefCounted # MAGIC knowledge and scoped selection.
 var enemies: RefCounted
 var civilians: RefCounted
+var placed_people: RefCounted
 var sensing: RefCounted
 var movement: RefCounted
 var combat: RefCounted
@@ -310,6 +311,10 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(dungeon_flags.retire)
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
 	retiring.connect(calendar.retire)
+	placed_people = preload("res://scripts/npc/placed_people.gd").new(self)
+	retiring.connect(placed_people.retire)
+	calendar.committed.connect(placed_people.time_changed)
+	calendar.settled.connect(placed_people.time_settled)
 	gates.changed.connect(func(): _calendar_eligibility += 1)
 	randomness = preload("res://scripts/rule/session_randomness.gd").new(gates, material_provider, self)
 	actors = preload("res://scripts/char/actor_state.gd").new(self)

@@ -613,8 +613,9 @@ covers the playable crossing and restore. The user also accepted
 2026-12-22 and [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance)
 on 2026-12-23. The user accepted [local maps and World Map selection](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance)
 on 2026-12-23. The user accepted [Fast Travel for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance)
-on the same date. [IMP-027 Increment 1](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md)
-adds outdoor civilians to these streets and awaits user review.
+and [IMP-027 Increment 1](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance)
+on the same date. [Increment 2](handoffs/IMP-027-INCREMENT-2-PROMPT.md)
+next connects placed people and services to these populated streets.
 [IMP-026](tasks/IMP-026.md) Increments 3 and 4 stay open.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 

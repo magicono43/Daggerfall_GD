@@ -7,6 +7,12 @@
     "value": {
       "schema": "dungeon-crossing-v1",
       "classic_locations": true,
+      "placed": {
+        "provenance": "DFU 1.1.1 MIT StaticNPC, PlayerActivate, RMBLayout, GuildNpcServices. NPC-004 checked handoff only.",
+        "slots": {}, "regions": {}, "banks": {},
+        "merchants": {"0":"sell","2":"sell-repair","3":"bank","5":"sell","6":"sell","7":"sell","8":"sell","9":"sell-repair","12":"sell","13":"sell-repair","15":"inn"},
+        "guilds": [60,61,62,63,64,65,66,801,802,849,850,851,803,804,805,806,807,839,840,841,842,843,240,810,813,247,473,474,475,241,453,454,456,455,250,485,487,488,249,480,481,482,254,496,497,498,245,468,469,470,252,490,491,492,243,462,463,464,846,845,848]
+      },
       "dungeon_rules": {
         "provenance": "DFU 1.1.1 MIT RandomEncounters, MobileTypes and RDBLayout. Dungeon enemies and ordinary treasure.",
         "doors": "ordinary",

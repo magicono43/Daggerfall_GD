@@ -122,6 +122,14 @@ architectural change compare designs first, then vary one relevant quantity.
 Use the existing evidence rules before repeating an expensive course.
 See [measured examples and limits](evidence/PERFORMANCE-TOOLING-2026-12-12.md).
 
+For [placed people](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md) use
+headless `town-door` and `town-placed-mod` with the same crossing launcher.
+Compare the first shop entry, `occupied_idle.us` (32 ticks),
+`occupied.target_us` (64 aims), `town_staff` lookup and sight counts, and
+the first exit. Read `samples` relative to acceptance. Check the actual
+hit and the number of bodies before comparing timings. The package adds
+a real second provider and has its own publication cost.
+
 For [outdoor civilians](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md), run
 `& ./main_project/tools/verify_ph_crossing.ps1 -Mode headless -Focus town-crowd-cost`.
 Compare matched `result.json` observations offline. Read `quiet`, `cross`,

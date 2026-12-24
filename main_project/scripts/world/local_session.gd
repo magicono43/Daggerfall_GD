@@ -312,8 +312,9 @@ func interaction_access(request: Dictionary) -> Dictionary:
 		var info := Buildings.status(self,target)
 		if not info.ok: return info
 		allowed = allowed and info.allowed
+	var placed: bool = target.has("placed") and target.get("ticket")==_ticket and core.placed_people.current(target)
 	var passage: bool = target.get("category") == "passage" and target.get("ticket") == _ticket and (target.get("site") == _state.get("location") or (outdoors() and target.has("area"))) and core.interactions.passage_current(target)
-	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or not (valid_corpse or valid_mechanism or valid_pile or passage or building): return fail("Actual local scoped target access context required.")
+	if _scope.is_empty() or request.get("session") != _scope or request.get("actor") != core.player_actor or not (valid_corpse or valid_mechanism or valid_pile or passage or building or placed): return fail("Actual local scoped target access context required.")
 	if not _state.claims.is_empty() or not _state.ownership.claims.is_empty() or not _state.access.barriers.is_empty(): return fail("Required property/quest owner unavailable.")
 	return {"ok":true,"session":_scope,"actor":core.player_actor,"target":target.id,"revision":interaction_revision(),"quest":"none","property":"ordinary","allowed":allowed,"required":[],"inspection":"none"}
 
@@ -681,7 +682,7 @@ func _build_geometry(packet: Dictionary) -> void:
 		request.erase("area")
 		if _state.get("traversal",{}).has("site"):
 			request.arrival = {"kind":"doorway","route":_state.traversal.doorway,"doorway":_state.traversal.doorway}
-	elif _state.area.kind == "building": request.area = Buildings.room(_state.area)
+	elif _state.area.kind == "building": request.area = Buildings.room(_state.area,_state.location)
 	var result: Dictionary = assembly.begin(request)
 	var build_ticket: Dictionary = result.get("ticket",{})
 	while result.get("kind") == "staging":

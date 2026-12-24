@@ -1,0 +1,673 @@
+extends "res://tests/settlement_cases.gd"
+
+const HOST := "packs/ph#exterior"
+const BURGLEY := "packs/classic#place-04329"
+
+func inputs(h) -> void:
+	var registry: RefCounted = h.host.controller.providers.definitions
+	h.observations.rooms = []
+	for address in [[SITE,"placement-00003"],[BURGLEY,"placement-00000"],[SITE,"placement-00000"],[SITE,"placement-00001"],[SITE,"placement-00002"]]:
+		var input: Dictionary = registry.point_query("layout.inputs",{"op":"street-input","site":address[0],"placement":address[1]})
+		var read: Dictionary = registry.point_query("world.arrivals",{"op":"area","host":HOST,"site":address[0],"placement":address[1]})
+		h.check("room inputs "+str(address),true,input.ok and read.ok)
+		if not h.result().ok: return
+		var data: Dictionary = input.data.location_assembly
+		for b: Dictionary in read.area.buildings:
+			if b.placement!=address[1] or (b.access.type!=15 and b.access.type!=9): continue
+			for room: Dictionary in data.doorways.interiors:
+				if b.building!=room.building: continue
+				var people: Array = data.streets.people.filter(func(v): return v.interior==room.id)
+				var links: Array = data.doorways.links.filter(func(v): return v.get("interior")==room.id)
+				h.observations.rooms.append([address,b.building,b.access.type,room.id,people,links.map(func(l):return l.id),input.data.placements[0].get("grid",[])])
+	h.check("stock room definitions",true,h.observations.rooms.size()>=2)
+	if not h.result().ok: return
+	_asymmetric(h)
+	_identities(h,registry)
+
+func _identities(h, registry: RefCounted) -> void:
+	# Use the real allocator and publication with controlled access aliases and
+	# a repeated block. No commit of these fixture actors into a play session.
+	var owner := preload("res://scripts/npc/placed_people.gd").new(registry)
+	var roster := {}
+	var addresses := []
+	for placement in ["placement-00003","placement-00003","placement-00004"]:
+		var room := preload("res://scripts/loc/room_population.gd").new()
+		room.host = HOST
+		room.room = [SITE,SITE,placement,"building-0014","general-store"]
+		room.establishment = Policy.address(room.room.slice(0,4))
+		room.profile = registry.point_query("world.arrivals",{"op":"placed","host":HOST,"room":room.room,"region":"packs/classic#region-17"})
+		room.next_serial = owner.serial
+		var row := {"record":CLERK,"source":"packs/classic#rmb||"+CLERK,"key":CLERK,"service":{},"seed":232000,"gender":0}
+		var planned := owner._assign(room,row,"original",{},{"type":4,"name":"Ar’lé Snow"})
+		h.check("fixed individual",true,planned.ok and planned.fact.name=="Ar’lé Snow")
+		if not h.result().ok: return
+		addresses.append(planned.actor)
+		owner._publish(planned.actor,planned.fact)
+		owner.serial = room.next_serial
+		roster[planned.actor] = planned.fact
+		var rename := owner._assign(room,row,"original",{"name":"L’Autre"},{})
+		h.check("rename keeps actor",true,rename.actor==planned.actor and rename.fact.name=="L’Autre")
+	h.check("both entrances share one, copied block has another",["placed-1","placed-1","placed-2"],addresses)
+	var p := {"schema":owner.persistence.VERSION,"serial":2,"people":roster,"changes":{},"restrictions":{},"reservations":{},"room":[],"slots":{}}
+	h.check("valid unloaded actors",true,owner.persistence.save_validate(p).ok)
+	var broken := p.duplicate(true)
+	broken.people["placed-2"] = broken.people["placed-1"]
+	h.check("duplicate assignment refused",false,owner.persistence.save_validate(broken).ok)
+	broken = p.duplicate(true)
+	broken.room = roster["placed-1"].room
+	h.check("missing active slot refused",false,owner.persistence.save_validate(broken).ok)
+	broken = p.duplicate(true)
+	broken.reservations["lost/talk"] = {"actor":"lost","action":"talk","mode":"observe","quest":"errand"}
+	h.check("orphaned reservation refused",false,owner.persistence.save_validate(broken).ok)
+	var bank := {"male":[["Jean-Luc"]],"female":[["Özlem"]],"join":" ","surname":[]}
+	h.check("absent surname and Unicode","Özlem",Policy.generate(FAMILY,bank,1,1))
+	bank.male = [[]]
+	h.check("missing required parts refused","",Policy.generate(FAMILY,bank,1,0))
+	h.check("no fallback bank","",Policy.generate("Breton",[],1,0))
+	var profile := {"guilds":[60,806],"merchants":{"9":"sell-repair"}}
+	var shop := {"type":9,"faction":0}
+	var guild := Policy.service(profile,shop,{},60,{})
+	h.check("no guild from affiliation alone",true,Policy.service(profile,shop,{"ggroup":17},60,{}).is_empty() and Policy.service(profile,shop,{},806,{}).is_empty())
+	h.check("divine exception",true,Policy.service(profile,{"type":14,"faction":26},{"ggroup":17},60,{}).get("id")=="guild-60")
+	var sample := preload("res://scripts/loc/room_population.gd").new()
+	sample.clock = {"hours":false,"hour":23,"holiday":false}
+	sample.rule = shop
+	sample.establishment = "guildhall"
+	var provider := {"active":true,"actor":"placed-1","provider":true,"service":guild,"flags":{"qualified":true},"spec":{}}
+	var access = preload("res://scripts/econ/provider_access.gd")
+	h.check("guild closed","closed",access.resolve(sample,provider).reason)
+	provider.flags["after-hours"] = true
+	h.check("authorized hall access","",access.resolve(sample,provider).reason)
+	provider.flags.permission = true
+	h.check("independent restriction","restricted",access.resolve(sample,provider).reason)
+	sample.rule = {"type":18,"faction":806}
+	h.check("members only house",false,sample.permitted(provider))
+	provider.flags.member = true
+	h.check("membership does not clear restriction",true,sample.permitted(provider) and access.resolve(sample,provider).reason=="restricted")
+	provider.flags.ownership = true
+	h.check("ownership prevents presence",false,sample.permitted(provider))
+	h.check("authored media guard",true,Policy.art({"provider":"inn.staff","key":"staff","type":"image"}) and not Policy.art({"provider":"inn.staff","key":"staff","type":"model"}))
+
+const CLERK := "record-00661"
+const SHOP_NAME := "Uthywyr Ashford"
+const EXTRA_PERSON := "packs/inn.staff#assistant"
+const INN := "rmb-00000-0009-record-00416-33"
+var use := preload("res://tests/exterior_area_cases.gd").new()
+
+func _aim(h, row: Dictionary) -> Dictionary:
+	h.aim(row.point+Vector3.UP*1.20+h.core.world.spatial.translation)
+	await h.frames(4)
+	return h.core.interactions.target().get("target",{})
+
+func _click(h, code: Key) -> Dictionary:
+	await use._press(h,code)
+	return await use._click_entrance(h)
+
+func visit(h, key := CLERK, label := "stock", modified := false) -> bool:
+	var c: RefCounted = h.core
+	var npc: RefCounted = c.placed_people
+	var room: RefCounted = npc.live
+	h.check("current room before targeting "+label,true,room!=null and room.rows.has(key) and room.rows[key].active and not is_instance_valid(h.shell.greeting))
+	if not h.result().ok: return false
+	var row: Dictionary = room.rows[key]
+	var fact: Dictionary = npc.people[row.actor]
+	var route := [Vector2(0.6,1.45),Vector2(-3.2,1.45),Vector2(-3.2,-1.85),Vector2(-0.35,-1.85)]
+	if label=="market" and not await _market_approach(h,row,route): return false
+	var target := await _aim(h,row)
+	h.observations[label] = {"room":room.room,"people":npc.people.duplicate(true),"point":row.point,
+		"actor":row.actor,"target":target.get("placed",{}),"range":target.get("distance"),"clock":room.clock,"position":_position(h),
+		"poses":room.rows.values().map(func(r):return [r.key,r.point,r.active,r.faction,r.provider])}
+	h.check("nearest solid placed body "+label,true,npc.current(target) and target.actor==row.actor and target.distance<=6.4)
+	if not h.result().ok: return false
+	if not modified:
+		h.check("merchant in exact establishment "+label,true,row.faction==510 and row.provider and fact.service.owner==room.establishment and fact.service.capability=="sell-repair")
+		if key==CLERK: h.check("DFU flags/address/ordinal/key", [0,197,196622,232000,SHOP_NAME],[fact.gender,room.location_index,room.building_key,fact.seed,fact.name])
+		else: h.check("other occupants are not providers",1,room.rows.values().filter(func(v):return v.provider).size())
+	if not h.result().ok: return false
+	var now: Dictionary = h.observations[label]
+	await use._press(h,KEY_3)
+	await _clear_feedback(h)
+	var info: Dictionary = await use._click_entrance(h)
+	now.info = info
+	h.check("public name only "+label,true,info.get("reason")=="You see "+fact.name+"." and not info.has("interaction") and not info.has("service"))
+	var notices: RefCounted = h.shell.gameplay_hud.notices
+	now.notice = notices.current.duplicate(true)
+	h.check("public routine line "+label,true,now.notice.get("text")==info.reason and c.gates.gameplay_input() and h.shell.windows.top().is_empty())
+	if not h.result().ok: return false
+	if h.rendered: await h.capture(h.host,label+"-person")
+	await _clear_feedback(h)
+	h.check("name clears without a window "+label,true,notices.current.is_empty() and c.gates.gameplay_input())
+	for mode: String in ["grab","talk"]:
+		await use._press(h,KEY_2 if mode=="grab" else KEY_4)
+		await _clear_feedback(h)
+		var result: Dictionary = await use._click_entrance(h)
+		now[mode] = result
+		var offer: Dictionary = result.get("interaction",{})
+		h.check("pending "+label+" "+mode,true,result.get("denial")=="unavailable" and offer.get("actor")==row.actor and offer.action==mode and offer.service.provider==row.actor and offer.service.owner==fact.service.owner and offer.service.service==fact.service.id and offer.dialogue)
+		if not h.result().ok: return false
+		var note: Dictionary = notices.announcement
+		h.check("unavailable on HUD "+mode,true,note.get("text")==result.reason and h.shell.windows.top().is_empty() and is_equal_approx(note.until-note.last,1.5))
+		if h.rendered and mode=="grab": await h.capture(h.host,label+"-unavailable")
+	var denied := await _click(h,KEY_1)
+	h.check("no Steal fallthrough "+label,true,denied.kind=="blocked" and denied.reason.is_empty() and not denied.has("interaction"))
+	await use._press(h,KEY_2)
+	if h.stage=="town-door":
+		var eye: Vector3 = h.shell.view_camera.global_position
+		var wall: StaticBody3D = load("res://tests/civilian_cases.gd").new()._wall(h,eye.lerp(row.point+Vector3.UP*1.2,0.45),Vector3(0.05,1.0,0.6))
+		await h.frames(3)
+		var blocked: Dictionary = await use._click_entrance(h)
+		h.check("nearer solid wins",true,not blocked.has("interaction") and not c.interactions.target().get("target",{}).has("placed"))
+		wall.free()
+		await h.frames(3)
+		h.check("original resumes",true,npc.current(target))
+	if label=="market" and h.result().ok:
+		route.reverse()
+		route.pop_front()
+		route.append(Vector2(0.625,5.35))
+		for corner in route:
+			if not await _leg(h,"return "+str(corner),corner,false): return false
+	return h.result().ok
+
+func _market_approach(h, row: Dictionary, route: Array) -> bool:
+	var owner: Node = h.core.world._assembly().mechanism_owner()
+	var doors: Array = owner._states.values().filter(func(state):return state.frame.origin.distance_to(Vector3(-3.2,1.125,-0.075))<0.01)
+	h.check("market partition",1,doors.size())
+	if not h.result().ok: return false
+	var key: String = doors[0].key
+	h.check("back room out of view",true,not (await _aim(h,row)).has("placed") and not owner.projection(key).open)
+	if not h.result().ok: return false
+	for corner in route:
+		if not await _leg(h,"market "+str(corner),corner,false): return false
+		if corner!=route[1]: continue
+		h.aim(owner._states[key].frame.origin)
+		await h.frames(5)
+		h.observations.leaf = h.core.interactions.target()
+		h.check("back room door",key,h.observations.leaf.get("target",{}).get("key",""))
+		if not h.result().ok: return false
+		h.observations.opening = await _click(h,KEY_2)
+		for tick in 160:
+			if not owner.projection(key).moving: break
+			await h.frames(1)
+		h.check("ordinary leaf opens",true,owner.projection(key).open)
+		if not h.result().ok: return false
+		if not await _leg(h,"clear of leaf",Vector2(-3.65,1.05),false): return false
+		var target := await _aim(h,row)
+		h.observations.distant = target
+		h.check("distant merchant in sight",true,target.get("actor")==row.actor and target.distance>6.4)
+		if not h.result().ok: return false
+		await use._press(h,KEY_3)
+		await _clear_feedback(h)
+		var info: Dictionary = await use._click_entrance(h)
+		h.check("Info across room","You see "+h.core.placed_people.people[row.actor].name+".",info.get("reason"))
+		if not h.result().ok: return false
+		await use._press(h,KEY_2)
+		await _clear_feedback(h)
+		var far: Dictionary = await use._click_entrance(h)
+		h.observations.far = far
+		var note: Dictionary = h.shell.gameplay_hud.notices.announcement
+		h.check("out of reach",true,far.get("notice_key")=="too_far" and not far.has("interaction") and note.get("text")=="You are too far away..." and is_equal_approx(note.until-note.last,1.5) and h.core.gates.gameplay_input())
+		if not h.result().ok: return false
+		if h.rendered: await h.capture(h.host,"far")
+		await _clear_feedback(h)
+		if not await _leg(h,"through partition",Vector2(-3.2,0.65),false): return false
+	return true
+
+
+const ROOT := "res://tests/fixtures/"
+const CLERK_OVERRIDE := "packs/inn.staff#clerk"
+const FAMILY := "packs/inn.staff#family"
+const INN_PERSON := "packs/inn.staff#itinerant"
+const Policy = preload("res://scripts/data/placed_policy.gd")
+
+static func file_input(name: String) -> Dictionary:
+	return JSON.parse_string(FileAccess.get_file_as_string(ROOT+name))
+
+static func package_patch(change: Dictionary) -> Dictionary:
+	return Mods.envelope(Mods.DOMAIN,"packs/ph","patch",[{"id":"entrance","value":{"placed":change}}])
+
+static func setup(h, repair := false) -> bool:
+	var mods: RefCounted = h.host.controller.mods
+	var root: String = mods.root.path_join("Mods/InnStaff")
+	var manifest := file_input("InnStaff/mod.json")
+	var content := file_input("InnStaff/staff.json")
+	var policy: Dictionary = content.entries[0].value.placed
+	var loose := file_input("inn_staff_loose.json")
+	if h.stage=="town-placed-invalid" and not repair:
+		var clash: Dictionary = policy.slots[CLERK_OVERRIDE].duplicate(true)
+		clash.erase("service")
+		var cases := {"z-clash":{"packs/inn.staff#conflict":clash},"z-missing":{CLERK_OVERRIDE:{"bank":"packs/inn.staff#missing"}}}
+		for key: String in cases:
+			manifest.content.append(key+".json")
+			if not Mods._put(root.path_join(key+".json"),package_patch({"slots":cases[key]})): return false
+	if h.stage=="town-placed-read":
+		var bank: Dictionary = policy.banks[FAMILY]
+		bank.male = [["Léa d’Or"]]
+		bank.female = [["Léa d’Or"]]
+		policy.slots[CLERK_OVERRIDE].poses = [[0,0,0]]
+		policy.slots[INN_PERSON].erase("name")
+		policy.slots[INN_PERSON].bank = FAMILY
+	if h.stage=="town-placed-hours":
+		policy.slots[CLERK_OVERRIDE].presence = [6,23]
+	if h.stage=="town-placed-block":
+		# A small synthetic exported image exercises the asset provider in the
+		# fallback case. Keep all stock and author-example renders unchanged.
+		manifest.capabilities.append("data.media-v1")
+		manifest.content.append("media.json")
+		var marker := Image.create(22,64,false,Image.FORMAT_RGBA8)
+		marker.fill(Color.CHOCOLATE)
+		if DirAccess.make_dir_recursive_absolute(root)!=OK or marker.save_png(root.path_join("marker.png"))!=OK: return false
+		var asset := {"schema":"media-declarations-v1","kind":"export","type":"image","file":"marker.png","profile":"png-v1"}
+		if not Mods._put(root.path_join("media.json"),Mods.envelope("media.assets","exports","add",[{"id":"pin","value":asset}])): return false
+		loose.entries[0].value.placed.slots[CLERK_OVERRIDE].art = {"provider":"inn.staff","key":"pin","type":"image"}
+		policy.slots[CLERK_OVERRIDE].poses = [[0,9,0],[0,0,0]]
+		policy.slots[EXTRA_PERSON].required = false
+		policy.slots[EXTRA_PERSON].poses = [[0,9,0],[0,0,0]]
+	if not Mods._put(root.path_join("mod.json"),manifest) or not Mods._put(root.path_join("staff.json"),content): return false
+	if not Mods._put(mods.root.path_join("Overrides/placed.json"),loose): return false
+	return repair or Mods._enable(mods,"inn.staff")
+
+static func repair_package(h, ticket: int) -> bool:
+	var controller: RefCounted = h.host.controller
+	var registry: RefCounted = controller.providers.definitions
+	if not setup(h,true): return false
+	controller.mods.rescan()
+	h.check("invalidated private draft",true,registry.check_commit(ticket,controller.mods).get("kind")=="stale" and not registry.reserve_commit(ticket,controller.mods).ok)
+	controller.check_content()
+	h.check("repair prepares cleanly",true,controller.prepared_content.ok and controller.prepared_content.ticket!=ticket)
+	return h.result().ok
+
+static func published(h) -> void:
+	var registry: RefCounted = h.host.controller.providers.definitions
+	var query := {"op":"placed","host":HOST,"room":[SITE,SITE,"placement-00003","building-0014","general-store"],"region":"packs/classic#region-17"}
+	var result: Dictionary = registry.point_query("world.arrivals",query)
+	var ticket: int = registry.content_ticket()
+	var clerk: Dictionary = result.get("slots",{}).get(CLERK,{})
+	var art: Variant = {"provider":"inn.staff","key":"pin","type":"image"} if h.stage=="town-placed-block" else [184,2]
+	h.check("installed fields and later loose art",true,clerk.get("bank")==FAMILY and Policy.N.equal_input(clerk.art,art) and clerk.service.providers==["original","deputy"])
+	if not h.result().ok: return
+	result.slots.clear()
+	h.check("locked private publication",true,registry.prepare(h.host.controller.mods,false).get("kind")=="locked" and not registry.commit(ticket,false).ok and registry.content_ticket()==ticket and registry.point_query("world.arrivals",query).slots.has(CLERK))
+
+class Participant:
+	extends RefCounted
+	var want := ""
+	var observations := 0
+	var history := {}
+	var stores := {}
+	func placed_observe(packet: Dictionary) -> Dictionary:
+		observations += 1
+		packet.actor = "cannot-redirect"
+		return {"effect_free":true}
+	func placed_request(packet: Dictionary) -> String:
+		return want if want!="" else packet.route
+	func placed_confirm(packet: Dictionary) -> bool:
+		history[packet.actor] = history.get(packet.actor,0)+1
+		if packet.selected=="service":
+			var key: String = packet.service.owner+"/"+packet.service.service
+			if not stores.has(key): stores[key] = {"stock":"lot-"+str(stores.size()+1),"work":0}
+			stores[key].work += 1
+		return true
+
+var consumer := Participant.new()
+func _bind(h) -> bool:
+	h.check("explicit pending owner participant",true,h.core.placed_people.bind_participant(h.core.provider,h.core.gates.session,consumer))
+	return h.result().ok
+
+func _choose(h, row: Dictionary, action := KEY_2) -> Dictionary:
+	var t := await _aim(h,row)
+	if t.get("actor")!=row.actor: return {}
+	var answer := await _click(h,action)
+	h.observations.last_choice = answer
+	return answer.get("interaction",{})
+
+func _return(h) -> bool:
+	await _leave(h)
+	if not h.result().ok: return false
+	h.aim(h.shell.view_camera.global_position+Vector3.LEFT)
+	await h.frames(5)
+	await use._press(h,KEY_2)
+	if not await _trip(h,use,"building"): return false
+	await h.frames(8)
+	return h.result().ok
+
+func outside(h) -> void:
+	var terrain := preload("res://tests/terrain_play_cases.gd").new()
+	h.observations.placements = []
+	if not await terrain._settle(h): return
+	if h.stage=="town-placed-inn":
+		await _inn(h,terrain)
+		return
+	if not await terrain._place(h,51.2,430,180): return
+	if not await terrain._place(h,62.6,856.625,-90): return
+	if not await _settle_streets(h,"shop"): return
+	published(h)
+	if not h.result().ok: return
+	await use._press(h,KEY_2)
+	if h.stage=="town-placed-block" and not await _blocked(h): return
+	if not await _trip(h,use,"building"): return
+	await h.frames(8)
+	var npc: RefCounted = h.core.placed_people
+	var room: RefCounted = npc.live
+	h.observations.points = room.rows.values().map(func(row):return [row.key,row.active,row.point])
+	if h.stage=="town-placed-block":
+		h.check("exact exported image",Vector2(22,64),room.rows[CLERK].sprite.texture.get_size())
+		h.check("ordered fallback and optional absence",true,room.rows[CLERK].point==room.rows[CLERK].anchor and not room.rows[EXTRA_PERSON].active and room.rows[EXTRA_PERSON].body.collision_layer==0 and h.core.world._assembly()._committed.occupants.size()==1)
+		return
+	if h.stage=="town-placed-hours":
+		await _hours(h)
+		return
+	if not await _occupied_cost(h): return
+	if not await visit(h,CLERK,"clerk",true) or not await visit(h,EXTRA_PERSON,"assistant",true): return
+	var clerk: Dictionary = room.rows[CLERK]
+	var twin: Dictionary = room.rows[EXTRA_PERSON]
+	var before: Dictionary = npc.people.duplicate(true)
+	h.check("moved in place, duplicate names and art",true,clerk.point!=clerk.anchor and clerk.actor!=twin.actor and clerk.art==twin.art and Policy.N.equal_input(clerk.art,[184,2]) and before[clerk.actor].name=="Éloi" and before[twin.actor].name=="Éloi")
+	if not h.result().ok or not await _return(h): return
+	h.check("exact re-entry, new activation",true,npc.people==before and npc.live.rows[CLERK].point==clerk.point and not is_instance_valid(clerk.body))
+	if not h.result().ok or not _bind(h): return
+	await _successors(h)
+
+func _successors(h) -> void:
+	var npc: RefCounted = h.core.placed_people
+	var room: RefCounted = npc.live
+	var row: Dictionary = room.rows[CLERK]
+	var twin: Dictionary = room.rows[EXTRA_PERSON]
+	var id: String = row.actor
+	var offer := await _choose(h,row)
+	var capture: Dictionary = h.core.begin_save_capture(h.core.saves,h.core.gates.session)
+	h.check("real capture boundary",true,capture.ok)
+	if not capture.ok: return
+	var held: Dictionary = npc.persistence.save_capture({"session":h.core.gates.session})
+	h.core.end_save_capture(h.core.saves,capture.token)
+	h.check("open choice blocks save",true,not held.ok and held.reason=="Finish the interaction before saving.")
+	if not h.result().ok: return
+	h.check("original provider confirms once",true,npc.confirm(consumer,offer).ok and not npc.confirm(consumer,offer).ok and consumer.history=={id:1})
+	if not h.result().ok: return
+	var stock: String = room.establishment+"/sell-repair"
+	h.check("owner-backed lot",true,consumer.stores.has(stock))
+	if not h.result().ok: return
+	var lot: String = consumer.stores[stock].stock
+	h.check("independent reservation",true,npc.reserve(consumer,id,"talk","errand","observe") and not npc.reserve(consumer,id,"talk","other","replace"))
+	offer = await _choose(h,row,KEY_4)
+	h.check("attempt observer cannot redirect",true,consumer.observations==1 and offer.get("actor")==id and npc.cancel(consumer,offer))
+	h.check("only owner releases",true,not npc.reserve(consumer,id,"talk","other","release") and npc.reserve(consumer,id,"talk","errand","release") and npc.reserve(consumer,id,"talk","errand","replace"))
+	offer = await _choose(h,twin,KEY_4)
+	h.check("same faction peer kept own provider",true,offer.get("route")=="service" and offer.service.service=="training" and npc.cancel(consumer,offer))
+	offer = await _choose(h,row,KEY_4)
+	h.check("actor and action scoped",true,offer.get("route")=="quest" and npc.cancel(consumer,offer))
+	if not h.result().ok: return
+	offer = await _choose(h,row)
+	h.check("other action unchanged","service",offer.get("route"))
+	var target: Dictionary = h.core.interactions.target().target
+	h.check("failed substitution is atomic",true,not npc.substitute(consumer,target,"visitor","hidden",true) and not npc.substitute(consumer,target,"deputy","unknown",true) and npc.current(target) and npc.people.size()==2)
+	h.check("authorized successor",true,npc.substitute(consumer,target,"deputy","away",true))
+	if not h.result().ok: return
+	var successor: String = row.actor
+	h.check("no transfer or double occupation",true,id!=successor and not npc.substitute(consumer,target,"visitor","away",false) and not npc.current(target) and npc.people.size()==3 and room.rows.size()==2)
+	h.check("old confirmation explained","stale",npc.confirm(consumer,offer).get("denial"))
+	var fresh := await _choose(h,row,KEY_4)
+	h.check("successor has own personal history",true,fresh.get("route")=="service" and fresh.actor==successor and fresh.reservation.is_empty() and npc.confirm(consumer,fresh).ok and consumer.history=={id:1,successor:1})
+	h.check("same obligations survive change",true,consumer.stores.size()==1 and consumer.stores[stock]=={"stock":lot,"work":2})
+	if not h.result().ok: return
+	var stale := await _choose(h,row)
+	h.check("original returns",true,npc.substitute(consumer,h.core.interactions.target().target,"original","away",true) and row.actor==id)
+	h.check("reassign same deputy",true,npc.substitute(consumer,h.core.interactions.target().target,"deputy","away",true) and row.actor==successor)
+	h.check("back to same provider still stale",true,not npc.confirm(consumer,stale).ok and consumer.stores[stock].work==2)
+	h.check("restore original",true,npc.substitute(consumer,h.core.interactions.target().target,"original","away",true))
+	if not h.result().ok: return
+	h.check("substitute without service",true,npc.substitute(consumer,h.core.interactions.target().target,"visitor","hidden",false))
+	var unstaffed := await _click(h,KEY_2)
+	h.check("placement never grants authority",true,unstaffed.get("denial")=="unstaffed" and unstaffed.interaction.service.provider=="")
+	h.check("return after leave",true,npc.substitute(consumer,h.core.interactions.target().target,"original","away",true))
+	h.check("new authorized deputy",true,npc.substitute(consumer,h.core.interactions.target().target,"deputy","away",true))
+	if not h.result().ok: return
+	h.expected.staff = {"people":npc.people.duplicate(true),"changes":npc.changes.duplicate(true),"claims":npc.reservations.duplicate(true),"stale":stale,"history":consumer.history,"stores":consumer.stores}
+	await h._save("occupied")
+
+func restored(h) -> void:
+	h.observations.placements = []
+	var npc: RefCounted = h.core.placed_people
+	var previous: Dictionary = h.expected.staff
+	h.check("all actors, provider and role restored",true,npc.people==previous.people and npc.changes==previous.changes and npc.reservations==previous.claims and npc.live!=null)
+	if not h.result().ok or not _bind(h): return
+	var row: Dictionary = npc.live.rows[CLERK]
+	h.check("old interaction refused after restart",true,not npc.confirm(consumer,previous.stale).ok)
+	h.check("actor/name retained after bank edit and move",true,row.point==row.anchor and npc.people[row.original].name=="Éloi" and npc.people[row.actor].role=="deputy")
+	var offer := await _choose(h,row)
+	h.check("restored provider dispatch",true,offer.get("actor")==row.actor and offer.service.provider==row.actor and offer.service.owner==npc.live.establishment and npc.confirm(consumer,offer).ok)
+	h.check("authorized revert",true,npc.substitute(consumer,h.core.interactions.target().target,"original","away",true))
+	h.check("original quest released",true,npc.reserve(consumer,row.actor,"talk","errand","release"))
+	if not h.result().ok or not await _return(h): return
+	h.check("original stable across move and reload",true,npc.live.rows[CLERK].actor==row.original and npc.people[row.original].name=="Éloi")
+	if not h.result().ok: return
+	await _leave(h)
+	if not h.result().ok: return
+	var terrain := preload("res://tests/terrain_play_cases.gd").new()
+	if not await terrain._place(h,51.2,430,180): return
+	# Re-establish the same terrain window and rebasing origin as the
+	# standalone inn case before crossing east into the next assignment.
+	if not await terrain._settle(h) or not await terrain._place(h,65,10,90): return
+	if not await terrain._settle(h): return
+	await _inn(h,terrain)
+
+func _blocked(h) -> bool:
+	var npc: RefCounted = h.core.placed_people
+	var w: RefCounted = h.core.world
+	var op: RefCounted = w.crossing
+	var people: RefCounted = h.core.civilians
+	var old: Callable = op.observer
+	await use._click_entrance(h)
+	h.check("before obstruction",true,op.phase()=="greeting")
+	if not h.result().ok: return false
+	var tokens: Array = people.actors.values().map(func(v):return v.token)
+	var count: int = h.outcomes.size()
+	op.observer = func(phase: String, at: int):
+		old.call(phase,at)
+		if phase=="collision":
+			var loc: Node = w._assembly()
+			var shape := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = Vector3(0.5,1.0,0.5)
+			shape.shape = box
+			var body := StaticBody3D.new()
+			body.add_child(shape)
+			body.position = loc._prepared_map_runtime.people.rows[CLERK].point+Vector3.UP
+			loc.area_root(op._work.layout).add_child(body)
+			body.force_update_transform()
+	await use._press(h,KEY_ENTER)
+	for tick in 600:
+		if not op.busy() or op.phase()=="recovery": break
+		await h.frames(1)
+	op.observer = old
+	var out: Dictionary = h.outcomes.back()
+	h.observations.blocked = out
+	h.check("no uncommitted actor or lease loss",true,h.outcomes.size()==count+1 and not out.ok and out.reason.contains(CLERK) and out.reason.contains("solid obstruction") and w.outdoors() and w.playable(w._scope) and npc.live==null and npc.serial==0 and npc.people.is_empty() and not tokens.is_empty() and tokens.all(people.current))
+	return h.result().ok
+
+var activity := {}
+func calendar_activity_current(request: Dictionary) -> bool:
+	return request==activity
+
+func _advance(h, duration: int, cause: String) -> bool:
+	var clock: RefCounted = h.core.calendar
+	var start: int = clock.query().timestamp
+	activity = {"session":h.core.gates.session,"owner":"room-fixture","operation":cause,"reason":"loiter","duration_ms":duration,"start":start,"endpoint":start+duration}
+	# Only the request source is controlled. Calendar validation, settlement,
+	# discontinuous crossing, notification and release use the current owners.
+	clock._activities["room-fixture"] = weakref(self)
+	var result: Dictionary = clock.activity(self,activity)
+	for i in 1000:
+		if not clock.pending(): break
+		result = clock.activity(self,activity)
+	h.observations[cause] = result.duplicate(true)
+	h.check(cause,true,result.ok and result.kind=="completed" and clock.query().timestamp==start+duration and clock.release_activity(self,activity).ok)
+	clock._activities.erase("room-fixture")
+	activity = {}
+	return h.result().ok
+
+func _hours(h) -> void:
+	var c: RefCounted = h.core
+	var npc: RefCounted = c.placed_people
+	var room: RefCounted = npc.live
+	var row: Dictionary = room.rows[CLERK]
+	var other: Dictionary = room.rows[EXTRA_PERSON]
+	if not _bind(h): return
+	var now: int = c.calendar.query().timestamp
+	if not _advance(h,23*3600000-now%86400000-30000,"before_close"): return
+	var offer := await _choose(h,row)
+	h.check("eligible before closing",true,room.clock.hours and offer.get("service",{}).get("provider")==row.actor and npc.held(row.actor))
+	if not h.result().ok: return
+	room.probe = {"sight":0,"lookups":0}
+	now = c.calendar.query().timestamp
+	if not _advance(h,23*3600000-now%86400000,"closing"): return
+	await h.frames(15)
+	h.observations.closing_state = [room.clock.duplicate(),row.active,npc.held(row.actor),room._pending.duplicate()]
+	h.check("23:00 service closed during deferral",true,room.clock.hour==23 and not room.clock.hours and row.active and other.active and npc.held(row.actor) and npc.pending())
+	if not h.result().ok: return
+	h.check("stale at the closing endpoint","stale",npc.confirm(consumer,offer).get("denial"))
+	await h.frames(15)
+	var closed := await _click(h,KEY_2)
+	h.check("visible clerk gives closure",true,row.active and closed.get("denial")=="closed" and closed.interaction.dialogue and closed.reason=="This service is closed.")
+	if not h.result().ok: return
+	if h.rendered: await h.capture(h.host,"closed")
+	consumer.want = "dialogue"
+	var talk := await _choose(h,row,KEY_4)
+	h.check("independent dialogue",true,talk.get("selected")=="dialogue" and npc.confirm(consumer,talk).ok)
+	var held := await _choose(h,row,KEY_4)
+	h.aim(h.shell.view_camera.global_position+Vector3.LEFT)
+	await h.frames(22)
+	h.check("held while out of sight",true,row.active and npc.cancel(consumer,held))
+	await h.frames(22)
+	h.check("individual departure on release",true,not row.active and other.active and not npc.pending() and not row.sprite.visible and row.body.collision_layer==0)
+	if not h.result().ok: return
+	h.check("quest exclusion retained",true,npc.restrict_actor(consumer,row.actor,"quest",true))
+	if not _advance(h,32*3600000,"next_open"): return
+	await h.frames(16)
+	h.check("skipped boundaries reconcile endpoint",true,room.clock.hours and not row.active and not npc.pending() and other.active)
+	h.check("release exclusion",true,npc.restrict_actor(consumer,row.actor,"quest",false))
+	await h.frames(20)
+	h.check("returns once",true,row.active and not npc.pending() and room.rows.size()==2)
+	if not h.result().ok: return
+	var rest: RefCounted = c.rest
+	var status: Dictionary = rest.query("loiter")
+	h.observations.loiter = status
+	if status.get("kind")=="allowed":
+		now = c.calendar.query().timestamp
+		var opened: Dictionary = rest.open_menu()
+		h.check("loiter accepted",true,opened.ok and rest.start("loiter","1").get("kind")=="started")
+		if not h.result().ok: return
+		for i in 2000:
+			if not rest.active() or rest.projection().phase=="failed": break
+			rest.advance(0.05,true)
+		h.check("real loiter committed one hour",true,not rest.active() and c.calendar.query().timestamp==now+3600000 and rest.close_menu().ok)
+	else: h.check("room preserves denied loiter",true,status.get("kind") in ["blocked","failed"])
+	if not h.result().ok: return
+	consumer.want = ""
+	await _aim(h,row)
+	h.check("mute",true,npc.restrict_actor(consumer,row.actor,"muted",true))
+	var original := await _choose(h,row)
+	h.check("muted is independent",true,not original.get("dialogue",true) and npc.cancel(consumer,original))
+	h.check("release mute",true,npc.restrict_actor(consumer,row.actor,"muted",false))
+	npc.restrict_actor(consumer,row.actor,"ownership",true)
+	await h.frames(12)
+	npc.restrict_actor(consumer,row.actor,"ownership",false)
+	h.check("obsolete pending departure gone",true,row.active and not npc.pending())
+	h.observations.visibility = room.probe.duplicate()
+	if not h.result().ok: return
+	# The same view blocks an appearance until geometry really occludes it.
+	npc.restrict_actor(consumer,row.actor,"hidden",true)
+	h.aim(h.shell.view_camera.global_position+Vector3.LEFT)
+	await h.frames(20)
+	h.check("hidden without substitution",true,not row.active and other.active)
+	await _aim(h,row)
+	npc.restrict_actor(consumer,row.actor,"hidden",false)
+	await h.frames(20)
+	h.check("visible appearance deferred",true,npc.pending() and not row.active)
+	if not h.result().ok: return
+	var eye: Vector3 = h.shell.view_camera.global_position
+	var cover: StaticBody3D = load("res://tests/civilian_cases.gd").new()._wall(h,eye.lerp(row.point+Vector3.UP*1.2,0.5),Vector3(0.08,3,3))
+	await h.frames(22)
+	h.check("occluded appearance commits once",true,row.active and not npc.pending() and not c.interactions.target().get("target",{}).has("placed"))
+	cover.free()
+	await h.frames(5)
+	h.check("appearance target after occlusion",row.actor,c.interactions.target().get("target",{}).get("actor"))
+	if h.result().ok: _record_guards(h,row)
+
+func _record_guards(h, row: Dictionary) -> void:
+	var c: RefCounted = h.core
+	var native: RefCounted = c.placed_people.persistence
+	var capture: Dictionary = c.begin_save_capture(c.saves,c.gates.session)
+	h.check("settled guard sample",true,capture.ok)
+	if not capture.ok: return
+	var read: Dictionary = native.save_capture({"session":c.gates.session})
+	var world: Dictionary = c.world.save_capture({"session":c.gates.session})
+	c.end_save_capture(c.saves,capture.token)
+	h.check("real current owners",true,read.ok and world.ok)
+	if not h.result().ok: return
+	var inputs := {"base/placed":read.payload,"base/world":world.payload}
+	h.check("matching live actor and service links",true,native.save_validate_links(inputs).ok)
+	if not h.result().ok: return
+	for field in ["source","service","offset","room","slots"]:
+		var bad := inputs.duplicate(true)
+		var p: Dictionary = bad["base/placed"]
+		var fact: Dictionary = p.people[row.actor]
+		match field:
+			"source": fact.source = "other-block"
+			"service": fact.service.id = "other-service"
+			"offset": fact.offset = [7,0,7]
+			"room": bad["base/world"].area.instance = "other-room"
+			"slots": p.slots.erase(row.key)
+		h.check("refuse incompatible "+field,false,native.save_validate_links(bad).ok)
+	h.check("rejected drafts preserve live target",true,c.placed_people.current(c.interactions.target().target))
+
+func _inn(h, terrain) -> void:
+	var w: RefCounted = h.core.world
+	for marker in [Vector2(270,405),Vector2(686,544),Vector2(1070,744),Vector2(1490,810)]:
+		if not await terrain._place(h,marker.x,marker.y,90): return
+		if not await terrain._settle(h): return
+	if not await _settle_streets(h,"generated"): return
+	var job: Dictionary = w.residency._jobs.get(BURGLEY+"/placement-00000",{})
+	h.check("the actual inn",true,not job.is_empty() and job.unit.doors.has(INN))
+	if not h.result().ok: return
+	var door: Dictionary = job.unit.doors[INN].link.exterior
+	var target: Vector3 = job.unit.root.global_position+door.position
+	var point: Vector3 = target+door.normal*1.7-w.spatial.translation
+	if not await terrain._place(h,point.x,point.z,0): return
+	h.aim(target)
+	await h.frames(6)
+	h.check("actual inn door",INN,h.core.interactions.target().get("target",{}).get("id",""))
+	if not h.result().ok: return
+	await use._press(h,KEY_2)
+	if not await _trip(h,use,"building",false): return
+	await h.frames(6)
+	var npc: RefCounted = h.core.placed_people
+	var room: RefCounted = npc.live
+	if h.stage=="town-placed-inn" and not _bind(h): return
+	var row: Dictionary = room.rows["record-00491"]
+	h.observations.inn = [room.room,room.rule,room.rows.values().map(func(r):return [r.key,r.point,r.faction]),_position(h),npc.people]
+	h.check("factionless person in an inn",true,row.faction==0 and room.rule.type==15 and row.provider)
+	if h.stage=="town-placed-read": h.check("new person uses new bank","Léa d’Or",npc.people[row.actor].name)
+	if not h.result().ok: return
+	var offer := await _choose(h,row)
+	h.observations.inn_hit = h.core.interactions.target()
+	h.check("actor owned at real target",true,offer.get("service",{}).get("owner")==row.actor and offer.service.provider==row.actor and offer.service.capability=="train" and npc.confirm(consumer,offer).ok)
+	if not h.result().ok: return
+	if h.rendered: await h.capture(h.host,"inn")
+	var lot: String = row.actor+"/lessons"
+	h.check("stock belongs to person",true,consumer.stores.has(lot))
+	if not h.result().ok: return
+	var stock: String = consumer.stores[lot].stock
+	var moved: bool = false
+	for index in row.poses.size():
+		if row.point==row.poses[index]: continue
+		moved = npc.relocate(consumer,h.core.interactions.target().target,index)
+		if moved: break
+	h.check("same person moves",true,moved)
+	if not h.result().ok: return
+	offer = await _choose(h,row)
+	h.check("one owner's lot after move",true,npc.confirm(consumer,offer).ok and consumer.stores[lot]=={"stock":stock,"work":2})
+	if not h.result().ok: return
+	var link: Dictionary = w._assembly().building_link(w._ticket,INN)
+	h.aim(link.exit.position)
+	await h.frames(5)
+	await _trip(h,use,"exterior")

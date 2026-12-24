@@ -256,8 +256,14 @@ func restored(h) -> void:
 		if not await _trip(h,use,"building"): return
 		await h.frames(8)
 		h.check("only outstanding capacity retained",true,npc.actors.is_empty() and npc.motion.poses.is_empty() and npc.visuals.live.is_empty() and npc.visuals._spare.is_empty() and npc.vacancies=={SITE:1})
-		if h.result().ok: await h._save("occupied")
+		if h.result().ok and await load("res://tests/placed_cases.gd").new().visit(h):
+			h.expected.clerk = h.core.placed_people.people.duplicate(true)
+			h.expected.token = h.core.interactions.target().target.placed
+			await h._save("occupied")
 		return
+	h.check("restored exact clerk",h.expected.clerk,h.core.placed_people.people)
+	h.check("old placed incarnation revoked",true,h.expected.token.incarnation!=h.core.placed_people._incarnation)
+	if not h.result().ok or not await load("res://tests/placed_cases.gd").new().visit(h): return
 	provider.suppressed = true
 	await _leave(h)
 	if not h.result().ok: return
@@ -305,6 +311,8 @@ func _night_return(h) -> void:
 	_sky(h,false)
 	if not await _trip(h,use,"building"): return
 	await h.frames(8)
+	h.check("same actor on building return",h.expected.clerk,h.core.placed_people.people)
+	if not h.result().ok or not await load("res://tests/placed_cases.gd").new().visit(h,"record-00661","reentry"): return
 	await _leave(h)
 	w.context_changed.disconnect(track)
 	h.check("night return released without admissions",true,npc.vacancies.is_empty() and npc.actors.is_empty() and not h.core.climate.view.daylight)

@@ -811,6 +811,9 @@ func finish(ticket: Dictionary) -> Dictionary:
 	var room: Dictionary = _stage.input.identity if _stage.input.get("automatic",false) and ticket.request.area.kind == "interior" else {}
 	var mechanism_result: Dictionary = mechanisms.prepare(self,_stage.bindings,ticket.request.layout,ticket,room,_stage.input)
 	if not mechanism_result.ok: return _discard("invalid_mechanisms",mechanism_result.reason)
+	if _stage.map_runtime.has("people"):
+		var placed: Dictionary = _stage.map_runtime.people.qualify(_stage,mechanisms)
+		if not placed.ok: return _discard(placed.kind,placed.reason)
 	for key: String in _stage.bindings:
 		var binding: Dictionary = _stage.bindings[key].duplicate(true)
 		binding.erase("node")
@@ -1164,6 +1167,7 @@ func registered(ticket: Dictionary) -> bool:
 	var mechanisms: Node = runtime.mechanisms
 	if not is_instance_valid(mechanisms) or mechanisms.get_parent() != root or mechanisms.ticket != ticket: return false
 	var checked := 0
+	if runtime.has("people") and not runtime.people.registered(root,space): return false
 	for body: StaticBody3D in runtime.collision:
 		if not is_instance_valid(body) or not root.is_ancestor_of(body) or PhysicsServer3D.body_get_space(body.get_rid()) != space or PhysicsServer3D.body_get_shape_count(body.get_rid()) < 1: return false
 		if mechanisms.colliders.has(body.get_instance_id()):

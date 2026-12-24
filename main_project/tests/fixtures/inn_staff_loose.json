@@ -1,0 +1,22 @@
+{
+  "domain": "world.arrivals",
+  "path": "packs/ph",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "entrance",
+      "value": {
+        "placed": {
+          "slots": {
+            "packs/inn.staff#clerk": {
+              "art": [184,2]
+            },
+            "packs/inn.staff#assistant": {
+              "art": [184,2]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

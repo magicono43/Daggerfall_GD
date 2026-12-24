@@ -1,0 +1,405 @@
+extends RefCounted
+## NPC-004. A room drafts identities against this branch's current counter.
+## Only a committed crossing publishes new facts. Retiring LOC releases the
+## physical incarnation, not the person, their name, or a current obligation.
+const Policy = preload("res://scripts/data/placed_policy.gd")
+const Buildings = preload("res://scripts/world/building_routes.gd")
+const Access = preload("res://scripts/econ/provider_access.gd")
+var _core: WeakRef
+var shell: WeakRef
+var persistence: RefCounted
+var serial := 0
+var revision := 0
+var people := {}
+var origins := {}
+var changes := {}
+var restrictions := {}
+var reservations := {}
+var live: RefCounted
+var _ticket := {}
+var _incarnation := ""
+var _scope := ""
+var _consumer: WeakRef
+var _choice := {}
+var _sequence := 0
+var _dispatching := false
+var _time_dirty := false
+var _by_actor := {}
+
+func _init(core: RefCounted) -> void:
+	_core = weakref(core)
+	persistence = preload("res://scripts/npc/placed_native.gd").new(self)
+
+func retire(_session: String) -> void:
+	_clear()
+	serial = 0
+	revision = 0
+	people = {}
+	origins = {}
+	changes = {}
+	restrictions = {}
+	reservations = {}
+	_consumer = null
+	_scope = ""
+	persistence.retire()
+
+func _clear() -> void:
+	live = null
+	_ticket = {}
+	_choice = {}
+	_by_actor = {}
+	_time_dirty = false
+
+static func origin(room: Array, key: String, role: String) -> String:
+	return (key if key.begins_with("packs/") else Policy.address(room)+"|"+key)+"|"+role
+
+func _assign(room: RefCounted, row: Dictionary, role: String, look: Dictionary, faction: Dictionary) -> Dictionary:
+	var key := origin(room.room,row.key,role)
+	var id: String = origins.get(key,"")
+	var known: Dictionary = people.get(id,{})
+	var assigned: String = look.get("name","")
+	var bank: String = look.get("bank",room.profile.bank)
+	var seed: int = row.seed
+	if assigned.is_empty() and faction.get("type")==4: assigned = faction.name
+	if not known.is_empty():
+		if known.host!=room.host or known.record!=row.record or known.source!=row.source or known.role!=role:
+			return room.failure(row.key,"actor source changed")
+		if assigned.is_empty(): assigned = known.name
+		bank = known.bank
+		seed = known.seed
+	elif assigned.is_empty():
+		if seed<0 or bank.is_empty(): return room.failure(row.key,"authored name or explicit generation inputs required")
+		var parts: Variant = room.profile.banks.get(bank)
+		if bank in Policy.Civil.PEOPLE:
+			var defs: RefCounted = _core.get_ref().actors.definitions
+			if room.stock_parts.is_empty():
+				var source: Dictionary = defs.query("char.biography","policy","stock")
+				if not source.ok: return room.failure(row.key,"name bank unavailable")
+				room.stock_parts = source.record.value.name_banks
+			parts = room.stock_parts.get(bank)
+		assigned = Policy.generate(bank,parts,seed,row.gender)
+	else: bank = ""
+	if assigned.strip_edges().is_empty() or assigned.length()>256: return room.failure(row.key,"invalid assigned name")
+	if id.is_empty():
+		room.next_serial += 1
+		id = "placed-"+str(room.next_serial)
+	var binding := {}
+	if role=="original" and not row.service.is_empty():
+		binding = {"id":row.service.id,"capability":row.service.capability,"owner":id if row.service.owner=="actor" else room.establishment,
+			"provider":"original" in row.service.providers}
+	if not known.is_empty() and known.service!=binding: return room.failure(row.key,"service binding changed")
+	var fact := {"offset":known.get("offset",[]),"service":binding,"host":room.host,"room":room.room,"record":row.record,"key":row.key,"role":role,
+		"source":row.source,"name":assigned,"bank":bank,"seed":seed,"gender":row.gender,"version":Policy.VERSION}
+	return {"ok":true,"actor":id,"fact":fact}
+
+func plan(room: RefCounted, key: String, spec: Dictionary, record: Dictionary) -> Dictionary:
+	var registry: RefCounted = _core.get_ref().actors.definitions
+	var faction_id := int(spec.get("faction",record.faction_id))
+	var faction := Policy.Rules._faction(registry,faction_id) if faction_id>0 else {}
+	if faction.is_empty() and faction_id>0: return room.failure(key,"missing faction "+str(faction_id))
+	var seed := -1
+	if record.has("address") and room.location_index>=0:
+		seed = (int(record.address) ^ (room.building_key+room.location_index)) & 0xffffffff
+	var source_art: Variant = record.resource if record.has("resource") else [record.texture.archive,record.texture.record]
+	var row := {"key":key,"record":record.id,"slot":Policy.address(room.room)+"|"+key,
+		"spec":spec,"source":room.source+record.id,"gender":1 if int(record.flags)&32 else 0,
+		"seed":seed,"required":spec.get("required",true),"source_art":source_art,"art":spec.get("art",source_art),
+		"faction":faction_id,"dialogue":spec.get("dialogue",true),"revision":0}
+	var service := Policy.service(room.profile,room.rule,faction,faction_id,spec,registry)
+	row.service = service
+	var principal := _assign(room,row,"original",spec,faction)
+	if not principal.ok: return principal
+	row.original = principal.actor
+	row.actor = principal.actor
+	row.provider = "original" in service.get("providers",[])
+	row.baseline = {"actor":row.original,"art":row.art,"faction":row.faction,"dialogue":row.dialogue}
+	room.allocated[row.actor] = principal.fact
+	if changes.has(row.actor):
+		var change: Dictionary = changes[row.actor]
+		if not spec.get("successors",{}).has(change.role) or (change.provider and change.role not in service.get("providers",[])):
+			return room.failure(key,"successor authorization changed")
+		var next := _successor(room,row,change.role)
+		if not next.ok or next.actor!=change.actor: return room.failure(key,"replacement changed")
+		row.merge(next.update,true)
+		row.provider = change.provider
+		room.allocated[row.actor] = next.fact
+	row.flags = restrictions.get(row.actor,{})
+	row.offset = room.allocated[row.actor].offset
+	return {"ok":true,"row":row}
+
+func _successor(room: RefCounted, row: Dictionary, role: String) -> Dictionary:
+	var spec: Dictionary = row.spec.successors[role]
+	var id := int(spec.get("faction",0))
+	var faction := Policy.Rules._faction(_core.get_ref().actors.definitions,id) if id>0 else {}
+	if id>0 and faction.is_empty(): return room.failure(row.key,"successor faction unavailable")
+	var next := _assign(room,row,role,spec,faction)
+	room.stock_parts = {}
+	if not next.ok: return next
+	next.update = {"actor":next.actor,"art":spec.get("art",row.source_art),"dialogue":spec.get("dialogue",true),
+		"faction":id,"flags":restrictions.get(next.actor,{})}
+	return next
+
+func recheck(ticket: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var loc: Node = c.world._assembly()
+	var room: RefCounted = loc._map_runtime.get("people")
+	if room==null or room.revision!=revision or loc._committed.get("ticket")!=ticket or room.room[0]!=c.world._state.location or room.version!=c.world._state.area.version:
+		return {"ok":false,"reason":"Room assignment changed before activation."}
+	var now := Buildings.hours(c,c.gates.session,room.region,room.rule)
+	if now!=room.clock: return room.failure("clock","conditions changed")
+	var player: Dictionary = c.placement.sensory_pose(c.gates.session,ticket)
+	if not player.ok: return room.failure("landing","player pose unavailable")
+	for row: Dictionary in room.rows.values():
+		if not _binding(loc,ticket,row): return room.failure(row.key,"inactive layout binding")
+		if row.active:
+			var clear: Dictionary = room.pose(row,[row.point],player)
+			if not clear.ok: return clear
+	return {"ok":true}
+
+func _binding(loc: Node, ticket: Dictionary, row: Dictionary) -> bool:
+	var read: Dictionary = loc.binding(ticket,row.identity.placement,row.record)
+	return read.ok and read.binding.identity==row.identity and read.activation==_core.get_ref().gates.session and read.activation_version==loc._committed.activation_version and read.layout_version==loc._committed.layout_version and read.content_ticket==loc.registry.content_ticket()
+
+func bound(row: Dictionary) -> bool:
+	var w: RefCounted = _core.get_ref().world
+	return live!=null and w._ticket==_ticket and _scope==w._scope and is_same(live.rows.get(row.key),row) and _binding(w._assembly(),_ticket,row)
+
+func _publish(id: String, fact: Dictionary) -> void:
+	people[id] = fact
+	origins[origin(fact.room,fact.key,fact.role)] = id
+
+func arrive(ticket: Dictionary, kind: String, restored := false) -> Dictionary:
+	_clear()
+	_scope = _core.get_ref().gates.session
+	_incarnation = "%s/%s/%s" % [OS.get_process_id(),Time.get_ticks_usec(),revision]
+	if kind!="building": return {"ok":true}
+	var checked := recheck(ticket)
+	if not checked.ok: return checked
+	var loc: Node = _core.get_ref().world._assembly()
+	var room: RefCounted = loc._map_runtime.people
+	if restored and not persistence.matches(room): return room.failure("restore","missing or changed occupied actors")
+	live = room
+	_ticket = ticket.duplicate(true)
+	for id: String in room.allocated: _publish(id,room.allocated[id])
+	serial = room.next_serial
+	room.allocated = {}
+	for row: Dictionary in room.rows.values(): _by_actor[row.actor] = row
+	revision += 1
+	return {"ok":true}
+
+func changed(row: Dictionary) -> void:
+	revision += 1
+	row.revision += 1
+	live.project(_core.get_ref().world._assembly()._committed)
+
+func time_changed(event: Dictionary) -> void:
+	if live==null or event.session!=_scope or int(event.new)/3600000==int(event.old)/3600000: return
+	_time_dirty = true
+	_refresh()
+
+func time_settled(event: Dictionary) -> void:
+	if _time_dirty and event.get("session")==_scope: _refresh()
+
+func _refresh() -> void:
+	if live==null: return
+	var now := Buildings.hours(_core.get_ref(),_scope,live.region,live.rule)
+	if not now.ok: return
+	live.clock = now
+	_time_dirty = false
+	for row: Dictionary in live.rows.values():
+		live.reconcile(row)
+		if not row.service.is_empty() or row.spec.has("presence"): row.revision += 1
+
+func pending() -> bool:
+	return live!=null and not live._pending.is_empty()
+
+func step(dt: float) -> void:
+	var c: RefCounted = _core.get_ref()
+	if c.gates.simulation() and not c.world.crossing.busy() and _scope==c.gates.session:
+		live.step(self,dt,shell.get_ref().view_camera)
+
+func target(ticket: Dictionary, body: Object) -> Dictionary:
+	if live==null or ticket!=_ticket or not live.bodies.has(body.get_instance_id()): return {}
+	var row: Dictionary = live.rows[live.bodies[body.get_instance_id()]]
+	if not live.probe.is_empty(): live.probe.lookups += 1
+	if not row.active or row.body!=body or not bound(row): return {}
+	return {"actor":row.actor,"slot":row.slot,"revision":row.revision,"incarnation":_incarnation,"activation":_core.get_ref().world._assembly()._committed.activation_version}
+
+func current(t: Dictionary) -> bool:
+	var row: Dictionary = _by_actor.get(t.get("actor"),{})
+	return not row.is_empty() and t.get("session")==_scope and t.get("collider")==row.body.get_instance_id() and t.get("placed")==target(t.get("ticket",{}),row.body)
+
+func bind_participant(owner: Object, scope: String, consumer: RefCounted) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if owner==null or owner!=c.provider or scope.is_empty() or scope!=c.gates.session or _consumer!=null or consumer==null: return false
+	for method in ["placed_request","placed_confirm","placed_observe"]:
+		if not consumer.has_method(method): return false
+	_consumer = weakref(consumer)
+	return true
+
+func _authorized(owner: Object) -> bool:
+	var c: RefCounted = _core.get_ref()
+	return _consumer!=null and owner!=null and _consumer.get_ref()==owner and _scope==c.gates.session and not c.world.crossing.busy() and not c._save_capture and not _dispatching
+
+func held(actor: String) -> bool:
+	return _choice.get("actor")==actor
+
+func cancel(owner: Object, offer: Dictionary) -> bool:
+	if not _authorized(owner) or _choice.is_empty() or offer!=_choice: return false
+	_choice = {}
+	return true
+
+func restrict_actor(owner: Object, actor: String, flag: String, on: bool) -> bool:
+	if not _authorized(owner) or not people.has(actor) or flag not in Policy.FLAGS+["hidden","muted","member","after-hours","qualified"]: return false
+	var flags: Dictionary = restrictions.get(actor,{})
+	if on: flags[flag] = true
+	else: flags.erase(flag)
+	if flags.is_empty(): restrictions.erase(actor)
+	else: restrictions[actor] = flags
+	if _by_actor.has(actor):
+		var row: Dictionary = _by_actor[actor]
+		row.flags = flags
+		live.reconcile(row)
+		changed(row)
+	else: revision += 1
+	return true
+
+func reserve(owner: Object, actor: String, action: String, quest: String, mode: String) -> bool:
+	if not _authorized(owner) or not people.has(actor) or action not in ["grab","talk"] or not Policy.ID.stable_id(quest) or mode not in ["observe","replace","release"]: return false
+	var key := actor+"/"+action
+	if mode=="release":
+		if reservations.get(key,{}).get("quest")!=quest: return false
+		reservations.erase(key)
+	else:
+		if reservations.has(key): return false
+		reservations[key] = {"actor":actor,"action":action,"quest":quest,"mode":mode}
+	if _by_actor.has(actor): changed(_by_actor[actor])
+	else: revision += 1
+	return true
+
+func relocate(owner: Object, t: Dictionary, index: int) -> bool:
+	if not _authorized(owner) or not current(t): return false
+	var row: Dictionary = _by_actor[t.actor]
+	if index<0 or index>=row.poses.size() or not live.pose(row,[row.poses[index]]).ok: return false
+	if held(row.actor): _choice = {}
+	row.offset = row.spec.poses[index].duplicate() if index>0 else []
+	people[row.actor].offset = row.offset
+	live.apply(row,true,row.poses[index])
+	changed(row)
+	return true
+
+func substitute(owner: Object, target_ref: Dictionary, next: String, disposition: String, provide: bool) -> bool:
+	if not _authorized(owner) or not current(target_ref) or disposition not in ["away","hidden"]: return false
+	var row: Dictionary = _by_actor[target_ref.actor]
+	var original: String = row.original
+	var returning := next=="original"
+	if returning== (row.actor==original) or (not returning and not row.spec.get("successors",{}).has(next)): return false
+	if provide and next not in row.service.get("providers",[]): return false
+	if returning and provide!=("original" in row.service.get("providers",[])): return false
+	var candidate: Dictionary
+	var cursor: int = live.next_serial
+	if returning:
+		candidate = {"ok":true,"actor":original,"fact":people[original],"update":row.baseline.merged({"flags":restrictions.get(original,{})},true)}
+	else: candidate = _successor(live,row,next)
+	if not candidate.ok or _by_actor.has(candidate.actor):
+		live.next_serial = cursor
+		return false
+	var proposed: Dictionary = row.merged(candidate.update,true)
+	var pixels: Dictionary = live.image(proposed.art)
+	proposed.offset = candidate.fact.offset
+	var placement: Dictionary = live.pose(proposed,live.allowed(proposed))
+	if not pixels.ok or not placement.ok or not live.permitted(proposed) or not current(target_ref):
+		live.next_serial = cursor
+		return false
+	var texture := ImageTexture.create_from_image(pixels.image)
+	if texture==null:
+		live.next_serial = cursor
+		return false
+	if held(row.actor): _choice = {}
+	if returning: changes.erase(original)
+	else: changes[original] = {"actor":candidate.actor,"role":next,"disposition":disposition,"provider":provide}
+	_by_actor.erase(row.actor)
+	row.merge(candidate.update,true)
+	row.provider = provide
+	row.offset = proposed.offset
+	_by_actor[row.actor] = row
+	row.sprite.texture = texture
+	live.apply(row,true,placement.point)
+	serial = live.next_serial
+	_publish(row.actor,candidate.fact)
+	changed(row)
+	return true
+
+func _offer(row: Dictionary, action: String, mapping: String) -> Dictionary:
+	var w: RefCounted = _core.get_ref().world
+	var service := Access.resolve(live,row)
+	var claim: Dictionary = reservations.get(row.actor+"/"+action,{})
+	var dialogue: bool = row.dialogue and not row.flags.get("muted",false) and not row.flags.get("hidden",false)
+	var route := "service" if not service.is_empty() and mapping!="dialogue" else "dialogue"
+	if claim.get("mode")=="replace": route = "quest"
+	return {"session":_scope,"actor":row.actor,"slot":row.slot,"room":live.room.duplicate(),
+		"establishment":live.establishment,"faction":row.faction,"action":action,"mapping":mapping,
+		"route":route,"service":service,"dialogue":dialogue,"reservation":claim.duplicate(),
+		"incarnation":_incarnation,"revision":row.revision,"access":w.interaction_revision(),"activation":w._assembly()._committed.activation_version,
+		"sequence":_sequence}
+
+func _line(key: String, values := {}) -> String:
+	if shell==null or shell.get_ref()==null or _scope.is_empty(): return ""
+	var locale: String = shell.get_ref().host.controller.providers.presentation.locale
+	var found := preload("res://scripts/data/text_catalog.gd").lookup(_core.get_ref().actors.definitions,"hud","placed."+key,locale)
+	if not found.ok: return ""
+	return preload("res://scripts/save/presentation.gd").literal(found.tokens,values)
+
+func _refusal(reason: String, offer := {}) -> Dictionary:
+	var move: RefCounted = _core.get_ref().interactions
+	var line := _line(reason)
+	if line.is_empty() and not _scope.is_empty():
+		var policy: Dictionary = move.policy("npc-visible")
+		if policy.ok: line = policy.record.value.feedback.unavailable
+	return move.result("blocked",line,"mode_unavailable").merged({"denial":reason,"interaction":offer})
+
+func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if move!=c.interactions or not current(t) or not c.gates.gameplay_input() or c.world.crossing.busy() or _dispatching: return _refusal("stale")
+	var row: Dictionary = _by_actor[t.actor]
+	if action=="info": return move.result("handled",_line("info",{"name":people[row.actor].name}),"person")
+	if action not in ["talk","grab"] or mapping=="unavailable": return _refusal("unavailable")
+	if not _choice.is_empty(): return _refusal("busy")
+	_sequence += 1
+	var offer := _offer(row,action,mapping)
+	if row.flags.get("hidden",false): return _refusal("unstaffed",offer)
+	var denied: String = offer.service.get("reason","") if offer.route=="service" else ""
+	var consumer: Object = _consumer.get_ref() if _consumer!=null else null
+	if offer.route=="dialogue" and not offer.dialogue: return _refusal("muted",offer)
+	if consumer==null:
+		return _refusal("reserved" if not offer.reservation.is_empty() else ("unavailable" if denied.is_empty() else denied),offer)
+	_dispatching = true
+	if offer.reservation.get("mode")=="observe":
+		var result: Variant = consumer.placed_observe(offer.duplicate(true))
+		if result!={"effect_free":true}:
+			_dispatching = false
+			return _refusal("unavailable",offer)
+	var response: Variant = consumer.placed_request(offer.duplicate(true))
+	_dispatching = false
+	if not current(t) or not move._current(t) or offer!=_offer(row,action,mapping): return _refusal("stale")
+	if not denied.is_empty() and (not offer.dialogue or response!="dialogue"): return _refusal(denied,offer)
+	if response!=offer.route and (response!="dialogue" or not offer.dialogue or offer.route=="quest"): return _refusal("unavailable",offer)
+	_choice = offer.merged({"selected":response})
+	return move.result("handled",_line(denied) if not denied.is_empty() else "","mode_unavailable").merged({"interaction":_choice.duplicate(true)})
+
+func confirm(owner: Object, offer: Dictionary) -> Dictionary:
+	if not _authorized(owner) or _choice.is_empty() or offer!=_choice: return _refusal("stale")
+	_choice = {}
+	var move: RefCounted = _core.get_ref().interactions
+	var t: Dictionary = move.target().get("target",{})
+	if t.get("actor")!=offer.actor or not current(t) or not move._access(t,true).ok: return _refusal("stale")
+	var row: Dictionary = _by_actor[offer.actor]
+	var policy: Dictionary = move.policy("npc-visible").record.value.placed
+	if t.distance>policy.reach or offer!=_offer(row,offer.action,policy[offer.action]).merged({"selected":offer.selected}): return _refusal("stale")
+	if offer.selected=="service" and not offer.service.reason.is_empty(): return _refusal(offer.service.reason)
+	# Consume before calling the sole effect owner. Neither reopening nor
+	# repeated confirmation can replay this handoff.
+	_dispatching = true
+	var accepted: Variant = owner.placed_confirm(offer.duplicate(true))
+	_dispatching = false
+	return move.result("handled") if accepted==true else _refusal("unavailable")

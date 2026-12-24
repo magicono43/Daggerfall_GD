@@ -210,6 +210,7 @@ func outside(h, loaded: bool) -> void:
 		if not await terrain._place(h,x,a.center[2]-58.575,-90): return
 	if h.stage in ["town-fast-day","town-fast-retry"]:
 		if not await towns._settle_streets(h,"source_street"): return
+		if h.stage=="town-fast-day" and not await _home_shop(h,false): return
 		var crowd := preload("res://tests/civilian_cases.gd").new()
 		if not crowd._bind(h): return
 		providers.append(crowd.provider)
@@ -493,6 +494,32 @@ func _refusals(h, v: Control) -> void:
 	v.refresh()
 	h.check("expiry spends nothing",true,[w.spatial.point(),facts(h).coins]==beginning and c.calendar.query().timestamp==now)
 
+func _home_shop(h, returning: bool) -> bool:
+	var people := preload("res://tests/placed_cases.gd").new()
+	var w: RefCounted = h.core.world
+	if returning:
+		for corner in [Vector2(152,848),Vector2(62.6,848),Vector2(62.6,856.625)]:
+			if not await towns._leg(h,"home "+str(corner),corner): return false
+	h.aim(Vector3(60.8,129.175,856.625)+w.spatial.translation)
+	await h.frames(5)
+	await map.press(h,KEY_3)
+	await towns._clear_feedback(h)
+	var info: Dictionary = await map.move._click_entrance(h)
+	h.check("home sign","First Class Supply Store",info.get("reason",""))
+	if not h.result().ok: return false
+	await map.press(h,KEY_2)
+	if not await towns._trip(h,map.move,"building"): return false
+	await h.frames(8)
+	var label := "revisit" if returning else "before"
+	if not await people.visit(h,people.CLERK,label): return false
+	if returning:
+		var before: Dictionary = h.observations.before
+		var after: Dictionary = h.observations.revisit
+		h.check("same actor, name and service after travel",true,before.actor==after.actor and before.people==after.people and before.grab.interaction.service==after.grab.interaction.service and before.target.incarnation!=after.target.incarnation)
+		if not h.result().ok: return false
+	await towns._leave(h)
+	return h.result().ok
+
 func _shop(h) -> bool:
 	var w: RefCounted = h.core.world
 	var owner: Dictionary = w.residency._jobs.get(AWAY+"/placement-00000",{})
@@ -524,6 +551,7 @@ func _shop(h) -> bool:
 	await map.press(h,KEY_2)
 	if not await towns._trip(h,map.move,"building"): return false
 	await h.frames(8)
+	if not await load("res://tests/placed_cases.gd").new().visit(h,"record-00602","market"): return false
 	var link: Dictionary = w._assembly().building_link(w._ticket,towns.SHOP)
 	h.check("market return",true,not link.is_empty())
 	if not h.result().ok: return false
@@ -731,7 +759,9 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 			h.check("daylight walkers",true,c.climate.view.daylight and before_walk.people.keys().any(func(id):return after_walk.people.has(id) and before_walk.people[id].foot!=after_walk.people[id].foot))
 			if h.rendered: h.check("settled daylight before fade",true,h.observations.reveal.sky.daylight and h.observations.reveal.people>0)
 		if not h.result().ok: return
-	if h.stage=="town-fast-day" and h.rendered and h.result().ok: await _show_return(h)
+	if h.stage=="town-fast-day":
+		if h.rendered: await _show_return(h)
+		if not h.result().ok or not await _home_shop(h,true): return
 	var job: Dictionary = w.residency._jobs.get(AWAY+"/placement-00000",{})
 	if not job.is_empty():
 		h.observations.doors = {}

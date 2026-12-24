@@ -1,10 +1,19 @@
 # IMP-027 Increment 1 · Outdoor civilians
 
-**2026-12-23 · Implementation and focused checks for user review.**
+**2026-12-23 · Implementation and focused checks.**
 [Assignment](../handoffs/IMP-027-INCREMENT-1-PROMPT.md) ·
 [task and remaining increments](../tasks/IMP-027.md#approved-population-increments) ·
 [M3](../M3_WORLD_LOCATIONS_AND_TRAVEL.md#outdoor-civilians) ·
 [installed example](../../../main_project/content/geography/MAPS.md#outdoor-civilian-package)
+
+## User acceptance
+
+On 2026-12-23 the user confirmed **IMP-027 Increment 1 complete** at
+`a91d8be2`. This accepts outdoor civilians on foot, after building exits,
+on Fast Travel arrivals and through native continuation. The next
+[placed people and services assignment](../handoffs/IMP-027-INCREMENT-2-PROMPT.md)
+uses the same towns and occupied buildings. The recorded evidence and
+controlled-provider limits below still apply. This acceptance adds no runs.
 
 ## Try the streets
 
@@ -513,7 +522,7 @@ live saves, mods, classic data or references.
 
 ## Remaining work
 
-User review and acceptance remain open. Use a fresh native save.
+Use a fresh native save for this schema.
 `base/civilians` is required. Earlier saves without it have no migration.
 Increment 2 covers placed interiors, services and LOC-007. Increment 3
 covers broader naming, furniture and property. The watch is a pedestrian

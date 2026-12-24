@@ -23,7 +23,9 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	for id: String in records:
 		var info: Dictionary = records[id].value.info_reach
 		_ray_metres = maxf(_ray_metres,info.corpse)
-		if id == "npc-visible": _ray_metres = maxf(_ray_metres,info.npc)
+		if id == "npc-visible":
+			_ray_metres = maxf(_ray_metres,info.npc)
+			if records[id].value.has("placed"): _ray_metres = maxf(_ray_metres,records[id].value.placed.info_reach)
 
 func read_only_index(ticket: int) -> Dictionary:
 	if ticket != _ticket or _ray_metres <= 0.0: return {"ok":false}
@@ -38,6 +40,7 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: retur
 func validate_record(id: String, v: Dictionary) -> String:
 	var fields := ["schema","kind","reach","info_reach","modes","mode_labels","description","private_prompt","feedback","arrow_shortcut","access","provenance"]
 	var npc := id == "npc-visible"
+	if npc and not v.has("placed"): return "Missing placed person controls."
 	if v.has("loot_right_click"):
 		fields.append("loot_right_click")
 		if npc or typeof(v.loot_right_click) != TYPE_BOOL: return "Container right-click policy must be boolean."
@@ -55,6 +58,11 @@ func validate_record(id: String, v: Dictionary) -> String:
 		for reason: Variant in v.take_on_equip_refusal:
 			if reason not in ["broken","career_restriction"] or reasons.has(reason): return "Expected unique broken or career_restriction reasons."
 			reasons[reason] = true
+	if v.has("placed"):
+		fields.append("placed")
+		var p: Variant = v.placed
+		if not npc or not E.keys(p,["reach","info_reach","steal","grab","info","talk"]) or not E.number(p.reach,0.05,MAX_ACTION_METRES) or not E.number(p.info_reach,0.05,MAX_SIGHT_METRES): return "Invalid placed person reach."
+		if p.info!="describe" or p.steal!="unavailable" or p.grab not in ["interact","dialogue","unavailable"] or p.talk not in ["interact","dialogue","unavailable"]: return "Invalid placed person mode."
 	if v.has("sight"):
 		fields.append("sight")
 		if not E.keys(v.sight,["a","an"] if npc else ["dead","person"]): return "Complete subject descriptions required."

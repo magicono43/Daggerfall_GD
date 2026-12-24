@@ -48,14 +48,16 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage.begins_with("area-") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage.begins_with("area-") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if case_mode in ["rdb-mod","rdb-mod-play"] or stage == "rdb-changed":
 		check("installed gates and loose offset",true,load("res://tests/classic_dungeon_cases.gd").install(self))
 		if not result().ok: return result()
 	if stage.begins_with("town-"):
-		if stage in ["town-crowd-mod","town-crowd-mod-read","town-crowd-invalid"]:
+		if stage.begins_with("town-placed") and stage!="town-placed-inputs":
+			check("placed package setup",true,load("res://tests/placed_cases.gd").setup(self))
+		elif stage in ["town-crowd-mod","town-crowd-mod-read","town-crowd-invalid"]:
 			check("street content setup",true,load("res://tests/civilian_mod_cases.gd").install(self))
 		elif stage.begins_with("town-fast"):
 			check("travel content setup",true,load("res://tests/fast_travel_cases.gd").install(self))
@@ -122,7 +124,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
-	if stage in ["town-invalid","town-auto-mod","town-map-invalid","town-fast-invalid","town-crowd-invalid"] and not load("res://tests/settlement_cases.gd").recover(self): return result()
+	if stage in ["town-invalid","town-auto-mod","town-map-invalid","town-fast-invalid","town-placed-invalid","town-crowd-invalid"] and not load("res://tests/settlement_cases.gd").recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
@@ -161,6 +163,12 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("active publication refuses staging","locked",locked.prepare(host.controller.mods,false).get("kind"))
 		check("valid policy still readable",true,published==locked.content_ticket() and policy==locked.point_query("world.arrivals",{"op":"travel","host":"packs/ph#exterior"}))
 		return result()
+	if stage=="town-placed-invalid":
+		load("res://tests/placed_cases.gd").published(self)
+		return result()
+	if stage=="town-placed-inputs":
+		load("res://tests/placed_cases.gd").new().inputs(self)
+		return result()
 	if stage=="town-crowd-inputs":
 		load("res://tests/civilian_cases.gd").new().inputs(self)
 		return result()
@@ -187,7 +195,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage == "remains-read":
 		await disposition.read_back(self)
-	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
+	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -579,6 +587,9 @@ func _play() -> void:
 			return
 		if stage.begins_with("town-crowd"):
 			await load("res://tests/civilian_cases.gd").new().outside(self)
+			return
+		if stage.begins_with("town-placed"):
+			await load("res://tests/placed_cases.gd").new().outside(self)
 			return
 		await load("res://tests/settlement_cases.gd").new().outside(self)
 		return
@@ -984,7 +995,7 @@ func _save(label: String) -> bool:
 
 func _reader() -> void:
 	if stage in ["rdb-actions","rdb-strike"] and expected.has("rdb-read"): expected[stage] = expected["rdb-read"]
-	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-room","town-auto-read","town-map-read","town-crowd-inside"] else "outside"]
+	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-room","town-auto-read","town-map-read","town-placed-read","town-crowd-inside"] else "outside"]
 	elif stage == "area-map":
 		if case_mode == "discovery-stock" and expected.has("reader"): expected[stage] = expected.reader
 	elif stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
@@ -1020,7 +1031,7 @@ func _reader() -> void:
 		observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
 		check("incompatible bed cannot reveal or replay",true,observed.is_empty() and not core.snapshot().ready and not core.gates.simulation() and boundaries.is_empty() and outcomes.is_empty() and observations.refusal.get("reconstruction_failure",{}).get("reason") == "Saved terrain support changed.")
 		return
-	if (stage.begins_with("rdb-") or stage.begins_with("town-fast") or stage.begins_with("town-crowd")) and observed.is_empty(): observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
+	if (stage.begins_with("rdb-") or stage.begins_with("town-fast") or stage.begins_with("town-placed") or stage.begins_with("town-crowd")) and observed.is_empty(): observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
 	check("separate process reconstructed",true,core.snapshot().ready and observed.size() == 1)
 	if observed.is_empty(): return
 	var after: Dictionary = observed[0]
@@ -1069,6 +1080,9 @@ func _reader() -> void:
 			return
 		if stage.begins_with("town-crowd"):
 			if result().ok: await load("res://tests/civilian_cases.gd").new().restored(self)
+			return
+		if stage=="town-placed-read" and result().ok:
+			await load("res://tests/placed_cases.gd").new().restored(self)
 			return
 		if result().ok: await load("res://tests/settlement_cases.gd").new().restored(self)
 		return

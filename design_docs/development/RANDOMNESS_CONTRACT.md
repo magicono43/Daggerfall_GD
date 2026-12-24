@@ -81,6 +81,28 @@ hashlib/PCG calculation gives initstate `038e3b7282817983`, initseq
 See the [sensing contract](NPC_SENSING_CONTRACT.md) for eligibility and clocks and
 the [execution ledger](evidence/IMP-020-INCREMENT-2-2026-11-29.md) for exact versions.
 
+## IMP-027 placed names
+
+NPC settles a name when a room assignment first commits. An authored
+display name takes priority, followed by the published individual faction
+name (type 4). For a generated name, `rmb-person-v1` uses gender bit 0x20,
+the record's classic source address XOR (building key + MAPS location
+ordinal), and the resolved regional or explicit bank. The building key
+packs grid X, grid Y and building index at shifts 16, 8 and 0 with DFU's
+zero-key sentinel. The seed selects parts using an isolated
+`classic_random.gd` instance. No session, street, enemy or sign stream is
+advanced. Distinct identities may have equal names.
+
+For the [Gothway clerk](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md),
+flags 13, address 35475, key 196622 and ordinal 197 give male Breton
+seed 232000 and **Uthywyr Ashford**. Burgley's merchant uses seed 29583
+and **Edwyctor Woodhouse**. Stock banks come from the published character
+policy. Explicit multipart banks require each selected part, allow zero
+surname parts and preserve case, spacing, punctuation and Unicode.
+On an aborted activation release the uncommitted names and cursor.
+Read settled names on redisplay, retry, revisit and load. A compatible
+bank change only affects future draws. See [the SAVE boundary](SAVE_NATIVE_OWNER_CONTRACT.md#placed-people).
+
 ## IMP-027 outdoor civilians
 
 CORE binds two additional `rpg-rng-v1` purposes solely to

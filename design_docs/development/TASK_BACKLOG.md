@@ -1,7 +1,8 @@
-**2026-12-23 · [Fast Travel accepted for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance).**
-Following [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance)
-and [IMP-026 Increment 2](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance),
-[IMP-027 Increment 1, outdoor civilians](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md) awaits user review.
+**2026-12-23 · [IMP-027 Increment 1 accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance).**
+Outdoor civilians now use the streets reached through [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance),
+[IMP-026 Increment 2](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance)
+and [M3 Fast Travel](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance).
+[Increment 2, placed people and services](handoffs/IMP-027-INCREMENT-2-PROMPT.md) is next.
 IMP-026, IMP-027, IMP-059 and M3 remain open.
 
 **2026-12-22 · M3 order approved.** Follow the [five assignments](M3_WORLD_LOCATIONS_AND_TRAVEL.md#delivery-order).

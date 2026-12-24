@@ -217,6 +217,30 @@ See [scope and evidence](evidence/PH-21-CROSSING.md).
 
 # Native local reconstruction owner records
 
+## Placed people
+
+[IMP-027 Increment 2](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md)
+adds required `base/placed` (`placed-people-v1`) to the local native profile.
+The supported format requires this owner even if no interiors have been
+visited. There is no implicit migration of a missing owner or changed key.
+
+| Owner and fact | Consumers and release |
+| --- | --- |
+| DATA owns the current layout, room overrides, resources, role rules, field provenance and name banks. | Resolve under the locked content ticket. Release indexes with the publication. Never save the definition graph. |
+| NPC owns the identity cursor and actor assignments. Each stores the host, five-part room, local key, source block and payload guard, record, role, settled name and generation inputs, any explicit move and original service binding. | LOC, MOVE, future personal and quest owners and restore need the same actor after unloading. Retain current assignments for that branch, including displaced people. Read current appearances, authored names and conditions from compatible definitions. Retire in-memory indexes with the session. |
+| NPC owns current substitutions, dispositions, provider authority, individual restrictions and actor/action reservations. | On return, end of the restriction or release by the reserving owner remove the corresponding claim. ECON checks service identity, capability, ownership, provider, hours and permission before dispatch. Keep inventory, settlement, personal history and quest progress with their own owners. No test participant state is native game state. |
+| LOC owns live room rows, views, bodies and deferred changes. NPC owns one unconfirmed handoff. | The active room and exact slot-to-actor map join WORLD. Rebuild geometry and eligibility before reveal. Never serialize a node, visibility timer, hold, activation token, choice or completed interaction. Consume or cancel a choice before saving. Revoke it on departure, replacement or movement. Drop the staged room on abort and the live incarnation on departure. |
+
+Validate shape and references including unloaded assignments, matching
+WORLD room, original and successor links, slot uniqueness, offsets and
+service authority. Reject unsupported records through SAVE recovery.
+Install facts in early reconstruction, register actor identities during
+hydrate and join the occupied room before reveal. Retry cannot replay a
+greeting, entry, discovery, transaction or quest. Street vacancies remain
+in [base/civilians](#outdoor-civilians). [Parent street, room doors and
+dormant dungeon](#occupied-buildings-and-their-parent-street) retain their
+existing owners. Full world and QUEST recovery remain with IMP-038.
+
 ## Outdoor civilians
 
 [IMP-027 Increment 1](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md) adds required

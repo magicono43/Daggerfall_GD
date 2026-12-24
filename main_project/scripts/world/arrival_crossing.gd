@@ -84,7 +84,7 @@ func request(owner: Object, target: Dictionary) -> Dictionary:
 		"content_ticket":lease.content,"preparation":"world-arrival-v1","layout":selected.destination,
 		"arrival":{"kind":"doorway","route":route.arrival,"doorway":route.doorway}}
 	if intent == "exit": request_data.area = {"kind":"exterior"}
-	elif building: request_data.area = Buildings.room(route.child)
+	elif building: request_data.area = Buildings.room(route.child,route.site)
 	var provider: RefCounted = _factory.call() if _factory.is_valid() else Local.new()
 	_work = {"ticket":ticket,"phase":"black","intent":intent,"target":target.duplicate(true),"route":route,
 		"revision":world().interaction_revision(),"lease":lease,"request":request_data,"provider":provider,
@@ -528,6 +528,9 @@ func _commit(ticket: Dictionary, checked: Dictionary, definition: String) -> voi
 	_mark("reset")
 	if _work.building and (not current(ticket) or world().interaction_revision() != _work.revision+1 or not c.placement.crossing_pose_current(self,layout)):
 		return _fail("Building authority or placement lost before release.")
+	if _work.kind=="building":
+		var staff: Dictionary = c.placed_people.recheck(layout)
+		if not staff.ok: return _fail(staff.reason)
 	var visit: Dictionary = Buildings.verify_destination(world(),ticket.scope) if _work.building else world().visit.publish(ticket,_work.kind,_work.route)
 	while visit.get("ok",false) and visit.get("pending",false):
 		_work.phase = "constructing"

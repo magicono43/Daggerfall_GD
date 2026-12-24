@@ -1,0 +1,105 @@
+{
+  "domain": "world.arrivals",
+  "path": "packs/ph",
+  "operation": "patch",
+  "entries": [
+    {
+      "id": "entrance",
+      "value": {
+        "placed": {
+          "banks": {
+            "packs/inn.staff#family": {
+              "male": [
+                ["Éloi"]
+              ],
+              "female": [
+                ["Éloi"]
+              ],
+              "surname": [],
+              "join": " "
+            }
+          },
+          "slots": {
+            "packs/inn.staff#clerk": {
+              "room": ["packs/classic#place-04328","packs/classic#place-04328","placement-00003","building-0014","general-store"],
+              "record": "record-00661",
+              "bank": "packs/inn.staff#family",
+              "art": [184,17],
+              "required": true,
+              "poses": [
+                [0,0,-0.35],
+                [0,0,0]
+              ],
+              "conditions": ["ownership","faction","quest","permission"],
+              "successors": {
+                "deputy": {
+                  "name": "Éloi",
+                  "art": [184,17]
+                },
+                "visitor": {
+                  "name": "Léa d’Or"
+                }
+              },
+              "service": {
+                "id": "sell-repair",
+                "owner": "establishment",
+                "capability": "sell-repair",
+                "hours": "building",
+                "providers": ["original","deputy"],
+                "contexts": [
+                  ["packs/classic#place-04328","packs/classic#place-04328","placement-00003","building-0014","general-store"]
+                ]
+              }
+            },
+            "packs/inn.staff#assistant": {
+              "room": ["packs/classic#place-04328","packs/classic#place-04328","placement-00003","building-0014","general-store"],
+              "record": "record-00661",
+              "extra": true,
+              "name": "Éloi",
+              "art": [184,17],
+              "poses": [
+                [0,0,-1.45],
+                [0,0,1],
+                [-1.2,0,-1.6]
+              ],
+              "service": {
+                "id": "training",
+                "owner": "establishment",
+                "capability": "train",
+                "hours": "building",
+                "providers": ["original"],
+                "contexts": [
+                  ["packs/classic#place-04328","packs/classic#place-04328","placement-00003","building-0014","general-store"]
+                ]
+              }
+            },
+            "packs/inn.staff#itinerant": {
+              "room": ["packs/classic#place-04329","packs/classic#place-04329","placement-00000","building-0009","rmb-00000-0009"],
+              "record": "record-00491",
+              "faction": 0,
+              "name": "Ra'zirr",
+              "poses": [
+                [-7.8,0,-2.0],
+                [-8.15,0,-2.0],
+                [-7.45,0,-2.0],
+                [-7.8,0,-1.5],
+                [-7.8,0,-1.0],
+                [-7.8,0,-0.65]
+              ],
+              "service": {
+                "id": "lessons",
+                "owner": "actor",
+                "capability": "train",
+                "hours": "always",
+                "providers": ["original"],
+                "contexts": [
+                  ["packs/classic#place-04329","packs/classic#place-04329","placement-00000","building-0009","rmb-00000-0009"]
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

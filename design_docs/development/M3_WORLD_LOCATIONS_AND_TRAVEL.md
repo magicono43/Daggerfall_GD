@@ -1,10 +1,13 @@
 # M3 playable locations, World Map and Fast Travel
 
+**2026-12-23 · [Outdoor civilians accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance).**
+[Placed people and services](#placed-people-and-services) follow on the
+same route.
+
 **2026-12-23 · [Fast Travel accepted for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance).**
 The paid walk from Gothway Garden to Burgley and free camp return include
 native continuation, an accessible market and the M3 environment and
-progression contributions. [Outdoor civilians](#outdoor-civilians) are ready
-for user review. Population, quest and M4 provider checks remain open.
+progression contributions. Later service, quest and M4 checks remain open.
 
 **2026-12-23 · [Local maps and World Map selection accepted](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance).**
 The [M3 Fast Travel prompt](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md) takes
@@ -29,7 +32,7 @@ and feature owners still apply. M3 is open. This plan starts no implementation.
 | 2 | [Playable world locations](#playable-world-locations) · [Accepted](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) | Walk from the PH exterior to a real settlement, enter and leave a building, and reach a working dungeon entrance through the same world. |
 | 3 | [Local maps and World Map](#local-maps-and-world-map) · [Accepted](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance) | IMP-026 Increment 2 and the destination selection part of IMP-059 Increment 1 let the player browse regions and select a known site. |
 | 4 | [Fast Travel](#fast-travel) · [Accepted for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) | The quote in IMP-059 Increment 1 and M3 portions of Increments 2 and 3 cover confirmation, elapsed time and costs, playable arrival and reload. |
-| 5 | [IMP-027](tasks/IMP-027.md) · [Outdoor civilians in review](#outdoor-civilians) | Populate the same places with civilians, placed people and services. Reach them by foot and Fast Travel. |
+| 5 | [IMP-027](tasks/IMP-027.md) · [Outdoor civilians accepted](#outdoor-civilians) | Continue with [placed people and services](#placed-people-and-services), then names and property. Reach the same places by foot and Fast Travel. |
 
 On 2026-12-22 the user accepted discovery facts at `2ac8d03` following
 [IMP-025](tasks/IMP-025.md) and [IMP-057](tasks/IMP-057.md). The accepted
@@ -180,13 +183,13 @@ full provider requirements for [IMP-051](tasks/IMP-051.md).
 
 ## Outdoor civilians
 
-**2026-12-23 · [Implementation and targeted evidence](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md).**
+**2026-12-23 · [Increment 1 accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance).**
 The ordinary street owner now serves the walk into Gothway Garden, occupied
 building returns, the paid trip to Burgley, cold continuation and return
 by daylight or after dark. See the [short route](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#try-the-streets)
 and [installed package](../../main_project/content/geography/MAPS.md#outdoor-civilian-package).
 Conversation and committed civilian outcomes have checked boundaries
-with controlled providers. User acceptance and the later live joins remain open.
+with controlled providers. The later live integrations remain open.
 
 The [Increment 1 assignment](handoffs/IMP-027-INCREMENT-1-PROMPT.md)
 covers NPC-001 through NPC-003 on real settlement streets. Approach the
@@ -195,6 +198,25 @@ from a building and reload. Check quiet streets after dark, visit
 vacancies and actor identity across scene reuse. Placed people and
 services follow in Increment 2. Wider name banks and property follow in
 Increment 3. Keep the later service and quest travel checks open.
+
+## Placed people and services
+
+[Implementation evidence and the player route](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md)
+cover Gothway Garden, the generated market and an installed independent
+provider at a Burgley inn. The [native record](SAVE_NATIVE_OWNER_CONTRACT.md#placed-people)
+keeps staff assignments separate from [outdoor civilians](#outdoor-civilians).
+[The package example](../../main_project/content/geography/MAPS.md#placed-people-package)
+shows how to move, dress, name and authorize providers. Pending services
+explain their status without granting a transaction. Acceptance remains
+with the user. Increment 3, IMP-027 and M3 are open.
+
+The [Increment 2 assignment](handoffs/IMP-027-INCREMENT-2-PROMPT.md)
+connects NPC-004 and LOC-007 to real buildings. Check the same clerk and
+establishment after a return trip and an indoor load. Reevaluate individual
+presence and current service access separately. A change of staff must
+preserve establishment obligations and invalidate the previous interaction.
+Live quests, conversation, trade and world restore follow with IMP-029,
+IMP-030, IMP-037 and IMP-038.
 
 ## Evidence for each assignment
 

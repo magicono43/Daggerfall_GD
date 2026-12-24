@@ -69,7 +69,9 @@ func _select_placements(input: Dictionary, request: Dictionary) -> Dictionary:
 	if not area is Dictionary or area.get("kind") not in ["exterior","interior"]: return _result("invalid","Explicit exterior or scoped interior area required.")
 	if area.kind == "exterior" and area.size() != 1: return _result("invalid","Exterior area has only kind.")
 	if area.kind == "interior":
-		if area.size() != 4: return _result("invalid","Interior requires placement, building and independent instance identity.")
+		var occupied: bool = request.preparation in ["world-arrival-v1","native-local"]
+		if occupied and (not Streets.Geo.valid_ref(area.get("site")) or not Streets.Geo.valid_ref(area.get("host"))): return _result("invalid","Occupied interior requires an actual settlement and street host.")
+		if area.size() != (6 if occupied else 4): return _result("invalid","Interior requires placement, building and independent instance identity.")
 		for field in ["placement","building","instance"]:
 			if not preload("res://scripts/mod/package_library.gd").valid_id(area.get(field)): return _result("invalid","Stable scoped interior identity required.")
 	var selected: Array = input.data.placements.filter(func(p: Dictionary): return p.context == "exterior" or (p.context == "interior" and area.kind == "interior"))
@@ -227,21 +229,29 @@ func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dicti
 	for person: Dictionary in grid.people:
 		if person.interior == area.get("instance",""): people[person.record] = person
 	_stage.occupants = {}
+	var sources := {}
 	for r: Dictionary in _records(block,p):
 		if r.type not in ["flat","person"]: continue
-		var t: Dictionary = r.texture
+		var t: Dictionary = r.get("texture",{})
 		var actor: bool = r.type == "person"
-		if not actor:
+		if not actor and not t.is_empty():
 			if t.archive == 199:
 				if t.record in [15,16,19]: return _result("provider_pending","Required encounter or treasure marker "+r.id)
 				continue
 			var selector: Dictionary = registry.point_query("av.world-presentation",{"archive":t.archive,"record":t.record})
 			if not selector.ok: return selector
 			if not selector.profile.is_empty(): continue # Already bound by _prepare_scenery.
-		elif not people.has(r.id) or people[r.id].faction != r.faction_id or not Streets.N.equal_input(people[r.id].texture,[t.archive,t.record]):
-			return _result("provider_pending","Required placed person changed at "+p.id+"/"+r.id)
+		elif actor:
+			var expected: Variant = people.get(r.id,{}).get("texture")
+			var actual: Variant = r.resource if r.has("resource") else [t.archive,t.record]
+			if not people.has(r.id) or people[r.id].faction!=r.faction_id or not Streets.N.equal_input(expected,actual):
+				return _result("provider_pending","Required placed person changed at "+p.id+"/"+r.id)
+			if area.has("site"):
+				sources[r.id] = r
+				people.erase(r.id)
+				continue
 		var anchor := _record_pose(r,block,p).origin
-		var pixels: Dictionary = _stage.materials.image(t.archive,t.record,0)
+		var pixels: Dictionary = _stage.materials.exported_image(r.resource) if r.has("resource") else _stage.materials.image(t.archive,t.record,0)
 		if not pixels.ok: return _result("required_asset_failed","Missing flat %s at %s/%s: %s" % [t,p.id,r.id,pixels.get("reason","")])
 		Traversal.static_flat(placed,pixels,anchor)
 		if not actor: continue
@@ -261,6 +271,10 @@ func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dicti
 		_stage.occupants[key] = {"identity":_stage.bindings[key].identity,"faction":r.faction_id,"services":false}
 		people.erase(r.id)
 	if not people.is_empty(): return _result("missing","Missing required occupant "+str(people.keys()))
+	if area.has("site"):
+		var room := preload("res://scripts/loc/room_population.gd").new()
+		_stage.map_runtime.people = room
+		return room.prepare(self,_stage,area,sources)
 	return {"ok":true}
 
 static func _marker_roles(record: Dictionary, context: String) -> Array:
@@ -505,6 +519,8 @@ func _candidate_extension(candidate: Dictionary) -> void:
 		candidate.marker_version = candidate.doorway_version
 		candidate.binding_ready = candidate.binding_ready and candidate.pending_door_bindings.is_empty()
 		candidate.occupants = _stage.get("occupants",{}).duplicate(true)
+		if _stage.map_runtime.has("people"):
+			_stage.map_runtime.people.project(candidate)
 	else:
 		candidate.binding_ready = candidate.binding_ready and candidate.pending_static_door_bindings.is_empty()
 	if candidate.binding_ready: candidate.pending_providers.erase("entrance-exit-bindings")

@@ -498,6 +498,8 @@ func present_arrival(ticket: Dictionary, kind: String, layout: Dictionary) -> Di
 	if not prepared.ok: return prepared
 	interaction_targets.synchronize()
 	corpse_visuals.synchronize()
+	var people: Dictionary = core.placed_people.arrive(layout,kind)
+	if not people.ok: return people
 	if kind=="exterior": core.civilians.arrival(ticket.scope)
 	# announce_visit already delivered the prepared appearance to enemy_visuals.
 	if kind == "dungeon": _prepare_combat_media(ticket.scope)
@@ -883,6 +885,8 @@ func prepare_native_presentation(owner: Object, packet: Dictionary) -> Dictionar
 	if not art.ok: return art
 	var utility: Dictionary = utility_presentation.prepare_native(packet)
 	if not utility.ok: return utility
+	var people: Dictionary = core.placed_people.arrive(layout,core.world._state.area.kind,true)
+	if not people.ok: return people
 	var crowd: Dictionary = core.civilians.persistence.present(packet.ticket.scope)
 	if not crowd.ok: return crowd
 	_native_reveal_scope = packet.ticket.scope
@@ -1371,6 +1375,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	action_input = Actions.new(core,windows)
 	host = shell
 	core.civilians.bind(self)
+	core.placed_people.shell = weakref(self)
 	recovery = preload("res://scripts/session/gameplay_recovery.gd").new(self)
 	core.completion.presentation_owner = weakref(self)
 	view_camera = Camera3D.new()

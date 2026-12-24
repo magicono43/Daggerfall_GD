@@ -43,11 +43,15 @@ static func layout_reason(s: Variant, doors: Dictionary) -> String:
 		if not link.has("entry_alias_of") and (link.exterior.placement != interiors[link.interior].placement or link.exit.placement != link.exterior.placement): return "Cross-building entrance or return link "+link.id
 	seen.clear()
 	for item: Variant in s.people:
-		if not exact(item,["interior","record","texture","faction"]) or not interiors.has(item.interior) or not D.stable_id(item.record) or not N.integer(item.faction,-32768,32767) or not item.texture is Array or item.texture.size() != 2 or not N.integer(item.texture[0],0,511) or not N.integer(item.texture[1],0,127): return "Expected placed occupant, faction and sprite guards."
+		if not exact(item,["interior","record","texture","faction"]) or not interiors.has(item.interior) or not D.stable_id(item.record) or not N.integer(item.faction,-32768,32767) or not _person_image(item.texture): return "Expected placed occupant, faction and sprite guards."
 		var key: String = item.interior+"/"+item.record
 		if seen.has(key): return "Duplicate occupant "+key
 		seen[key] = true
 	return ""
+
+static func _person_image(v: Variant) -> bool:
+	if v is Array: return v.size()==2 and N.integer(v[0],0,511) and N.integer(v[1],0,127)
+	return exact(v,["provider","key","type"]) and v.type=="image" and D.stable_id(v.provider) and D.stable_id(v.key)
 
 static func valid_name(v: Variant) -> bool:
 	if v is String: return v.length()<=256 and v.strip_edges()==v

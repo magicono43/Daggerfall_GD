@@ -8,8 +8,8 @@ const Routes = preload("res://scripts/world/arrival_routes.gd")
 static func failed(reason: String) -> Dictionary:
 	return {"ok":false,"reason":reason}
 
-static func room(area: Dictionary) -> Dictionary:
-	return {"kind":"interior","placement":area.placement,"building":area.building,"instance":area.instance}
+static func room(area: Dictionary, location: String) -> Dictionary:
+	return {"site":location,"host":area.host,"kind":"interior","placement":area.placement,"building":area.building,"instance":area.instance}
 
 static func site(registry: RefCounted, host: String, key: String, placement := "") -> Dictionary:
 	var read: Dictionary = registry.point_query(Routes.DOMAIN,{"op":"area","host":host,"site":key,"placement":placement})
@@ -22,15 +22,17 @@ static func status(w: RefCounted, target: Dictionary) -> Dictionary:
 	var p := Areas.building_policy(a,target.placement,target.building)
 	if not p.has("access"): return failed("Missing building authority.")
 	var c: RefCounted = w._core.get_ref()
+	return hours(c,w._scope,a.region,p.access).merged({"area":a,"policy":p})
+
+static func hours(c: RefCounted, scope: String, region: String, rule: Dictionary) -> Dictionary:
 	var now: Dictionary = c.calendar.query()
-	if not now.ok or now.session != w._scope: return failed("Current opening time unavailable.")
-	var days: Dictionary = c.calendar.regional_holidays(a.region,now.timestamp)
+	if not now.ok or now.session != scope: return failed("Current opening time unavailable.")
+	var days: Dictionary = c.calendar.regional_holidays(region,now.timestamp)
 	if not days.ok: return days
-	var rule: Dictionary = p.access
 	var hours: bool = now.calendar.hour >= rule.open and now.calendar.hour < rule.close
 	for holiday: Dictionary in days.holidays:
 		if holiday.id in rule.closures: hours = false
-	return {"ok":true,"area":a,"policy":p,"hours":hours,"locked":rule.locked,"permission":rule.permission,
+	return {"ok":true,"hour":now.calendar.hour,"holiday":days.holidays.any(func(day):return day.id in rule.closures),"hours":hours,"locked":rule.locked,"permission":rule.permission,
 		"allowed":hours and not rule.locked and rule.permission}
 
 static func anchor(a: Dictionary, child: Dictionary) -> Dictionary:

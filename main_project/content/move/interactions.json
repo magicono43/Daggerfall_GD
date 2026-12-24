@@ -19,6 +19,7 @@
     "info_reach":{"ordinary":3.2,"corpse":3.75,"npc":76.8,"door":3.2},
     "modes":{"steal":"unavailable","grab":"describe","info":"describe","talk":"describe"},
     "mode_labels":{"steal":"steal","grab":"grab","info":"info","talk":"dialogue"},
+    "placed":{"reach":6.4,"info_reach":76.8,"grab":"interact","talk":"interact","info":"describe","steal":"unavailable"},
     "sight":{"a":"You see a {name}.","an":"You see an {name}."},
     "description":{"ordinary":"An object.","corpse":"Remains.","npc":"A person or creature.","door":"A door."}, "private_prompt":"Inspect this private container?",
     "feedback":{"unavailable":"This interaction is not available.","far":"You are too far away...","empty":"There is nothing to take.","stale":"The original target is no longer accessible. Interact again.","full":"You cannot carry any more.","partial":"Took {quantity}; {remainder} remain.","taken":"Took {quantity}."},

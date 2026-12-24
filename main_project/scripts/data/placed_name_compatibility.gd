@@ -37,13 +37,14 @@ func crossing(row: Dictionary) -> Dictionary:
 	var v: Dictionary = record.value
 	# Rates and future weather draws do not change a placed doorway.
 	v.erase("travel")
-	if v.has("civilians"):
+	if v.has("civilians") or v.has("placed"):
 		# A new name-only file changes the record winner and contributors
 		# as well as its value. Keep the winning provenance of the crossing
 		# fields only. DATA retains the complete publication for diagnostics.
 		v.erase("civilians")
+		v.erase("placed")
 		for field: String in record.fields.keys():
-			if field=="civilians" or field.begins_with("civilians."): record.fields.erase(field)
+			if field.get_slice(".",0) in ["civilians","placed"]: record.fields.erase(field)
 		var sources: Array = record.fields.values()
 		record.contributors = record.contributors.filter(func(source): return source in sources)
 		record.winner = record.contributors.back()
