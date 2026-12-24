@@ -2,7 +2,7 @@ extends RefCounted
 ## Pure declarations. The caller supplies an already authorized, ordered plan.
 ## No manifest data is a registration and nothing here invokes provider code.
 const Paths = preload("res://scripts/mod/package_library.gd")
-const TYPES := ["symbol","task","clock","item","person","place","foe","message","quest","quantity","exact","category","predicate"]
+const TYPES := ["symbol","task","clock","item","person","place","foe","message","quest","quantity","exact","category","predicate","status","policy","minute","flag","branch"]
 const BUILTINS := [
 	["set","operation",["symbol"],["setvar","start task"]],
 	["clear","operation",["symbol"],["clear"]],
@@ -16,6 +16,16 @@ const BUILTINS := [
 	["reveal","operation",["place"],["reveal"]],
 	["has-item","condition",["exact","quantity"],["has item"]],
 	["has-category","condition",["category","quantity"],["has category"]],
+	["restart-clock","operation",["clock"],[]],
+	["before","condition",["clock"],[]],
+	["expired","condition",["clock"],[]],
+	["window","condition",["minute","minute"],[]],
+	["write","operation",["flag"],[]],
+	["unset","operation",["flag"],[]],
+	["latest","condition",["quest","status"],[]],
+	["link","operation",["quest","policy","branch","branch","branch"],[]],
+	["follow","operation",["quest","branch"],[]],
+	["journal","operation",["message"],[]],
 	["end","operation",[],["end quest"]],
 	["fail","operation",[],["fail quest"]],
 ]

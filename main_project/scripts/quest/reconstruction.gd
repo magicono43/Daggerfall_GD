@@ -3,17 +3,18 @@ extends RefCounted
 ## Restore into a clean owner, or reconstruct an unchanged current projection.
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
-const VERSION := "quest-execution-1"
+const VERSION := "quest-execution-2"
 
 static func fingerprint(source: Dictionary) -> String:
 	return Hash.digest({"definition":source.id,"model":source.model,"format":source.metadata.format})
 
 static func capture(r: RefCounted) -> Dictionary:
-	if not r.current() or r._busy or not r._choice.is_empty() or not r._confirm.is_empty(): return {}
+	if r.core().calendar.pending() or r.core().rest.active() or r.core().travel.active() or not r.current() or r._busy or not r._choice.is_empty() or not r._confirm.is_empty(): return {}
 	if r.ports.shell!=null and not r.ports.shell.get_ref().windows.top().is_empty(): return {}
 	for delivery: Dictionary in r._deliveries.values():
 		if not r._pending.has(delivery.result.order): return {}
-	var data := {"schema":VERSION,"character":r._character,"sequence":r._sequence,"order":r._order,
+	var data := {"timestamp":r.now(),"flags":r._flags.duplicate(),"outcomes":_pack(r._outcomes),"cleanup":_pack(r._cleanup),
+		"schema":VERSION,"character":r._character,"sequence":r._sequence,"order":r._order,
 		"serial":r._serial,"elapsed":r._elapsed,"history":r._history.duplicate(),"pending":[],"active":[]}
 	for order: int in r._pending:
 		var p: Dictionary = r._pending[order]
@@ -27,7 +28,13 @@ static func capture(r: RefCounted) -> Dictionary:
 			var name: String = q.definition.model.tasks[q.state.resume].id
 			if q.state.tasks[name].has("retry"): return {}
 		data.active.append({"state":q.state.duplicate(true),"signature":fingerprint(q.definition)})
+	data.coherence = Hash.digest(data)
 	return data
+
+static func _pack(index: Dictionary) -> Dictionary:
+	var packed := {}
+	for id in index: packed[str(id)] = index[id].duplicate(true)
+	return packed
 
 static func _keys(value: Variant, expected: Dictionary) -> bool:
 	if not value is Dictionary or value.size()!=expected.size(): return false
@@ -39,10 +46,11 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 	if not _keys(value,q.state) or not _keys(value.locals,q.state.locals) or not _keys(value.tasks,q.state.tasks): return false
 	var tasks: Array = q.definition.model.tasks
 	if value.activated<0 or value.activated>r.core().calendar.query().timestamp or value.resume< -1 or value.resume>=tasks.size(): return false
-	if value.terminal: return false
-	if not value.fault.is_empty() and value.fault.get("kind") not in ["rejected","uncertain","resource_unavailable","global_unavailable","inventory_unavailable"]: return false
+	if value.terminal or not _timing(r,q,value): return false
+	if not value.fault.is_empty() and value.fault.get("kind") not in ["rejected","uncertain","resource_unavailable","global_unavailable","inventory_unavailable","activation_failed","cancel_refused"]: return false
 	if value.fault.get("kind") in ["rejected","uncertain"] and not value.fault.has("operation"): return false
-	if value.fault.has("operation") and (value.resume<0 or not value.tasks[tasks[value.resume].id].has("retry")): return false
+	if value.fault.get("kind") in ["activation_failed","cancel_refused"] and not value.links.has(value.fault.get("operation")): return false
+	if value.fault.get("kind") in ["uncertain","rejected"] and (value.resume<0 or not value.tasks[tasks[value.resume].id].has("retry")): return false
 	for i in tasks.size():
 		var task: Dictionary = tasks[i]
 		var s: Dictionary = value.tasks[task.id]
@@ -54,7 +62,7 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 			if task.commands[s.next].role!="operation": return false
 			if value.fault.get("ordinal")!=s.next or value.fault.get("command")!=task.commands[s.next].id or s.next in s.get("done",[]): return false
 			if i!=value.resume or s.retry not in ["uncertain","rejected"] or value.fault.get("kind")!=s.retry or value.fault.get("operation")!=q.operation_id(task.id,s.run,s.next): return false
-		if not _keys(s,template) or s.run<0 or s.next<0 or s.next>task.commands.size() or (s.next>0 and value.resume!=i): return false
+		if not _keys(s,template) or s.run<0 or s.next<0 or s.next>task.commands.size() or (s.next>0 and value.resume!=i and (task.mode!="deadline" or not s.on)): return false
 		if s.dropped and (s.on or not s.claim.is_empty() or s.next!=0): return false
 		if s.next>0 and task.mode=="event" and s.claim.is_empty(): return false
 		if s.next==0 and not s.receipts.is_empty(): return false
@@ -85,9 +93,19 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	if not r._bind(owner,session) or not r._eligible() or r._busy or not r.core()._plain_data(data,true): return false
 	var existing := capture(r)
 	if existing.is_empty() or not _keys(data,existing) or data.schema!=VERSION or data.character!=r._character: return false
+	var plain := data.duplicate(true)
+	plain.erase("coherence")
+	if data.timestamp!=r.now() or data.coherence!=Hash.digest(plain): return false
 	var live: bool = r._serial!=0 or r._order!=0
 	if live and data!=existing: return false
 	if data.serial<0 or data.sequence<0 or data.order<data.serial or data.order<data.sequence or data.elapsed<0 or data.elapsed>=r.PERIOD_NS: return false
+	data = data.duplicate(true)
+	for field in ["outcomes","cleanup"]:
+		var unpacked := {}
+		for key in data[field]:
+			if not key is String or str(int(key))!=key: return false
+			unpacked[int(key)] = data[field][key]
+		data[field] = unpacked
 	var queue := {}
 	var deliveries := {}
 	var instances := {}
@@ -141,7 +159,18 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		q.rebuild()
 		instances[v.instance] = q
 		last = v.instance
+	var parents := {}
+	var links := {}
+	var latest := {}
+	if not _facts(r,data,instances,queue,once,parents,links,latest): return false
 	if not r._eligible() or not r.rebind(instances,live): return false
+	r._parents = parents
+	r._links = links
+	r._latest = latest
+	r._outcomes = data.outcomes.duplicate(true)
+	r._cleanup = data.cleanup.duplicate(true)
+	r._flags = data.flags.duplicate()
+	r.book.reset(session)
 	r._instances = instances
 	r._pending = queue
 	r._deliveries = deliveries
@@ -152,5 +181,112 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	r._elapsed = data.elapsed
 	r._awake.clear()
 	for q: RefCounted in instances.values():
-		if not q.wake.is_empty() and q.state.fault.is_empty(): r._awake.append(q.state.instance)
+		r.book.index_instance(q,true)
+		var waiting: bool = q.state.links.values().any(func(link): return not link.result.is_empty())
+		if (waiting or not q.wake.is_empty() or not q.state.closing.is_empty()) and q.state.fault.is_empty(): r._awake.append(q.state.instance)
+	return true
+
+static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
+	var model: Dictionary = q.definition.model
+	for id in v.clocks:
+		var spec: Dictionary = model.resources.get(id,{})
+		var c: Variant = v.clocks[id]
+		if spec.get("kind")!="clock" or not _keys(c,{"status":"","duration":0,"run":0,"due":0,"remaining":0}): return false
+		if c.run<1 or c.duration<1 or c.duration%60000!=0 or c.duration!=spec.get("duration_ms",c.duration): return false
+		if spec.has("low") and (c.duration<spec.low*60000 or c.duration>spec.high*60000): return false
+		if spec.has("route") and (c.duration<spec.minimum or (c.duration!=spec.minimum and c.duration%(60000*spec.multiplier)!=0)): return false
+		match c.status:
+			"running":
+				if c.due<=r.now() or c.due-r.now()>c.duration or c.remaining!=0: return false
+			"stopped":
+				if c.due!=0 or c.remaining<=0 or c.remaining>c.duration: return false
+			"expired":
+				if c.due<=v.activated or c.due>r.now() or c.remaining!=0: return false
+			_: return false
+	var count := 0
+	for id in model.resources:
+		var spec: Dictionary = model.resources[id]
+		if spec.get("activation",false) and not v.clocks.has(id): return false
+		if spec.kind=="every":
+			count += 1
+			var n: Variant = v.periods.get(id)
+			if not n is int: return false
+			if n==0:
+				if r.now()<=9223372036854775807-spec.period: return false
+			elif n<=r.now() or n-r.now()>spec.period or (n-v.activated)%spec.period!=0: return false
+	if v.periods.size()!=count: return false
+	for msg in v.journal:
+		if not model.messages.has(msg): return false
+	var end: Dictionary = v.closing
+	if end.is_empty(): return true
+	if not _keys(end,{"operation":"","status":"","source":"","steps":[],"delay":0}) or end.operation.is_empty() or end.status not in ["success","failure","abandoned"]: return false
+	if end.delay<0 or end.delay>2 or (q.definition.metadata.format!="dfu" and end.delay!=0): return false
+	if end.status=="abandoned" and not model.get("endings",{}).has("abandoned"): return false
+	if end.status!="abandoned":
+		var origin := false
+		for t: Dictionary in model.tasks:
+			for n in t.commands.size():
+				if t.commands[n].id!=("@quest:end" if end.status=="success" else "@quest:fail"): continue
+				if n in v.tasks[t.id].get("done",[]) and end.operation==q.operation_id(t.id,v.tasks[t.id].get("run",0),n): origin = true
+		if not origin: return false
+	if end.source!="" and (v.resume<0 or model.tasks[v.resume].id!=end.source): return false
+	for step in end.steps:
+		if not v.tasks.has(step) or v.tasks[step].get("on")!=true: return false
+		if q.definition.metadata.format!="dfu" and step!=model.get("endings",{}).get(end.status,{}).get("task"): return false
+	return true
+
+static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: Dictionary,once: Dictionary,parents: Dictionary,links: Dictionary,latest: Dictionary) -> bool:
+	for key in data.flags:
+		if not key is String or not data.flags[key] is bool or not r.Catalog.read(r._registry,r._ticket,"story",key).ok: return false
+	var last := -1
+	for id in data.outcomes:
+		var o: Variant = data.outcomes[id]
+		if not id is int or id<1 or id>data.serial or instances.has(id): return false
+		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","summary":"","journal":[],"giver":"","faction":0,"activated":0,"signature":""}): return false
+		if o.instance!=id or o.status not in ["success","failure","abandoned"] or o.activated<0 or o.timestamp<o.activated or o.timestamp>data.timestamp or o.timestamp<last or o.faction<0: return false
+		var read: Dictionary = r._resolve(o.definition)
+		if not read.ok or fingerprint(read.value)!=o.signature: return false
+		var model: Dictionary = read.value.model
+		if model.policy.once:
+			if once.has(o.definition) or not data.history.has(o.definition): return false
+			once[o.definition] = true
+		if o.status=="abandoned" and not model.get("endings",{}).has(o.status): return false
+		if o.message!=model.get("endings",{}).get(o.status,{}).get("message",""): return false
+		var title: String = read.value.metadata.title
+		if title.is_empty(): title = read.value.metadata.name
+		if o.summary!=(title if o.message.is_empty() else "\n".join(model.messages[o.message])): return false
+		for msg in o.journal:
+			if not model.messages.has(msg): return false
+		if data.cleanup.has(id):
+			var work: Variant = data.cleanup[id]
+			if not _keys(work,{"operation":"","step":0,"uncertain":false,"reason":""}) or work.operation!="cleanup-"+str(id) or work.step<0 or work.step>=model.get("cleanup",[]).size(): return false
+		latest[o.definition] = id
+		last = o.timestamp
+	for id in data.cleanup:
+		if not data.outcomes.has(id): return false
+	for id in instances:
+		var q: RefCounted = instances[id]
+		for op in q.state.links:
+			var link: Variant = q.state.links[op]
+			if not _keys(link,{"order":0,"child":0,"target":"","mode":"","result":"","args":[]}): return false
+			if link.order<1 or link.order>data.order or link.mode not in ["@quest:follow","@quest:link"]: return false
+			var found := false
+			for t: Dictionary in q.definition.model.tasks:
+				for n in t.commands.size():
+					var cmd: Dictionary = t.commands[n]
+					if cmd.id!=link.mode or cmd.args!=link.args or cmd.args[0].value!=link.target: continue
+					var run: int = str(op).get_slice("/",2).to_int()
+					if run>0 and run<=q.state.tasks[t.id].run and op==q.operation_id(t.id,run,n): found = true
+			if not found: return false
+			var ref := {"parent":id,"operation":op}
+			if link.child==0:
+				if link.result in ["activation_failed","unavailable"] and not queue.has(link.order): continue
+				if not link.result.is_empty() or not queue.has(link.order) or links.has(link.order) or queue[link.order].input.origin!=op or queue[link.order].input.definition!=link.target: return false
+				links[link.order] = ref
+			else:
+				if link.child<=id or parents.has(link.child) or link.mode!="@quest:link" or queue.has(link.order): return false
+				if link.result.is_empty():
+					if not instances.has(link.child) or instances[link.child].state.definition!=link.target: return false
+				elif data.outcomes.get(link.child,{}).get("status")!=link.result or data.outcomes[link.child].definition!=link.target: return false
+				parents[link.child] = ref
 	return true

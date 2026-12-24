@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-owner','quest-execute','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-owner','quest-execute','quest-time','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
@@ -212,7 +212,7 @@ try {
             Publish-PerformanceReport $run $course $result $wall
         }
         Write-Output "PASS: $($result.count) launch-route $course assertions. Reports: $run"
-        if((($course.StartsWith('created') -or $course.StartsWith('traits-')) -and $course -eq @($stages)[-1]) -or $course -in @('stock','compatibility','capture','quest-pack','quest-repair','quest-owner','quest-execute') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
+        if((($course.StartsWith('created') -or $course.StartsWith('traits-')) -and $course -eq @($stages)[-1]) -or $course -in @('stock','compatibility','capture','quest-pack','quest-repair','quest-owner','quest-execute','quest-time') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
             Complete-DirectReviewArtifacts -Root $run -OwnedChild $process
         }
         $process.Dispose()

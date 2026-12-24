@@ -1941,6 +1941,7 @@ func deliver_input() -> Array[Dictionary]:
 				"automap": opened = open_automap()
 				"travel": opened = place_map.open(false)
 				"rest": opened = open_rest()
+				"journal": opened = core.quests.present_journal()
 				_: opened = {"ok":false,"kind":"unsupported"}
 			if scope != core.gates.session: return results
 			if opened.ok: message = ""

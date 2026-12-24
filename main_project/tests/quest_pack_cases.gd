@@ -52,10 +52,11 @@ func install(root: String, repair: bool) -> String:
 func runnable(root: String, overlays: bool) -> void:
 	var path := install(root,false)
 	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	for id: String in ["errand","return","modes","monitor","hats"]:
+	for id: String in ["errand","return","modes","monitor","hats","courier","receipt","crossing","closing","hourglass","parent","child","route"]:
 		var text := FileAccess.get_file_as_string(ROOT+"../"+id+".txt").strip_edges()
 		body.entries.append({"id":id,"value":Inputs.from_text("quest",text).value})
 	if not overlays:
+		timing_fixtures(body)
 		var text := "QuestFormat: 1\nQuest: Letter\nStart: giverless loaded repeat\nQRC:\nMessage: 1\n"
 		text += "Our ships sail when the harbor bell rings. Bring this letter to the guild before we leave.\n"
 		for i in 22: text += "Line "+str(i+2)+"\n"
@@ -70,10 +71,15 @@ func runnable(root: String, overlays: bool) -> void:
 	var text: String = body.entries[3].value.data.text.replace("The Brass Key","The Night Watch").replace("You have found the key.","Night falls.")
 	text = text.replace("when@1 ready","when@1 ready and not delivered")
 	var data: Dictionary = Inputs.from_text("quest",text).value.data
-	archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"errand.json":patch([{"id":"errand","value":{"data":data}}])})
+	var courier: String = body.entries[8].value.data.text.replace("00:03","00:02").replace("The clerk has gone off duty.","The watch is over.")
+	var night := Inputs.from_text("quest","QuestFormat: 1\nQuest: Night\nStart: giverless deferred repeat\nQRC:\nQBN:\nstory local night.pack:served bool false night.pack night.pack\nuse remote lantern.pack:served read\ntask flag rising\ncondition @quest:when@1 remote\noperation @quest:write@1 local")
+	zip.content.append("story.json")
+	var night_pack := {"domain":Inputs.DOMAIN,"path":ZIP,"operation":"add","entries":[{"id":"night","value":night.value}]}
+	archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"story.json":JSON.stringify(night_pack),"errand.json":patch([{"id":"errand","value":{"data":data}},{"id":"courier","value":{"data":Inputs.from_text("quest",courier).value.data}}])})
 	text = text.replace("Night falls.","The watch has begun.").replace("when@1 ready and not delivered","when@1 ready and not other")
 	data = Inputs.from_text("quest",text).value.data
-	write(root.path_join("Overrides/watch.json"),patch([{"id":"errand","value":{"data":data}}]))
+	courier = courier.replace("fail@1","fail@1\noperation @quest:journal@1 5").replace("00:02","00:01").replace("The watch is over.","La garde est terminee.").replace("The letter arrived too late.","La lettre est en retard.")
+	write(root.path_join("Overrides/watch.json"),patch([{"id":"errand","value":{"data":data}},{"id":"courier","value":{"data":Inputs.from_text("quest",courier).value.data}}]))
 
 func press(label: String) -> bool:
 	var button := find_button(_host.panel,label)
@@ -97,7 +103,7 @@ func exercise(audit: RefCounted) -> void:
 	var repair: bool = audit.fixture.stage == "quest-repair"
 	var before := facts(core)
 	var path := install(c.mods.root,repair)
-	if audit.fixture.stage=="quest-execute": runnable(c.mods.root,false)
+	if audit.fixture.stage in ["quest-execute","quest-time"]: runnable(c.mods.root,false)
 	if not press("Rescan Mods") or not press("Enable · lantern.pack"): return
 	if repair:
 		if not press("Enable · night.pack"): return
@@ -171,6 +177,8 @@ func exercise(audit: RefCounted) -> void:
 		audit.measure_quest_reads(core.actors.definitions)
 		check("ordinary session same definition",definition,Q.read(core.actors.definitions,_ticket,"definition",ID).value)
 		check("session query inert",session,facts(core))
+		if audit.fixture.stage=="quest-time" and audit.result().ok:
+			load("res://tests/quest_time_cases.gd").new().exercise(audit,play)
 		if audit.fixture.stage=="quest-execute":
 			if not audit.result().ok: return
 			await load("res://tests/quest_execution_cases.gd").new().exercise(audit,play)
@@ -266,3 +274,26 @@ func _overlays() -> void:
 	for pair in [[[A,A2,B],2],[[A,B],2],[[A2,B],2],[[B],1],[[],0]]:
 		check("eligible "+str(pair[0]),pair[1],Q.pool(_registry,_ticket,pair[0]).slots.size())
 	check("qualifying sources preserved",[A,A2],Q.pool(_registry,_ticket,[A,A,A2,B]).slots[0].sources)
+
+func timing_fixtures(body: Dictionary) -> void:
+	var header := "QuestFormat: 1\nQuest: Trial\nStart: giverless deferred repeat\nQRC:\nMessage: 1\nRetired.\n\nQBN:\n"
+	var child := "variable done\ntask $entry entry\noperation @quest:set@1 done"
+	var parent := "variable yes\nvariable no\nvariable unavailable\nending abandoned 1\ntask $entry entry\noperation @quest:link@1 packs/lantern.pack#"
+	var yes := " yes no unavailable"
+	var gate := "Clock due 00:01 activation\nItem stamp exact dfu-item-000\nvariable late\ntask deliver rising\ncondition @quest:before@1 due\noperation @quest:give@1 stamp\noperation @quest:end@1\ntask due deadline\noperation @quest:set@1 late"
+	var scripts := {
+		"protected":child,"retire":"ending abandoned 1\n"+child,
+		"continue":parent+"protected continue"+yes,
+		"cancel":parent+"retire cancel"+yes,
+		"refused":parent+"protected cancel"+yes,
+		"handoff":gate,
+		"once":"task $entry entry\noperation @quest:fail@1",
+		"consumed":parent+"once continue"+yes,
+		"change":"Clock sooner 00:01 activation\nClock later 00:02 activation\nClock added 00:02\ntask sooner deadline\noperation @quest:stop-clock@1 later\noperation @quest:start-clock@1 added\ntask later deadline\noperation @quest:fail@1\ntask added deadline\noperation @quest:fail@1",
+		"window":"variable visited\ntask visit rising\ncondition @quest:window@1 811 812\noperation @quest:set@1 visited",
+		"cooldown":"Clock cooldown 00:01 activation\nvariable ready\ntask cooldown deadline\noperation @quest:set@1 ready\ntask next rising\ncondition @quest:when@1 ready\noperation @quest:restart-clock@1 cooldown\noperation @quest:clear@1 ready\noperation @quest:schedule@1 packs/lantern.pack#child"
+	}
+	for id in scripts:
+		var text: String = header+scripts[id]
+		if id=="once": text = text.replace("deferred repeat","deferred once")
+		body.entries.append({"id":id,"value":Inputs.from_text("quest",text).value})

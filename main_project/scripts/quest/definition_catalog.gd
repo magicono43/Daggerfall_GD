@@ -8,6 +8,7 @@ const DOMAIN := "faction-quest.inputs"
 var _definitions := {}
 var _inspection := {}
 var _lists := {}
+var _stories := {}
 var _commands := Commands.new()
 
 static func read(registry: RefCounted, ticket: int, kind: String, id: String) -> Dictionary:
@@ -26,6 +27,7 @@ func query(request: Dictionary) -> Dictionary:
 		"definition": index = _definitions
 		"inspect": index = _inspection
 		"list": index = _lists
+		"story": index = _stories
 		"command": index = _commands.declarations
 		_: return {"ok":false,"kind":"invalid_request"}
 	if not index.has(id):
@@ -79,6 +81,10 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 		var value: Dictionary = record.value
 		var origin := context(key,record.fields.data)
 		origin.identity = record.identity
+		# Dependency authority follows the originating manifest. A patch
+		# cannot lend its own grants or erase the original package's.
+		if not record.get("contributors",[]).is_empty():
+			origin.dependencies = record.contributors[0].get("quest_dependencies",[])
 		if value.has("input"):
 			origin.mapping = value.mappings[0].trim_prefix("quest:")
 			origin.original = value.input.source
@@ -90,6 +96,7 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 		elif not pinned:
 			rejected[key] = true
 			issues.append_array(parsed.issues)
+	_check_stories(issues)
 	_check_starts(issues)
 	var listed := {}
 	for key: String in records:
@@ -130,7 +137,30 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 		_lists[key] = {"id":key,"identity":record.identity,"entries":entries,"fields":fields}
 	return issues
 
-## The supported schedule command has no repeat gate. Remove leaves first.
+func _issue(issues: Array, d: Dictionary, span: Dictionary, key: String, reason: String) -> void:
+	issues.append(d.source.merged(span).merged({"code":"invalid_link","target":key,"expected":reason,"reason":reason+" · "+key}))
+
+func _check_stories(issues: Array) -> void:
+	for d: Dictionary in _definitions.values():
+		for id: String in d.model.resources:
+			var v: Dictionary = d.model.resources[id]
+			if not v.has("story") or not v.has("initial"): continue
+			if _stories.has(v.story):
+				_issue(issues,d,d.spans["resource:"+id],v.story,"Duplicate story declaration")
+			else: _stories[v.story] = v.merged({"definition":d.id})
+	for d: Dictionary in _definitions.values():
+		for id: String in d.model.resources:
+			var v: Dictionary = d.model.resources[id]
+			if not v.has("story"): continue
+			var schema: Dictionary = _stories.get(v.story,{})
+			var consumer: String = d.source.identity.package
+			var target: String = v.story.get_slice(":",0)
+			if schema.is_empty() or consumer not in schema.readers or (v.access=="write" and consumer not in schema.writers) or (consumer!=target and target not in d.source.get("dependencies",[])):
+				_issue(issues,d,d.spans["resource:"+id],v.story,"Missing or unauthorized story reference")
+			else: v.initial = schema.initial
+
+## Remove leaves first. A fresh player event breaks automatic starts, but
+## cannot make a circular parent wait safe.
 ## Any remaining link reaches an unavailable target or an automatic cycle.
 func _check_starts(issues: Array) -> void:
 	var pending := {}
@@ -142,6 +172,9 @@ func _check_starts(issues: Array) -> void:
 				var call: Dictionary = task.commands[i]
 				for arg: Dictionary in call.args:
 					if arg.type != "quest": continue
+					if call.id=="@quest:latest" or (task.mode=="event" and call.id in ["@quest:follow","@quest:schedule"]):
+						if not _definitions.has(arg.value): _issue(issues,definition,definition.spans["command:%s:%d"%[task.id,i]],arg.value,"Unavailable quest reference")
+						continue
 					if not pending.has(id): pending[id] = {}
 					pending[id][arg.value] = definition.spans["command:%s:%d" % [task.id,i]]
 					if not parents.has(arg.value): parents[arg.value] = []

@@ -127,7 +127,7 @@ func bind_activities(services: Array) -> Dictionary:
 	_activities = bindings
 	_required_work = required
 	var declared: Array = services.filter(func(service): return service.get("calendar_due_work",false))
-	_continuous_effects = declared.size() == 1 and declared[0].get("provider") == core.timed_effects
+	_continuous_effects = declared.size()==1 and declared[0].get("provider")==core.timed_effects and declared[0].get("calendar_schedule")==core.timed_effects.service_binding().calendar_schedule and core.quests.book.session==_scope
 	if not declared.is_empty() and declared.all(func(service): return service.has("calendar_schedule")):
 		if _restored and not _continuous_effects: return _failure("Scheduler owner capture/restore is not qualified; a clock-only snapshot cannot reconstruct enabled due owners.")
 		for service: Dictionary in services:

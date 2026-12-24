@@ -5,7 +5,9 @@ const Catalog = preload("res://scripts/quest/definition_catalog.gd")
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Ports = preload("res://scripts/quest/execution_ports.gd")
 const Reconstruction = preload("res://scripts/quest/reconstruction.gd")
-const BUILTIN := ["@quest:when","@quest:set","@quest:clear","@quest:has-item","@quest:has-category","@quest:clicked","@quest:schedule"]
+const BUILTIN := ["@quest:when","@quest:set","@quest:clear","@quest:has-item","@quest:has-category","@quest:clicked","@quest:schedule",
+	"@quest:start-clock","@quest:stop-clock","@quest:restart-clock","@quest:before","@quest:expired","@quest:window",
+	"@quest:end","@quest:fail","@quest:write","@quest:unset","@quest:latest","@quest:journal","@quest:link","@quest:follow"]
 const PERIOD_NS := 100000000
 var _core: WeakRef
 var ports: RefCounted
@@ -29,9 +31,17 @@ var _routes := {}
 var _choice := {}
 var _confirm := {}
 var _probe := {}
+var book: RefCounted
+var _outcomes := {}
+var _latest := {}
+var _flags := {}
+var _cleanup := {}
+var _parents := {} # Child instance -> waiting parent and action
+var _links := {} # Scheduled order -> parent and action
 
 func _init(owner: RefCounted, services: RefCounted = null) -> void:
 	_core = weakref(owner)
+	book = preload("res://scripts/quest/clock_book.gd").new(self)
 	ports = Ports.new(owner) if services==null else services
 
 func core() -> RefCounted:
@@ -39,6 +49,13 @@ func core() -> RefCounted:
 
 func retire(_session: String) -> void:
 	_observer = null
+	book.reset("")
+	_outcomes = {}
+	_latest = {}
+	_flags = {}
+	_cleanup = {}
+	_parents = {}
+	_links = {}
 	_pending = {}
 	_deliveries = {}
 	_instances = {}
@@ -227,14 +244,14 @@ func placed_confirm(offer: Dictionary) -> bool:
 func measure(owner: Object, session: String, enabled: bool) -> Dictionary:
 	if not _bind(owner,session): return {}
 	var result := _probe
-	_probe = {"ticks":0,"tasks":0,"notifications":0,"effects":0,"us":0,"peak_us":0} if enabled else {}
+	_probe = {"ticks":0,"tasks":0,"notifications":0,"effects":0,"us":0,"peak_us":0,"expired":[],"occurrences":[],"lookups":0} if enabled else {}
 	return result
 
 func count(field: String) -> void:
 	if not _probe.is_empty(): _probe[field] += 1
 
 func capture_blocked() -> bool:
-	return _busy or not _pending.is_empty() or not _instances.is_empty() or not _history.is_empty() or not _deliveries.is_empty()
+	return _busy or not _outcomes.is_empty() or not _flags.is_empty() or not _pending.is_empty() or not _instances.is_empty() or not _history.is_empty() or not _deliveries.is_empty()
 
 func view(id: int) -> Dictionary:
 	return _instances[id].state.duplicate(true) if _instances.has(id) else {}
@@ -259,14 +276,16 @@ func _resolve(id: String) -> Dictionary:
 	var seen := {id:true}
 	while not todo.is_empty():
 		var d: Dictionary = todo.pop_back()
+		for step in d.model.get("cleanup",[]):
+			if not ports.supports("cleanup-"+step): return refused("unavailable_cleanup").merged({"definition":d.id,"span":d.spans["cleanup:"+step]})
 		for t: Dictionary in d.model.tasks:
 			if t.mode=="event" and not t.has("interaction"): return refused("unavailable_event")
-			if t.mode=="deadline" and not ports.supports("@quest:start-clock"): return refused("unavailable_deadline")
+
 			for n in t.commands.size():
 				var cmd: Dictionary = t.commands[n]
 				if cmd.provider!="@quest" or cmd.version!=1 or (cmd.id not in BUILTIN and not ports.supports(cmd.id)):
 					return refused("unavailable_handler").merged({"definition":d.id,"provider":cmd.provider,"command":cmd.id,"version":cmd.version,"span":d.spans["command:%s:%d"%[t.id,n]]})
-				if cmd.id=="@quest:schedule":
+				if cmd.id in ["@quest:schedule","@quest:link","@quest:follow"]:
 					var child: String = cmd.args[0].value
 					if seen.has(child): continue
 					var next := Catalog.read(_registry,_ticket,"definition",child)
@@ -301,10 +320,25 @@ func acknowledge(owner: Object, session: String, sequence: int) -> bool:
 	if _pending.has(_deliveries[sequence].result.order): return false
 	return _deliveries.erase(sequence)
 
-func chain(parent: Dictionary, id: String, operation: String) -> Dictionary:
+func chain(parent: Dictionary, id: String, operation: String, call: Dictionary) -> Dictionary:
 	if not _busy or not _instances.has(parent.get("instance")) or not is_same(_instances[parent.instance].state,parent): return refused("unauthorized")
-	return _submit({"session":scope,"character":_character,"definition":id,"giver":parent.giver,"faction":parent.faction,
+	if parent.links.has(operation): return {"ok":true,"kind":"existing"}
+	if call.id=="@quest:link":
+		var ancestor: int = parent.instance
+		while _instances.has(ancestor):
+			if _instances[ancestor].state.definition==id: return refused("circular_wait")
+			if not _parents.has(ancestor): break
+			ancestor = _parents[ancestor].parent
+	var result := _submit({"session":scope,"character":_character,"definition":id,"giver":parent.giver,"faction":parent.faction,
 		"offer":{},"prerequisites":[],"wait":false,"mode":"scheduled","origin":operation,"sequence":0,"after":0})
+	if call.id!="@quest:schedule":
+		if result.kind=="consumed":
+			parent.locals[call.args.back().value] = true
+			return {"ok":true,"kind":"unavailable"}
+		if result.ok:
+			parent.links[operation] = {"order":result.order,"child":0,"target":id,"mode":call.id,"result":"","args":call.args.duplicate(true)}
+			_links[result.order] = {"parent":parent.instance,"operation":operation}
+	return result
 
 func _submit(request: Dictionary) -> Dictionary:
 	var found := _resolve(request.definition)
@@ -332,6 +366,18 @@ func _finish(order: int, kind: String, instance := 0) -> void:
 	result.kind = kind
 	result.ok = instance>0
 	if instance>0: result.instance = instance
+	if _links.has(order):
+		var ref: Dictionary = _links[order]
+		_links.erase(order)
+		var parent: RefCounted = _instances[ref.parent]
+		var link: Dictionary = parent.state.links[ref.operation]
+		if instance>0 and link.mode=="@quest:link":
+			link.child = instance
+			_parents[instance] = ref
+		elif instance>0: parent.state.links.erase(ref.operation)
+		else:
+			link.result = "unavailable" if kind=="eligibility_lost" else "activation_failed"
+			_wake(ref.parent)
 	var waiting: Array = _pending[order].children
 	_pending.erase(order)
 	for child: int in waiting: _pending[child].depends = 0 if instance>0 else -1
@@ -360,6 +406,10 @@ func _activate(order: int) -> void:
 	var q := Pass.new(p.source,r,_serial+1,now.timestamp)
 	if not _attach(q):
 		_finish(order,"binding_failed")
+		return
+	if not book.activate(q):
+		_detach(q,true)
+		_finish(order,"clock_start_failed")
 		return
 	_serial += 1
 	_instances[_serial] = q
@@ -401,7 +451,10 @@ func _tick() -> void:
 			var q: RefCounted = _instances[id]
 			q.advance(self)
 			if scope!=original: return
-			if q.wake.is_empty() or q.state.terminal or not q.state.fault.is_empty(): _awake.erase(id)
+			if not q.state.closing.is_empty() and q.state.fault.is_empty() and q.state.resume<0 and q.state.closing.steps.is_empty() and q.state.closing.delay==0:
+				_commit_end(q)
+				if scope!=original: return
+			if (q.wake.is_empty() and q.state.closing.get("delay",0)==0) or q.state.terminal or not q.state.fault.is_empty(): _awake.erase(id)
 			if not _eligible(): break
 	_busy = false
 	if began and not _probe.is_empty():
@@ -414,20 +467,38 @@ func _wake(id: int) -> void:
 	if pos==_awake.size() or _awake[pos]!=id: _awake.insert(pos,id)
 
 func retry(owner: Object, session: String, id: int, operation: String) -> bool:
-	if not _bind(owner,session) or _busy or not _eligible() or not _instances.has(id): return false
+	if not _bind(owner,session) or _busy or not _eligible(): return false
+	if _cleanup.has(id):
+		if _cleanup[id].operation!=operation: return false
+		_busy = true
+		_clean(id)
+		_busy = false
+		return not _cleanup.has(id)
+	if not _instances.has(id): return false
 	var state: Dictionary = _instances[id].state
 	if state.fault.is_empty() or state.fault.get("operation","")!=operation: return false
+	if state.fault.kind=="activation_failed":
+		var link: Dictionary = state.links[operation]
+		var result := _submit({"session":scope,"character":_character,"definition":link.target,"giver":state.giver,"faction":state.faction,
+			"offer":{},"prerequisites":[],"wait":false,"mode":"scheduled","origin":operation,"sequence":0,"after":0})
+		if result.kind=="consumed": link.result = "unavailable"
+		elif result.ok:
+			link.order = result.order
+			link.result = ""
+			_links[result.order] = {"parent":id,"operation":operation}
+		else: return false
 	state.fault = {}
 	_wake(id)
 	return true
 
 func _can_remove(owner: Object, session: String, id: int) -> bool:
-	return _bind(owner,session) and not _busy and _instances.has(id) and not core()._save_capture and not core().world.crossing.busy() and not core().placed_people.dispatching(self)
+	return _bind(owner,session) and not _busy and _instances.has(id) and not core().calendar.pending() and not core().calendar.committing() and not core().rest.active() and not core().travel.active() and not core()._save_capture and not core().world.crossing.busy() and not core().placed_people.dispatching(self)
 
 func drop(owner: Object, session: String, id: int, task: String) -> bool:
 	if not _can_remove(owner,session,id): return false
 	var q: RefCounted = _instances[id]
 	var s: Dictionary = q.state.tasks.get(task,{})
+	if not q.state.closing.is_empty() or q.definition.model.resources.has(task) or q.definition.model.has("endings"): return false
 	if s.is_empty() or s.dropped or s.next>0 or not s.claim.is_empty() or not q.state.fault.is_empty(): return false
 	s.dropped = true
 	s.on = false
@@ -440,10 +511,150 @@ func drop(owner: Object, session: String, id: int, task: String) -> bool:
 func release(owner: Object, session: String, id: int) -> bool:
 	if not _can_remove(owner,session,id): return false
 	var q: RefCounted = _instances[id]
-	if not q.state.fault.is_empty() or q.state.resume>=0: return false
+	if not q.state.fault.is_empty() or q.state.resume>=0 or not q.state.closing.is_empty() or not q.state.links.is_empty() or _parents.has(id): return false
+	for clock: Dictionary in q.state.clocks.values():
+		if clock.status=="expired": return false
+	if q.definition.model.has("endings") or q.definition.model.has("cleanup"): return false
 	for s: Dictionary in q.state.tasks.values():
 		if not s.claim.is_empty() or not s.receipts.is_empty(): return false
+	book.index_instance(q,false)
 	_detach(q,true)
 	_instances.erase(id)
 	_awake.erase(id)
 	return true
+
+func now() -> int:
+	return core().calendar.committed_ms(scope)
+
+func service_binding() -> Dictionary:
+	return {"role":"quest-runtime","owner":"QUEST","lifetime":"session","ready":true,"required":true,"provider":self,
+		"random_purposes":["quest"],"rest_participant":{"id":"quest-runtime","version":1,"required":true,"fallback":"block","roles":["guard"]}}
+
+func rest_current(session: String, version: int) -> bool:
+	return version==1 and book.session==session and core().gates.session==session
+
+func rest_query(_packet: Dictionary) -> Dictionary:
+	return {"kind":"allowed","reason":"complete","revision":book.revision,"cutoff":-1}
+
+func deadlines(id: int) -> Array:
+	if not current() or not _instances.has(id): return []
+	return book.visible(_instances[id],now())
+
+func recovery(id: int) -> Dictionary:
+	if _cleanup.has(id): return _cleanup[id].duplicate(true)
+	if _instances.has(id): return _instances[id].state.fault.duplicate(true)
+	return {}
+
+func outcome(id: int) -> Dictionary:
+	return _outcomes.get(id,{}).duplicate(true)
+
+func latest(definition: String) -> Dictionary:
+	return outcome(_latest.get(definition,0))
+
+func present_journal() -> Dictionary:
+	if not _eligible() or _busy: return {"ok":false}
+	var lines := []
+	for id: int in _instances:
+		var q: RefCounted = _instances[id]
+		var rows := deadlines(id)
+		if rows.is_empty() and q.state.journal.is_empty(): continue
+		lines.append(q.definition.metadata.title if not q.definition.metadata.title.is_empty() else q.definition.metadata.name)
+		for row: Dictionary in rows: lines.append(row.text)
+		for msg in q.state.journal: lines.append_array(q.definition.model.messages[msg])
+	for record: Dictionary in _outcomes.values():
+		lines.append(record.summary)
+	if lines.is_empty(): return {"ok":false}
+	var result: Dictionary = ports.effect({"session":scope,"command":"@quest:say","id":"deadlines","lines":"\n".join(lines).split("\n")},false)
+	return {"ok":result.kind=="committed"}
+
+func abandon(owner: Object, session: String, id: int, operation: String) -> bool:
+	if operation.is_empty() or not _eligible() or not _can_remove(owner,session,id): return false
+	return _abandon(_instances[id],operation)
+
+func _abandon(q: RefCounted, operation: String) -> bool:
+	var s: Dictionary = q.state
+	if not s.fault.is_empty() or s.resume>=0 or not s.closing.is_empty(): return false
+	if not q.begin_end("abandoned",operation,""): return false
+	q.rebuild()
+	_wake(s.instance)
+	return true
+
+func continuations(q: RefCounted) -> void:
+	var s: Dictionary = q.state
+	if not s.closing.is_empty(): return
+	for op in s.links.keys():
+		var link: Dictionary = s.links[op]
+		if link.result.is_empty(): continue
+		if link.result=="activation_failed":
+			s.fault = {"kind":"activation_failed","operation":op}
+			return
+		var branch: int = link.args.size()-1 if link.result=="unavailable" else 2 if link.result=="success" else 3
+		s.locals[link.args[branch].value] = true
+		_parents.erase(link.child)
+		s.links.erase(op)
+
+func _release_links(q: RefCounted) -> bool:
+	var s: Dictionary = q.state
+	for op in s.links.keys():
+		var link: Dictionary = s.links[op]
+		if link.mode=="@quest:link" and link.args[1].value=="cancel" and link.result.is_empty():
+			if link.child==0:
+				_links.erase(link.order)
+				_finish(link.order,"withdrawn")
+			elif not _abandon(_instances[link.child],op):
+				s.fault = {"kind":"cancel_refused","operation":op}
+				return false
+		_links.erase(link.order)
+		_parents.erase(link.child)
+		s.links.erase(op)
+	return true
+
+func _commit_end(q: RefCounted) -> void:
+	if not _release_links(q): return
+	var s: Dictionary = q.state
+	var id: int = s.instance
+	var model: Dictionary = q.definition.model
+	var status: String = s.closing.status
+	var msg: String = model.get("endings",{}).get(status,{}).get("message","")
+	var title: String = q.definition.metadata.title
+	if title.is_empty(): title = q.definition.metadata.name
+	# Identical definition, same locked ticket. Share only the signature
+	# already retained with the previous historical outcome.
+	var signature: String = _outcomes[_latest[s.definition]].signature if _latest.has(s.definition) else Reconstruction.fingerprint(q.definition)
+	var record := {"instance":id,"definition":s.definition,"status":status,"timestamp":now(),"message":msg,
+		"summary":title if msg.is_empty() else "\n".join(model.messages[msg]),"journal":s.journal.duplicate(),
+		"giver":s.giver,"faction":s.faction,"activated":s.activated,"signature":signature}
+	_outcomes[id] = record
+	_latest[s.definition] = id
+	s.terminal = true
+	book.index_instance(q,false)
+	_detach(q,true)
+	_instances.erase(id)
+	_awake.erase(id)
+	if _parents.has(id):
+		var ref: Dictionary = _parents[id]
+		_instances[ref.parent].state.links[ref.operation].result = status
+		_wake(ref.parent)
+	var steps: Array = model.get("cleanup",[])
+	if not steps.is_empty(): _cleanup[id] = {"operation":"cleanup-"+str(id),"step":0,"uncertain":false,"reason":""}
+	var session := scope
+	if _observer!=null:
+		var observer: Object = _observer.get_ref()
+		if observer!=null and observer.has_method("quest_ended") and observer.quest_ended(record.duplicate(true))!=true and session==scope:
+			core().diagnostic.emit("QUEST observer failed after ending "+str(id))
+	if scope==session and _cleanup.has(id): _clean(id)
+
+func _clean(id: int) -> void:
+	var pending: Dictionary = _cleanup[id]
+	var model: Dictionary = _resolve(_outcomes[id].definition).value.model
+	while pending.step<model.cleanup.size():
+		var op := {"instance":id,"session":scope,"id":pending.operation+"/"+str(pending.step),"owner":model.cleanup[pending.step]}
+		var result: Dictionary = ports.cleanup(op,pending.uncertain)
+		if not current(): return
+		if result.get("kind")!="committed":
+			pending.uncertain = result.get("kind")!="rejected"
+			pending.reason = result.get("reason","cleanup_pending")
+			return
+		pending.step += 1
+		pending.uncertain = false
+	_cleanup.erase(id)

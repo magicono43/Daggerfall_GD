@@ -1,0 +1,22 @@
+QuestFormat: 1
+Quest: Crossing
+Start: giverless deferred repeat
+QRC:
+QBN:
+variable late
+variable contacted
+Clock first 00:10 activation
+Clock second 00:45 activation
+every usual 10
+every scarce 10 skip
+every replay 10 replay 2
+task first deadline
+operation @quest:set@1 late
+task second deadline
+operation @quest:fail@1
+task usual recurring
+operation @quest:set@1 contacted
+task scarce recurring
+operation @quest:set@1 contacted
+task replay recurring
+operation @quest:set@1 contacted

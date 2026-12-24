@@ -302,6 +302,7 @@ func _finish(reason: String) -> void:
 	_settle_end()
 func _settle_end() -> void:
 	var c: RefCounted = _core.get_ref()
+	if not c.quests.book.settle_one(c.calendar.committed_ms(scope)): return
 	# Revalidate living state before each required end mutation.
 	if c.actors.vital_projection(scope,_work.actor).get("zero_health",true):
 		_work.reason = "dead"

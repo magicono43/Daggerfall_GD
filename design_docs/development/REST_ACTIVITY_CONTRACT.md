@@ -78,8 +78,13 @@ clears it. A copied projection cannot authorize a later claim.
 The current PH composition explicitly inventories every enabled service in
 `rest.participants.inventory`. It has real CHAR recovery, NPC sensing/movement,
 COMBAT, ITEM, WORLD/LOC, current MAGIC guards and ordinary TIME. The dry
-dungeon encounter rule runs on committed rest batches. Wider QUEST,
-ECON/LAW rest restrictions remain open. CHAR-013 receives the living sleep endpoint.
+dungeon encounter rule runs on committed rest batches. The
+[QUEST guard](../../main_project/scripts/quest/EXECUTION.md#committed-time-and-outcomes)
+binds with CORE before an instance starts. Exact expiries settle in the
+same timed dispatcher as MAGIC. The final endpoint selects passive
+recurrence once across paced segments, including an interrupted rest.
+Normal task passes and player prompts wait for eligible play. Wider
+QUEST and ECON/LAW rest restrictions remain open. CHAR-013 receives the living sleep endpoint.
 `rest.capabilities` identifies inactive end purposes rather than pretending they
 succeeded. A required MAGIC/QUEST/ECON/LAW service without a rest declaration
 fails activation. Declared calendar due work must bind the actual TIME scheduler;

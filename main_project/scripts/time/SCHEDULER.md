@@ -1,5 +1,23 @@
 # Chronological due work — IMP-014 increment 2
 
+**2026-12-24 · [IMP-028 clocks](../quest/EXECUTION.md#committed-time-and-outcomes).**
+The production declaration remains the single built-in `magic-timed` service.
+CORE also binds QUEST to the same session before the first lazy admission.
+The qualified dispatcher reads the indexed QUEST deadline and recurrence
+heads even when it has no other timed work. Coincident existing work,
+including career and outdoor expiry, precedes QUEST. The dispatcher
+rechecks the current head, session and revision at intake. It retains only
+the exact assigned response until TIME accepts it. A missing response after
+entry to mutation cannot authorize another application. Stale plans are
+rejected. A release failure leaves the route and settlement hold intact.
+
+Exact clock expiry is chronological. A single request selects passive
+recurrence at the actual endpoint. [Segmented activities](ACTIVITY_POLICIES.md)
+own their final handoff. Ordinary input, movement and fractional accounting
+still use the existing continuation path. The native save exception for
+settled production work excludes any unsupported QUEST facts. Earlier
+descriptions below record the controlled scheduler at its original delivery.
+
 **2026-12-21.** [Exterior player drops](../item/outdoor_drops.gd)
 use the same qualified [timed provider](../magic/timed_calendar.gd).
 A read of the heap head gives the next actionable deadline. Break ties

@@ -1,6 +1,7 @@
 extends RefCounted
 ## One parser per source. The candidate lends read-only indexes. Spans are
 ## separate from operands so native and imported behavior can be compared.
+const Paths = preload("res://scripts/mod/package_library.gd")
 const Flags = preload("res://scripts/quest/dungeon_flags.gd")
 static var _symbol := RegEx.create_from_string("^[a-zA-Z0-9_.]+$")
 static var _duration := RegEx.create_from_string("^([0-9]+):([0-5][0-9])$")
@@ -96,7 +97,7 @@ func parse(text: String, context: Dictionary, indexes: Dictionary, commands: Ref
 			elif operations and task.mode in ["continuous","rising","event"]:
 				_span = _spans["task:"+task.id]
 				_error("malformed",task.id,"native conditions before operations")
-		if clicks > 1 or (clicks == 1 and task.mode not in ["legacy","event"]) or (clicks == 0 and task.has("interaction")):
+		if clicks > 1 or (clicks == 1 and task.mode not in ["legacy","event","closing"]) or (clicks == 0 and task.has("interaction")):
 			_span = _spans["task:"+task.id]
 			_error("malformed",task.id,"one clicked condition per interaction")
 		if clicks == 1 and not task.has("interaction"):
@@ -107,6 +108,7 @@ func parse(text: String, context: Dictionary, indexes: Dictionary, commands: Ref
 		if task.mode in ["rising","continuous","event"] and not task.commands.any(func(c: Dictionary): return c.role == "condition"):
 			_span = _spans["task:"+task.id]
 			_error("missing",task.id,"trigger condition")
+	_validate_timing()
 	return _finish()
 
 func _finish() -> Dictionary:
@@ -197,9 +199,10 @@ func _resource(id: String, kind: String) -> bool:
 func _new_task(id: String, mode: String) -> void:
 	if mode != "monitor" and id != "$entry" and _symbol.search(id) == null:
 		_error("malformed",id,"task symbol")
-	elif _symbols.has(id) and _symbols[id] != "clock":
+	elif _symbols.has(id) and _symbols[id] not in ["clock","every"]:
 		_error("duplicate",id,"unique task")
 	else:
+		if _resource(id,"every") and mode!="recurring": _error("wrong_kind",id,"recurring task")
 		if _resource(id,"clock"):
 			if _native and mode != "deadline": _error("wrong_kind",id,"deadline task")
 			mode = "deadline"
@@ -213,6 +216,25 @@ func _qbn(line: String) -> void:
 	var words := line.replace("\t"," ").split(" ",false)
 	if words.is_empty(): return
 	var key := words[0].to_lower()
+	if _native and key=="cleanup":
+		if not _model.has("cleanup"): _model.cleanup = []
+		if words.size()!=2 or words[1] not in ["item","site","topic"] or words[1] in _model.cleanup:
+			_error("malformed",line,"unique cleanup item|site|topic")
+			return
+		_model.cleanup.append(words[1])
+		_spans["cleanup:"+words[1]] = _span
+		return
+	if _native and key=="ending":
+		if words.size() not in [3,4] or words[1] not in ["success","failure","abandoned"] or number(words[2])<0 or _spans.has("ending:"+words[1]):
+			_error("malformed",line,"ending status message [closing-task]")
+			return
+		if not _model.has("endings"): _model.endings = {}
+		_model.endings[words[1]] = {"message":str(number(words[2])),"task":words[3] if words.size()==4 else ""}
+		_spans["ending:"+words[1]] = _span
+		return
+	if _native and key in ["story","use","every"]:
+		_declare(key,words)
+		return
 	if key in ["variable","clock","item","person","place","foe"]:
 		_declare(key,words)
 		return
@@ -224,8 +246,8 @@ func _qbn(line: String) -> void:
 		_new_task(words[0],"legacy")
 		return
 	if _native and key == "task":
-		var interaction := words.size()==5 and words[2] in ["event","legacy"] and words[3] in ["observe","consume"] and words[4] in ["talk","grab"]
-		if (words.size() != 3 and not interaction) or words[2] not in ["legacy","rising","event","continuous","deadline","entry"] or (words[2] == "entry") != (words[1] == "$entry"):
+		var interaction := words.size()==5 and words[2] in ["event","legacy","closing"] and words[3] in ["observe","consume"] and words[4] in ["talk","grab"]
+		if (words.size() != 3 and not interaction) or words[2] not in ["legacy","rising","event","continuous","deadline","entry","closing","recurring"] or (words[2] == "entry") != (words[1] == "$entry"):
 			_error("malformed",line,"task symbol trigger-mode")
 		else:
 			_new_task(words[1],words[2])
@@ -264,12 +286,40 @@ func _declare(kind: String, words: PackedStringArray) -> void:
 			_unused_variables[id] = true
 			if words.size() != 2: _error("malformed"," ".join(words),"variable symbol")
 		"clock":
-			var duration := _duration.search(selector)
-			if words.size() != 3 or duration == null or number(duration.get_string(1)) < 0:
-				_error("malformed"," ".join(words),"Clock symbol HH:MM")
+			_clock(value,words)
+		"every":
+			var mode := words[3] if words.size()>3 else "latest"
+			if number(selector,1)<1 or mode not in ["latest","skip","replay"] or (mode=="replay" and (words.size()!=5 or number(words[4],1)<1)) or (mode!="replay" and words.size() not in [3,4]):
+				_error("malformed",id,"every symbol minutes [latest|skip|replay limit]")
+				return
+			value.period = number(selector)*60000
+			value.policy = mode
+			value.limit = number(words[4]) if mode=="replay" else 0
+		"story","use":
+			var package: String = _context.get("identity",{}).get("package","")
+			var target := selector.get_slice(":",0)
+			if selector.count(":")!=1 or not Paths.valid_id(target) or not Paths.valid_id(selector.get_slice(":",1)):
+				_error("malformed",selector,"package:key")
+				return
+			value.kind = "global"
+			value.story = selector
+			if kind=="story":
+				if target!=package or words.size()!=7 or words[3]!="bool" or words[4] not in ["true","false"]:
+					_error("denied",selector,"owned story symbol package:key bool initial readers writers")
+					return
+				value.initial = words[4]=="true"
+				value.readers = Array(words[5].split(","))
+				value.writers = Array(words[6].split(","))
+				for p in value.readers+value.writers:
+					if not Paths.valid_id(p): _error("malformed",p,"package")
+				if package not in value.readers or not value.writers.all(func(p): return p in value.readers): _error("denied",selector,"readable writers and owner")
+				value.access = "write" if package in value.writers else "read"
 			else:
-				value.duration_ms = (number(duration.get_string(1))*60+number(duration.get_string(2)))*60000
-				if value.duration_ms <= 0: _error("malformed",selector,"positive duration")
+				if words.size()!=4 or words[3] not in ["read","write"]:
+					_error("malformed",selector,"use symbol package:key read|write")
+					return
+				value.access = words[3]
+			kind = "global"
 		"global":
 			var index := number(selector.trim_prefix("packs/classic#global-"))
 			if words.size() != 3 or selector.is_empty() or Flags.key(index) != selector:
@@ -365,8 +415,17 @@ func _bind(call: Dictionary) -> void:
 			"quest":
 				value = token if _native else _indexes.names.get(token,"")
 				valid = _indexes.quests.has(value)
+			"status": valid = token in ["success","failure","abandoned"]
+			"policy": valid = token in ["continue","cancel"]
+			"minute":
+				value = number(token)
+				valid = value>=0 and value<1440
+			"flag": valid = _resource(token,"global") and _model.resources[token].access=="write"
+			"branch":
+				valid = _symbols.get(token)=="variable"
+				_unused_variables.erase(token)
 			"symbol":
-				valid = _symbols.get(token) in ["task","variable"]
+				valid = (_symbols.get(token)=="task" and not _model.resources.has(token) and _tasks[token].mode!="closing") or _resource(token,"variable")
 				_unused_variables.erase(token)
 			"task": valid = _symbols.get(token) == "task"
 			"exact": valid = _indexes.items.has(token)
@@ -379,3 +438,79 @@ func _bind(call: Dictionary) -> void:
 	var calls: Array = call.task.commands
 	_spans["command:%s:%d" % [call.task.id,calls.size()]] = _span
 	calls.append({"id":decl.id,"provider":decl.provider,"version":decl.version,"role":decl.role,"optional":call.optional,"args":args})
+
+func _clock(value: Dictionary, words: PackedStringArray) -> void:
+	var form := words[2] if words.size()>2 else ""
+	var n := 3
+	var duration := _duration.search(form)
+	if duration!=null and number(duration.get_string(1))>=0:
+		value.duration_ms = (number(duration.get_string(1))*60+number(duration.get_string(2)))*60000
+		if value.duration_ms<=0: _error("malformed",form,"positive duration")
+	elif _native and form=="random" and words.size()>=5:
+		n = 5
+		value.low = number(words[3],1)
+		value.high = number(words[4],1)
+		if value.low<1 or value.high<value.low: _error("malformed",form,"positive ordered minutes")
+	elif _native and form=="route" and words.size()>=12:
+		n = 12
+		value.host = "packs/ph#exterior"
+		if words.size()>12 and words[12].begins_with("host="):
+			value.host = words[12].trim_prefix("host=")
+			if value.host.is_empty(): _error("missing",form,"travel policy host")
+			n += 1
+		var coords := []
+		for i in range(3,7):
+			var x := number(words[i])
+			if x<0 or x>1000000: _error("malformed",words[i],"map coordinate")
+			coords.append(x)
+		value.route = coords
+		value.multiplier = number(words[7],1)
+		value.minimum = number(words[8],1)*60000
+		value.options = {"cautious":words[9]=="cautious","inn":words[10]=="inn","horse":words[11]=="horse","cart":words[11]=="cart","ship":words[11]=="ship"}
+		if value.minimum<=0 or value.multiplier<=0 or coords.slice(0,2)==coords.slice(2) or words[9] not in ["cautious","reckless"] or words[10] not in ["inn","camp"] or words[11] not in ["horse","cart","foot","ship"]:
+			_error("malformed",form,"distinct endpoints, positive multiplier, minimum minutes and route profile")
+	else:
+		_error("malformed",form,"Clock symbol HH:MM or native random / route")
+		return
+	if words.size()==n: return
+	if not _native or words[n] not in ["activation","command"] or words.size() not in [n+1,n+4]:
+		_error("malformed",form,"activation|command [running-message paused-message expired-message]")
+		return
+	value.activation = words[n]=="activation"
+	if words.size()==n+4: value.display = Array(words.slice(n+1))
+
+func _validate_timing() -> void:
+	for id: String in _model.resources:
+		var v: Dictionary = _model.resources[id]
+		_span = _spans["resource:"+id]
+		if v.kind in ["clock","every"] and not _tasks.has(id): _error("missing",id,"matching task")
+		if v.has("display"):
+			for msg in v.display:
+				if not _model.messages.has(msg): _error("missing",msg,"deadline message")
+			if _issues.is_empty():
+				var first := "\n".join(_model.messages[v.display[0]])
+				if not first.contains("{due}") or not first.contains("{remaining}") or not "\n".join(_model.messages[v.display[1]]).contains("{remaining}"):
+					_error("malformed",id,"{due} and {remaining} fields")
+	for status in _model.get("endings",{}):
+		var ending: Dictionary = _model.endings[status]
+		_span = _spans["ending:"+status]
+		if not _model.messages.has(ending.message): _error("missing",ending.message,"summary")
+		if not ending.task.is_empty() and _tasks.get(ending.task,{}).get("mode")!="closing": _error("missing",ending.task,"closing task")
+	for task: Dictionary in _model.tasks:
+		_span = _spans["task:"+task.id]
+		if task.mode in ["deadline","recurring","closing"] and task.commands.is_empty(): _error("empty",task.id,"required task operations")
+		if task.mode=="recurring" and not _resource(task.id,"every"): _error("missing",task.id,"every")
+		for i in task.commands.size():
+			var cmd: Dictionary = task.commands[i]
+			_span = _spans["command:%s:%d"%[task.id,i]]
+			if task.mode=="recurring" and (cmd.id not in ["@quest:set","@quest:clear","@quest:write","@quest:unset"] or (cmd.args[0].type=="symbol" and not _resource(cmd.args[0].value,"variable"))):
+				_error("unsupported",cmd.id,"destination-only local or flag write")
+			if task.mode in ["recurring","deadline","closing"] and cmd.role=="condition" and cmd.id!="@quest:clicked":
+				_error("unsupported",cmd.id,"unconditional steps")
+			if task.mode=="closing" and cmd.id in ["@quest:end","@quest:fail","@quest:link"]: _error("unsupported",cmd.id,"nonrecursive closing step")
+			if task.mode=="deadline" and cmd.id in ["@quest:start-clock","@quest:stop-clock","@quest:restart-clock"]:
+				if cmd.id=="@quest:restart-clock" or task.commands.slice(0,i).any(func(c): return c.id not in ["@quest:set","@quest:clear","@quest:write","@quest:unset","@quest:start-clock","@quest:stop-clock"]):
+					_error("unsupported",task.id,"schedule changes must precede deferred work")
+			if cmd.id=="@quest:window" and cmd.args[0].value==cmd.args[1].value: _error("malformed",task.id,"nonempty daily window")
+			if cmd.id in ["@quest:before","@quest:expired","@quest:window"] and task.mode not in ["event","continuous","rising"]:
+				_error("unsupported",cmd.id,"leading native condition")

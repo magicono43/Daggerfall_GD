@@ -1,0 +1,15 @@
+QuestFormat: 1
+Quest: Receipt
+Start: required deferred repeat
+QRC:
+QBN:
+variable acknowledged
+variable late
+use served lantern.pack:served read
+task clear rising
+condition @quest:latest@1 packs/lantern.pack#courier success
+condition @quest:when@1 served
+operation @quest:set@1 acknowledged
+task tardy rising
+condition @quest:latest@1 packs/lantern.pack#courier failure
+operation @quest:set@1 late

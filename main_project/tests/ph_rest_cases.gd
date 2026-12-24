@@ -110,6 +110,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		# stream. Control only initialization, leaving every real roll intact.
 		core.randomness._material_provider = func(_ticket: Dictionary, _mode: String):
 			return preload("res://scripts/rule/seed_derivation.gd").validate_material(fixture.inputs.seed.hex_decode())
+	if stage=="quest":
+		check("installed timed quest",true,load("res://tests/quest_play_cases.gd").install(self))
+		if not result().ok: return result()
 	if stage == "encounter-poison":
 		var fields := {"chance":100,"pool":["inflict-poison-moonseed"]}
 		write(host.controller.mods.root.path_join("Overrides/coat.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[{"id":"ordinary-weapon-poison","value":fields}]}))
@@ -186,6 +189,22 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if controlled_focus:
 		observations.entry_focus_hold = shell._focus_hold != 0
 		shell.focus_changed(true)
+	if stage=="quest":
+		var timing := preload("res://tests/quest_time_cases.gd").new()
+		if not timing.start_activity(self): return result()
+		await press(KEY_R)
+		check("rest opened",true,shell.rest_view.active())
+		if not result().ok: return result()
+		start_owned("timed")
+		drive()
+		observations.quest_rest = core.rest.projection()
+		check("actual sleep hour",3600000,observations.quest_rest.get("elapsed_ms"))
+		if result().ok: timing.finish_activity(self,false)
+		shell.rest_view.close()
+		await frames(12)
+		check("terminal deadline once after rest",true,core.quests.outcome(1).get("status")=="failure")
+		await return_title()
+		return result()
 	if player_level > 1:
 		Roster.advance(self,player_level)
 		if stage in ["encounter-vampire","encounter-effects"]: preload("res://tests/ph_ambient_effect_cases.gd").recover_player(self)

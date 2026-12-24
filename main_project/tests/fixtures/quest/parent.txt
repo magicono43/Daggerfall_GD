@@ -1,0 +1,13 @@
+QuestFormat: 1
+Quest: Parent
+Start: giverless deferred repeat
+QRC:
+QBN:
+variable yes
+variable no
+variable missing
+task $entry entry
+operation @quest:link@1 packs/lantern.pack#child continue yes no missing
+task win rising
+condition @quest:when@1 yes
+operation @quest:end@1

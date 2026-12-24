@@ -428,7 +428,26 @@ lists the supported commands, policy defaults and SAVE limits.
 
 A trusted gameplay requester still has to supply the character, giver and
 faction. Installation creates no activation or launch command. The
-`town-placed-quest` crossing selector supplies that request in disposable
-storage. The original Lantern reward and clock remain unavailable to the
-live composition. Executable providers and the author inspector are later
+`town-placed-quest-read` crossing selector supplies that request in disposable
+storage. The original Lantern still requires unavailable generation and
+reward providers. Its fixed clock runs in the controlled owner course. Executable providers and the author inspector are later
 integrations.
+
+### Give the errand a deadline
+
+Add [courier](../../tests/fixtures/quest/courier.txt) and
+[receipt](../../tests/fixtures/quest/receipt.txt) to the same envelope.
+Retain the IDs `courier` and `receipt` or update the cross-references.
+The clerk accepts an early or late return. The Journal binding (K by
+default) reads the current deadline and earned results. Edit the clock,
+the three deadline messages, the late branch and the ending references
+together. See [timed authoring](../quest/DEFINITIONS.md#timed-authoring)
+for exact units, route options, readers and writers, repeat gates,
+controlled providers and import limits.
+
+The [fixture builder](../../tests/quest_pack_cases.gd) changes the
+three-minute folder clock to two minutes in Night.zip. The loose program
+then selects one minute and earns an extra translated late entry.
+Revalidate and publish the whole locked plan before starting play.
+Quest history, including a completed one-time quest, still blocks native
+saving pending IMP-038. Use a disposable character for this review.

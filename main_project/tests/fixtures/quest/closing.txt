@@ -1,0 +1,21 @@
+QuestFormat: 1
+Quest: Closing
+Start: required deferred once
+QRC:
+Message: 1
+The lantern is yours.
+
+Message: 2
+The light was kindled.
+
+QBN:
+Item reward exact dfu-item-000
+ending success 2 settle
+cleanup item
+cleanup site
+task $entry entry
+operation @quest:end@1
+task settle closing
+operation @quest:give@1 reward
+operation @quest:say@1 1
+operation @quest:journal@1 1

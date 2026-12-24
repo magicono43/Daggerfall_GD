@@ -72,6 +72,7 @@ func exercise(audit: RefCounted) -> void:
 	check("native explicit role required",false,parse(text.replace("operation @quest:give@1 reward","give pc reward")).ok)
 	_providers()
 	_lists(audit.host.controller.providers.definitions,body)
+	_story_cases(audit.host.controller.providers.definitions)
 	audit.observations.quest_complete = true
 
 func _providers() -> void:
@@ -169,3 +170,42 @@ func _lists(registry: RefCounted, body: Dictionary) -> void:
 		return
 	issues = Q.new().prepare(Inputs.catalog(raw.resources),raw.resources,{})
 	check("rejected descendant is not a cycle",["unsupported","unavailable","unavailable"],issues.map(func(e: Dictionary): return e.code))
+
+func _story_cases(registry: RefCounted) -> void:
+	var header := "QuestFormat: 1\nQuest: Story\nQRC:\nQBN:\n"
+	var def := header+"story lamp lantern.pack:lamp bool false lantern.pack,night.pack lantern.pack\ntask $entry entry\noperation @quest:write@1 lamp"
+	var source := {"provider":"night.pack","file":"clock.json","version":"1.0.0","quest_dependencies":["lantern.pack"]}
+	var base := {"domain":Inputs.DOMAIN,"path":PACK,"operation":"add","entries":[{"id":"source","value":Inputs.from_text("quest",def).value}]}
+	var initial := _apply(registry,{},base)
+	check("flag pack",true,initial.ok)
+	if not initial.ok: return
+	var valid := "use lamp lantern.pack:lamp read\nvariable ok\ntask t rising\ncondition @quest:when@1 lamp\noperation @quest:set@1 ok"
+	for key in ["no_dependency","reader","writer","readonly","range","invalid","missing","cycle","valid","fresh"]:
+		var text := valid
+		match key:
+			"writer": text = "use lamp lantern.pack:lamp write\ntask $entry entry\noperation @quest:unset@1 lamp"
+			"readonly": text += "\noperation @quest:write@1 lamp"
+			"range": text = "Clock t random 8 1 activation\ntask t deadline\noperation @quest:fail@1"
+			"invalid": text = "Clock t 00:00 activation\ntask t deadline\noperation @quest:fail@1"
+			"missing": text += "\noperation @quest:schedule@1 packs/lantern.pack#absent"
+			"cycle": text += "\noperation @quest:schedule@1 packs/night.pack#reader"
+			"fresh": text = "Person host giver\ntask t event consume talk\ncondition @quest:clicked@1 host\noperation @quest:schedule@1 packs/night.pack#reader"
+		var input := {"domain":Inputs.DOMAIN,"path":"packs/night.pack","operation":"add","entries":[{"id":"reader","value":Inputs.from_text("quest",header+text).value}]}
+		var winner := source.duplicate(true)
+		if key=="no_dependency": winner.quest_dependencies = []
+		var data: Dictionary = initial.resources
+		if key=="reader":
+			var private := base.duplicate(true)
+			private.entries[0].value = Inputs.from_text("quest",def.replace(",night.pack","")).value
+			data = _apply(registry,{},private).resources
+		var raw: Dictionary = registry.apply_contribution(data,JSON.stringify(input).to_utf8_buffer(),winner)
+		check("typed story contribution "+key,true,raw.ok)
+		if not raw.ok: return
+		input.operation = "patch"
+		input.entries[0].value = {"mappings":[]}
+		var patch: Dictionary = registry.apply_contribution(raw.resources,JSON.stringify(input).to_utf8_buffer(),{"provider":"@loose","file":"later.json"})
+		check("unrelated patch "+key,true,patch.ok)
+		if not patch.ok: return
+		var issues := Q.new().prepare(Inputs.catalog(patch.resources),patch.resources,{})
+		if key in ["valid","fresh"]: check("accept "+key,[],issues)
+		else: check("reject at defining field "+key,true,not issues.is_empty() and issues[0].provider.file=="clock.json" and issues[0].field=="data" and issues[0].line>=5)

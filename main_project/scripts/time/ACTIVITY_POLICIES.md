@@ -6,8 +6,18 @@ due effects and deadlines, including time-sensitive outdoor exposure.
 Stock active-play lights freeze. No rest, Medical practice or historical
 ambient spawns run during travel. Skipped weather needs no draw until a
 gameplay consumer requires that group and date. The earlier qualification
-limits below describe the scheduler fixtures. Future live QUEST, FACT,
-LAW and transport integrations remain separate.
+limits below describe the scheduler fixtures. FACT, LAW and transport
+integrations remain separate.
+
+**IMP-028 Increment 3.** Sleep, loiter and travel segments settle exact
+[quest deadlines](../quest/EXECUTION.md#committed-time-and-outcomes)
+under the qualified dispatcher. They defer destination-only recurrence
+until the activity knows its actual committed end. Rest settles it before
+end actions. Travel settles it before placement. A replay slice can yield
+without advancing time, charging another fare or releasing input. A
+single-request controlled jail advance uses the scheduler directly.
+Availability queries sample the current minute. Catch-up writes cannot
+trigger hazards, change routes or demand an immediate response.
 
 **PH-16 R1 lifetime refinement, 2026-12-08:** A consumed range uses the same checked
 `calendar_release_due(original_range_packet)` release as exact work. Retain only

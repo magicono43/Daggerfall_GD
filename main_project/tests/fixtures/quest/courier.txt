@@ -1,0 +1,49 @@
+QuestFormat: 1
+Quest: Courier
+DisplayName: The Watchman's Letter
+Start: required deferred repeat
+QRC:
+Message: 1
+Return before {due}.
+Time remaining  {remaining}
+
+Message: 2
+Time suspended  {remaining}
+
+Message: 3
+The watch has ended. Speak to the clerk.
+
+Message: 4
+You returned in time.
+
+Message: 5
+The clerk has gone off duty.
+
+Message: 6
+The letter arrived before the bell.
+
+Message: 7
+The letter arrived too late.
+
+QBN:
+Person clerk giver
+Clock bell 00:03 activation 1 2 3
+story served lantern.pack:served bool false lantern.pack,night.pack lantern.pack
+ending success 6
+ending failure 7
+task early event consume talk
+condition @quest:clicked@1 clerk
+condition @quest:before@1 bell
+operation @quest:write@1 served
+operation @quest:journal@1 4
+operation @quest:end@1
+operation @quest:say@1 4
+operation @quest:schedule@1 packs/lantern.pack#receipt
+task bell deadline
+operation @quest:say@1 3
+task late event consume talk
+condition @quest:clicked@1 clerk
+condition @quest:expired@1 bell
+operation @quest:fail@1
+operation @quest:say@1 5
+operation @quest:schedule@1 packs/lantern.pack#receipt

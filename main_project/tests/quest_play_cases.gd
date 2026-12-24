@@ -47,8 +47,16 @@ func _key(h,k: Key) -> void:
 
 func _sample(h,label: String) -> void:
 	runtime.measure(c.provider,session,true)
-	await h.frames(60)
+	var calendar := {"total":0,"peak":0,"first":-1,"start":c.calendar.committed_ms(session)}
+	for i in 60:
+		await h.frames(1)
+		var us: int = h.shell.update_costs.get("calendar_usec",0)
+		if i==0: calendar.first = us
+		calendar.total += us
+		calendar.peak = maxi(calendar.peak,us)
+	calendar.end = c.calendar.committed_ms(session)
 	var probe: Dictionary = runtime.measure(c.provider,session,false)
+	probe.calendar = calendar
 	h.observations.costs[label] = probe
 	h.check("10 settled ticks "+label,10,probe.ticks)
 	h.check("no repeat update on same interval "+label,true,_same_packet())
@@ -187,3 +195,93 @@ func play(h,room_case) -> void:
 	fault.core = c
 	await fault._fault(h,"before",h)
 	h.check("fault route did not change live quests",false,runtime.capture_blocked())
+	if h.result().ok: await _timed(h,room_case,row)
+
+func _timed(h,room_case,row: Dictionary) -> void:
+	var name := Cases.PACK+"courier"
+	var data := Pack.Q.read(c.actors.definitions,c.actors.definitions.content_ticket(),"definition",name)
+	h.check("published courier",true,data.ok and data.value.source.provider.provider=="@loose" and data.value.source.identity.package=="lantern.pack" and data.value.model.resources.bell.duration_ms==60000)
+	if not h.result().ok: return
+	var early := _start(h,name)
+	if not h.result().ok: return
+	var deadline: Dictionary = runtime.deadlines(early)[0]
+	h.observations.deadline = deadline
+	await h.frames(8)
+	h.check("countdown changes",true,runtime.deadlines(early)[0].remaining<deadline.remaining)
+	await _key(h,KEY_K)
+	if not await _wait(h,"information"): return
+	h.check("journal countdown",true,h.shell.windows.top().data.text.contains("Time remaining") and h.shell.dungeon_message._scroll.has_focus())
+	if h.rendered: await h.capture(h.host,"deadline")
+	var frozen: Array = runtime.deadlines(early)
+	await h.frames(7)
+	h.check("covered deadline paused",frozen,runtime.deadlines(early))
+	await _key(h,KEY_ESCAPE)
+	await room_case._choose(h,row,KEY_4)
+	if not await _wait(h,"information"): return
+	h.check("on-time claim",true,h.shell.windows.top().data.text=="You returned in time." and runtime.view(early).closing.status=="success" and runtime.outcome(early).is_empty())
+	await _key(h,KEY_ENTER)
+	await h.frames(14)
+	h.check("committed early follow-up",true,runtime.outcome(early).get("journal")==["4"] and runtime.view(early+1).get("locals",{}).get("acknowledged")==true and c.placed_people.reservations.is_empty())
+	if not h.result().ok: return
+	var cross := _start(h,"packs/night.pack#night")
+	await h.frames(8)
+	h.check("same short name, separate grants",true,runtime._flags=={"lantern.pack:served":true,"night.pack:served":true} and runtime.release(c.provider,session,cross))
+	if not h.result().ok: return
+	var late := _start(h,name)
+	if not h.result().ok: return
+	for i in 340:
+		if not h.shell.windows.top().is_empty(): break
+		await h.frames(1)
+	if not await _wait(h,"information"): return
+	h.check("crossed bell, late objective",true,runtime.deadlines(late)[0].status=="expired" and h.shell.windows.top().data.text=="The watch has ended. Speak to the clerk.")
+	if h.rendered: await h.capture(h.host,"expired")
+	if not await Cases.review_step(h,"cutoff",{"clock":runtime.deadlines(late),"event":runtime.view(late).tasks.bell}): return
+	await _key(h,KEY_ENTER)
+	await h.frames(8)
+	await room_case._choose(h,row,KEY_4)
+	if not await _wait(h,"information"): return
+	h.check("winning late branch",true,h.shell.windows.top().data.text=="La garde est terminee." and runtime.view(late).tasks.early.run==0)
+	if h.rendered: await h.capture(h.host,"translated")
+	await _key(h,KEY_ENTER)
+	await h.frames(14)
+	h.check("late follow-up and permanent history",true,runtime.outcome(late).get("journal")==["5"] and runtime.outcome(late).get("summary")=="La lettre est en retard." and runtime.view(late+1).get("locals",{}).get("late")==true and c.placed_people.reservations.is_empty() and runtime.capture_blocked())
+	if not h.result().ok: return
+	await _key(h,KEY_K)
+	if not await _wait(h,"information"): return
+	h.check("summaries",true,h.shell.windows.top().data.text.contains("The letter arrived before the bell.") and h.shell.windows.top().data.text.contains("La lettre est en retard."))
+	if h.rendered: await h.capture(h.host,"outcomes")
+	await _key(h,KEY_ESCAPE)
+	for id in [early+1,late+1]: h.check("retire reader",true,runtime.release(c.provider,session,id))
+	h.check("history alone prevents unsupported capture","unsettled",c.saves.capture(c.saves.save_request({})).get("kind"))
+	h.check("restore two outcomes and separate flags",true,runtime.restore(c.provider,session,runtime.snapshot()))
+	if not h.result().ok: return
+	var clock := _start(h,Cases.PACK+"hourglass")
+	await _sample(h,"single_clock")
+	var instance: RefCounted = runtime._instances[clock]
+	h.check("controlled pause command",true,runtime.book.change(instance,"sand","stop",runtime.now()))
+	await _key(h,KEY_K)
+	if not await _wait(h,"information"): return
+	h.check("retained remainder visible",true,h.shell.windows.top().data.text.contains("Paused"))
+	if h.rendered: await h.capture(h.host,"paused")
+	await _key(h,KEY_ESCAPE)
+	h.check("cancel current timer",true,runtime.release(c.provider,session,clock) and runtime.book.exact.is_empty())
+	if not h.result().ok: return
+	var clocks := []
+	for i in 16: clocks.append(_start(h,Cases.PACK+"hourglass"))
+	await _sample(h,"sleeping_clocks")
+	if not h.result().ok: return
+	runtime.measure(c.provider,session,true)
+	var start: int = runtime.now()
+	var total := 0
+	var peak := 0
+	var frames := 0
+	while runtime.outcome(clocks.back()).is_empty() and frames<280:
+		await h.frames(1)
+		frames += 1
+		var elapsed: int = h.shell.update_costs.get("calendar_usec",0)
+		peak = maxi(peak,elapsed)
+		total += elapsed
+	var probe: Dictionary = runtime.measure(c.provider,session,false)
+	h.observations.burst = {"probe":probe,"sum":total,"peak":peak,"frames":frames,"elapsed":runtime.now()-start}
+	h.check("stable simultaneous burst",clocks,probe.expired)
+	h.check("all committed, head released",true,clocks.all(func(id): return runtime.outcome(id).get("status")=="failure") and runtime.book.exact.is_empty() and c.timed_effects.calendar_facade._route.is_empty())

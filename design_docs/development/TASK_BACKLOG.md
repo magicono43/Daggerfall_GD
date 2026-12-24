@@ -1,7 +1,11 @@
-**2026-12-24 · [IMP-028 Increment 1 accepted](evidence/IMP-028-1-QUEST-2026-12-24.md#user-acceptance) through `9573e5de`.**
-[Increment 2 task execution](evidence/IMP-028-2-QUEST-2026-12-24.md)
-is implemented for review under the [approved scope](handoffs/IMP-028-INCREMENT-2-PROMPT.md).
-User acceptance, Increments 3–4, parent delivery and M3 remain open.
+**2026-12-24 · [IMP-028 Increment 3 implemented](evidence/IMP-028-3-QUEST-2026-12-24.md).**
+Targeted clocks and completion evidence is ready for review. Acceptance,
+Increment 4, parent IMP-028 and M3 remain open.
+
+**2026-12-24 · [IMP-028 Increment 2 accepted](evidence/IMP-028-2-QUEST-2026-12-24.md#user-acceptance) through `40c5f89c`.**
+The [Increment 3 prompt](handoffs/IMP-028-INCREMENT-3-PROMPT.md) builds clocks
+and completion on accepted [definitions](evidence/IMP-028-1-QUEST-2026-12-24.md#user-acceptance)
+and task execution. Increments 3–4, parent delivery and M3 remain open.
 
 **2026-12-24 · [IMP-026 Increment 4 and parent accepted](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance).**
 World persistence is complete through `2eeae8da`. [IMP-029](tasks/IMP-029.md)

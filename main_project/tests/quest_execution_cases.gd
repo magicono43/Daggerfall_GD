@@ -38,7 +38,7 @@ class LaterOwners:
 			return held.get(op.id,{"kind":"uncertain"})
 		events.append([op.command,op.id])
 		match op.command:
-			"@quest:start-clock": events.append(op.resource.duration_ms)
+			"@quest:start-clock": return {"kind":"unexpected"}
 			"@quest:give":
 				grants += 1
 				held[op.id] = {"kind":"committed","receipt":"granted"}
@@ -247,7 +247,7 @@ func _fault(a,failure: String,play) -> void:
 	q._tick()
 	var state := q.view(1)
 	a.observations[failure] = {"calls":port.events,"stopped":state}
-	a.check("cutoff and handlers "+failure,true,5400000 in port.events and ["exact",3,3] in port.events and ["category",4,3] in port.events and port.grants==1 and port.messages==0 and not state.terminal)
+	a.check("cutoff and handlers "+failure,true,state.clocks.cutoff.duration==5400000 and state.clocks.cutoff.due==state.activated+5400000 and ["exact",3,3] in port.events and ["category",4,3] in port.events and port.grants==1 and port.messages==0 and not state.terminal)
 	a.check("owed closing step "+failure,true,state.fault.get("command")==("@quest:say" if failure=="before" else "@quest:give") and state.tasks.delivery.next==(4 if failure=="before" else 3) and state.tasks.delivery.receipts.size()==(1 if failure=="before" else 0))
 	if not a.result().ok: return
 	if failure=="before":
@@ -285,4 +285,9 @@ func _fault(a,failure: String,play) -> void:
 		play.key(KEY_ENTER,false)
 		for i in 3: await play.host.get_tree().process_frame
 		copy._tick()
-	a.check("followup next tick "+failure,true,copy.view(2).get("terminal",false) and copy.view(1).tasks.delivery.run==2)
+	a.check("followup next tick "+failure,true,copy.view(2).get("closing",{}).get("delay")==2 and copy.view(1).tasks.delivery.run==2)
+	port.show = false
+	copy._tick()
+	a.check("imported ending still pending "+failure,1,copy.view(2).closing.delay)
+	copy._tick()
+	a.check("imported ending commits "+failure,true,copy.outcome(2).get("status")=="success" and copy.view(2).is_empty())

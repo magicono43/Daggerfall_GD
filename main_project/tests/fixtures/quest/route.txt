@@ -1,0 +1,11 @@
+QuestFormat: 1
+Quest: Journey
+Start: giverless deferred repeat
+QRC:
+QBN:
+Clock random random 2 8 activation
+Clock journey route 109 159 110 159 2 60 cautious inn foot activation
+task random deadline
+operation @quest:fail@1
+task journey deadline
+operation @quest:fail@1

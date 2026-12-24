@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [ValidateSet('progress-stock','progress-skills','progress-interrupt','progress-stop','progress-safe','progress-live-interrupt','progress-sheet','progress-cost','progress-live','progress-rules','progress-writer','progress-reader','progress-mod','progress-hook','progress-deferred','progress-invalid','preview','polish','followup','ui','behavior','threat','encounter-rules','encounter-sources','encounter-effects','encounter-roster-invalid','encounter-roster-package','encounter-knight','encounter-barbarian','encounter-centaur','encounter-poison','encounter-warlord','encounter-spellsword','encounter-wraith','encounter-vampire','encounter-warrior','encounter-bear','encounter-rogue','encounter-package','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
+    [ValidateSet('progress-stock','progress-skills','progress-interrupt','progress-stop','progress-safe','progress-live-interrupt','progress-sheet','progress-cost','progress-live','progress-rules','progress-writer','progress-reader','progress-mod','progress-hook','progress-deferred','progress-invalid','quest','preview','polish','followup','ui','behavior','threat','encounter-rules','encounter-sources','encounter-effects','encounter-roster-invalid','encounter-roster-package','encounter-knight','encounter-barbarian','encounter-centaur','encounter-poison','encounter-warlord','encounter-spellsword','encounter-wraith','encounter-vampire','encounter-warrior','encounter-bear','encounter-rogue','encounter-package','encounter','encounter-mod','encounter-writer','encounter-reader','encounter-invalid','encounter-edges','encounter-uncapped','threat-writer','writer','reader','mod','invalid')][string]$Stage='behavior',
     [switch]$Interactive,
     [switch]$Nightblade,
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
@@ -25,6 +25,11 @@ foreach($source in @('REST00I0.IMG','REST01I0.IMG','REST02I0.IMG','CHAR02I1.IMG'
 }
 foreach($entry in @(Get-ChildItem "$project/scripts","$project/content" -File -Recurse | Where-Object {$_.Extension -in @('.gd','.json','.png','.csv')})+@(Get-Item "$project/tests/ph_rest_cases.gd","$project/tests/ph_ambient_roster_cases.gd","$project/tests/ph_ambient_effect_cases.gd","$project/tests/magic_casting_cases.gd","$project/tests/ph_visit_checks.gd","$project/tools/build_enemy_visual_catalog.gd","$project/tests/ph_stronghold_cases.gd","$project/tests/ph_progression_cases.gd","$project/tests/replacement_fixture.gd","$project/content/media/verification/pcm-16-1-22050.wav.bytes","$project/tests/ph_character_sheet_cases.gd","$project/tests/ph_geometry_cases.gd","$project/tests/m2_persistence_cases.gd","$project/tests/m2_entry_cases.gd","$project/tests/text_cases.gd","$project/tests/mod_cases.gd",$PSCommandPath,"$project/project.godot","$project/native/storage/bin/storage_windows.dll","$project/native/media/bin/media_windows.dll")){
     $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
+}
+if($Stage -eq 'quest'){
+    foreach($entry in @((Get-ChildItem "$project/tests/fixtures/quest" -File -Recurse)+(Get-ChildItem "$project/tests/quest_*cases.gd")+(Get-Item "$project/tests/ph_crossing_mods.gd"))){
+        $identity.files[$entry.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $entry.FullName).Hash
+    }
 }
 $identity | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/source-identity.json"
 $courses=@($Stage)

@@ -7,11 +7,14 @@ var wake: Array[int] = []
 var routes := {}
 var _index := {}
 var _read_error := ""
+var pending_deadlines := {}
+var replay := {} # Only between slices of one actual destination.
 
 func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> void:
 	definition = source
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
-		"faction":request.faction,"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1}
+		"faction":request.faction,"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
+		"clocks":{},"periods":{},"closing":{},"journal":[],"links":{}}
 	for id: String in source.model.resources:
 		if source.model.resources[id].kind=="variable": state.locals[id] = false
 	for i in source.model.tasks.size():
@@ -27,10 +30,16 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 
 func rebuild() -> void:
 	wake.clear()
+	pending_deadlines.clear()
 	for i in definition.model.tasks.size():
 		var t: Dictionary = definition.model.tasks[i]
 		var s: Dictionary = state.tasks[t.id]
-		if s.dropped or t.mode=="deadline": continue
+		if s.dropped or t.mode=="recurring": continue
+		if not allowed(t): continue
+		if t.mode=="deadline":
+			if not s.on: continue
+			pending_deadlines[t.id] = true
+		if t.mode=="closing" and (not s.on or (t.has("interaction") and s.claim.is_empty())): continue
 		if t.mode=="event" and s.claim.is_empty(): continue
 		if t.mode=="entry" and s.run>0 and s.next==0 and not s.done.is_empty(): continue
 		wake.append(i)
@@ -43,6 +52,7 @@ func _read(runtime: RefCounted, key: String) -> bool:
 	if state.locals.has(key): return state.locals[key]
 	if state.tasks.has(key): return state.tasks[key].on
 	var global: Dictionary = definition.model.resources[key]
+	if global.has("story"): return runtime._flags.get(global.story,global.initial)
 	var flag: Dictionary = runtime.core().dungeon_flags.read(runtime.scope,int(global.flag.right(2)))
 	if not flag.ok: _read_error = "global_unavailable"
 	return flag.get("value",false)
@@ -50,6 +60,16 @@ func _read(runtime: RefCounted, key: String) -> bool:
 func _condition(runtime: RefCounted, call: Dictionary, clicked: bool) -> bool:
 	var arg: Dictionary = call.args[0]
 	match call.id:
+		"@quest:before","@quest:expired":
+			var clock: Dictionary = state.clocks.get(arg.value,{})
+			if call.id=="@quest:expired": return clock.get("status")=="expired"
+			return clock.get("status")=="stopped" or (clock.get("status")=="running" and clock.due>runtime.now())
+		"@quest:window":
+			var minute: int = runtime.now()/60000%1440
+			var stop: int = call.args[1].value
+			return minute>=arg.value and minute<stop if arg.value<stop else minute>=arg.value or minute<stop
+		"@quest:latest":
+			return runtime.latest(arg.value).get("status")==call.args[1].value
 		"@quest:clicked": return clicked
 		"@quest:when":
 			var result := false
@@ -78,11 +98,11 @@ func _matches(runtime: RefCounted, task: Dictionary, clicked: bool) -> bool:
 
 func candidates(runtime: RefCounted, action: String) -> Dictionary:
 	var eligible := {"consumer":-1,"observers":[]}
-	if state.terminal or not state.fault.is_empty(): return eligible
+	if state.terminal or not state.fault.is_empty() or pending_expiry(): return eligible
 	for i: int in routes.get(action,[]):
 		var t: Dictionary = definition.model.tasks[i]
 		var s: Dictionary = state.tasks[t.id]
-		if s.dropped or not s.claim.is_empty() or s.next>0: continue
+		if not allowed(t) or s.dropped or not s.claim.is_empty() or s.next>0: continue
 		if t.mode=="legacy" and s.on: continue
 		# Preview may not fault or advance a task. Re-evaluate on confirmation.
 		_read_error = ""
@@ -122,13 +142,22 @@ func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionar
 	var arg: Variant = call.args[0].value if not call.args.is_empty() else null
 	match call.id:
 		"@quest:set","@quest:clear": _assign(arg,call.id=="@quest:set",s)
-		"@quest:schedule":
-			var child: Dictionary = runtime.chain(state,arg,operation_id(t.id,s.run,ordinal))
+		"@quest:write","@quest:unset": runtime._flags[definition.model.resources[arg].story] = call.id=="@quest:write"
+		"@quest:journal":
+			if str(arg) not in state.journal: state.journal.append(str(arg))
+		"@quest:start-clock","@quest:stop-clock","@quest:restart-clock":
+			var mode: String = call.id.trim_prefix("@quest:").trim_suffix("-clock")
+			if not runtime.book.change(self,arg,mode,runtime.now()): return {"kind":"rejected","reason":"invalid_clock_start"}
+		"@quest:end","@quest:fail":
+			if not begin_end("success" if call.id=="@quest:end" else "failure",operation_id(t.id,s.run,ordinal),t.id):
+				return {"kind":"rejected","reason":"ending_conflict"}
+		"@quest:schedule","@quest:link","@quest:follow":
+			var child: Dictionary = runtime.chain(state,arg,operation_id(t.id,s.run,ordinal),call)
 			if not child.ok: return {"kind":"rejected","reason":child.kind}
 		_:
 			var op := {"session":runtime.scope,"id":operation_id(t.id,s.run,ordinal),"command":call.id,"args":call.args.duplicate(true)}
 			if call.id=="@quest:say": op.lines = definition.model.messages[str(arg)].duplicate()
-			if call.id in ["@quest:start-clock","@quest:stop-clock","@quest:give"]:
+			if call.id=="@quest:give":
 				op.resource = definition.model.resources[arg].duplicate(true)
 			return runtime.ports.effect(op,reconcile)
 	return {"kind":"committed"}
@@ -140,26 +169,50 @@ func advance(runtime: RefCounted) -> void:
 		state.fault = {"kind":"resource_unavailable"}
 		return
 	if not runtime.current(): return
+	if not state.closing.is_empty() and state.closing.delay>0: state.closing.delay -= 1
+	runtime.continuations(self)
+	if not state.fault.is_empty(): return
 	# Authored order. A suspended pass resumes at the outstanding command.
 	var position := 0 if state.resume<0 else wake.bsearch(state.resume)
 	while position<wake.size():
 		var i := wake[position]
 		var t: Dictionary = definition.model.tasks[i]
 		var s: Dictionary = state.tasks[t.id]
+		if not allowed(t) and state.resume!=i:
+			wake.erase(i)
+			continue
 		state.resume = i
 		runtime.count("tasks")
+		if t.mode!="deadline" and s.next==0 and pending_expiry():
+			state.resume = -1
+			position += 1
+			continue
 		var completed := _visit(runtime,t,s)
 		if not _read_error.is_empty():
 			state.fault = {"kind":_read_error}
 			return
 		if not completed: return
 		state.resume = -1
-		if s.dropped or t.mode in ["event","entry"]: wake.erase(i)
+		if s.dropped or t.mode in ["event","entry","deadline","closing"]: wake.erase(i)
+		if t.mode in ["deadline","closing"]: s.on = false
+		if t.mode=="deadline": pending_deadlines.erase(t.id)
+		if not state.closing.is_empty():
+			state.closing.steps.erase(t.id)
+			if t.id==state.closing.source: state.closing.source = ""
+			rebuild()
 		position = wake.bsearch(i+1)
 		if state.terminal: return
 
 func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
-	var legacy: bool = t.mode in ["legacy","monitor","entry"]
+	var legacy: bool = t.mode in ["legacy","monitor","entry","deadline","closing"]
+	# A click is intent. The delivery is still revocable at owner intake.
+	var retrying: bool = s.get("retry")=="rejected"
+	if (t.mode=="event" and s.next==0 or retrying and t.mode in ["event","rising","continuous"]) and not _matches(runtime,t,t.mode=="event") and s.receipts.is_empty():
+		s.claim = {}
+		s.erase("retry")
+		s.next = 0
+		_clear(s)
+		return true
 	if s.next==0 and not legacy:
 		if t.mode=="event":
 			if s.claim.is_empty(): return true
@@ -188,6 +241,14 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 					if truth: s.on = true
 			s.next += 1
 			continue
+		# An earlier prompt or local write does not commit a transfer. A
+		# retained uncertain owner decision must be looked up even after cutoff.
+		if call.id=="@quest:give" and s.get("retry")!="uncertain" and t.mode in ["event","rising","continuous"]:
+			for condition: Dictionary in t.commands:
+				if condition.id in ["@quest:before","@quest:expired","@quest:window"] and not _condition(runtime,condition,t.mode=="event"):
+					s.on = false
+					s.reset = true
+					break
 		var pos: int = s.done.bsearch(ordinal)
 		if not s.on or (pos<s.done.size() and s.done[pos]==ordinal):
 			s.next += 1
@@ -206,8 +267,7 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 		if outcome.has("receipt"): s.receipts.append({"id":operation_id(t.id,s.run,ordinal),"value":outcome.receipt,"ordinal":ordinal})
 		runtime.count("effects")
 		if outcome.get("terminal",false):
-			state.terminal = true
-			break
+			begin_end("success",operation_id(t.id,s.run,ordinal),t.id)
 		if outcome.get("break",false): return false
 	# Boundary: release deliveries only after the suffix has settled.
 	for receipt: Dictionary in s.receipts:
@@ -226,3 +286,68 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 			s.on = true
 	elif s.reset: _clear(s)
 	return true
+
+func allowed(t: Dictionary) -> bool:
+	if state.closing.is_empty(): return t.mode!="closing"
+	return state.closing.source==t.id or state.closing.steps.has(t.id)
+
+func begin_end(status: String, operation: String, source: String) -> bool:
+	if not state.closing.is_empty(): return state.closing.operation==operation
+	var plan: Dictionary = definition.model.get("endings",{}).get(status,{})
+	if status=="abandoned" and plan.is_empty(): return false
+	var legacy: bool = definition.metadata.format=="dfu"
+	var steps := []
+	if not plan.get("task","").is_empty(): steps.append(plan.task)
+	if legacy:
+		for t: Dictionary in definition.model.tasks:
+			var s: Dictionary = state.tasks[t.id]
+			if t.id!=source and t.mode=="legacy" and s.on and s.done.is_empty(): steps.append(t.id)
+	state.closing = {"operation":operation,"status":status,"steps":steps,"source":source,"delay":2 if legacy else 0}
+	for id: String in steps:
+		state.tasks[id].on = true
+		if not definition.model.tasks[_index[id]].has("interaction"): _wake(_index[id])
+	return true
+
+func pending_expiry() -> bool:
+	return not pending_deadlines.is_empty()
+
+func expire(runtime: RefCounted, key: String) -> void:
+	var s: Dictionary = state.tasks[key]
+	if s.dropped or not state.closing.is_empty(): return
+	_clear(s)
+	s.on = true
+	pending_deadlines[key] = true
+	_wake(_index[key])
+	runtime._wake(state.instance)
+	# TIME owns the exact instant. Run only nonblocking, ordered schedule
+	# changes and writes here. Leave UI and effects for the eligible suffix.
+	if not state.fault.is_empty() or state.resume>=0: return
+	var t: Dictionary = definition.model.tasks[_index[key]]
+	while s.next<t.commands.size():
+		var cmd: Dictionary = t.commands[s.next]
+		if cmd.id not in ["@quest:set","@quest:clear","@quest:write","@quest:unset","@quest:start-clock","@quest:stop-clock"]: break
+		if s.next==0: s.run += 1
+		var result := _perform(runtime,t,s,cmd,s.next,false)
+		if result.kind!="committed":
+			state.resume = _index[key]
+			s.retry = "rejected"
+			state.fault = {"kind":"rejected","operation":operation_id(key,s.run,s.next),"command":cmd.id,"ordinal":s.next,
+				"span":definition.spans["command:%s:%d"%[key,s.next]],"reason":result.reason}
+			return
+		s.done.append(s.next)
+		s.next += 1
+		runtime.count("effects")
+	if s.next==t.commands.size():
+		s.next = 0
+		s.on = false
+		wake.erase(_index[key])
+		pending_deadlines.erase(key)
+
+func repeat_write(runtime: RefCounted,id: String) -> void:
+	var t: Dictionary = definition.model.tasks[_index[id]]
+	var s: Dictionary = state.tasks[id]
+	if not state.fault.is_empty() or not state.closing.is_empty() or s.dropped: return
+	s.run += 1
+	for i in t.commands.size():
+		_perform(runtime,t,s,t.commands[i],i,false)
+		runtime.count("effects")

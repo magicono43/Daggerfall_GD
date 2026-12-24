@@ -1,6 +1,6 @@
 # QUEST static definitions, version 1
 
-[Increment 2 execution](EXECUTION.md) consumes these definitions without
+[Quest execution](EXECUTION.md) consumes these definitions without
 reparsing them. The reader intentionally retains its static-only contract.
 
 IMP-028 Increment 1 covers QUEST-001, 005 and 006 and the input side of
@@ -112,14 +112,13 @@ mechanics occurs. Empty bodies and empty programs fail.
 | `LiftedCurse prior` or native `global prior packs/classic#global-00` | Read-only link to a checked existing flag. DFU names use Quests-GlobalVars |
 | `delivery task:` or native `task delivery legacy` | Ordered commands, preserving original condition positions. Native modes also include event, rising, continuous and deadline |
 
-Ordinary symbols share one scope except the explicit clock/task pair.
+Ordinary symbols share one scope except matching clock or recurrence tasks.
 Forward references are allowed. Imported headless commands form the entry
 task. Native uses `task $entry entry`. Both definitions support immediate
-and scheduled admission by QUEST. An in-task start always
-schedules an independent follow-up. Automatic cycles are unsupported.
+and scheduled admission by QUEST. In-task starts schedule independent or linked children.
+Automatic cycles and circular waits are unsupported.
 An explicit clear represents rearming. [Execution](EXECUTION.md#execution-and-interaction)
-defines interleaving, trigger classification and eligibility. Deadline and
-terminal settlement remain open.
+defines interleaving, trigger classification and eligibility. See [timed authoring](#timed-authoring) for expiry and endings.
 
 ### Command contracts
 
@@ -150,7 +149,7 @@ a declared category even when no eligible items currently exist. Unit
 aggregation, custody and transfer require ITEM. The exact declaration,
 quantity conditions and explicit failure are project import extensions.
 The grammar is intentionally a supported subset. Unsupported forms such
-as variable-duration clocks, multi-target clear, journal log, recurring
+as implicit route inference, multi-target clear, free-form journal log, recurring
 foe creation and unrestricted globals fail explicitly.
 
 The controlled `command_registry.gd.register_plan` accepts only host-selected
@@ -175,3 +174,80 @@ Place and Person defer site and occupation selection here. The commented
 JuggleAction registration supplies no command. We retain explicit DATA
 identities, reject ambiguous and unmatched instructions, never reseed on
 parse and never resolve by filename. See the [record of checks](../../../design_docs/development/evidence/IMP-028-1-QUEST-2026-12-24.md).
+
+## Timed authoring
+
+Use `QuestFormat: 1` for the additions below. The import subset retains
+fixed `Clock cutoff 01:30`, `start timer cutoff`, `stop timer cutoff`,
+`cutoff task:`, `start quest Name`, `end quest` and `fail quest`.
+A clock must have a task of the same name. DFU's implicit travel, random
+clock, daily and RunQuest strings have no automatic translation here.
+Use the following explicit native equivalents.
+
+```text
+Clock bell 01:30 activation 1 2 3
+Clock wait random 10 20 command
+Clock road route 109 159 110 159 2 60 cautious inn foot activation
+every check 10 replay 2
+task check recurring
+operation @quest:set@1 ready
+```
+
+* Fixed hours and minutes, inclusive whole-minute range or authored route.
+  Route fields are origin x/y, destination x/y, positive integer factor,
+  positive minimum minutes, cautious/reckless, inn/camp and
+  foot/horse/cart/ship. Optional `host=packs/ph#exterior` after the profile
+  names the validated travel policy. This is the default host. TIME's
+  resolved rounding and wait apply before multiplication. The larger of
+  the minimum and scaled estimate wins. No current equipment, knowledge,
+  fare or transport grant participates.
+* Omitted start defaults to command. Use `start-clock` to start or resume,
+  `stop-clock` to pause and `restart-clock` only after expiry settles.
+  Native commands use `operation @quest:start-clock@1 bell` and the
+  corresponding IDs above. Use `task bell deadline` for its expiry branch.
+  Ordered writes and clock changes at the beginning can affect later due work.
+  Put a Say or other deferred work after time-sensitive changes.
+* The optional three message keys after start select running, paused and
+  expired text. Include `{due}` and `{remaining}` in the first and
+  `{remaining}` in the second. Omit all three to hide an internal clock.
+  Author the localized message bodies. Numeric dates use year-month-day,
+  24-hour time and remaining hours, minutes and seconds rounded up.
+* Leading native conditions `before bell` and `expired bell` select
+  on-time and late branches. A stopped unfinished clock is still on time.
+  `window 480 1020` covers 08:00 through 16:59 at the current destination.
+  Endpoints are unequal minute-of-day values, start inclusive and end
+  exclusive, wrapping over midnight as necessary.
+* `every` takes a positive interval in minutes from activation. Use
+  `latest` (default), `skip` or `replay N` with a positive limit. The
+  matching recurring task admits only local boolean and story writes.
+  Endpoint-changing operations cannot use a destination-only policy.
+
+### End and follow-up commands
+
+* `ending success 6 settle` assigns summary message 6 and a required
+  `task settle closing`. Omit the task for no additional closing steps.
+  Use `failure` for authored failure. Declaring `abandoned` permits an
+  authorized abandonment. Omission protects the quest. Without a summary,
+  the title or quest name is retained alongside the status.
+  `operation @quest:end@1` and `operation @quest:fail@1` initiate
+  finalization. Their suffix is required. Closing tasks can include
+  `consume talk` with a clicked condition. `journal 4` earns the
+  referenced message. `cleanup item`, `cleanup site` and `cleanup topic`
+  require the corresponding owner. These providers are controlled only.
+* Declare `story served lantern.pack:served bool false lantern.pack,night.pack lantern.pack`
+  once in its originating package. The final two fields are comma-separated
+  reader and writer package IDs. Writers must also be readers. Other
+  definitions use `use served lantern.pack:served read` or request
+  `write` with permission. Cross-package access also needs the manifest
+  dependency. Only boolean flags are supported. Read with `when served`,
+  write with `write served` or `unset served`. Classic references stay
+  read-only. No inferred classic writes or arbitrary script registrations.
+* `condition @quest:latest@1 packs/lantern.pack#courier success` explicitly
+  selects the last committed instance. Outcome references do not start work.
+  `schedule` remains independent. `follow target missing` adds a local
+  unavailable branch. `link target continue won lost missing` tracks its
+  exact child and sets one branch local on continuation. Use `cancel`
+  instead of `continue` to request child abandonment when the parent ends.
+  All three branches name variables. Targets are stable path#id strings.
+  Fresh clicked events may break independent start cycles. Timed rearming
+  can repeat a start in an acyclic graph after a fresh occurrence.

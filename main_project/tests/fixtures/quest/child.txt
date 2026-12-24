@@ -1,0 +1,7 @@
+QuestFormat: 1
+Quest: Child
+Start: giverless deferred repeat
+QRC:
+QBN:
+task $entry entry
+operation @quest:end@1

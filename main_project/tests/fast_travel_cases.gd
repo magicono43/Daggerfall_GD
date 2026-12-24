@@ -69,7 +69,10 @@ static func _marker(x: int) -> Dictionary:
 	var marker := {"id":"garden-road","position":[x,0.91,-58.575],"yaw":-90}
 	return Mods.envelope(Mods.DOMAIN,"packs/classic","patch",[{"id":"gothway","value":{"markers":[marker]}}])
 
+var timing: RefCounted
+
 static func install(h) -> bool:
+	if h.stage.begins_with("town-fast-quest"): return load("res://tests/quest_play_cases.gd").install(h)
 	if h.stage not in ["town-fast-mod","town-fast-mod-read","town-fast-invalid"]: return true
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/Roads")
@@ -254,6 +257,9 @@ func outside(h, loaded: bool) -> void:
 	h.check("real player tender",145 if loaded and h.stage=="town-fast-reader" else (150 if not loaded or h.stage=="town-fast-day" else 141),funds(h.core))
 	h.check("activity binding",true,h.core.calendar._activities.has("fast-travel"))
 	if not h.result().ok: return
+	if h.stage.begins_with("town-fast-quest"):
+		timing = load("res://tests/quest_time_cases.gd").new()
+		if not timing.start_activity(h): return
 	if h.stage=="town-fast-live":
 		h.shell.windows.no_ui_pause = true
 		await map.press(h,KEY_M)
@@ -584,7 +590,7 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	var finish := func(e): finished.append([e,facts(h),c.calendar.committed_ms(w._scope),w.spatial.point(),c.actors.vital_projection(w._scope,c.player_actor)])
 	t.departed.connect(depart,CONNECT_ONE_SHOT)
 	t.finished.connect(finish,CONNECT_ONE_SHOT)
-	var interrupt: bool = h.stage=="town-fast-interrupt"
+	var interrupt: bool = h.stage in ["town-fast-interrupt","town-fast-quest-stop"]
 	var payment: bool = h.stage=="town-fast-payment"
 	var retry: bool = h.stage=="town-fast-retry"
 	if payment: t.fare = LostAcknowledgment.new(c)
@@ -712,6 +718,9 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	h.check("coin identity preserved",before.coins.keys(),finished[0][1].coins.keys())
 	h.check("fraction preserved",before.fraction,finished[0][1].fraction)
 	h.check("ready",true,c.gates.simulation() and w.playable(w._scope))
+	if timing!=null:
+		timing.finish_activity(h,interrupt)
+		if not h.result().ok: return
 	var endpoint: Dictionary = finished[0][4]
 	if interrupt:
 		h.check("same instant settled once and later omitted",[1,1,0],providers.map(func(p):return p.applied))

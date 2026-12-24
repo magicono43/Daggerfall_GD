@@ -1,0 +1,17 @@
+QuestFormat: 1
+Quest: Hourglass
+Start: giverless deferred repeat
+QRC:
+Message: 1
+Due {due}  Remaining {remaining}
+
+Message: 2
+Paused  {remaining}
+
+Message: 3
+The sand has run out.
+
+QBN:
+Clock sand 00:01 activation 1 2 3
+task sand deadline
+operation @quest:fail@1

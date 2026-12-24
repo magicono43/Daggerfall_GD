@@ -991,12 +991,14 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		return true
 	if calendar.definitions != null:
 		if magic.definitions != null:
+			quests.book.reset(_state.session)
 			timed_effects.bind(_state.session)
 			recall.bind(_state.session)
 			conditions.bind(_state.session)
 			object_spells.bind(_state.session)
 		var rest_services: Array = result.services.duplicate()
 		rest_services.append(actors.advancement.service_binding())
+		if magic.definitions!=null: rest_services.append(quests.service_binding())
 		if magic.definitions != null: rest_services.append(casting.service_binding())
 		if magic.definitions != null: rest_services.append(health_effects.service_binding())
 		if magic.definitions != null: rest_services.append(timed_effects.service_binding())
@@ -1042,6 +1044,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	random_services.append(enemies.service_binding())
 	random_services.append(civilians.service_binding())
 	random_services.append(climate.service_binding())
+	if magic.definitions!=null: random_services.append(quests.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())
 	if magic.definitions != null: random_services.append(health_effects.service_binding())
 	if magic.definitions != null: random_services.append(conditions.service_binding())

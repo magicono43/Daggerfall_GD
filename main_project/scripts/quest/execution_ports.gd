@@ -20,7 +20,7 @@ func supports(command: String) -> bool:
 	return command=="@quest:say" and shell!=null and shell.get_ref()!=null
 
 func resource(value: Dictionary) -> bool:
-	return value.kind in ["variable","global"] or (value.kind=="person" and value.get("selector")=="giver")
+	return value.kind in ["variable","global","clock","every"] or (value.kind=="person" and value.get("selector")=="giver")
 
 func update_resources(_state: Dictionary, _model: Dictionary) -> bool:
 	# Variables and explicit giver bindings are current facts. Globals and
@@ -47,3 +47,6 @@ func release(_receipt: Dictionary) -> void:
 
 func compatible(_receipt: Dictionary) -> bool:
 	return false
+
+func cleanup(_op: Dictionary, _reconcile: bool) -> Dictionary:
+	return {"kind":"rejected","reason":"unavailable_cleanup_owner"}

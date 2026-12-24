@@ -250,6 +250,7 @@ func advance(delta: float) -> void:
 			if fare.settle(self,_work.session,_work.id,_work.price).ok: _depart()
 			else: _fail("payment")
 		"advance": _advance()
+		"destination": _destination()
 		"placement": _place()
 		"presentation": _present()
 		"refill":
@@ -305,6 +306,12 @@ func _advance() -> void:
 	if interrupted or _work.index==_work.route.segments.size():
 		_work.route.erase("segments")
 		for key in ["index","origin","segment","result"]: _work.erase(key)
+		_work.phase = "destination"
+		_destination()
+
+func _destination() -> void:
+	var c: RefCounted = _core.get_ref()
+	if c.quests.book.settle_one(c.calendar.committed_ms(_work.session)):
 		_work.phase = "placement"
 		_shell().travel_progress(_work.text.preparing)
 

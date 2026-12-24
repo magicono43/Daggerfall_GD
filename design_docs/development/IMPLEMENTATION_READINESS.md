@@ -836,7 +836,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-026 Increment 3 | User accepted [notes and teleporter markers](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) at `cf7b9993`. |
 | IMP-026 Increment 4 and parent | User accepted [world persistence and IMP-026](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance) through `2eeae8da`. |
 | IMP-028 Increment 1 | User accepted [quest grammar and registry](evidence/IMP-028-1-QUEST-2026-12-24.md#user-acceptance) through `9573e5de`. The [listed prerequisites](tasks/IMP-028.md#prerequisites-and-proposed-integration) are satisfied. |
-| IMP-028 Increment 2 | [Task execution implemented for review](evidence/IMP-028-2-QUEST-2026-12-24.md). User acceptance, Increments 3–4 and parent delivery remain open. |
+| IMP-028 Increment 2 | User accepted [task execution](evidence/IMP-028-2-QUEST-2026-12-24.md#user-acceptance) through `40c5f89c`. |
+| IMP-028 Increment 3 | [Clocks and completion implemented](evidence/IMP-028-3-QUEST-2026-12-24.md). Acceptance, Increment 4 and parent delivery remain open. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.
