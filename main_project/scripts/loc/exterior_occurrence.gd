@@ -50,14 +50,16 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 		_shapes.append(shape)
 		return {"ok":true}
 	var street: bool = area.kind == "settlement"
-	if not street: _offset.y = 0
+	if street:
+		_patch = owner.street_floor(area)
+		if _patch == null: return _failed("Missing current terrain patch.")
+	else:
+		_offset.y = 0
 	var worker: Node = host.prepare_occurrence(owner,lease)
 	if worker == null: return _failed("Unowned exterior assignment.")
 	if street:
 		worker.street = area
 		worker.shared_street = owner.shared_street(area)
-		_patch = owner.street_floor(area)
-		if _patch == null: return _failed("Missing current terrain patch.")
 		_support = weakref(owner)
 	_viewport = SubViewport.new()
 	_viewport.own_world_3d = true
@@ -75,7 +77,16 @@ func build(owner: RefCounted, host: Node, lease: Dictionary, area: Dictionary) -
 		if result.get("kind") == "staging":
 			await host.get_tree().process_frame
 			if _closed or not owner.owns_area(host,lease): return _failed("Retired area.")
-	if result.get("kind") == "staged": result = await worker.finish(layout)
+	if result.get("kind") == "staged":
+		result = worker._prepare_registration(layout)
+		if result.kind == "registering":
+			# close() can free the worker at either tick. Waiting on its
+			# coroutine would strand both build() and WORLD's admit().
+			var tree := host.get_tree()
+			for tick in 2:
+				await tree.physics_frame
+				if _closed or not owner.owns_area(host,lease): return _failed("Retired area.")
+			result = worker._finish_registration(layout)
 	if _closed or not owner.owns_area(host,lease) or not result.get("ok",false): return result
 	measured = worker.measurements.duplicate()
 	if not result.get("binding_ready",false) or not result.pending_action_bindings.is_empty() or result.pending_door_bindings != result.get("unavailable_doors",[]) or not result.population.is_empty() or not result.treasure.is_empty():

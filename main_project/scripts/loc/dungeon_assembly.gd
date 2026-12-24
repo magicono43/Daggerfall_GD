@@ -754,6 +754,16 @@ func _connection(connection: Dictionary) -> Dictionary:
 	return {"ok":true,"id":connection.id,"conditions":connection.conditions.duplicate()}
 
 func finish(ticket: Dictionary) -> Dictionary:
+	var prepared := _prepare_registration(ticket)
+	if prepared.kind != "registering": return prepared
+	# Physics must consume staged changes before querying its isolated world.
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	return _finish_registration(ticket)
+
+# A disposable exterior worker may be destroyed between physics ticks.
+# Its occurrence owns the wait and uses the same checks on either side.
+func _prepare_registration(ticket: Dictionary) -> Dictionary:
 	if not _valid(ticket):
 		if not _stage.is_empty() and ticket == _stage.ticket: return _discard("stale")
 		var completed := _view(ticket)
@@ -772,10 +782,10 @@ func finish(ticket: Dictionary) -> Dictionary:
 			# Leave those models on the full decode path on the next visit.
 			for key: String in _stage.traversal.surfaces:
 				_stage.map_runtime.models.buffers.erase(_model_key(_stage.bindings[key].record))
-	# Physics must consume staged changes before querying its isolated world.
-	await get_tree().physics_frame
-	await get_tree().physics_frame
-	if not _valid(ticket):
+	return {"kind":"registering"}
+
+func _finish_registration(ticket: Dictionary) -> Dictionary:
+	if not _valid(ticket) or not _stage.finishing:
 		if not _stage.is_empty() and ticket == _stage.ticket: return _discard("stale")
 		return _result("stale")
 	var physics_space: RID = _stage.viewport.find_world_3d().space

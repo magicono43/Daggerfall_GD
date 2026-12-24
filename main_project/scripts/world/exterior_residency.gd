@@ -286,7 +286,8 @@ func admit(lease: Dictionary, available: bool) -> void:
 	j.phase = "building"
 	var result := _error("Required exterior provider refused.")
 	if available: result = await j.unit.build(self,_loc(),lease,j.area)
-	if not owns_area(_loc(),lease) or j.phase != "building": return
+	# Retirement can release the world itself before the next frame.
+	if _ticket.is_empty() or not owns_area(_loc(),lease) or j.phase != "building": return
 	j.phase = "prepared" if result.get("ok",false) else "failed"
 	if j.phase == "failed": j.reason = result.get("reason","Exterior construction failed.")
 
