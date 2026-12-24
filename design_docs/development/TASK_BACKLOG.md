@@ -1,16 +1,19 @@
-**2026-12-24 · [IMP-026 Increment 4 implemented for review](evidence/IMP-026-4-WORLD-2026-12-24.md).**
-World persistence has focused evidence. User acceptance of the increment
-and parent remains open, along with IMP-038 and M3.
+**2026-12-24 · [IMP-028 Increment 1 implemented for review](evidence/IMP-028-1-QUEST-2026-12-24.md).**
+Static QUEST validation and locked reads are available. User acceptance,
+Increments 2–4, parent delivery and M3 remain open.
+
+**2026-12-24 · [IMP-026 Increment 4 and parent accepted](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance).**
+World persistence is complete through `2eeae8da`. [IMP-029](tasks/IMP-029.md)
+now awaits [IMP-028](tasks/IMP-028.md). IMP-038 and M3 remain open.
 
 **2026-12-24 · [IMP-026 Increment 3 accepted](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) at `cf7b9993`.**
-The [Increment 4 prompt](handoffs/IMP-026-INCREMENT-4-PROMPT.md) covers
-world persistence. Increment 4, IMP-026, IMP-038 and M3 remain open.
+The [Increment 4 prompt](handoffs/IMP-026-INCREMENT-4-PROMPT.md) builds
+on the accepted notes and teleporter markers.
 
 **2026-12-24 · [IMP-027 Increment 3 and parent accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance).**
 Names and property at `7a6a51b2` complete the population work following
 [Increment 2, placed people and services](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance)
-at `cc214a2b`. [IMP-026 Increments 3 and 4](tasks/IMP-026.md#approved-discovery-increments),
-the wider IMP-059 integrations and M3 remain open.
+at `cc214a2b`. The wider IMP-059 integrations and M3 remain open.
 
 **2026-12-23 · [IMP-027 Increment 1 accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance).**
 Outdoor civilians now use the streets reached through [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance),

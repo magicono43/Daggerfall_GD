@@ -435,6 +435,9 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 		if applied.get("kind") == "canceled": return applied
 		if not applied.ok:
 			var issue := failure(applied.get("kind", "invalid"), JSON.stringify(entry.source), applied.reason, token, omittable)
+			if applied.has_all(["quest","source","column","field","code","expected","phase"]):
+				issue.source = applied.source
+				for field in ["quest","column","field","code","expected","phase"]: issue[field] = applied[field]
 			if applied.has("schema"): issue.input_failure = applied.duplicate(true)
 			for context: String in ["record","referring","line","target","provider"]:
 				if applied.has(context): issue[context] = applied[context]
@@ -468,7 +471,7 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 			continue
 		for reference: Dictionary in references:
 			var issue := failure("references", str(reference.get("source", domain)), str(reference.reason), str(reference.get("token", "")), bool(reference.get("omittable", false)))
-			for context: String in ["target","provider","referring","line","record","cycle","candidates"]:
+			for context: String in ["target","provider","referring","line","record","cycle","candidates","code","expected","phase","quest","column","end_line","end_column","field","argument","command","command_provider","compatibility","target_provider"]:
 				if reference.has(context): issue[context] = reference[context].duplicate(true) if reference[context] is Dictionary else reference[context]
 			issues.append(issue)
 	_candidate = {"ok": issues.is_empty(), "ticket": _serial, "revision": mods.revision, "profile": mods.selected,
@@ -607,35 +610,44 @@ func _apply_envelope(base: Dictionary, contribution: Dictionary, source: Diction
 		entry = entry.duplicate(true) if not generated and entry is Dictionary else entry
 		if entry is Dictionary and entry.get("id") is String and entry.get("value") is Dictionary and registered.adapter.has_method("record_id"):
 			entry.id = registered.adapter.record_id(entry.id,entry.value,logical_path)
-		if not entry is Dictionary or not entry.get("id") is String or not Paths.valid_id(entry.id) or not entry.get("value") is Dictionary or (operation != "patch" and seen.has(entry.id)):
+		if not entry is Dictionary or not entry.get("id") is String or not Paths.valid_id(entry.id) or not entry.get("value") is Dictionary:
 			return failure("invalid", key, "Entries require stable IDs/object values; add/replace IDs must be unique; deletion is unsupported.")
+		if operation != "patch" and seen.has(entry.id):
+			return _entry_problem(domain,key,entry.id,source,"Entries require stable IDs/object values; add/replace IDs must be unique; deletion is unsupported.","duplicate",entry.value.get("kind"))
 		seen[entry.id] = true
 		var exists: bool = target.records.has(entry.id) if operation == "patch" else previous.records.has(entry.id)
 		var prior: Dictionary = target.records.get(entry.id, {}) if operation == "patch" else previous.records.get(entry.id, {})
 		if (operation == "add" and target.records.has(entry.id)) or (operation == "patch" and not exists):
-			return failure("invalid", key, "Add collision or missing patch target: " + entry.id)
+			return _entry_problem(domain,key,entry.id,source,"Add collision or missing patch target: " + entry.id,"duplicate" if exists else "missing",entry.value.get("kind"))
 		var value: Dictionary = entry.value if generated else entry.value.duplicate(true)
 		var field_paths: Variant = entry.value
 		var clear_prefix := ""
+		var clear_groups := {}
 		if operation == "patch":
 			var patched: Dictionary = registered.adapter.patch_record(prior.value.duplicate(true), value)
 			if not patched.get("ok", false):
-				return failure("invalid", key, str(patched.get("reason", "Adapter rejected patch.")))
+				return _entry_problem(domain,key,entry.id,source,str(patched.get("reason", "Adapter rejected patch.")),"malformed",prior.value.get("kind"))
 			value = patched.value.duplicate(true)
 			# A keyed patch may report the resolved leaf paths instead of the
 			# input directive. A later whole-field patch retires those winners.
 			field_paths = patched.get("field_paths",entry.value)
 			clear_prefix = patched.get("clear_field_prefix","")
+			clear_groups = patched.get("clear_field_groups",{})
 		var error_count: int = _validation_monitor.error_count()
 		var row_started := Time.get_ticks_usec() if measure else 0
 		var reason: Variant = registered.adapter.validate_record(entry.id, value)
 		if _validation_monitor.error_count() != error_count or not reason is String:
 			return failure("validator_failure",key,"Record validation raised an error or returned an invalid result.").merged({"record":entry.id,"provider":source.duplicate(true)})
 		if not reason.is_empty():
+			if domain == "faction-quest.inputs" and value.get("kind") in ["quest","list"]:
+				return _entry_problem(domain,key,entry.id,source,reason,"empty" if reason.begins_with("empty:") else "malformed",value.kind)
 			return failure("invalid", key, reason).merged({"record":entry.id,"referring":key+"#"+entry.id,"provider":source.duplicate(true),"line":value.get("data",{}).get("line",0) if value.get("data") is Dictionary else 0})
 		var validated := Time.get_ticks_usec() if measure else 0
 		var identity: Dictionary = prior.identity.duplicate(true) if exists else {"domain": domain, "package": source.provider, "local": str(path.path) + "#" + entry.id, "record": entry.id}
 		var fields: Dictionary = prior.fields.duplicate(true) if operation == "patch" else {}
+		if not clear_groups.is_empty():
+			for field: String in fields.keys():
+				if clear_groups.has(field.get_base_dir()+"/"): fields.erase(field)
 		if not clear_prefix.is_empty():
 			for field: String in fields.keys():
 				if field.begins_with(clear_prefix): fields.erase(field)
@@ -666,6 +678,15 @@ func _apply_envelope(base: Dictionary, contribution: Dictionary, source: Diction
 	target.winner = source.duplicate(true)
 	working[key] = target
 	return {"ok": true, "resources": working}
+
+func _entry_problem(domain: String, key: String, id: String, source: Dictionary, reason: String, code: String, kind: Variant) -> Dictionary:
+	var result := failure("invalid",key,reason)
+	if domain == "faction-quest.inputs" and kind in ["quest","list",null]:
+		var logical := key.get_slice(":",1)+"#"+id
+		result.source = logical
+		result.merge({"record":id,"quest":logical,"field":"declaration","target":id,"expected":reason,"line":0,"column":0,
+			"code":code,"phase":"validation","provider":{"provider":source.provider,"file":source.file,"version":source.get("version","builtin")}})
+	return result
 
 func omit(token: String, ticket: int, mods: RefCounted) -> Dictionary:
 	if _commit_ticket >= 0 or not _active.is_empty() or _candidate.get("ticket", -1) != ticket or _candidate.get("revision", -1) != mods.revision or _candidate.get("input", "") != JSON.stringify(mods.planning_input()):
@@ -728,6 +749,17 @@ func _projection(catalog: Dictionary, include_resources: bool) -> Dictionary:
 
 func projection(include_resources := true) -> Dictionary:
 	return _projection(_candidate,include_resources)
+
+## Pre-menu recovery may show a literal label from this failed candidate.
+## Never expose its records, font resources, controls or executable markup.
+func recovery_literal(ticket: int, key: String, locale: String, fallback: String) -> String:
+	if _candidate.get("ok",true) or ticket != _candidate.get("ticket",-1): return fallback
+	var record: Dictionary = _candidate.resources.get("text.catalogs:recovery",{}).get("records",{}).get(key,{})
+	if record.is_empty(): return fallback
+	var catalog := preload("res://scripts/data/text_catalog.gd")
+	var result := catalog.resolve_entry({"ok":true,"record":record},"recovery",key,locale,fallback,[])
+	if not result.ok or result.tokens.any(func(token: Dictionary): return token.kind not in ["text","record_end"]): return fallback
+	return result.text
 
 func candidate_domains(ticket: int, domains: Array) -> Dictionary:
 	if not _candidate.get("ok",false) or _candidate.get("ticket",-1) != ticket:

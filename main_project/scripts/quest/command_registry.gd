@@ -1,0 +1,115 @@
+extends RefCounted
+## Pure declarations. The caller supplies an already authorized, ordered plan.
+## No manifest data is a registration and nothing here invokes provider code.
+const Paths = preload("res://scripts/mod/package_library.gd")
+const TYPES := ["symbol","task","clock","item","person","place","foe","message","quest","quantity","exact","category","predicate"]
+const BUILTINS := [
+	["set","operation",["symbol"],["setvar","start task"]],
+	["clear","operation",["symbol"],["clear"]],
+	["when","condition",["predicate"],["when"]],
+	["say","operation",["message"],["say"]],
+	["start-clock","operation",["clock"],["start timer"]],
+	["stop-clock","operation",["clock"],["stop timer"]],
+	["schedule","operation",["quest"],["start quest"]],
+	["give","operation",["item"],["give pc"]],
+	["clicked","condition",["person"],["clicked npc"]],
+	["reveal","operation",["place"],["reveal"]],
+	["has-item","condition",["exact","quantity"],["has item"]],
+	["has-category","condition",["category","quantity"],["has category"]],
+	["end","operation",[],["end quest"]],
+	["fail","operation",[],["fail quest"]],
+]
+var declarations := {}
+var _legacy := {}
+var _dependencies := {}
+var _registered := false
+
+func _init() -> void:
+	for spec: Array in BUILTINS:
+		_add({"id":"@quest:"+spec[0],"provider":"@quest","version":1,"role":spec[1],"types":spec[2],"legacy":spec[3]})
+
+func _add(command: Dictionary) -> void:
+	declarations[command.id] = command
+	for prefix: String in command.legacy:
+		var parts := prefix.split(" ")
+		if not _legacy.has(parts[0]): _legacy[parts[0]] = []
+		_legacy[parts[0]].append({"parts":parts,"command":command})
+
+## Controlled host boundary for IMP-050/051. Invalid plans are atomic.
+func register_plan(order: Array, dependencies: Dictionary, permitted: Dictionary) -> Dictionary:
+	if _registered: return {"ok":false,"kind":"closed"}
+	var seen := {}
+	var staged := {}
+	for provider in order:
+		if not Paths.valid_id(provider) or seen.has(provider) or not dependencies.get(provider,[]) is Array:
+			return {"ok":false,"kind":"invalid_plan","provider":provider}
+		for dependency in dependencies.get(provider,[]):
+			if not seen.has(dependency): return {"ok":false,"kind":"dependency_order","provider":provider,"target":dependency}
+		seen[provider] = true
+	for provider in permitted:
+		if not seen.has(provider) or not permitted[provider] is Array:
+			return {"ok":false,"kind":"unavailable","provider":provider}
+		for command in permitted[provider]:
+			var problem := {"ok":false,"kind":"invalid_command","provider":provider}
+			if not command is Dictionary or command.size() != 6 or command.get("provider") != provider or not command.get("id") is String: return problem
+			problem.command = command.id
+			if not command.id.begins_with(provider+":") or not Paths.valid_id(command.id.get_slice(":",1)) or command.id.count(":") != 1: return problem
+			if declarations.has(command.id) or staged.has(command.id):
+				problem.kind = "duplicate"
+				return problem
+			if not command.get("version") is int or command.version < 1 or command.get("role") not in ["condition","operation"]: return problem
+			if not command.get("types") is Array or not command.get("legacy") is Array: return problem
+			for kind in command.types:
+				if kind not in TYPES or (kind == "predicate" and command.types.size() != 1): return problem
+			var prefixes := {}
+			for prefix in command.legacy:
+				if not prefix is String or prefix.is_empty() or prefixes.has(prefix): return problem
+				for word in prefix.split(" "):
+					if not Paths.valid_id(word): return problem
+				prefixes[prefix] = true
+			staged[command.id] = command.duplicate(true)
+	for dependent in dependencies:
+		if not seen.has(dependent): return {"ok":false,"kind":"unavailable","provider":dependent}
+	_dependencies = dependencies.duplicate(true)
+	_registered = true
+	for command: Dictionary in staged.values(): _add(command)
+	return {"ok":true}
+
+func resolve(words: PackedStringArray, native: bool, consumer: String) -> Dictionary:
+	var command: Dictionary
+	var skip := 0
+	var optional := false
+	if native:
+		optional = words[0] == "optional"
+		var offset := int(optional)
+		if words.size() < offset+2 or words[offset] not in ["condition","operation"]:
+			return {"ok":false,"kind":"malformed","expected":"role provider:id@version"}
+		var token := words[offset+1]
+		var id := token.rsplit("@",true,1)[0]
+		command = declarations.get(id,{})
+		if command.is_empty(): return {"ok":false,"kind":"unsupported","expected":"registered command","command":token}
+		if token != id+"@"+str(command.version) or words[offset] != command.role or (optional and command.role != "operation"):
+			return {"ok":false,"kind":"incompatible","expected":command.role+" "+id+"@"+str(command.version),"command":token}
+		skip = offset+2
+	else:
+		var matches := {}
+		for form: Dictionary in _legacy.get(words[0],[]):
+			var length: int = form.parts.size()
+			if words.slice(0,length) != form.parts: continue
+			var types: Array = form.command.types
+			if words.size()-length != types.size() and types != ["predicate"]: continue
+			matches[form.command.id] = length
+		if matches.is_empty():
+			return {"ok":false,"kind":"malformed" if _legacy.has(words[0]) else "unsupported","expected":"complete registered command"}
+		if matches.size() > 1:
+			var ids := matches.keys()
+			ids.sort()
+			return {"ok":false,"kind":"ambiguous","expected":"one command","candidates":ids}
+		command = declarations[matches.keys()[0]]
+		skip = matches[command.id]
+	if command.provider != "@quest" and command.provider != consumer and command.provider not in _dependencies.get(consumer,[]):
+		return {"ok":false,"kind":"undeclared","expected":"dependency "+command.provider,"command":command.id}
+	var args := words.slice(skip)
+	if args.size() != command.types.size() and command.types != ["predicate"]:
+		return {"ok":false,"kind":"malformed","expected":str(command.types),"command":command.id}
+	return {"ok":true,"declaration":command,"args":args,"optional":optional}

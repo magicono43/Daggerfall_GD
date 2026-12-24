@@ -89,8 +89,10 @@ Each group is a dependency wave within its milestone. Entries are IMP suffixes. 
 For the 026 → 059 → 027 sequence, deliver discovery facts, then the
 joint playable locations assignment, then local maps and World Map
 selection together. The scoped IMP-035 environment and the map step feed
-IMP-059 Fast Travel. The playable M3 trip unlocks IMP-027. Other IMP-026
-and IMP-035 requirements remain due in M3. Complete the [M4 joint checks](tasks/IMP-059.md#m4-integrations)
+IMP-059 Fast Travel. The playable M3 trip unlocks IMP-027. The user
+[accepted all of IMP-026](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance)
+on 2026-12-24. The remaining IMP-035 requirements stay in M3.
+Complete the [M4 joint checks](tasks/IMP-059.md#m4-integrations)
 with their providers before IMP-051. Independent tasks follow their own
 direct prerequisites.
 

@@ -1,16 +1,15 @@
-**2026-12-24 · [IMP-026 Increment 4 implemented for review](evidence/IMP-026-4-WORLD-2026-12-24.md).**
-The native local continuation has focused owner, rendered and fresh-process
-evidence. No new milestone or participant-bundle readiness is claimed.
+**2026-12-24 · [IMP-026 Increment 4 and parent accepted](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance).**
+World persistence through `2eeae8da` satisfies the discovery and world
+prerequisite for [quest resource binding](tasks/IMP-029.md). Only
+[IMP-028](tasks/IMP-028.md) remains on that task's prerequisite list.
+[IMP-038](tasks/IMP-038.md) retains the quest, faction and world restore checks.
 
 **2026-12-24 · [IMP-026 Increment 3 accepted](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance).**
 The [world persistence assignment](handoffs/IMP-026-INCREMENT-4-PROMPT.md)
-can use the accepted notes and teleporter markers. Increment 4 and
-parent acceptance are outstanding. IMP-038 retains the quest/world bundle.
+builds on the accepted notes and teleporter markers.
 
 **2026-12-24 · [IMP-027 Increment 3 and parent accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance).**
-The population prerequisite is satisfied. [Quest resource binding](tasks/IMP-029.md)
-still needs the rest of [IMP-026](tasks/IMP-026.md#approved-discovery-increments)
-and [IMP-028](tasks/IMP-028.md). [Trade](tasks/IMP-037.md) still needs
+The population prerequisite is satisfied. [Trade](tasks/IMP-037.md) still needs
 [factions](tasks/IMP-032.md) and [regional politics](tasks/IMP-062.md).
 
 **2026-12-23 · IMP-027 Increment 1 accepted.** The user confirmed
@@ -835,7 +834,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-059 M3 Fast Travel | [Accepted for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) with environment, payment, placement and character integrations. IMP-027 Increment 2 covers the placed provider visit. Live transactions, quests and M4 checks remain open. |
 | IMP-027 | [Increment 1 accepted at `a91d8be2`](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance). [Increment 2 accepted at `cc214a2b`](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance). [Increment 3 and IMP-027 accepted at `7a6a51b2`](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance). |
 | IMP-026 Increment 3 | User accepted [notes and teleporter markers](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) at `cf7b9993`. |
-| IMP-026 Increment 4 | [World persistence prompt prepared](handoffs/IMP-026-INCREMENT-4-PROMPT.md). Implementation and parent acceptance remain open. |
+| IMP-026 Increment 4 and parent | User accepted [world persistence and IMP-026](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance) through `2eeae8da`. |
+| IMP-028 Increment 1 | [Quest grammar and registry implemented for review](evidence/IMP-028-1-QUEST-2026-12-24.md). The [listed prerequisites](tasks/IMP-028.md#prerequisites-and-proposed-integration) are satisfied. User acceptance, Increments 2–4 and parent delivery remain open. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

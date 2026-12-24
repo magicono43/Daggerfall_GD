@@ -341,5 +341,65 @@ existing folder/ZIP/package readers and `Overrides/` capture. New definitions us
 `packs/<origin-package>`; replacements explicitly target existing resources and
 retain original identity. Same basenames across unrelated packs remain separate.
 See [FACTION_QUEST_INPUTS.md](../data/FACTION_QUEST_INPUTS.md) for source/list/table
-operations, mappings, references and unavailable real FACT/QUEST validation.
+operations, mappings, references and the separate QUEST validator.
 No package code or custom command activation is added.
+
+## Author a quest pack
+
+Start with the [Lantern folder](../../tests/fixtures/quest/Lantern/mod.json)
+and its [complete contribution](../../tests/fixtures/quest/Lantern/quests.json).
+Put the folder under `Mods` in a disposable review profile, or put both
+files at the root of a ZIP there. Use the same `manifest_version` 1,
+`content` array and `data.faction-quest-inputs-v1` capability. Assign your
+own package ID and update its `packs/<id>` references. Declare required
+providers in `dependencies`. Use a distinct stable local ID for every
+definition. The basename of the JSON file can be the same in other packs.
+
+1. Use a complete quest string and its physical line count, including a
+   final blank line if present. Use literal JSON escapes for newlines.
+   See the [grammar and built-ins](../quest/DEFINITIONS.md) and the
+   [legacy equivalent](../../tests/fixtures/quest/lantern-legacy.txt).
+2. Use v1 `add` to create a list with a complete source, matching rows,
+   index and explicit targets. Replace that list alone by patching its
+   entire `data` object. Envelope `replace` replaces **the whole resource**.
+   Existing shipped records keep their original receipts and mappings.
+3. For targeted list changes use the patch below. Edits in one array run
+   in order. Add supplies all six fields, patch supplies only changes,
+   remove needs only the entry ID. A removed entry can be added anew.
+   The example leaves the existing row with a changed minimum.
+
+```json
+{
+  "domain": "faction-quest.inputs",
+  "path": "packs/lantern.pack",
+  "operation": "patch",
+  "entries": [{
+    "id": "offers",
+    "value": {
+      "list_edit_v1": [
+        {"op":"patch","id":"first","fields":{"minReq":4}},
+        {"op":"add","id":"extra","fields":{
+          "target":{"path":"packs/lantern.pack","id":"after"},
+          "group":"FightersGuild","membership":"M","minReq":1,
+          "flag":"0","notes":"A second entry"
+        }},
+        {"op":"remove","id":"extra"}
+      ]
+    }
+  }]
+}
+```
+
+4. In setup choose Rescan Mods, enable the package, then Validate and
+   Continue. Choose Save and Continue or Continue for This Run. All added
+   and changed scripts must validate, including unlisted ones. A syntax
+   error, invalid reference or unavailable command blocks entry.
+   Content Diagnostics shows package, logical file, record, field,
+   physical line and column. A zero position means an envelope declaration.
+   Repair the complete source, keep the physical line count in sync and
+   choose Retry. A captured loose override requires restart to change.
+5. After commitment, the [QUEST reader](../quest/DEFINITIONS.md#read-boundary-and-lifetime)
+   can inspect `packs/lantern.pack#lantern` and `packs/lantern.pack#offers`.
+   The example exercises validation only. It creates no title option,
+   offer, active quest or journal entry. Script providers cannot be
+   activated through this manifest.

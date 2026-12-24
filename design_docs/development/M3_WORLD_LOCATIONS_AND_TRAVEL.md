@@ -1,25 +1,23 @@
 # M3 playable locations, World Map and Fast Travel
 
-**2026-12-24 · [IMP-026 Increment 4 implemented for review](evidence/IMP-026-4-WORLD-2026-12-24.md).**
+**2026-12-24 · [IMP-026 Increment 4 and IMP-026 accepted](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance) through `2eeae8da`.**
 Gothway Garden now joins occupied-room notes, the parent map and exterior
 drops across native saves. Missing map-only records can remain inactive.
+Live quest marks, [IMP-038](tasks/IMP-038.md) and M3 remain open.
 
 **2026-12-24 · [IMP-026 Increment 3 accepted](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) at `cf7b9993`.**
 The Gothway Garden and Burgley shops exercise placed notes. Castle
 Masterwing exercises committed teleportation, on-demand connections,
 forgetting and relearning. The [Increment 4 prompt](handoffs/IMP-026-INCREMENT-4-PROMPT.md)
 connects these saves with world knowledge, changes of residency and
-dropped possessions. Increment 4, parent IMP-026, IMP-038 quest/world
-restore, live QUEST marks and M3 remain open.
+dropped possessions.
 
 **2026-12-24 · [IMP-026 Increment 3 prompt prepared](handoffs/IMP-026-INCREMENT-3-PROMPT.md).**
 Use the occupied shops and Castle Masterwing to check note editing,
 successful teleportation, disclosure and retention through normal play.
 
 **2026-12-24 · [IMP-027 accepted through names and property](#names-and-property).**
-The five assignments below have user acceptance in their stated scopes.
-[IMP-026 Increments 3 and 4](tasks/IMP-026.md#approved-discovery-increments)
-and the [remaining M3 requirements](MILESTONES.md#m3) stay open.
+The first five assignments below have user acceptance in their stated scopes.
 
 **2026-12-23 · [Outdoor civilians accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance).**
 
@@ -52,6 +50,8 @@ and feature owners still apply. M3 is open. This plan starts no implementation.
 | 3 | [Local maps and World Map](#local-maps-and-world-map) · [Accepted](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance) | IMP-026 Increment 2 and the destination selection part of IMP-059 Increment 1 let the player browse regions and select a known site. |
 | 4 | [Fast Travel](#fast-travel) · [Accepted for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) | The quote in IMP-059 Increment 1 and M3 portions of Increments 2 and 3 cover confirmation, elapsed time and costs, playable arrival and reload. |
 | 5 | [IMP-027](tasks/IMP-027.md) · [Accepted](#names-and-property) | [Outdoor civilians](#outdoor-civilians), [placed people and services](#placed-people-and-services), names and property share the locations reached on foot and by Fast Travel. |
+| 6 | [IMP-026 Increment 3](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) · accepted | Occupied buildings and generated dungeons retain scoped notes and learned teleporter connections. |
+| 7 | [IMP-026 Increment 4 and parent](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance) · accepted | World knowledge and dropped items survive changes of residency and native restore under their owner rules. |
 
 On 2026-12-22 the user accepted discovery facts at `2ac8d03` following
 [IMP-025](tasks/IMP-025.md) and [IMP-057](tasks/IMP-057.md). The accepted
@@ -188,9 +188,9 @@ The land fare uses carried coin. Virtual inn pricing creates no booking.
 Avoid a dependency on merchant population, full [IMP-037](tasks/IMP-037.md)
 or banking and never construct a separate travel wallet or clock.
 
-Complete IMP-026 Increment 4 and the rest of M3 under the existing
-quest, opening and restore prerequisites. Revisit the same route after
-population and with the [quest/world bundle](tasks/IMP-038.md). Check
+The remaining [M3 requirements](MILESTONES.md#m3) include quest, opening
+and restore integration. Revisit the populated route with the
+[quest/world bundle](tasks/IMP-038.md). Check
 service identity, timed quest consequences, rewards, persistence and
 the [opening](tasks/IMP-036.md). Keep the original walking route playable.
 

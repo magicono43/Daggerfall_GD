@@ -131,6 +131,9 @@ func _apply_csv(base: Dictionary, bytes: PackedByteArray, source: Dictionary, de
 
 static func lookup(registry: RefCounted, collection: String, key: String, selected := "en", fallback := "", required_controls: Variant = null) -> Dictionary:
 	var query: Dictionary = registry.query(DOMAIN,collection,key) if registry != null else {"ok":false,"kind":"before_readiness","source":"bundled recovery"}
+	return resolve_entry(query,collection,key,selected,fallback,required_controls)
+
+static func resolve_entry(query: Dictionary, collection: String, key: String, selected: String, fallback: String, required_controls: Variant) -> Dictionary:
 	var context := {"collection":collection,"key":key,"locale":selected,"source":{},"attempts":[],"diagnostics":[]}
 	var required: Array = []
 	if query.ok:

@@ -1,5 +1,6 @@
 extends RefCounted
 ## UI submits MOD requests; it does not infer readiness from saved selections.
+const Diagnostics = preload("res://scripts/mod/content_diagnostics.gd")
 var shell: Control
 var owner: RefCounted
 
@@ -75,12 +76,15 @@ func show() -> void:
 				shell.label(copy.path, 15)
 				shell.button("Use %s %s · %s" % [copy.name, copy.version, copy.format], func(): run(func(): return owner.choose_copy(id, copy.path, expected)))
 			shell.button("Skip duplicate ID " + id, func(): run(func(): return owner.choose_copy(id, "", expected)))
+		var eligible: Dictionary = owner.available()
+		var recovery := Diagnostics.has_quest_errors(shell.controller.prepared_content)
 		for row: Dictionary in owner.rows():
-			var eligible: Dictionary = owner.available()
 			var detail := "unavailable / unresolved"
 			if eligible.has(row.id):
 				var copy: Dictionary = eligible[row.id]
-				detail = "%s %s · %s · %s" % [copy.name, copy.version, copy.format, copy.path]
+				detail = "%s %s · %s" % [copy.name, copy.version, copy.format]
+				if not recovery:
+					detail += " · "+copy.path
 			shell.label("%s · %s%s\n%s" % [row.id, "enabled" if row.enabled else "disabled", " · skipped for this run" if row.skipped else "", detail], 16)
 			var actions := HBoxContainer.new()
 			shell.panel.add_child(actions)
@@ -122,7 +126,9 @@ func show_content() -> void:
 		return
 	shell.label("Definitions · validate before entry", 24)
 	if not owner.locked:
-		shell.button("Content Diagnostics", func(): preload("res://scripts/mod/content_diagnostics.gd").show(shell))
+		var diagnostics: Button = shell.button("Content Diagnostics", func(): Diagnostics.show(shell))
+		if controller.route == "package_recovery" and Diagnostics.has_quest_errors(controller.prepared_content):
+			diagnostics.grab_focus()
 	var candidate: Dictionary = controller.prepared_content
 	var hooks: Dictionary = candidate.get("formulas",{})
 	var offered: Dictionary = {}
@@ -138,7 +144,7 @@ func show_content() -> void:
 					controller.result = omitted
 				shell.render())
 	for issue: Dictionary in candidate.get("issues", []):
-		shell.label("%s\n%s: %s" % [issue.source, issue.kind, issue.reason], 16)
+		shell.label(Diagnostics.issue_label(controller,candidate.ticket,issue),16)
 		if issue.omittable:
 			shell.button("Omit contribution " + issue.token.left(8) + " for this run", func():
 				var omitted: Dictionary = controller.providers.definitions.omit(issue.token, candidate.ticket, owner)

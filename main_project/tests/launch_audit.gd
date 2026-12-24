@@ -15,6 +15,22 @@ var responses := 0
 func check(scenario: String, expected: Variant, actual: Variant) -> void:
 	checks.append({"scenario":scenario,"expected":expected,"actual":actual})
 
+## Bounded comparison after the first PH frame, outside launch timing.
+func measure_quest_reads(registry: RefCounted) -> void:
+	var quests := preload("res://scripts/quest/definition_catalog.gd")
+	var ticket: int = registry.content_ticket()
+	var id := "packs/dfu#quest-001"
+	var start := Time.get_ticks_usec()
+	var first := quests.read(registry,ticket,"definition",id)
+	var elapsed := Time.get_ticks_usec()-start
+	check("stock quest at PH",true,first.ok and first.value.model.messages.has("1010"))
+	if not first.ok: return
+	start = Time.get_ticks_usec()
+	var last: Dictionary
+	for i in 100: last = quests.read(registry,ticket,"definition",id)
+	observations.stock_quest_reads = {"first_us":elapsed,"next_100_us":Time.get_ticks_usec()-start}
+	check("same definition after repeated reads",true,last == first)
+
 func stock_check(registry: RefCounted, resources: Dictionary) -> bool:
 	var stock: Dictionary = load("res://tests/stock_composition.gd").compare(registry,resources)
 	observations.stock = stock
@@ -217,6 +233,11 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	await wait_route()
 	check("required providers load",false,flow._failed)
 	if flow._failed: return result()
+	if fixture.stage.begins_with("quest-"):
+		var script := "quest_owner_cases" if fixture.stage == "quest-owner" else "quest_pack_cases"
+		await load("res://tests/"+script+".gd").new().exercise(self)
+		check("quest course complete",true,observations.get("quest_complete",false))
+		return result()
 	if fixture.stage.begins_with("traits-"):
 		await load("res://tests/career_trait_cases.gd").new().exercise(self)
 		check("career course reached final assertion",true,observations.get("traits_complete",false))
@@ -289,10 +310,12 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 			await wait_route()
 			c.providers.definitions.faults.erase("helpers_started")
 			check("superseded preparation cannot publish",true,c.route == "mandatory_setup" and not c.menu_entered and c.providers.definitions.content_ticket() == -1)
+			check("superseded QUEST index released",true,c.providers.definitions._adapters["faction-quest.inputs"].adapter._quests == null)
 			c.check_content()
 			control("Cancel Preparation").pressed.emit()
 			await wait_route()
 			check("cancel returns to setup without a live ticket",true,c.route == "mandatory_setup" and not c.transition_busy and c.providers.definitions.content_ticket() == -1)
+			check("canceled QUEST index released",true,c.providers.definitions._adapters["faction-quest.inputs"].adapter._quests == null)
 			c.check_content()
 		await wait_route()
 		observations.folder_selection_usec = Time.get_ticks_usec()-started
@@ -396,6 +419,7 @@ func run(h: Control, context: Dictionary) -> Dictionary:
 	if OS.get_processor_count() >= 4:
 		check("stock PH consumes the joined map index",true,observations.automap.has("join_usec") and core.automap._fresh.is_empty())
 	observations.ph_scripts = count_scripts()
+	if fixture.get("quest_reads",false): measure_quest_reads(core.actors.definitions)
 	if fixture.get("play_control",false):
 		await check_play_capture()
 		if not checks.all(func(row): return row.expected == row.actual): return result()

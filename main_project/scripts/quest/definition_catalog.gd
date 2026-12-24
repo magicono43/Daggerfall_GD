@@ -1,0 +1,163 @@
+extends RefCounted
+## Ticket-scoped QUEST reads. DATA owns publication, detachment and retirement.
+const Parser = preload("res://scripts/quest/definition_parser.gd")
+const Commands = preload("res://scripts/quest/command_registry.gd")
+const Edits = preload("res://scripts/quest/list_edits.gd")
+const Common = preload("res://scripts/data/actor_input_formats.gd")
+const DOMAIN := "faction-quest.inputs"
+var _definitions := {}
+var _inspection := {}
+var _lists := {}
+var _commands := Commands.new()
+
+static func read(registry: RefCounted, ticket: int, kind: String, id: String) -> Dictionary:
+	return registry.point_query(DOMAIN,{"ticket":ticket,"quest_read":kind,"id":id})
+
+static func pool(registry: RefCounted, ticket: int, eligible: Array) -> Dictionary:
+	return registry.point_query(DOMAIN,{"ticket":ticket,"eligible":eligible})
+
+func query(request: Dictionary) -> Dictionary:
+	if request.has("eligible") and request.eligible is Array and request.size() == 2:
+		return _pool(request.eligible)
+	if not request.get("id") is String or request.size() != 3: return {"ok":false,"kind":"invalid_request"}
+	var id: String = request.id
+	var index: Dictionary
+	match request.get("quest_read"):
+		"definition": index = _definitions
+		"inspect": index = _inspection
+		"list": index = _lists
+		"command": index = _commands.declarations
+		_: return {"ok":false,"kind":"invalid_request"}
+	if not index.has(id):
+		return {"ok":false,"kind":"unavailable" if request.quest_read == "definition" and _inspection.has(id) else "missing","target":id}
+	return {"ok":true,"value":index[id],"ticket":request.ticket,"runtime_available":false}
+
+func _pool(eligible: Array) -> Dictionary:
+	var candidates := {}
+	var seen := {}
+	for row in eligible:
+		if not row is Dictionary or row.size() != 2 or not row.get("list") is String or not row.get("entry") is String:
+			return {"ok":false,"kind":"invalid_entry"}
+		var entry: Dictionary = _lists.get(row.list,{}).get("entries",{}).get(row.entry,{})
+		if entry.is_empty() or not entry.validated:
+			return {"ok":false,"kind":"missing" if entry.is_empty() else "unavailable","target":row}
+		if not seen.has(row.list): seen[row.list] = {}
+		if seen[row.list].has(row.entry): continue
+		seen[row.list][row.entry] = true
+		if not candidates.has(entry.quest): candidates[entry.quest] = {"quest":entry.quest,"sources":[]}
+		candidates[entry.quest].sources.append(row)
+	return {"ok":true,"slots":candidates.values(),"runtime_available":false}
+
+static func source(provider: Dictionary) -> Dictionary:
+	return {"provider":provider.provider,"file":provider.file,"version":provider.get("version","builtin")}
+
+static func context(key: String, provider: Dictionary, field := "data") -> Dictionary:
+	return {"source":key,"quest":key,"referring":key,"record":key.get_slice("#",1),"provider":source(provider),"field":field,"phase":"validation"}
+
+static func _indexes(records: Dictionary, resources: Dictionary) -> Dictionary:
+	var indexes := {"tables":{},"names":{},"quests":{},"items":{},"categories":{}}
+	for key: String in records:
+		var value: Dictionary = records[key].value
+		if value.kind == "quest":
+			indexes.quests[key] = true
+			for mapping: String in value.mappings: indexes.names[mapping.trim_prefix("quest:")] = key
+		elif value.kind == "table":
+			for mapping: String in value.mappings: indexes.tables[mapping.trim_prefix("table:")] = value.data
+	var items: Dictionary = resources.get("item-spell.inputs:catalog",{}).get("records",{})
+	for id: String in items:
+		if items[id].value.kind == "item": indexes.items[id] = true
+	var policy: Dictionary = resources.get("item.construction:profiles",{}).get("records",{}).get("policy",{}).get("value",{})
+	indexes.categories = policy.get("categories",{})
+	return indexes
+
+func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictionary) -> Array:
+	var indexes := _indexes(records,resources)
+	var issues := []
+	var rejected := {}
+	for key: String in indexes.quests:
+		var record: Dictionary = records[key]
+		var value: Dictionary = record.value
+		var origin := context(key,record.fields.data)
+		origin.identity = record.identity
+		if value.has("input"):
+			origin.mapping = value.mappings[0].trim_prefix("quest:")
+			origin.original = value.input.source
+		var pinned: bool = value.has("input") and (record.fields.data.provider.begins_with("@shipped/") or Common.sha256(value.data.text.to_utf8_buffer()) == value.input.sha256)
+		var parsed := Parser.new().parse(value.data.text,origin,indexes,_commands,pinned)
+		_inspection[key] = {"metadata":parsed.metadata,"issues":parsed.issues,"warnings":parsed.warnings,"source":origin,"validated":parsed.ok,"runtime_available":false}
+		if parsed.ok:
+			_definitions[key] = parsed.definition
+		elif not pinned:
+			rejected[key] = true
+			issues.append_array(parsed.issues)
+	_check_starts(issues)
+	for key: String in records:
+		var record: Dictionary = records[key]
+		if record.value.kind != "list": continue
+		var entries := {}
+		var data: Dictionary = record.value.data
+		for row: Dictionary in data.rows:
+			var target: Dictionary = data.targets[row.key]
+			var quest: String = target.path+"#"+target.id
+			var field := Edits.prefix(row.key)+"target"
+			var winner: Dictionary = record.fields.get(field,record.fields.data)
+			var ready := _definitions.has(quest)
+			entries[row.key] = {"quest":quest,"values":row.values,"line":row.line,"validated":ready,"provider":source(winner)}
+			# The original inventory is structural. New memberships must bind.
+			var original: Dictionary = shipped_lists.get(key,{}).get(row.key,{})
+			# A broken authored script already blocks the entire candidate at
+			# its actual source. Do not blame every dependent list too.
+			if not ready and not rejected.has(quest) and _inspection.has(quest) and (record.fields.has(field) or original != target):
+				var problem := context(key,winner,field)
+				problem.quest = quest
+				problem.merge({"code":"unavailable","line":row.line,"column":1,"target":quest,"expected":"validated quest","reason":"Unavailable list target "+quest+" · "+_inspection[quest].issues[0].reason})
+				issues.append(problem)
+		var fields := {}
+		for name: String in record.fields:
+			if name == "data" or name.begins_with("entry/"): fields[name] = source(record.fields[name])
+		_lists[key] = {"id":key,"identity":record.identity,"entries":entries,"fields":fields}
+	return issues
+
+## The supported schedule command has no repeat gate. Remove leaves first.
+## Any remaining link reaches an unavailable target or an automatic cycle.
+func _check_starts(issues: Array) -> void:
+	var pending := {}
+	var parents := {}
+	for id: String in _definitions:
+		var definition: Dictionary = _definitions[id]
+		for task: Dictionary in definition.model.tasks:
+			for i in task.commands.size():
+				var call: Dictionary = task.commands[i]
+				for arg: Dictionary in call.args:
+					if arg.type != "quest": continue
+					if not pending.has(id): pending[id] = {}
+					pending[id][arg.value] = definition.spans["command:%s:%d" % [task.id,i]]
+					if not parents.has(arg.value): parents[arg.value] = []
+					parents[arg.value].append(id)
+	var leaves := []
+	for id: String in parents:
+		if _definitions.has(id) and not pending.has(id): leaves.append(id)
+	while not leaves.is_empty():
+		var child: String = leaves.pop_back()
+		for id: String in parents[child]:
+			if not pending.has(id): continue
+			pending[id].erase(child)
+			if pending[id].is_empty():
+				pending.erase(id)
+				if parents.has(id): leaves.append(id)
+	# Propagate unavailable leaves before diagnosing cycles. A parent of a
+	# rejected child is not necessarily recursive.
+	var unavailable := {}
+	for id: String in parents:
+		if not _definitions.has(id): leaves.append(id)
+	while not leaves.is_empty():
+		var child: String = leaves.pop_back()
+		if unavailable.has(child): continue
+		unavailable[child] = true
+		leaves.append_array(parents.get(child,[]))
+	for id: String in pending:
+		for target: String in pending[id]:
+			var issue: Dictionary = _definitions[id].source.merged(pending[id][target])
+			var code := "unavailable" if unavailable.has(target) else "cycle"
+			issue.merge({"code":code,"target":target,"expected":"acyclic validated start","reason":code+" · start quest "+target})
+			issues.append(issue)

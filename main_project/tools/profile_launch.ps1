@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','title','title-write','title-read','title-mod','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
+    [ValidateSet('timing','pair','misses','controls','quit','interrupt','setup','smoke','baselines','cache','costs','capture','stock','compatibility','quest-owner','quest-pack','quest-repair','title','title-write','title-read','title-mod','created-smoke','created-polish','created-fit','created-write','created-read','created-repeat','created-mod','created-clips','created-recovery','created-exit','traits-ph','traits-write','traits-read','traits-holy')][string]$Stage='timing',
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
@@ -90,6 +90,11 @@ if($Stage -in 'title-read','created-read','traits-read'){
         Copy-Item -Recurse -LiteralPath (Join-Path $TitleSeed $relative) -Destination $destination
     }
 }
+if($Stage.StartsWith('quest-')){
+    foreach($file in @((Get-ChildItem "$project/tests/fixtures/quest" -Recurse -File)+(Get-ChildItem "$project/tests/quest_*cases.gd"))){
+        $identity.files[$file.FullName.Substring($project.Length+1)]=(Get-FileHash -LiteralPath $file.FullName).Hash
+    }
+}
 if($Stage -in 'stock','compatibility'){
     $identity.files['tests/catalog_projection_faults.gd']=(Get-FileHash -LiteralPath "$project/tests/catalog_projection_faults.gd").Hash
 }
@@ -149,6 +154,7 @@ try {
         if($Stage -eq 'created-mod' -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-mod-result.json"))){$fixture.created_mod=$true}
         $fixturePath=Join-Path $run ($course+'-fixture.json')
         if($Stage -eq 'capture'){$fixture.play_control=$true}
+        if($Stage -eq 'setup' -and !$CapturePerformance){$fixture.quest_reads=$true}
         if($CountInputs){$fixture.count_inputs=$true}
         if($CapturePerformance){$fixture.profile_data=$profileData}
         $fixture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $fixturePath
@@ -206,7 +212,7 @@ try {
             Publish-PerformanceReport $run $course $result $wall
         }
         Write-Output "PASS: $($result.count) launch-route $course assertions. Reports: $run"
-        if((($course.StartsWith('created') -or $course.StartsWith('traits-')) -and $course -eq @($stages)[-1]) -or $course -in @('stock','compatibility','capture') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
+        if((($course.StartsWith('created') -or $course.StartsWith('traits-')) -and $course -eq @($stages)[-1]) -or $course -in @('stock','compatibility','capture','quest-pack','quest-repair','quest-owner') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
             Complete-DirectReviewArtifacts -Root $run -OwnedChild $process
         }
         $process.Dispose()

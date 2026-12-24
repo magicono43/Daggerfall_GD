@@ -1,0 +1,29 @@
+Quest: Lantern
+DisplayName: The Late Lantern
+QRC:
+
+Message: 1010
+  The lantern is lit.
+
+QBN:
+variable lit
+Item reward exact dfu-item-000
+Person host group Questor male
+Place site remote graveyard
+Clock cutoff 01:30
+LiftedCurse prior
+
+setvar lit
+start timer cutoff
+
+delivery task:
+when lit and not prior
+has item dfu-item-000 3
+has category plate 3
+give pc reward
+say 1010
+clear delivery
+start quest LanternFollowup
+
+cutoff task:
+fail quest

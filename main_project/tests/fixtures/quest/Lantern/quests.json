@@ -1,0 +1,77 @@
+{
+  "domain": "faction-quest.inputs",
+  "path": "packs/lantern.pack",
+  "operation": "add",
+  "entries": [
+    {
+      "id": "lantern",
+      "value": {
+        "schema": "faction-quest-inputs-v1",
+        "kind": "quest",
+        "mappings": [],
+        "data": {
+          "text": "QuestFormat: 1\nQuest: Lantern\nDisplayName: The Late Lantern\nQRC:\n\nMessage: 1010\n  The lantern is lit.\n\nQBN:\nvariable lit\nItem reward exact dfu-item-000\nPerson host group Questor male\nPlace site remote graveyard\nClock cutoff 01:30\nglobal prior packs/classic#global-00\ntask $entry entry\noperation @quest:set@1 lit\noperation @quest:start-clock@1 cutoff\ntask delivery legacy\ncondition @quest:when@1 lit and not prior\ncondition @quest:has-item@1 dfu-item-000 3\ncondition @quest:has-category@1 plate 3\noperation @quest:give@1 reward\noperation @quest:say@1 1010\noperation @quest:clear@1 delivery\noperation @quest:schedule@1 packs/lantern.pack#after\ntask cutoff deadline\noperation @quest:fail@1",
+          "line_count": 28
+        }
+      }
+    },
+    {
+      "id": "after",
+      "value": {
+        "schema": "faction-quest-inputs-v1",
+        "kind": "quest",
+        "mappings": [
+          "quest:LanternFollowup"
+        ],
+        "data": {
+          "text": "Quest: LanternFollowup\nQRC:\nQBN:\nend quest",
+          "line_count": 4
+        }
+      }
+    },
+    {
+      "id": "offers",
+      "value": {
+        "schema": "faction-quest-inputs-v1",
+        "kind": "list",
+        "mappings": [],
+        "data": {
+          "text": "schema: *name,group,membership,minReq,flag,notes\nfirst,FightersGuild,M,1,0,Lantern",
+          "columns": [
+            "name",
+            "group",
+            "membership",
+            "minReq",
+            "flag",
+            "notes"
+          ],
+          "primary": "name",
+          "rows": [
+            {
+              "key": "first",
+              "values": {
+                "name": "first",
+                "group": "FightersGuild",
+                "membership": "M",
+                "minReq": 1,
+                "flag": "0",
+                "notes": "Lantern"
+              },
+              "line": 2
+            }
+          ],
+          "index": {
+            "first": 0
+          },
+          "empty": false,
+          "targets": {
+            "first": {
+              "path": "packs/lantern.pack",
+              "id": "lantern"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

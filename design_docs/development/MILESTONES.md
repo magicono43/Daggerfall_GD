@@ -601,8 +601,8 @@ authorization**.
 
 **World Map and Fast Travel moved into M3 by user direction on 2026-12-22.**
 The [delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) orders discovery,
-playable locations, maps, Fast Travel and population. These gates add to
-the opening and quest requirements below. M3 remains open.
+playable locations, maps, Fast Travel, population and world persistence.
+These gates add to the opening and quest requirements below. M3 remains open.
 
 M2 prerequisites are satisfied for the [first wave](PRE_IMPLEMENTATION_AUDIT_2.md#verified-implementation-order).
 The user accepted [IMP-025](tasks/IMP-025.md) through bounds and queries.
@@ -619,8 +619,9 @@ on the same date. On 2026-12-24 the user accepted
 The user then accepted [Increment 3 and IMP-027](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance)
 at `7a6a51b2`, completing the population work.
 On 2026-12-24 the user accepted [IMP-026 Increment 3](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance)
-at `cf7b9993`. [Increment 4](handoffs/IMP-026-INCREMENT-4-PROMPT.md)
-and [IMP-026](tasks/IMP-026.md) remain open.
+at `cf7b9993`, then [Increment 4 and IMP-026](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance)
+through `2eeae8da`. [IMP-038](tasks/IMP-038.md) retains the combined
+quest, faction and world restore checks.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **Playable locations and maps.** Use a created character in ordinary play.

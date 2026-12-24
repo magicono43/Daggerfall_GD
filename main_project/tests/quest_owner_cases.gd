@@ -1,0 +1,171 @@
+extends RefCounted
+const Q = preload("res://scripts/quest/definition_catalog.gd")
+const Inputs = preload("res://scripts/data/faction_quest_inputs.gd")
+const Commands = preload("res://scripts/quest/command_registry.gd")
+const Parser = preload("res://scripts/quest/definition_parser.gd")
+const ROOT := "res://tests/fixtures/quest/"
+const PACK := "packs/lantern.pack"
+const ID := PACK+"#lantern"
+const SOURCE := {"provider":"lantern.pack","file":"quests.json","version":"1.0.0"}
+var _audit: RefCounted
+var _indexes := {"tables":{},"names":{"LanternFollowup":PACK+"#after"},"quests":{PACK+"#after":true},"items":{"dfu-item-000":true},"categories":{"plate":true}}
+var _commands := Commands.new()
+
+func check(label: String, expected: Variant, actual: Variant) -> void:
+	_audit.check(label,expected,actual)
+
+func parse(text: String, consumer := "lantern.pack") -> Dictionary:
+	return Parser.new().parse(text,Q.context(ID,{"provider":consumer,"file":"quests.json"}),_indexes,_commands)
+
+func exercise(audit: RefCounted) -> void:
+	_audit = audit
+	var scripts := {}
+	var profile: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Inputs.ROOT+"profile.json"))
+	for row: Dictionary in profile.resources:
+		if row.legacy not in ["__DEMO01","__DEMO02","__DEMO03","CUSTOM01","Quests-StaticMessages","Quests-GlobalVars","Quests-Factions","Quests-Places","Quests-Foes"]: continue
+		var text := FileAccess.get_file_as_string(Inputs.ROOT+row.file)
+		var checked := Inputs.from_text(row.kind,text)
+		check("source "+row.id,true,checked.ok)
+		if not checked.ok: return
+		if row.kind == "table": _indexes.tables[row.legacy] = JSON.parse_string(JSON.stringify(checked.value.data))
+		else: scripts[row.legacy] = text
+	check("selected sources",[4,5],[scripts.size(),_indexes.tables.size()])
+	if scripts.size() != 4 or _indexes.tables.size() != 5: return
+	var demo := parse(scripts.__DEMO02)
+	check("legacy demo",[],demo.issues)
+	if not demo.ok: return
+	var native := parse("QuestFormat: 1\nQuest: Hats\nQRC:\nMessage: 1010\nWearing hat and shades\n\nQBN:\nvariable hat\nvariable shades\ntask $entry entry\noperation @quest:set@1 hat\noperation @quest:set@1 shades\ntask _HatAndShades_ legacy\ncondition @quest:when@1 hat and shades\noperation @quest:say@1 1010")
+	check("native demo",[],native.issues)
+	if not native.ok: return
+	check("same complete model",demo.definition.model,native.definition.model)
+	check("setvar order",["hat","shades"],demo.definition.model.tasks[0].commands.map(func(call: Dictionary): return call.args[0].value))
+	check("juggle rejected at physical line",12,parse(scripts.__DEMO01).issues[0].line)
+	var custom := parse(scripts.CUSTOM01)
+	check("broken title available","From Dusk Till Dead",custom.metadata.title)
+	check("unsupported instruction stays blocking",true,custom.issues.any(func(e: Dictionary): return e.get("command") == "pc"))
+	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT+"Lantern/quests.json"))
+	var text: String = body.entries[0].value.data.text
+	var integration := parse(text)
+	var legacy := parse(FileAccess.get_file_as_string(ROOT+"lantern-legacy.txt"))
+	check("integration fixture",[],integration.issues+legacy.issues)
+	if not integration.ok or not legacy.ok: return
+	check("same starts, operands, references, order and rearm",integration.definition.model,legacy.definition.model)
+	check("deadline milliseconds",5400000,integration.definition.model.resources.cutoff.duration_ms)
+	check("literal indentation",["  The lantern is lit."],integration.definition.model.messages["1010"])
+	check("permanent table key is not a remote selector",false,parse(text.replace("graveyard","DaggerfallCity1")).ok)
+	check("empty program cannot publish",false,parse("Quest: Empty\nQRC:\nQBN:").ok)
+	var advisory := parse("Quest: Unused\nQRC:\nMessage: 9\nMessage\nQBN:\nvariable spare\nsay 9")
+	check("advisory preserves complete program",true,advisory.ok and advisory.warnings.size() == 1 and advisory.warnings[0].line == 6 and advisory.definition.model.messages["9"] == ["Message"])
+	check("used variables have no advisory",[],demo.warnings)
+	for pair in [["3","-1"],["3","0"],["3","1.2"],["3","2147483648"],["3","3 trailing"],["plate","glass"],["dfu-item-000","unknown"],["remote","arbitrary"],["graveyard","graveyards"],["01:30","10:65"],["variable lit","variable lit\nvariable lit"],["operation @quest:say@1 1010","operation @quest:say@1 99"],["give@1 reward","give@1 host"],["and not prior","and not"],["start-clock@1","start-clock@2"],["operation @quest:set","condition @quest:set"],["#after","#missing"],["QuestFormat: 1","QuestFormat: 2"],["global-00","global-64"],["operation @quest:fail@1","operation @quest:fail@1\njuggle"]]:
+		var broken := parse(text.replace(pair[0],pair[1]))
+		check("reject "+str(pair),true,not broken.ok and not broken.has("definition") and broken.issues[0].provider.provider == SOURCE.provider)
+	var more := parse(String.chr(0xfeff)+"- heading\r\nQuest: More\r\nQRC:\r\nQBN:\r\nsay 91\r\n  juggle 4\r\nsetvar later\r\nvariable later")
+	check("independent errors, forward symbol",2,more.issues.size())
+	check("physical BOM/comment span",true,more.issues.any(func(e: Dictionary): return e.line == 6 and e.column == 3 and e.code == "unsupported"))
+	check("explicit optional typed operation",true,parse(text.replace("operation @quest:say","optional operation @quest:say")).ok)
+	check("optional cannot hide unknown",false,parse(text.replace("operation @quest:say","optional operation @quest:unknown")).ok)
+	check("quantity accepts integral digits only",false,parse(text.replace("plate 3","plate +3")).ok)
+	check("bad tail after valid legacy instruction",false,parse("Quest: Bad\nQRC:\nQBN:\nend quest\njuggle 5 apples").ok)
+	check("malformed predicate rejected",false,parse("Quest: Bad\nQRC:\nQBN:\nvariable x\nwhen x and").ok)
+	check("forward message and variable",true,parse("Quest: Wait\nQRC:\nMessage: 5\n ready\n\nQBN:\nsetvar later\nsay 5\nvariable later").ok)
+	check("native explicit role required",false,parse(text.replace("operation @quest:give@1 reward","give pc reward")).ok)
+	_providers()
+	_lists(audit.host.controller.providers.definitions,body)
+	audit.observations.quest_complete = true
+
+func _providers() -> void:
+	var decl := {"provider":"tools.pack","id":"tools.pack:ring","version":2,"role":"operation","types":["quantity"],"legacy":["ring","say"]}
+	var order := ["tools.pack","lantern.pack"]
+	var deps := {"lantern.pack":["tools.pack"]}
+	var permitted := {"tools.pack":[decl]}
+	check("provider order","dependency_order",_commands.register_plan(["lantern.pack","tools.pack"],deps,permitted).kind)
+	check("provider unavailable","unavailable",_commands.register_plan([],{},permitted).kind)
+	check("duplicate command","duplicate",_commands.register_plan(order,deps,{"tools.pack":[decl,decl]}).kind)
+	check("undeclared dependent",false,_commands.register_plan(order,{"ghost":["tools.pack"]},permitted).ok)
+	for wrong in [{"provider":"other"},{"id":"other:ring"},{"role":"both"},{"version":0},{"types":["code"]}]:
+		check("invalid declaration "+str(wrong),false,_commands.register_plan(order,deps,{"tools.pack":[decl.merged(wrong,true)]}).ok)
+	var text := "QuestFormat: 1\nQuest: Bell\nQRC:\nQBN:\ntask $entry entry\noperation tools.pack:ring@2 4"
+	check("no self registration",false,parse(text).ok)
+	check("controlled declaration",true,_commands.register_plan(order,deps,permitted).ok)
+	var result := parse(text)
+	check("typed provider",[],result.issues)
+	if not result.ok: return
+	check("bound version",2,result.definition.model.tasks[0].commands[0].version)
+	check("undeclared provider","undeclared",parse(text,"other").issues[0].code)
+	check("wrong version",false,parse(text.replace("@2","@3")).ok)
+	check("wrong role",false,parse(text.replace("operation","condition")).ok)
+	check("wrong type",false,parse(text.replace(" 4"," word")).ok)
+	check("legacy candidates",["@quest:say","tools.pack:ring"],parse("Quest: Bell\nQRC:\nQBN:\nsay 1").issues[0].candidates)
+	check("registration closes after preparation","closed",_commands.register_plan(order,deps,permitted).kind)
+
+func _apply(registry: RefCounted, base: Dictionary, body: Dictionary) -> Dictionary:
+	return registry.apply_contribution(base,JSON.stringify(body).to_utf8_buffer(),SOURCE)
+
+func _lists(registry: RefCounted, body: Dictionary) -> void:
+	var initial := _apply(registry,{},body)
+	check("example envelope",true,initial.ok)
+	if not initial.ok: return
+	var row: Dictionary = body.entries[2].value
+	var list_key := Inputs.DOMAIN+":"+PACK
+	var add := {"id":"second","op":"add","fields":{"target":Inputs.ref(PACK,"after"),"group":"FightersGuild","membership":"M","minReq":2,"flag":"0","notes":"extra"}}
+	var patch := {"op":"patch","id":"second","fields":{"notes":"edited"}}
+	var remove := {"op":"remove","id":"second"}
+	var edits := {"list_edit_v1":[add,patch]}
+	var request := {"domain":Inputs.DOMAIN,"path":PACK,"operation":"patch","entries":[{"id":"offers","value":edits}]}
+	var edited := _apply(registry,initial.resources,request)
+	check("ordered add and patch","",edited.get("reason",""))
+	if not edited.ok: return
+	var second: Dictionary = edited.resources[list_key].records.offers.value.data.rows[1].values
+	check("omitted fields survive",["edited",2],[second.notes,second.minReq])
+	edits.list_edit_v1 = [remove]
+	var removed := _apply(registry,edited.resources,request)
+	check("remove only membership",true,removed.ok and removed.resources[list_key].records.offers.value.data.rows.size() == 1 and removed.resources[list_key].records.has("after"))
+	edits.list_edit_v1 = [add,patch,remove,add]
+	var restored := _apply(registry,initial.resources,request)
+	check("re-added row has only fresh values",true,restored.ok and restored.resources[list_key].records.offers.value.data.rows[1].values.notes == "extra" and restored.resources[list_key].records.offers.fields.has("entry/second/notes"))
+	for invalid in [[patch],[remove],[add,add],[add,{"op":"patch","id":"second","fields":{"target":Inputs.ref(PACK,"lantern")}}],[add,{"op":"patch","id":"second","fields":{"notes":"x,y"}}],[{"op":"delete","id":"first"}],[]]:
+		edits.list_edit_v1 = invalid
+		check("invalid list operation "+str(invalid),false,_apply(registry,initial.resources,request).ok)
+	request.entries[0].value = {"data":row.data}
+	var replaced := _apply(registry,edited.resources,request)
+	check("whole-list replacement clears overrides",true,replaced.ok and replaced.resources[list_key].records.offers.value.data.rows.size() == 1 and not replaced.resources[list_key].records.offers.fields.has("entry/second/target"))
+	var alias := body.duplicate(true)
+	alias.entries.append(alias.entries[0])
+	var collision := _apply(registry,{},alias)
+	check("duplicate quest ID rejected",true,not collision.ok and collision.get("quest") == ID and collision.get("code") == "duplicate")
+	var duplicate := body.duplicate(true)
+	duplicate.entries[0].value.mappings = duplicate.entries[1].value.mappings
+	var mapped := _apply(registry,{},duplicate)
+	var conflict: Dictionary = Inputs.graph(mapped.resources).issues[0]
+	check("mapping conflict has both identities and field",true,conflict.candidates == [ID,PACK+"#after"] and conflict.field == "mappings" and conflict.provider.provider == SOURCE.provider)
+	var missing: Dictionary = initial.resources.duplicate(true)
+	missing[list_key].records.erase("lantern")
+	missing[list_key].replacement_source = {"provider":"replacement","file":"removed.json"}
+	var issue: Dictionary = Inputs.graph(missing).issues[0]
+	check("removed target retains both providers",["lantern.pack","replacement"],[issue.provider.provider,issue.target_provider.provider])
+	var bad := body.duplicate(true)
+	bad.entries[0].value.data = Inputs.from_text("quest","Quest: Broken\nQRC:\nQBN:\njuggle 5 apples").value.data
+	var raw := _apply(registry,{},bad)
+	check("structural admission is separate",true,raw.ok)
+	if not raw.ok: return
+	var catalog := Q.new()
+	var issues := catalog.prepare(Inputs.catalog(raw.resources),raw.resources,{})
+	check("required juggle blocking",true,issues.size() == 1 and issues[0].command == "juggle" and issues[0].line == 4)
+	for loop in [true,false]:
+		var program := "Quest: Start\nQRC:\nQBN:\nstart quest LanternFollowup" if loop else "Quest: Start\nQRC:\nQBN:\nend quest"
+		bad.entries[0].value.data = Inputs.from_text("quest",program).value.data
+		bad.entries[0].value.mappings = ["quest:Start"]
+		bad.entries[1].value.data = Inputs.from_text("quest","Quest: LanternFollowup\nQRC:\nQBN:\nstart quest Start").value.data
+		raw = _apply(registry,{},bad)
+		issues = Q.new().prepare(Inputs.catalog(raw.resources),raw.resources,{})
+		check("automatic cycle "+str(loop),2 if loop else 0,issues.size())
+	bad.entries[0].value.data = Inputs.from_text("quest","Quest: Start\nQRC:\nQBN:\njuggle 4").value.data
+	var ancestor := Inputs.from_text("quest","Quest: Parent\nQRC:\nQBN:\nstart quest LanternFollowup")
+	bad.entries.append({"id":"parent","value":ancestor.value})
+	raw = _apply(registry,{},bad)
+	if not raw.ok:
+		check("ancestor fixture",true,raw.ok)
+		return
+	issues = Q.new().prepare(Inputs.catalog(raw.resources),raw.resources,{})
+	check("rejected descendant is not a cycle",["unsupported","unavailable","unavailable"],issues.map(func(e: Dictionary): return e.code))

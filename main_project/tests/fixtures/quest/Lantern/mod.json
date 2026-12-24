@@ -1,0 +1,12 @@
+{
+  "manifest_version": 1,
+  "id": "lantern.pack",
+  "name": "The Late Lantern",
+  "version": "1.0.0",
+  "capabilities": [
+    "data.faction-quest-inputs-v1"
+  ],
+  "content": [
+    "quests.json"
+  ]
+}

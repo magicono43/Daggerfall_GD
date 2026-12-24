@@ -62,3 +62,14 @@ text-catalog-v1,text-token-v1,recovery,en,play.magic_item,add,en,false,false,,fa
 text-catalog-v1,text-token-v1,recovery,en,play.weapon,add,en,false,false,,false,"You can't change your weapon right now."
 text-catalog-v1,text-token-v1,recovery,en,play.hand,add,en,false,false,,false,"You can't switch hands right now."
 text-catalog-v1,text-token-v1,recovery,en,play.material_ineffective,add,en,false,false,,false,"The material of the weapon you are using is ineffective."
+text-catalog-v1,text-token-v1,recovery,en,quest.missing,add,en,false,false,,false,Missing quest reference
+text-catalog-v1,text-token-v1,recovery,en,quest.malformed,add,en,false,false,,false,Invalid quest syntax
+text-catalog-v1,text-token-v1,recovery,en,quest.unsupported,add,en,false,false,,false,Unsupported quest instruction
+text-catalog-v1,text-token-v1,recovery,en,quest.wrong_kind,add,en,false,false,,false,Wrong quest resource type
+text-catalog-v1,text-token-v1,recovery,en,quest.duplicate,add,en,false,false,,false,Duplicate quest declaration
+text-catalog-v1,text-token-v1,recovery,en,quest.ambiguous,add,en,false,false,,false,Ambiguous quest command
+text-catalog-v1,text-token-v1,recovery,en,quest.incompatible,add,en,false,false,,false,Incompatible quest command
+text-catalog-v1,text-token-v1,recovery,en,quest.unavailable,add,en,false,false,,false,Quest unavailable
+text-catalog-v1,text-token-v1,recovery,en,quest.cycle,add,en,false,false,,false,Circular quest starts
+text-catalog-v1,text-token-v1,recovery,en,quest.mismatch,add,en,false,false,,false,Quest name mismatch
+text-catalog-v1,text-token-v1,recovery,en,quest.empty,add,en,false,false,,false,Empty quest content

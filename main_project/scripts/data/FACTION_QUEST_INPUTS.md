@@ -1,5 +1,34 @@
 # Faction and quest source inputs — v1
 
+**2026-12-24 · IMP-028 Increment 1.** The original structural contract below
+remains the transport and controlled probe. The production adapter now also
+runs [QUEST static validation](../quest/DEFINITIONS.md) against final
+winners before CORE may commit. The earlier unavailability statements about
+QUEST grammar apply to the structural API and the historical delivery only.
+FACT, generation, execution and SAVE compatibility remain separate gates.
+
+The declaration also requests the item/spell kind projection and only
+`profiles#policy` from ITEM construction. Structural lookups still return
+`semantic_ready=false`. The independent QUEST point reads require a
+committed registry/ticket pair. Neither `domain_index` nor a successful
+`validate_handoff` exposes staged quest definitions.
+
+The one extension to record patching is the
+[list_edit_v1 directive](../mod/README.md#author-a-quest-pack). Use it
+alone in a list patch. It resolves scoped entries against the preceding
+winner and serializes canonical v1 rows, preserving order and omitted
+values. List text after a keyed edit represents the new list, with fresh
+row positions. Unedited v1 sources and all script bytes remain unchanged.
+Cell strings must round-trip through the existing unquoted v1 grammar.
+Removal retires the entry's leaf provenance. A subsequent complete data
+patch retires all earlier entry overrides. Winning keys use
+`entry/<URI-encoded row key>/<field>` with `data` as the inherited source.
+Every operation still uses the same package order, permission, envelope
+rollback, exact projection and final typed-reference gates. Diagnostics
+separate the referring field from a target removed by whole replacement.
+Recovery may resolve a literal label against the exact failed ticket.
+That lookup cannot publish content or activate a view or font.
+
 IMP-009 increment 3, DATA-009/012; Godot 4.7.2 / Windows. Approved GAD-01/10,
 DATA-001/002/003 and PROJECT-DATA-D01 apply. The source profile and licenses are
 in [PROVENANCE.md](../../content/faction_quest/PROVENANCE.md). Source publication
@@ -50,10 +79,11 @@ may repeat. Optional mappings cannot be ambiguous in the resolved catalog.
 
 Envelopes support `add`, whole-resource `replace`, and record `patch`. Existing
 explicit targets retain original identity and accumulate contributors/field
-winners. A patch replaces supplied top-level fields; `data`, arrays, list entries,
-table rows and complete text replace as units. No nested deep merge, executable
-line merge, row append, implicit weighting, delete, or null reset exists. Omitted
-fields retain prior values. Baseline kind, input receipt and classic mappings
+winners. Ordinary patches replace supplied top-level fields. Complete `data`,
+arrays and source text replace as units. Only `list_edit_v1` edits individual
+memberships. There is no generic deep merge, executable line merge, implicit
+weighting, record deletion or null reset. Omitted fields retain prior values.
+Baseline kind, input receipt and classic mappings
 are immutable; additions cannot claim shipped receipts. Replacement data may
 change authored values but retains original evidence separately. Invalid late
 entries reject the complete contribution. Omitting one contribution revalidates
@@ -128,9 +158,8 @@ require a supported command identity. Unknown commands, incomplete coverage,
 missing static targets and malformed responses reject the entire handoff. Deferred
 runtime checks remain separate. Controlled providers always return
 `interface_only:true, semantic_ready:false`; they cannot certify production,
-register custom commands or execute package callbacks. FACT/QUEST still must
-supply real interpretation/grammar/command providers at IMP-032/028. Source
-readiness alone never marks these gates green.
+register custom commands or execute package callbacks. Production QUEST
+validation runs separately. FACT interpretation remains with IMP-032.
 
 Source operations never draw live RNG, create actors/quest instances, allocate
 persistent IDs, mutate reputation/membership/politics, register opening quests,
@@ -138,7 +167,8 @@ mark acceptance/completion, grant rewards or reset a save. Startup-list membersh
 is distinct from CORE-012 mandatory opening content and optional tutorial policy.
 SAVE/FACT/QUEST must validate changed-content compatibility and explicit migrations;
 same ID/name never authorizes state reset, quest restart or repeated rewards.
-Parent IMP-009 and M1 remain open.
+See the [M2 acceptance record](../../../design_docs/development/evidence/M2-ACCEPTANCE-2026-12-22.md)
+for the delivered source-reader scope.
 
 ## M1 audit query maintenance — 2026-11-22
 

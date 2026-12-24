@@ -119,10 +119,10 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	# the complete actor/item/faction composition through production preparation.
 	var base: Dictionary = {Inputs.DOMAIN+":"+Inputs.BASE_PATH:candidate.resources[Inputs.DOMAIN+":"+Inputs.BASE_PATH].duplicate(true)}
 	var root_value := Inputs.value("faction",loose_data)
-	var addition := envelope("add",[{"id":"same-basename","value":Inputs.from_text("quest","Quest: SAME\nQRC:\nQBN:\n").value},{"id":"new-faction","value":root_value}],"packs/test.pack")
+	var addition := envelope("add",[{"id":"same-basename","value":Inputs.from_text("quest","Quest: SAME\nQRC:\nQBN:\nend quest").value},{"id":"new-faction","value":root_value}],"packs/test.pack")
 	var added := apply_json(registry,base,addition)
 	check("package additions need no numeric ranges",true,added.ok)
-	var second := apply_json(registry,added.resources,envelope("add",[{"id":"same-basename","value":Inputs.from_text("quest","Quest: SAME\nQRC:\nQBN:\n").value}],"packs/other.pack"),"other.pack")
+	var second := apply_json(registry,added.resources,envelope("add",[{"id":"same-basename","value":Inputs.from_text("quest","Quest: SAME\nQRC:\nQBN:\nend quest").value}],"packs/other.pack"),"other.pack")
 	check("different pack same basename remains independent",true,second.ok)
 	check("same pack duplicate ID rejected",false,apply_json(registry,added.resources,addition).ok)
 	var renamed := root_value.duplicate(true)
@@ -190,7 +190,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	var zip_manifest := manifest("other.pack")
 	zip_manifest.dependencies = [{"id":"test.pack"}]
 	zip_manifest.content = ["patch.json"]
-	var zip_body := envelope("add",[{"id":"same-basename","value":Inputs.from_text("quest","Other unrelated source").value}],"packs/other.pack")
+	var zip_body := envelope("add",[{"id":"same-basename","value":Inputs.from_text("quest","Quest: OTHER\nQRC:\nQBN:\nend quest").value}],"packs/other.pack")
 	archive(mods.root.path_join("Mods/other.zip"),{"mod.json":JSON.stringify(zip_manifest),"patch.json":JSON.stringify(zip_body)})
 	mods.rescan()
 	mods.edit("other.pack","toggle")
@@ -203,10 +203,10 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	# Omission cannot make a still-required source disappear successfully.
 	var required_list := other_list.duplicate(true)
 	required_list.data.targets.CUSTOM01 = Inputs.ref("packs/test.pack","required-source")
-	var require_body := envelope("add",[{"id":"same-basename","value":Inputs.from_text("quest","Other unrelated source").value},{"id":"requires-folder-source","value":required_list}],"packs/other.pack")
+	var require_body := envelope("add",zip_body.entries+[{"id":"requires-folder-source","value":required_list}],"packs/other.pack")
 	package.content = ["patch.json","z-required.json"]
 	write(mods.root.path_join("Mods/test/mod.json"),JSON.stringify(package))
-	var required_entry := {"id":"required-source","value":Inputs.from_text("quest","Required raw source").value}
+	var required_entry := {"id":"required-source","value":Inputs.from_text("quest","Quest: REQUIRED\nQRC:\nQBN:\nend quest").value}
 	write(mods.root.path_join("Mods/test/z-required.json"),JSON.stringify(envelope("add",[required_entry,required_entry],"packs/test.pack")))
 	archive(mods.root.path_join("Mods/other.zip"),{"mod.json":JSON.stringify(zip_manifest),"patch.json":JSON.stringify(require_body)})
 	mods.rescan()

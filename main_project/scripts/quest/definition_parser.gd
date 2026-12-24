@@ -1,0 +1,349 @@
+extends RefCounted
+## One parser per source. The candidate lends read-only indexes. Spans are
+## separate from operands so native and imported behavior can be compared.
+const Flags = preload("res://scripts/quest/dungeon_flags.gd")
+static var _symbol := RegEx.create_from_string("^[a-zA-Z0-9_.]+$")
+static var _duration := RegEx.create_from_string("^([0-9]+):([0-5][0-9])$")
+var _commands: RefCounted
+var _indexes: Dictionary
+var _context: Dictionary
+var _native := false
+var _section := "header"
+var _message := ""
+var _task: Dictionary
+var _symbols := {}
+var _unused_variables := {}
+var _tasks := {}
+var _calls := []
+var _issues := []
+var _span: Dictionary
+var _spans := {}
+var _metadata := {"name":"","title":"","format":"dfu"}
+var _model := {"messages":{},"resources":{},"tasks":[],"starts":["immediate","scheduled"]}
+
+static func number(token: String, minimum := 0) -> int:
+	if token.is_empty() or not token.is_valid_int() or token[0] in ["-","+"]: return -1
+	var digits := token.lstrip("0")
+	if digits.length() > 10: return -1
+	var n := digits.to_int()
+	return n if n >= minimum and n <= 2147483647 else -1
+
+func _error(kind: String, target: String, expected: String, detail := {}) -> void:
+	var issue := _context.merged(_span)
+	issue.merge({"code":kind,"target":target,"expected":expected,"reason":"%s · %s → %s" % [kind,target,expected]})
+	issue.merge(detail)
+	_issues.append(issue)
+
+func parse(text: String, context: Dictionary, indexes: Dictionary, commands: RefCounted, inspection := false) -> Dictionary:
+	_context = context
+	_commands = commands
+	_indexes = indexes
+	var lines := text.trim_prefix(String.chr(0xfeff)).replace("\r\n","\n").replace("\r","\n").split("\n")
+	var first_message := -1
+	var end_messages := -1
+	for i in lines.size():
+		var raw := lines[i]
+		var line := raw.strip_edges()
+		if line.is_empty(): continue
+		if line.begins_with("-"): continue
+		if _section == "qrc" and line.to_lower() != "qbn:": continue
+		_span = span(raw,line,i)
+		var lower := line.to_lower()
+		if lower == "qrc:" and _section == "header":
+			_section = "qrc"
+			first_message = i+1
+		elif lower == "qbn:" and _section == "qrc":
+			_section = "qbn"
+			end_messages = i
+		elif _section == "header":
+			_header(line)
+		else:
+			_qbn(line)
+			# Inspection-only stock can stop on the first unbound instruction.
+			# No prefix is ever returned as a definition.
+			if inspection and not _issues.is_empty() and _issues.back().has("command"):
+				return _finish()
+	if _span.is_empty(): _span = span("","",0)
+	if _metadata.name.is_empty(): _error("missing","Quest:","quest name")
+	if _section != "qbn": _error("missing",_section,"ordered QRC: and QBN: sections")
+	if _calls.is_empty() and _issues.is_empty(): _error("empty","QBN:","task instructions")
+	# QRC bodies dominate the shipped bytes. Defer decoding until QBN
+	# admission, before binding. No accepted source skips either section.
+	for i in range(first_message,end_messages):
+		var raw := lines[i]
+		var line := raw.strip_edges()
+		if raw.is_empty(): _message = ""
+		elif not line.begins_with("-"):
+			_span = span(raw,line,i)
+			_qrc(line,raw)
+	for key: String in _model.messages:
+		if _model.messages[key].is_empty():
+			_span = _spans["message:"+key]
+			_error("empty",key,"message body")
+	for call: Dictionary in _calls:
+		_span = call.span
+		_bind(call)
+	for task: Dictionary in _model.tasks:
+		if task.mode == "deadline" and not _resource(task.id,"clock"):
+			_span = _spans["task:"+task.id]
+			_error("missing",task.id,"clock")
+		if task.mode in ["rising","continuous","event"] and not task.commands.any(func(c: Dictionary): return c.role == "condition"):
+			_span = _spans["task:"+task.id]
+			_error("missing",task.id,"trigger condition")
+	return _finish()
+
+func _finish() -> Dictionary:
+	if not _metadata.name.is_empty() and not _context.get("mapping","").is_empty() and _metadata.name != _context.mapping:
+		_span = _spans.header
+		_error("mismatch",_metadata.name,_context.mapping)
+	var warnings := []
+	if _issues.is_empty():
+		for id: String in _unused_variables:
+			var warning := _context.merged(_spans["resource:"+id])
+			warning.merge({"code":"unused","target":id,"reason":"Unreferenced variable "+id})
+			warnings.append(warning)
+	var result := {"ok":_issues.is_empty(),"metadata":_metadata,"issues":_issues,"warnings":warnings}
+	if result.ok: result.definition = {"id":_context.quest,"source":_context,"spans":_spans,"metadata":_metadata,"model":_model}
+	return result
+
+static func span(raw: String, line: String, index: int) -> Dictionary:
+	var column := raw.find(line)+1
+	return {"line":index+1,"column":column,"end_line":index+1,"end_column":column+line.length()}
+
+func _header(line: String) -> void:
+	var parts := line.split(":",true,1)
+	var value := parts[1].strip_edges() if parts.size() == 2 else ""
+	var field := parts[0].to_lower()
+	if value.is_empty():
+		_error("malformed",line,"header: value")
+	elif field == "questformat" and _spans.is_empty():
+		if value != "1": _error("unsupported",value,"QuestFormat: 1")
+		_native = true
+		_metadata.format = "native-1"
+		_spans.format = _span
+	elif field == "quest" and _metadata.name.is_empty() and _symbol.search(value) != null:
+		_metadata.name = value
+		_spans.header = _span
+	elif field == "displayname" and _metadata.title.is_empty():
+		_metadata.title = value
+		_spans.title = _span
+	else:
+		_error("malformed",line,"unique Quest: and optional DisplayName:")
+
+func _row(table: String, key: String) -> Dictionary:
+	var data: Dictionary = _indexes.tables.get(table,{})
+	if not data.get("index",{}).has(key): return {}
+	return data.rows[int(data.index[key])].values
+
+func _literal(raw: String, line: int) -> void:
+	_model.messages[_message].append(raw)
+	var span: Dictionary = _spans["message:"+_message]
+	span.end_line = line
+	span.end_column = raw.length()+1
+
+func _qrc(line: String, raw: String) -> void:
+	if line.is_empty():
+		if not _message.is_empty(): _literal(raw,_span.line)
+		return
+	var parts := line.split(":",true,1)
+	var name := parts[0]
+	var row := _row("Quests-StaticMessages",name) if parts.size() == 2 else {}
+	if not _message.is_empty() and row.is_empty() and (parts.size() == 1 or name != "Message"):
+		_literal(raw,_span.line)
+		return
+	_message = ""
+	if row.is_empty() or not row.has("id"):
+		_error("missing",name,"Quests-StaticMessages key")
+		return
+	var token := parts[1].strip_edges()
+	var fixed := token.begins_with("[") and token.ends_with("]")
+	var id := number(token.substr(1,token.length()-2) if fixed else token)
+	if id < 0 or (fixed and int(row.id) != id):
+		_error("malformed",token,"message ID for "+name)
+	elif _model.messages.has(str(id)):
+		_error("duplicate",token,"unique message ID")
+	else:
+		_message = str(id)
+		_model.messages[_message] = []
+		_spans["message:"+_message] = _span
+
+func _resource(id: String, kind: String) -> bool:
+	return _model.resources.get(id,{}).get("kind") == kind
+
+func _new_task(id: String, mode: String) -> void:
+	if id != "$entry" and _symbol.search(id) == null:
+		_error("malformed",id,"task symbol")
+	elif _symbols.has(id) and _symbols[id] != "clock":
+		_error("duplicate",id,"unique task")
+	else:
+		if _resource(id,"clock"):
+			if _native and mode != "deadline": _error("wrong_kind",id,"deadline task")
+			mode = "deadline"
+		_symbols[id] = "task"
+		_task = {"id":id,"mode":mode,"commands":[]}
+		_tasks[id] = _task
+		_model.tasks.append(_task)
+		_spans["task:"+id] = _span
+
+func _qbn(line: String) -> void:
+	var words := line.replace("\t"," ").split(" ",false)
+	if words.is_empty(): return
+	var key := words[0].to_lower()
+	if key in ["variable","clock","item","person","place","foe"]:
+		_declare(key,words)
+		return
+	if not _native and words.size() == 2 and words[1] == "task:":
+		_new_task(words[0],"legacy")
+		return
+	if _native and key == "task":
+		if words.size() != 3 or words[2] not in ["legacy","rising","event","continuous","deadline","entry"] or (words[2] == "entry") != (words[1] == "$entry"):
+			_error("malformed",line,"task symbol trigger-mode")
+		else:
+			_new_task(words[1],words[2])
+		return
+	if not _native and words.size() == 2 and not _row("Quests-GlobalVars",words[0]).is_empty():
+		var index := int(_row("Quests-GlobalVars",words[0]).get("id",-1))
+		_declare("global",PackedStringArray(["global",words[1],Flags.key(index)]))
+		return
+	if _native and key == "global":
+		_declare("global",words)
+		return
+	var found: Dictionary = _commands.resolve(words,_native,_context.provider.provider)
+	if not found.ok:
+		_error(found.kind,line,found.expected,{"command":found.get("command",words[0]),"candidates":found.get("candidates",[])})
+		return
+	if _task.is_empty():
+		if _native:
+			_error("missing",line,"explicit task")
+			return
+		_new_task("$entry","entry")
+	_calls.append({"task":_task,"span":_span,"declaration":found.declaration,"args":found.args,"optional":found.optional})
+
+func _declare(kind: String, words: PackedStringArray) -> void:
+	if words.size() < 2 or _symbol.search(words[1]) == null:
+		_error("malformed"," ".join(words),kind+" symbol")
+		return
+	var id := words[1]
+	if _symbols.has(id) and not (kind == "clock" and _symbols[id] == "task" and not _model.resources.has(id)):
+		_error("duplicate",id,"unique symbol")
+		return
+	var value := {"kind":kind}
+	var selector := words[2] if words.size() >= 3 else ""
+	match kind:
+		"variable":
+			_unused_variables[id] = true
+			if words.size() != 2: _error("malformed"," ".join(words),"variable symbol")
+		"clock":
+			var duration := _duration.search(selector)
+			if words.size() != 3 or duration == null or number(duration.get_string(1)) < 0:
+				_error("malformed"," ".join(words),"Clock symbol HH:MM")
+			else:
+				value.duration_ms = (number(duration.get_string(1))*60+number(duration.get_string(2)))*60000
+				if value.duration_ms <= 0: _error("malformed",selector,"positive duration")
+		"global":
+			var index := number(selector.trim_prefix("packs/classic#global-"))
+			if words.size() != 3 or selector.is_empty() or Flags.key(index) != selector:
+				_error("missing",selector,"classic dungeon flag")
+			value.flag = selector
+			value.access = "read"
+		"item":
+			if words.size() == 4 and selector == "exact":
+				if not _indexes.items.has(words[3]): _error("missing",words[3],"item definition")
+				value.exact = words[3]
+			elif words.size() == 3 and selector == "gold":
+				value.currency = "gold"
+			else:
+				_error("unsupported"," ".join(words),"Item symbol exact ID or gold")
+		"place","person","foe":
+			var table: String = {"place":"Quests-Places","person":"Quests-Factions","foe":"Quests-Foes"}[kind]
+			var allowed: Array = {"place":["remote","local"],"person":["group"],"foe":["is"]}[kind]
+			var gender := kind == "person" and words.size() == 5 and words[4] in ["male","female"]
+			if (words.size() != 4 and not gender) or selector not in allowed:
+				_error("malformed"," ".join(words),kind+" symbol "+"/".join(allowed)+" table-key")
+			else:
+				var row := _row(table,words[3])
+				if row.is_empty(): _error("missing",words[3],table)
+				elif not _selector(kind,row): _error("wrong_kind",words[3],table+" "+kind+" selector")
+				value.selector = selector
+				value.table = table
+				value.key = words[3]
+				value.parameters = row
+				if gender: value.gender = words[4]
+	if not _symbols.has(id): _symbols[id] = kind
+	elif kind == "clock":
+		var task: Dictionary = _tasks[id]
+		if _native and task.mode != "deadline": _error("wrong_kind",id,"deadline task")
+		task.mode = "deadline"
+	_model.resources[id] = value
+	_spans["resource:"+id] = _span
+
+## Only occupation groups and non-permanent site classes are imported.
+## Candidate counts, marker suitability and actor binding are generation work.
+static func _selector(kind: String, row: Dictionary) -> bool:
+	if kind == "foe": return row.has("id") and row.id >= 0 and row.id <= 2147483647
+	if not row.has_all(["p1","p2","p3"]): return false
+	if kind == "person": return row.p1 == 0 and row.p2 >= 0 and row.p2 <= 21 and row.p3 == 0
+	match int(row.p1):
+		0:
+			if row.p2 == -1: return row.p3 >= 0 and row.p3 <= 2
+			return row.p2 >= 0 and row.p2 <= 23 and row.p3 == 0
+		1: return row.p2 >= -1 and row.p2 <= 18 and row.p3 == 0
+		2: return row.p2 >= -1 and row.p2 <= 13 and row.p3 == 0
+	return false
+
+func _predicate(words: PackedStringArray, detail: Dictionary) -> Array:
+	var result := []
+	var join := "when"
+	var i := 0
+	while i < words.size():
+		if i > 0:
+			join = words[i]
+			if join not in ["and","or"]: break
+			i += 1
+		var negate := i < words.size() and words[i] == "not"
+		if negate: i += 1
+		if i == words.size() or words[i] in ["not","and","or"]: break
+		if _symbols.get(words[i]) not in ["task","variable","global"]:
+			_error("wrong_kind" if _symbols.has(words[i]) else "missing",words[i],"task, variable or flag",detail)
+		_unused_variables.erase(words[i])
+		result.append({"join":join,"not":negate,"symbol":words[i]})
+		i += 1
+		if i == words.size(): return result
+	_error("malformed"," ".join(words),"symbol ([and|or] [not] symbol)*",detail)
+	return []
+
+func _bind(call: Dictionary) -> void:
+	var decl: Dictionary = call.declaration
+	var detail := {"command":decl.id,"command_provider":decl.provider,"compatibility":decl.version}
+	var args := []
+	for i in decl.types.size():
+		var kind: String = decl.types[i]
+		var token: String = call.args[i] if i < call.args.size() else ""
+		var value: Variant = token
+		var valid := true
+		match kind:
+			"predicate": value = _predicate(call.args,detail)
+			"quantity":
+				value = number(token,1)
+				valid = value > 0
+			"message":
+				value = number(token)
+				if value < 0 and not _native: value = int(_row("Quests-StaticMessages",token).get("id",-1))
+				valid = _model.messages.has(str(value))
+			"quest":
+				value = token if _native else _indexes.names.get(token,"")
+				valid = _indexes.quests.has(value)
+			"symbol":
+				valid = _symbols.get(token) in ["task","variable"]
+				_unused_variables.erase(token)
+			"task": valid = _symbols.get(token) == "task"
+			"exact": valid = _indexes.items.has(token)
+			"category": valid = _indexes.categories.has(token)
+			_: valid = _resource(token,kind)
+		if not valid:
+			var code := "malformed" if kind == "quantity" else "wrong_kind" if _symbols.has(token) else "missing"
+			_error(code,token,kind,detail.merged({"argument":i+1}))
+		args.append({"type":kind,"value":value})
+	var calls: Array = call.task.commands
+	_spans["command:%s:%d" % [call.task.id,calls.size()]] = _span
+	calls.append({"id":decl.id,"provider":decl.provider,"version":decl.version,"role":decl.role,"optional":call.optional,"args":args})

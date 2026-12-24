@@ -201,6 +201,16 @@ func register_providers() -> bool:
 		if not registered.ok:
 			label("Item construction registration failed: "+registered.reason)
 			return false
+	elif fixture.get("mode") == "faction-quest-inputs":
+		# The narrow reader needs ITEM categories, weapon and bow bindings,
+		# and the career restrictions and material labels used by equipment.
+		var registered: Dictionary = controller.providers.enable_item_templates()
+		if registered.ok: registered = controller.providers.enable_equipment_inputs()
+		if registered.ok: registered = controller.providers.enable_career_inputs()
+		if registered.ok: registered = controller.providers.register_bundled_text()
+		if not registered.ok:
+			label("Item registration failed: "+registered.reason)
+			return false
 	if ordinary_composition:
 		var registered: Dictionary = controller.providers.enable_magic_selection()
 		if not registered.ok:

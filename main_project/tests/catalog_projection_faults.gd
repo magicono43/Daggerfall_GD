@@ -7,6 +7,7 @@ const TRACK_SOURCE := {"provider":"probe.music","file":"tracks.json","token":"pr
 static func cases() -> Dictionary:
 	return {
 		"layout.inputs": _remove_geography,
+		"faction-quest.inputs": _quest_reference,
 		"loc.automap": _automap,
 		"geography.inputs": _remove_geography,
 		"readables.works": _map_rule,
@@ -36,6 +37,12 @@ static func fault(resources: Dictionary, domain: String) -> Dictionary:
 
 static func _remove(changed: Dictionary, key: String) -> void:
 	changed.erase(key)
+
+static func _quest_reference(changed: Dictionary) -> void:
+	var record: Dictionary = _copy_records(changed,"faction-quest.inputs:packs/dfu")["quest-001"]
+	record.value.data.text = "Quest: __DEMO02\nQRC:\nQBN:\nhas item missing 1"
+	record.value.data.line_count = 4
+	record.fields.data = {"provider":"test.quest","file":"broken.json"}
 
 static func _remove_geography(changed: Dictionary) -> void:
 	for key: String in changed.keys():

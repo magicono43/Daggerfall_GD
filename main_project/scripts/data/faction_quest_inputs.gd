@@ -1,5 +1,9 @@
 extends RefCounted
-## DATA source publication. FACT/QUEST/SAVE interpretation deliberately unavailable.
+## DATA structural publication and the separate QUEST static validator.
+const Quests = preload("res://scripts/quest/definition_catalog.gd")
+const Edits = preload("res://scripts/quest/list_edits.gd")
+var _quests: RefCounted
+var _shipped_lists := {}
 const Formats = preload("res://scripts/data/faction_quest_formats.gd")
 const Common = preload("res://scripts/data/actor_input_formats.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
@@ -14,9 +18,12 @@ var _index: Dictionary = {}
 func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
 	_index_ticket = ticket
 	_index.clear()
+	_quests = null
 
 func finish_candidate(_resources: Dictionary, valid: bool) -> void:
-	if not valid: _index.clear()
+	if not valid:
+		_index.clear()
+		_quests = null
 
 func read_only_index(ticket: int) -> Dictionary:
 	if ticket != _index_ticket or not _index.get("ok",false): return Formats.fail("before_readiness","Exact committed faction index required.")
@@ -26,6 +33,9 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	# Narrow mapping projection: consumers need not copy the complete faction/
 	# quest graph to bind one retained biography obligation.
 	if ticket != _index_ticket or not _index.get("ok",false): return Formats.fail("before_readiness","Exact committed faction index required.")
+	if context.has("ticket"):
+		if context.ticket != ticket or _quests == null: return {"ok":false,"kind":"stale"}
+		return _quests.query(context)
 	if context.size() != 1 or not context.get("mapping") is String: return Formats.fail("invalid_mapping","One explicit mapping required.")
 	var matches: Array = _index.mappings.get(context.mapping,[])
 	if matches.is_empty(): return Formats.fail("missing","Required mapping absent.",DOMAIN,0,"",context.mapping)
@@ -38,7 +48,12 @@ var _mappings: Dictionary = {}
 var _kinds: Dictionary = {}
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN],"operations":["add","replace","patch"],"required_resources":[BASE_PATH],"capabilities":["data."+VERSION]}
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,"item-spell.inputs","item.construction"],
+		"reference_projection":{"item-spell.inputs":"kinds","item.construction":"selected_values"},
+		"operations":["add","replace","patch"],"required_resources":[BASE_PATH],"capabilities":["data."+VERSION]}
+
+func reference_targets(_domain: String, _resources: Dictionary) -> Array:
+	return ["profiles#policy"]
 
 func validate_resource_path(path: String) -> String:
 	var parts := path.split("/")
@@ -62,6 +77,7 @@ func bundled_contributions() -> Array:
 
 func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 	_receipts.clear()
+	_shipped_lists.clear()
 	_mappings.clear()
 	_kinds.clear()
 	var profile_bytes := FileAccess.get_file_as_bytes(ROOT+"profile.json")
@@ -111,6 +127,7 @@ func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 				for row: Dictionary in data.rows:
 					if not quest_names.has(row.key): return bundle_failure(Formats.fail("missing","List quest has no explicit source mapping.",file,row.line,descriptor.id,row.key))
 					data.targets[row.key] = ref(BASE_PATH,quest_names[row.key])
+				_shipped_lists[BASE_PATH+"#"+descriptor.id] = data.targets
 			var record := value(descriptor.kind,data,[descriptor.kind+":"+descriptor.legacy])
 			record.input = receipt
 			entries.append({"id":descriptor.id,"value":record})
@@ -138,12 +155,14 @@ func validate_source_record(id: String, record: Dictionary, _fields: Dictionary,
 	return {"ok":true}
 
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
-	# Whole source/data replacement only. No executable-line or row-level merge.
+	if fields.has("list_edit_v1"):
+		if fields.size() != 1: return Edits.reject("","List edits cannot mix with a whole-field patch.")
+		return Edits.apply(previous,fields.list_edit_v1)
 	var result := previous.duplicate(true)
 	for field: String in fields:
 		if field in ["schema","kind","mappings","input"] and not Common.equal_input(previous.get(field),fields[field]): return {"ok":false,"reason":"Patch cannot remap source identity."}
 		result[field] = fields[field].duplicate(true) if fields[field] is Dictionary or fields[field] is Array else fields[field]
-	return {"ok":true,"value":result}
+	return {"ok":true,"value":result,"clear_field_prefix":"entry/" if fields.has("data") and previous.kind == "list" else ""}
 
 static func valid_ref(target: Variant) -> bool:
 	return target is Dictionary and target.size() == 2 and target.get("path") is String and Paths.relative_path(target.path).ok and Paths.valid_id(target.get("id"))
@@ -225,7 +244,14 @@ static func graph(resources: Dictionary) -> Dictionary:
 			if not mappings.has(mapping): mappings[mapping] = []
 			mappings[mapping].append(key)
 	for mapping: String in mappings:
-		if mappings[mapping].size() > 1: issues.append({"source":DOMAIN,"target":mapping,"reason":"Ambiguous explicit legacy mapping.","candidates":mappings[mapping]})
+		var candidates: Array = mappings[mapping]
+		if candidates.size() < 2: continue
+		var conflict := {"source":DOMAIN,"target":mapping,"reason":"Ambiguous explicit legacy mapping.","candidates":candidates}
+		if mapping.begins_with("quest:") or mapping.begins_with("list:"):
+			var id: String = candidates.back()
+			conflict.merge(Quests.context(id,records[id].fields.mappings,"mappings"),true)
+			conflict.merge({"code":"duplicate","line":0,"column":0,"expected":"unique legacy mapping"})
+		issues.append(conflict)
 	for key: String in records:
 		var record: Dictionary = records[key]
 		var data: Dictionary = record.value.data
@@ -233,17 +259,22 @@ static func graph(resources: Dictionary) -> Dictionary:
 		if record.value.kind == "faction":
 			targets = data.allies + data.enemies
 			if not data.parent.is_empty(): targets.append(data.parent)
-		elif record.value.kind == "list": targets = data.targets.values()
+		elif record.value.kind == "list":
+			for row: Dictionary in data.rows:
+				var resolved := target_key(data.targets[row.key])
+				if records.has(resolved) and records[resolved].value.kind == "quest": continue
+				var field := Edits.prefix(row.key)+"target"
+				var winner: Dictionary = record.fields.get(field,record.fields.data)
+				var issue := Quests.context(key,winner,field)
+				issue.quest = resolved
+				issue.merge({"target":resolved,"line":row.line,"column":1,"expected":"quest","code":"wrong_kind" if records.has(resolved) else "missing","reason":"Missing required typed target: "+resolved})
+				var replaced: Dictionary = resources.get(DOMAIN+":"+data.targets[row.key].path,{}).get("replacement_source",{})
+				if not records.has(resolved) and not replaced.is_empty(): issue.target_provider = Quests.source(replaced)
+				issues.append(issue)
 		for target: Dictionary in targets:
 			var resolved := target_key(target)
-			var required_kind := "quest" if record.value.kind == "list" else "faction"
 			var line: int = int(data.get("line",0))
-			if record.value.kind == "list":
-				for row: Dictionary in data.rows:
-					if target_key(data.targets[row.key]) == resolved:
-						line = int(row.line)
-						break
-			if not records.has(resolved) or records[resolved].value.kind != required_kind: issues.append({"source":key,"referring":key,"target":resolved,"provider":record.winner,"line":line,"reason":"Missing required typed target."})
+			if not records.has(resolved) or records[resolved].value.kind != "faction": issues.append({"source":key,"referring":key,"target":resolved,"provider":record.winner,"line":line,"reason":"Missing required typed target."})
 		if record.value.kind != "faction": continue
 		if not data.parent.is_empty() and children.has(target_key(data.parent)): children[target_key(data.parent)].append(key)
 		var path: Array[String] = []
@@ -266,6 +297,8 @@ func validate_references(resources: Dictionary) -> Array:
 	if resources.get(DOMAIN+":"+BASE_PATH,{}).get("records",{}).is_empty(): checked.issues.append({"source":DOMAIN,"target":BASE_PATH,"reason":"Required source catalog is empty."})
 	# Lookup keys only; authoritative records stay with DATA.
 	_index = checked.duplicate(true)
+	_quests = Quests.new()
+	checked.issues.append_array(_quests.prepare(catalog(resources),resources,_shipped_lists))
 	_index.ok = checked.issues.is_empty()
 	return checked.issues
 
@@ -274,8 +307,8 @@ static func lookup(registry: RefCounted, path: String, id: String, use := "struc
 	if not result.ok: return result
 	result.structural_available = true
 	result.semantic_ready = false
-	result.required_owners = ["FACT IMP-032","QUEST IMP-028","SAVE compatibility","CORE-012 opening content"]
-	if use != "structural": return Formats.fail("semantic_unavailable","Real FACT/QUEST validation is unavailable.",path,0,id,use).merged({"semantic_ready":false,"structural_available":true})
+	result.required_owners = ["FACT IMP-032","QUEST execution","SAVE compatibility","CORE-012 opening content"]
+	if use != "structural": return Formats.fail("semantic_unavailable","Structural reads cannot authorize gameplay.",path,0,id,use).merged({"semantic_ready":false,"structural_available":true})
 	return result
 
 static func lookup_mapping(registry: RefCounted, mapping: String) -> Dictionary:

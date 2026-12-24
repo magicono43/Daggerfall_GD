@@ -133,12 +133,15 @@ func enable_variant_inputs() -> Dictionary:
 	if registered.ok: variants = candidate
 	return registered
 
+func enable_career_inputs() -> Dictionary:
+	var career := preload("res://scripts/data/creation_career.gd").new()
+	career.classic = classic
+	return register_content_adapter(career,"",[])
+
 func enable_creation() -> Dictionary:
 	var registered := register_content_adapter(preload("res://scripts/data/creation_flow.gd").new(),"",[])
 	if not registered.ok: return registered
-	var career := preload("res://scripts/data/creation_career.gd").new()
-	career.classic = classic
-	registered = register_content_adapter(career,"",[])
+	registered = enable_career_inputs()
 	if not registered.ok: return registered
 	registered = register_content_adapter(preload("res://scripts/data/creation_starting.gd").new(),"",[])
 	if not registered.ok: return registered
@@ -234,6 +237,18 @@ func enable_magic_selection() -> Dictionary:
 	spellbook_art = preload("res://scripts/av/spellbook_art.gd").new()
 	return spellbook_art.declare(self) if media != null else {"ok":true}
 
+func enable_item_templates() -> Dictionary:
+	var candidate := preload("res://scripts/data/item_construction.gd").new()
+	candidate.classic = classic
+	var registered := register_content_adapter(candidate,"",[])
+	if registered.ok: physical_data.include_weapons = true
+	return registered
+
+func enable_equipment_inputs() -> Dictionary:
+	item_equipment = preload("res://scripts/data/item_equipment.gd").new()
+	item_equipment.views = inventory_views
+	return register_content_adapter(item_equipment,"",[])
+
 func enable_item_construction() -> Dictionary:
 	var reading := preload("res://scripts/data/readables.gd").new()
 	reading.classic = classic
@@ -243,9 +258,7 @@ func enable_item_construction() -> Dictionary:
 	item_readables = reading
 	var loot_registered := register_content_adapter(preload("res://scripts/data/loot.gd").new(),"",[])
 	if not loot_registered.ok: return loot_registered
-	var candidate := preload("res://scripts/data/item_construction.gd").new()
-	candidate.classic = classic
-	var registered := register_content_adapter(candidate,"",[])
+	var registered := enable_item_templates()
 	if not registered.ok: return registered
 	item_collection_semantics = preload("res://scripts/data/item_collections.gd").new()
 	registered = register_content_adapter(item_collection_semantics,"",[])
@@ -255,11 +268,8 @@ func enable_item_construction() -> Dictionary:
 	item_capacity_tender.declare_provider("builtin.physical-coins-v1",["custody-v1","intake-v1","quote-v1"])
 	registered = register_content_adapter(item_capacity_tender,"",[])
 	if not registered.ok: return registered
-	item_equipment = preload("res://scripts/data/item_equipment.gd").new()
-	item_equipment.views = inventory_views
-	registered = register_content_adapter(item_equipment,"",[])
+	registered = enable_equipment_inputs()
 	if not registered.ok: return registered
-	physical_data.include_weapons = true
 	inventory_art = preload("res://scripts/av/inventory_art.gd").new()
 	return inventory_art.declare(self) if media != null else {"ok":true}
 
