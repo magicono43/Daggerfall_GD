@@ -48,9 +48,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage.begins_with("area-") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
+	if stage == "rdb-markers-mod":
+		var package = load("res://tests/ph_automap_cases.gd").new()
+		package.host = host
+		package.stage = stage
+		package.install_automap_mod(false)
+		map_factory = package._map_factory
+		check("trusted profile staged",true,package.result().ok)
+		if not result().ok: return result()
 	if case_mode in ["rdb-mod","rdb-mod-play"] or stage == "rdb-changed":
 		check("installed gates and loose offset",true,load("res://tests/classic_dungeon_cases.gd").install(self))
 		if not result().ok: return result()
@@ -131,7 +139,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[host.controller.prepared_content.get("kind","unavailable")])
 		return result()
-	var menu_result: Dictionary = host.controller.continue_to_menu("save" if stage.begins_with("town-") or case_mode == "discovery-stock" or stage.begins_with("remains-") or origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
+	var menu_result: Dictionary = host.controller.continue_to_menu("save" if stage == "rdb-markers-mod" or stage.begins_with("town-") or case_mode == "discovery-stock" or stage.begins_with("remains-") or origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	if stage.begins_with("town-map") and not host.controller.menu_entered:
 		observations.failure = menu_result
 		check("committed map content",true,false)
@@ -195,7 +203,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage == "remains-read":
 		await disposition.read_back(self)
-	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
+	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -222,7 +230,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if origin_cases != null: origin_cases.finish(self)
 	core.world.crossing.observer = Callable()
 	host.get_tree().process_frame.disconnect(_sample_frame)
-	if (stage.begins_with("town-map") or stage.begins_with("town-fast")) and not result().ok:
+	if (stage.begins_with("town-map") or stage.begins_with("town-fast") or stage.begins_with("rdb-markers") or stage.begins_with("town-notes")) and not result().ok:
 		if shell.place_map.active(): shell.place_map.close()
 		if shell.automap_view.active(): shell.automap_view.close()
 	if core.snapshot().ready and not core.world.crossing.busy(): await return_title()
@@ -903,6 +911,8 @@ func _facts() -> Dictionary:
 		"population":w.population.state.sources.keys(),"loot":w.treasure.records.keys(),
 		"piles":w.piles.records.keys(),"current":actor.current.duplicate(true),"notes":map.get("notes",{}).size(),
 		"highlights":map.get("highlights",{}).size(),"equipment":core.interactions._context.inventory.duplicate(true)}
+	if case_mode in ["town-notes","rdb-gate"]:
+		facts.map_state = core.automap.memory.state.duplicate(true)
 	if stage.begins_with("town-"):
 		if stage.begins_with("town-fast"): facts.merge(load("res://tests/fast_travel_cases.gd").facts(self))
 		if stage.begins_with("town-crowd") or stage.begins_with("town-fast"):
@@ -993,9 +1003,19 @@ func _save(label: String) -> bool:
 	await resume_play()
 	return true
 
+# Expected trim derived independently from the writer, before the first scan.
+func history_trim(state: Dictionary) -> void:
+	check("writer retained PH and Castle",2,state.recency.size())
+	if state.recency.size()==2:
+		var oldest: String = state.recency.pop_front()
+		check("first visit was PH with no notes",true,state.maps[oldest].notes.is_empty() and state.maps[oldest].layout=="packs/ph#privateers-hold")
+		state.maps.erase(oldest)
+
 func _reader() -> void:
 	if stage in ["rdb-actions","rdb-strike"] and expected.has("rdb-read"): expected[stage] = expected["rdb-read"]
-	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-inside"] else "outside"]
+	if stage == "rdb-markers": expected[stage] = expected["rdb-read"]
+	if stage in ["rdb-markers-mod","rdb-markers-repair"]: expected[stage] = expected["rdb-markers-read"]
+	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-notes-read","town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-inside"] else "outside"]
 	elif stage == "area-map":
 		if case_mode == "discovery-stock" and expected.has("reader"): expected[stage] = expected.reader
 	elif stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
@@ -1004,7 +1024,9 @@ func _reader() -> void:
 		expected[stage] = expected.outside
 	check("writer generation present",true,expected.has(stage))
 	if not expected.has(stage): return
-	var before: Dictionary = expected[stage].state
+	var before: Dictionary = expected[stage].state.duplicate(true)
+	if stage == "rdb-markers-mod":
+		history_trim(before.map_state)
 	var observed := []
 	var restored := func(_previous: Dictionary, state: Dictionary, _reason: String):
 		if state.ready and state.phase == "ready" and observed.is_empty():
@@ -1075,6 +1097,9 @@ func _reader() -> void:
 	await frames(5)
 	player = core.saves.current_character()
 	check("restored current capsule policy",1,shell.placement._receipts.size())
+	if stage.begins_with("rdb-markers") or stage == "town-notes-read":
+		if result().ok: await load("res://tests/automap_crossing.gd").new().reader(self)
+		return
 	if stage.begins_with("rdb-"):
 		if result().ok: await load("res://tests/classic_dungeon_cases.gd").new().restored(self)
 		return

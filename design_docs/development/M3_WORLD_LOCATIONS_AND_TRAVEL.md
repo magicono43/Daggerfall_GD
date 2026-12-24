@@ -1,7 +1,19 @@
 # M3 playable locations, World Map and Fast Travel
 
-**2026-12-24 · [Placed people and services accepted](#placed-people-and-services).**
-[Names and property](#names-and-property) follow in the same towns.
+**2026-12-24 · [IMP-026 Increment 3 ready for user review](evidence/IMP-026-3-NOTES-2026-12-24.md).**
+The Gothway Garden and Burgley shops exercise placed notes. Castle
+Masterwing exercises committed teleportation, on-demand connections,
+forgetting and relearning. Increment 4 world and loose-object persistence,
+IMP-038 quest/world restore, live QUEST marks and M3 remain open.
+
+**2026-12-24 · [IMP-026 Increment 3 prompt prepared](handoffs/IMP-026-INCREMENT-3-PROMPT.md).**
+Use the occupied shops and Castle Masterwing to check note editing,
+successful teleportation, disclosure and retention through normal play.
+
+**2026-12-24 · [IMP-027 accepted through names and property](#names-and-property).**
+The five assignments below have user acceptance in their stated scopes.
+[IMP-026 Increments 3 and 4](tasks/IMP-026.md#approved-discovery-increments)
+and the [remaining M3 requirements](MILESTONES.md#m3) stay open.
 
 **2026-12-23 · [Outdoor civilians accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance).**
 
@@ -33,7 +45,7 @@ and feature owners still apply. M3 is open. This plan starts no implementation.
 | 2 | [Playable world locations](#playable-world-locations) · [Accepted](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) | Walk from the PH exterior to a real settlement, enter and leave a building, and reach a working dungeon entrance through the same world. |
 | 3 | [Local maps and World Map](#local-maps-and-world-map) · [Accepted](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance) | IMP-026 Increment 2 and the destination selection part of IMP-059 Increment 1 let the player browse regions and select a known site. |
 | 4 | [Fast Travel](#fast-travel) · [Accepted for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) | The quote in IMP-059 Increment 1 and M3 portions of Increments 2 and 3 cover confirmation, elapsed time and costs, playable arrival and reload. |
-| 5 | [IMP-027](tasks/IMP-027.md) · [Outdoor civilians](#outdoor-civilians) and [placed people and services](#placed-people-and-services) accepted | Continue with [names and property](#names-and-property). Reach the same places by foot and Fast Travel. |
+| 5 | [IMP-027](tasks/IMP-027.md) · [Accepted](#names-and-property) | [Outdoor civilians](#outdoor-civilians), [placed people and services](#placed-people-and-services), names and property share the locations reached on foot and by Fast Travel. |
 
 On 2026-12-22 the user accepted discovery facts at `2ac8d03` following
 [IMP-025](tasks/IMP-025.md) and [IMP-057](tasks/IMP-057.md). The accepted
@@ -221,6 +233,8 @@ IMP-030, IMP-037 and IMP-038.
 
 ## Names and property
 
+**2026-12-24 · [Increment 3 and IMP-027 accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance) at `7a6a51b2`.**
+
 The [Increment 3 assignment](handoffs/IMP-027-INCREMENT-3-PROMPT.md)
 connects DATA-017 to the existing name consumers and LOC-008 to actual
 furniture in the occupied rooms. Check retained names and distinct
@@ -228,7 +242,6 @@ fixtures across a return trip and native load. Resolve the exact reading,
 stock or storage context before asking its owner for access. Later trade,
 law and property acquisition still need their live owners. See the
 [implementation, route and mod review](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md).
-Increment 3, IMP-027 and M3 remain open for user acceptance.
 
 ## Evidence for each assignment
 

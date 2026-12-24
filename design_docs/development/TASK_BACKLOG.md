@@ -1,7 +1,8 @@
-**2026-12-24 · [IMP-027 Increment 2 accepted](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance).**
-Placed people and service bindings are available at `cc214a2b`.
-[Increment 3, names and property](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md) is implemented for user review.
-IMP-026, IMP-027, IMP-059 and M3 remain open.
+**2026-12-24 · [IMP-027 Increment 3 and parent accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance).**
+Names and property at `7a6a51b2` complete the population work following
+[Increment 2, placed people and services](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance)
+at `cc214a2b`. [IMP-026 Increments 3 and 4](tasks/IMP-026.md#approved-discovery-increments),
+the wider IMP-059 integrations and M3 remain open.
 
 **2026-12-23 · [IMP-027 Increment 1 accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance).**
 Outdoor civilians now use the streets reached through [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance),

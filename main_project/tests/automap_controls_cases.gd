@@ -144,6 +144,10 @@ func _gestures() -> void:
 	if picked.is_empty(): return
 	await _gesture(picked.pixel,MOUSE_BUTTON_RIGHT,Vector2.ZERO,true)
 	_h.check("double right positions pivot over the picked leaf",true,_map.pivot.distance_to(picked.hit.position+Vector3.UP) < 0.001)
+	# The blue column now covers this pixel. Verify occlusion before resetting it.
+	var local: Vector2 = _map._map.get_global_transform_with_canvas().affine_inverse()*picked.pixel
+	_h.check("positioned pivot blocks click-through", "pivot_beacon",_map._target(local).get("role",""))
+	_map.command("grid",true)
 	await _gesture(picked.pixel,MOUSE_BUTTON_LEFT,Vector2.ZERO,false,true)
 	_h.check("Ctrl-click inspects the same earned leaf",true,is_instance_valid(_map._reader) and _map.selected.get("segment") == picked.hit.segment)
 	if not _map._child.is_empty(): _map.back()

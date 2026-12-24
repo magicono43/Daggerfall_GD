@@ -55,11 +55,14 @@ Follow the [M3 delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) in this order.
 2. The user accepted [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) on 2026-12-23. Settlements, building interiors and dungeon entrances connect to the walkable exterior.
 3. The user accepted [IMP-026 Increment 2](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance) on 2026-12-23, including regional search and TIME-012 destination selection.
 4. The user accepted [IMP-059 Fast Travel for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) on 2026-12-23, including quotes, fares, elapsed consequences, interruption, arrival and native continuation.
-5. The user accepted [IMP-027 Increment 1, outdoor civilians](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance) on 2026-12-23 and [Increment 2, placed people and services](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance) on 2026-12-24. [Increment 3, names and property](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md) is implemented for user review.
+5. The user accepted [IMP-027 Increment 1, outdoor civilians](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance) on 2026-12-23. On 2026-12-24 the user accepted [Increment 2, placed people and services](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance), then [Increment 3, names and property, and IMP-027 as a whole](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance).
 
 Bring in [climate and light](tasks/IMP-035.md) as needed for the route.
-Keep the remaining map, quest, faction, spell, [opening](tasks/IMP-036.md)
-and restore obligations in M3. [M4](MILESTONES.md#m4) retains the wider
+The [IMP-026 Increment 3 assignment](handoffs/IMP-026-INCREMENT-3-PROMPT.md)
+covers notes and teleporter markers. [Increment 4](tasks/IMP-026.md#approved-discovery-increments)
+retains world persistence.
+Keep the quest, faction, spell, [opening](tasks/IMP-036.md) and restore
+obligations in M3. [M4](MILESTONES.md#m4) retains the wider
 travel integrations. CORE-009 and DEV-007 retain their existing deferrals.
 Comprehensive checkpoints and Windows exports require explicit authorization.
 

@@ -14,7 +14,8 @@ const SHORTCUT_LABELS = {"slice_up":"Raise slice","slice_down":"Lower slice","zo
 const MICROMAP = {"enabled":true,"qol":true,"rect":[32,60,28,28],"border":"fab403ff","inner":"d487d0ff","yellow":"ffeb04ff","entrance":"00ff00ff","player":"ff0000ff"}
 const NAVIGATION = {"mode":"transparent","fov":45,"top_fov":15,"top_m":150,"turn_dps":50,"pivot_mps":10,"fov_dps":50,"zoom_speed":3,"wheel_step":0.06}
 const TEXT = {"you_note":"You note:","save":"Save","cancel":"Cancel","remove":"Delete","back":"Back","surface":"Discovered surface","height":"Height","empty":"Explore to reveal map surfaces.","archive":"Your notes","no_notes":"No notes yet. Double-click a discovered surface to add a note.","bindings":"Keyboard shortcuts","rejected":"Your note could not be saved.","player_beacon":"player position beacon","pivot_beacon":"rotation pivot axis","entrance_beacon":"entrance/exit position beacon","entrance_marker":"entrance/exit","player_marker":"player marker","context_changed":"The dungeon map changed. Open the current map again."}
-const PORTAL_COLORS = {"teleporter_in":"8366ff","teleporter_out":"5b47b3"}
+const PORTAL_TEXT = {"teleporter_in":"teleporter (entrance)","teleporter_out":"teleporter (exit)"}
+const PORTAL_COLORS = {"connection":"6e57d9","teleporter_in":"8366ff","teleporter_out":"5b47b3"}
 const EXTRA_COLORS = {"entrance":"00ff00","black":"000000","purple":"331a4d","red":"4d1a33"}
 var views: RefCounted
 var media: RefCounted
@@ -33,7 +34,7 @@ static func resolved(value: Dictionary) -> Dictionary:
 	result.shortcut_labels = value.get("shortcut_labels",SHORTCUT_LABELS)
 	result.navigation = value.get("navigation",NAVIGATION)
 	result.micromap = value.get("micromap",MICROMAP)
-	result.text = value.get("text",TEXT)
+	result.text = PORTAL_TEXT.merged(value.get("text",TEXT),true)
 	return result
 
 static func _hex(value: Variant, digits: int) -> bool:
@@ -73,7 +74,7 @@ func validate_record(id: String, v: Dictionary) -> String:
 	for color in ["border","inner","yellow","player","entrance"]:
 		if not _hex(micro[color],8): return "Eight-digit micromap RGBA required."
 	var words: Variant = v.get("text",TEXT)
-	if not D.keys(words,TEXT.keys()): return "Complete automap text required."
+	if not D.keys(words,TEXT.keys()) and not D.keys(words,TEXT.keys()+PORTAL_TEXT.keys()): return "Complete automap text required."
 	for phrase in words.values():
 		if not phrase is String or phrase.strip_edges().is_empty() or phrase.length() > 400: return "Invalid automap text."
 	if not D.keys(v.mode_labels,["cutout","wireframe","transparent"]): return "Complete automap mode captions required."

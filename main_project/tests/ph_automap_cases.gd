@@ -7,13 +7,31 @@ class FailedOpening:
 		var opened := super.open()
 		return {"ok":false,"kind":"test_partial_open"} if opened.ok else opened
 
+# Exercise the real child controls without taking over the user's OS input method.
+class PasteEdit:
+	extends TextEdit
+	func _paste(caret_index: int) -> void:
+		# Substitute only the clipboard contents, leaving Ctrl+V to TextEdit.
+		insert_text_at_caret("À bientôt\n東",caret_index)
+
+class ComposingView:
+	extends "res://scripts/ui/automap_view.gd"
+	var composing := false
+	func _text_area(value: String, editable: bool) -> TextEdit:
+		var area := super._text_area(value,editable)
+		if editable: area.set_script(PasteEdit)
+		return area
+	func _composing() -> bool: return composing or super._composing()
+
 class AutomapFactory:
 	extends RefCounted
 	var calls = 0
 	var refuse := false
+	var ime_fixture := false
 	func create() -> Control:
 		calls += 1
 		if refuse: return FailedOpening.new()
+		if ime_fixture: return ComposingView.new()
 		return preload("res://scripts/ui/automap_view.gd").new()
 var _map_factory = AutomapFactory.new()
 var timing: RefCounted
@@ -23,6 +41,7 @@ func result() -> Dictionary:
 func run(h: Control, fixture: Dictionary) -> Dictionary:
 	through_cave = fixture.get("through_cave",false)
 	host = h; shell = h.session_shell; core = shell.core; sandbox = fixture.sandbox; stage = fixture.stage
+	_map_factory.ime_fixture = stage == "mod-preview"
 	if stage in ["mod","mod-preview","invalid","invalid-assets"]: install_automap_mod(stage == "invalid")
 	if stage == "room":
 		var mods: RefCounted = host.controller.mods
@@ -123,6 +142,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if fixture.get("interactive",false):
 		while is_instance_valid(host): await host.get_tree().process_frame
 	if stage in ["controls","mod"]: await automap_controls()
+	if stage == "markers": _marker_samples(map)
 	if stage == "reopen":
 		var expected_scale: Vector2 = map._canvas.scale
 		for i in 3:
@@ -222,6 +242,11 @@ func automap_controls() -> void:
 	map._editor.text = "   "
 	map.submit_note()
 	check("LOC rejection preserves the draft, focus and explanation",true,is_instance_valid(map._editor) and map._editor.text == "   " and not map._notice.text.is_empty() and map._editor.has_focus())
+	if not is_instance_valid(map._editor): return
+	map._editor.clear()
+	map._editor.insert_text_at_caret("À".repeat(int(map.profile.notes.max_chars)+1))
+	map._child_buttons[0].pressed.emit()
+	check("oversize insertion remains editable",true,is_instance_valid(map._editor) and map._editor.has_focus() and map._editor.text.length()==int(map.profile.notes.max_chars)+1)
 	if not is_instance_valid(map._editor): return
 	map._editor.text = "Stairs and the way back"
 	map._editor.set_caret_column(map._editor.text.length())
@@ -450,6 +475,12 @@ func install_automap_mod(invalid: bool) -> void:
 	write(directory.path_join("mod.json"),JSON.stringify(package))
 	var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/ui/automap.json")).entries[0].value
 	p.scan.range_m = -1 if invalid else 12; p.retention.cap = 7; p.colors.background = "192b36"; p.background = "solid"; p.labels.note = "My notes"; p.labels.exit = "Leave"; p.mode_labels.cutout = "Stone view"; p.keys.rotate_left = KEY_Z
+	p.notes.max_chars = 96
+	p.text.teleporter_in = "portail (entrée)"
+	p.text.teleporter_out = "portail (sortie)"
+	p.colors.teleporter_in = "37ffd9"
+	p.colors.teleporter_out = "22bff4"
+	p.colors.connection = "33f1ac"
 	p.optional_controls = ["mode","note","inspect","help"]
 	p.navigation.mode = "cutout"
 	p.navigation.fov = 49
@@ -480,6 +511,12 @@ func install_automap_mod(invalid: bool) -> void:
 		var grid_target := media.merged({"kind":"target","asset":{"provider":"automap.fixture","key":"grid"}})
 		write(directory.path_join("grid-export.json"),JSON.stringify({"domain":"media.assets","path":"exports","operation":"add","entries":[{"id":"grid","value":grid_export}]}))
 		write(directory.path_join("grid-target.json"),JSON.stringify({"domain":"media.assets","path":"targets","operation":"add","entries":[{"id":p.art.grid,"value":grid_target}]}))
+	if stage == "rdb-markers-mod":
+		p.retention.cap = 1
+		p.notes.max_chars = 12
+		p.keys.note = KEY_J
+		p = {"view":p.view,"notes":p.notes,"retention":p.retention,"keys":p.keys,
+			"text":p.text,"colors":p.colors,"scan":p.scan}
 	if stage == "invalid-assets": p.art.frame = "missing.automap-image"
 	write(root.path_join("Mods/Automap/automap.json"),JSON.stringify({"domain":"loc.automap","path":"profiles","operation":"patch","entries":[{"id":"default","value":p}]}))
 	var scan: Dictionary = p.scan.duplicate(); scan.range_m = -1 if invalid else 10
@@ -496,6 +533,7 @@ func _repair_missing_art() -> void:
 	var removed: Dictionary = providers.definitions.omit(issues[0].token,observations.rejection.ticket,mods)
 	check("explicit omission of the faulty contribution",true,removed.ok)
 	if not removed.ok: return
+	check("old omission cannot be repeated",false,providers.definitions.omit(issues[0].token,observations.rejection.ticket,mods).ok)
 	var rebuilt: Dictionary = providers.prepare_content(mods,-1,true,false)
 	check("rebuilt candidate validates after omission",true,rebuilt.ok)
 	if not rebuilt.ok:
@@ -507,6 +545,14 @@ func _repair_missing_art() -> void:
 
 func automap_mod_checks() -> void:
 	var read: Dictionary = host.controller.providers.definitions.query("loc.automap","profiles","default")
+	var registry: RefCounted = host.controller.providers.definitions
+	var ticket: int = registry.content_ticket()
+	var keys: Dictionary = read.record.value.keys.duplicate()
+	keys.note = keys.inspect
+	var base := {"loc.automap:profiles":{"records":{"default":read.record},"contributors":[]}}
+	var bad_patch := {"domain":"loc.automap","path":"profiles","operation":"patch","entries":[{"id":"default","value":{"keys":keys}}]}
+	var refused: Dictionary = registry.apply_contribution(base,JSON.stringify(bad_patch).to_utf8_buffer(),{"provider":"broken.keys","file":"keys.json","version":"1.0.0","root":sandbox})
+	check("conflicting keys reject without replacing the published map",true,not refused.ok and registry.content_ticket()==ticket and registry.query("loc.automap","profiles","default").record==read.record)
 	check("installed map policy reaches owner",7,int(core.automap._policy.retention.cap))
 	check("later captured loose scan winner reaches owner",10.0,float(core.automap._policy.scan.range_m))
 	check("installed field attribution","automap.fixture",read.record.fields.retention.provider)
@@ -564,9 +610,21 @@ func automap_mod_checks() -> void:
 	await map_mouse_button(map.buttons.note,MOUSE_BUTTON_LEFT,1)
 	check("optional note control uses published child text",true,is_instance_valid(map._editor) and map._child_buttons[0].text == "Garder" and map._child_buttons[1].text == "Retour")
 	if is_instance_valid(map._editor):
+		if map is ComposingView:
+			await map_chord(KEY_V | KEY_MASK_CTRL,1)
+			check("TextEdit accepts multiline paste without closing the map",true,is_instance_valid(map._editor) and map._editor.text=="À bientôt\n東")
+			if not is_instance_valid(map._editor): return
+			map.composing = true
+			check("composing draft begins focused",true,map._editor.has_focus())
+			await press(KEY_ESCAPE)
+			check("composition survives shell Back",true,is_instance_valid(map._editor))
+			if is_instance_valid(map._editor): map._child_buttons[0].pressed.emit()
+			check("active composition blocks Escape and Save",true,is_instance_valid(map._editor) and map._editor.text=="À bientôt\n東" and core.automap.memory.current().notes.is_empty())
+			map.composing = false
+			if not is_instance_valid(map._editor): return
 		map._editor.text = "  "
 		map.submit_note()
-		check("localized rejection keeps original text",true,map._editor.text == "  " and map._notice.text == "Note de 500 signes maximum.")
+		check("localized rejection keeps original text",true,map._editor.text == "  " and map._notice.text == "Note de 96 signes maximum.")
 		map.back()
 	var stale: Button = map.buttons.grid
 	var facts: Dictionary = core.automap.memory.state.duplicate(true)
@@ -636,3 +694,59 @@ func incompatible_checks() -> void:
 	check("rejection preserves independent pause",false,core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
 	check("actual preflight outcome is failure","Failed",observations.incompatible.get("result",{}).get("kind"))
+
+# Bounded, synchronous work on the paused opening. Excludes GPU submission.
+func _marker_samples(map: Control) -> void:
+	map.recenter()
+	map.update_camera()
+	observations.annotations = []
+	for count in [1,6]:
+		for y in range(60,155,3):
+			if map.model.notes.size() >= count: break
+			var hit: Dictionary = map.pick(Vector2(145+y%30,y))
+			if hit.is_empty() or hit.has("note"): continue
+			map.selected = hit
+			map.edit_selection()
+			map._editor.text = "Probe"
+			map.submit_note()
+		if map.model.notes.is_empty(): return
+		var n: Dictionary = map.model.notes.back()
+		map.selected = {"segment":n.segment,"compatibility":n.compatibility,"anchor":preload("res://scripts/save/native_context.gd").unpack(n.anchor),"position":n.position,"note":n.id,"text":n.text}
+		map.edit_selection()
+		map._editor.text = "Probe edited"
+		var entries: Array = map.model.entries
+		var start := Time.get_ticks_usec()
+		map.submit_note()
+		var cost := Time.get_ticks_usec()-start
+		var event := InputEventMouseMotion.new()
+		event.position = preload("res://tests/automap_marker_input.gd").pixel(map,n.id)
+		check("visible hover sample "+str(count),true,event.position.is_finite() and map.model.notes.size()==count)
+		if not event.position.is_finite(): return
+		var hits := 0
+		start = Time.get_ticks_usec()
+		for i in 500:
+			map.map_input(event,map._map)
+			if map._status.text == "Probe edited": hits += 1
+		var elapsed := Time.get_ticks_usec()-start
+		check("all steady hits retain geometry "+str(count),true,hits==500 and is_same(entries,map.model.entries))
+		observations.annotations.append({"hover500_usec":elapsed,"hits":hits,"edit_usec":cost,"rebuilt":not is_same(entries,map.model.entries),"pins":map.model.notes.size(),"entries":map._entries.size()})
+		# Alternate two different points over the same visible fragment to
+		# isolate real ray work from repeated stationary pointer notifications.
+		var original := event.position
+		var alternate := Vector2.INF
+		for shift in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
+			var next: Vector2 = original+shift/map._canvas.scale
+			if map.pick(next).get("note")==n.id:
+				alternate = next
+				break
+		check("adjacent visible pixel "+str(count),true,alternate.is_finite())
+		if not alternate.is_finite(): return
+		hits = 0
+		start = Time.get_ticks_usec()
+		for i in 500:
+			event.position = alternate if i%2==0 else original
+			map.map_input(event,map._map)
+			if map._status.text=="Probe edited": hits += 1
+		observations.annotations.back().motion500_usec = Time.get_ticks_usec()-start
+		observations.annotations.back().motion_hits = hits
+		check("moving hover without geometry refresh "+str(count),true,hits==500 and is_same(entries,map.model.entries))

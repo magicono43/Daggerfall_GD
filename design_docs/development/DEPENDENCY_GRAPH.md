@@ -362,7 +362,7 @@ qualifications also apply to the audit waves and task cards.
 | [M3 Fast Travel](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md) | Map selection accepted at `c24e4b0c`. [M3 trip accepted](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) at `49068eb5` with scoped IMP-035 and IMP-039 contributions. Placed providers followed in IMP-027 Increment 2. Revisit with later quest and transaction owners. |
 | [IMP-027 Increment 1](handoffs/IMP-027-INCREMENT-1-PROMPT.md) | [Outdoor civilians accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance) at `a91d8be2`, including populated walking and Fast Travel arrivals. |
 | [IMP-027 Increment 2](handoffs/IMP-027-INCREMENT-2-PROMPT.md) | [Placed people and services accepted](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance) at `cc214a2b`, including visits after Fast Travel and native load. |
-| [IMP-027 Increment 3](handoffs/IMP-027-INCREMENT-3-PROMPT.md) | The [implementation](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md) uses the accepted streets and occupied buildings for name banks, furniture and property context. Parent acceptance and later joint checks remain open. |
+| [IMP-027 Increment 3, names and property](handoffs/IMP-027-INCREMENT-3-PROMPT.md) | [Increment 3 and IMP-027 accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance) at `7a6a51b2`. Later quest, dialogue, trade and legal decisions need their respective owners. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

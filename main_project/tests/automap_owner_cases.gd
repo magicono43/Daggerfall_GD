@@ -71,6 +71,13 @@ func _profile_checks(profile: Dictionary, validator: RefCounted) -> void:
 		resolved.colors.current == "e1c69c" and resolved.colors.has("entrance") and
 		resolved.micromap.enabled and resolved.text.has("save") and resolved.navigation.has("mode"))
 	check("legacy defaults do not modify the original record",false,legacy.has("micromap") or legacy.colors.has("entrance"))
+	check("legacy portal defaults",true,resolved.text.teleporter_in=="teleporter (entrance)" and resolved.colors.connection=="6e57d9")
+	var prior := profile.duplicate(true)
+	prior.text.erase("teleporter_in")
+	check("reject incomplete portal captions",false,validator.validate_record("default",prior).is_empty())
+	prior.text.erase("teleporter_out")
+	prior.colors.erase("connection")
+	check("earlier v1 text and palette","",validator.validate_record("default",prior))
 	var patched: Dictionary = validator.patch_record(profile,{"keys":legacy.keys,"colors":legacy.colors})
 	check("old key and palette patches remain compatible with new stock","",validator.validate_record("default",patched.value))
 	var old_bad := legacy.duplicate(true)
@@ -90,7 +97,7 @@ func _profile_checks(profile: Dictionary, validator: RefCounted) -> void:
 		["micromap","enabled",1],["micromap","qol","yes"],["micromap","rect",[0,52,28.5,28]],
 		["micromap","rect",[0,154,28,28]],["micromap","rect",[300,52,28,28]],
 		["micromap","border","fflg11ff"],["micromap","player","ff0000"],
-		["text","cancel","  "],["text","save",42],["colors","camera_clear","xyzxyz"],
+		["text","teleporter_out"," "],["colors","connection","bad"],["text","cancel","  "],["text","save",42],["colors","camera_clear","xyzxyz"],
 		["keys","turn_left",KEY_MASK_SHIFT | KEY_TAB],["keys","tilt_up",KEY_KP_ENTER],
 	]:
 		var invalid := profile.duplicate(true)
@@ -240,6 +247,9 @@ func _scoped_layouts(policy: Dictionary, id: String, signature: String) -> void:
 		memory.visit("player",room,policy)
 		check("separate interior "+instance,false,memory.disclosed(id,signature))
 		memory.discover(id,signature)
+		memory.note(id,signature,Vector3.ZERO,instance,500)
+	memory.visit("player",b.merged({"interior":"left","visit":"alias"},true),policy)
+	check("another door into left retrieves only left",["left"],memory.current().notes.values().map(func(n): return n.text))
 	check("interior excludes dungeon capacity",recency,memory.state.recency)
 	check("scoped rooms validate",true,memory.validate(memory.state).ok)
 	var invalid := memory.state.duplicate(true)
@@ -383,10 +393,40 @@ func run() -> void:
 	check("unknown route definition never discloses a line",[],memory.routes())
 	check("changed route under same ID hides old knowledge",[],memory.routes({"route-1":"f".repeat(64)}))
 	check("completed traversal envelope is released",false,memory.current().routes.values()[0].has("status") or memory.current().routes.values()[0].has("visit"))
-	route.status = "failed"; check("failed route not learned",false,memory.learned_route(route).ok)
+	for reason in ["failed","cancelled","recall"]:
+		check(reason+" cannot teach a link",false,memory.learned_route(route.merged({"status":reason,"authored_route":"other"},true)).ok)
+	check("stale visit cannot refresh",false,memory.learned_route(route.merged({"visit":"expired"},true)).ok)
 	route.status = "committed"; var endpoint: Dictionary = route.source; route.source = route.destination; route.destination = endpoint
+	route.authored_route = "return-gate"
+	bindings["return-gate"] = signature
 	memory.learned_route(route); check("reverse is distinct directed knowledge",2,memory.routes(bindings).size())
 	check("final native notes/routes validate",true,memory.validate(memory.state).ok)
+	route.authored_route = "shared"
+	bindings.shared = signature
+	memory.learned_route(route)
+	check("shared landing keeps independent origins",3,memory.routes(bindings).size())
+	route.source = route.source.merged({"segment":"segment-"+"e".repeat(64)},true)
+	memory.learned_route(route)
+	check("changed support replaces only that binding",true,memory.current().routes.size()==3 and memory.routes(bindings).size()==2)
+	memory.discover(route.source.segment,signature)
+	check("newly disclosed support",3,memory.routes(bindings).size())
+	var broken: Dictionary = memory.state.duplicate(true)
+	var row: Dictionary = broken.maps[Memory.address(broken.active)]
+	row.routes.values()[0].source.compatibility = "z".repeat(64)
+	check("malformed support signature",false,memory.validate(broken).ok)
+	broken = memory.state.duplicate(true)
+	row = broken.maps[Memory.address(broken.active)]
+	row.notes.values()[0].segment = "segment-unknown"
+	check("bad dormant note identity",false,memory.validate(broken).ok)
+	var cap_one: Dictionary = policy.merged({"cap":1},true)
+	var earlier: Dictionary = memory.state.active.duplicate()
+	memory.visit("player",{"site":"elsewhere","layout":"other","visit":"visit-7"},cap_one)
+	memory.visit("player",earlier.merged({"visit":"visit-8"},true),cap_one)
+	memory.discover(id,signature)
+	memory.discover(destination,signature)
+	check("forgotten link cannot reappear from discovery",true,memory.routes(bindings).is_empty() and not memory.current().notes.is_empty())
+	memory.learned_route(route.merged({"visit":"visit-8","source":endpoint},true))
+	check("only newly used direction returns",1,memory.current().routes.size())
 	var factory = preload("res://scripts/ui/automap_views.gd").new(); var made: Dictionary = factory.create("stock.automap-v1")
 	check("stock replacement contract",true,made.ok)
 	if made.ok: made.view.free()

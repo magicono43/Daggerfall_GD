@@ -1,5 +1,8 @@
-**2026-12-24 · [IMP-027 Increment 2 accepted](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance).**
-[Increment 3, names and property](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md) is implemented for user review.
+**2026-12-24 · [IMP-027 Increment 3 and parent accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance).**
+The population prerequisite is satisfied. [Quest resource binding](tasks/IMP-029.md)
+still needs the rest of [IMP-026](tasks/IMP-026.md#approved-discovery-increments)
+and [IMP-028](tasks/IMP-028.md). [Trade](tasks/IMP-037.md) still needs
+[factions](tasks/IMP-032.md) and [regional politics](tasks/IMP-062.md).
 
 **2026-12-23 · IMP-027 Increment 1 accepted.** The user confirmed
 [discovery](evidence/IMP-026-1-DISCOVERY-2026-12-22.md),
@@ -821,7 +824,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | Playable world locations | [Accepted through `a061f857`](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance). Stock traversal, automatic locations and generated dungeon visits retain their recorded limits. |
 | IMP-026 Increment 2 and World Map | [Accepted at `c24e4b0c`](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance), including TIME-012 through preview. |
 | IMP-059 M3 Fast Travel | [Accepted for M3](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) with environment, payment, placement and character integrations. IMP-027 Increment 2 covers the placed provider visit. Live transactions, quests and M4 checks remain open. |
-| IMP-027 | [Increment 1 accepted at `a91d8be2`](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance). [Increment 2 accepted at `cc214a2b`](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance). [Increment 3 implementation and open checks](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md). |
+| IMP-027 | [Increment 1 accepted at `a91d8be2`](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance). [Increment 2 accepted at `cc214a2b`](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance). [Increment 3 and IMP-027 accepted at `7a6a51b2`](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance). |
+| IMP-026 Increment 3 | [Notes and teleporter markers prompt prepared](handoffs/IMP-026-INCREMENT-3-PROMPT.md). The accepted buildings, automaps and generated dungeon actions are available. Increment 4 and parent acceptance remain open. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

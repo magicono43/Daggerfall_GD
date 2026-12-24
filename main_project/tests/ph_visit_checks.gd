@@ -46,7 +46,7 @@ func setup(h) -> bool:
 	if m.discovery.is_empty(): return false
 	var segment: String = m.discovery.keys()[0]
 	var s: Dictionary = c.automap._index.segments[segment]
-	var saved: Dictionary = c.automap.edit_note(scope,{"segment":segment,"compatibility":s.compatibility,"anchor":s.points[0],"visit":prior.id,"layout":w._state.layout},"Visit note")
+	var saved: Dictionary = c.automap.edit_note(scope,{"segment":segment,"compatibility":s.compatibility,"anchor":s.points[0],"visit":prior.id,"layout":w._state.layout}.merged(c.automap.selection_context()),"Visit note")
 	h.check("current segment note",true,saved.ok)
 	if not saved.ok: return false
 	note = m.notes[saved.id].duplicate(true)

@@ -50,6 +50,9 @@ func sync(model: Dictionary, pivot: Vector3, colors: Dictionary, yaw: float = 0.
 	return changed
 
 func hover(camera: Camera3D, pixel: Vector2) -> String:
+	return hit_test(camera,pixel).label
+
+func hit_test(camera: Camera3D, pixel: Vector2) -> Dictionary:
 	# Only pointer motion over the map reaches here. Test at most three local
 	# bounds and the matching marker faces. No mesh readback or physics world.
 	var origin := camera.project_ray_origin(pixel)
@@ -73,7 +76,7 @@ func hover(camera: Camera3D, pixel: Vector2) -> String:
 			if marker == _axis: label = "pivot_beacon"
 			elif marker == _player: label = "player_beacon" if i < COLUMN_VERTICES else "player_marker"
 			else: label = "entrance_beacon" if i < COLUMN_VERTICES else "entrance_marker"
-	return label
+	return {"label":label,"distance":closest}
 
 func _marker(role: String, ink: Color) -> MeshInstance3D:
 	var shape := SurfaceTool.new()

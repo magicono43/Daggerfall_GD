@@ -44,6 +44,10 @@ class Assembly:
 	var bodies = {}
 	var ids = {}
 	var revision = 0
+	var route_bindings := {}
+	var route_frames := {}
+	func live() -> bool: return true
+	func mechanism_owner() -> Node: return self
 	func add_source(key: String, size_: Vector3, position_: Vector3) -> void:
 		var box = BoxMesh.new(); box.size = size_; var points = box.get_faces()
 		var shape = ConcavePolygonShape3D.new(); shape.backface_collision = true; shape.set_faces(points)
@@ -236,6 +240,30 @@ func run() -> void:
 	var segment: Dictionary = owner._index.segments[first_id]
 	var hit = {"segment":first_id,"compatibility":segment.compatibility,"anchor":segment.points[0],"layout":"unit-layout","visit":"expired-visit"}
 	check("old child note callback cannot edit a later visit",not owner.edit_note("unit-scope",hit,"stale").ok)
+	hit.merge(owner.selection_context(),true)
+	var original_text := "  Épée\n東  "
+	var saved_note: Dictionary = owner.edit_note("unit-scope",hit,original_text)
+	check("commit exact whitespace and Unicode",saved_note.ok and owner.notes_archive("unit-scope",hit.visit).notes == [original_text])
+	check("repeated create rejected",not owner.edit_note("unit-scope",hit,original_text).ok)
+	hit.merge(owner.selection_context(),true)
+	hit.note = saved_note.id
+	hit.text = original_text
+	for changed in [{"character":"foreign"},{"address":"other"},{"compatibility":"1".repeat(64)},{"text":"newer"},{"anchor":segment.points[1]},{"anchor":Vector3.INF}]:
+		var forged: Dictionary = hit.merged(changed,true)
+		check("edit and delete reject "+str(changed.keys()),not owner.edit_note("unit-scope",forged,"modified",hit.note).ok and not owner.remove_note("unit-scope",hit.note,hit.visit,forged).ok)
+	var old_pose: Vector3 = owner.projection("unit-scope").notes[0].position
+	var support: StaticBody3D = assembly.bodies[segment.source]
+	support.position += Vector3.UP
+	check("compatible motion carries pin",owner.projection("unit-scope").notes[0].position.is_equal_approx(old_pose+Vector3.UP))
+	support.position -= Vector3.UP
+	var note: Dictionary = owner.memory.current().notes[hit.note]
+	note.compatibility = "1".repeat(64)
+	check("incompatible pins absent, archive only text",owner.projection("unit-scope").notes.is_empty() and owner.notes_archive("unit-scope",hit.visit).notes==[original_text])
+	note.compatibility = segment.compatibility
+	note.anchor = [100,100,100]
+	check("unresolved anchor outside segment stays hidden",owner.projection("unit-scope").notes.is_empty())
+	note.anchor = Owner.C.vector(hit.anchor)
+	check("valid deletion, no repeated processing",owner.remove_note("unit-scope",hit.note,hit.visit,hit).ok and not owner.remove_note("unit-scope",hit.note,hit.visit,hit).ok)
 	var before: Dictionary = owner.memory.state.duplicate(true)
 	check("no completed scan history",owner._survey.is_empty())
 	assembly.bodies["placed/closed-door"].collision_layer = 0; assembly.bodies["placed/closed-door"].position.y += 5; assembly.revision += 1
@@ -256,10 +284,91 @@ func run() -> void:
 	owner.advance_survey(view,[]); check("paused map cannot finish a pending discovery sweep",owner._survey.is_empty())
 	core.gates.allowed = true
 	check("discovery is useful knowledge rather than a scan receipt",owner.memory.current().discovery.size() > before.maps[Memory.address(before.active)].discovery.size())
+	_route_projection(owner,assembly)
 	owner.retire("unit-scope"); check("retirement releases source index and knowledge scope",owner._index == null and owner.memory.state.maps.is_empty())
 	assembly.free()
 	await plane_checks()
 	await distant_floor_checks()
+	await marker_depth()
 	var ok: bool = checks.all(func(c): return c.ok)
 	print(JSON.stringify({"ok":ok,"count":checks.size(),"checks":checks}))
 	quit(0 if ok else 1)
+
+func _support(owner: RefCounted, assembly: Assembly, key: String) -> Dictionary:
+	for id: String in owner.memory.current().discovery:
+		var segment: Dictionary = owner._index.segments[id]
+		if segment.source != key: continue
+		var p: PackedVector3Array = segment.points
+		var point: Vector3 = assembly.bodies[key].to_global((p[0]+p[1]+p[2])/3)+Vector3.UP
+		if not owner._supports(point,segment,assembly.bodies[key].global_transform): continue
+		return {"segment":id,"compatibility":segment.compatibility,"anchor":Owner.C.vector(point)}
+	return {}
+
+func _route_projection(owner: RefCounted, assembly: Assembly) -> void:
+	var source := _support(owner,assembly,"placed/near-floor")
+	var target := _support(owner,assembly,"placed/hidden-floor")
+	check("two independent actual support leaves after opening",not source.is_empty() and not target.is_empty())
+	if source.is_empty() or target.is_empty(): return
+	var fact := {"authored_route":"test-gate","route_compatibility":"d".repeat(64),"status":"committed",
+		"visit":owner.memory.state.active.visit,"source":source,"destination":target}
+	assembly.route_bindings["test-gate"] = fact.route_compatibility
+	assembly.route_frames["test-gate"] = Basis.IDENTITY
+	check("support test binding",owner.memory.learned_route(fact).ok)
+	var row: Dictionary = owner.memory.current()
+	var previous: Dictionary = owner.projection("unit-scope")
+	check("both supports project together",previous.routes.size()==1)
+	row.discovery.erase(target.segment)
+	var partial: Dictionary = owner.projection("unit-scope")
+	check("single hidden end leaves no marker metadata",partial.routes.is_empty() and partial.entries.all(func(e): return e.id!=target.segment))
+	row.discovery[target.segment] = target.compatibility
+	assembly.bodies["placed/hidden-floor"].position += Vector3.RIGHT*10
+	check("moved support suppresses both markers",owner.projection("unit-scope").routes.is_empty())
+	assembly.bodies["placed/hidden-floor"].position -= Vector3.RIGHT*10
+	check("compatible return restores visibility",owner.projection("unit-scope").routes.size()==1)
+	assembly.route_bindings["test-gate"] = "e".repeat(64)
+	check("changed effective program suppresses pair",owner.projection("unit-scope").routes.is_empty())
+
+# Controlled depth and seam probe using the stock camera, marker meshes
+# and picker. Real controls and ordinary disclosure run separately.
+func marker_depth() -> void:
+	var v := preload("res://scripts/ui/automap_view.gd").new()
+	var vp := SubViewport.new()
+	vp.size = Vector2i(954,608)
+	vp.own_world_3d = true
+	root.add_child(vp)
+	v._viewport = vp
+	v.camera = Camera3D.new()
+	vp.add_child(v.camera)
+	v._map = TextureRect.new()
+	v._map.size = Vector2(318,169)
+	v._markers = preload("res://scripts/ui/automap_markers.gd").new()
+	v._beacons = preload("res://scripts/ui/automap_beacons.gd").new()
+	vp.add_child(v._markers)
+	vp.add_child(v._beacons)
+	var colors := {"note":"ff8c00","teleporter_in":"8366ff","teleporter_out":"5b47b3","connection":"6e57d9"}
+	var triangle := PackedVector3Array([Vector3(-5,0,-5),Vector3(5,0,-5),Vector3(0,0,5)])
+	for i in 2:
+		v._entries[str(i)] = {"points":triangle,"transform":Transform3D(Basis.IDENTITY,Vector3.UP*i*3),"compatibility":"test"}
+	var model := {"routes":[],"notes":[]}
+	for key in ["b","a"]:
+		model.notes.append({"segment":"0","id":key,"anchor":[0,0,0],"compatibility":"test","position":Vector3.ZERO,"text":key})
+	v._markers.sync(model,v._entries,colors,4)
+	for top in [false,true]:
+		v.camera.position = Vector3(0,150,0) if top else Vector3(1,12,3)
+		v.camera.near = 100 if top else 0.3
+		v.camera.fov = 15 if top else 45
+		v.camera.look_at(Vector3.ZERO,Vector3.FORWARD if top else Vector3.UP)
+		await process_frame
+		var pixel: Vector2 = v.screen_point(Vector3.UP*0.7)
+		v.slice_y = 4
+		v._markers.clip(v.slice_y)
+		check("upper surface occludes both pins "+str(top),v.pick(pixel).get("segment")=="1" and v._target(pixel,true).is_empty())
+		v.slice_y = 1
+		v._markers.clip(v.slice_y)
+		check("deterministic coincident diamonds "+str(top),v.pick(pixel).get("note")=="a" and v._target(pixel,true).get("note")=="a")
+		v.slice_y = -1
+		v._markers.clip(v.slice_y)
+		check("clipped pin cannot steal hit "+str(top),v.pick(pixel).is_empty())
+	v._map.free()
+	vp.free()
+	v.free()

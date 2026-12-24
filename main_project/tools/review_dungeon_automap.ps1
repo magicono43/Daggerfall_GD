@@ -1,6 +1,6 @@
 param(
     [ValidateSet('headless','rendered')][string]$Mode='rendered',
-    [ValidateSet('smoke','controls','reopen','modes','styles','child-reopen','cave','live-door','room','exploration','bookshelf','writer','reader','mod','mod-preview','invalid','invalid-assets','incompatible','preview')][string]$Stage='preview',
+    [ValidateSet('smoke','markers','controls','reopen','modes','styles','child-reopen','cave','live-door','room','exploration','bookshelf','writer','reader','mod','mod-preview','invalid','invalid-assets','incompatible','preview')][string]$Stage='preview',
     [switch]$Interactive,
     [switch]$CapturePerformance,
     [switch]$ThroughCave,

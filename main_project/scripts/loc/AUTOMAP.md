@@ -1,7 +1,9 @@
 # Dungeon automap owner and view contract
 
-Bounded IMP-026 / LOC-018 / dungeon LOC-019 and UI-019 contribution. Exterior
-and travel maps, QUEST marks and authored teleport remain open.
+IMP-026 / LOC-018, LOC-019 and UI-019 cover placed interiors and dungeons.
+See [notes and connections](../../../design_docs/development/evidence/IMP-026-3-NOTES-2026-12-24.md)
+for the generated classic gate and [maps](../../content/geography/MAPS.md)
+for outdoor and travel interfaces. Live QUEST marks remain open.
 Execution evidence and remaining gates belong in
 [original delivery](../../../design_docs/development/evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md),
 [DFU fidelity follow-up](../../../design_docs/development/evidence/PH-DUNGEON-AUTOMAP-DFU-2026-12-19.md)
@@ -18,9 +20,8 @@ The scoped memory format (`scopes = 2`) keeps one character and indexes each
 local map by the canonical JSON array of site, layout and placed interior ID
 (empty for a dungeon). A segment ID is local to this key. The active key is
 cached for scans and replaced on visit, departure, hydration or retirement.
-Only dungeon keys enter the retention queue. Controlled placed interiors
-exercise the same memory and scanner contracts. A live building transition
-is still required to select one in ordinary play. A v1 site-only row already
+Only dungeon keys enter the retention queue. Actual building entry
+selects the placed interior. Alias doors into one room share that scope. A v1 site-only row already
 names its layout and is interpreted as that single dungeon. No matching by
 name, reused segment, table index or similar geometry is permitted.
 
@@ -32,7 +33,7 @@ name, reused segment, table index or similar geometry is permitted.
 | Visit highlights | Distinguish current from remembered exploration / UI, SAVE | Committed new visit under policy, eviction or incompatibility |
 | Current remembered order | Deterministic LRU / admission, SAVE | Replace order on actual committed visit; evicted entries leave the ordering |
 | Notes | Player text, typed identity and segment-local anchor / UI, SAVE | Explicit removal or character retirement; eviction/incompatibility preserve text |
-| Learned directed routes | Successful authored-route knowledge / disclosed on-demand presentation, SAVE | Eviction or incompatible endpoints; real provider remains pending |
+| Learned directed routes | Successful authored-route knowledge / disclosed on-demand presentation, SAVE | Eviction removes the fact. Incompatible or missing supports suppress both markers. Generated classic action 14 supplies the binding. |
 | Actual arrival cue | Current visit's committed physical entry support / UI, SAVE | New committed visit, capacity eviction or incompatible disclosure; never inferred from an exit marker |
 | Scan hits | Same-call candidates awaiting current scope/visit/geometry validation / LOC only | End of each synchronous bearing or query |
 | Unfinished fan | LOC uses the next bearing and current source keys to select a survey | Selection, failure, interruption, visit or layout change, retirement |
@@ -217,7 +218,12 @@ The UI material borrows resolved surface textures. Only the upper transparent
 pass blends. The opaque pass clips or draws wire above the slice. Prior visits
 retain grayscale and hatching. All modes use the same disclosed set.
 
-The stock view checks `projection(scope,false,model)` every 0.15 seconds.
+The stock view checks `projection(scope,false,model,true)` every 0.15 seconds.
+The final opt-in allows an `annotations_only` reply on a note write with
+unchanged geometry and tracked transforms. Replace notes, selection context,
+pose and micromap player together. Keep the entry batch, routes and cells.
+Without opt-in the changed annotation cursor requests geometry. Neither
+cursor is durable.
 LOC validates session, visit, layout and current placement first. A stock
 mechanism revision and unchanged knowledge permit an unchanged or pose-only
 answer. Movement updates live transforms, compatible annotations and arrival.
@@ -306,19 +312,39 @@ substitute another image. Stock fresh open/recenter centers on actual player pos
 full close resets camera state. Child return preserves valid camera/selection and
 focus. Multiline notes require explicit Save; Enter is text, Cancel discards the
 draft, owner rejection keeps it. Text composition remains with TextEdit.
-Stock Tab cycles disclosed beacons. Shift-Tab reaches frame controls and
+Stock Tab cycles disclosed beacons then eligible pins and pairs in key order.
+N edits a selection, follows a portal or opens the archive without a selection. Shift-Tab reaches frame controls and
 keypad Enter operates them, with Shift for the secondary action. Controller X switches map/control focus,
 D-pad pans or navigates, held Confirm operates primary controls, shoulders operate
-secondary focused controls (or cycle disclosed surfaces on the map), and triggers
+secondary focused controls (or cycle disclosed surfaces and markers on the map), and triggers
 zoom. The ordinary remapped Automap/Back action takes priority over map shortcuts.
 Controller stick clicks open help and cycle mode. Middle click on the compass,
 grid or Exit opens help, changes mode or browses notes respectively. Ctrl-click
 inspects. Left/right/middle double clicks edit, delete or position the axis,
 and center. The map's main action and Back dismiss on a fresh release.
 Escape in a draft cancels unless text composition is active.
-Edit requests carry the originating session/layout/visit and compatible local
-selection. Remove/archive requests carry the current visit. A stale child cannot
-edit a later visit even if the same source identity reappears.
+### Interior selection and writes
+
+Keep the detached `projection.selection` from the originating read. Merge it
+into a hit with `segment`, `compatibility` and local Vector3 `anchor` before
+opening a child. Existing pins also carry `note` (stable ID) and the original
+literal `text`. Submit with `edit_note(session,hit,text,id)` (empty ID for add)
+or `remove_note(session,id,visit,hit)`. Never refresh the token under a draft.
+LOC checks character, address, layout, visit, annotation cursor, compatible
+disclosure, live transform, point on the original triangle (2 mm tolerance)
+and the saved target. Rejects leave the draft intact. A moving part carries
+its local point. Only `notes_archive(session,visit)` returns unresolved text,
+without locations. Each successful write advances the transient cursor.
+
+[Marker geometry](../ui/automap_markers.gd) uses the same transformed
+triangles for drawing and pointer tests, including the diamond's 0.7 m
+normal offset. Resolve the closest visible face, beacon or marker in the
+current camera and slice. Coincident markers use stable key order.
+A portal wins over adding a note at that hit. Hide both when either
+support is above the slice. Hover or focused inspection connects only
+that pair. Double left or Confirm translates the map center and pivot by
+the authored endpoint delta over one second of UI time. Navigation,
+changed eligibility, cover, child entry and dismissal interrupt the follow.
 
 ## Native SAVE
 
@@ -342,10 +368,17 @@ adding a visit. A tighter current text-edit limit does not truncate existing tex
 The supplied fresh non-dungeon profile has an explicit disabled component; it is
 not an implicit reset path for a dungeon or existing character knowledge.
 
-An unqualified authored teleporter provider remains unavailable. Controlled
-committed-outcome suppliers can test the directed learning seam, failure/reverse
-rules and endpoint disclosure; Recall and attempted/pre-placement action events
-do not grant authored-route knowledge. That does not close the real-provider gate.
+Generated classic action 14 supplies the live route after MOVE commits.
+Retain one binding per authored direction. Retry with changed supports
+replaces that direction. Recall, equivalent landings, attempts and camera
+movement supply no authority. A failed support lookup diagnoses the missing
+binding without reversing or replaying placement. Native validation checks
+the occurrence, effective operation digest and both layout anchors even for
+dormant routes. Projection requires both matching disclosed segments and a
+current support intersection at each authored probe. Only then derive the
+translated points and entrance basis. Display raises the entrance 1 m and
+exit 0.2 m independently of motor support adjustment. Other teleport
+providers remain unqualified.
 
 ## Placed interiors
 

@@ -1,11 +1,18 @@
 # IMP-027 Increment 3 · Names and property
 
-**2026-12-24 · Implementation and closing mod review.** For user review on
-`cc214a2b` plus the uncommitted changes. [Task](../tasks/IMP-027.md) ·
+**2026-12-24 · Implementation and closing mod review.** The focused checks
+used `cc214a2b` plus the working changes. [Task](../tasks/IMP-027.md) ·
 [assignment](../handoffs/IMP-027-INCREMENT-3-PROMPT.md) ·
 [author example](../../../main_project/content/geography/MAPS.md#furniture-and-name-banks).
-Increment 3, IMP-027 and M3 await user acceptance. The earlier population
-acceptances stand. No new prerequisite, entitlement or script capability.
+
+## User acceptance
+
+On 2026-12-24 the user confirmed Increment 3 and [IMP-027](../tasks/IMP-027.md)
+complete at `7a6a51b2`. This closes all three population increments following
+[outdoor civilians](IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance)
+and [placed people and services](IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance).
+Each check retains its original scope and build. No new verification ran
+with acceptance. M3 and the [later integrations](#retention-and-remaining-gates) stay open.
 
 ## Try the shop
 

@@ -7,6 +7,8 @@ const MaterialAdapter = preload("res://scripts/ui/automap_material.gd")
 const Profile = preload("res://scripts/data/automap_profile.gd")
 var _controls: RefCounted
 var _beacons: Node3D
+var _markers: Node3D
+var _hover_point := Vector2.INF
 var _background: ColorRect
 var _saved_camera := {}
 var _focus_beacon := 0
@@ -114,6 +116,8 @@ func clear() -> void:
 	if _controls != null: _controls.clear()
 	_controls = null
 	_beacons = null
+	_markers = null
+	_hover_point = Vector2.INF
 	_reader = null
 	_notice = null
 	_shield = null
@@ -198,11 +202,13 @@ func build(frame: Texture2D, grid: Texture2D, compass: Texture2D, strip: Texture
 	_map = TextureRect.new(); _map.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _map.texture = _viewport.get_texture(); _map.position = Vector2(1,1); _map.size = Vector2(318,169); _map.stretch_mode = TextureRect.STRETCH_SCALE; _map.focus_mode = Control.FOCUS_ALL; _map.clip_contents = true; _canvas.add_child(_map)
 	_map.gui_input.connect(map_input.bind(_map))
 	_map.mouse_exited.connect(func():
-		if is_instance_valid(_status) and not profile.is_empty(): _hover(""))
+		if is_instance_valid(_status) and not profile.is_empty(): _clear_hover())
 	_overlay = preload("res://scripts/ui/automap_overlay.gd").new(); _overlay.view = self; _overlay.size = _map.size; _overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE; _map.add_child(_overlay)
 	_overlay.setup()
 	_beacons = preload("res://scripts/ui/automap_beacons.gd").new()
 	_world.add_child(_beacons)
+	_markers = preload("res://scripts/ui/automap_markers.gd").new()
+	_world.add_child(_markers)
 	_status = ink(_canvas,"",Rect2(0,192,320,8))
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_controls = preload("res://scripts/ui/automap_controls.gd").new()
@@ -246,6 +252,7 @@ func rebuild_geometry() -> void:
 		_nodes[group].mesh = null; _nodes[group].queue_free(); _nodes.erase(group); _group_members.erase(group)
 	for key: String in _materials.keys():
 		if not retained_materials.has(key): _materials.erase(key)
+	_markers.sync(model,_entries,profile.colors,slice_y)
 	update_materials()
 func batch_mesh(ids: Array) -> ArrayMesh:
 	# Unlit passes only consume position, texture bindings and edge data.
@@ -316,8 +323,10 @@ func _switch_grid() -> void:
 func _draw_world() -> void:
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 
-func update_camera() -> void:
+func update_camera(panning := false) -> void:
 	if not is_instance_valid(camera): return
+	_clear_hover()
+	if not panning: _portal_pan.clear()
 	# A 15 degree perspective with a long near plane gives DFU's top view.
 	# Construct the basis directly so looking straight down preserves yaw.
 	camera.rotation = Vector3(-deg_to_rad(pitch),yaw,0)
@@ -330,6 +339,11 @@ func update_camera() -> void:
 	_draw_world()
 
 func update_materials() -> void:
+	_clear_hover()
+	_portal_pan.clear()
+	_markers.clip(slice_y)
+	if selected.has("portal") and not _markers.shown(selected.portal+":"+str(selected.end)): selected.clear()
+	if selected.has("note") and selected.position.y > slice_y: selected.clear()
 	for material: ShaderMaterial in _materials.values():
 		MaterialAdapter.configure(material,mode,slice_y)
 	_controls.refresh()
@@ -337,9 +351,15 @@ func update_materials() -> void:
 	_draw_world()
 
 func _focus_next() -> void:
-	_focus_beacon = (_focus_beacon+1)%3
+	var markers: Array = _markers.visible_keys()
+	_focus_beacon = (_focus_beacon+1)%(3+markers.size())
 	if _focus_beacon == 1 and model.entrance.is_empty(): _focus_beacon = 2
 	var target: Vector3 = model.position
+	if _focus_beacon >= 3:
+		selected = _markers.selection(markers[_focus_beacon-3])
+		target = selected.focus_point
+	elif selected.has("portal") or selected.has("note"):
+		selected.clear()
 	if _focus_beacon == 1: target = model.entrance.position
 	elif _focus_beacon == 2: target = pivot
 	if top_view:
@@ -402,8 +422,14 @@ func command(id: String, alternate = false, amount = 1.0) -> void:
 			if alternate: pivot = model.position
 			else: _switch_grid()
 		"compass","focus","recenter":
-			if id != "recenter" and not alternate: _focus_next()
+			if id != "recenter" and not alternate:
+				_focus_next()
+				update_camera()
+				if _focus_beacon >= 3: _show_hit(selected)
+				return
 			else:
+				_focus_beacon = 0
+				selected.clear()
 				_reset_camera()
 				update_materials()
 		"mode","cutout","wireframe","transparent":
@@ -425,7 +451,7 @@ func command(id: String, alternate = false, amount = 1.0) -> void:
 	update_camera()
 
 func screen_point(position_: Vector3) -> Vector2: return camera.unproject_position(position_)*_map.size/Vector2(_viewport.size)
-func pick(point: Vector2) -> Dictionary:
+func _surface(point: Vector2) -> Dictionary:
 	if not Rect2(Vector2.ZERO,_map.size).has_point(point): return {}
 	var pixel = point*Vector2(_viewport.size)/_map.size
 	var origin = camera.project_ray_origin(pixel); var direction = camera.project_ray_normal(pixel)
@@ -437,28 +463,50 @@ func pick(point: Vector2) -> Dictionary:
 		var c: Vector3 = transform*points[2]
 		if (c-a).cross(b-a).dot(direction) >= 0.0: continue
 		var at: Variant = Geometry3D.ray_intersects_triangle(origin,direction,a,b,c)
-		if at == null or at.y > slice_y or camera.is_position_behind(at): continue
+		if at == null or at.y > slice_y: continue
+		var depth: float = (origin-at).dot(camera.basis.z)
+		if depth < camera.near or depth > camera.far: continue
 		var length_: float = origin.distance_squared_to(at)
-		if length_ < nearest:
+		if length_ < nearest or (length_ == nearest and id < found.segment):
 			nearest = length_; found = {"segment":id,"compatibility":entry.compatibility,"anchor":transform.affine_inverse()*at,"position":at}
-	var note := _pin_at(point)
-	if not note.is_empty():
-		return {"segment":note.segment,"compatibility":note.compatibility,"anchor":preload("res://scripts/save/native_context.gd").unpack(note.anchor),"position":note.position,"note":note.id,"text":note.text}
 	return found
-func _portal_at(point: Vector2) -> bool:
-	for route: Dictionary in model.get("routes",[]):
-		for i in 2:
-			var here: Vector3 = route.points[i]
-			if here.y > slice_y or camera.is_position_behind(here) or screen_point(here).distance_to(point) > 5: continue
-			_portal_pan = {"elapsed":0.0,"from":center,"pivot":pivot,"offset":route.points[1-i]-here}
-			return true
-	return false
 
-func _pin_at(point: Vector2) -> Dictionary:
-	for note: Dictionary in model.notes:
-		if note.position.y > slice_y or camera.is_position_behind(note.position): continue
-		if screen_point(note.position).distance_to(point) < 4: return note
-	return {}
+# Hover misses never scan the disclosed mesh. A possible marker hit
+# competes with the nearest visible surface using the same camera ray.
+func _target(point: Vector2, hover := false) -> Dictionary:
+	if not Rect2(Vector2.ZERO,_map.size).has_point(point): return {}
+	var pixel := point*Vector2(_viewport.size)/_map.size
+	var marker: Dictionary = _markers.hit_test(camera,pixel)
+	var beacon: Dictionary = _beacons.hit_test(camera,pixel)
+	if not beacon.label.is_empty() and beacon.distance < marker.get("distance",INF):
+		marker = {"role":beacon.label,"distance":beacon.distance}
+	if hover and marker.is_empty(): return {}
+	var face := _surface(point)
+	if not face.is_empty() and camera.project_ray_origin(pixel).distance_to(face.position) < marker.get("distance",INF):
+		return {} if hover else face
+	return marker
+
+func pick(point: Vector2) -> Dictionary:
+	var hit := _target(point)
+	return hit if hit.has("segment") or hit.has("portal") else {}
+
+func _clear_hover() -> void:
+	_hover_point = Vector2.INF
+	if _status != null: _status.text = ""
+	if _markers != null and _markers.connection("",profile.colors): _draw_world()
+
+func _show_hit(hit: Dictionary) -> void:
+	if _markers.connection(hit.get("portal",""),profile.colors): _draw_world()
+	_hover(hit.get("text",profile.text.get(hit.get("role",""),"")))
+
+func _follow(hit: Dictionary) -> void:
+	for route: Dictionary in model.routes:
+		if route.authored_route != hit.portal: continue
+		if maxf(route.points[0].y,route.points[1].y) > slice_y: return
+		_portal_pan = {"elapsed":0.0,"from":center,"pivot":pivot,"offset":route.points[1-hit.end]-route.points[hit.end]}
+		selected = {}
+		_clear_hover()
+		return
 
 func _hover(text: String) -> void:
 	var line := text.get_slice("\n",0).left(64)
@@ -476,9 +524,13 @@ func map_input(event: InputEvent, source: Control) -> void:
 			return
 		_map.grab_focus()
 		_portal_pan.clear()
-		if event.double_click and event.button_index == MOUSE_BUTTON_LEFT and _portal_at(event.position): return
+		poll()
+		if not active(): return
 		selected = pick(event.position)
 		_drag = 0
+		if selected.has("portal") and event.double_click and event.button_index == MOUSE_BUTTON_LEFT:
+			_follow(selected)
+			return
 		if event.ctrl_pressed and event.button_index == MOUSE_BUTTON_LEFT:
 			if not selected.is_empty(): inspect()
 		elif event.double_click and not selected.is_empty():
@@ -497,11 +549,9 @@ func map_input(event: InputEvent, source: Control) -> void:
 		_overlay.queue_redraw()
 	elif event is InputEventMouseMotion:
 		if not _drag:
-			var pin := _pin_at(event.position)
-			if not pin.is_empty(): _hover(pin.text)
-			else:
-				var key: String = _beacons.hover(camera,event.position*Vector2(_viewport.size)/_map.size)
-				_hover(profile.text.get(key,""))
+			if _hover_point != event.position:
+				_hover_point = event.position
+				_show_hit(_target(event.position,true))
 			return
 		# DFU uses physical pixel displacement and unscaled time. Coalesce
 		# motion before applying its per-frame drag rates.
@@ -526,12 +576,14 @@ func _apply_drag(delta: float) -> void:
 	update_camera()
 
 func poll() -> void:
-	var read: Dictionary = shell.core.automap.projection(scope,false,model)
+	var read: Dictionary = shell.core.automap.projection(scope,false,model,true)
 	if not read.ok or read.visit != model.visit or read.layout != model.layout:
 		shell.message = profile.text.context_changed
 		close()
 		return
 	if read.get("unchanged",false): return
+	_clear_hover()
+	_portal_pan.clear()
 	var height_delta: float = read.eye.y-model.eye.y
 	slice_y += height_delta
 	if read.revision != model.revision:
@@ -541,7 +593,9 @@ func poll() -> void:
 		model.position = read.position
 		model.forward = read.forward
 		model.eye = read.eye
-		if read.get("pose_only",false):
+		model.selection = read.selection
+		if read.get("pose_only",false) or read.get("annotations_only",false):
+			if read.has("notes"): model.notes = read.notes
 			model.micromap.player = read.micromap.player
 		elif read.entries.size() != _entries.size() or read.entries.any(func(e): return not _entries.has(e.id)):
 			# A provider can retire a transform without changing disclosure.
@@ -562,11 +616,14 @@ func poll() -> void:
 				if _nodes[group].transform != e.transform:
 					_nodes[group].transform = e.transform
 					_draw_world()
+		if not read.get("pose_only",false):
+			_markers.sync(model,_entries,profile.colors,slice_y)
+			_draw_world()
 		if not is_zero_approx(height_delta): update_materials()
 	if _beacons.sync(model,pivot,profile.colors,yaw): _draw_world()
 	_overlay.sync()
 	if not selected.is_empty():
-		if not _entries.has(selected.segment) or _entries[selected.segment].compatibility != selected.compatibility:
+		if selected.has("portal") or not _entries.has(selected.segment) or _entries[selected.segment].compatibility != selected.compatibility:
 			selected.clear()
 		else:
 			selected.position = _entries[selected.segment].transform*selected.anchor
@@ -600,7 +657,7 @@ func _process(delta: float) -> void:
 			var step: Vector3 = _portal_pan.offset*(0.5-0.5*cos(PI*_portal_pan.elapsed))
 			center = _portal_pan.from+step
 			pivot = _portal_pan.pivot+step
-			update_camera()
+			update_camera(true)
 			if _portal_pan.elapsed >= 1.0: _portal_pan.clear()
 		if _drag: _apply_drag(minf(delta,0.05))
 		for identity in _held:
@@ -615,6 +672,8 @@ func _release_controller() -> void:
 			if _closing == identity: _closing = ""
 
 func _cancel_input() -> void:
+	_clear_hover()
+	_portal_pan.clear()
 	if _controls != null: _controls.cancel_hover()
 	_held.clear()
 	_drag = 0
@@ -724,6 +783,7 @@ func reader(text: String) -> void:
 
 func inspect() -> void:
 	if selected.is_empty(): cycle_selection(1)
+	if selected.has("portal"): _show_hit(selected); return
 	if not child(profile.labels.inspect): return
 	if selected.is_empty(): reader(profile.text.empty)
 	else:
@@ -732,12 +792,12 @@ func inspect() -> void:
 	child_button(profile.text.back,204,dismiss).grab_focus()
 
 func edit_selection() -> void:
+	if selected.has("portal"): _follow(selected); return
 	if selected.is_empty(): archive(); return
 	if not child(profile.text.you_note): return
 	_edit_hit = selected.duplicate(true)
 	_edit_note = selected.get("note","")
-	_edit_hit.visit = model.visit
-	_edit_hit.layout = model.layout
+	_edit_hit.merge(model.selection,true)
 	_editor = _text_area(selected.get("text",""),true)
 	_editor.text_changed.connect(_draft_changed)
 	child_button(profile.text.save,15,submit_note)
@@ -759,22 +819,25 @@ func _rejected(result: Dictionary) -> void:
 	_notice.text = _lettering(_notice,_rejection(result))
 	_editor.grab_focus()
 
+func _composing() -> bool:
+	return _editor.has_ime_text() or (DisplayServer.has_feature(DisplayServer.FEATURE_IME) and not DisplayServer.ime_get_text().is_empty())
+
 func submit_note() -> void:
-	if _editor == null or shell.windows.top().get("id") != _child: return
+	if _editor == null or shell.windows.top().get("id") != _child or _composing(): return
 	var result: Dictionary = shell.core.automap.edit_note(scope,_edit_hit,_editor.text,_edit_note)
 	if not result.ok: _rejected(result); return
 	dismiss()
 
 func delete_draft() -> void:
-	if _editor == null or shell.windows.top().get("id") != _child: return
-	var result: Dictionary = shell.core.automap.remove_note(scope,_edit_note,_edit_hit.visit)
+	if _editor == null or shell.windows.top().get("id") != _child or _composing(): return
+	var result: Dictionary = shell.core.automap.remove_note(scope,_edit_note,_edit_hit.visit,_edit_hit)
 	if not result.ok: _rejected(result); return
 	dismiss()
 	selected.clear()
 
 func delete_selection() -> void:
 	if not selected.has("note"): return
-	var result: Dictionary = shell.core.automap.remove_note(scope,selected.note,model.visit)
+	var result: Dictionary = shell.core.automap.remove_note(scope,selected.note,model.visit,selected.merged(model.selection))
 	if result.ok:
 		selected.clear()
 		_hover("")
@@ -788,12 +851,26 @@ func archive() -> void:
 	child_button(profile.text.back,204,dismiss)
 
 func cycle_selection(direction: int) -> void:
+	var markers: Array = _markers.visible_keys()
 	var ids: Array = _entries.keys(); ids.sort()
 	ids = ids.filter(func(id):
 		var e: Dictionary = _entries[id]; var points: PackedVector3Array = e.points
 		return (e.transform*points[0]).y <= slice_y or (e.transform*points[1]).y <= slice_y or (e.transform*points[2]).y <= slice_y)
-	if ids.is_empty(): selected.clear(); return
-	var at = ids.find(selected.get("segment","")); var id: String = ids[posmod(at+direction,ids.size())]; var e: Dictionary = _entries[id]
+	if ids.is_empty() and markers.is_empty(): selected.clear(); return
+	var at := ids.find(selected.get("segment",""))
+	if selected.is_empty() and direction < 0: at = 0
+	if selected.has("note") or selected.has("portal"):
+		var key: String = selected.note if selected.has("note") else selected.portal+":"+str(selected.end)
+		at = ids.size()+markers.find(key)
+	var index := posmod(at+direction,ids.size()+markers.size())
+	if index >= ids.size():
+		selected = _markers.selection(markers[index-ids.size()])
+		center = selected.focus_point
+		update_camera()
+		_show_hit(selected)
+		return
+	var id: String = ids[index]
+	var e: Dictionary = _entries[id]
 	var anchor: Vector3 = (e.points[0]+e.points[1]+e.points[2])/3
 	if (e.transform*anchor).y > slice_y:
 		for p: Vector3 in e.points:
@@ -849,11 +926,16 @@ func route(event: InputEvent) -> bool:
 			back()
 			return true
 		return false
+	# An unhandled Escape reaches the shell's recovery binding. During an
+	# active IME preedit keep it local, even if a button just took focus.
+	if is_instance_valid(_editor) and event is InputEventKey and event.physical_keycode == KEY_ESCAPE and _composing():
+		if _editor.has_ime_text(): _editor.cancel_ime()
+		return true
 	var focused: Control = get_viewport().gui_get_focus_owner()
 	if is_instance_valid(_editor) and focused == _editor and event is InputEventKey:
 		# TextEdit owns text, repeat and IME. Enter never submits a draft.
-		if event.physical_keycode == KEY_ESCAPE and DisplayServer.ime_get_text().is_empty() and not event.echo:
-			back()
+		if event.physical_keycode == KEY_ESCAPE:
+			if not event.echo: back()
 			return true
 		if event.physical_keycode == KEY_TAB: return _child_route(event,"",focused)
 		return false

@@ -75,7 +75,9 @@ func prepare(bindings: Dictionary) -> Dictionary:
 			m._states[key].trigger = op.trigger
 			if op.trigger in [1,3,8,9]:
 				box = model_extent(b.bounds,b.transform,m._states[key])
-		if op.kind == 14: m.route_bindings[m._targets[key].id] = Hash.digest(op)
+		if op.kind == 14:
+			m.route_bindings[m._targets[key].id] = Hash.digest(op)
+			m.route_frames[m._targets[key].id] = b.transform.basis.orthonormalized()
 		if op.trigger in [1,3,8,9]:
 			if not _index_contact(key,box): return m.fail("Unbounded action extent.")
 	return {"ok":true}
@@ -285,7 +287,8 @@ func _execute(op: Dictionary) -> Dictionary:
 		14:
 			var arrival: Dictionary = c.world.crossing.dungeon_teleport(m,op)
 			if not arrival.ok: return arrival
-			c.automap.dungeon_route(m,op,arrival)
+			var knowledge: Dictionary = c.automap.dungeon_route(m,op,arrival)
+			if not knowledge.ok: c.diagnostic.emit(knowledge.reason)
 			_freeze = 0.5
 			m.revision += 1
 			return {"ok":true,"kind":"teleported","reason":""}

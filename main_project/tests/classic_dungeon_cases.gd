@@ -223,16 +223,16 @@ func _action_contracts(h) -> void:
 	var retention := {"discovery_carryover":true,"highlight_carryover":true,"unlimited":true}
 	h.check("active route scope",true,maps.visit("player",context,retention).ok)
 	var digest := "a".repeat(64)
-	var endpoint := {"segment":"source","compatibility":digest,"anchor":[0,0,0]}
+	var endpoint := {"segment":"segment-"+digest,"compatibility":digest,"anchor":[0,0,0]}
 	var contact := {"status":"committed","authored_route":"gate-1","visit":"visit-1","route_compatibility":digest,
-		"source":endpoint,"destination":endpoint.merged({"segment":"first"},true)}
+		"source":endpoint,"destination":endpoint.merged({"segment":"segment-"+"b".repeat(64)},true)}
 	h.check("portal learned",true,maps.learned_route(contact).ok)
-	contact.destination.segment = "second"
+	contact.destination.segment = "segment-"+"c".repeat(64)
 	h.check("updated support learned",true,maps.learned_route(contact).ok)
 	h.check("one connection per authored portal",1,maps.current().routes.size())
-	maps.discover("source",digest)
+	maps.discover(endpoint.segment,digest)
 	h.check("hidden destination",[],maps.routes({"gate-1":digest}))
-	maps.discover("second",digest)
+	maps.discover(contact.destination.segment,digest)
 	h.check("current support disclosed",1,maps.routes({"gate-1":digest}).size())
 
 func _moving_contacts(h) -> void:
@@ -425,7 +425,10 @@ func outside(h) -> void:
 	h.check("distant gate not resident",false,w.residency._jobs.has(UNIT))
 	# Coordinate setup uses the production arrival, collision, rebase and
 	# residency owners. Door interactions below use real input.
-	for x in [450,850,1250,1650,2050,2450,2850,3150]:
+	if h.stage in ["rdb-gate","rdb-markers-mod"]:
+		if not await terrain._settle(h): return
+		if not await load("res://tests/automap_crossing.gd").new().near_gate(h): return
+	for x in ([] if h.stage in ["rdb-gate","rdb-markers-mod"] else [450,850,1250,1650,2050,2450,2850,3150]):
 		if not await terrain._settle(h): return
 		if not await terrain._place(h,x,-40,0): return
 	if not await terrain._settle(h): return
@@ -466,9 +469,11 @@ func outside(h) -> void:
 	h.check("usable map",true,h.observations.map_ready.ok)
 	if not h.result().ok: return
 	if h.rendered: await h.capture(h.host,"start")
+	if h.stage == "rdb-markers-mod": return
 	if not await h._save("rdb-read"):
 		h.observations.failure_diagnostics = h.core.world.capture_records(h.core.provider,w._scope).get("reason","")
 		return
+	if h.stage == "rdb-gate": return
 	if not await _leave(h): return
 	if not await terrain._settle(h): return
 	h.check("returned at selected gate",true,terrain._position(h).distance_to(approach) < 2.0)

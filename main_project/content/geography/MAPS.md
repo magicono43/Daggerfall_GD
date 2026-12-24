@@ -1,6 +1,6 @@
 # Local maps and destination selection
 
-This is the IMP-026 Increment 2 interface, including TIME-012. See
+This covers IMP-026 Increments 2 and 3, including TIME-012. See
 [discovery](DISCOVERY.md), [street definitions](../scenarios/DUNGEON_CROSSINGS.md#geographic-settlements),
 [the indoor automap](../../scripts/loc/AUTOMAP.md) and
 [native saves](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#placed-names-and-personal-labels).
@@ -36,6 +36,80 @@ selected controller X steps focus, the D-pad moves the map or focus,
 shoulders zoom, Y inspects, Confirm activates and Back returns. The
 stock pause and live menu setting use the same CORE gates as Automap.
 Only independent simulation advances in live mode.
+
+## Indoor notes and connections
+
+In an occupied building or dungeon, explore first and press V. Double-click
+a known surface, type a note and choose Save. Enter inserts a line break.
+Cancel or Escape discards the draft. Hover over an orange diamond for its
+first line. Ctrl-click to inspect or double-click to edit the full text.
+Delete in the editor or double right-click the pin to remove it. Middle-click
+Exit for all notes here, including text whose surface is forgotten. T from
+a building opens its town map. Building labels stay separate.
+
+After a successful teleport, explore both ends. Hover over a purple marker
+for the direction and connection. Double-click it to move the map camera
+to the other end. Raise the slice if one end is above it. Tab cycles the
+beacons and eligible markers. N acts on the selection. On the map, use
+controller shoulders to select, Y to inspect and Confirm to act. Forgetting
+a dungeon removes its connections. Explore to find old pins and use a
+gate again to relearn its direction.
+
+### Automap package example
+
+In a disposable profile, put this in `Mods/Waymarks/mod.json`.
+
+```json
+{
+  "manifest_version": 1, "id": "waymarks", "name": "Waymarks", "version": "1.0.0",
+  "capabilities": ["data.automap-profile-v1"], "content": ["map.json"]
+}
+```
+
+Put the following in `Mods/Waymarks/map.json`. Enable Waymarks before
+starting the session. This example forgets a dungeon as soon as you
+enter another one. Use a separate character for the test.
+
+```json
+{
+  "domain":"loc.automap", "path":"profiles", "operation":"patch",
+  "entries":[{"id":"default","value":{
+    "retention":{"cap":1,"unlimited":false,"discovery_carryover":true,"highlight_carryover":false},
+    "notes":{"max_chars":12},
+    "scan":{"range_m":12,"down_m":3,"interval_s":0.2,"protection_m":0.1},
+    "colors":{
+      "background":"282c30","current":"ffffff","camera_clear":"314d79","prior":"a6a6a6",
+      "player":"ff0000","pivot":"0000ff","entrance":"00ff00","note":"ff8c00",
+      "teleporter_in":"37ffd9","teleporter_out":"22bff4","connection":"33f1ac",
+      "ink":"f3ef2c","black":"000000","purple":"331a4d","red":"4d1a33"
+    }
+  }}]
+}
+```
+
+To compete on just the scan, use this in `Overrides/scan.json`.
+
+```json
+{
+  "domain":"loc.automap", "path":"profiles", "operation":"patch",
+  "entries":[{"id":"default","value":{
+    "scan":{"range_m":10,"down_m":3,"interval_s":0.2,"protection_m":0.1}
+  }}]
+}
+```
+
+The loose scan wins at 10 m. The package's green connector, 12-character
+edit limit and one-dungeon policy survive. Existing longer text remains
+readable. Each supplied top-level field replaces the whole group. Omit
+`places` to preserve the outdoor settings. To translate, copy the full
+`text` group from [the stock record](../ui/automap.json), including both
+`teleporter_in` and `teleporter_out`. Older complete v1 groups without
+both labels get stock English. Use six RGB hex digits per color. To remap
+N to J copy the complete `keys` group and set `note` to 74. Keep shortcuts
+distinct. These files require no script permissions. Only a trusted
+package can register a whole indoor view under the
+[view contract](../../scripts/loc/AUTOMAP.md#publication-and-customization).
+Restart after changing content. A running session keeps its locked publication.
 
 ## Winning inputs and lifetime
 

@@ -342,7 +342,7 @@ func outside(h) -> void:
 		if not await terrain._walk(h,"market approach",Vector3.BACK,4.0,KEY_W,0): return
 		h.check("new entry grants independent discovery",true,w.discovery.exact(w._scope,site) and w.presence(w._scope).town == site)
 		if not await _settle_streets(h,"market"): return
-	if site == SITE and h.stage!="town-map" and (h.rendered or h.stage=="town-door"):
+	if site == SITE and h.stage not in ["town-map","town-notes"] and (h.rendered or h.stage=="town-door"):
 		if not await _street(h,terrain): return
 	var at := Time.get_ticks_usec()
 	var ready := await terrain._place(h,x+1.8,z,-90)
@@ -357,6 +357,10 @@ func outside(h) -> void:
 	h.check("street membership",site,h.observations.street.town)
 	h.check("actual street door","shop-east",h.observations.target.get("target",{}).get("id",""))
 	if not h.result().ok: return
+	if h.stage=="town-notes":
+		if not await _settle_streets(h,"shop"): return
+		await _enter(h)
+		return
 	if h.stage=="town-map" and not await load("res://tests/map_cases.gd").new().before_info(h): return
 	if h.rendered or site == EXTRA or h.stage=="town-map":
 		if h.rendered: await h.capture(h.host,"threshold")
@@ -696,7 +700,7 @@ func _enter(h) -> void:
 		if not await interact._status(h,"Gothway Garden","indoors"): return
 		if not h.rendered and not await _occupied_cost(h): return
 		if not await load("res://tests/placed_cases.gd").new().furniture(h): return
-	if h.stage in ["town-walk","town-street"]:
+	if h.stage in ["town-walk","town-street","town-notes"]:
 		var start := _position(h)
 		h.key(KEY_W,true)
 		await h.frames(12)
@@ -710,6 +714,9 @@ func _enter(h) -> void:
 		h.observations.explored = [start,inside,_position(h),h.core.automap.memory.current().discovery.size()]
 		h.check("explored interior with map closed",true,start.distance_to(inside)>0.4 and not h.core.automap.memory.current().discovery.is_empty())
 		if not h.result().ok: return
+		if h.stage == "town-notes":
+			await load("res://tests/automap_crossing.gd").new().shop(h,false)
+			return
 		if h.stage == "town-street":
 			# Take the centroid of a genuinely disclosed surface. Exercise
 			# the note owner without testing a future map-selection UI.
@@ -718,7 +725,7 @@ func _enter(h) -> void:
 			var face: Dictionary = map._index.segments[segment]
 			var p: PackedVector3Array = face.points
 			var hit := {"segment":segment,"compatibility":face.compatibility,"anchor":(p[0]+p[1]+p[2])/3.0,"visit":w._state.area.visit,"layout":w._state.layout}
-			var note: Dictionary = map.edit_note(w._scope,hit,"By the shop door")
+			var note: Dictionary = map.edit_note(w._scope,hit.merged(map.selection_context()),"By the shop door")
 			h.check("placed room note",true,note.ok and not map.memory.current().notes.is_empty())
 			if not h.result().ok: return
 	if h.stage in ["town-writer","town-mod","town-loose","town-street","town-effect"]:

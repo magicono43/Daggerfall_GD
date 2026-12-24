@@ -616,7 +616,8 @@ on 2026-12-23. The user accepted [Fast Travel for M3](evidence/IMP-059-FAST-TRAV
 and [IMP-027 Increment 1](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance)
 on the same date. On 2026-12-24 the user accepted
 [Increment 2, placed people and services](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance).
-[Increment 3, names and property](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md) is implemented for user review. IMP-027 remains open.
+The user then accepted [Increment 3 and IMP-027](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance)
+at `7a6a51b2`, completing the population work.
 [IMP-026](tasks/IMP-026.md) Increments 3 and 4 stay open.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 

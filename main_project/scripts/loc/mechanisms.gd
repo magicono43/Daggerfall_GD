@@ -8,6 +8,7 @@ const Actions = preload("res://scripts/data/mechanism_actions.gd")
 const STRIKE_LAYER := 1 << 22
 var flat_targets := {}
 var route_bindings := {}
+var route_frames := {} # Original authored basis, independent of billboard animation.
 const TARGET_LAYER := 1 << 20
 const LEAF_LAYER := 1 << 21 # Nonblocking, targetable door leaves only.
 ## Matches the existing source guard and NPC exclusion. A live Lock spell

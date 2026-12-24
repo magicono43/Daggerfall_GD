@@ -98,14 +98,13 @@ func discover(id: String, compatibility: String) -> bool:
 func disclosed(id: String, compatibility: String) -> bool: return current().get("discovery",{}).get(id,"") == compatibility
 func note(segment: String, compatibility: String, anchor: Vector3, text: String, limit: int, id = "") -> Dictionary:
 	if not disclosed(segment,compatibility) or not anchor.is_finite(): return fail("A currently disclosed compatible note anchor is required.")
-	var value = text.strip_edges()
 	if not valid_text(text,limit): return fail("Enter 1–%d characters without control codes." % limit)
 	var m = current()
 	if not id.is_empty() and not m.notes.has(id): return fail("The selected note is stale.")
 	if id.is_empty():
 		if state.serial >= 9007199254740990: return fail("Note identity exhausted.")
 		state.serial += 1; id = "map-note-"+str(int(state.serial))
-	m.notes[id] = {"id":id,"segment":segment,"compatibility":compatibility,"anchor":C.vector(anchor),"text":value}
+	m.notes[id] = {"id":id,"segment":segment,"compatibility":compatibility,"anchor":C.vector(anchor),"text":text}
 	return {"ok":true,"id":id}
 func remove(id: String) -> Dictionary:
 	var m = current()
@@ -113,10 +112,17 @@ func remove(id: String) -> Dictionary:
 	m.notes.erase(id); return {"ok":true}
 ## Only committed authored routes qualify. Attempts, Recall and matching
 ## coordinates alone cannot teach the player a connection.
+static func _digest(value: Variant) -> bool:
+	return value is String and value.length() == 64 and value.to_lower() == value and value.is_valid_hex_number(false) and value[0] not in ["+","-"]
+
+static func binding(value: Dictionary) -> bool:
+	return value.segment is String and value.segment.begins_with("segment-") and _digest(value.segment.substr(8)) and _digest(value.compatibility) and C.finite_vector(value.anchor,8192)
+
 func learned_route(outcome: Dictionary) -> Dictionary:
-	if not D.keys(outcome,["status","authored_route","route_compatibility","visit","source","destination"]) or outcome.status != "committed" or not D.IDs.valid_id(outcome.authored_route) or not outcome.route_compatibility is String or outcome.route_compatibility.length() != 64 or outcome.visit != state.active.get("visit"): return fail("Successful compatible authored directed-route outcome required.")
+	if state.active.is_empty() or state.active.has("interior"): return fail("Active dungeon required.")
+	if not D.keys(outcome,["status","authored_route","route_compatibility","visit","source","destination"]) or outcome.status != "committed" or not D.IDs.valid_id(outcome.authored_route) or not _digest(outcome.route_compatibility) or outcome.visit != state.active.get("visit"): return fail("Successful compatible authored directed-route outcome required.")
 	for endpoint in [outcome.source,outcome.destination]:
-		if not D.keys(endpoint,["segment","compatibility","anchor"]) or not C.finite_vector(endpoint.anchor): return fail("Compatible typed route endpoints required.")
+		if not D.keys(endpoint,["segment","compatibility","anchor"]) or not binding(endpoint): return fail("Compatible typed route endpoints required.")
 	var key: String = outcome.authored_route+":"+outcome.source.segment+":"+outcome.destination.segment
 	# A moving support or a different disclosed face can rebind an endpoint.
 	# Replace that old projection of this portal, preserving other portals.
@@ -141,30 +147,32 @@ func validate(p: Dictionary) -> Dictionary:
 		seen[site] = true
 	for site: String in p.maps:
 		var m: Variant = p.maps[site]
-		if not D.keys(m,["site","interior","layout","visit","discovery","highlights","notes","routes","entrance"]) or not m.site is String or m.site.is_empty() or not m.interior is String or not m.layout is String or m.layout.is_empty() or not m.visit is String or site != address(m): return fail("Stable local knowledge scope required.")
+		if not D.keys(m,["site","interior","layout","visit","discovery","highlights","notes","routes","entrance"]) or not m.site is String or m.site.is_empty() or not m.interior is String or not m.layout is String or m.layout.is_empty() or not m.visit is String or site.length() > 1024 or site != address(m): return fail("Stable local knowledge scope required.")
 		if m.interior.is_empty():
 			if seen.has(site) == m.visit.is_empty(): return fail("Invalid dungeon recency.")
 		elif seen.has(site) or m.visit.is_empty(): return fail("Interior cannot occupy dungeon recency.")
 		if not m.entrance is Dictionary: return fail("Typed arrival cue required.")
-		if not m.entrance.is_empty() and (not D.keys(m.entrance,["segment","compatibility","anchor"]) or not m.entrance.segment is String or not m.entrance.compatibility is String or m.entrance.compatibility.length() != 64 or not C.finite_vector(m.entrance.anchor,8192)): return fail("Invalid compatible actual arrival cue.")
+		if not m.entrance.is_empty() and (not D.keys(m.entrance,["segment","compatibility","anchor"]) or not binding(m.entrance)): return fail("Invalid compatible actual arrival cue.")
 		for field in ["discovery","highlights","notes","routes"]:
 			if not m[field] is Dictionary: return fail("Typed map knowledge required.")
 		if m.visit.is_empty() and (not m.discovery.is_empty() or not m.highlights.is_empty() or not m.routes.is_empty() or not m.entrance.is_empty() or m.notes.is_empty()): return fail("Evicted map can retain notes only.")
 		for id: String in m.discovery:
-			if not id.begins_with("segment-") or id.length() != 72 or not m.discovery[id] is String or m.discovery[id].length() != 64: return fail("Typed compatible map segment required.")
+			if not id.begins_with("segment-") or not _digest(id.substr(8)) or not _digest(m.discovery[id]): return fail("Typed compatible map segment required.")
 		for id: String in m.highlights:
 			if not m.discovery.has(id) or m.highlights[id] != true: return fail("Visit highlighting must be disclosed.")
 		for id: String in m.notes:
 			var n: Variant = m.notes[id]
-			if not D.keys(n,["id","segment","compatibility","anchor","text"]) or n.id != id or not id.begins_with("map-note-") or not id.trim_prefix("map-note-").is_valid_int() or int(id.trim_prefix("map-note-")) < 1 or int(id.trim_prefix("map-note-")) > p.serial or note_ids.has(id) or not n.segment is String or not n.segment.begins_with("segment-") or not n.compatibility is String or n.compatibility.length() != 64 or not C.finite_vector(n.anchor,8192) or not n.text is String or n.text.is_empty() or n.text.length() > 2000: return fail("Invalid stable native note/anchor/text.")
+			if not D.keys(n,["id","segment","compatibility","anchor","text"]) or n.id != id or not id.begins_with("map-note-") or not id.trim_prefix("map-note-").is_valid_int() or int(id.trim_prefix("map-note-")) < 1 or int(id.trim_prefix("map-note-")) > p.serial or note_ids.has(id) or not binding(n) or not n.text is String or n.text.is_empty() or n.text.length() > 2000: return fail("Invalid stable native note/anchor/text.")
 			note_ids[id] = true
 			if id != "map-note-"+str(int(id.trim_prefix("map-note-"))): return fail("Canonical typed note identity required.")
 			if not valid_text(n.text,2000): return fail("Invalid native note control text.")
+		var directions := {}
 		for key: String in m.routes:
 			var route: Variant = m.routes[key]
-			if not D.keys(route,["authored_route","route_compatibility","source","destination"]) or not D.IDs.valid_id(route.authored_route) or not route.route_compatibility is String or route.route_compatibility.length() != 64: return fail("Invalid compatible directed route knowledge.")
+			if not D.keys(route,["authored_route","route_compatibility","source","destination"]) or not D.IDs.valid_id(route.authored_route) or not _digest(route.route_compatibility) or not m.interior.is_empty() or directions.has(route.authored_route): return fail("Invalid compatible directed route knowledge.")
+			directions[route.authored_route] = true
 			for e in [route.source,route.destination]:
-				if not D.keys(e,["segment","compatibility","anchor"]) or not e.segment is String or not e.compatibility is String or e.compatibility.length() != 64 or not C.finite_vector(e.anchor): return fail("Invalid directed endpoint.")
+				if not D.keys(e,["segment","compatibility","anchor"]) or not binding(e): return fail("Invalid directed endpoint.")
 			if key != route.authored_route+":"+route.source.segment+":"+route.destination.segment: return fail("Directed route identity changed.")
 	if p.active.is_empty(): return {"ok":not p.maps.is_empty()}
 	var active := address(p.active)

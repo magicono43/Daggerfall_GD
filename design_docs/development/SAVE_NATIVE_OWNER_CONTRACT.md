@@ -583,17 +583,30 @@ LOC captures useful character discovery, current-visit highlights, deterministic
 remembered-map ordering, typed notes/local anchors and actual arrival support.
 Runtime camera/focus/drafts, triangle resources, scan work and completed delivery
 records are excluded. Notes survive geometry eviction/incompatibility as text;
-unresolved pins remain hidden. This supersedes earlier local-profile exclusion
-of dungeon map records only; exterior/world-map and full departure/reset providers
-remain unavailable.
+unresolved pins remain hidden. The later discovery, generated visit and placed-interior
+extensions above and below govern the current composition.
 
 Required schema, CHAR identity and WORLD site/layout/visit joins reject before
 outgoing teardown. Missing required map components are incompatible, with no
 silent empty reset or old-save migration. Existing WORLD layout-definition and
 mechanism/MOVE checks remain required. Compatible segment reconciliation cannot
 waive those joins. The supported fresh non-dungeon composition emits an explicit
-disabled map component. Nonempty authored-route knowledge requires its qualified
-native provider and currently rejects; controlled learning tests do not supply it.
+disabled map component when no character map state applies.
+
+**2026-12-24 · [IMP-026 Increment 3](evidence/IMP-026-3-NOTES-2026-12-24.md).**
+The December 10 route restriction is superseded for generated classic action
+14. Preflight every active and dormant direction against the effective
+layout, occurrence, program digest and both authored layout positions.
+Reject changed or missing required sources, malformed bindings, repeated
+directions and duplicate or noncanonical note identities before replacement.
+The stored segment and compatibility must still qualify for display. An
+undisclosed, absent or moved support cannot authorize either marker.
+An optional unresolved note retains literal text and its original local
+anchor under its own scope. No coordinate search, provider fallback or
+retroactive text truncation applies. Restore current recency and highlights
+under the selected cap before scanning. UI annotation cursors, marker
+orientations derived from content and eased follows have no SAVE fields.
+Other teleport providers require separate qualification.
 
 Ordinary settled exploration, paused map/note UI and the existing supported moving
 lift capture remain supported. Drafts are discarded on replacement; committed

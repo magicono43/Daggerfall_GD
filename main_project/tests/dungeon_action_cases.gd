@@ -41,8 +41,6 @@ func run(h, course: RefCounted) -> void:
 		if h.expected.get("moved_flat",false):
 			_check_endpoint(h,m)
 		return
-	var visit: String = m.visit()
-	var gate: Dictionary = m._targets[GATE]
 	h.check("no initial story progress",false,c.dungeon_flags.read(m.scope(),42).value)
 	h.check("no unauthorised flag",false,c.dungeon_flags.set_from_action(m,m.program[SWITCH]).ok)
 	h.check("unrequested portal rejected",false,m.scripts.trigger(GATE,"direct").ok)
@@ -51,55 +49,11 @@ func run(h, course: RefCounted) -> void:
 	if h.case_mode == "rdb-play":
 		await _moving_flat(h,m,course)
 		if not h.result().ok: return
-	var reached: bool = await _portal(h,gate)
-	h.check("teleporter in reach",true,reached)
-	if reached:
-		var destination: Vector3 = m.program[GATE].destination.origin
-		var before: Vector3 = c.placement.frame_position()
-		var space: PhysicsDirectSpaceState3D = gate.node.get_world_3d().direct_space_state
-		var probe := []
-		for side: Vector3 in [Vector3.DOWN,Vector3.UP,Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(destination,destination+side*3.0,1))
-			probe.append(hit.get("position"))
-		h.observations.destination_rays = probe
-		# Block the exact exit. An adjacent clear cell must never be
-		# substituted and no route should be learned on failure.
-		var obstruction := StaticBody3D.new()
-		var shape := CollisionShape3D.new()
-		shape.shape = BoxShape3D.new()
-		shape.shape.size = Vector3(1,1,1)
-		obstruction.add_child(shape)
-		gate.node.get_parent().add_child(obstruction)
-		obstruction.global_position = destination+c.world.spatial.translation
-		await h.frames(3)
-		h.observations.blocked = await Interact.new()._click_entrance(h)
-		h.check("occupied exit preserves source",true,before.distance_to(c.placement.frame_position()) < 0.05)
-		h.check("blocked exit discloses nothing",0,c.automap.memory.current().routes.size())
-		obstruction.free()
-		await h.frames(3)
-		if not h.result().ok: return
-		if h.rendered: await h.capture(h.host,"teleporter")
-		var click := await Interact.new()._click_entrance(h)
-		var after: Vector3 = c.placement.frame_position()
-		h.observations.teleport = {"click":click,"start":before,"end":after,"destination":destination}
-		h.check("actual teleport",true,after.distance_to(destination) < 1.0 and before.distance_to(after) > 20.0)
-		h.check("teleport retains visit",visit,m.visit())
-		h.check("learned one directed connection",1,c.automap.memory.current().routes.size())
-		h.key(KEY_W,true)
-		await h.frames(3)
-		h.key(KEY_W,false)
-		h.check("short landing hold",true,m.scripts.landing_hold() and after.distance_to(c.placement.frame_position()) < 0.05)
-		for i in 120:
-			if not m.scripts.landing_hold(): break
-			await h.frames(1)
-		h.check("landing hold released",false,m.scripts.landing_hold())
-		if h.rendered:
-			await h.capture(h.host,"landing")
-			await _map(h,m)
-			if not h.result().ok: return
+	await exercise_gate(h,m,false)
+	if not h.result().ok: return
 	var control: Dictionary = m._targets[SWITCH]
 	h.check("linked control initially closed",true,doors.any(func(s: Dictionary): return not s.open))
-	reached = await course._reach(h,control)
+	var reached: bool = await course._reach(h,control)
 	h.observations.control_reach = h.observations.get("reach",{})
 	h.check("flat control in reach",true,reached)
 	if reached:
@@ -235,7 +189,7 @@ func _map(h, m: Node) -> void:
 		event.pressed = true
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.double_click = true
-		event.position = view.screen_point(points[1])
+		event.position = preload("res://tests/automap_marker_input.gd").pixel(view,route.authored_route+":1")
 		view.map_input(event,view._map)
 		h.check("double click starts portal pan",true,not view._portal_pan.is_empty())
 		for i in 165:
@@ -358,3 +312,54 @@ func _walk(h, m: Node, key: String) -> void:
 	elif key == HURT: h.check("health removed once",int(before.health)-(7 if h.case_mode == "rdb-mod-play" else 2),after.get("health"))
 	else: h.check("magicka drained once",maxi(0,int(before.magicka)-3),after.get("magicka"))
 
+
+func exercise_gate(h, m: Node, natural: bool) -> void:
+	var c: RefCounted = h.core
+	var visit: String = m.visit()
+	var gate: Dictionary = m._targets[GATE]
+	var reached: bool = await _portal(h,gate)
+	h.check("teleporter in reach",true,reached)
+	if reached:
+		var destination: Vector3 = m.program[GATE].destination.origin
+		var before: Vector3 = c.placement.frame_position()
+		var space: PhysicsDirectSpaceState3D = gate.node.get_world_3d().direct_space_state
+		var probe := []
+		for side: Vector3 in [Vector3.DOWN,Vector3.UP,Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(destination,destination+side*3.0,1))
+			probe.append(hit.get("position"))
+		h.observations.destination_rays = probe
+		# Block the exact exit. An adjacent clear cell must never be
+		# substituted and no route should be learned on failure.
+		var obstruction := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		shape.shape = BoxShape3D.new()
+		shape.shape.size = Vector3(1,1,1)
+		obstruction.add_child(shape)
+		gate.node.get_parent().add_child(obstruction)
+		obstruction.global_position = destination+c.world.spatial.translation
+		await h.frames(3)
+		h.observations.blocked = await Interact.new()._click_entrance(h)
+		h.check("occupied exit preserves source",true,before.distance_to(c.placement.frame_position()) < 0.05)
+		h.check("blocked exit discloses nothing",0,c.automap.memory.current().routes.size())
+		obstruction.free()
+		await h.frames(3)
+		if not h.result().ok: return
+		if h.rendered: await h.capture(h.host,"teleporter")
+		var click := await Interact.new()._click_entrance(h)
+		var after: Vector3 = c.placement.frame_position()
+		h.observations.teleport = {"click":click,"start":before,"end":after,"destination":destination}
+		h.check("actual teleport",true,after.distance_to(destination) < 1.0 and before.distance_to(after) > 20.0)
+		h.check("teleport retains visit",visit,m.visit())
+		h.check("learned one directed connection",1,c.automap.memory.current().routes.size())
+		h.key(KEY_W,true)
+		await h.frames(3)
+		h.key(KEY_W,false)
+		h.check("short landing hold",true,m.scripts.landing_hold() and after.distance_to(c.placement.frame_position()) < 0.05)
+		for i in 120:
+			if not m.scripts.landing_hold(): break
+			await h.frames(1)
+		h.check("landing hold released",false,m.scripts.landing_hold())
+		if h.rendered:
+			await h.capture(h.host,"landing")
+			if not natural: await _map(h,m)
+			if not h.result().ok: return
