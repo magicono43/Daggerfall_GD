@@ -70,6 +70,7 @@ static func _marker(x: int) -> Dictionary:
 	return Mods.envelope(Mods.DOMAIN,"packs/classic","patch",[{"id":"gothway","value":{"markers":[marker]}}])
 
 var timing: RefCounted
+var clue := 0
 
 static func install(h) -> bool:
 	if h.stage.begins_with("town-fast-quest"): return load("res://tests/quest_play_cases.gd").install(h)
@@ -260,6 +261,27 @@ func outside(h, loaded: bool) -> void:
 	if h.stage.begins_with("town-fast-quest"):
 		timing = load("res://tests/quest_time_cases.gd").new()
 		if not timing.start_activity(h): return
+		if FileAccess.file_exists(h.sandbox.path_join("quest-sites")):
+			var setup := preload("res://tests/quest_execution_cases.gd")
+			var r: RefCounted = h.core.quests
+			var request := setup.request(h.core,2,setup.PACK+"clue","",0)
+			request.mode = "scheduled"
+			h.check("no inferred settlement","missing_origin",r.start(h.core.provider,request).kind)
+			request.settlement = HOME
+			var initial: int = w.discovery.revision
+			h.check("queued no knowledge",true,r.start(h.core.provider,request).kind=="queued" and w.discovery.revision==initial)
+			if not h.result().ok: return
+			var image: Dictionary = r.snapshot()
+			h.check("pending origin retained",true,not image.is_empty() and r.restore(h.core.provider,w._scope,image))
+			await h.frames(10)
+			clue = r.start(h.core.provider,request).get("instance",0)
+			h.check("real bound route",true,clue==2 and r.acknowledge(h.core.provider,w._scope,2) and r.view(clue).sites.road.site==target and r.view(clue).journal==["1"])
+			if not h.result().ok: return
+			for id in ["words","rumor","secret"]:
+				var result: Dictionary = w.discovery.site(w._scope,"packs/lantern.pack#"+id)
+				h.check("clue "+id,{"words":"none","rumor":"partial","secret":"exact"}[id],result.get("precision"))
+				if id!="secret": h.check("no exact player data "+id,true,not result.has("name") and not result.has("pixel"))
+			if not h.result().ok: return
 	if h.stage=="town-fast-live":
 		h.shell.windows.no_ui_pause = true
 		await map.press(h,KEY_M)
@@ -267,6 +289,12 @@ func outside(h, loaded: bool) -> void:
 		if not h.result().ok: return
 	elif not await map._open(h,KEY_M,"world"): return
 	var v: Control = h.shell.place_map
+	if clue:
+		var hits: Array = v.destinations.search("Lantern Couriers").rows
+		h.check("exact ranks first among fuzzy matches",true,not hits.is_empty() and hits.front().id=="packs/lantern.pack#secret")
+		h.check("Find sees exact twin only",["packs/lantern.pack#secret"],hits.filter(func(row):return row.id.begins_with("packs/lantern.pack#")).map(func(row):return row.id))
+		h.check("preview cannot select partial",false,v.destinations.choose("packs/lantern.pack#rumor","pin").ok)
+		if not h.result().ok: return
 	if h.stage=="town-fast-retry":
 		# Controlled regional dawn at 14:00 and dusk at 15:00. The MAGIC
 		# career provider must apply its 12-point hourly pulse at dawn only.
@@ -316,6 +344,14 @@ func outside(h, loaded: bool) -> void:
 	if not h.result().ok or h.stage=="town-fast-setup":
 		if v.active(): v.close()
 		return
+	if clue:
+		var before := funds(h.core)
+		await map.press(h,KEY_E)
+		h.check("cancel quote leaves objective pending",true,not h.core.travel.active() and h.core.travel._draft.is_empty() and funds(h.core)==before and h.core.quests.view(clue).tasks.arrive.run==0)
+		if not h.result().ok: return
+		v.select_place(target,"picker")
+		h.check("unchanged destination on reselection",true,v.dialog.kind=="preview" and v.dialog.token.get("site")==target)
+		if not h.result().ok: return
 	if h.stage=="town-fast-live" and h.result().ok:
 		var opened: int = h.core.travel._draft.terms.start
 		await h.frames(8)
@@ -720,6 +756,11 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	h.check("ready",true,c.gates.simulation() and w.playable(w._scope))
 	if timing!=null:
 		timing.finish_activity(h,interrupt)
+		if clue:
+			await h.frames(10)
+			var state: Dictionary = c.quests.view(clue)
+			h.observations.quest_site = state
+			h.check("arrival and independent observer",true,state.locals.arrived==not interrupt and state.locals.other==not interrupt and state.tasks.arrive.run==int(not interrupt) and state.tasks.arrive.claim.is_empty())
 		if not h.result().ok: return
 	var endpoint: Dictionary = finished[0][4]
 	if interrupt:
@@ -783,6 +824,64 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 			var link: Dictionary = job.unit.doors[id].link.exterior
 			h.observations.doors[id] = [job.unit.root.global_position+link.position-w.spatial.translation,link.normal]
 	if h.stage in ["town-fast-writer","town-fast-mod"]: await h._save("outside")
+	if clue and h.result().ok: await _rapid(h)
+
+func _rapid(h) -> void:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	var r: RefCounted = c.quests
+	var request := {"session":w._scope,"layout":w._state.layout,"generation":w.spatial.generation(),"intent":"general","site":AWAY}
+	var denied := func(_ticket,_site,_marker): return false
+	var allow := func(_ticket,_site,_marker): return true
+	var frame: RefCounted = w.spatial
+	var baseline: Dictionary = r.view(clue)
+	var result: Dictionary = w.crossing.teleport(c.provider,request,denied)
+	h.check("denied arrival",true,not result.ok and r.view(clue)==baseline and w.presence(w._scope).town==AWAY)
+	if not h.result().ok: return
+	var delivered := []
+	var copy := func(change): delivered.append(change)
+	w.context_changed.connect(copy)
+	var box := preload("res://scripts/data/exterior_areas.gd").box(w.residency.site(AWAY).area)
+	var outside := Vector3(box.end.x+5,0,862.5)
+	var terrain: Dictionary = w.residency._window.coverage.at(outside+frame.translation)
+	h.observations.edge = [box,outside,terrain]
+	h.check("ready terrain beyond Burgley",true,terrain.available)
+	if not h.result().ok:
+		w.context_changed.disconnect(copy)
+		return
+	outside.y = terrain.local_y-frame.translation.y+0.935
+	for destination in ["outside",AWAY]:
+		if destination=="outside":
+			request.erase("site")
+			request.intent = "coordinate"
+			request.point = {"position":[outside.x,outside.y,outside.z],"yaw":0.0}
+		else:
+			request.erase("point")
+			request.intent = "general"
+			request.site = destination
+		request.generation = frame.generation()
+		result = w.crossing.teleport(c.provider,request,allow)
+		if result.get("kind")=="pending":
+			for tick in 480:
+				if not w.crossing.busy(): break
+				await h.frames(1)
+			if not h.outcomes.is_empty(): result = h.outcomes.back()
+		h.observations["teleport_"+destination] = [result,r.view(clue).tasks]
+		h.check("committed teleport "+destination,true,result.ok and (w.presence(w._scope).town==AWAY)==(destination==AWAY))
+		if not h.result().ok:
+			w.context_changed.disconnect(copy)
+			return
+	w.context_changed.disconnect(copy)
+	var state: Dictionary = r.view(clue)
+	h.check("pending out and back before pass",true,not state.tasks.depart.claim.is_empty() and not state.tasks.arrive.claim.is_empty() and not delivered.is_empty())
+	if not h.result().ok: return
+	r.sites.changed(frame,delivered.back())
+	var image: Dictionary = r.snapshot()
+	h.check("pending restore with no duplicate delivery",true,r.view(clue)==state and not image.is_empty() and r.restore(c.provider,w._scope,image) and state==r.view(clue))
+	if not h.result().ok: return
+	await h.frames(12)
+	state = r.view(clue)
+	h.check("consume actual crossings only",true,state.locals.departed and state.tasks.depart.run==1 and state.tasks.arrive.run==2 and state.tasks.second.run==2 and state.tasks.arrive.claim.is_empty())
 
 ## Landing faces the protected street. After the motion sample, turn to
 ## a visible walker without moving the player or changing any placement.

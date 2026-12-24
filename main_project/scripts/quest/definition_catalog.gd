@@ -148,6 +148,53 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 func _issue(issues: Array, d: Dictionary, span: Dictionary, key: String, reason: String) -> void:
 	issues.append(d.source.merged(span).merged({"code":"invalid_link","target":key,"expected":reason,"reason":reason+" · "+key}))
 
+func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
+	var site_inputs := preload("res://scripts/data/quest_site_inputs.gd").new(read,layouts)
+	var issues := []
+	for d: Dictionary in _definitions.values():
+		for id in d.model.resources:
+			var resource: Dictionary = d.model.resources[id]
+			if resource.has("destination") and not read.routes.has("host/"+resource.host):
+				_issue(issues,d,d.spans["resource:"+id],id,"Missing travel host "+resource.host)
+			var spec: Dictionary = resource.get("site",{})
+			if spec.is_empty(): continue
+			var span: Dictionary = d.spans["resource:"+id]
+			var layout := {}
+			if spec.has("layout"):
+				layout = site_inputs.lookup("layout.inputs",spec.layout)
+				if layout.get("kind")!="layout":
+					_issue(issues,d,span,id,"Missing layout "+spec.layout)
+					continue
+			for t in spec.tiers:
+				# An explicit layout already fixes a location, even on a
+				# relative tier. Check its named slots during publication.
+				if not layout.is_empty() and not t.has("sites"):
+					t.sites = [layout.data.location]
+				for region in t.get("regions",[]):
+					if site_inputs.lookup("geography.inputs",region).get("kind")!="region":
+						_issue(issues,d,span,id,"Missing region "+region)
+				for key in t.get("sites",[]):
+					var site := site_inputs.geography(key)
+					if site.is_empty():
+						_issue(issues,d,span,id,"Missing location "+key)
+						continue
+					var tier: Dictionary = t.duplicate()
+					tier.erase("issuer")
+					var rows := site_inputs.expand(site,spec,tier,{})
+					# Freeze only pure, compact winning options. No claim or draw.
+					if spec.kind!="building":
+						if not t.has("resolved"): t.resolved = {}
+						t.resolved[key] = rows
+					if rows.is_empty() or (t.has("regions") and site.region not in t.regions):
+						_issue(issues,d,span,id,"Incompatible type, scope, layout or required slots "+key+" "+str(spec.get("links",{}).keys()))
+						continue
+					if not rows.any(func(row):return preload("res://scripts/quest/site_bindings.gd").reserve(row,[]).has("links")):
+						_issue(issues,d,span,id,"Insufficient or unresolved placement capacity "+key)
+					for name in spec.get("links",{}):
+						if not rows.any(func(row):return row.options[name].size()==spec.links[name].slots.size()):
+							_issue(issues,d,span,id,"Missing or wrong-purpose slot "+key+"/"+name)
+	return issues
+
 func _check_stories(issues: Array) -> void:
 	for d: Dictionary in _definitions.values():
 		for id: String in d.model.resources:

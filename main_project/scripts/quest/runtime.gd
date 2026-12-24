@@ -5,10 +5,13 @@ const Catalog = preload("res://scripts/quest/definition_catalog.gd")
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Ports = preload("res://scripts/quest/execution_ports.gd")
 const Reconstruction = preload("res://scripts/quest/reconstruction.gd")
-const BUILTIN := ["@quest:when","@quest:set","@quest:clear","@quest:has-item","@quest:has-category","@quest:clicked","@quest:schedule",
+const BUILTIN := ["@quest:present-type","@quest:enter-type","@quest:exit-type","@quest:present","@quest:enter","@quest:exit",
+	"@quest:when","@quest:set","@quest:clear","@quest:has-item","@quest:has-category","@quest:clicked","@quest:schedule",
 	"@quest:start-clock","@quest:stop-clock","@quest:restart-clock","@quest:before","@quest:expired","@quest:window",
 	"@quest:end","@quest:fail","@quest:write","@quest:unset","@quest:latest","@quest:journal","@quest:link","@quest:follow"]
 const PERIOD_NS := 100000000
+const Sites = preload("res://scripts/quest/site_bindings.gd")
+var sites := Sites.new(self)
 var episodes := preload("res://scripts/quest/recovery.gd").new(self)
 var journal := preload("res://scripts/quest/journal.gd").new(self)
 var _core: WeakRef
@@ -38,6 +41,7 @@ var _outcomes := {}
 var _latest := {}
 var _flags := {}
 var _cleanup := {}
+var _operation := {}
 var _parents := {} # Child instance -> waiting parent and action
 var _links := {} # Scheduled order -> parent and action
 
@@ -50,6 +54,7 @@ func core() -> RefCounted:
 	return _core.get_ref()
 
 func retire(_session: String) -> void:
+	sites = Sites.new(self)
 	episodes.reset()
 	journal.reset()
 	_observer = null
@@ -58,6 +63,7 @@ func retire(_session: String) -> void:
 	_latest = {}
 	_flags = {}
 	_cleanup = {}
+	_operation = {}
 	_parents = {}
 	_links = {}
 	_pending = {}
@@ -289,7 +295,7 @@ func _resolve(id: String) -> Dictionary:
 		for step in d.model.get("cleanup",[]):
 			if not ports.supports("cleanup-"+step): return refused("unavailable_cleanup").merged({"definition":d.id,"span":d.spans["cleanup:"+step]})
 		for t: Dictionary in d.model.tasks:
-			if t.mode=="event" and not t.has("interaction"): return refused("unavailable_event")
+			if t.mode=="event" and not t.has("interaction") and not t.has("crossing"): return refused("unavailable_event")
 
 			for n in t.commands.size():
 				var cmd: Dictionary = t.commands[n]
@@ -308,7 +314,8 @@ func _resolve(id: String) -> Dictionary:
 	return result
 
 func _shape(r: Dictionary) -> bool:
-	if r.size()!=12 or r.get("session")!=scope or r.get("character")!=_character: return false
+	if r.has("settlement") and (not r.settlement is String or r.get("giver")!=""): return false
+	if r.size()!=12+int(r.has("settlement")) or r.get("session")!=scope or r.get("character")!=_character: return false
 	if not r.get("definition") is String or not r.get("origin") is String or r.origin.is_empty(): return false
 	if not r.get("giver") is String or not r.get("faction") is int or r.faction<0: return false
 	if not r.get("offer") is Dictionary or not r.get("prerequisites") is Array: return false
@@ -340,7 +347,7 @@ func chain(parent: Dictionary, id: String, operation: String, call: Dictionary) 
 			if not _parents.has(ancestor): break
 			ancestor = _parents[ancestor].parent
 	var result := _submit({"session":scope,"character":_character,"definition":id,"giver":parent.giver,"faction":parent.faction,
-		"offer":{},"prerequisites":[],"wait":false,"mode":"scheduled","origin":operation,"sequence":0,"after":0})
+		"offer":{},"prerequisites":[],"wait":false,"mode":"scheduled","origin":operation,"sequence":0,"after":0},parent.origin)
 	if call.id!="@quest:schedule":
 		if result.kind=="consumed":
 			parent.locals[call.args.back().value] = true
@@ -350,7 +357,8 @@ func chain(parent: Dictionary, id: String, operation: String, call: Dictionary) 
 			_links[result.order] = {"parent":parent.instance,"operation":operation}
 	return result
 
-func _submit(request: Dictionary) -> Dictionary:
+func _submit(request: Dictionary, inherited := {}) -> Dictionary:
+	if request.giver.is_empty() and inherited.has("id"): request.settlement = inherited.id
 	var found := _resolve(request.definition)
 	if not found.ok:
 		var target: String = found.get("definition",request.definition)
@@ -361,10 +369,12 @@ func _submit(request: Dictionary) -> Dictionary:
 	if request.mode not in model.starts or (request.wait and model.policy.attachment!="wait"): return refused("invalid_policy")
 	if request.after!=0 and not _pending.has(request.after): return refused("missing_dependency")
 	if model.policy.once and taken(request.definition): return refused("consumed")
+	var geographic := sites.origin(request,model)
+	if geographic.has("error"): return refused(geographic.error)
 	_order += 1
 	var order := _order
 	var result := {"ok":true,"kind":"queued","order":order}
-	_pending[order] = {"input":request,"depends":request.after,"source":found.value,"result":result,"children":[]}
+	_pending[order] = {"input":request,"depends":request.after,"source":found.value,"origin":geographic,"result":result,"children":[]}
 	if request.after: _pending[request.after].children.append(order)
 	if request.sequence>0:
 		_sequence = request.sequence
@@ -427,8 +437,21 @@ func _activate(order: int) -> void:
 		_finish(order,status if status!="ready" else "eligibility_lost")
 		return
 	var q := Pass.new(p.source,r,_serial+1,now.timestamp)
+	if p.origin!=sites.origin(r,p.source.model):
+		_finish(order,"origin_changed")
+		return
+	q.state.origin = p.origin
+	var staged := {}
+	var generation := sites.generate(q,staged)
+	if not generation.is_empty():
+		_finish(order,generation)
+		return
 	if not _attach(q):
 		_finish(order,"binding_failed")
+		return
+	if not q.state.sites.is_empty() and (not current() or not sites.validate(q,sites._used(),staged) or not sites.compatible(q)):
+		_detach(q,true)
+		_finish(order,"claim_changed")
 		return
 	if not book.activate(q):
 		_detach(q,true)
@@ -436,6 +459,7 @@ func _activate(order: int) -> void:
 		return
 	_serial += 1
 	_instances[_serial] = q
+	sites.register(q)
 	if not q.wake.is_empty(): _awake.append(_serial)
 	if policy.once: _history[r.definition] = true
 	_finish(order,"committed",_serial)
@@ -526,7 +550,7 @@ func retry(owner: Object, token: Dictionary, action: String) -> bool:
 		var state: Dictionary = _instances[id].state
 		var link: Dictionary = state.links[f.operation]
 		var result := _submit({"session":scope,"character":_character,"definition":link.target,"giver":state.giver,"faction":state.faction,
-			"offer":{},"prerequisites":[],"wait":false,"mode":"scheduled","origin":f.operation,"sequence":0,"after":0})
+			"offer":{},"prerequisites":[],"wait":false,"mode":"scheduled","origin":f.operation,"sequence":0,"after":0},state.origin)
 		if result.kind=="consumed":
 			link.result = "unavailable"
 			episodes.resolve(id)
@@ -560,6 +584,8 @@ func drop(owner: Object, session: String, id: int, task: String) -> bool:
 	q.rebuild()
 	if q.wake.is_empty(): _awake.erase(id)
 	_detach(q)
+	sites.remove(id)
+	sites.register(q)
 	return true
 
 ## End-of-lifetime handoff only. No completion, rewards or tombstone implied.
@@ -574,6 +600,8 @@ func release(owner: Object, session: String, id: int) -> bool:
 		if not s.claim.is_empty() or not s.receipts.is_empty(): return false
 	book.index_instance(q,false)
 	_detach(q,true)
+	sites.release_members(q)
+	sites.remove(id)
 	_instances.erase(id)
 	_awake.erase(id)
 	return true
@@ -690,6 +718,8 @@ func _commit_end(q: RefCounted) -> void:
 	s.terminal = true
 	book.index_instance(q,false)
 	_detach(q,true)
+	sites.release_members(q)
+	sites.remove(id)
 	_instances.erase(id)
 	_awake.erase(id)
 	if _parents.has(id):
@@ -706,6 +736,24 @@ func _commit_end(q: RefCounted) -> void:
 			core().diagnostic.emit("QUEST observer failed after ending "+str(id))
 	if scope==session and _cleanup.has(id): _clean(id,q.definition)
 
+func deliver(op: Dictionary, reconcile: bool) -> Dictionary:
+	_operation = op
+	var response: Dictionary = ports.effect(op.duplicate(true),reconcile)
+	_operation = {}
+	return response
+
+func authorizes_disclosure(op: Dictionary) -> bool:
+	if not _busy or not current() or self!=core().quests or core().saves.current_character()!=_character: return false
+	if op.is_empty() or op!=_operation or op.get("session")!=scope: return false
+	if op.get("owner")=="site": return _cleanup.has(op.instance) and _outcomes.has(op.instance)
+	if op.get("command")!="@quest:reveal" or not _instances.has(op.instance): return false
+	var q: RefCounted = _instances[op.instance]
+	if q.state.resume<0 or not q.state.sites.has(op.place): return false
+	var task: Dictionary = q.definition.model.tasks[q.state.resume]
+	var cursor: Dictionary = q.state.tasks[task.id]
+	var command: Dictionary = task.commands[cursor.next]
+	return command.id==op.command and command.args[0].value==op.place and op.id==q.operation_id(task.id,cursor.run,cursor.next)
+
 func _clean(id: int, source := {}) -> void:
 	var prior: Dictionary = _cleanup[id]
 	if source.is_empty():
@@ -721,7 +769,9 @@ func _clean(id: int, source := {}) -> void:
 		var owner: String = source.model.cleanup[step]
 		var key := "cleanup-%d/%d"%[id,step]
 		var op := {"instance":id,"session":scope,"id":key,"owner":owner}
+		_operation = op
 		var result: Dictionary = ports.cleanup(op.duplicate(),prior.get("kind")=="uncertain")
+		_operation = {}
 		if not current() or scope!=op.session: return
 		var kind := Ports.decision(op,result)
 		if kind!="committed":

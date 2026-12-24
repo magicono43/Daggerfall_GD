@@ -50,8 +50,10 @@ IMP-028, IMP-032 and IMP-033 have their listed prerequisite contributions.
 [IMP-028 Increment 1](evidence/IMP-028-1-QUEST-2026-12-24.md#user-acceptance)
 is accepted through `9573e5de` and [Increment 2](evidence/IMP-028-2-QUEST-2026-12-24.md#user-acceptance)
 through `40c5f89c`. [Increment 3](evidence/IMP-028-3-QUEST-2026-12-24.md#user-acceptance)
-is accepted through `6cea101e`. [Increment 4](evidence/IMP-028-4-QUEST-2026-12-24.md)
-is implemented for review. IMP-029 and IMP-050 still require parent IMP-028.
+is accepted through `6cea101e`. [Increment 4 and parent IMP-028](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance)
+are accepted through `a3c543cf`. IMP-029 and IMP-050 have their listed
+prerequisites. IMP-053 still needs IMP-038 and IMP-052.
+[IMP-029 Increment 1](evidence/IMP-029-1-SITES-2026-12-24.md) is implemented for review. The parent remains open.
 IMP-032 and IMP-033 await user direction on scope.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.
@@ -369,7 +371,8 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-027 Increment 2](handoffs/IMP-027-INCREMENT-2-PROMPT.md) | [Placed people and services accepted](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance) at `cc214a2b`, including visits after Fast Travel and native load. |
 | [IMP-027 Increment 3, names and property](handoffs/IMP-027-INCREMENT-3-PROMPT.md) | [Increment 3 and IMP-027 accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance) at `7a6a51b2`. Later quest, dialogue, trade and legal decisions need their respective owners. |
 | [IMP-026 Increment 3, notes and teleporter markers](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) · accepted | At `cf7b9993`, occupied rooms and generated dungeon actions exercise scoped automap state. |
-| [IMP-026 Increment 4 and parent](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance) · accepted | World persistence through `2eeae8da` satisfies the IMP-026 prerequisite for IMP-029 and IMP-038. IMP-029 still requires IMP-028. |
+| [IMP-026 Increment 4 and parent](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance) · accepted | World persistence through `2eeae8da` satisfies the IMP-026 prerequisite for IMP-029 and IMP-038. |
+| [IMP-028 Increment 4 and parent](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) · accepted | Quest execution and recovery through `a3c543cf` satisfy the IMP-028 prerequisite for IMP-029, IMP-050 and IMP-053. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

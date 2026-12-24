@@ -15,7 +15,7 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 	definition = source
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
 		"faction":request.faction,"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
-		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"links":{}}
+		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"links":{},"origin":{},"sites":{},"needed":{}}
 	for id: String in source.model.resources:
 		if source.model.resources[id].kind=="variable": state.locals[id] = false
 	for i in source.model.tasks.size():
@@ -61,6 +61,11 @@ func _read(runtime: RefCounted, key: String) -> bool:
 func _condition(runtime: RefCounted, call: Dictionary, clicked: bool) -> bool:
 	var arg: Dictionary = call.args[0]
 	match call.id:
+		"@quest:enter","@quest:exit","@quest:enter-type","@quest:exit-type": return clicked
+		"@quest:present-type": return runtime.sites.typed(call,runtime.core().world.spatial._view)
+		"@quest:present":
+			var frame: RefCounted = runtime.core().world.spatial
+			return runtime.sites.contains(state.sites[arg.value],frame._view,frame._pose-frame.translation)
 		"@quest:before","@quest:expired":
 			var clock: Dictionary = state.clocks.get(arg.value,{})
 			if call.id=="@quest:expired": return clock.get("status")=="expired"
@@ -160,17 +165,20 @@ func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionar
 			if not child.ok: return {"kind":"rejected","reason":child.kind}
 		_:
 			var op := {"session":runtime.scope,"id":operation_id(t.id,s.run,ordinal),"command":call.id,"args":call.args.duplicate(true)}
+			if call.id=="@quest:reveal":
+				op.instance = state.instance
+				op.place = arg
 			if call.id=="@quest:say": op.lines = definition.model.messages[str(arg)].duplicate()
 			if call.id=="@quest:give":
 				op.resource = definition.model.resources[arg].duplicate(true)
-			var outcome: Dictionary = runtime.ports.effect(op.duplicate(true),reconcile)
+			var outcome: Dictionary = runtime.deliver(op,reconcile)
 			var kind := preload("res://scripts/quest/execution_ports.gd").decision(op,outcome)
 			if kind!="committed": return {"kind":kind}
 			if call.id=="@quest:give":
 				var receipt := {"id":op.id,"ordinal":ordinal,"value":outcome.receipt}
 				if not runtime.core()._plain_data(receipt,true) or not runtime.ports.compatible(receipt): return {"kind":"uncertain"}
 				return {"kind":"committed","receipt":outcome.receipt}
-			return {"kind":"committed","break":true}
+			return {"kind":"committed","break":call.id=="@quest:say"}
 	return {"kind":"committed"}
 
 func advance(runtime: RefCounted) -> void:
@@ -180,6 +188,12 @@ func advance(runtime: RefCounted) -> void:
 	if retrying and not runtime.episodes.attempts.has(state.instance): return
 	_read_error = ""
 	_read_ordinal = -1
+	if fault.get("kind")=="resource_unavailable" and not state.sites.is_empty():
+		if not runtime.sites.retry_ready(self):
+			if runtime.episodes.attempts.has(state.instance): runtime.episodes.suspend(self,fault.duplicate(true))
+			return
+		runtime.sites._attach(self,runtime.core().world.spatial._view)
+		if not runtime.episodes.attempts.has(state.instance): return
 	if fault.get("kind")!="uncertain" and not runtime.ports.update_resources(state,definition.model):
 		if runtime.current(): runtime.episodes.suspend(self,{"kind":"resource_unavailable"})
 		return
@@ -207,6 +221,7 @@ func advance(runtime: RefCounted) -> void:
 			_flush_repeats(runtime,state.clocks[t.id].due if t.mode=="deadline" else 9223372036854775807)
 		state.resume = i
 		runtime.count("tasks")
+		var remaining: int = s.claim.get("remaining",0)
 		var completed := _visit(runtime,t,s)
 		if not _read_error.is_empty():
 			var ordinal: int = s.next if _read_ordinal<0 else _read_ordinal
@@ -215,6 +230,8 @@ func advance(runtime: RefCounted) -> void:
 		if not completed: return
 		state.resume = -1
 		if s.dropped or t.mode in ["event","entry","deadline","closing"]: wake.erase(i)
+		if remaining>1 and state.closing.is_empty(): claim(i,{"crossing":t.crossing,"remaining":remaining-1})
+		if t.mode=="rising" and t.commands.size()>1 and t.commands[0].id in ["@quest:present","@quest:present-type"] and t.commands[1].role=="operation": wake.erase(i)
 		if t.mode in ["deadline","closing"]: s.on = false
 		if t.mode=="deadline": pending_deadlines.erase(t.id)
 		if not state.closing.is_empty():

@@ -14,7 +14,9 @@ var sequence := 0
 static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var author := Pack.new()
-	author.runnable(mods.root,true)
+	author.runnable(mods.root,true,FileAccess.file_exists(h.sandbox.path_join("quest-sites")),h.stage.begins_with("town-fast") or FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")))
+	if h.stage=="town-placed-quest-read" and FileAccess.file_exists(h.sandbox.path_join("quest-sites")) and not FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")):
+		author.add_annex(mods.root)
 	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
 		author.write(mods.root.path_join("Overrides/recovery.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,en,quest.resource,replace,en,false,false,,false,Une ressource est indisponible.\n")
 	return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")
@@ -115,6 +117,12 @@ func play(h,room_case) -> void:
 	if not h.result().ok: return
 	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
 		await _recover(h,room_case,row,other)
+		return
+	if FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")):
+		await _knowledge(h)
+		return
+	if FileAccess.file_exists(h.sandbox.path_join("quest-sites")):
+		await _sites(h,room_case)
 		return
 	var demo := _start(h,Cases.STOCK)
 	if not h.result().ok or not await _wait(h,"information"): return
@@ -219,6 +227,180 @@ func play(h,room_case) -> void:
 	await fault._fault(h,"before",h)
 	h.check("fault route did not change live quests",false,runtime.capture_blocked())
 	if h.result().ok: await _timed(h,room_case,row)
+
+# Native coverage only after QUEST has released all processing state.
+func _knowledge(h) -> void:
+	var d: RefCounted = c.world.discovery
+	var fresh: bool = not h.expected.has("earned_flags")
+	var flags: String = c.dungeon_flags.save_revision(session)
+	var serial: int = c.world.spatial._transition
+	if fresh:
+		h.check("no initial clue",true,not d.exact(session,Cases.PACK+"secret") and d.site(session,Cases.PACK+"rumor").precision=="none")
+		if not h.result().ok: return
+		var id := _start(h,Cases.PACK+"clue")
+		if not h.result().ok: return
+		await h.frames(10)
+		h.check("earned, no entry, no outstanding facts",true,runtime.view(id).journal==["1"] and runtime.view(id).tasks.arrive.run==0 and runtime.release(c.provider,session,id) and not runtime.capture_blocked())
+		h.expected.earned_flags = flags
+	else:
+		h.check("no quest on load",true,notifications.is_empty() and runtime.sites.observers.is_empty() and not runtime.capture_blocked())
+	for key in ["secret","rumor","words"]:
+		var read: Dictionary = d.site(session,Cases.PACK+key)
+		h.check("knowledge "+key,{"secret":"exact","rumor":"partial","words":"none"}[key],read.get("precision"))
+	h.check("flags and no crossing",true,h.expected.earned_flags==c.dungeon_flags.save_revision(session) and c.world.spatial._transition==serial)
+	if fresh and h.result().ok: await h._save("occupied")
+
+class LostSiteReply extends "res://scripts/quest/execution_ports.gd":
+	var reveal := true
+	var withdraw := true
+	func effect(op: Dictionary,reconcile: bool) -> Dictionary:
+		var answer := super.effect(op,reconcile)
+		if op.command=="@quest:reveal" and answer.kind=="committed" and reveal:
+			reveal = false
+			return {}
+		return answer
+	func cleanup(op: Dictionary,reconcile: bool) -> Dictionary:
+		var answer := super.cleanup(op,reconcile)
+		if op.owner=="site" and answer.kind=="committed" and withdraw:
+			withdraw = false
+			return {}
+		return answer
+
+func _sites(h,room_case) -> void:
+	var defs: RefCounted = c.actors.definitions
+	var d: RefCounted = c.world.discovery
+	var source := Pack.Q.read(defs,defs.content_ticket(),"definition",Cases.PACK+"threshold")
+	h.check("locked loose place and stale ticket",true,source.ok and source.value.source.provider.provider=="@loose" and source.value.model.resources.destination.site.reveal=="exact" and source.value.model.resources.destination.site.tiers[0].type==2 and not Pack.Q.read(defs,defs.content_ticket()-1,"definition",ID).ok and not h.host.controller.mods.edit("night.pack","toggle").ok)
+	if not h.result().ok: return
+	var ids := []
+	var places := {}
+	runtime.measure(c.provider,session,true)
+	for i in 8:
+		ids.append(_start(h,Cases.PACK+"scout"))
+		if not h.result().ok: return
+		places[runtime.view(ids.back()).sites.anywhere.site] = true
+		if i==0:
+			h.observations.first_scout = runtime.measure(c.provider,session,false)
+			await _sample(h,"one_site")
+	await _sample(h,"eight_sites")
+	var scout: Dictionary = runtime.view(ids.front())
+	h.observations.scout = scout.sites
+	var snapshot: Dictionary = runtime.snapshot()
+	var streams: Dictionary = c.randomness.snapshot()
+	h.check("drawn destinations retained",true,places.size()>1 and not places.has(scout.origin.id) and runtime.restore(c.provider,session,snapshot) and runtime.snapshot()==snapshot and streams==c.randomness.snapshot())
+	if not h.result().ok: return
+	h.check("declared fallback, cross region and sleeping observers",true,scout.sites.town.tier==1 and scout.sites.beyond.region!=scout.origin.region and h.observations.costs.eight_sites.tasks==0)
+	for id in ids: h.check("release sites",true,runtime.release(c.provider,session,id))
+	if not h.result().ok: return
+	await _sample(h,"released_sites")
+	for test in [["empty","site_exhausted"],["late","clock_start_failed"]]:
+		sequence += 1
+		var req := Cases.request(c,sequence,Cases.PACK+test[0],actor,faction)
+		req.mode = "scheduled"
+		var count := notifications.size()
+		h.check("queued "+test[0],"queued",runtime.start(c.provider,req).kind)
+		if not h.result().ok: return
+		await h.frames(10)
+		h.check("classified "+test[0],test[1],runtime.start(c.provider,req).kind)
+		h.check("no partial publication "+test[0],true,notifications.size()==count and not runtime.taken(req.definition) and c.placed_people.reservations.is_empty() and runtime.sites.observers.is_empty() and runtime.book.exact.is_empty() and runtime.acknowledge(c.provider,session,sequence))
+		if not h.result().ok: return
+	var saved_actor := actor
+	var saved_faction := faction
+	actor = ""
+	faction = 0
+	runtime.measure(c.provider,session,true)
+	var gate := _start(h,Cases.PACK+"gate")
+	h.observations.first_gate = runtime.measure(c.provider,session,false)
+	if not h.result().ok: return
+	var binding: Dictionary = runtime.view(gate).sites.keep
+	h.observations.bound_gate = binding
+	h.check("real purpose and capacity",true,binding.links.guide.purpose=="quest" and binding.links.letter.purpose=="quest-item" and binding.links.guard.capacity==2)
+	var conflict: Dictionary = runtime.start(c.provider,Cases.request(c,sequence+1,Cases.PACK+"gate","",0))
+	sequence += 1
+	h.check("exhausted capacity before second attachment",true,conflict.kind=="site_blocked" and runtime.acknowledge(c.provider,session,sequence))
+	h.check("atomic failed move",true,not runtime.sites.relocate(c.provider,session,gate,"keep","letter",7) and runtime.view(gate).sites.keep==binding)
+	h.check("ordered compatible relocation",true,runtime.sites.relocate(c.provider,session,gate,"keep","letter",1) and runtime.view(gate).sites.keep.links.letter.placement=="placement-00006")
+	var image: Dictionary = runtime.snapshot()
+	var detached := preload("res://scripts/quest/runtime.gd").new(c)
+	for damage in ["layout","orphan","conflict"]:
+		var invalid := image.duplicate(true)
+		var row: Dictionary = invalid.active[0]
+		if damage=="layout": row.state.sites.keep.layout = "packs/classic#place-04329"
+		if damage=="orphan": row.state.needed["keep/other"] = true
+		if damage=="conflict":
+			var extra := row.duplicate(true)
+			invalid.serial += 1
+			invalid.order += 1
+			extra.state.instance = invalid.serial
+			invalid.active.append(extra)
+		invalid.erase("coherence")
+		invalid.coherence = Cases.Runtime.Reconstruction.Hash.digest(invalid)
+		h.check("reject corrupt "+damage,true,not detached.restore(c.provider,session,invalid) and detached.sites.observers.is_empty() and not detached.capture_blocked())
+	h.check("reject obsolete session",false,detached.restore(c.provider,session+"/old",image))
+	h.check("retain moved link without draw",true,not image.is_empty() and runtime.restore(c.provider,session,image) and runtime.snapshot()==image)
+	h.check("unloaded release",true,runtime.release(c.provider,session,gate))
+	if not h.result().ok: return
+	var annex := _start(h,Cases.PACK+"annex")
+	if not h.result().ok: return
+	var planned: Dictionary = runtime.view(annex).sites
+	h.observations.annex = planned
+	var pair: Dictionary = planned.twins.links
+	h.check("two copies of one marker",true,pair.a.block==pair.b.block and pair.a.record==pair.b.record and pair.a.placement!=pair.b.placement and is_equal_approx(pair.b.position[0]-pair.a.position[0],51.2))
+	h.check("distinct authored site and retained point",true,planned.hall.site!=planned.twins.site and planned.hall.pixel==planned.twins.pixel and planned.hall.links.parcel.position==[2.0,1.0,2.0] and not d.exact(session,planned.hall.site))
+	h.check("release authored placement",true,runtime.release(c.provider,session,annex))
+	if not h.result().ok: return
+	actor = saved_actor
+	faction = saved_faction
+	var port := LostSiteReply.new(c)
+	port.shell = runtime.ports.shell
+	runtime.ports = port
+	var before: int = d.revision
+	runtime.measure(c.provider,session,true)
+	var id := _start(h,Cases.PACK+"threshold")
+	h.observations.first_shop = runtime.measure(c.provider,session,false)
+	if not h.result().ok: return
+	var state: Dictionary = runtime.view(id)
+	h.observations.threshold = state
+	h.check("route to bound objective",[state.origin.id,state.sites.destination.site,state.origin.pixel+state.sites.destination.pixel],h.observations.first_shop.get("endpoints"))
+	h.check("unscoped reveal rejected","rejected",d.quest_disclosure(runtime,{"id":"outside","instance":id,"session":session,"place":"destination"},false).kind)
+	h.check("origin, clock, no reveal or fictitious entry",true,state.origin.room==state.sites.shop.room and state.origin.room[3]=="building-0014" and state.giver==actor and state.clocks.journey.due>runtime.now() and before==d.revision and state.tasks.visit.run==0)
+	h.check("unsupported native claim","unsettled",c.saves.capture(c.saves.save_request({})).get("kind"))
+	await h.frames(10)
+	var target: String = state.sites.destination.site
+	h.check("owner committed before lost reply",true,runtime.recovery(id).get("kind")=="uncertain" and d.exact(session,target) and d.revision==before+1)
+	if not h.result().ok: return
+	image = runtime.snapshot()
+	h.check("uncertain reconstruct",true,not image.is_empty() and runtime.restore(c.provider,session,image))
+	h.check("reconcile actual grant",true,runtime.retry(c.provider,runtime.episodes.control(id),"check"))
+	await h.frames(10)
+	state = runtime.view(id)
+	h.check("inside is presence alone",true,state.locals.inside and not state.locals.returned and not state.locals.wrongly and state.journal==["2"] and d.revision==before+1)
+	if not h.result().ok: return
+	runtime.measure(c.provider,session,true)
+	if not await room_case._return(h): return
+	if not await _wait(h,"information"): return
+	state = runtime.view(id)
+	h.observations.crossing_cost = runtime.measure(c.provider,session,false)
+	h.check("shop only, one visible return",true,state.locals.returned and state.locals.outside and not state.locals.wrongly and state.tasks.visit.run==1 and h.shell.windows.top().data.text=="You have returned to the shop.")
+	h.check("crossing interrupted after effect",true,state.resume>=0 and not state.tasks.visit.claim.is_empty() and h.shell.dungeon_message._scroll.has_focus() and not c.gates.hud_visible())
+	if h.rendered: await h.capture(h.host,"shop-return")
+	await _key(h,KEY_ENTER)
+	await h.frames(10)
+	h.check("finished exactly once",true,runtime.view(id).tasks.visit.claim.is_empty() and runtime.view(id).tasks.visit.run==1 and h.shell.windows.top().is_empty())
+	if not h.result().ok: return
+	var other := _start(h,Cases.PACK+"threshold")
+	await h.frames(10)
+	h.check("two temporary sources",2,d._temporary.size())
+	h.check("admit abandonment",true,runtime.abandon(c.provider,session,id,"retire-first"))
+	await h.frames(10)
+	before = d.revision
+	h.check("withdraw one only",true,d._temporary.size()==1 and d.exact(session,target) and runtime.recovery(id).get("kind")=="uncertain")
+	image = runtime.snapshot()
+	h.check("unfinished withdrawal retained",true,not image.is_empty() and runtime.restore(c.provider,session,image))
+	h.check("withdrawal lookup",true,runtime.retry(c.provider,runtime.episodes.control(id),"check") and runtime.recovery(id).is_empty() and d.revision==before)
+	h.check("second abandonment",true,runtime.abandon(c.provider,session,other,"retire-second"))
+	await h.frames(10)
+	h.check("release all, independent starting knowledge",true,d._temporary.is_empty() and d.exact(session,target) and runtime.sites.observers.is_empty() and runtime.outcome(id).journal==["2"])
 
 func _timed(h,room_case,row: Dictionary) -> void:
 	var name := Cases.PACK+"courier"

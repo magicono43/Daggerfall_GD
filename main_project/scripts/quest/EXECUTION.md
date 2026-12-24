@@ -1,4 +1,4 @@
-# QUEST runtime · IMP-028 Increments 2–4
+# QUEST runtime · IMP-028 Increments 2–4 and IMP-029 Increment 1
 
 [Static definitions](DEFINITIONS.md) stay detached and inspection-only. CORE
 constructs [one executor](runtime.gd) and its [domain calls](execution_ports.gd)
@@ -28,6 +28,7 @@ uses exactly this operation.
 | session, character | Current CORE session and SAVE character identity |
 | sequence | Next positive requester sequence for this scope, starting at 1 |
 | origin, definition | Requesting operation and stable path#key |
+| settlement | Optional stable geography key from CORE for a giverless request. Required when a relative selector or site clock needs an origin |
 | giver, faction | Explicit placed actor and integer faction, including 0 for factionless actors |
 | mode, wait | immediate or scheduled, plus an explicit boolean authorizing the declared wait |
 | after | Earlier pending order or 0. A failed dependency blocks activation |
@@ -179,7 +180,7 @@ and any undelivered notice. A subsequent fault has its own identity.
   CORE retirement clears gameplay indexes and callbacks. Historical
   diagnostics remain bounded for DEV-004, outside character state.
 
-Controlled projection version 3 checks the committed time, locked model,
+Controlled projection version 4 checks the committed time, locked model,
 metadata, provider, original identity, receipt compatibility, phase,
 cursor, links, cleanup owner, episode serial and ordered notice debts.
 Only supported suspended or settled work is included. Retry in progress,
@@ -268,5 +269,69 @@ not a durable codec or hostile-input authentication boundary. The existing
 capture coordinator refuses active QUEST work and unsupported history,
 including outcomes and story flags after teardown. No migration. Native
 `base/dungeon-flags` remains separate. The placed reservation is live.
-ITEM custody, site links, dialogue follow-ups and rewards are controlled
+Logical site links are live. ITEM custody, actors, dialogue follow-ups and rewards are controlled
 or unavailable until their real providers are delivered.
+
+## Logical sites and placement
+
+See [authoring](DEFINITIONS.md#places-and-crossings), [resolution](../data/quest_site_inputs.gd)
+and [claims](site_bindings.gd). Under the same committed DATA ticket the
+issuer port obtains the exact NPC's host, settlement, layout, placement,
+building and interior. WORLD verifies the establishment. QUEST keeps this
+origin, region and travel pixel with the pending request and admitted
+instance. A giverless child can inherit the authorized settlement. Activation
+checks the captured origin again after any wait. Declared offers and
+external prerequisites still require their owners.
+
+For each place in declaration order, walk the indexed, narrowed candidate
+set. Test consumption and exclusivity against active bindings and earlier
+provisional choices. Within each candidate use ordered backtracking over
+member alternatives. The smallest declared capacity among sharers wins.
+Use stable sorting of distinct site, layout and interior tuples and one
+bounded QUEST draw when the first viable tier has multiple choices.
+Duplicate IDs cannot weight a draw. Singleton choices need no RNG.
+`site_exhausted` means no matching candidate, `site_blocked` a claim
+conflict, `unresolved_site` an incomplete search or unavailable stream.
+Runtime work is bounded at 128 layout plans and 128 block or unit
+reads per search, with 65,536 slot attempts per assignment. It cannot draw from a truncated set. Narrow costly tiers.
+Invalid fixed references fail DATA validation before the game starts.
+
+The winning choices and scratch rows exist only during activation. Recheck
+capacity after giver reservation and validate any occupied markers before
+starting clocks. Failure releases provisional work including giver holds.
+Publish serial, instance, subscriptions, clocks and history before the
+one notification. Time estimates use the bound endpoint IDs and pixels at
+clock start. They perform no travel, spending or discovery. A resumed clock
+uses its remaining time. No completed search or draw log survives.
+
+| Fact and owner | Consumers | Release |
+| --- | --- | --- |
+| QUEST origin and place bindings | Clock, predicates, disclosure, attachment and competing starts | Failed or cancelled generation, terminal detachment or explicit end of supported lifetime |
+| QUEST member slot, role, local point or guarded placement and record | LOC attachment, participant, capacity and relocation | Atomic successful replacement or release of the instance |
+| QUEST scene handle and room watches | Current activation only | Detach, rebuild, move, release or session retirement |
+| QUEST outstanding crossing count per task | Next eligible authored pass, including a suspended suffix | Decrement on consumption, clear on end. Counts combine indistinguishable matches after checking both endpoints and entrance |
+| QUEST blocked member key | Explicit participant retry, controlled reconstruction | Successful supply or owner disposition. No polling, rest hold or kill credit |
+| WORLD earned precision | Map, Find, travel and knowledge restore | Current character knowledge lifetime. Independent exploration survives quest cleanup |
+| WORLD temporary source by instance and place | Same consumers and required site cleanup | Withdraw only that source at cleanup. Lost responses reconcile against current contributions |
+| QUEST operation key and recovery | Scoped WORLD call and outstanding command or cleanup step | Synchronous authority ends on return. Only unresolved work retains a cursor |
+
+For a moved marker reserve the requested option before replacing the old
+binding. With a participant, physical placement goes through the owner.
+The session provider binds a participant with `bind_placement`. It calls
+`supply` on occupied geometry and again when a blockage clears.
+`inspect_slot` reports the exact slot, integer revision and availability,
+or attests an existing member for this request. Enemy replacement also
+requires NPC ownership, exact occupant and clear defeat, loot and reservation
+checks. `commit_member` owns the revision comparison, suppression and
+member creation in a single transaction. `release_member` owns disposition.
+The participant must outlive its obligations. A missing marker suspends
+the quest and keeps the site and member. Restore compatible geometry
+before retry. A failed permanent requirement needs explicit recovery.
+
+Projection `quest-execution-4` checks current content, identities, source
+guards, compatible capacity, member needs, pending crossings and WORLD
+contributions before reattachment. Scene handles, subscriptions, type
+cache and search scratch are derived. A new callback needs the current
+session, activation and generation. Reconstructing creates no transition.
+Native QUEST capture remains guarded. Logical requirements do not confer
+actor ownership, custody, death or corpse disposition.

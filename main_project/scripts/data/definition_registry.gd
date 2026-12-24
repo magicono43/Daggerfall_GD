@@ -476,6 +476,33 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 			for context: String in ["target","provider","referring","line","record","cycle","candidates","code","expected","phase","quest","column","end_line","end_column","field","argument","command","command_provider","compatibility","target_provider"]:
 				if reference.has(context): issue[context] = reference[context].duplicate(true) if reference[context] is Dictionary else reference[context]
 			issues.append(issue)
+	# Fixed QUEST references can span classic placed records. Resolve only
+	# after the layout index and every winner have passed their own checks.
+	if issues.is_empty() and _adapters.has("faction-quest.inputs"):
+		var quests: RefCounted = _adapters["faction-quest.inputs"].adapter
+		if quests.has_method("validate_places"):
+			var read := preload("res://scripts/data/quest_site_inputs.gd").Candidate.new()
+			read.ticket = _serial
+			for path in resources:
+				if not path.begins_with("world.arrivals:"): continue
+				for record in resources[path].records.values():
+					var route: Dictionary = record.value
+					if not route.has("dungeon"): continue
+					read.routes["host/"+route.exterior] = true
+					read.routes[route.site+"/"+route.doorway] = route.dungeon
+					if route.get("classic_locations",false) and route.has("dungeon_rules"): read.routes.automatic = true
+			read.read = _site_record.bind(resources)
+			var started_sites := Time.get_ticks_usec()
+			var errors: int = _validation_monitor.error_count()
+			var sites: Variant = quests.validate_places(read,_adapters.get("layout.inputs",{}).get("adapter"))
+			read.read = Callable()
+			if sites is Array and errors==_validation_monitor.error_count():
+				for reference: Dictionary in sites:
+					var issue := failure("references",reference.source,reference.reason)
+					issue.merge(reference,true)
+					issues.append(issue)
+			else: issues.append(failure("validator_failure","faction-quest.inputs","Site validation unavailable."))
+			timings.validators["faction-quest.inputs"].sites_usec = Time.get_ticks_usec()-started_sites
 	_candidate = {"ok": issues.is_empty(), "ticket": _serial, "revision": mods.revision, "profile": mods.selected,
 		"input": JSON.stringify(mods.planning_input()), "plan": plan.duplicate(true), "packages": {}, "resources": resources,
 		"issues": issues, "omitted": omitted, "inactive": inactive, "source": "packages", "stage": "candidate", "ready": false,
@@ -489,6 +516,11 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 	var projected := projection(include_resources)
 	timings.projection_usec = Time.get_ticks_usec()-started-int(timings.prepare_usec)
 	return projected
+
+func _site_record(domain: String, path: String, id: String, resources: Dictionary) -> Dictionary:
+	if domain not in ["geography.inputs","layout.inputs"]: return {"ok":false}
+	var row: Dictionary = resources.get(domain+":"+path,{}).get("records",{}).get(id,{})
+	return {"ok":true,"record":row.duplicate(true)} if not row.is_empty() else {"ok":false}
 
 func reference_projection(resources: Dictionary, declaration: Dictionary, supplied: Variant = null) -> Dictionary:
 	# Detached mutable inputs. Legacy declarations retain the full record contract.

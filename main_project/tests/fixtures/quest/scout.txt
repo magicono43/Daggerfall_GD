@@ -1,0 +1,12 @@
+QuestFormat: 1
+Quest: Scout
+Start: required deferred repeat
+QRC:
+QBN:
+Place town site {"kind":"settlement","tiers":[{"scope":"remote","type":31},{"scope":"remote","sites":["packs/classic#place-04329","packs/classic#place-04329"]}]}
+Place beyond site {"kind":"exterior","tiers":[{"scope":"cross","sites":["packs/classic#place-04329","packs/classic#place-08437"]}]}
+Place anywhere site {"kind":"settlement","tiers":[{"scope":"remote","type":2}]}
+variable found
+task enter event
+condition @quest:enter@1 town
+operation @quest:set@1 found

@@ -1,6 +1,7 @@
 extends RefCounted
 ## One parser per source. The candidate lends read-only indexes. Spans are
 ## separate from operands so native and imported behavior can be compared.
+const Places = preload("res://scripts/quest/place_spec.gd")
 const Paths = preload("res://scripts/mod/package_library.gd")
 const Flags = preload("res://scripts/quest/dungeon_flags.gd")
 static var _symbol := RegEx.create_from_string("^[a-zA-Z0-9_.]+$")
@@ -92,11 +93,22 @@ func parse(text: String, context: Dictionary, indexes: Dictionary, commands: Ref
 		var clicks := 0
 		var operations := false
 		for cmd: Dictionary in task.commands:
+			if cmd.id in ["@quest:enter","@quest:exit","@quest:enter-type","@quest:exit-type"]:
+				if task.mode!="event" or task.has("crossing") or task.has("interaction"):
+					_error("malformed",task.id,"one crossing per event task")
+				task.crossing = cmd.id
+			if cmd.id in ["@quest:present","@quest:present-type"] and task.mode not in ["rising","continuous","event"]:
+				_error("malformed",task.id,"presence predicate mode")
+			if cmd.id=="@quest:reveal" and _resource(cmd.args[0].value,"place"):
+				var place: Dictionary = _model.resources[cmd.args[0].value].get("site",{})
+				if place.get("reveal","none")=="none" and _native: _error("missing",cmd.args[0].value,"reveal policy")
+				if place.get("temporary",false) and "site" not in _model.get("cleanup",[]): _error("missing",task.id,"cleanup site")
 			if cmd.id == "@quest:clicked": clicks += 1
 			if cmd.role == "operation": operations = true
 			elif operations and task.mode in ["continuous","rising","event"]:
 				_span = _spans["task:"+task.id]
 				_error("malformed",task.id,"native conditions before operations")
+		if clicks>0 and task.has("crossing"): _error("malformed",task.id,"one event source")
 		if clicks > 1 or (clicks == 1 and task.mode not in ["legacy","event","closing"]) or (clicks == 0 and task.has("interaction")):
 			_span = _spans["task:"+task.id]
 			_error("malformed",task.id,"one clicked condition per interaction")
@@ -260,6 +272,17 @@ func _qbn(line: String) -> void:
 	if _native and key == "global":
 		_declare("global",words)
 		return
+	# DFU WhenPcEntersExits consumes a Quests-Places exterior class,
+	# never a symbol or location name. Only import a standalone trigger.
+	if not _native and words.size()==4 and words[0]=="when" and words[1]=="pc" and words[2] in ["enters","exits"]:
+		var row := _row("Quests-Places",words[3])
+		if row.get("p1")!=2 or row.get("p2",-1)<0 or row.p2>13 or _task.get("mode")!="legacy" or (not _calls.is_empty() and is_same(_calls.back().task,_task)):
+			_error("unsupported",line,"leading typed exterior trigger",{"command":"when pc"})
+			return
+		_task.mode = "event"
+		var id := "@quest:enter-type" if words[2]=="enters" else "@quest:exit-type"
+		_calls.append({"task":_task,"span":_span,"declaration":_commands.declarations[id],"args":PackedStringArray(["exterior",str(int(row.p2))]),"optional":false})
+		return
 	var found: Dictionary = _commands.resolve(words,_native,_context.provider.provider)
 	if not found.ok:
 		_error(found.kind,line,found.expected,{"command":found.get("command",words[0]),"candidates":found.get("candidates",[])})
@@ -336,6 +359,14 @@ func _declare(kind: String, words: PackedStringArray) -> void:
 				_error("unsupported"," ".join(words),"Item symbol exact ID or gold")
 		"person" when _native and words.size()==3 and selector=="giver":
 			value.selector = "giver"
+		"place" when _native and selector=="site":
+			var parsed := JSON.new()
+			if parsed.parse(" ".join(words.slice(3)))!=OK or not parsed.data is Dictionary:
+				_error("malformed",id,"place JSON")
+				return
+			value.site = parsed.data
+			var reason := Places.validate(value.site)
+			if not reason.is_empty(): _error("malformed",id,reason)
 		"place","person","foe":
 			var table: String = {"place":"Quests-Places","person":"Quests-Factions","foe":"Quests-Foes"}[kind]
 			var allowed: Array = {"place":["remote","local"],"person":["group"],"foe":["is"]}[kind]
@@ -350,6 +381,7 @@ func _declare(kind: String, words: PackedStringArray) -> void:
 				value.table = table
 				value.key = words[3]
 				value.parameters = row
+				if kind=="place" and _issues.is_empty(): value.site = Places.imported(value)
 				if gender: value.gender = words[4]
 	if not _symbols.has(id): _symbols[id] = kind
 	elif kind == "clock":
@@ -405,6 +437,10 @@ func _bind(call: Dictionary) -> void:
 		var valid := true
 		match kind:
 			"predicate": value = _predicate(call.args,detail)
+			"place-kind": valid = token in ["settlement","exterior","dungeon","building"]
+			"place-type":
+				value = number(token)
+				valid = i==1 and value>=0 and value<={"settlement":31,"exterior":31,"building":255,"dungeon":254}.get(call.args[0],-1)
 			"quantity":
 				value = number(token,1)
 				valid = value > 0
@@ -451,26 +487,32 @@ func _clock(value: Dictionary, words: PackedStringArray) -> void:
 		value.low = number(words[3],1)
 		value.high = number(words[4],1)
 		if value.low<1 or value.high<value.low: _error("malformed",form,"positive ordered minutes")
-	elif _native and form=="route" and words.size()>=12:
-		n = 12
+	elif _native and ((form=="site" and words.size()>=9) or (form=="route" and words.size()>=12)):
+		var start := 4 if form=="site" else 7
+		if form=="site":
+			value.destination = words[3]
+		else:
+			var coords := []
+			for i in range(3,7):
+				var x := number(words[i])
+				if x<0 or x>1000000: _error("malformed",words[i],"map coordinate")
+				coords.append(x)
+			if coords.slice(0,2)==coords.slice(2): _error("malformed",form,"distinct endpoints")
+			value.route = coords
+		n = start+5
 		value.host = "packs/ph#exterior"
-		if words.size()>12 and words[12].begins_with("host="):
-			value.host = words[12].trim_prefix("host=")
+		if words.size()>n and words[n].begins_with("host="):
+			value.host = words[n].trim_prefix("host=")
 			if value.host.is_empty(): _error("missing",form,"travel policy host")
 			n += 1
-		var coords := []
-		for i in range(3,7):
-			var x := number(words[i])
-			if x<0 or x>1000000: _error("malformed",words[i],"map coordinate")
-			coords.append(x)
-		value.route = coords
-		value.multiplier = number(words[7],1)
-		value.minimum = number(words[8],1)*60000
-		value.options = {"cautious":words[9]=="cautious","inn":words[10]=="inn","horse":words[11]=="horse","cart":words[11]=="cart","ship":words[11]=="ship"}
-		if value.minimum<=0 or value.multiplier<=0 or coords.slice(0,2)==coords.slice(2) or words[9] not in ["cautious","reckless"] or words[10] not in ["inn","camp"] or words[11] not in ["horse","cart","foot","ship"]:
-			_error("malformed",form,"distinct endpoints, positive multiplier, minimum minutes and route profile")
+		value.multiplier = number(words[start],1)
+		value.minimum = number(words[start+1],1)*60000
+		var mode := words[start+4]
+		value.options = {"cautious":words[start+2]=="cautious","inn":words[start+3]=="inn","horse":mode=="horse","cart":mode=="cart","ship":mode=="ship"}
+		if value.minimum<=0 or value.multiplier<=0 or words[start+2] not in ["cautious","reckless"] or words[start+3] not in ["inn","camp"] or mode not in ["horse","cart","foot","ship"]:
+			_error("malformed",form,"positive multiplier, minimum minutes and route profile")
 	else:
-		_error("malformed",form,"Clock symbol HH:MM or native random / route")
+		_error("malformed",form,"Clock symbol HH:MM or native random / route / site")
 		return
 	if words.size()==n: return
 	if not _native or words[n] not in ["activation","command"] or words.size() not in [n+1,n+4]:
@@ -483,6 +525,7 @@ func _validate_timing() -> void:
 	for id: String in _model.resources:
 		var v: Dictionary = _model.resources[id]
 		_span = _spans["resource:"+id]
+		if v.has("destination") and not _resource(v.destination,"place"): _error("missing",v.destination,"clock destination")
 		if v.kind in ["clock","every"] and not _tasks.has(id): _error("missing",id,"matching task")
 		if v.has("display"):
 			for msg in v.display:

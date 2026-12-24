@@ -70,10 +70,45 @@ func exercise(audit: RefCounted) -> void:
 	check("malformed predicate rejected",false,parse("Quest: Bad\nQRC:\nQBN:\nvariable x\nwhen x and").ok)
 	check("forward message and variable",true,parse("Quest: Wait\nQRC:\nMessage: 5\n ready\n\nQBN:\nsetvar later\nsay 5\nvariable later").ok)
 	check("native explicit role required",false,parse(text.replace("operation @quest:give@1 reward","give pc reward")).ok)
+	_sites()
 	_providers()
 	_lists(audit.host.controller.providers.definitions,body)
 	_story_cases(audit.host.controller.providers.definitions)
 	audit.observations.quest_complete = true
+
+func _sites() -> void:
+	const Sites = preload("res://scripts/quest/site_bindings.gd")
+	var text := FileAccess.get_file_as_string(ROOT+"gate.txt")
+	var parsed := parse(text)
+	check("typed place and event",[],parsed.issues)
+	if not parsed.ok: return
+	for pair in [['"capacity":2','"capacity":0'],['"scope":"fixed"','"scope":"world"'],['"role":"item"','"role":"arrival"'],['"record-00144"','null'],['@quest:enter@1','@quest:enter@2']]:
+		check("place rejection "+pair[1],false,parse(text.replace(pair[0],pair[1])).ok)
+	var repl := {"mode":"replace"}
+	var report := {"owner":"NPC","slot":repl,"occupant":"original","revision":1,"free":true,"defeated":false,"looted":false,"reserved":false}
+	check("replacement requires typed facts",true,Sites.status(repl,report)=="free" and Sites.status(repl,report.merged({"owner":true},true))=="invalid" and Sites.status(repl,report.merged({"slot":true},true))=="invalid")
+	check("temporary obstruction","blocked",Sites.status(repl,report.merged({"free":false},true)))
+	check("defeated takes precedence","invalid",Sites.status(repl,report.merged({"free":false,"defeated":true},true)))
+	check("typed imported exterior",true,parse("Quest: Outside\nQRC:\nQBN:\nvariable reached\narrive task:\nwhen pc enters hamlet\nsetvar reached").ok)
+	check("late import trigger refused",false,parse("Quest: Outside\nQRC:\nQBN:\nvariable reached\narrive task:\nsetvar reached\nwhen pc enters hamlet").ok)
+	check("ignored placement refused",false,parse(text.replace('"kind":"dungeon"','"kind":"settlement","placement":"first"')).ok)
+	check("wrong type command refused",false,parse(text.replace("@quest:enter@1 keep","@quest:enter-type@1 dungeon 255")).ok)
+	var home := {"id":"a","region":"x"}
+	for dest in [home,{"id":"b","region":"x"},{"id":"c","region":"y"}]:
+		check("default scope "+dest.id,dest.id=="b",Sites.accepts({"scope":"remote"},dest,home))
+		check("cross region "+dest.id,dest.id=="c",Sites.accepts({"scope":"cross"},dest,home))
+	var slot := {"mode":"marker","capacity":1,"placement":"first","record":"item"}
+	var row := {"site":"a","layout":"hall","room":[],"exclusive":false,"options":{"parcel":[slot]}}
+	var first := Sites.reserve(row,[])
+	check("single consumption",true,not first.is_empty() and Sites.reserve(row,[first]).is_empty())
+	row.options.parcel.append(slot.merged({"placement":"second"},true))
+	check("repeated block ordered alternative","second",Sites.reserve(row,[first]).links.parcel.placement)
+	var second := row.options.parcel[1] as Dictionary
+	row.options.other = [slot]
+	var assigned := Sites.reserve(row,[])
+	check("backtrack for single choice",true,assigned.get("links",{})=={"parcel":second,"other":slot})
+	row.exclusive = true
+	check("exclusive site",{},Sites.reserve(row,[first]))
 
 func _providers() -> void:
 	var decl := {"provider":"tools.pack","id":"tools.pack:ring","version":2,"role":"operation","types":["quantity"],"legacy":["ring","say"]}

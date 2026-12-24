@@ -110,7 +110,10 @@ func _changed() -> void:
 	revision += 1
 	changed.emit()
 
+var _temporary := {} # Current contributions indexed for terminal withdrawal.
+
 func retire() -> void:
+	_temporary.clear()
 	revision += 1
 	if _clock != null and _clock.committed.is_connected(_time): _clock.committed.disconnect(_time)
 	_due.clear()
@@ -125,7 +128,7 @@ func retire() -> void:
 
 static func _precision(grants: Dictionary) -> String:
 	for source: String in grants:
-		if source == "entry":
+		if source == "entry" or source.begins_with("quest/"):
 			if grants[source].precision == "exact": return "exact"
 		elif not source.begins_with("source/") or grants[source].precision == "exact": return "exact"
 	return "none" if grants.is_empty() else "partial"
@@ -354,8 +357,61 @@ func _discover_building(host: String, child: Dictionary, trigger: String) -> Dic
 		_changed()
 	return building(_scope,key)
 
-## Explicit owner seam. Content defines the maximum authorized disclosure.
-## An active source owner must independently attest issuance or withdrawal.
+## A detached QUEST image cannot orphan, redirect or adopt an active mark.
+## Outstanding cleanup retains its own authority after the instance ends.
+func compatible_quests(instances: Dictionary, cleanup: Dictionary) -> bool:
+	for id in _temporary:
+		if not instances.has(id):
+			if cleanup.get(id,{}).get("owner")!="site": return false
+			continue
+		var q: RefCounted = instances[id]
+		for source: String in _temporary[id]:
+			var place := source.get_slice("/",2)
+			var key: String = _temporary[id][source]
+			if q.state.sites.get(place,{}).get("site")!=key: return false
+			var policy: Dictionary = q.definition.model.resources[place].site
+			if not policy.get("temporary",false): return false
+			if _facts().sites.get(key,{}).get("grants",{}).get(source,{}).get("precision")!=policy.reveal: return false
+	return true
+
+## QUEST cannot impersonate an ordinary policy source. Read the actual
+## command and target from the live owner during the synchronous call only.
+func quest_disclosure(owner: RefCounted, op: Dictionary, reconcile: bool) -> Dictionary:
+	var c: RefCounted = _world.get_ref()._core.get_ref()
+	var response := {"session":op.get("session",""),"id":op.get("id",""),"kind":"uncertain" if reconcile else "rejected"}
+	if owner!=c.quests or not current(response.session) or owner._character!=_facts().character or not owner.authorizes_disclosure(op): return response
+	var id: int = op.instance
+	if op.get("owner")=="site":
+		var pending: Dictionary = _temporary.get(id,{})
+		if reconcile and not pending.is_empty(): return response.merged({"kind":"rejected"},true)
+		for source in pending:
+			_remove("sites",pending[source],source)
+			if not current(response.session): return {}
+		_temporary.erase(id)
+	else:
+		var q: RefCounted = owner._instances[id]
+		var policy: Dictionary = q.definition.model.resources[op.place].site
+		var precision: String = policy.get("reveal","none")
+		if precision not in ["text","partial","exact"]: return response
+		if precision!="text":
+			var key: String = q.state.sites[op.place].site
+			var read := _location(_registry,key)
+			if not read.ok: return response
+			var temporary: bool = policy.get("temporary",false)
+			var source := "quest/%d/%s"%[id,op.place] if temporary else "quest/earned"
+			var grants: Dictionary = _facts().sites.get(key,{}).get("grants",{})
+			if grants.get(source,{}).get("precision") not in [precision,"exact"]:
+				if reconcile: return response.merged({"kind":"rejected"},true)
+				if temporary:
+					if not _temporary.has(id): _temporary[id] = {}
+					_temporary[id][source] = key
+				var row := _record(read.record.identity)
+				row.grants[source] = {"precision":precision}
+				_refresh(key,row.grants)
+				_changed()
+	response.kind = "committed"
+	return response
+
 func disclosure(owner: Object, request: Dictionary) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	var c: RefCounted = w._core.get_ref()
@@ -533,7 +589,9 @@ static func validate(registry: RefCounted, knowledge: Dictionary, inactive := {}
 		var d: Dictionary = read.record.value.data if read.ok else {}
 		for source: String in row.grants:
 			var grant: Variant = row.grants[source]
-			if source == "entry":
+			if source=="quest/earned":
+				if not Catalog.keys(grant,["precision"]) or grant.precision not in ["partial","exact"]: return failure("Invalid earned discovery.")
+			elif source == "entry":
 				if not Catalog.keys(grant,["host","precision"]) or not Geo.valid_ref(grant.host) or grant.precision not in ["partial","exact"] : return failure("Invalid settlement disclosure "+key)
 				if not read.ok: continue
 				if d.get("entry_reveal","exact") != grant.precision: return failure("Invalid settlement disclosure "+key)

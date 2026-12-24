@@ -51,6 +51,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage=="town-placed-quest-read" or stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
+	if stage=="rdb-gate" and FileAccess.file_exists(sandbox.path_join("quest-sites")):
+		check("gate quest installed",true,load("res://tests/quest_play_cases.gd").install(self))
+		if not result().ok: return result()
 	if stage == "rdb-markers-mod":
 		var package = load("res://tests/ph_automap_cases.gd").new()
 		package.host = host

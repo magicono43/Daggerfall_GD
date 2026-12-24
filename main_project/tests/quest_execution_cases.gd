@@ -22,6 +22,10 @@ class LaterOwners:
 	var unreadable := false
 	var show := false
 	var rows := []
+	func issuer(giver: String) -> Dictionary:
+		if giver!="logical": return {}
+		var town := "packs/classic#place-04328"
+		return {"faction":510,"host":"packs/ph#exterior","room":[town,town,"placement-00003","building-0014","general-store"]}
 	func context(r: Dictionary, p: Dictionary, now: int) -> String:
 		if r.giver!="logical" or r.faction!=510: return "invalid_giver"
 		if r.offer.get("expires",now+1)<=now: return "expired"
@@ -298,7 +302,9 @@ func _fault(a,failure: String,play) -> void:
 	a.check("split exact units",true,port.predicate(scope,arg,3).value)
 	port.events.clear()
 	var r := request(core,1,PACK+"lantern")
-	a.check("controlled registered owners",true,q.start(owner,r).ok and q.acknowledge(owner,scope,1))
+	var issued := q.start(owner,r)
+	a.observations[failure+"_issue"] = issued
+	a.check("controlled registered owners",true,issued.ok and q.acknowledge(owner,scope,1) and q.view(1).sites.site.region==q.view(1).origin.region and q.view(1).sites.site.site!=q.view(1).origin.id)
 	if not a.result().ok: return
 	q._tick()
 	var state := q.view(1)

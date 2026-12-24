@@ -23,6 +23,7 @@ class RegionPlaces:
 	var ids := PackedStringArray()
 	var names := PackedStringArray()
 	var points := PackedInt32Array()
+	var dungeons := PackedInt32Array()
 	var texts := {}
 
 	func append(id: String, d: Dictionary) -> void:
@@ -31,6 +32,7 @@ class RegionPlaces:
 		points.append(d.position[0])
 		points.append(d.position[1])
 		points.append(d.type)
+		dungeons.append(d.dungeon)
 		if d.has("map_text"): texts[id] = d.map_text
 
 	func read() -> Dictionary:
@@ -120,6 +122,20 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 		match context.get("op"):
 			"travel": return _travel(context.get("pixel"))
 			"map-regions": return {"ok":true,"regions":_regions}
+			"quest-sites":
+				if not context.get("regions") is Array or not context.get("settlement") is bool: return {"ok":false}
+				if context.has("type") and not context.type is int: return {"ok":false}
+				var ids := []
+				for region in context.regions:
+					if not _regions.has(region): return {"ok":false}
+					if not _places.has(region): continue
+					var p: RegionPlaces = _places[region]
+					for i in p.ids.size():
+						var kind: int = p.points[i*3+2]
+						if context.get("settlement",false) and kind>2: continue
+						if context.has("type") and kind!=context.type: continue
+						ids.append({"id":p.ids[i],"type":kind,"pixel":[p.points[i*3],p.points[i*3+1]],"region":region,"dungeon":p.dungeons[i]})
+				return {"ok":true,"ids":ids}
 			"region-places":
 				var region: Variant = context.get("region")
 				if not valid_ref(region) or not _regions.has(region): return {"ok":false}

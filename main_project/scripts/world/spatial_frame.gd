@@ -5,6 +5,7 @@ const Routes = preload("res://scripts/world/arrival_routes.gd")
 const Buildings = preload("res://scripts/world/building_routes.gd")
 const Location = preload("res://scripts/world/location_context.gd")
 var _transition := 0
+var _local_pose := Vector3.ZERO
 var _context_delivery := {}
 
 func delivering_context(event: Dictionary) -> bool:
@@ -148,6 +149,8 @@ func install(candidate: Dictionary, serial: int, notify: bool) -> void:
 func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: String) -> void:
 	var w: RefCounted = _world.get_ref()
 	var previous := _view
+	var from_pose := _local_pose
+	_local_pose = _pose-translation
 	_coverage = resolved.coverage
 	_view = resolved.point.merged({"session":w._scope,"layout":w._state.layout,"site":_route.site,"visit":w._state.area.get("visit",w._state.visit.id),
 		"area":w._state.area.kind,"site_region":resolved.site_region,"region":resolved.region,
@@ -165,6 +168,13 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 	if not change.is_empty():
 		_transition += 1
 		_context_delivery = change
+		change.from_pose = from_pose
+		change.to_pose = _local_pose
+		change.quest_entrance = previous.doorway if previous.area in ["dungeon","building"] and cause=="door" else change.entrance
+		w._core.get_ref().quests.sites.changed(self,change)
+		change.erase("quest_entrance")
+		change.erase("from_pose")
+		change.erase("to_pose")
 		w._core.get_ref().civilians.changed(self,change)
 		_context_delivery = {}
 		w.context_changed.emit(change.duplicate(true))
@@ -242,7 +252,16 @@ func synchronize(placement: Node3D, movement: Dictionary = {}) -> void:
 	if not changed and delta == Vector3.ZERO: return
 	_pose = pose
 	_serial = serial
-	if _view.area != "exterior" and delta == Vector3.ZERO: return
+	if _view.area != "exterior" and delta == Vector3.ZERO:
+		var previous := _local_pose
+		_local_pose = pose-translation
+		if not c.quests.sites.rooms.is_empty() and previous!=_local_pose:
+			_transition += 1
+			_context_delivery = {"session":w._scope,"transition":_transition,"cause":"movement","entrance":"",
+				"previous":_view,"current":_view,"from_pose":previous,"to_pose":_local_pose}
+			c.quests.sites.changed(self,_context_delivery)
+			_context_delivery = {}
+		return
 	var resolved := resolve(w._assembly().registry,_route,Routes.travel(_route,pose,_view.area,translation),_coverage,w.residency if _view.area == "exterior" else null)
 	if not resolved.ok: return _recover(resolved.get("reason","Invalid geographic point."))
 	if _view.area == "exterior":

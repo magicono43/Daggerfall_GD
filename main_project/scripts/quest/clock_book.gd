@@ -48,7 +48,7 @@ func index_instance(q: RefCounted, add: bool) -> void:
 func _sample(point: Vector2i) -> Dictionary:
 	return _runtime.get_ref()._registry.point_query("geography.inputs",{"op":"travel","pixel":[point.x,point.y]})
 
-func _duration(v: Dictionary, now: int) -> int:
+func _duration(v: Dictionary, now: int, q: RefCounted) -> int:
 	var r: RefCounted = _runtime.get_ref()
 	if v.has("duration_ms"): return v.duration_ms
 	if v.has("low"):
@@ -60,10 +60,20 @@ func _duration(v: Dictionary, now: int) -> int:
 	var config: Dictionary = r._registry.point_query("world.arrivals",{"op":"travel","host":v.host})
 	if not config.ok: return -1
 	var policy: Dictionary = config.policy
-	var start := Vector2i(v.route[0],v.route[1])
-	var end := Vector2i(v.route[2],v.route[3])
+	var points: Array = v.get("route",[])
+	var origin := "origin"
+	var destination := "destination"
+	if v.has("destination"):
+		var b: Dictionary = q.state.sites.get(v.destination,{})
+		if b.is_empty() or q.state.origin.is_empty(): return -1
+		points = q.state.origin.pixel+b.pixel
+		origin = q.state.origin.id
+		destination = b.site
+		if not r._probe.is_empty(): r._probe.endpoints = [origin,destination,points]
+	var start := Vector2i(points[0],points[1])
+	var end := Vector2i(points[2],points[3])
 	if policy.is_empty() or not _sample(start).get("ok",false) or not _sample(end).get("ok",false): return -1
-	var result := Route.calculate({"id":"origin","pixel":start},{"id":"destination","pixel":end},v.options,policy,_sample,r._ticket)
+	var result := Route.calculate({"id":origin,"pixel":start},{"id":destination,"pixel":end},v.options,policy,_sample,r._ticket)
 	if not result.ok or result.duration_ms<=0 or result.duration_ms>Calendar.MAX/v.multiplier: return -1
 	return maxi(v.minimum,result.duration_ms*v.multiplier)
 
@@ -105,7 +115,7 @@ func change(q: RefCounted, key: String, mode: String, now: int, publish := true)
 		c.remaining = 0
 		c.status = "running"
 	else:
-		var length := _duration(q.definition.model.resources[key],now)
+		var length := _duration(q.definition.model.resources[key],now,q)
 		if length<=0 or length>Calendar.MAX-now: return false
 		c = {"status":"running","duration":length,"run":c.get("run",0)+1,"due":now+length,"remaining":0}
 		q.state.clocks[key] = c

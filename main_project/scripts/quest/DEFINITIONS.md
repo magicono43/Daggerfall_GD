@@ -233,7 +233,8 @@ operation @quest:set@1 ready
   finalization. Their suffix is required. Closing tasks can include
   `consume talk` with a clicked condition. `journal 4` earns the
   referenced message. `cleanup item`, `cleanup site` and `cleanup topic`
-  require the corresponding owner. These providers are controlled only.
+  require the corresponding owner. Site withdrawal is live. Item and topic
+  cleanup still require later providers.
 * Declare `story served lantern.pack:served bool false lantern.pack,night.pack lantern.pack`
   once in its originating package. The final two fields are comma-separated
   reader and writer package IDs. Writers must also be readers. Other
@@ -251,3 +252,67 @@ operation @quest:set@1 ready
   All three branches name variables. Targets are stable path#id strings.
   Fresh clicked events may break independent start cycles. Timed rearming
   can repeat a start in an acyclic graph after a fresh occurrence.
+
+## Places and crossings
+
+In `QuestFormat: 1`, write `Place symbol site` followed by one JSON object
+on the same line. See the [complete shop quest](../../tests/fixtures/quest/threshold.txt)
+and [pack guide](../mod/README.md#bind-a-destination). [Parsing](place_spec.gd)
+checks shape before [winner validation](definition_catalog.gd) resolves fixed
+references. Region and location IDs are effective geography keys, including
+the resource path before `#`. Layout IDs use the layout domain.
+
+```text
+Place town site {"kind":"settlement","tiers":[{"scope":"local"}]}
+Place shop site {"kind":"building","tiers":[{"scope":"local","issuer":true}],"entrance":"shop-east"}
+Place road site {"kind":"settlement","tiers":[{"scope":"remote","type":2},{"scope":"remote"}],"reveal":"exact","temporary":true}
+Clock journey site road 2 5 cautious inn foot activation
+cleanup site
+```
+
+* Kinds are `settlement` (including contained interiors), `exterior`
+  (outdoor footprint), `building` (full interior identity) and `dungeon`.
+  A nonempty array of `tiers` runs in order. `local` keeps the issuer's
+  settlement. `remote` excludes it in its own region. `wide` excludes it
+  across regions. `cross` requires another region. `fixed` requires a
+  nonempty `sites` array and has no relative origin rule. Optional `sites`
+  and `regions` narrow a tier. Duplicates add no weight. `type` is the
+  integral geography classification (0–31), building type (0–255) or
+  dungeon type (0–254). Only local buildings can use `issuer:true`.
+* Optional `layout`, `placement`, `building`, `interior` and `entrance`
+  constrain physical identity. An interior or dungeon may instead define
+  `room` as lower-inclusive and upper-exclusive XYZ corners in local layout
+  metres. An entrance filters door transitions and cannot qualify a room
+  crossing. `exclusive:true` reserves the geographic site.
+* Omit `links` for a site-only goal. Each named member in the object is
+  scoped to this instance and place. Give its `role` as `person`, `item` or
+  `foe`, optional positive integer `capacity` (default one) and a nonempty
+  ordered `slots` array. Use a placement and record for a quest marker
+  (199/11 person or foe, 199/18 item). Only an exclusive foe slot can
+  request `replace:true` on a fixed or random enemy record. A `point`
+  requires a bounded room and a finite in-bounds XYZ triple. See the
+  [shared marker](../../tests/fixtures/quest/gate.txt) and
+  [replacement and markerless examples](../../tests/fixtures/quest/member.txt).
+  These declarations reserve logical requirements. No actor or item is
+  created. Replacement needs a bound occupancy participant before admission.
+* Use `condition @quest:present@1 shop` in a rising or continuous task or
+  as a filter in an event task. An event admits one source, e.g.
+  `condition @quest:enter@1 shop` or `condition @quest:exit@1 town`.
+  The three `-type` variants take kind and number instead of a symbol,
+  e.g. `condition @quest:enter-type@1 dungeon 0`.
+* `operation @quest:reveal@1 road` requires a disclosure policy. Pair
+  `text` with an authored Say or Journal hint. `partial` grants regional
+  knowledge, `exact` the map mark. Omission or `none` denies reveal.
+  Temporary partial or exact contributions require `cleanup site`.
+  A site clock substitutes the place symbol for the four route coordinates
+  and uses the same remaining fields and matching deadline task.
+
+For imports the verified table classes 0, 1 and 2 select building, dungeon
+and exterior. Guild or faction-dependent selectors remain unavailable.
+DFU local dungeon redirects to remote. A typed dungeon has an explicit
+second tier of any remote dungeon. No implicit house broadening in the
+native grammar. A leading legacy `when pc enters hamlet` or corresponding
+`exits` uses a verified exterior table type. Simple `reveal symbol` means
+exact. Free-form names, permanent-site codes, optional map notes and
+unmapped triggers remain unsupported. Use fixed stable IDs for authored
+equivalents. No script provider registration changes.

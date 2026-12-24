@@ -3,7 +3,7 @@ extends RefCounted
 ## Restore into a clean owner, or reconstruct an unchanged current projection.
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
-const VERSION := "quest-execution-3"
+const VERSION := "quest-execution-4"
 
 static func fingerprint(source: Dictionary) -> String:
 	return Hash.digest({"definition":source.id,"model":source.model,"metadata":source.metadata,"provider":source.source.provider,"identity":source.source.identity})
@@ -21,7 +21,7 @@ static func capture(r: RefCounted) -> Dictionary:
 		var p: Dictionary = r._pending[order]
 		var input: Dictionary = p.input.duplicate(true)
 		input.erase("session")
-		data.pending.append({"order":order,"input":input,"depends":p.depends,"status":p.result.kind,"signature":fingerprint(p.source)})
+		data.pending.append({"order":order,"input":input,"origin":p.origin.duplicate(true),"depends":p.depends,"status":p.result.kind,"signature":fingerprint(p.source)})
 	for q: RefCounted in r._instances.values():
 		if q.state.terminal: return {}
 		# A requested retry must first run its outstanding reconciliation.
@@ -86,6 +86,9 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 				if task.commands[n].id=="@quest:give" and not owed.has(n): return false
 		if not s.claim.is_empty():
 			var event: Dictionary = s.claim
+			if task.has("crossing"):
+				if event.size()!=2 or event.get("crossing")!=task.crossing or not event.get("remaining") is int or event.remaining<1: return false
+				continue
 			if not task.has("interaction") or event.get("actor")!=value.giver or event.get("action")!=task.interaction.action or not event.get("sequence") is int or event.sequence<=0 or not event.get("incarnation") is String: return false
 			if task.interaction.role=="consume":
 				var key := Hash.digest([event.incarnation,event.sequence])
@@ -136,12 +139,14 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		if row.depends>0: queue[row.depends].children.append(row.order)
 		if row.status=="waiting" and (not input.wait or source.value.model.policy.attachment!="wait"): return false
 		var result := {"ok":true,"kind":row.status,"order":row.order}
-		queue[row.order] = {"input":input,"source":source.value,"result":result,"depends":row.depends,"children":[]}
+		if not row.get("origin") is Dictionary or row.origin.has("error") or row.origin!=r.sites.origin(input,source.value.model): return false
+		queue[row.order] = {"input":input,"origin":row.origin,"source":source.value,"result":result,"depends":row.depends,"children":[]}
 		if input.sequence>0:
 			if deliveries.has(input.sequence): return false
 			deliveries[input.sequence] = {"input":input,"result":result}
 		last = row.order
 	last = 0
+	var occupied := []
 	for row: Variant in data.active:
 		if not row is Dictionary or not row.get("state") is Dictionary: return false
 		var v: Dictionary = row.state
@@ -160,6 +165,8 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		var q := Pass.new(source.value,v,v.instance,v.activated)
 		if not _valid(r,q,v,claims): return false
 		q.state = v.duplicate(true)
+		if v.giver.is_empty() and not v.origin.is_empty(): check.settlement = v.origin.get("id","")
+		if v.origin.has("error") or v.origin!=r.sites.origin(check,source.value.model) or not r.sites.validate(q,occupied) or not r.sites.compatible(q): return false
 		q.rebuild()
 		instances[v.instance] = q
 		last = v.instance
@@ -184,6 +191,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		seen[f.episode] = id
 		if not f.delivered: notices.append(id)
 	notices.sort_custom(func(a,b): return recovery[a].episode<recovery[b].episode)
+	if r==r.core().quests and not r.core().world.discovery.compatible_quests(instances,data.cleanup): return false
 	if notices!=data.notices or not r._eligible() or not r.rebind(instances,live): return false
 	r.episodes.reset()
 	r.journal.reset()
@@ -198,6 +206,9 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	r._flags = data.flags.duplicate()
 	r.book.reset(session)
 	r._instances = instances
+	for id in instances:
+		r.sites.remove(id)
+		r.sites.register(instances[id])
 	r._pending = queue
 	r._deliveries = deliveries
 	r._serial = data.serial
@@ -243,8 +254,8 @@ static func _fault(r: RefCounted,q: RefCounted) -> bool:
 		if cursor.next!=f.ordinal and not (cursor.next==0 and t.mode in ["rising","continuous","event"]): return false
 		return f.command in ["@quest:has-item","@quest:has-category"] if f.kind=="inventory_unavailable" else f.command=="@quest:when"
 	if f.get("reason") not in ["rejected","uncertain","invalid_clock_start","ending_conflict","circular_wait","consumed","unavailable_child","unavailable_handler","invalid_policy","unavailable_cleanup","unavailable_resource","unavailable_event","missing","unavailable"]: return false
-	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:give","@quest:say"]: return false
-	if f.command in ["@quest:give","@quest:say"] and f.reason!=f.kind: return false
+	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:give","@quest:say","@quest:reveal"]: return false
+	if f.command in ["@quest:give","@quest:say","@quest:reveal"] and f.reason!=f.kind: return false
 	return r.ports.compatible_work(f.duplicate(true))
 
 static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
@@ -255,7 +266,7 @@ static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 		if spec.get("kind")!="clock" or not _keys(c,{"status":"","duration":0,"run":0,"due":0,"remaining":0}): return false
 		if c.run<1 or c.duration<1 or c.duration%60000!=0 or c.duration!=spec.get("duration_ms",c.duration): return false
 		if spec.has("low") and (c.duration<spec.low*60000 or c.duration>spec.high*60000): return false
-		if spec.has("route") and (c.duration<spec.minimum or (c.duration!=spec.minimum and c.duration%(60000*spec.multiplier)!=0)): return false
+		if (spec.has("route") or spec.has("destination")) and (c.duration<spec.minimum or (c.duration!=spec.minimum and c.duration%(60000*spec.multiplier)!=0)): return false
 		match c.status:
 			"running":
 				if c.due<=r.now() or c.due-r.now()>c.duration or c.remaining!=0: return false

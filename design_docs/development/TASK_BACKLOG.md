@@ -1,6 +1,8 @@
-**2026-12-24 · [IMP-028 Increment 4 implemented for review](evidence/IMP-028-4-QUEST-2026-12-24.md).**
-Scoped fault recovery reaches the occupied game. User acceptance, parent
-delivery and M3 remain open. See the evidence for real owner and SAVE limits.
+**2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**
+IMP-029 now has its listed prerequisites. The next requested assignment is
+[IMP-029 Increment 1, sites and markers](handoffs/IMP-029-INCREMENT-1-PROMPT.md).
+[Increment 1](evidence/IMP-029-1-SITES-2026-12-24.md) is implemented for review.
+Real resource owners, death, SAVE checks and M3 acceptance remain open.
 
 **2026-12-24 · [IMP-028 Increment 3 accepted](evidence/IMP-028-3-QUEST-2026-12-24.md#user-acceptance) through `6cea101e`.**
 The [Increment 4 prompt](handoffs/IMP-028-INCREMENT-4-PROMPT.md) builds

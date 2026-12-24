@@ -20,6 +20,9 @@ func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> v
 	_index.clear()
 	_quests = null
 
+func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
+	return _quests.validate_places(read,layouts)
+
 func finish_candidate(_resources: Dictionary, valid: bool) -> void:
 	if not valid:
 		_index.clear()

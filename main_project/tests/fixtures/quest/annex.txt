@@ -1,0 +1,11 @@
+QuestFormat: 1
+Quest: Annex
+Start: giverless deferred repeat
+QRC:
+QBN:
+Place hall site {"kind":"dungeon","layout":"packs/lantern.pack#hall","tiers":[{"scope":"fixed","sites":["packs/lantern.pack#east"]}],"room":[[0,0,0],[4,4,4]],"links":{"parcel":{"role":"item","slots":[{"point":[2,1,2]}]}}}
+Place twins site {"kind":"dungeon","layout":"packs/lantern.pack#twins","tiers":[{"scope":"fixed","sites":["packs/lantern.pack#west"]}],"links":{"a":{"role":"person","slots":[{"placement":"left","record":"record-00037"}]},"b":{"role":"person","slots":[{"placement":"right","record":"record-00037"}]}}}
+variable visited
+task arrival event
+condition @quest:enter@1 hall
+operation @quest:set@1 visited

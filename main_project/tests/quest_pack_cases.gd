@@ -49,12 +49,30 @@ func install(root: String, repair: bool) -> String:
 	write(root.path_join("Overrides/night.json"),patch([edit({"notes":"Loose"})]))
 	return path
 
-func runnable(root: String, overlays: bool) -> void:
+func runnable(root: String, overlays: bool, sites := false, travel := false) -> void:
 	var path := install(root,false)
 	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	# The detached ITEM failure participant has no RULE lease. Give its
+	# quest a single eligible remote site. The real runner tests the draw.
+	var controlled: Dictionary = body.entries[0].value.data
+	controlled.text = controlled.text.replace("Place site remote graveyard",'Place site site {"kind":"settlement","tiers":[{"scope":"remote","sites":["packs/classic#place-04329"]}]}')
 	for id: String in ["errand","return","modes","monitor","hats","courier","receipt","crossing","closing","hourglass","parent","child","route"]:
 		var text := FileAccess.get_file_as_string(ROOT+"../"+id+".txt").strip_edges()
 		body.entries.append({"id":id,"value":Inputs.from_text("quest",text).value})
+	if sites:
+		for id in ["gate","threshold","scout","member"]:
+			var script := FileAccess.get_file_as_string(ROOT+"../"+id+".txt").strip_edges()
+			if id=="gate": script = script.replace('"capacity":2','"capacity":4')
+			body.entries.append({"id":id,"value":Inputs.from_text("quest",script).value})
+	if sites and travel:
+		add_clue(root,body)
+	elif sites:
+		var no_match := 'QuestFormat: 1\nQuest: Empty\nStart: required deferred repeat\nQRC:\nQBN:\nPlace site site {"kind":"settlement","tiers":[{"scope":"remote","sites":["packs/classic#place-04328"]}]}\nvariable seen\ntask visit event\ncondition @quest:enter@1 site\noperation @quest:set@1 seen'
+		body.entries.append({"id":"empty","value":Inputs.from_text("quest",no_match).value})
+		# Valid selectors and a deliberately unreachable explicit route.
+		var late := FileAccess.get_file_as_string(ROOT+"../gate.txt").strip_edges().replace("Quest: Gate","Quest: Late").replace("giverless deferred repeat","required deferred once")
+		late += "\nPerson host giver\nClock due route 999999 999999 1000000 1000000 1 5 cautious inn foot activation\ntask due deadline\noperation @quest:fail@1\ntask talk event consume talk\ncondition @quest:clicked@1 host\noperation @quest:set@1 arrived"
+		body.entries.append({"id":"late","value":Inputs.from_text("quest",late).value})
 	if not overlays:
 		timing_fixtures(body)
 		var text := "QuestFormat: 1\nQuest: Letter\nStart: giverless loaded repeat\nQRC:\nMessage: 1\n"
@@ -77,11 +95,69 @@ func runnable(root: String, overlays: bool) -> void:
 	var night := Inputs.from_text("quest","QuestFormat: 1\nQuest: Night\nStart: giverless deferred repeat\nQRC:\nQBN:\nstory local night.pack:served bool false night.pack night.pack\nuse remote lantern.pack:served read\ntask flag rising\ncondition @quest:when@1 remote\noperation @quest:write@1 local")
 	zip.content.append("story.json")
 	var night_pack := {"domain":Inputs.DOMAIN,"path":ZIP,"operation":"add","entries":[{"id":"night","value":night.value}]}
-	archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"story.json":JSON.stringify(night_pack),"errand.json":patch([{"id":"errand","value":{"data":data}},{"id":"courier","value":{"data":Inputs.from_text("quest",courier).value.data}}])})
+	var installed := []
+	var loose := []
+	if sites:
+		var draft: String = source.threshold.text.replace('"reveal":"text"','"reveal":"partial"')
+		installed.append({"id":"threshold","value":{"data":Inputs.from_text("quest",draft).value.data}})
+		draft = draft.replace('"reveal":"partial","temporary":false','"reveal":"exact","temporary":true')
+		draft = draft.replace('"scope":"remote","sites"','"scope":"remote","type":2,"sites"')
+		loose.append({"id":"threshold","value":{"data":Inputs.from_text("quest",draft).value.data}})
+		var gate: String = source.gate.text.replace('"capacity":4','"capacity":3')
+		installed.append({"id":"gate","value":{"data":Inputs.from_text("quest",gate).value.data}})
+		loose.append({"id":"gate","value":{"data":Inputs.from_text("quest",gate.replace('"capacity":3','"capacity":2')).value.data}})
+	archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"story.json":JSON.stringify(night_pack),"errand.json":patch(installed+[{"id":"errand","value":{"data":data}},{"id":"courier","value":{"data":Inputs.from_text("quest",courier).value.data}}])})
 	text = text.replace("Night falls.","The watch has begun.").replace("when@1 ready and not delivered","when@1 ready and not other")
 	data = Inputs.from_text("quest",text).value.data
 	courier = courier.replace("fail@1","fail@1\noperation @quest:journal@1 5").replace("00:02","00:01").replace("The watch is over.","La garde est terminee.").replace("The letter arrived too late.","La lettre est en retard.")
-	write(root.path_join("Overrides/watch.json"),patch([{"id":"errand","value":{"data":data}},{"id":"courier","value":{"data":Inputs.from_text("quest",courier).value.data}}]))
+	write(root.path_join("Overrides/watch.json"),patch(loose+[{"id":"errand","value":{"data":data}},{"id":"courier","value":{"data":Inputs.from_text("quest",courier).value.data}}]))
+
+# Two hidden locations deliberately share name and pixel. Only the
+# declared layout, placement and record select a member.
+func add_annex(root: String) -> void:
+	var folder := root.path_join("Mods/Lantern")
+	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(folder.path_join("mod.json")))
+	config.capabilities.append_array(["data.geography-inputs-v1","data.layout-inputs-v1"])
+	config.content.append_array(["places.json","layouts.json"])
+	write(folder.path_join("mod.json"),JSON.stringify(config))
+	var path := folder.path_join("quests.json")
+	var quests: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var script := FileAccess.get_file_as_string(ROOT+"../annex.txt").strip_edges()
+	quests.entries.append({"id":"annex","value":Inputs.from_text("quest",script).value})
+	write(path,JSON.stringify(quests))
+	var places := []
+	for key in ["east","west"]:
+		places.append({"id":key,"value":{"schema":"geography-inputs-v1","kind":"location","mappings":[],
+			"data":{"name":"Twin Halls","region":"packs/classic#region-17","position":[111,159],"type":7,"dungeon":0,
+			"initial_discovery":{"value":false,"policy":"authored-v1","classic_behavior_verified":false}}}})
+	write(folder.path_join("places.json"),JSON.stringify({"domain":"geography.inputs","path":PACK,"operation":"add","entries":places}))
+	var common := {"schema":"layout-inputs-v1","compatibility":{"status":"unverified","remap":{}}}
+	var empty := {"mode":"authored","format":"RDB","records":[],"structure":{"width":1,"height":1,"roots":[[]],"model_references":[]}}
+	var layouts := [{"id":"bare","value":common.merged({"kind":"block","data":empty})}]
+	for key in ["hall","twins"]:
+		var data := {"mode":"authored","location":PACK+("#east" if key=="hall" else "#west"),"placements":[]}
+		for i in (1 if key=="hall" else 2):
+			var pose := preload("res://scripts/data/layout_formats.gd").transform([2048*i,0,0],[0,0,0])
+			data.placements.append({"id":["left","right"][i],"context":"dungeon","transform":pose,
+				"block":PACK+"#bare" if key=="hall" else "packs/classic#block-0950"})
+		layouts.append({"id":key,"value":common.merged({"kind":"layout","data":data})})
+	write(folder.path_join("layouts.json"),JSON.stringify({"domain":"layout.inputs","path":PACK,"operation":"add","entries":layouts}))
+
+func add_clue(root: String,body: Dictionary) -> void:
+	var script := FileAccess.get_file_as_string(ROOT+"../clue.txt").strip_edges()
+	body.entries.append({"id":"clue","value":Inputs.from_text("quest",script).value})
+	var tables := load("res://tests/map_mod_cases.gd")
+	var places := []
+	for id in ["secret","rumor","words"]:
+		var twin: Dictionary = tables._site(id,false,tables.AREA,[111,159],"The Couriers")
+		twin.value.data.map_text.default.aliases = ["Lantern Couriers"]
+		places.append(twin)
+	var path := root.path_join("Mods/Lantern/mod.json")
+	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	config.capabilities.append("data.geography-inputs-v1")
+	config.content.append("places.json")
+	write(path,JSON.stringify(config))
+	write(path.get_base_dir().path_join("places.json"),JSON.stringify({"domain":"geography.inputs","path":PACK,"operation":"add","entries":places}))
 
 func press(label: String) -> bool:
 	var button := find_button(_host.panel,label)
@@ -109,6 +185,9 @@ func exercise(audit: RefCounted) -> void:
 	if not press("Rescan Mods") or not press("Enable · lantern.pack"): return
 	if repair:
 		if not press("Enable · night.pack"): return
+		if not press("Disable · lantern.pack"): return
+		check("disabled prerequisite blocks quest ZIP",false,c.mods.validate_dependencies().ok)
+		if not press("Enable · lantern.pack"): return
 		if not press("Move up · night.pack"): return
 		check("bad dependency order cannot prepare",false,c.mods.validate_dependencies().ok)
 		if not press("Move down · night.pack"): return
@@ -245,7 +324,24 @@ func _recover(c: RefCounted, path: String) -> bool:
 	dialog.get_ok_button().pressed.emit()
 	await _host.get_tree().process_frame
 	check("dismissal leaves setup and no menu",true,not is_instance_valid(dialog) and not c.menu_entered)
-	write(path,FileAccess.get_file_as_string(ROOT+"quests.json"))
+	var repair: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT+"quests.json"))
+	var good := FileAccess.get_file_as_string(ROOT+"../gate.txt").strip_edges()
+	var invalid := repair.duplicate(true)
+	for row in [["absent","place-04311","place-99999"],["wrong","record-00037","record-00144"],["removed","record-00144","record-99999"],["oversold",'"capacity":2','"capacity":1']]:
+		invalid.entries.append({"id":row[0],"value":Inputs.from_text("quest",good.replace(row[1],row[2])).value})
+	var fixed_layout := good.replace('"tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}]','"layout":"packs/classic#place-04311","tiers":[{"scope":"remote"}]').replace("record-00144","record-99999")
+	invalid.entries.append({"id":"implicit","value":Inputs.from_text("quest",fixed_layout).value})
+	write(path,JSON.stringify(invalid))
+	if not press("Retry"): return false
+	await _audit.wait_route()
+	var rejected: Array = c.prepared_content.get("issues",[])
+	_audit.observations.site_rejection = rejected
+	check("fixed and capacity errors reject whole plan",true,c.route=="package_recovery" and rejected.size()==5 and not c.mods.locked and _registry.content_ticket()<0)
+	for name in ["absent","wrong","removed","oversold","implicit"]:
+		check("attributed "+name,true,rejected.any(func(e): return e.get("quest")==PACK+"#"+name and e.get("line")==6 and e.get("target")=="keep" and e.provider.provider=="lantern.pack"))
+	if not _audit.result().ok: return false
+	repair.entries.append({"id":"repaired","value":Inputs.from_text("quest",good).value})
+	write(path,JSON.stringify(repair))
 	var stale := find_button(_host.panel,"Retry")
 	if not press("Retry"): return false
 	if is_instance_valid(stale): stale.pressed.emit()
@@ -271,6 +367,7 @@ func _stock() -> void:
 	_audit.observations.catalog = {"validated":index._definitions.keys(),"inspected":index._inspection.size(),"commands":index._commands.declarations.size()}
 
 func _overlays() -> void:
+	check("repaired site published",true,read("definition",PACK+"#repaired").ok)
 	var list: Dictionary = read("list",LIST).value
 	check("B patch and loose winner",["Loose",4,"M"],[list.entries.first.values.notes,list.entries.first.values.minReq,list.entries.first.values.membership])
 	check("field provenance",["@loose","night.pack"],[list.fields["entry/first/notes"].provider,list.fields["entry/first/minReq"].provider])

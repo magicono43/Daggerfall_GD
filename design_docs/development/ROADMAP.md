@@ -59,7 +59,10 @@ Follow the [M3 delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) in this order.
 6. The user accepted [IMP-026 Increment 3, notes and teleporter markers](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) on 2026-12-24.
 7. The user accepted [Increment 4, world persistence, and IMP-026 as a whole](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance) on 2026-12-24 through `2eeae8da`.
 
-[Quest resource binding](tasks/IMP-029.md) now awaits [quest parsing and execution](tasks/IMP-028.md).
+The user accepted [IMP-028 Increment 4 and parent](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance)
+on 2026-12-24 through `a3c543cf`, clearing the remaining prerequisite for
+[quest resource binding](tasks/IMP-029.md). [IMP-029 Increment 1, sites and markers](evidence/IMP-029-1-SITES-2026-12-24.md)
+is implemented for review. Resource ownership and death remain open.
 Complete the remaining [climate and light](tasks/IMP-035.md) work in M3.
 Keep the quest, faction, spell, [opening](tasks/IMP-036.md) and restore
 obligations in M3. [M4](MILESTONES.md#m4) retains the wider

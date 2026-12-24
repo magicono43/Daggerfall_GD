@@ -2,7 +2,7 @@ extends RefCounted
 ## Pure declarations. The caller supplies an already authorized, ordered plan.
 ## No manifest data is a registration and nothing here invokes provider code.
 const Paths = preload("res://scripts/mod/package_library.gd")
-const TYPES := ["symbol","task","clock","item","person","place","foe","message","quest","quantity","exact","category","predicate","status","policy","minute","flag","branch"]
+const TYPES := ["symbol","task","clock","item","person","place","foe","message","quest","quantity","exact","category","predicate","status","policy","minute","flag","branch","place-kind","place-type"]
 const BUILTINS := [
 	["set","operation",["symbol"],["setvar","start task"]],
 	["clear","operation",["symbol"],["clear"]],
@@ -13,6 +13,12 @@ const BUILTINS := [
 	["schedule","operation",["quest"],["start quest"]],
 	["give","operation",["item"],["give pc"]],
 	["clicked","condition",["person"],["clicked npc"]],
+	["present-type","condition",["place-kind","place-type"],[]],
+	["enter-type","condition",["place-kind","place-type"],[]],
+	["exit-type","condition",["place-kind","place-type"],[]],
+	["present","condition",["place"],[]],
+	["enter","condition",["place"],[]],
+	["exit","condition",["place"],[]],
 	["reveal","operation",["place"],["reveal"]],
 	["has-item","condition",["exact","quantity"],["has item"]],
 	["has-category","condition",["category","quantity"],["has category"]],

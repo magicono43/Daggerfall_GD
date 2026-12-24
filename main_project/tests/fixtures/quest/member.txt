@@ -1,0 +1,23 @@
+QuestFormat: 1
+Quest: Member
+Start: giverless deferred repeat
+QRC:
+QBN:
+Place watch site {"kind":"dungeon","entrance":"rdb-placement-00000-record-00018-plane-10","tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}],"links":{"sentry":{"role":"foe","slots":[{"placement":"placement-00003","record":"record-00003","replace":true}]}}}
+Place alcove site {"kind":"dungeon","tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}],"room":[[3,12,-35.4],[3.4,15,-35]],"links":{"letter":{"role":"item","slots":[{"point":[3.2,13.7,-35.2]}]}}}
+variable door
+variable exit
+variable same
+variable typed
+task threshold event
+condition @quest:enter@1 watch
+operation @quest:set@1 door
+task leave event
+condition @quest:exit@1 alcove
+operation @quest:set@1 exit
+task inside rising
+condition @quest:present@1 alcove
+operation @quest:set@1 same
+task dungeon event
+condition @quest:enter-type@1 dungeon 0
+operation @quest:set@1 typed

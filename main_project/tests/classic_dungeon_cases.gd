@@ -451,6 +451,16 @@ func outside(h) -> void:
 	if not await terrain._place(h,approach.x,approach.z,0): return
 	await Interact.new()._press(h,KEY_2)
 	if not await _aim(h,center+w.spatial.translation,gate.doorway): return
+	var links := preload("res://tests/quest_link_cases.gd").new()
+	var quest := FileAccess.file_exists(h.sandbox.path_join("quest-sites"))
+	var runner: RefCounted = h.core.quests
+	if quest:
+		var setup := preload("res://tests/quest_execution_cases.gd")
+		var request := setup.request(h.core,1,setup.PACK+"gate","",0)
+		var start: Dictionary = runner.start(h.core.provider,request)
+		h.check("unloaded binding",true,start.get("instance")==1 and runner.acknowledge(h.core.provider,w._scope,1) and runner.sites.handle(1,"keep","guide").is_empty())
+		if not h.result().ok: return
+		if not links.start(h): return
 	if h.rendered: await h.capture(h.host,"gate")
 	if not await _trip(h,"dungeon"): return
 	h.check("actual dungeon",NEAR,w._state.location)
@@ -470,6 +480,23 @@ func outside(h) -> void:
 	if not h.result().ok: return
 	if h.rendered: await h.capture(h.host,"start")
 	if h.stage == "rdb-markers-mod": return
+	if quest:
+		var token: Dictionary = runner.sites.handle(1,"keep","guide")
+		var binding: Dictionary = runner.view(1).sites.keep
+		h.observations.site_link = [token,binding,w.spatial.context(w._scope),runner.view(1)]
+		h.check("logical marker on live geometry",true,runner.sites.live(token) and runner.view(1).locals.arrived and runner.view(1).tasks.threshold.run==1)
+		if not h.result().ok: return
+		if not await links.inside(h): return
+		if not await _leave(h) or not await terrain._settle(h): return
+		h.check("unloaded handle obsolete",true,not runner.sites.live(token) and runner.view(1).sites.keep==binding)
+		if not h.result().ok: return
+		if not await terrain._place(h,approach.x,approach.z,0): return
+		if not await _aim(h,center+w.spatial.translation,gate.doorway) or not await _trip(h,"dungeon"): return
+		var current: Dictionary = runner.sites.handle(1,"keep","guide")
+		h.check("new activation only, same site",true,current!=token and runner.sites.live(current) and not runner.sites.live(token) and runner.view(1).sites.keep==binding and runner.view(1).tasks.threshold.run==2)
+		links.returned(h)
+		h.check("release current incarnation",true,runner.release(h.core.provider,w._scope,1) and not runner.sites.live(current))
+		return
 	if not await h._save("rdb-read"):
 		h.observations.failure_diagnostics = h.core.world.capture_records(h.core.provider,w._scope).get("reason","")
 		return
@@ -526,6 +553,11 @@ func _leave(h) -> bool:
 		if not h.core.snapshot().ready or h.shell.placement.snapshot().position.distance_to(exit.position) < 1.5: break
 	h.key(KEY_W,false)
 	await h.frames(5)
+	if FileAccess.file_exists(h.sandbox.path_join("quest-sites")):
+		await h.frames(7)
+		var seen: Dictionary = h.core.quests.view(2)
+		h.check("walking left room before door",true,seen.locals.exit and seen.tasks.threshold.run==1 and w._state.area.kind=="dungeon")
+		if not h.result().ok: return false
 	if not await _aim(h,exit.position,id): return false
 	return await _trip(h,"exterior")
 

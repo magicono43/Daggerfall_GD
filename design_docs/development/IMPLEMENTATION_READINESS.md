@@ -1,7 +1,11 @@
+**2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
+Quest resource binding has its listed prerequisites. The user selected
+[IMP-029 Increment 1](handoffs/IMP-029-INCREMENT-1-PROMPT.md) for the next
+assignment. [Implementation and mod review](evidence/IMP-029-1-SITES-2026-12-24.md) await user review. M3 remains open.
+
 **2026-12-24 · [IMP-026 Increment 4 and parent accepted](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance).**
 World persistence through `2eeae8da` satisfies the discovery and world
-prerequisite for [quest resource binding](tasks/IMP-029.md). Only
-[IMP-028](tasks/IMP-028.md) remains on that task's prerequisite list.
+prerequisite for [quest resource binding](tasks/IMP-029.md).
 [IMP-038](tasks/IMP-038.md) retains the quest, faction and world restore checks.
 
 **2026-12-24 · [IMP-026 Increment 3 accepted](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance).**
@@ -838,7 +842,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-028 Increment 1 | User accepted [quest grammar and registry](evidence/IMP-028-1-QUEST-2026-12-24.md#user-acceptance) through `9573e5de`. The [listed prerequisites](tasks/IMP-028.md#prerequisites-and-proposed-integration) are satisfied. |
 | IMP-028 Increment 2 | User accepted [task execution](evidence/IMP-028-2-QUEST-2026-12-24.md#user-acceptance) through `40c5f89c`. |
 | IMP-028 Increment 3 | User accepted [clocks and completion](evidence/IMP-028-3-QUEST-2026-12-24.md#user-acceptance) through `6cea101e`. |
-| IMP-028 Increment 4 | [Fault recovery implemented for review](evidence/IMP-028-4-QUEST-2026-12-24.md) under the [assignment](handoffs/IMP-028-INCREMENT-4-PROMPT.md). User acceptance, parent delivery and M3 remain open. |
+| IMP-028 Increment 4 and parent | User accepted [fault recovery and IMP-028](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`. Later providers and native QUEST restore remain open. |
+| IMP-029 Increment 1 | [Sites and markers](evidence/IMP-029-1-SITES-2026-12-24.md) implemented for review. The [listed prerequisites](tasks/IMP-029.md#prerequisites-and-proposed-integration) are satisfied. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

@@ -254,7 +254,8 @@ func dispatching(owner: Object) -> bool:
 func quest_person(actor: String) -> Dictionary:
 	if not people.has(actor) or not _factions.has(actor) or changes.has(actor): return {}
 	var row: Dictionary = _by_actor.get(actor,{})
-	return {"faction":_factions[actor],"loaded":not row.is_empty() and row.active and bound(row)}
+	var fact: Dictionary = people[actor]
+	return {"room":fact.room.duplicate(),"host":fact.host,"faction":_factions[actor],"loaded":not row.is_empty() and row.active and bound(row)}
 
 ## Stage the whole reservation set before binding. Competing task identities
 ## remain with QUEST. NPC owns one reservation per actual actor and action.

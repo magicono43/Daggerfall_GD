@@ -437,3 +437,21 @@ the original terrain host and the target street in private on exit.
 Resolve the gate there before publishing the exterior. Never use an
 outstanding dungeon handoff as the terrain coordinate frame. The explicit
 PH opening and its ordinary route keep their existing policies.
+
+## Quest observers
+
+At a committed change the spatial frame privately supplies the verified
+previous and next local poses and traversed doorway to the session's
+[QUEST subscriptions](../quest/site_bindings.gd). A child exit supplies the
+occupied entrance. Only subscribed rooms on this floor require a private
+pose comparison between geographic changes. This path cannot create town
+entries, public travel notifications or discovery. Detached signals and
+restore are inert. Position checks use layout metres before translation.
+
+[Discovery](discovery.gd) validates the composed QUEST owner, live
+session and character, exact in-flight command, current instance and
+definition-bound place and precision. A permanent grant keeps the best
+earned precision. A temporary source is scoped to instance and symbol.
+Only the pending site cleanup can withdraw it. The public source-policy
+API keeps its existing checks. The map and travel still require normal
+disclosure and route eligibility. See [QUEST lifetimes](../quest/EXECUTION.md#logical-sites-and-placement).

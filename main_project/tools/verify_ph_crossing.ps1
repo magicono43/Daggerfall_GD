@@ -7,10 +7,14 @@ param(
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=400,
     [switch]$QuestReview,
+    [switch]$QuestSites,
+    [switch]$QuestKnowledge,
     [switch]$QuestRecovery,
     [switch]$VerboseEngine
 )
 if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode for the hands-on check.'}
+if($QuestKnowledge -and (!$QuestSites -or $Focus -ne 'town-placed-quest-read')){throw 'Quest knowledge requires the occupied reader with -QuestSites.'}
+if($QuestSites -and ($QuestReview -or $QuestRecovery)){throw 'Select only one quest course.'}
 if($QuestRecovery -and $Focus -notin @('town-placed-quest','town-placed-quest-read')){throw 'Use the occupied quest writer or reader for fault recovery.'}
 # Targeted crossing only. Cold readers reuse the exact writer storage.
 $ErrorActionPreference='Stop'
@@ -33,6 +37,11 @@ if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away',
     if($Focus -eq 'town-placed-quest-read'){$purpose='Occupied quest session from copied shop generation'}
     @{source=$sourceRun;purpose=$purpose;expected_sha256=(Get-FileHash -LiteralPath (Join-Path $run 'crossing.json')).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $run 'inherited-input.json')
 }
+if($QuestSites){
+    if($Focus -notin @('town-placed-quest-read','town-fast-quest','town-fast-quest-stop','rdb-gate')){throw 'Choose the occupied reader, short travel or gate for sites.'}
+    New-Item -ItemType File -Path (Join-Path $run 'quest-sites') | Out-Null
+}
+if($QuestKnowledge){New-Item -ItemType File -Path (Join-Path $run 'quest-knowledge') | Out-Null}
 if($QuestRecovery){
     New-Item -ItemType File -Path (Join-Path $run 'quest-recovery') | Out-Null
 }
@@ -47,8 +56,8 @@ $extra+=@('tests/outdoor_drop_cases.gd','tests/map_mod_cases.gd','content/text/s
 if($Focus -in @('special','special-mod','special-powers','outside','returned','reader') -and (Test-Path "$project/tests/enchanted_inventory_cases.gd")){$extra+='tests/enchanted_inventory_cases.gd'}
 if($Focus -like 'rdb-*'){$extra+=@('tests/classic_dungeon_cases.gd','tests/dungeon_action_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}
 if($Focus -in @('town-crowd-mod','town-crowd-mod-read','town-crowd-invalid')){$extra+=@('tests/civilian_mod_cases.gd','tests/fixtures/NightStreets/mod.json','tests/fixtures/NightStreets/people.json','tests/fixtures/night_streets_loose.json')}
-if($Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
-    $extra+='tests/quest_time_cases.gd'
+if($QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
+    $extra+=@('tests/quest_time_cases.gd','tests/quest_link_cases.gd')
     $extra+=@('tests/quest_execution_cases.gd','tests/quest_play_cases.gd','tests/quest_pack_cases.gd','tests/mod_cases.gd')
     $extra+=@(Get-ChildItem "$project/tests/fixtures/quest" -File -Recurse | ForEach-Object {$_.FullName.Substring($project.Length+1)})
 }

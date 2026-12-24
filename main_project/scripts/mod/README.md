@@ -452,6 +452,52 @@ Revalidate and publish the whole locked plan before starting play.
 Quest history, including a completed one-time quest, still blocks native
 saving pending IMP-038. Use a disposable character for this review.
 
+### Bind a destination
+
+Use the [complete threshold program](../../tests/fixtures/quest/threshold.txt)
+as a new quest record named `threshold` alongside the existing offers.
+The issuing clerk fixes both the room and town. The player can already
+be in the room when the quest starts. Only leaving and returning through
+the specified entrance fires the return message. Example lines from
+the final loose variant follow.
+
+```text
+Place destination site {"kind":"settlement","tiers":[{"scope":"remote","type":2,"sites":["packs/classic#place-04329"]}],"reveal":"exact","temporary":true}
+Clock journey site destination 2 5 cautious inn foot activation
+cleanup site
+```
+
+Keep the matching `task journey deadline` and place the reveal operation
+at the exact point where the player earns the information. Supply hint
+text in the QRC and award it with Say or Journal. For text or regional
+disclosure use wording appropriate to that precision. A map read, time
+estimate or location predicate never grants knowledge.
+
+[The installed example](../../tests/quest_pack_cases.gd) builds Lantern
+as a folder with text disclosure. Night.zip depends on Lantern and patches
+the quest's data to partial. The loose data patch narrows the selector to
+type 2 and grants temporary exact precision. The [gate](../../tests/fixtures/quest/gate.txt)
+has two members on the same quest marker. The builder demonstrates
+capacity four in the folder, three in the ZIP, two in the loose winner.
+Reducing it to one requires another compatible slot. The letter uses
+a separate item marker with a second named option. Rebuild the complete
+data object, including line count, at each layer. Retain the original
+path and entry ID and declare the dependency in the ZIP. Re-enter setup
+and repair rejected content before play. A locked session cannot hot-swap
+its layout or quest model.
+
+[Clue](../../tests/fixtures/quest/clue.txt) uses three markerless geographic
+records with equal localized search aliases. Only the exact one appears
+in Find. The selected travel route still requires an independently valid
+WORLD approach. [Scout](../../tests/fixtures/quest/scout.txt) illustrates
+ordered tiers and cross-region selection. [Annex](../../tests/fixtures/quest/annex.txt)
+uses a markerless room and two copies of one block in different authored
+layouts. See [place fields and import
+limits](../quest/DEFINITIONS.md#places-and-crossings) and
+[owner lifetimes](../quest/EXECUTION.md#logical-sites-and-placement).
+Use a disposable profile and an authorized CORE start. Data does not
+start a quest automatically or install an executable provider.
+
 ### Make quest recovery readable
 
 An authored failure follows its ending even if a required message needs

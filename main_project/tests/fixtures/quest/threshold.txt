@@ -1,0 +1,45 @@
+QuestFormat: 1
+Quest: Threshold
+DisplayName: The Clerk's Errand
+Start: required deferred repeat
+QRC:
+Message: 1
+You have returned to the shop.
+
+Message: 2
+The clerk has marked your map.
+
+Message: 3
+You have abandoned the errand.
+
+QBN:
+Person host giver
+Place shop site {"kind":"building","tiers":[{"scope":"local","issuer":true}],"entrance":"shop-east"}
+Place town site {"kind":"settlement","tiers":[{"scope":"local"}]}
+Place destination site {"kind":"settlement","tiers":[{"scope":"remote","sites":["packs/classic#place-04329"]}],"reveal":"text","temporary":false}
+Clock journey site destination 2 5 cautious inn foot activation
+cleanup site
+ending abandoned 3
+variable inside
+variable outside
+variable returned
+variable wrongly
+variable late
+task $entry entry
+operation @quest:reveal@1 destination
+operation @quest:journal@1 2
+task there rising
+condition @quest:present@1 shop
+operation @quest:set@1 inside
+task left event
+condition @quest:exit@1 shop
+operation @quest:set@1 outside
+task visit event
+condition @quest:enter@1 shop
+operation @quest:set@1 returned
+operation @quest:say@1 1
+task again event
+condition @quest:enter@1 town
+operation @quest:set@1 wrongly
+task journey deadline
+operation @quest:set@1 late

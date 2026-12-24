@@ -1,0 +1,10 @@
+QuestFormat: 1
+Quest: Gate
+Start: giverless deferred repeat
+QRC:
+QBN:
+Place keep site {"kind":"dungeon","tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}],"links":{"guide":{"role":"person","capacity":2,"slots":[{"placement":"placement-00003","record":"record-00037"}]},"guard":{"role":"foe","capacity":2,"slots":[{"placement":"placement-00003","record":"record-00037"}]},"letter":{"role":"item","slots":[{"placement":"placement-00003","record":"record-00144"},{"placement":"placement-00006","record":"record-00001"}]}}}
+variable arrived
+task threshold event
+condition @quest:enter@1 keep
+operation @quest:set@1 arrived

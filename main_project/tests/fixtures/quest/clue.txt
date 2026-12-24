@@ -1,0 +1,30 @@
+QuestFormat: 1
+Quest: Clue
+Start: giverless deferred repeat
+QRC:
+Message: 1
+Seek the couriers near Burgley.
+
+QBN:
+Place road site {"kind":"settlement","tiers":[{"scope":"remote","sites":["packs/classic#place-04329"]}],"reveal":"exact"}
+Place secret site {"kind":"exterior","tiers":[{"scope":"fixed","sites":["packs/lantern.pack#secret"]}],"reveal":"exact"}
+Place rumor site {"kind":"exterior","tiers":[{"scope":"fixed","sites":["packs/lantern.pack#rumor"]}],"reveal":"partial"}
+Place words site {"kind":"exterior","tiers":[{"scope":"fixed","sites":["packs/lantern.pack#words"]}],"reveal":"text"}
+variable departed
+variable arrived
+variable other
+task $entry entry
+operation @quest:journal@1 1
+operation @quest:reveal@1 words
+operation @quest:reveal@1 rumor
+operation @quest:reveal@1 secret
+operation @quest:reveal@1 road
+task depart event
+condition @quest:exit@1 road
+operation @quest:set@1 departed
+task arrive event
+condition @quest:enter@1 road
+operation @quest:set@1 arrived
+task second event
+condition @quest:enter@1 road
+operation @quest:set@1 other
