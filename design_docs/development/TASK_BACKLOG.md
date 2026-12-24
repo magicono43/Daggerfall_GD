@@ -1,6 +1,11 @@
-**2026-12-24 · [IMP-028 Increment 3 implemented](evidence/IMP-028-3-QUEST-2026-12-24.md).**
-Targeted clocks and completion evidence is ready for review. Acceptance,
-Increment 4, parent IMP-028 and M3 remain open.
+**2026-12-24 · [IMP-028 Increment 4 implemented for review](evidence/IMP-028-4-QUEST-2026-12-24.md).**
+Scoped fault recovery reaches the occupied game. User acceptance, parent
+delivery and M3 remain open. See the evidence for real owner and SAVE limits.
+
+**2026-12-24 · [IMP-028 Increment 3 accepted](evidence/IMP-028-3-QUEST-2026-12-24.md#user-acceptance) through `6cea101e`.**
+The [Increment 4 prompt](handoffs/IMP-028-INCREMENT-4-PROMPT.md) builds
+fault recovery on the accepted clocks and completion work. Increment 4,
+parent IMP-028 and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 2 accepted](evidence/IMP-028-2-QUEST-2026-12-24.md#user-acceptance) through `40c5f89c`.**
 The [Increment 3 prompt](handoffs/IMP-028-INCREMENT-3-PROMPT.md) builds clocks

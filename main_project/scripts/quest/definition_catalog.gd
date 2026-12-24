@@ -135,6 +135,14 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 		for name: String in record.fields:
 			if name == "data" or name.begins_with("entry/"): fields[name] = source(record.fields[name])
 		_lists[key] = {"id":key,"identity":record.identity,"entries":entries,"fields":fields}
+	# Mirror only actionable validation failures. Inspection-only legacy
+	# records remain in DATA and cannot flood the application trace.
+	var trace := preload("res://scripts/quest/recovery.gd").application
+	if trace!=null:
+		for issue: Dictionary in issues:
+			trace.record("validation",issue.get("code","invalid"),issue.get("quest",""),0,issue,
+				{"command":issue.get("command",""),"operation":issue.get("field",""),"span":issue},
+				{"requester":"DATA","owner":"QUEST","version":issue.get("compatibility","unavailable")})
 	return issues
 
 func _issue(issues: Array, d: Dictionary, span: Dictionary, key: String, reason: String) -> void:

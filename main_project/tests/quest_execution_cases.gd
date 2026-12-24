@@ -18,6 +18,8 @@ class LaterOwners:
 	var grants := 0
 	var messages := 0
 	var lookups := 0
+	var unknown := false
+	var unreadable := false
 	var show := false
 	var rows := []
 	func context(r: Dictionary, p: Dictionary, now: int) -> String:
@@ -28,13 +30,17 @@ class LaterOwners:
 	func resource(_v: Dictionary) -> bool: return true
 	func supports(id: String) -> bool: return id in ["@quest:start-clock","@quest:give","@quest:say","@quest:fail","@quest:end"]
 	func predicate(_scope: String, arg: Dictionary, minimum: int) -> Dictionary:
+		if unreadable: return {"ok":false}
 		var units := 0
 		for row: Dictionary in rows: units += Item.objective_units(row,arg.type,arg.value,100)
 		events.append([arg.type,units,minimum])
 		return {"ok":true,"value":units>=minimum}
 	func effect(op: Dictionary, reconcile: bool) -> Dictionary:
+		return _answer(op,reconcile).merged({"session":op.session,"id":op.id})
+	func _answer(op: Dictionary, reconcile: bool) -> Dictionary:
 		if reconcile:
 			lookups += 1
+			if unknown: return {"kind":"uncertain"}
 			return held.get(op.id,{"kind":"uncertain"})
 		events.append([op.command,op.id])
 		match op.command:
@@ -52,6 +58,9 @@ class LaterOwners:
 				return {"kind":"committed","break":true}
 			"@quest:end","@quest:fail": return {"kind":"committed","terminal":true}
 		return {"kind":"committed"}
+	func can_reconcile(work: Dictionary) -> bool: return work.command=="@quest:give"
+	func compatible_work(work: Dictionary) -> bool:
+		return held.has(work.operation) if work.kind=="uncertain" else not held.has(work.operation)
 	func compatible(receipt: Dictionary) -> bool: return held.get(receipt.id,{}).get("receipt")==receipt.value
 	func release(receipt: Dictionary) -> void: held.erase(receipt.id)
 
@@ -174,7 +183,54 @@ func exercise(a,play) -> void:
 	for failure: String in ["before","after"]:
 		await _fault(a,failure,play)
 		if not a.result().ok: return
-	await _pages(a,play)
+	_recovery(a)
+	if a.result().ok: await _pages(a,play)
+
+func _recovery(a) -> void:
+	var port := LaterOwners.new(core)
+	var q := Runtime.new(core,port)
+	var owner: RefCounted = core.provider
+	var scope: String = core.gates.session
+	var trace := preload("res://scripts/quest/fault_trace.gd").new(2,6400)
+	q.episodes.trace = trace
+	port.unreadable = true
+	for i in 2:
+		a.check("admit inventory reader "+str(i),true,q.start(owner,request(core,i+1,PACK+"reader")).ok and q.acknowledge(owner,scope,i+1))
+	if not a.result().ok: return
+	q._tick()
+	var streams: Dictionary = core.randomness.snapshot()
+	var first := q.episodes.control(1)
+	var saved := q.snapshot()
+	a.check("two unreadable inventories preserve cursor",true,q.recovery(1).get("kind")=="inventory_unavailable" and q.view(1).tasks.find.next==0 and q.episodes.notices==[1,2] and q._awake.is_empty())
+	if not a.result().ok: return
+	for field in ["episode","operation","ordinal","phase","delivered"]:
+		var bad := saved.duplicate(true)
+		bad.active[0].state.fault[field] = {"episode":2,"operation":"bad","ordinal":1,"phase":"cleanup","delivered":true}[field]
+		bad.erase("coherence")
+		bad.coherence = Runtime.Reconstruction.Hash.digest(bad)
+		var other := Runtime.new(core,port)
+		a.check("reject mismatched "+field,true,not other.restore(owner,scope,bad) and not other.capture_blocked() and other.episodes.notices.is_empty())
+	a.check("explicit read retry",true,q.retry(owner,first,"retry"))
+	q._tick()
+	var report := trace.report()
+	a.check("same episode grouped",true,report.rows.size()==2 and report.rows.back().count==2 and report.rows.back().instance==1)
+	trace.record("validation","invalid","test",0,{"provider":{"file":"C:/Users/secret","provider":"user=pass"}})
+	report = trace.report()
+	a.check("least recent removed and no private path",true,report.lost and report.rows[0].instance==1 and not JSON.stringify(report).contains("secret") and not JSON.stringify(report).contains("pass") and q.episodes.notices==[1,2])
+	report.rows.clear()
+	var tiny := preload("res://scripts/quest/fault_trace.gd").new(3,1)
+	tiny.record("activation","blocked","test",0,{})
+	a.check("detached and byte bound",true,trace.report().rows.size()==2 and tiny.report().lost and tiny.report().bytes==0 and streams==core.randomness.snapshot())
+	q.episodes.trace = null
+	port.unreadable = false
+	a.check("read fault reconstructs without log",true,q.restore(owner,scope,q.snapshot()) and not q.retry(owner,first,"retry") and q.retry(owner,q.episodes.control(1),"retry"))
+	q._tick()
+	a.check("independent resolution",true,q.recovery(1).is_empty() and q.episodes.notices==[2] and port.grants==0)
+	port.unreadable = true
+	q._tick()
+	a.check("later fault gets new identity",true,q.recovery(1).get("episode",0)>first.episode and not q.retry(owner,first,"retry"))
+	q.retire(scope)
+	a.check("retire faults and controls",true,q.episodes.notices.is_empty() and q.episodes.providers.is_empty() and not q.retry(owner,first,"retry") and not q.capture_blocked())
 
 func _pages(a,play) -> void:
 	var q: RefCounted = core.quests
@@ -253,6 +309,8 @@ func _fault(a,failure: String,play) -> void:
 	if failure=="before":
 		var missing := q.snapshot()
 		missing.active[0].state.tasks.delivery.receipts.clear()
+		missing.erase("coherence")
+		missing.coherence = Runtime.Reconstruction.Hash.digest(missing)
 		var reject := Runtime.new(core,port)
 		a.check("missing grant receipt rejected atomically",true,not reject.restore(owner,scope,missing) and not reject.capture_blocked())
 	var copy := Runtime.new(core,port)
@@ -260,7 +318,11 @@ func _fault(a,failure: String,play) -> void:
 	if not a.result().ok: return
 	if play==a and not await review_step(a,"retry",{"state":state,"held":port.held,"grants":port.grants}): return
 	port.failure = ""
-	a.check("exact outstanding action "+failure,true,not copy.retry(owner,scope,1,"wrong") and copy.retry(owner,scope,1,state.fault.operation))
+	var control := copy.episodes.control(1)
+	var action := "retry" if failure=="before" else "check"
+	a.check("exact outstanding action "+failure,true,not copy.retry(owner,control.merged({"operation":"wrong"},true),action) and not copy.retry(self,control,action) and not copy.retry(owner,q.episodes.control(1),action) and copy.retry(owner,control,action))
+	a.check("one attempt pending",true,not copy.retry(owner,control,action) and not copy.recovery(1).is_empty() and copy.snapshot().is_empty())
+	if not a.result().ok: return
 	copy._tick()
 	if port.show:
 		for i in 4: await play.host.get_tree().process_frame
@@ -274,7 +336,7 @@ func _fault(a,failure: String,play) -> void:
 		play.key(KEY_ENTER,true)
 		play.key(KEY_ENTER,false)
 		for i in 3: await play.host.get_tree().process_frame
-	a.check("one grant one message "+failure,true,port.messages==1 and port.grants==1 and port.lookups==(1 if failure=="after" else 0) and not copy.retry(owner,scope,1,state.fault.operation))
+	a.check("one grant one message "+failure,true,port.messages==1 and port.grants==1 and port.lookups==(1 if failure=="after" else 0) and not copy.retry(owner,control,action))
 	copy._tick()
 	a.check("suffix settled and child waiting "+failure,true,port.held.is_empty() and copy.snapshot().pending.size()==1 and copy.view(2).is_empty())
 	copy._tick()

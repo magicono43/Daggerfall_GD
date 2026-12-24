@@ -7,9 +7,11 @@ param(
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=400,
     [switch]$QuestReview,
+    [switch]$QuestRecovery,
     [switch]$VerboseEngine
 )
 if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode for the hands-on check.'}
+if($QuestRecovery -and $Focus -notin @('town-placed-quest','town-placed-quest-read')){throw 'Use the occupied quest writer or reader for fault recovery.'}
 # Targeted crossing only. Cold readers reuse the exact writer storage.
 $ErrorActionPreference='Stop'
 $project=[IO.Path]::GetFullPath("$PSScriptRoot/..")
@@ -28,7 +30,11 @@ if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away',
     Copy-Item -LiteralPath (Join-Path $sourceRun 'user/saves') -Destination (Join-Path $run 'user/saves') -Recurse
     Copy-Item -LiteralPath (Join-Path $sourceRun 'crossing.json') -Destination (Join-Path $run 'crossing.json')
     $purpose=if($Focus -eq 'origin-view'){'Hands-on check from copied exterior save'}elseif($Focus -eq 'origin-reload'){'Replacement with stale callback from previous exterior session'}elseif($Focus -like 'rdb-*'){'Generated dungeon crossing and restore'}elseif($Focus -like 'area-*'){'Focused exterior residency reader'}else{'Incompatible content load against copied generation'}
+    if($Focus -eq 'town-placed-quest-read'){$purpose='Occupied quest session from copied shop generation'}
     @{source=$sourceRun;purpose=$purpose;expected_sha256=(Get-FileHash -LiteralPath (Join-Path $run 'crossing.json')).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $run 'inherited-input.json')
+}
+if($QuestRecovery){
+    New-Item -ItemType File -Path (Join-Path $run 'quest-recovery') | Out-Null
 }
 if($QuestReview){
     if($Mode -ne 'rendered' -or $Focus -ne 'town-placed-quest-read'){throw 'Manual quest review uses the rendered occupied reader.'}

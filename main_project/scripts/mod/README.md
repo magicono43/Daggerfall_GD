@@ -451,3 +451,33 @@ then selects one minute and earns an extra translated late entry.
 Revalidate and publish the whole locked plan before starting play.
 Quest history, including a completed one-time quest, still blocks native
 saving pending IMP-038. Use a disposable character for this review.
+
+### Make quest recovery readable
+
+An authored failure follows its ending even if a required message needs
+retry. Put lasting public updates in `@quest:journal@1` and supply a
+summary with `ending failure`. Unrevealed branches stay private.
+Omit `ending abandoned` for protected quests. Declaring it still requires
+safe disposition from each responsible owner. Unsupported providers block
+admission before the first operation. No command or label can force an
+ending, forgive an outstanding transfer or grant scripting privileges.
+
+Use the existing text catalog to translate the Journal. For example,
+place the following in a disposable `Overrides/recovery.csv` and start a
+fresh process. The [occupied recovery case](../../tests/quest_play_cases.gd)
+exercises this override alongside the folder, ZIP and loose quest patch.
+
+```csv
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,recovery,en,quest.resource,replace,en,false,false,,false,Une ressource est indisponible.
+```
+
+See [stock labels](../../content/text/recovery.csv). Keep the
+`number:string:plain` placeholder in `quest.notice`. Keep picker labels
+short enough for the classic list and include the instance number in
+notice translations. Retry, Check result and Abandon quest use stable
+actions independent of text. A replacement HUD must acknowledge the
+visible announcement as described in the
+[recovery contract](../quest/EXECUTION.md#recovery-controls-and-delivery).
+Scripted inspection, isolated author starts and native quest saves remain
+future integrations.

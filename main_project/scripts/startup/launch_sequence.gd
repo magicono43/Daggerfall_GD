@@ -5,6 +5,7 @@ var host: Control
 var controller: RefCounted
 var busy := true
 var _loading := ""
+var _script_worker: Thread
 var _session: Script
 var _settings_ready := false
 var _registered := false
@@ -41,7 +42,11 @@ func begin() -> void:
 	if not _quitting: _load(controller.PROVIDERS)
 
 func _load(path: String) -> void:
-	if ResourceLoader.load_threaded_request(path,"Script") != OK:
+	# Godot 4.7.2 leaves zero-reference objects at exit for these two
+	# threaded requests. Own and join the loader, including on early quit.
+	_script_worker = Thread.new()
+	if _script_worker.start(ResourceLoader.load.bind(path,"Script")) != OK:
+		_script_worker = null
 		_error("Cannot load required component: "+path)
 	else:
 		_loading = path
@@ -139,12 +144,9 @@ func _run(phase: String, action: Callable) -> void:
 
 func _loaded() -> void:
 	var path := _loading
-	var state := ResourceLoader.load_threaded_get_status(path)
-	if state == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
-	if state != ResourceLoader.THREAD_LOAD_LOADED:
-		_error("Required component unavailable: "+path)
-		return
-	var script: Script = ResourceLoader.load_threaded_get(path)
+	if _script_worker.is_alive(): return
+	var script := _script_worker.wait_to_finish() as Script
+	_script_worker = null
 	_loading = ""
 	if script == null or not script.can_instantiate():
 		_error("Cannot initialize required component: "+path)
@@ -247,6 +249,10 @@ func quit() -> void:
 
 func close() -> void:
 	_quitting = true
+	if _script_worker != null:
+		_script_worker.wait_to_finish()
+		_script_worker = null
+		_loading = ""
 	if _worker != null:
 		_interrupt.post()
 		_worker.wait_to_finish()

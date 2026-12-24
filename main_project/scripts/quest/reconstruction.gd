@@ -3,18 +3,19 @@ extends RefCounted
 ## Restore into a clean owner, or reconstruct an unchanged current projection.
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
-const VERSION := "quest-execution-2"
+const VERSION := "quest-execution-3"
 
 static func fingerprint(source: Dictionary) -> String:
-	return Hash.digest({"definition":source.id,"model":source.model,"format":source.metadata.format})
+	return Hash.digest({"definition":source.id,"model":source.model,"metadata":source.metadata,"provider":source.source.provider,"identity":source.source.identity})
 
 static func capture(r: RefCounted) -> Dictionary:
+	if not r.episodes.attempts.is_empty() or not r.journal.pending.is_empty() or r.core().calendar.committing() or r.core().world.crossing.busy() or r.core()._save_capture: return {}
 	if r.core().calendar.pending() or r.core().rest.active() or r.core().travel.active() or not r.current() or r._busy or not r._choice.is_empty() or not r._confirm.is_empty(): return {}
 	if r.ports.shell!=null and not r.ports.shell.get_ref().windows.top().is_empty(): return {}
 	for delivery: Dictionary in r._deliveries.values():
 		if not r._pending.has(delivery.result.order): return {}
 	var data := {"timestamp":r.now(),"flags":r._flags.duplicate(),"outcomes":_pack(r._outcomes),"cleanup":_pack(r._cleanup),
-		"schema":VERSION,"character":r._character,"sequence":r._sequence,"order":r._order,
+		"schema":VERSION,"episode":r.episodes.serial,"notices":r.episodes.notices.duplicate(),"character":r._character,"sequence":r._sequence,"order":r._order,
 		"serial":r._serial,"elapsed":r._elapsed,"history":r._history.duplicate(),"pending":[],"active":[]}
 	for order: int in r._pending:
 		var p: Dictionary = r._pending[order]
@@ -76,10 +77,13 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 		for receipt: Variant in s.receipts:
 			if not receipt is Dictionary or not receipt.get("ordinal") is int or receipt.ordinal not in s.done or not receipt.has("value"): return false
 			if receipt.ordinal>=s.next or owed.has(receipt.ordinal) or receipt.get("id")!=q.operation_id(task.id,s.run,receipt.ordinal): return false
-			if not r.ports.compatible(receipt): return false
+			if task.commands[receipt.ordinal].id!="@quest:give" or not r.ports.compatible(receipt): return false
 			owed[receipt.ordinal] = true
 		for n: int in s.done:
 			if n<s.next and task.commands[n].id=="@quest:give" and not owed.has(n): return false
+		if task.mode=="closing":
+			for n in s.next:
+				if task.commands[n].id=="@quest:give" and not owed.has(n): return false
 		if not s.claim.is_empty():
 			var event: Dictionary = s.claim
 			if not task.has("interaction") or event.get("actor")!=value.giver or event.get("action")!=task.interaction.action or not event.get("sequence") is int or event.sequence<=0 or not event.get("incarnation") is String: return false
@@ -163,7 +167,29 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	var links := {}
 	var latest := {}
 	if not _facts(r,data,instances,queue,once,parents,links,latest): return false
-	if not r._eligible() or not r.rebind(instances,live): return false
+	var recovery := {}
+	for id in instances:
+		var q: RefCounted = instances[id]
+		if not q.state.fault.is_empty():
+			if not _fault(r,q): return false
+			recovery[id] = q.state.fault
+	recovery.merge(data.cleanup)
+	if data.episode<0: return false
+	var seen := {}
+	var notices := []
+	for id in recovery:
+		var f: Dictionary = recovery[id]
+		if not f.get("episode") is int or f.episode<1 or f.episode>data.episode or seen.has(f.episode): return false
+		if not f.get("revision") is int or f.revision<1 or not f.get("delivered") is bool: return false
+		seen[f.episode] = id
+		if not f.delivered: notices.append(id)
+	notices.sort_custom(func(a,b): return recovery[a].episode<recovery[b].episode)
+	if notices!=data.notices or not r._eligible() or not r.rebind(instances,live): return false
+	r.episodes.reset()
+	r.journal.reset()
+	r.episodes.serial = data.episode
+	r.episodes.notices.assign(notices)
+	for id in recovery: r.episodes.providers[id] = r.ports
 	r._parents = parents
 	r._links = links
 	r._latest = latest
@@ -185,6 +211,41 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		var waiting: bool = q.state.links.values().any(func(link): return not link.result.is_empty())
 		if (waiting or not q.wake.is_empty() or not q.state.closing.is_empty()) and q.state.fault.is_empty(): r._awake.append(q.state.instance)
 	return true
+
+static func _fault(r: RefCounted,q: RefCounted) -> bool:
+	var s: Dictionary = q.state
+	var f: Dictionary = s.fault
+	var phase := "execution" if s.closing.is_empty() else "finalization"
+	if f.kind=="activation_failed": phase = "activation"
+	if f.get("phase")!=phase or not f.get("operation") is String: return false
+	if f.has("blocked") and f.blocked not in ["resource_unavailable","inventory_unavailable","global_unavailable"]: return false
+	for key in f:
+		if key not in ["phase","operation","episode","revision","delivered","kind","command","span","ordinal","reason","blocked"]: return false
+	match f.kind:
+		"resource_unavailable":
+			return f.operation=="resources-"+str(s.instance) and not f.has("ordinal")
+		"cancel_refused","activation_failed":
+			var link: Dictionary = s.links[f.operation]
+			var ordinal: int = f.operation.get_slice("/",3).to_int()
+			var slot := "command:%s:%d"%[f.operation.get_slice("/",1),ordinal]
+			if f.get("command")!=link.mode or f.get("ordinal")!=ordinal or f.get("span")!=q.definition.spans.get(slot): return false
+			if f.kind=="activation_failed": return s.closing.is_empty() and link.get("result")=="activation_failed"
+			return not s.closing.is_empty() and link.mode=="@quest:link" and link.args[1].value=="cancel" and link.child>0
+	if s.resume<0 or not f.get("ordinal") is int: return false
+	var t: Dictionary = q.definition.model.tasks[s.resume]
+	var cursor: Dictionary = s.tasks[t.id]
+	if not q.allowed(t) or f.ordinal<0 or f.ordinal>t.commands.size() or s.resume not in q.wake: return false
+	if f.ordinal<t.commands.size():
+		if f.get("command")!=t.commands[f.ordinal].id or f.get("span")!=q.definition.spans["command:%s:%d"%[t.id,f.ordinal]]: return false
+	if f.kind in ["inventory_unavailable","global_unavailable"]:
+		if f.operation!=q.operation_id(t.id,cursor.run,cursor.next)+"/read" or cursor.has("retry"): return false
+		if f.ordinal==t.commands.size(): return t.mode=="monitor" and cursor.next==f.ordinal and f.kind=="global_unavailable"
+		if cursor.next!=f.ordinal and not (cursor.next==0 and t.mode in ["rising","continuous","event"]): return false
+		return f.command in ["@quest:has-item","@quest:has-category"] if f.kind=="inventory_unavailable" else f.command=="@quest:when"
+	if f.get("reason") not in ["rejected","uncertain","invalid_clock_start","ending_conflict","circular_wait","consumed","unavailable_child","unavailable_handler","invalid_policy","unavailable_cleanup","unavailable_resource","unavailable_event","missing","unavailable"]: return false
+	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:give","@quest:say"]: return false
+	if f.command in ["@quest:give","@quest:say"] and f.reason!=f.kind: return false
+	return r.ports.compatible_work(f.duplicate(true))
 
 static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 	var model: Dictionary = q.definition.model
@@ -215,6 +276,18 @@ static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:
 				if r.now()<=9223372036854775807-spec.period: return false
 			elif n<=r.now() or n-r.now()>spec.period or (n-v.activated)%spec.period!=0: return false
 	if v.periods.size()!=count: return false
+	for key in v.deferred:
+		var pending: Variant = v.deferred[key]
+		if not _keys(pending,{"task":"","at":0,"count":0}) or not v.periods.has(pending.task): return false
+		var period: int = model.resources[pending.task].period
+		if pending.at<=v.activated or pending.at>r.now() or (pending.at-v.activated)%period!=0: return false
+		var boundary := 0
+		for clock in v.clocks:
+			var c: Dictionary = v.clocks[clock]
+			if c.status=="expired" and c.due<=pending.at and v.tasks[clock].get("on")==true:
+				boundary = maxi(boundary,c.due)
+		if key!=str(boundary)+"/"+pending.task or pending.count<1: return false
+		if pending.count>1+(pending.at-maxi(boundary,v.activated+period))/period: return false
 	for msg in v.journal:
 		if not model.messages.has(msg): return false
 	var end: Dictionary = v.closing
@@ -242,7 +315,7 @@ static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: D
 	for id in data.outcomes:
 		var o: Variant = data.outcomes[id]
 		if not id is int or id<1 or id>data.serial or instances.has(id): return false
-		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","summary":"","journal":[],"giver":"","faction":0,"activated":0,"signature":""}): return false
+		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","title":"","entries":[],"summary":"","journal":[],"giver":"","faction":0,"activated":0,"signature":""}): return false
 		if o.instance!=id or o.status not in ["success","failure","abandoned"] or o.activated<0 or o.timestamp<o.activated or o.timestamp>data.timestamp or o.timestamp<last or o.faction<0: return false
 		var read: Dictionary = r._resolve(o.definition)
 		if not read.ok or fingerprint(read.value)!=o.signature: return false
@@ -254,12 +327,17 @@ static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: D
 		if o.message!=model.get("endings",{}).get(o.status,{}).get("message",""): return false
 		var title: String = read.value.metadata.title
 		if title.is_empty(): title = read.value.metadata.name
-		if o.summary!=(title if o.message.is_empty() else "\n".join(model.messages[o.message])): return false
-		for msg in o.journal:
-			if not model.messages.has(msg): return false
+		if o.title!=title or o.summary!=(title if o.message.is_empty() else "\n".join(model.messages[o.message])): return false
+		if o.entries.size()!=o.journal.size(): return false
+		for n in o.journal.size():
+			var msg: Variant = o.journal[n]
+			if not model.messages.has(msg) or o.entries[n]!="\n".join(model.messages[msg]): return false
 		if data.cleanup.has(id):
 			var work: Variant = data.cleanup[id]
-			if not _keys(work,{"operation":"","step":0,"uncertain":false,"reason":""}) or work.operation!="cleanup-"+str(id) or work.step<0 or work.step>=model.get("cleanup",[]).size(): return false
+			if not _keys(work,{"operation":"","step":0,"kind":"","phase":"","owner":"","span":{},"episode":0,"revision":0,"delivered":false}): return false
+			if work.phase!="cleanup" or work.kind not in ["uncertain","rejected"] or work.step<0 or work.step>=model.get("cleanup",[]).size(): return false
+			if work.operation!="cleanup-%d/%d"%[id,work.step] or work.owner!=model.cleanup[work.step] or work.span!=read.value.spans["cleanup:"+work.owner]: return false
+			if not r.ports.compatible_cleanup(work.duplicate(true)): return false
 		latest[o.definition] = id
 		last = o.timestamp
 	for id in data.cleanup:

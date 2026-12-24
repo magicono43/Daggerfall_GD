@@ -175,7 +175,9 @@ func settle_one(end: int) -> bool:
 			selected = due+(missed-1)*period
 		else: q.replay[id] = left-1
 	if missed==0 or spec.policy=="latest" or (spec.policy=="replay" and left>0):
-		q.repeat_write(r,id)
+		if q.state.closing.is_empty() and not q.state.tasks[id].dropped:
+			if not q.state.fault.is_empty() or not q.state.deferred.is_empty(): q.defer_repeat(id,selected)
+			else: q.repeat_write(r,id)
 		if not r._probe.is_empty(): r._probe.occurrences.append([row[1],id,selected])
 	var next := selected+period if selected<=Calendar.MAX-period else 0
 	q.state.periods[id] = next

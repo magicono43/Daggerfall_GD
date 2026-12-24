@@ -13,7 +13,10 @@ var sequence := 0
 
 static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
-	Pack.new().runnable(mods.root,true)
+	var author := Pack.new()
+	author.runnable(mods.root,true)
+	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
+		author.write(mods.root.path_join("Overrides/recovery.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,en,quest.resource,replace,en,false,false,,false,Une ressource est indisponible.\n")
 	return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")
 
 func quest_started(event: Dictionary) -> bool:
@@ -41,8 +44,12 @@ func _wait(h,kind: String) -> bool:
 	return h.result().ok
 
 func _key(h,k: Key) -> void:
+	var at := Time.get_ticks_usec()
 	h.key(k,true)
 	h.key(k,false)
+	if k==KEY_K:
+		if not h.observations.has("journal_us"): h.observations.journal_us = []
+		h.observations.journal_us.append(Time.get_ticks_usec()-at)
 	await h.frames(4)
 
 func _sample(h,label: String) -> void:
@@ -60,6 +67,19 @@ func _sample(h,label: String) -> void:
 	h.observations.costs[label] = probe
 	h.check("10 settled ticks "+label,10,probe.ticks)
 	h.check("no repeat update on same interval "+label,true,_same_packet())
+
+# Synchronous projection and window acquisition, excluding render and input queues.
+func _journal_cost(h,label: String) -> void:
+	var costs := []
+	for i in 8:
+		var at := Time.get_ticks_usec()
+		var opened: Dictionary = runtime.present_journal()
+		costs.append(Time.get_ticks_usec()-at)
+		if not opened.ok:
+			h.check("journal open "+label,true,false)
+			return
+		h.shell.options()
+	h.observations.costs[label] = costs
 
 func _same_packet() -> bool:
 	var frame: Dictionary = c._calendar_current
@@ -93,6 +113,9 @@ func play(h,room_case) -> void:
 	if not h.result().ok: return
 	await _sample(h,"idle")
 	if not h.result().ok: return
+	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
+		await _recover(h,room_case,row,other)
+		return
 	var demo := _start(h,Cases.STOCK)
 	if not h.result().ok or not await _wait(h,"information"): return
 	h.check("one actual stock popup",true,h.shell.windows.top().data.text=="Wearing hat and shades" and runtime.view(demo).locals=={"hat":true,"shades":true})
@@ -208,6 +231,7 @@ func _timed(h,room_case,row: Dictionary) -> void:
 	h.observations.deadline = deadline
 	await h.frames(8)
 	h.check("countdown changes",true,runtime.deadlines(early)[0].remaining<deadline.remaining)
+	_journal_cost(h,"journal_one")
 	await _key(h,KEY_K)
 	if not await _wait(h,"information"): return
 	h.check("journal countdown",true,h.shell.windows.top().data.text.contains("Time remaining") and h.shell.dungeon_message._scroll.has_focus())
@@ -285,3 +309,230 @@ func _timed(h,room_case,row: Dictionary) -> void:
 	h.observations.burst = {"probe":probe,"sum":total,"peak":peak,"frames":frames,"elapsed":runtime.now()-start}
 	h.check("stable simultaneous burst",clocks,probe.expired)
 	h.check("all committed, head released",true,clocks.all(func(id): return runtime.outcome(id).get("status")=="failure") and runtime.book.exact.is_empty() and c.timed_effects.calendar_facade._route.is_empty())
+
+# Only the named responses fail. Everything else, including actual Say,
+# HUD, scheduling and continuation, still belongs to the live session.
+class InterruptedPresentation:
+	extends "res://scripts/quest/execution_ports.gd"
+	var target := ""
+	var rejects := 2
+	var available_now := true
+	var reads := false
+	var calls := 0
+	var commits := 0
+	func available(work: Dictionary) -> bool:
+		return available_now and super.available(work)
+	func update_resources(state: Dictionary, model: Dictionary) -> bool:
+		if reads and state.definition==Cases.PACK+"modes": return false
+		return super.update_resources(state,model)
+	func effect(op: Dictionary, reconcile: bool) -> Dictionary:
+		if op.id!=target: return super.effect(op,reconcile)
+		calls += 1
+		if calls<=rejects: return {"session":op.session,"id":op.id,"kind":"rejected"}
+		var reply := super.effect(op,reconcile)
+		if reply.kind=="committed": commits += 1
+		return reply
+
+func _visible(h,id: int) -> bool:
+	var hud: Control = h.shell.gameplay_hud
+	for i in 280:
+		if runtime.recovery(id).get("delivered",false): break
+		await h.frames(1)
+	var text: String = runtime.journal.label("notice",{"number":str(id)})
+	h.observations["notice_"+str(id)] = [hud._quest_notice,hud.canvas._announcement.text,hud.canvas._announcement.get_line_count(),hud.canvas._announcement.max_lines_visible]
+	h.check("visible HUD announcement "+str(id),true,runtime.recovery(id).get("delivered",false) and hud.canvas.announcement_visible(text))
+	return h.result().ok
+
+func _picker(h,id: int, mouse := false) -> bool:
+	await _key(h,KEY_K)
+	if not await _wait(h,"information"): return false
+	var data: Dictionary = h.shell.windows.top().data
+	h.check("actionable Journal without diagnostics",true,data.text.contains("Quest suspended") and data.text.contains("A message could not be shown.") and data.text.contains("La garde est terminee.") and not data.text.contains("quest-") and not data.text.contains("@") and h.shell.dungeon_message._scroll.has_focus())
+	if not h.result().ok: return false
+	if h.rendered: await h.capture(h.host,"fault")
+	var now: int = runtime.now()
+	if mouse and h.rendered:
+		for held in [true,false]:
+			var click := InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.position = h.shell.dungeon_message._scroll.get_global_rect().get_center()
+			click.pressed = held
+			h.host.get_viewport().push_input(click)
+			h.shell.deliver_input()
+			await h.frames(2)
+			if held: h.check("no advance on press",true,h.shell.dungeon_message.picker==null)
+	else: await _key(h,KEY_ENTER)
+	var picker: Control = h.shell.dungeon_message.picker
+	h.check("picker focus and pause",true,picker!=null and picker.buttons[0].has_focus() and data.responses==["cancel","retry/"+str(id)] and picker.buttons[1].text=="#%d  Retry"%id and runtime.now()==now)
+	if not h.result().ok: return false
+	await _key(h,KEY_DOWN)
+	h.check("retry selected",true,picker.selected==1 and picker.buttons[1].has_focus())
+	return h.result().ok
+
+func _courier_chain(root: String) -> bool:
+	var zip := ZIPReader.new()
+	if zip.open(root.path_join("Mods/Night.zip"))!=OK: return false
+	var patch: Dictionary = JSON.parse_string(zip.read_file("errand.json").get_string_from_utf8())
+	zip.close()
+	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("Mods/Lantern/quests.json")))
+	var loose: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("Overrides/watch.json")))
+	var minutes := 3
+	for layer in [base,patch,loose]:
+		var rows: Array = layer.entries.filter(func(entry): return entry.id=="courier")
+		if rows.size()!=1 or not rows[0].value.data.text.contains("Clock bell 00:0%d activation"%minutes): return false
+		minutes -= 1
+	return true
+
+func _recover(h,room_case,row: Dictionary,other: Dictionary) -> void:
+	var original: RefCounted = runtime.ports
+	var port := InterruptedPresentation.new(c)
+	port.shell = runtime.ports.shell
+	runtime.ports = port
+	var name := Cases.PACK+"courier"
+	h.check("three, two, one minute Courier inputs",true,_courier_chain(h.host.controller.mods.root))
+	var defs: RefCounted = c.actors.definitions
+	var source := Pack.Q.read(defs,defs.content_ticket(),"definition",name)
+	h.check("one minute loose Courier with translated late branch",true,source.ok and source.value.source.provider.provider=="@loose" and source.value.source.identity.package=="lantern.pack" and source.value.model.resources.bell.duration_ms==60000 and source.value.model.messages["5"]==["La garde est terminee."] and not h.host.controller.mods.edit("night.pack","toggle").ok)
+	if not h.result().ok: return
+	for interrupt in [false,true]:
+		var id := _start(h,name)
+		if not h.result().ok: return
+		if not interrupt: _journal_cost(h,"journal_one")
+		for i in 340:
+			if not h.shell.windows.top().is_empty(): break
+			await h.frames(1)
+		if not await _wait(h,"information"): return
+		h.check("deadline before Talk",true,runtime.deadlines(id)[0].status=="expired" and h.shell.windows.top().data.text=="The watch has ended. Speak to the clerk.")
+		if not h.result().ok: return
+		await _key(h,KEY_ENTER)
+		await h.frames(8)
+		if interrupt:
+			port.target = "quest-%d/late/1/4"%id
+			await _key(h,KEY_F7)
+			h.check("covered HUD",false,c.gates.hud_visible())
+		if not h.result().ok: return
+		await room_case._choose(h,row,KEY_4)
+		if interrupt:
+			await h.frames(12)
+			var f: Dictionary = runtime.recovery(id)
+			h.observations.interrupted = [id,f,port.calls]
+			h.check("suspended late Say before commit",true,f.get("operation")==port.target and f.phase=="finalization" and not f.delivered and port.calls==1 and runtime.outcome(id).is_empty() and runtime.view(id).closing.status=="failure" and runtime.view(id).journal==["5"] and runtime.candidates(actor,"talk").is_empty())
+			if not h.result().ok: return
+			h.check("foreign delivery cannot acknowledge",false,runtime.episodes.acknowledge(self,runtime.episodes.control(id)))
+			h.check("hidden delivery cannot acknowledge",false,runtime.episodes.acknowledge(h.shell.gameplay_hud,runtime.episodes.control(id)))
+			h.check("undelivered reconstructs",true,runtime.restore(c.provider,session,runtime.snapshot()) and runtime.episodes.notices==[id])
+			await _key(h,KEY_F7)
+			if not await _visible(h,id): return
+			if h.rendered:
+				await h.capture(h.host,"notice")
+				# Return from frame_post_draw to the same physics boundary
+				# as the headless reader before counting settled intervals.
+				await h.frames(1)
+			var image: Dictionary = runtime.snapshot()
+			h.check("delivered survives reconstruction",true,runtime.restore(c.provider,session,image) and runtime.episodes.notices.is_empty() and runtime.recovery(id).delivered)
+			if not h.result().ok: return
+			await _sample(h,"one_suspended")
+			if not h.result().ok: return
+			_journal_cost(h,"journal_fault")
+			await _key(h,KEY_K)
+			if not await _wait(h,"information"): return
+			await _key(h,KEY_ESCAPE)
+			h.check("dismissal stays passive",true,c.gates.simulation() and port.calls==1 and h.shell.windows.top().is_empty())
+			if not h.result().ok or not await _picker(h,id,true): return
+			port.available_now = false
+			await _key(h,KEY_ENTER)
+			await h.frames(9)
+			h.check("authority changed",true,port.calls==1 and runtime.episodes.actions(id).is_empty())
+			await _key(h,KEY_K)
+			if not await _wait(h,"information"): return
+			h.check("no-action status",true,h.shell.windows.top().data.text.contains("check back later") and not h.shell.windows.top().data.text.contains("Retry"))
+			await _key(h,KEY_ESCAPE)
+			port.available_now = true
+			if not h.result().ok or not await _picker(h,id): return
+			var old: Control = h.shell.dungeon_message
+			var stale: Callable = old.resolve
+			var reply := {"prompt":old.layer.id,"response":"retry/"+str(id)}
+			h.key(KEY_ENTER,true)
+			h.key(KEY_ENTER,false)
+			h.check("duplicate refused before dispatch",true,port.calls==1 and not stale.call(reply).ok)
+			await h.frames(12)
+			var report: Dictionary = runtime.episodes.trace.report()
+			h.observations.reproduction = report
+			h.check("same episode after failed retry",true,port.calls==2 and runtime.recovery(id).episode==f.episode and runtime.episodes.notices.is_empty() and runtime.recovery(id).delivered and report.rows.back().count==2 and report.rows.back().provider=="@loose" and report.rows.back().operation==port.target)
+			if not h.result().ok or not await _picker(h,id): return
+			if h.rendered: await h.capture(h.host,"recover")
+			if not await Cases.review_step(h,"recover",report): return
+			runtime.measure(c.provider,session,true)
+			await _key(h,KEY_ENTER)
+		if not await _wait(h,"information"): return
+		if interrupt: h.observations.costs.resume = runtime.measure(c.provider,session,false)
+		h.check("one late message",true,h.shell.windows.top().data.text=="La garde est terminee." and runtime.view(id).tasks.early.run==0 and runtime.recovery(id).is_empty() and runtime.episodes.notices.is_empty() and port.commits==int(interrupt))
+		if not h.result().ok: return
+		if h.rendered and interrupt: await h.capture(h.host,"resumed")
+		await _key(h,KEY_ENTER)
+		await h.frames(16)
+		h.check("one failure and continuation",true,runtime.outcome(id).get("status")=="failure" and runtime.outcome(id).journal==["5"] and runtime.outcome(id).summary=="La lettre est en retard." and runtime.view(id+1).get("locals",{}).get("late")==true and runtime._serial==id+1 and c.placed_people.reservations.is_empty() and runtime.episodes.serial==int(interrupt))
+		if not h.result().ok: return
+		h.check("settled continuation",true,runtime.release(c.provider,session,id+1))
+	await _key(h,KEY_K)
+	if not await _wait(h,"information"): return
+	h.check("earned entries and final summaries",true,h.shell.windows.top().data.text.count("La lettre est en retard.")==2 and h.shell.windows.top().data.text.count("La garde est terminee.")==2 and not h.shell.windows.top().data.text.contains("suspended"))
+	if h.rendered: await h.capture(h.host,"resolved")
+	await _key(h,KEY_ESCAPE)
+	if h.result().ok: await _population(h,room_case,other,port)
+	if not h.result().ok or h.stage!="town-placed-quest-read": return
+	await _key(h,KEY_K)
+	if not await _wait(h,"information"): return
+	var modal: Control = h.shell.dungeon_message
+	var response: Callable = modal.resolve
+	var old := {"prompt":modal.layer.id,"response":modal.layer.data.responses[1]}
+	await _key(h,KEY_ESCAPE)
+	await h.return_title()
+	h.check("release all recovery obligations on retirement",true,runtime.episodes.providers.is_empty() and runtime.episodes.notices.is_empty() and not runtime.capture_blocked() and h.shell.gameplay_hud._quest_notice.is_empty())
+	if not h.result().ok: return
+	runtime.ports = original
+	await h.load_slot(h.expected.occupied.identity)
+	h.check("replacement rejects stale Journal response",true,c.snapshot().ready and session!=c.gates.session and not response.call(old).ok and runtime.journal.pending.is_empty() and not runtime.capture_blocked())
+
+func _population(h,room_case,other: Dictionary,port: RefCounted) -> void:
+	port.reads = true
+	var ids := []
+	for i in 2: ids.append(_start(h,Cases.PACK+"modes"))
+	await h.frames(10)
+	h.check("two independent resource faults",true,runtime.recovery(ids[0]).get("kind")=="resource_unavailable" and runtime.recovery(ids[1]).get("kind")=="resource_unavailable")
+	if not h.result().ok or not await _visible(h,ids[0]): return
+	if not await _visible(h,ids[1]): return
+	h.check("two distinct notices delivered",true,runtime.episodes.notices.is_empty() and runtime.restore(c.provider,session,runtime.snapshot()))
+	await _key(h,KEY_K)
+	if not await _wait(h,"information"): return
+	var data: Dictionary = h.shell.windows.top().data
+	h.check("no timer or entry required",true,data.text.contains("Modes #"+str(ids[0])) and data.text.contains("Modes #"+str(ids[1])) and data.text.count("Une ressource est indisponible.")==2 and data.responses==["cancel","retry/"+str(ids[0]),"retry/"+str(ids[1])])
+	if not h.result().ok: return
+	if h.rendered: await h.capture(h.host,"translated-recovery")
+	await _key(h,KEY_ESCAPE)
+	await room_case._aim(h,other)
+	var unrelated: Dictionary = await room_case._click(h,KEY_4)
+	h.check("unrelated Talk during recovery",true,unrelated.get("interaction",{}).get("actor")==other.actor and unrelated.interaction.reservation.is_empty() and unrelated.interaction.route!="quest")
+	if not h.result().ok: return
+	await room_case._clear_feedback(h)
+	for i in 14: ids.append(_start(h,Cases.PACK+"modes"))
+	await h.frames(10)
+	if not h.result().ok: return
+	await _sample(h,"sixteen_suspended")
+	if not h.result().ok: return
+	var before: Dictionary = c.randomness.snapshot()
+	_journal_cost(h,"journal_sixteen")
+	var report: Dictionary = runtime.episodes.trace.report()
+	var times := []
+	var last: Dictionary = report.rows.back()
+	for i in 16:
+		var began := Time.get_ticks_usec()
+		runtime.episodes.trace.record(last.phase,last.reason,last.definition,last.instance,runtime._instances[ids.back()].definition.source,runtime.recovery(ids.back()),{"scope":runtime.episodes.diagnostic_scope,"requester":"QUEST","owner":"QUEST","status":"active"})
+		times.append(Time.get_ticks_usec()-began)
+	var repeated: Dictionary = runtime.episodes.trace.report()
+	h.observations.costs.reports = {"us":times,"before_bytes":report.bytes,"bytes":repeated.bytes,"count":repeated.rows.back().count,"rows":repeated.rows.size(),"fault_bytes":var_to_bytes(ids.map(func(id):return runtime.recovery(id))).size()}
+	h.check("inert inspection and grouped reports",true,before==c.randomness.snapshot() and repeated.rows.back().count==17 and repeated.bytes==report.bytes and runtime._awake.is_empty() and port.calls==3)
+	for key in ["one_suspended","sixteen_suspended"]:
+		var sample: Dictionary = h.observations.costs[key]
+		h.check("no suspended dispatch "+key,true,sample.tasks==0 and sample.effects==0)
+	h.check("active episodes block native capture","unsettled",c.saves.capture(c.saves.save_request({})).get("kind"))

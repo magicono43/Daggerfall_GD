@@ -14,15 +14,20 @@ class ClosingOwners:
 	extends "res://tests/quest_execution_cases.gd".LaterOwners
 	var steps := []
 	var lost := true
+	var stale := false
 	func supports(id: String) -> bool: return id in ["cleanup-site","cleanup-item"] or super.supports(id)
+	func can_reconcile(work: Dictionary) -> bool: return work.phase=="cleanup" or super.can_reconcile(work)
+	func compatible_cleanup(work: Dictionary) -> bool:
+		return work.step==1 and steps==["cleanup-1/0","cleanup-1/1"] and work.kind=="uncertain"
 	func cleanup(op: Dictionary,reconcile: bool) -> Dictionary:
+		if stale: return {"id":"cleanup-1/0","session":op.session,"kind":"committed"}
 		if reconcile:
-			return {"kind":"committed"} if op.id in steps else {"kind":"uncertain"}
+			return {"id":op.id,"session":op.session,"kind":"committed" if op.id in steps else "uncertain"}
 		steps.append(op.id)
 		if lost and op.owner=="site":
 			lost = false
 			return {"kind":"uncertain"}
-		return {"kind":"committed"}
+		return {"id":op.id,"session":op.session,"kind":"committed"}
 
 class LostDelivery:
 	extends "res://scripts/magic/timed_calendar.gd"
@@ -124,11 +129,26 @@ func _closing(a) -> void:
 		a.check("technical suspension "+failure,true,not state.closing.is_empty() and not state.fault.is_empty() and port.grants==1 and not runner.release(c.provider,scope,1) and not runner.abandon(c.provider,scope,1,"cancel"))
 		if not a.result().ok: return
 		runner._tick()
+		var action := "retry" if failure=="before" else "check"
+		if failure=="before":
+			var incomplete := runner.snapshot()
+			incomplete.active[0].state.tasks.settle.receipts.clear()
+			incomplete.active[0].state.tasks.settle.done.clear()
+			incomplete.erase("coherence")
+			incomplete.coherence = Runtime.Reconstruction.Hash.digest(incomplete)
+			var mismatch := Runtime.new(c,port)
+			a.check("required closing prefix cannot disappear",true,not mismatch.restore(c.provider,scope,incomplete) and mismatch.scope.is_empty())
+		var old := runner.episodes.control(1)
+		port.unknown = true
+		a.check("accept one attempt "+failure,true,runner.retry(c.provider,old,action) and not runner.retry(c.provider,old,action))
+		runner._tick()
+		a.check("failed attempt stays suspended "+failure,true,runner.recovery(1).episode==state.fault.episode and port.grants==1 and port.messages==0 and runner.episodes.notices==[1] and not runner.retry(c.provider,old,action))
+		port.unknown = false
 		var fresh := Runtime.new(c,port)
 		a.check("recover closing "+failure,true,fresh.restore(c.provider,scope,runner.snapshot()) and fresh.observe(c.provider,scope,self))
 		if not a.result().ok: return
 		port.failure = ""
-		a.check("outstanding command",true,fresh.retry(c.provider,scope,1,state.fault.operation))
+		a.check("outstanding command",true,fresh.retry(c.provider,fresh.episodes.control(1),action))
 		fresh._tick()
 		a.check("last prompt pending",true,port.messages==1 and fresh.outcome(1).is_empty() and port.grants==1)
 		fresh._tick()
@@ -136,7 +156,17 @@ func _closing(a) -> void:
 		var after := Runtime.new(c,port)
 		a.check("postcommit tombstone "+failure,true,record.get("status")=="success" and record.journal==["1"] and fresh._cleanup.has(1) and fresh.view(1).is_empty() and after.restore(c.provider,scope,fresh.snapshot()))
 		if not a.result().ok: return
-		a.check("cleanup only "+failure,true,after.retry(c.provider,scope,1,"cleanup-1") and after._cleanup.is_empty() and port.steps==["cleanup-1/0","cleanup-1/1"] and after.outcome(1)==record and port.grants==1 and port.held.is_empty())
+		var forged := fresh.snapshot()
+		forged.cleanup["1"].step = 0
+		forged.erase("coherence")
+		forged.coherence = Runtime.Reconstruction.Hash.digest(forged)
+		var invalid := Runtime.new(c,port)
+		a.check("cleanup step bound",true,not invalid.restore(c.provider,scope,forged) and not invalid.capture_blocked())
+		var site := after.episodes.control(1)
+		port.stale = true
+		a.check("stale item reply cannot settle site",true,after.retry(c.provider,site,"check") and after.recovery(1).operation=="cleanup-1/1" and after.outcome(1)==record and not after.retry(c.provider,site,"check"))
+		port.stale = false
+		a.check("cleanup only "+failure,true,after.retry(c.provider,after.episodes.control(1),"check") and after._cleanup.is_empty() and port.steps==["cleanup-1/0","cleanup-1/1"] and after.outcome(1)==record and port.grants==1 and port.held.is_empty())
 		req.sequence = 2
 		a.check("one time remains consumed","consumed",after.start(c.provider,req).kind)
 	a.check("observer failure cannot roll back",2,ends.size())
@@ -230,7 +260,8 @@ func exercise(a,play) -> void:
 	var row: Dictionary = r.view(changed)
 	a.check("replan after mutation and exclude prior interval",true,row.clocks.later.status=="stopped" and row.clocks.later.remaining==60000 and row.clocks.added.due-r.now()==60000)
 	if not a.result().ok: return
-	_hand_in(a)
+	_overdue(a)
+	if a.result().ok: _hand_in(a)
 	if a.result().ok: _parent_end(a)
 	if a.result().ok: _interrupt(a)
 	clock._activities.erase("controlled-jail")
@@ -239,11 +270,13 @@ class ChildGate:
 	extends "res://scripts/quest/execution_ports.gd"
 	var unavailable := true
 	var suspended := true
+	var refuse := false
+	func disposition(_id: int) -> bool: return not refuse
 	func context(request: Dictionary, policy: Dictionary, now: int) -> String:
 		if unavailable and request.definition==PACK+"child": return "unavailable_context"
 		return super.context(request,policy,now)
 	func update_resources(state: Dictionary, _model: Dictionary) -> bool:
-		return not suspended or state.definition!=PACK+"child"
+		return not suspended or state.definition not in [PACK+"watching",PACK+"child",PACK+"protected",PACK+"retire"]
 
 func _child_gate(a) -> void:
 	var gate := ChildGate.new(c)
@@ -258,18 +291,53 @@ func _child_gate(a) -> void:
 	if not a.result().ok: return
 	var fresh := Runtime.new(c,gate)
 	gate.unavailable = false
-	a.check("recover owed activation",true,fresh.restore(c.provider,scope,runner.snapshot()) and fresh.retry(c.provider,scope,1,state.fault.operation))
+	a.check("recover owed activation",true,fresh.restore(c.provider,scope,runner.snapshot()) and fresh.retry(c.provider,fresh.episodes.control(1),"retry"))
 	if not a.result().ok: return
 	fresh._tick()
 	fresh._tick()
 	a.check("child fault preserves specific wait",true,fresh.view(2).fault.get("kind")=="resource_unavailable" and fresh.view(1).links.get(state.fault.operation,{}).get("child")==2 and fresh.outcome(1).is_empty())
 	if not a.result().ok: return
+	var prior := fresh.episodes.control(2)
+	a.check("stable resource target",true,prior.operation=="resources-2" and fresh.retry(c.provider,prior,"retry"))
+	fresh._tick()
+	a.check("same episode, different attempt",true,not fresh.retry(c.provider,prior,"retry") and fresh.recovery(2).episode==prior.episode)
 	gate.suspended = false
-	a.check("retry only the child",true,fresh.retry(c.provider,scope,2,""))
+	a.check("retry only the child",true,fresh.retry(c.provider,fresh.episodes.control(2),"retry"))
 	fresh._tick()
 	fresh._tick()
 	fresh._tick()
 	a.check("one recovered continuation",true,fresh._serial==2 and fresh.outcome(1).get("status")=="success" and fresh.outcome(2).get("status")=="success" and fresh._parents.is_empty())
+
+	# Another linked child stays active after the first successful read.
+	var later := Runtime.new(c,gate)
+	gate.suspended = true
+	a.check("start longer wait",true,later.start(c.provider,Cases.request(c,1,PACK+"watch","",0)).ok and later.acknowledge(c.provider,scope,1))
+	if not a.result().ok: return
+	later._tick()
+	later._tick()
+	var first := later.episodes.control(2)
+	gate.suspended = false
+	a.check("child read recovers",true,later.retry(c.provider,first,"retry"))
+	later._tick()
+	gate.suspended = true
+	later._tick()
+	a.check("later child episode refuses original action",true,later.recovery(2).get("episode",0)>first.episode and not later.retry(c.provider,first,"retry") and later._parents.has(2))
+	var ordinary := Runtime.new(c,gate)
+	gate.suspended = true
+	for id in ["retire","protected"]:
+		var seq: int = ordinary._sequence+1
+		a.check("start "+id,true,ordinary.start(c.provider,Cases.request(c,seq,PACK+id,"",0)).ok and ordinary.acknowledge(c.provider,scope,seq))
+	if not a.result().ok: return
+	ordinary._tick()
+	var control := ordinary.episodes.control(1)
+	a.check("authorization from declaration",true,"abandon" in ordinary.episodes.actions(1) and not ordinary.retry(c.provider,ordinary.episodes.control(2),"abandon"))
+	gate.refuse = true
+	a.check("disposition changed",false,ordinary.retry(c.provider,control,"abandon"))
+	gate.refuse = false
+	a.check("explicit ordinary abandonment",true,ordinary.retry(c.provider,control,"abandon"))
+	gate.suspended = false
+	ordinary._tick()
+	a.check("abandoned once protected still suspended",true,ordinary.outcome(1).get("status")=="abandoned" and ordinary.recovery(2).get("kind")=="resource_unavailable" and not ordinary.retry(c.provider,control,"abandon"))
 
 func _parent_end(a) -> void:
 	for id in ["continue","cancel","refused"]:
@@ -282,6 +350,10 @@ func _parent_end(a) -> void:
 		r._tick()
 		r._tick()
 		if id=="refused":
+			var guard: Dictionary = r.episodes.control(parent)
+			a.check("retry refused cancellation",true,r.retry(c.provider,guard,"retry"))
+			r._tick()
+			a.check("refusal still suspended",true,r.recovery(parent).get("episode")==guard.episode and not r.retry(c.provider,guard,"retry"))
 			a.check("protected refusal retains wait",true,r.view(parent).fault.get("kind")=="cancel_refused" and r._parents.has(child) and r.outcome(child).is_empty())
 		else:
 			a.check("authored child policy "+id,true,r.outcome(parent).get("status")=="abandoned" and not r._parents.has(child) and (r.outcome(child).get("status")=="abandoned" if id=="cancel" else not r.view(child).is_empty()))
@@ -295,11 +367,47 @@ func _parent_end(a) -> void:
 	r._tick()
 	a.check("unavailable one-time",true,r.view(second).locals.unavailable and not r.view(second).locals.no and r._pending.is_empty())
 
+func _overdue(a) -> void:
+	var live: RefCounted = r.ports
+	var port := Delayed.new(c)
+	port.shell = live.shell
+	r.ports = port
+	var id := _start(a,"overdue")
+	if not a.result().ok: return
+	if not _jump(a,60000): return
+	r._tick()
+	var old: Dictionary = r.episodes.control(id)
+	a.check("failed required deadline",true,old.get("operation")=="quest-%d/first/1/0"%id and port.calls==1)
+	if not a.result().ok or not _jump(a,300000): return
+	r._tick()
+	var s: Dictionary = r.view(id)
+	a.check("two expiries and recurring writes await recovery",true,s.tasks.second.on and s.tasks.third.on and s.tasks.bell.run==0 and not s.locals.finished and port.calls==1)
+	if not a.result().ok: return
+	var saved: Dictionary = r.snapshot()
+	a.check("restore deadline work",true,r.restore(c.provider,scope,saved) and not r.retry(c.provider,old,"retry") and r.retry(c.provider,r.episodes.control(id),"retry"))
+	if not a.result().ok: return
+	r._tick()
+	r._tick()
+	s = r.view(id)
+	a.check("ordered overdue tasks only",true,s.locals.finished and s.locals.rang and s.tasks.bell.run==3 and s.tasks.first.run==1 and s.tasks.second.run==1 and s.tasks.third.run==1 and port.calls==2 and s.deferred.is_empty() and s.fault.is_empty())
+	if not a.result().ok or not _jump(a,60000): return
+	r._tick()
+	a.check("release reconciled work",true,r.outcome(id).get("status")=="failure")
+	r.ports = live
+
+class Delayed:
+	extends "res://scripts/quest/execution_ports.gd"
+	var calls := 0
+	func effect(op: Dictionary,_reconcile: bool) -> Dictionary:
+		calls += 1
+		return {"session":op.session,"id":op.id,"kind":"rejected" if calls==1 else "committed"}
+
+
 func _hand_in(a) -> void:
 	var live: RefCounted = r.ports
 	var controlled := HandIn.new(c)
 	r.ports = controlled
-	for mode in ["before","uncertain","at","after"]:
+	for mode in ["before","uncertain","noncommit","at","after"]:
 		var id := _start(a,"handoff")
 		if not a.result().ok: break
 		if not _jump(a,59999): break
@@ -311,9 +419,18 @@ func _hand_in(a) -> void:
 			continue
 		var state: Dictionary = r.view(id)
 		a.check("suspended until owner reconciliation",true,not state.fault.is_empty())
+		if mode=="noncommit":
+			a.check("lookup first",true,r.retry(c.provider,r.episodes.control(id),"check"))
+			r._tick()
+			a.check("noncommit allows retry only",true,controlled.grants==n and r.recovery(id).kind=="rejected" and r.recovery(id).episode==state.fault.episode)
+			controlled.failure = ""
+			a.check("fresh authorized request",true,r.retry(c.provider,r.episodes.control(id),"retry"))
+			r._tick()
+			a.check("one grant after noncommit",true,controlled.grants==n+1 and r.outcome(id).status=="success")
+			continue
 		if not a.result().ok or not _jump(a,1 if mode=="at" else 2): break
 		controlled.failure = ""
-		a.check("retry at boundary",true,r.retry(c.provider,scope,id,state.fault.operation))
+		a.check("retry at boundary",true,r.retry(c.provider,r.episodes.control(id),"check" if mode=="uncertain" else "retry"))
 		r._tick()
 		if mode=="uncertain":
 			a.check("earlier committed transfer stands",true,r.outcome(id).get("status")=="success" and controlled.grants==n+1 and controlled.lookups==1)
@@ -328,9 +445,14 @@ class HandIn:
 	var failure := ""
 	var lookups := 0
 	var pending := ""
+	func can_reconcile(work: Dictionary) -> bool: return work.command=="@quest:give"
 	func supports(id: String) -> bool: return id=="@quest:give"
 	func resource(v: Dictionary) -> bool: return v.kind=="item" or super.resource(v)
+	func compatible(receipt: Dictionary) -> bool: return receipt.id==pending and receipt.value=="grant"
 	func effect(op: Dictionary,reconcile: bool) -> Dictionary:
+		return _answer(op,reconcile).merged({"id":op.id,"session":op.session})
+	func _answer(op: Dictionary,reconcile: bool) -> Dictionary:
+		if failure=="noncommit": return {"kind":"rejected" if reconcile else "uncertain"}
 		if reconcile:
 			lookups += 1
 			return {"kind":"committed","receipt":"grant"} if op.id==pending else {"kind":"uncertain"}

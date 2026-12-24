@@ -55,6 +55,9 @@ func present(value: Dictionary) -> void:
 		_announcement.hide()
 		for label: Label in _popup_labels: label.hide()
 	queue_redraw()
+func announcement_visible(text: String) -> bool:
+	return _announcement.is_visible_in_tree() and _announcement.text==text and _announcement.size.x>0 and _announcement.size.y>=_announcement.get_line_height() and _announcement.get_line_count()<=_announcement.max_lines_visible
+
 func style_label(label: Label, text: String, rect: Rect2, id: String) -> void:
 	if label.position != rect.position: label.position = rect.position
 	if label.size != rect.size: label.size = rect.size

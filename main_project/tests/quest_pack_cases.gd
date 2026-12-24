@@ -68,10 +68,12 @@ func runnable(root: String, overlays: bool) -> void:
 	zip.dependencies = [{"id":"lantern.pack"}]
 	zip.capabilities = ["data."+Inputs.VERSION]
 	zip.content = ["errand.json"]
-	var text: String = body.entries[3].value.data.text.replace("The Brass Key","The Night Watch").replace("You have found the key.","Night falls.")
+	var source := {}
+	for entry in body.entries: source[entry.id] = entry.value.data
+	var text: String = source.errand.text.replace("The Brass Key","The Night Watch").replace("You have found the key.","Night falls.")
 	text = text.replace("when@1 ready","when@1 ready and not delivered")
 	var data: Dictionary = Inputs.from_text("quest",text).value.data
-	var courier: String = body.entries[8].value.data.text.replace("00:03","00:02").replace("The clerk has gone off duty.","The watch is over.")
+	var courier: String = source.courier.text.replace("00:03","00:02").replace("The clerk has gone off duty.","The watch is over.")
 	var night := Inputs.from_text("quest","QuestFormat: 1\nQuest: Night\nStart: giverless deferred repeat\nQRC:\nQBN:\nstory local night.pack:served bool false night.pack night.pack\nuse remote lantern.pack:served read\ntask flag rising\ncondition @quest:when@1 remote\noperation @quest:write@1 local")
 	zip.content.append("story.json")
 	var night_pack := {"domain":Inputs.DOMAIN,"path":ZIP,"operation":"add","entries":[{"id":"night","value":night.value}]}
@@ -193,6 +195,9 @@ func _recover(c: RefCounted, path: String) -> bool:
 	check("rejected before commit",true,c.route == "package_recovery" and not c.menu_entered and _registry.content_ticket() < 0 and not c.mods.locked)
 	if c.route != "package_recovery" or issues.is_empty(): return false
 	check("three independent errors",3,issues.size())
+	var report := preload("res://scripts/quest/recovery.gd").application.report()
+	check("detached validation without a live episode",true,_host.session_shell.core.quests.episodes.notices.is_empty() and report.rows.any(func(row):
+		return row.phase=="validation" and row.definition==ID and row.line==24 and row.provider=="lantern.pack" and row.requester=="DATA" and row.instance==0))
 	check("original command source",true,issues.any(func(e: Dictionary): return e.get("quest") == ID and e.line == 24 and e.target == "9999" and e.provider.provider == "lantern.pack" and e.field == "data" and e.compatibility == 1))
 	check("unknown final instruction",true,issues.any(func(e: Dictionary): return e.get("command") == "demo.pack:juggle@1" and e.line == 29 and e.code == "unsupported"))
 	check("A target survives unrelated B and loose edits",true,issues.any(func(e: Dictionary): return e.get("target") == PACK+"#missing" and e.provider.provider == "lantern.pack" and e.field == "entry/first/target"))
@@ -282,11 +287,15 @@ func timing_fixtures(body: Dictionary) -> void:
 	var yes := " yes no unavailable"
 	var gate := "Clock due 00:01 activation\nItem stamp exact dfu-item-000\nvariable late\ntask deliver rising\ncondition @quest:before@1 due\noperation @quest:give@1 stamp\noperation @quest:end@1\ntask due deadline\noperation @quest:set@1 late"
 	var scripts := {
+		"watch":parent+"watching continue"+yes,
+		"watching":"variable found\ntask wait rising\ncondition @quest:when@1 found\noperation @quest:end@1",
+		"reader":"variable found\ntask find rising\ncondition @quest:has-category@1 plate 3\noperation @quest:set@1 found",
 		"protected":child,"retire":"ending abandoned 1\n"+child,
 		"continue":parent+"protected continue"+yes,
 		"cancel":parent+"retire cancel"+yes,
 		"refused":parent+"protected cancel"+yes,
 		"handoff":gate,
+		"overdue":"variable finished\nvariable rang\nClock first 00:01 activation\nClock second 00:03 activation\nClock third 00:05 activation\nClock exit 00:07 activation\nevery bell 2 replay 4\ntask first deadline\noperation @quest:say@1 1\ntask third deadline\noperation @quest:set@1 finished\noperation @quest:clear@1 rang\ntask second deadline\noperation @quest:clear@1 finished\ntask bell recurring\noperation @quest:set@1 rang\ntask exit deadline\noperation @quest:fail@1",
 		"once":"task $entry entry\noperation @quest:fail@1",
 		"consumed":parent+"once continue"+yes,
 		"change":"Clock sooner 00:01 activation\nClock later 00:02 activation\nClock added 00:02\ntask sooner deadline\noperation @quest:stop-clock@1 later\noperation @quest:start-clock@1 added\ntask later deadline\noperation @quest:fail@1\ntask added deadline\noperation @quest:fail@1",

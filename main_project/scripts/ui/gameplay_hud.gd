@@ -12,6 +12,9 @@ var scope := ""
 var profile := {}
 var provenance := {}
 var notices := Notices.new()
+# Required notices use the announcement surface only when it is free.
+# They cannot age out, merge, or evict a routine HUD row while waiting.
+var _quest_notice := {}
 var canvas: Control
 var _sample: SubViewportContainer
 var _viewport: SubViewport
@@ -223,6 +226,7 @@ func bind(session: String) -> bool:
 
 func retire(session: String) -> void:
 	if scope != session: return
+	_quest_notice = {}
 	notices.retire(session); scope = ""; _textures.clear(); profile.clear(); _last_packet.clear()
 	provenance = {}
 	_mode_labels.clear()
@@ -355,6 +359,8 @@ func _process(_delta: float) -> void:
 	var routine_rows := notices.rows()
 	var packet := {"profile":profile,"frame":frame,"dock":_dock,"scale":scale_,"aim":look.get("aim",frame.get_center()),"aim_valid":look.get("ok",false),"heading":look.get("heading",0.0),"cardinal":look.get("cardinal","N"),"crosshair":composition.configuration.crosshair,"compass":composition.configuration.compass,"mode":core.interactions.mode,"mode_label":_mode_labels.get(core.interactions.mode,core.interactions.mode.capitalize()),"minimal":minimal,"vitals":vitals,"vital_config":config,"effects":ui.passive_effects if config.get("effects_visible",true) else [],"effect_total":ui._order.size(),"textures":_textures,"routine":routine_rows[0] if not routine_rows.is_empty() else "","announcement":notices.text_for(notices.announcement),"font":font,"fallback_font":fallback}
 	if core.world.residency.waiting(): packet.announcement = core.world.residency.loading
+	elif not _quest_notice.is_empty() or not core.quests.episodes.notices.is_empty():
+		_announce_quest(core.quests,packet,now,vitals_only)
 	packet.labeled_rect = ui.get_global_rect() if not minimal else Rect2()
 	packet.vitals_only = vitals_only
 	if packet.vitals_only: packet.crosshair = false; packet.compass = false
@@ -367,5 +373,33 @@ func _process(_delta: float) -> void:
 		canvas.size = area.size
 		_last_packet = packet
 		canvas.present(packet if profile.provider == "stock.minimal-hud-v1" else packet.duplicate(true))
+
+func _announce_quest(quests: RefCounted, packet: Dictionary, now: float, covered: bool) -> void:
+	var book: RefCounted = quests.episodes
+	if not _quest_notice.is_empty():
+		var current: Dictionary = book.fault(_quest_notice.id)
+		if current.get("episode")!=_quest_notice.episode or now>=_quest_notice.until or not quests.current():
+			_quest_notice = {}
+	if covered or not packet.announcement.is_empty() or not quests._eligible() or not shell.windows.top().is_empty(): return
+	if _quest_notice.is_empty() and not book.notices.is_empty():
+		var id: int = book.notices.front()
+		var value: String = quests.journal.label("notice",{"number":str(id)})
+		_quest_notice = {"id":id,"episode":book.fault(id).episode,"text":value,"until":INF,"pending":false}
+	if _quest_notice.is_empty(): return
+	packet.announcement = _quest_notice.text
+	if not _quest_notice.pending and _quest_notice.until==INF:
+		_quest_notice.pending = true
+		_confirm_quest(book.control(_quest_notice.id))
+
+func _confirm_quest(token: Dictionary) -> void:
+	if DisplayServer.get_name()=="headless": await get_tree().process_frame
+	else: await RenderingServer.frame_post_draw
+	if not is_inside_tree() or _quest_notice.get("episode")!=token.get("episode") or scope!=token.get("session"): return
+	_quest_notice.pending = false
+	if not is_visible_in_tree() or not is_instance_valid(canvas) or not canvas.is_visible_in_tree(): return
+	if _last_packet.get("announcement")!=_quest_notice.text or not shell.windows.top().is_empty(): return
+	if not canvas.has_method("announcement_visible") or not canvas.announcement_visible(_quest_notice.text): return
+	if shell.core.quests.episodes.acknowledge(self,token):
+		_quest_notice.until = Time.get_ticks_msec()/1000.0+float(profile.notices.announcement_duration)
 
 func release_navigation_focus() -> void: shell.vitals_view.release_navigation_focus()

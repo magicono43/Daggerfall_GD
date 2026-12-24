@@ -9,6 +9,8 @@ const BUILTIN := ["@quest:when","@quest:set","@quest:clear","@quest:has-item","@
 	"@quest:start-clock","@quest:stop-clock","@quest:restart-clock","@quest:before","@quest:expired","@quest:window",
 	"@quest:end","@quest:fail","@quest:write","@quest:unset","@quest:latest","@quest:journal","@quest:link","@quest:follow"]
 const PERIOD_NS := 100000000
+var episodes := preload("res://scripts/quest/recovery.gd").new(self)
+var journal := preload("res://scripts/quest/journal.gd").new(self)
 var _core: WeakRef
 var ports: RefCounted
 var scope := ""
@@ -48,6 +50,8 @@ func core() -> RefCounted:
 	return _core.get_ref()
 
 func retire(_session: String) -> void:
+	episodes.reset()
+	journal.reset()
 	_observer = null
 	book.reset("")
 	_outcomes = {}
@@ -94,6 +98,7 @@ func _bind(owner: Object, session: String) -> bool:
 		if defs==null or defs.content_ticket()<0: return false
 		_character = c.saves.current_character()
 		if _character.is_empty(): return false
+		episodes.begin_scope()
 		scope = session
 		_registry = defs
 		_ticket = defs.content_ticket()
@@ -108,7 +113,12 @@ func snapshot() -> Dictionary:
 	return Reconstruction.capture(self)
 
 func restore(owner: Object, session: String, data: Dictionary) -> bool:
-	return Reconstruction.restore(self,owner,session,data)
+	var unbound := scope.is_empty()
+	var accepted := Reconstruction.restore(self,owner,session,data)
+	if not accepted and current() and owner==core().provider and session==scope:
+		_diagnose("restoration","invalid_projection","",0,{})
+	if not accepted and unbound and not scope.is_empty(): retire(session)
+	return accepted
 
 func rebind(instances: Dictionary, live: bool) -> bool:
 	if live: return true # Existing NPC reservations and scope have not changed.
@@ -342,7 +352,11 @@ func chain(parent: Dictionary, id: String, operation: String, call: Dictionary) 
 
 func _submit(request: Dictionary) -> Dictionary:
 	var found := _resolve(request.definition)
-	if not found.ok: return found
+	if not found.ok:
+		var target: String = found.get("definition",request.definition)
+		var info := Catalog.read(_registry,_ticket,"inspect",target)
+		_diagnose("generation",found.kind,target,0,info.get("value",{}).get("source",{}),found,"QUEST" if request.sequence==0 else "CORE")
+		return found
 	var model: Dictionary = found.value.model
 	if request.mode not in model.starts or (request.wait and model.policy.attachment!="wait"): return refused("invalid_policy")
 	if request.after!=0 and not _pending.has(request.after): return refused("missing_dependency")
@@ -363,6 +377,9 @@ func _submit(request: Dictionary) -> Dictionary:
 
 func _finish(order: int, kind: String, instance := 0) -> void:
 	var result: Dictionary = _pending[order].result
+	if instance==0 and kind!="withdrawn":
+		var p: Dictionary = _pending[order]
+		_diagnose("activation",kind,p.input.definition,0,p.source.source,{"operation":"start-"+str(order)},"CORE" if p.input.sequence else "QUEST")
 	result.kind = kind
 	result.ok = instance>0
 	if instance>0: result.instance = instance
@@ -378,6 +395,12 @@ func _finish(order: int, kind: String, instance := 0) -> void:
 		else:
 			link.result = "unavailable" if kind=="eligibility_lost" else "activation_failed"
 			_wake(ref.parent)
+		if parent.state.fault.get("operation")==ref.operation and episodes.attempts.has(ref.parent):
+			if link.result=="activation_failed":
+				episodes.suspend(parent,{"kind":"activation_failed","operation":ref.operation})
+			else:
+				episodes.resolve(ref.parent)
+				_wake(ref.parent)
 	var waiting: Array = _pending[order].children
 	_pending.erase(order)
 	for child: int in waiting: _pending[child].depends = 0 if instance>0 else -1
@@ -422,7 +445,9 @@ func _activate(order: int) -> void:
 		var event := {"session":scope,"character":_character,"instance":_serial,"definition":r.definition,
 			"origin":r.origin,"sequence":r.sequence,"order":order,"timestamp":now.timestamp}
 		if listener==null or listener.quest_started(event)!=true:
-			if scope==r.session and current(): core().diagnostic.emit("QUEST observer failed after start "+str(order))
+			if scope==r.session and current():
+				_diagnose("activation","observer_failed",r.definition,_serial,p.source.source,{"kind":"committed"})
+				core().diagnostic.emit("QUEST observer failed after start "+str(order))
 
 func advance(owner: RefCounted, packet: Dictionary) -> void:
 	if _busy or (_awake.is_empty() and _pending.is_empty() and _probe.is_empty()): return
@@ -449,6 +474,22 @@ func _tick() -> void:
 		for id: int in _awake.duplicate():
 			if not _instances.has(id): continue
 			var q: RefCounted = _instances[id]
+			var fault: Dictionary = q.state.fault
+			if not fault.is_empty() and not episodes.attempts.has(id):
+				_awake.erase(id)
+				continue
+			if not fault.is_empty() and (episodes.providers.get(id)!=ports or not ports.available(fault.duplicate(true))):
+				episodes.attempts.erase(id)
+				_awake.erase(id)
+				continue
+			if fault.get("kind")=="activation_failed":
+				# Only the matching child admission may settle this attempt.
+				_awake.erase(id)
+				continue
+			if fault.get("kind")=="cancel_refused":
+				_commit_end(q)
+				if original!=scope: return
+				continue
 			q.advance(self)
 			if scope!=original: return
 			if not q.state.closing.is_empty() and q.state.fault.is_empty() and q.state.resume<0 and q.state.closing.steps.is_empty() and q.state.closing.delay==0:
@@ -463,33 +504,47 @@ func _tick() -> void:
 		_probe.peak_us = maxi(_probe.peak_us,us)
 
 func _wake(id: int) -> void:
+	if _instances.has(id) and not _instances[id].state.fault.is_empty() and not episodes.attempts.has(id): return
 	var pos := _awake.bsearch(id)
 	if pos==_awake.size() or _awake[pos]!=id: _awake.insert(pos,id)
 
-func retry(owner: Object, session: String, id: int, operation: String) -> bool:
-	if not _bind(owner,session) or _busy or not _eligible(): return false
+func retry(owner: Object, token: Dictionary, action: String) -> bool:
+	var id: int = token.get("instance",0) if token.get("instance") is int else 0
+	if token.is_empty() or not _eligible() or _busy or owner!=core().provider or token!=episodes.control(id): return false
+	if action not in episodes.actions(id): return false
+	var f := episodes.fault(id)
+	if action=="abandon":
+		return _abandon(_instances[id],"abandon-"+str(f.episode),true)
+	f.revision += 1
+	episodes.attempts[id] = true
 	if _cleanup.has(id):
-		if _cleanup[id].operation!=operation: return false
 		_busy = true
 		_clean(id)
 		_busy = false
-		return not _cleanup.has(id)
-	if not _instances.has(id): return false
-	var state: Dictionary = _instances[id].state
-	if state.fault.is_empty() or state.fault.get("operation","")!=operation: return false
-	if state.fault.kind=="activation_failed":
-		var link: Dictionary = state.links[operation]
+		return true
+	if f.kind=="activation_failed":
+		var state: Dictionary = _instances[id].state
+		var link: Dictionary = state.links[f.operation]
 		var result := _submit({"session":scope,"character":_character,"definition":link.target,"giver":state.giver,"faction":state.faction,
-			"offer":{},"prerequisites":[],"wait":false,"mode":"scheduled","origin":operation,"sequence":0,"after":0})
-		if result.kind=="consumed": link.result = "unavailable"
+			"offer":{},"prerequisites":[],"wait":false,"mode":"scheduled","origin":f.operation,"sequence":0,"after":0})
+		if result.kind=="consumed":
+			link.result = "unavailable"
+			episodes.resolve(id)
 		elif result.ok:
 			link.order = result.order
 			link.result = ""
-			_links[result.order] = {"parent":id,"operation":operation}
-		else: return false
-	state.fault = {}
+			_links[result.order] = {"parent":id,"operation":f.operation}
+			return true
+		else:
+			episodes.suspend(_instances[id],{"kind":"activation_failed","operation":f.operation})
+			return false
 	_wake(id)
 	return true
+
+func _diagnose(phase: String, kind: String, definition: String, id: int, source: Dictionary, work := {}, requester := "CORE") -> void:
+	if episodes.trace!=null:
+		episodes.trace.record(phase,kind,definition,id,source,work,{"scope":episodes.diagnostic_scope,"requester":requester,
+			"owner":"QUEST","version":work.get("version","unavailable")})
 
 func _can_remove(owner: Object, session: String, id: int) -> bool:
 	return _bind(owner,session) and not _busy and _instances.has(id) and not core().calendar.pending() and not core().calendar.committing() and not core().rest.active() and not core().travel.active() and not core()._save_capture and not core().world.crossing.busy() and not core().placed_people.dispatching(self)
@@ -552,45 +607,49 @@ func latest(definition: String) -> Dictionary:
 	return outcome(_latest.get(definition,0))
 
 func present_journal() -> Dictionary:
-	if not _eligible() or _busy: return {"ok":false}
-	var lines := []
-	for id: int in _instances:
-		var q: RefCounted = _instances[id]
-		var rows := deadlines(id)
-		if rows.is_empty() and q.state.journal.is_empty(): continue
-		lines.append(q.definition.metadata.title if not q.definition.metadata.title.is_empty() else q.definition.metadata.name)
-		for row: Dictionary in rows: lines.append(row.text)
-		for msg in q.state.journal: lines.append_array(q.definition.model.messages[msg])
-	for record: Dictionary in _outcomes.values():
-		lines.append(record.summary)
-	if lines.is_empty(): return {"ok":false}
-	var result: Dictionary = ports.effect({"session":scope,"command":"@quest:say","id":"deadlines","lines":"\n".join(lines).split("\n")},false)
-	return {"ok":result.kind=="committed"}
+	return journal.open()
 
 func abandon(owner: Object, session: String, id: int, operation: String) -> bool:
 	if operation.is_empty() or not _eligible() or not _can_remove(owner,session,id): return false
 	return _abandon(_instances[id],operation)
 
-func _abandon(q: RefCounted, operation: String) -> bool:
+func can_abandon(q: RefCounted) -> bool:
 	var s: Dictionary = q.state
-	if not s.fault.is_empty() or s.resume>=0 or not s.closing.is_empty(): return false
+	if not q.definition.model.get("endings",{}).has("abandoned") or not s.closing.is_empty(): return false
+	if episodes.attempts.has(s.instance) or s.fault.get("kind")=="uncertain" or q.pending_expiry() or not s.deferred.is_empty(): return false
+	if s.resume>=0 and s.fault.is_empty(): return false
+	for task: Dictionary in s.tasks.values():
+		if not task.receipts.is_empty() or task.get("retry")=="uncertain": return false
+	return ports.disposition(s.instance)
+
+func _abandon(q: RefCounted, operation: String, explicit := false) -> bool:
+	var s: Dictionary = q.state
+	if not can_abandon(q) or (not s.fault.is_empty() and not explicit): return false
 	if not q.begin_end("abandoned",operation,""): return false
+	if not s.fault.is_empty():
+		episodes.resolve(s.instance)
+		s.resume = -1
+		for task: Dictionary in s.tasks.values():
+			task.claim = {}
+			task.next = 0
+			task.erase("retry")
 	q.rebuild()
 	_wake(s.instance)
 	return true
 
 func continuations(q: RefCounted) -> void:
 	var s: Dictionary = q.state
-	if not s.closing.is_empty(): return
+	if not s.closing.is_empty() or not s.fault.is_empty(): return
 	for op in s.links.keys():
 		var link: Dictionary = s.links[op]
 		if link.result.is_empty(): continue
 		if link.result=="activation_failed":
-			s.fault = {"kind":"activation_failed","operation":op}
+			episodes.suspend(q,{"kind":"activation_failed","operation":op})
 			return
 		var branch: int = link.args.size()-1 if link.result=="unavailable" else 2 if link.result=="success" else 3
 		s.locals[link.args[branch].value] = true
 		_parents.erase(link.child)
+		if s.fault.get("operation")==op: episodes.resolve(s.instance)
 		s.links.erase(op)
 
 func _release_links(q: RefCounted) -> bool:
@@ -602,7 +661,7 @@ func _release_links(q: RefCounted) -> bool:
 				_links.erase(link.order)
 				_finish(link.order,"withdrawn")
 			elif not _abandon(_instances[link.child],op):
-				s.fault = {"kind":"cancel_refused","operation":op}
+				episodes.suspend(q,{"kind":"cancel_refused","operation":op})
 				return false
 		_links.erase(link.order)
 		_parents.erase(link.child)
@@ -622,10 +681,12 @@ func _commit_end(q: RefCounted) -> void:
 	# already retained with the previous historical outcome.
 	var signature: String = _outcomes[_latest[s.definition]].signature if _latest.has(s.definition) else Reconstruction.fingerprint(q.definition)
 	var record := {"instance":id,"definition":s.definition,"status":status,"timestamp":now(),"message":msg,
+		"title":title,"entries":s.journal.map(func(key): return "\n".join(model.messages[key])),
 		"summary":title if msg.is_empty() else "\n".join(model.messages[msg]),"journal":s.journal.duplicate(),
 		"giver":s.giver,"faction":s.faction,"activated":s.activated,"signature":signature}
 	_outcomes[id] = record
 	_latest[s.definition] = id
+	if not s.fault.is_empty(): episodes.resolve(id)
 	s.terminal = true
 	book.index_instance(q,false)
 	_detach(q,true)
@@ -636,25 +697,39 @@ func _commit_end(q: RefCounted) -> void:
 		_instances[ref.parent].state.links[ref.operation].result = status
 		_wake(ref.parent)
 	var steps: Array = model.get("cleanup",[])
-	if not steps.is_empty(): _cleanup[id] = {"operation":"cleanup-"+str(id),"step":0,"uncertain":false,"reason":""}
+	if not steps.is_empty(): _cleanup[id] = {}
 	var session := scope
 	if _observer!=null:
 		var observer: Object = _observer.get_ref()
 		if observer!=null and observer.has_method("quest_ended") and observer.quest_ended(record.duplicate(true))!=true and session==scope:
+			_diagnose("finalization","observer_failed",s.definition,id,q.definition.source,{"kind":"committed"})
 			core().diagnostic.emit("QUEST observer failed after ending "+str(id))
-	if scope==session and _cleanup.has(id): _clean(id)
+	if scope==session and _cleanup.has(id): _clean(id,q.definition)
 
-func _clean(id: int) -> void:
-	var pending: Dictionary = _cleanup[id]
-	var model: Dictionary = _resolve(_outcomes[id].definition).value.model
-	while pending.step<model.cleanup.size():
-		var op := {"instance":id,"session":scope,"id":pending.operation+"/"+str(pending.step),"owner":model.cleanup[pending.step]}
-		var result: Dictionary = ports.cleanup(op,pending.uncertain)
-		if not current(): return
-		if result.get("kind")!="committed":
-			pending.uncertain = result.get("kind")!="rejected"
-			pending.reason = result.get("reason","cleanup_pending")
+func _clean(id: int, source := {}) -> void:
+	var prior: Dictionary = _cleanup[id]
+	if source.is_empty():
+		# Existing obligations use the locked definition even if a different
+		# handler in the original plan is no longer available.
+		var read := Catalog.read(_registry,_ticket,"definition",_outcomes[id].definition)
+		if not read.ok:
+			episodes.attempts.erase(id)
 			return
-		pending.step += 1
-		pending.uncertain = false
+		source = read.value
+	var step: int = prior.get("step",0)
+	while step<source.model.cleanup.size():
+		var owner: String = source.model.cleanup[step]
+		var key := "cleanup-%d/%d"%[id,step]
+		var op := {"instance":id,"session":scope,"id":key,"owner":owner}
+		var result: Dictionary = ports.cleanup(op.duplicate(),prior.get("kind")=="uncertain")
+		if not current() or scope!=op.session: return
+		var kind := Ports.decision(op,result)
+		if kind!="committed":
+			episodes.cleanup(id,{"step":step,"operation":key,"kind":kind,"owner":owner,
+				"span":source.spans["cleanup:"+owner]},prior,source.source)
+			return
+		if not prior.is_empty():
+			episodes.resolve(id)
+			prior = {}
+		step += 1
 	_cleanup.erase(id)

@@ -1,4 +1,4 @@
-# QUEST runtime · IMP-028 Increments 2 and 3
+# QUEST runtime · IMP-028 Increments 2–4
 
 [Static definitions](DEFINITIONS.md) stay detached and inspection-only. CORE
 constructs [one executor](runtime.gd) and its [domain calls](execution_ports.gd)
@@ -121,6 +121,73 @@ A fault suspends the instance. Only the trusted provider may retry its
 current operation. No global deduplication history. `release` is an owner
 lifetime handoff for a settled instance. It does not decide quest outcomes.
 
+### Recovery controls and delivery
+
+[QUEST](recovery.gd) numbers episodes per character. `recovery(id)`
+returns a detached active or postcommit fault. Use
+`episodes.control(id)` and `episodes.actions(id)` to bind the offered
+action. Submit `retry(core.provider, token, action)`. A true response
+accepts one attempt. It does not confirm settlement. The token includes
+the runtime, reconstruction generation, session, character, ticket,
+definition, instance, phase, work key, episode and action revision.
+The next eligible pass checks the original port again. Active attempts
+retain the fault and exclude duplicate requests. A linked activation
+waits for its admission answer. Cleanup runs synchronously by exact
+instance and step. Resolution releases the control, provider reference
+and any undelivered notice. A subsequent fault has its own identity.
+
+* A failed read retains its cursor and claim. A resource update has an
+  instance target even before the first command. A later unavailable
+  prerequisite cannot overwrite an outstanding decision. A false condition
+  and a consumed one-time branch resolve through the authored plan.
+* Owner replies echo session and operation. `check` looks up uncertain
+  work without issuing it again. Missing or mismatched replies leave it
+  uncertain. A confirmed rejection permits a fresh explicit retry subject
+  to current eligibility. A grant also needs an owner-validated receipt.
+  The task boundary releases it. A cleanup step needs its own matching
+  response, including after reconstruction. No generic repair is offered.
+* `abandon` needs an authored abandoned ending and safe owner disposition.
+  It cannot discard an ambiguous transfer, owed receipt, pending expiry,
+  required finalization or cleanup. A parent cannot use this control to
+  bypass a child's protection. Expiry remains a TIME fact during recovery.
+  Outstanding deadlines run by due instant and clock name on resumption.
+  During suspension the calendar still selects occurrences and releases
+  its packets. For the admitted unconditional recurring assignments, QUEST
+  retains the latest write position and selected count per schedule between
+  outstanding deadlines. Apply these in order around the deadlines, then
+  release them. Closing supersedes ordinary assignments. A new recurrence
+  command with non-idempotent effects would require different handling.
+* Mapped Journal input opens a [read-only projection](journal.gd).
+  Only earned text, public titles, status and supported actions enter the
+  parchment. Continuing to the picker leaves the same hold active.
+  Cancel dismisses. Selection retires the exact layer before a deferred
+  request checks the next window generation and the original requester.
+  Windows and deferred dispatches do not survive reconstruction.
+* The [HUD](../ui/gameplay_hud.gd) borrows the free announcement slot.
+  QUEST retains pending IDs in episode order, outside the lossy routine
+  queue. A visible, complete label in the current eligible scope after
+  draw acknowledges the notice. Headless checks use the next UI frame.
+  A custom canvas must implement `announcement_visible(text)` to confirm
+  presentation. Coverage, loading, hidden or unavailable views and failed
+  presentation retain the debt. The notice directs players to the Journal
+  by name so binding changes remain valid.
+* [Diagnostics](fault_trace.gd) keep a single application budget of
+  1,000 rows or 4 MiB of encoded row and key payload, whichever comes
+  first. Updated rows move to the end. Loss is explicit. Read a detached
+  `episodes.trace.report()` without invoking gameplay. The report excludes
+  free-form error text, raw receipt values, save data and personal paths.
+  CORE retirement clears gameplay indexes and callbacks. Historical
+  diagnostics remain bounded for DEV-004, outside character state.
+
+Controlled projection version 3 checks the committed time, locked model,
+metadata, provider, original identity, receipt compatibility, phase,
+cursor, links, cleanup owner, episode serial and ordered notice debts.
+Only supported suspended or settled work is included. Retry in progress,
+open prompts, pending callbacks and unsettled TIME or crossing boundaries
+are excluded. Successful reconstruction invalidates old controls and
+rebuilds the notice index without replay or detailed trace. Native
+QUEST capture remains blocked under IMP-038.
+
 [Controlled reconstruction](reconstruction.gd) snapshots current locals,
 task flags, edge baseline, run, completion positions, claims, outstanding
 receipts, instance counters, waits, order and one-time history. A clean
@@ -140,7 +207,7 @@ character carrying that fact remains unsupported for that session pending
 IMP-038. Never clear history to make a save succeed. Ordinary quest-free
 saves and `base/dungeon-flags` keep their schema and restoration path.
 See [committed time and outcomes](#committed-time-and-outcomes) below.
-Recovery episodes and notices remain Increment 4. Logical generation,
+Logical generation,
 offers, rewards and faction qualification await IMP-029 through IMP-032.
 
 ## Committed time and outcomes
@@ -167,7 +234,8 @@ conditions. An uncertain one must reconcile before considering a retry.
 Rest and travel process destination-only recurrence across their whole
 activity. Each settlement call handles one selected occurrence or one
 skipped range, even when the requested journey ends early. The owner
-retains only its next occurrence and any current replay allowance. The
+retains its next occurrence and any current replay allowance. Suspended
+assignments follow the bounded rule above. The
 ordinary and controlled single-request paths use the TIME endpoint.
 Paused menus do not tick the runner. The Journal shortcut shows the current
 detached deadline projection and retained summaries in the same information

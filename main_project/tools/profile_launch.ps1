@@ -6,6 +6,7 @@ param(
     [int]$TimeoutSeconds=300,
     [switch]$CapturePerformance,
     [switch]$CountInputs,
+    [switch]$VerboseEngine,
     [string]$TitleSeed
 )
 # The first two timing launches preserve the original setup and direct-menu pair.
@@ -164,6 +165,7 @@ try {
         $start.RedirectStandardOutput=$true; $start.RedirectStandardError=$true
         foreach($argument in @('--path',$project,'--max-fps','60','--log-file',"$run/$course-engine.log")){$start.ArgumentList.Add($argument)}
         if($Mode -eq 'headless'){$start.ArgumentList.Add('--headless')}
+        if($VerboseEngine){$start.ArgumentList.Add('--verbose')}
         $start.ArgumentList.Add('--'); $start.ArgumentList.Add('--profile-launch'); $start.ArgumentList.Add('--startup-fixture='+$fixturePath)
         if($course -eq 'capture'){$start.ArgumentList.Add('--profile-play')}
         $start.Environment['APPDATA']=Join-Path $run 'roaming'
@@ -184,6 +186,7 @@ try {
         @{process_to_marker_ms=$markers;process_exit_ms=$clock.Elapsed.TotalMilliseconds;poll_resolution_ms=50} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$run/$course-wall.json"
         $stdout.GetAwaiter().GetResult() | Set-Content -LiteralPath "$run/$course-stdout.log"
         $errors=$stderr.GetAwaiter().GetResult(); $errors | Set-Content -LiteralPath "$run/$course-stderr.log"
+        if($errors -match 'ObjectDB instances? (were|was) leaked'){throw "Launch audit leaked objects at shutdown: $run"}
         if(!(Test-Path -LiteralPath "$caseRoot/result.json")){throw "Missing Launch audit result: $run"}
         Copy-Item -LiteralPath "$caseRoot/result.json" -Destination "$run/$course-result.json"
         $result=Get-Content -LiteralPath "$run/$course-result.json" -Raw | ConvertFrom-Json -AsHashtable

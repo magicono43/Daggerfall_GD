@@ -73,3 +73,19 @@ text-catalog-v1,text-token-v1,recovery,en,quest.unavailable,add,en,false,false,,
 text-catalog-v1,text-token-v1,recovery,en,quest.cycle,add,en,false,false,,false,Circular quest starts
 text-catalog-v1,text-token-v1,recovery,en,quest.mismatch,add,en,false,false,,false,Quest name mismatch
 text-catalog-v1,text-token-v1,recovery,en,quest.empty,add,en,false,false,,false,Empty quest content
+text-catalog-v1,text-token-v1,recovery,en,quest.notice,add,en,false,false,number:string:plain,false,"Quest #{number:string:plain} needs attention. Open your Journal."
+text-catalog-v1,text-token-v1,recovery,en,quest.paused,add,en,false,false,,false,"Quest suspended"
+text-catalog-v1,text-token-v1,recovery,en,quest.resource,add,en,false,false,,false,"A required part of this quest is unavailable."
+text-catalog-v1,text-token-v1,recovery,en,quest.message,add,en,false,false,,false,"A message could not be shown."
+text-catalog-v1,text-token-v1,recovery,en,quest.inventory,add,en,false,false,,false,"Your belongings could not be checked."
+text-catalog-v1,text-token-v1,recovery,en,quest.uncertain,add,en,false,false,,false,"The last action could not be confirmed."
+text-catalog-v1,text-token-v1,recovery,en,quest.closing,add,en,false,false,,false,"The final task could not be completed."
+text-catalog-v1,text-token-v1,recovery,en,quest.cleanup,add,en,false,false,,false,"The quest has ended. Some work is unfinished."
+text-catalog-v1,text-token-v1,recovery,en,quest.child,add,en,false,false,,false,"A related quest could not start."
+text-catalog-v1,text-token-v1,recovery,en,quest.cancel,add,en,false,false,,false,"A related quest must be settled first."
+text-catalog-v1,text-token-v1,recovery,en,quest.action,add,en,false,false,,false,"A required action could not be completed."
+text-catalog-v1,text-token-v1,recovery,en,quest.pending,add,en,false,false,,false,"Waiting for confirmation."
+text-catalog-v1,text-token-v1,recovery,en,quest.wait,add,en,false,false,,false,"Keep playing and check back later."
+text-catalog-v1,text-token-v1,recovery,en,quest.choose,add,en,false,false,,false,"Continue to choose an action."
+text-catalog-v1,text-token-v1,recovery,en,quest.abandon,add,en,false,false,,false,"Abandon quest"
+text-catalog-v1,text-token-v1,recovery,en,quest.check,add,en,false,false,,false,"Check result"

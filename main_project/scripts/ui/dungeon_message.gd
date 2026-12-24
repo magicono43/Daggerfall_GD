@@ -97,6 +97,12 @@ func submit(response: String) -> Dictionary:
 		_scroll.get_parent().queue_free()
 		_page(canvas)
 		return {"ok":true}
+	if response=="ok" and layer.data.get("quest")=="recovery" and windows.top().get("id")==layer.id:
+		if picker==null:
+			var canvas := _scroll.get_parent().get_parent()
+			_scroll.get_parent().hide()
+			_choices(canvas,_shell.get_ref().host.controller.providers)
+		return {"ok":true}
 	return super(response)
 
 func _question(panel: Panel) -> void:
@@ -151,7 +157,7 @@ func route(event: InputEvent) -> bool:
 			return true
 		return false
 	if layer.data.has("quest") and value.kind=="key" and value.code==KEY_ESCAPE:
-		if value.pressed and not value.echo: submit("ok")
+		if value.pressed and not value.echo: submit("cancel" if layer.data.get("quest")=="recovery" else "ok")
 		return true
 	if value.kind == "mouse" and value.code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if value.pressed: _scroll.scroll_vertical += -_scroll_step if value.code == MOUSE_BUTTON_WHEEL_UP else _scroll_step
