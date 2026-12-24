@@ -227,3 +227,12 @@ See the [automap contract](../../main_project/scripts/loc/AUTOMAP.md) and
 [targeted evidence](evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md). Existing
 physical and other owner dependencies remain mandatory. Full PH-21 and a real
 authored teleporter still require their named providers.
+
+## IMP-026 Increment 4
+
+Rebuild the [WORLD indexes](SAVE_NATIVE_OWNER_CONTRACT.md#world-continuation-imp-026-increment-4)
+from validated current records. Resolve a pile in the original exterior
+frame even when occupying another site. Use the player's destination
+coverage. Prove eligible physical contacts with MOVE and keep uncovered
+records dormant. A failed required contact during activation uses covered
+recovery. Do not expand terrain demand for dormant possessions.

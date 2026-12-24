@@ -63,6 +63,7 @@ text-catalog-v1,text-token-v1,save-slots,en,group.caption,add,en,false,false,cha
 text-catalog-v1,text-token-v1,save-slots,en,load.confirmation,add,en,false,false,,false,Discard unsaved progress? No automatic save will be made.
 text-catalog-v1,text-token-v1,save-slots,en,load.keep,add,en,false,false,,false,Keep Playing
 text-catalog-v1,text-token-v1,save-slots,en,load.discard,add,en,false,false,,false,Discard and Continue
+text-catalog-v1,text-token-v1,save-slots,en,load.inactive_map,add,en,false,false,,false,Some places are missing. Your map marks and names will stay hidden until those places return.
 text-catalog-v1,text-token-v1,save-slots,en,load.disclosure,add,en,false,false,,false,Prepared recovery consequences are shown above. You may cancel before replacement.
 text-catalog-v1,text-token-v1,save-slots,en,load.continue,add,en,false,false,,false,Continue loading
 text-catalog-v1,text-token-v1,save-slots,en,load.replacing,add,en,false,false,,false,Replacement has started. Wait for completion or recovery.

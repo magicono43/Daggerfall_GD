@@ -35,6 +35,8 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	if core.magic.definitions != null: owners["base/magic"] = [core.magic.persistence,"magic-knowledge-native-v3"]
 	owners["base/mechanisms"] = [_shell.get_ref().dungeon_assembly.mechanism_native_owner(),"mechanisms-native-v2"]
 	for id in owners: profile[id] = {"owner":owners[id][0],"schema":owners[id][1],"required":true,"recovery":"","consequence":""}
+	if not _ticket.is_empty():
+		profile["base/world"].consequence = _shell.get_ref().save_text("load.inactive_map","Some places are missing. Your map marks and names will stay hidden until those places return.")
 	# Absent only in generations written before autonomous casting existed.
 	# A declared record has no omission/corruption recovery; caster links below
 	# require it whenever a saved actor actually owns this new capability.

@@ -647,6 +647,9 @@ func _recover(reason: String) -> bool:
 	_release()
 	return false
 
+func terrain_revision() -> int:
+	return _window.coverage.revision if _window != null and _window.coverage != null else -1
+
 ## Called before dispatch, TIME, enemy motion, flight sweeps and player MOVE.
 func before_step(delta: float) -> bool:
 	if not _live or not _exterior: return true
@@ -656,6 +659,7 @@ func before_step(delta: float) -> bool:
 	if not waiting() and not c.gates.simulation(): return true
 	if not _valid() or not w.spatial.current(c.placement) or not _loc().registered(_ticket): return _recover("Lost exterior assignment.")
 	if _grid.is_empty() and _window == null: return true
+	if not w.piles.can_retire(true): return _recover("Lost outdoor custody before streaming.")
 	var origin: Vector3 = w.spatial.translation
 	var p: Vector3 = c.placement.frame_position()-origin
 	var interval: float = delta*c.gates.intended_rate

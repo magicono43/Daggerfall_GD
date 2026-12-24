@@ -160,3 +160,14 @@ Increment 2/3, real native owner integrations, full room snapshot, matching sett
 world preview, IMP-024, later IMP-042/038/058/051 and M2 remain open. Comprehensive
 qualification, broad regression/stress/platform sweeps and Windows debug/release
 exports remain **deferred, awaiting explicit user instruction and authorization**.
+
+## IMP-026 Increment 4
+
+A valid required WORLD payload may return `inactive-map-v1` with success
+for [unavailable map references](SAVE_NATIVE_OWNER_CONTRACT.md#world-continuation-imp-026-increment-4).
+Bind the localized consequence to that exact prepared generation. This
+does not permit participant omission. Keep ordinary discard policy and
+separate disclosure, even when discard confirmation is suppressed.
+Cancel retires the preparation. Continue or the reading timer must still
+pass current ticket, content, owner, lease and selection checks. Repair
+unavailable required bindings before retrying the unchanged generation.

@@ -48,7 +48,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if stage == "rdb-markers-mod":
@@ -203,7 +203,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage == "remains-read":
 		await disposition.read_back(self)
-	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
+	elif (stage.begins_with("area-") and stage != "area-policy") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -221,9 +221,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 					await load("res://tests/classic_dungeon_cases.gd").new().geometry(self)
 				elif stage == "town-auto-geometry":
 					await load("res://tests/settlement_cases.gd").new().geometry(self)
-				elif stage == "area-removed":
-					if Discovery.opening(self,2) and origin_cases.new_character(self): await _incompatible()
-				elif stage in ["rdb-changed","town-changed","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
+				elif stage in ["area-policy","rdb-changed","town-changed","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]: await _incompatible()
 				else: await _play()
 				if stage in ["trip","growth","installed","loose"]: Mods.review_publication(self,stage)
 			else: observations.start_failure = core._receipts.get(core.last_intent.id,{})
@@ -911,7 +909,12 @@ func _facts() -> Dictionary:
 		"population":w.population.state.sources.keys(),"loot":w.treasure.records.keys(),
 		"piles":w.piles.records.keys(),"current":actor.current.duplicate(true),"notes":map.get("notes",{}).size(),
 		"highlights":map.get("highlights",{}).size(),"equipment":core.interactions._context.inventory.duplicate(true)}
-	if case_mode in ["town-notes","rdb-gate"]:
+	if case_mode == "town-world":
+		facts["ground"] = w.piles.snapshot()
+		facts["deposits"] = core.items.outdoor.snapshot()
+		facts["assignments"] = w._state.knowledge.discovery.assignments.duplicate(true)
+		facts["labels"] = w._state.knowledge.discovery.labels.duplicate(true)
+	if case_mode in ["town-notes","rdb-gate","town-world"]:
 		facts.map_state = core.automap.memory.state.duplicate(true)
 	if stage.begins_with("town-"):
 		if stage.begins_with("town-fast"): facts.merge(load("res://tests/fast_travel_cases.gd").facts(self))
@@ -956,6 +959,7 @@ func _save(label: String) -> bool:
 				check("reject forged traversal "+field,false,core.world.save_validate(invalid).ok)
 		if stage.begins_with("town-"):
 			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else ("Burgley" if case_mode in ["town-auto","town-map-mod","town-fast-writer","town-fast-mod"] else "Gothway Garden")
+			if stage in ["town-world-read","town-world-many"] and label=="outside": town = "Privateer's Hold"
 			check("public save label "+label,town,captured.labels.known_location)
 			if case_mode.begins_with("town-map"): load("res://tests/map_cases.gd").preflight(self,captured.payload)
 			if case_mode.begins_with("town-fast"):
@@ -1015,11 +1019,11 @@ func _reader() -> void:
 	if stage in ["rdb-actions","rdb-strike"] and expected.has("rdb-read"): expected[stage] = expected["rdb-read"]
 	if stage == "rdb-markers": expected[stage] = expected["rdb-read"]
 	if stage in ["rdb-markers-mod","rdb-markers-repair"]: expected[stage] = expected["rdb-markers-read"]
-	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-notes-read","town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-inside"] else "outside"]
+	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-world-read","town-world-grab","town-world-guard","town-world-many","town-notes-read","town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-inside"] else "outside"]
 	elif stage == "area-map":
 		if case_mode == "discovery-stock" and expected.has("reader"): expected[stage] = expected.reader
 	elif stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
-		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence","origin-areas-discovery","origin-areas-terrain","origin-ground"] and expected.has("outside"))
+		check("origin exterior generation required",true,expected.mode in ["origin","origin-areas","origin-areas-presence","origin-areas-discovery","origin-areas-world","origin-areas-terrain","origin-ground"] and expected.has("outside"))
 		if not result().ok: return
 		expected[stage] = expected.outside
 	check("writer generation present",true,expected.has(stage))
@@ -1031,7 +1035,25 @@ func _reader() -> void:
 	var restored := func(_previous: Dictionary, state: Dictionary, _reason: String):
 		if state.ready and state.phase == "ready" and observed.is_empty():
 			observed.append(_facts())
-			if expected.has("discovered"): Discovery.first_ready(self)
+			if stage=="rdb-markers-repair":
+				var world: RefCounted = core.world
+				var facts: Dictionary = world._state.knowledge.discovery
+				var site: String = world._state.location
+				var known: bool = facts.sites.has(site)
+				for pages: Array in facts.defaults.values():
+					for page: String in pages:
+						if site in page.split("\n"): known = true
+				check("Castle occupancy does not move PH opening knowledge",true,site=="packs/classic#place-04311" and world.discovery.exact(state.session,"packs/classic#place-04310") and world.discovery.exact(state.session,site)==known)
+			if stage in ["town-world-away","town-world-picked","town-world-expire"]:
+				var areas: RefCounted = core.world.residency
+				var window: RefCounted = areas._window
+				observations.ready_terrain = {"required":window._required.keys(),"jobs":areas._jobs.keys(),"slots":window._slots.size(),"piles":core.world.piles.records.size()}
+				if stage != "town-world-picked":
+					var point := Context.unpack(core.world.piles.records[expected.drop.id].placement)
+					check("cold reader leaves remote shop dormant",false,areas.ready(point,0.0))
+			if stage in ["area-removed","area-timer"]:
+				check("absent mark hidden at ready",false,core.world.discovery.exact(state.session,"packs/hamlets#archive"))
+			elif expected.has("discovered"): Discovery.first_ready(self)
 			if case_mode == "origin-ground":
 				var actual: Dictionary = observed[0].geography
 				check("off-site support before first ready",true,actual.terrain.available and not actual.terrain.authored and actual.terrain.surface == before.geography.terrain.surface and core.world.playable(state.session))
@@ -1046,7 +1068,16 @@ func _reader() -> void:
 				check("presence and detector prepared before first ready callback",true,observed[0].geography.ok and observed[0].geography.law == ["packs/hamlets#west"] and observations.ready_indicators == 1)
 	core.state_changed.connect(restored)
 	var started := Time.get_ticks_usec()
-	await load_slot(expected[stage].identity)
+	if stage=="area-timer":
+		var tick := Time.get_ticks_msec()
+		await load_slot(expected[stage].identity,false,"timer")
+		check("cancellable reading interval",true,Time.get_ticks_msec()-tick>=4000)
+	elif stage=="area-removed":
+		await load_slot(expected[stage].identity,false,"Cancel")
+		check("cancel leaves title and releases preparation",true,not core.busy() and not core.snapshot().ready and observed.is_empty())
+		if not result().ok: return
+		await load_slot(expected[stage].identity,false,"Continue loading")
+	else: await load_slot(expected[stage].identity)
 	observations.load_usec = Time.get_ticks_usec()-started
 	core.state_changed.disconnect(restored)
 	if stage=="town-placed-recovery":
@@ -1097,6 +1128,9 @@ func _reader() -> void:
 	await frames(5)
 	player = core.saves.current_character()
 	check("restored current capsule policy",1,shell.placement._receipts.size())
+	if stage.begins_with("town-world"):
+		if result().ok: await load("res://tests/settlement_cases.gd").new().resume_world(self)
+		return
 	if stage.begins_with("rdb-markers") or stage == "town-notes-read":
 		if result().ok: await load("res://tests/automap_crossing.gd").new().reader(self)
 		return
@@ -1185,15 +1219,11 @@ func _incompatible() -> void:
 		check("changed required binding refused at preflight",true,observations.incompatible.get("result",{}).get("failure_kind") in ["unavailable_content","invalid_local_world"])
 		check("refusal keeps original facts",true,before == _facts() and random == core.randomness.snapshot().sources)
 		return
-	if stage == "area-removed":
-		check("missing known identity rejected during preflight","invalid_discovery",observations.incompatible.get("result",{}).get("failure_kind"))
-		check("other character remains playable and untouched",true,before == _facts() and random == core.randomness.snapshot().sources)
-		return
 	if stage == "origin-changed":
 		check("incompatible anchor rejected by WORLD","invalid_local_world",observations.incompatible.get("result",{}).get("failure_kind"))
 		check("incompatible anchor preserves live facts and streams",true,before == _facts() and random == core.randomness.snapshot().sources)
 		return
-	if stage == "expiry-changed":
+	if stage in ["expiry-changed","area-policy"]:
 		check("changed lifetime leaves session, clocks and streams intact",true,before == _facts() and random == core.randomness.snapshot().sources)
 		check("changed lifetime rejected at content preflight","unavailable_content",observations.incompatible.get("result",{}).get("failure_kind"))
 		disposition = null

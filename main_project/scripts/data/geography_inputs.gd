@@ -126,6 +126,9 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 				return _places[region].read() if _places.has(region) else RegionPlaces.new().read()
 			"initial-sites": return {"ok":true,"packages":_initial.duplicate(true)}
 			"check-initial": return {"ok":_check_initial(context.get("packages"))}
+			"restore-initial":
+				var absent := {}
+				return {"ok":_check_initial(context.get("packages"),absent),"absent":absent}
 	if context.get("op") == "terrain" and ticket == _index_ticket and _index.get("ok",false):
 		return _neighborhood(context.get("pixel"))
 	if context.get("op") == "sites" and ticket == _index_ticket and _index.get("ok",false):
@@ -446,7 +449,12 @@ static func initial_pages(keys: Array) -> Array:
 	if not page.is_empty(): pages.append("\n".join(page))
 	return pages
 
-func _check_initial(packages: Variant) -> bool:
+static func origin_matches(key: String, origin: String, shipped: String) -> bool:
+	if not valid_ref(key): return false
+	if origin == "@shipped/"+shipped: return key.get_slice("#",0) == BASE_PATH
+	return (origin == "@loose" or Paths.valid_id(origin)) and key.get_slice("#",0) == "packs/"+("loose" if origin == "@loose" else origin)
+
+func _check_initial(packages: Variant, absent: Variant = null) -> bool:
 	if not packages is Dictionary: return false
 	if packages == _initial: return true
 	# Old characters keep the exact sites from creation. No substitution
@@ -457,7 +465,10 @@ func _check_initial(packages: Variant) -> bool:
 		for page: Variant in packages[origin]:
 			if not page is String or page.is_empty() or page.length() > 65536: return false
 			for site: String in page.split("\n"):
-				if site <= previous or _origins.get(site) != origin: return false
+				if site <= previous: return false
+				if _origins.get(site) != origin:
+					if absent == null or _origins.has(site) or absent.has(site) or not origin_matches(site,origin,VERSION): return false
+					absent[site] = origin
 				previous = site
 	return true
 

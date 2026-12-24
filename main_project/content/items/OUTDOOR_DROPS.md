@@ -3,9 +3,21 @@
 The [collection defaults](collections.json) define
 `item.collections:policies#outdoor-drop`. The stock rule uses **24 game
 hours** (86,400,000 game milliseconds) after the last successful deposit.
-The clearing across the Explore Privateer's Hold arch is the delivered scope.
+Supported exterior ground includes the clearing across the Explore
+Privateer's Hold arch and streets such as Gothway Garden. Indoor shops
+refuse deposits. A drop outside remains in the same host, town and
+physical position while you visit the shop or travel beyond its loaded
+streets. The pile becomes usable again when its ground is resident and
+MOVE confirms support. A distant pile never requests a street or terrain
+slot on its own. Keep its original layout, floor and position compatible.
 The [dungeon retention switch](../scenarios/DUNGEON_CROSSINGS.md#change-the-landing-and-abandoned-drops)
 is independent.
+
+For an independent mapped exterior, keep one matching frame, host site
+and coverage version. The dry-floor fixture checks placement, clock and
+host compatibility on a prepared layout. Live deposits and retrieval
+were exercised on the shared exterior, including two modded areas in
+one pixel. The fixture adds no playable entrance to the dry floor.
 
 ## Try a short lifetime in a disposable profile
 

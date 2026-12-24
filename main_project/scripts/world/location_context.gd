@@ -88,13 +88,19 @@ static func change(previous: Dictionary, current: Dictionary, cause: String, ser
 
 ## Check the saved MOVE position against the same resolved street membership
 ## before accepting an exterior visit. The live fit is checked again at reveal.
-static func saved_street(registry: RefCounted, host: String, pixel: Array, pose: Vector3, origin: Vector3) -> Dictionary:
-	var coverage: Dictionary = registry.point_query("world.arrivals",{"op":"coverage","host":host})
+static func saved_street(registry: RefCounted, host: String, pixel: Array, pose: Vector3, origin: Vector3, batch := {}) -> Dictionary:
+	# Borrow only for the duration of one locked validation pass.
+	if not batch.has(host):
+		batch[host] = {"coverage":registry.point_query("world.arrivals",{"op":"coverage","host":host}),"districts":{}}
+	var coverage: Dictionary = batch[host].coverage
 	if not coverage.ok: return coverage
 	var sites := []
 	if coverage.get("streets",false):
 		var cell := Vector2i(int(pixel[0]),int(pixel[1]))
-		var read: Dictionary = registry.point_query("world.arrivals",{"op":"district","host":host,"pixel":cell})
+		var districts: Dictionary = batch[host].districts
+		if not districts.has(cell):
+			districts[cell] = registry.point_query("world.arrivals",{"op":"district","host":host,"pixel":cell})
+		var read: Dictionary = districts[cell]
 		if not read.ok: return read
 		sites = read.sites
 	return at(coverage.presence,pose,origin,sites)

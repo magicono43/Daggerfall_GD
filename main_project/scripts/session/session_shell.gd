@@ -429,6 +429,7 @@ func open_rest(stock_fallback := false) -> Dictionary:
 	_rest_failed_provider = ""
 	return rest_view.open()
 var _disclosure_request := {}
+var _disclosure_timer: SceneTreeTimer
 var _native_reveal_scope := ""
 
 func m2_walking() -> bool:
@@ -610,15 +611,26 @@ func show_native_loaded(result: Dictionary) -> void:
 
 func begin_load_disclosure(ticket: Dictionary, consequences: Array) -> void:
 	if _disclosure_request == ticket: return
+	_end_disclosure()
 	_disclosure_request = ticket.duplicate(true)
 	var characters := 0
 	for value: Dictionary in consequences: characters += value.text.length()
 	# Presentation reading interval only, never a preflight timeout or an owner
 	# acknowledgement. Cancel remains first; Continue may shorten this interval.
 	await host.get_tree().process_frame
-	await host.get_tree().create_timer(clampf(float(characters)/55.0,4.0,30.0)).timeout
 	if _disclosure_request != ticket: return
-	_disclosure_request.clear()
+	_disclosure_timer = host.get_tree().create_timer(clampf(float(characters)/55.0,4.0,30.0))
+	_disclosure_timer.timeout.connect(_disclosure_elapsed,CONNECT_ONE_SHOT)
+
+func _end_disclosure() -> void:
+	if _disclosure_timer != null and _disclosure_timer.timeout.is_connected(_disclosure_elapsed):
+		_disclosure_timer.timeout.disconnect(_disclosure_elapsed)
+	_disclosure_timer = null
+	_disclosure_request = {}
+
+func _disclosure_elapsed() -> void:
+	var ticket := _disclosure_request
+	_end_disclosure()
 	if quit_phase.is_empty() and core.busy() and core.ticket() == ticket and core.snapshot().phase == "disclosure": core.continue_disclosure(ticket)
 var _npc_preferences_loaded := false
 var _world_preset_ticket := -1
@@ -1679,6 +1691,7 @@ func save_outcome(value: Dictionary) -> String:
 	return _save_feedback_text
 
 func _session_state_changed(_old: Dictionary, current: Dictionary, _reason: String) -> void:
+	if not _disclosure_request.is_empty() and (current.phase != "disclosure" or core.ticket() != _disclosure_request): _end_disclosure()
 	if not current.session.is_empty(): _title_focus = "new_game"
 	if current.application == "recovery" and core.world.residency.failed: message = ""
 	if core.last_intent.get("selection",{}).get("schema") == "native-load-selection-v1":
@@ -1758,6 +1771,7 @@ func return_to_setup() -> void:
 			setup_pending = false
 
 func dispose() -> void:
+	_end_disclosure()
 	if player_magic_input != null: player_magic_input.dispose()
 	if save_picker != null: save_picker.dispose()
 	if creation_view != null: creation_view.dispose()

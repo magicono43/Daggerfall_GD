@@ -159,3 +159,29 @@ Stock remembers five dungeons. Set `unlimited` true to skip eviction.
 and hides incompatible segments. Interior maps have their own scopes.
 See [native SAVE](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md)
 for compatibility limits.
+
+## Loading a character with missing places
+
+Try the atlas example with a known starting site. Save away from it.
+Keep the package enabled with a compatible manifest. Remove just the
+optional site from the resource and restart. Resolve any remaining DATA
+references before loading. Cancel leaves the original generation alone.
+Continuing keeps the original owner keys, starting grant, earned sources,
+assignment and personal name but hides unavailable marks. The notebook
+keeps its historical wording. Save again and restore the compatible
+records. A stable site follows its current name and authorized position.
+Expired sources stay expired. Editing still needs exact disclosure of
+both the parent site and the building.
+
+A conflicting identity, missing map rule, changed return link, occupied
+room, placed property or pile support can still block play. Repair the
+inputs and retry the same generation. Keep package order, capabilities
+and required policies compatible. Moving a mark never moves a possession.
+
+For a different message, put this in `Overrides/map.csv` before startup.
+Use neutral language without revealing hidden places.
+
+```csv
+schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value
+text-catalog-v1,text-token-v1,save-slots,en,load.inactive_map,replace,en,false,false,,false,Your unavailable marks will be kept.
+```

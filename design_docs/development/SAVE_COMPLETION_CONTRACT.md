@@ -181,3 +181,12 @@ The [automap execution ledger](evidence/IMP-026-DUNGEON-AUTOMAP-2026-12-10.md)
 records stock native and independent cold-reader evidence and rejection scope.
 Other owner readiness, real departure/reset/teleporter providers, parent and
 milestone acceptance and comprehensive/export authorization remain unchanged.
+
+## IMP-026 Increment 4
+
+Before ready, rebuild effective discovery, name and deadline lookups
+against restored TIME and locked DATA. Keep unresolved map-only records
+hidden. Apply the [owner rules](SAVE_NATIVE_OWNER_CONTRACT.md#world-continuation-imp-026-increment-4)
+without reissuing a visit, note, grant, RNG draw, transfer or travel.
+Only supported resident piles may supply live targets. A late required
+failure keeps play gated behind CORE recovery.

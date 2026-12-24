@@ -87,6 +87,7 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	for id in ["base/character","base/movement","base/world","base/rules"]:
 		if not profile.has(id): return fail("missing_required_owner","Native restore validator unavailable: "+id)
 	var contracts := {}
+	var consequences := []
 	for id in profile:
 		var d: Variant = profile[id]
 		if not Bundle.record_id(id) or id in ["base/item","base/time"] or not d is Dictionary or d.size() != 5 or not d.get("schema") is String or d.schema.is_empty() or d.schema.length() > 128 or not d.get("required") is bool or not d.get("recovery") is String or d.recovery.length() > 128 or not d.get("consequence") is String or d.consequence.length() > 2048 or not d.get("owner") is Object or not is_instance_valid(d.owner): return fail("invalid_participant","Invalid native restore declaration: "+str(id))
@@ -95,6 +96,17 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 		for method in ["save_validate","save_restore_dependencies"]:
 			if not Interfaces.signature(d.owner,method,1,TYPE_DICTIONARY): return fail("missing_required_owner","Native restore interface unavailable: "+id)
 		contracts[id] = {"schema":d.schema,"required":d.required,"recovery":d.recovery,"validate":Callable(d.owner,"save_validate")}
+	# A required participant can attest a consequence *within* a valid
+	# payload. Never turn rejection or absence into omission recovery.
+	var world_owner: Object = profile["base/world"].owner
+	var notice: String = profile["base/world"].consequence
+	contracts["base/world"].validate = func(payload: Dictionary):
+		var result: Variant = world_owner.save_validate(payload)
+		if not result is Dictionary: return fail("invalid_participant","Invalid WORLD validation result.")
+		if result.get("ok") == true and result.has("disclosure"):
+			if notice.strip_edges().is_empty() or result.disclosure != "inactive-map-v1": return fail("invalid_participant","Unsupported WORLD disclosure.")
+			consequences.append({"owner":"base/world","policy":result.disclosure,"text":notice})
+		return result
 	# TIME derives compatibility from current locked DATA, never saved display data.
 	var resolved: Dictionary = core.calendar.definitions.query("time.calendar","policy","world") if core.calendar.definitions != null else {}
 	if not resolved.get("ok",false): return fail("unavailable_content","Current TIME policy is unavailable.")
@@ -137,7 +149,6 @@ func _prepare(owner: Object, ticket: Dictionary, selection: Dictionary) -> Dicti
 	if not _active(owner,ticket) or not _lease_current(ticket) or core.items.definitions != definitions or definitions.content_ticket() != content: return fail("stale_context","ITEM preparation retired the request, lease or locked content.")
 	checked = saves.validate_load(selection,false)
 	if not checked.ok: return checked
-	var consequences := []
 	for disclosure: Dictionary in decoded.disclosures:
 		if profile.has(disclosure.participant): consequences.append({"owner":disclosure.participant,"policy":disclosure.policy,"text":profile[disclosure.participant].consequence})
 	_serial += 1

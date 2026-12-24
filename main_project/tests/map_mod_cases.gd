@@ -85,10 +85,10 @@ func providers(h) -> void:
 	var denied: Dictionary = registry.prepare(mods,false)
 	h.check("locked candidate and available prior winner",true,denied.get("kind")=="locked" and active==registry.content_ticket() and registry.query("loc.automap","profiles","default").record.value.places.view=="crossroads")
 
-func grant(h, target: Variant, source: String, remove := false) -> bool:
+func grant(h, target: Variant, source: String, remove := false, host := HOST) -> bool:
 	var core: RefCounted = h.core
 	var saved: RefCounted = core.provider
-	var request := {"session":core.gates.session,"character":core.saves.current_character(),"host":HOST,
+	var request := {"session":core.gates.session,"character":core.saves.current_character(),"host":host,
 		"action":"withdraw" if remove else "issue","target":target,"source":source}
 	core.provider = self
 	var read: Dictionary = core.world.discovery.disclosure(self,request)

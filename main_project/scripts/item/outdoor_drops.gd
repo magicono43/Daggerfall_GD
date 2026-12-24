@@ -113,11 +113,11 @@ func prepare(request: Dictionary) -> Dictionary:
 	var dest: Dictionary = a.collections._containers.get(a.collections._key(container),{})
 	var id: String = dest.get("context","")
 	var fresh: bool = piles.requires_guard(request)
-	var outside: bool = fresh and c.world._state.has("traversal") and c.world._state.area.kind == "exterior"
+	var outside: bool = fresh and c.world.outdoors() and c.world.spatial.active()
 	var existing: bool = piles.records.get(id,{}).has("dropped_at_ms")
 	if not outside and not existing: return {"ok":true}
 	var state: Dictionary = c.world._state
-	if dest.get("owner") != id or request.session != a._scope or state.layout != state.traversal.exterior or source != c.player_actor or request.quantity <= 0:
+	if dest.get("owner") != id or request.session != a._scope or state.layout != _exterior(state) or source != c.player_actor or request.quantity <= 0:
 		return _fail("Current exterior drop destination required.")
 	if c.calendar.committing() or c.calendar.pending() or c.world._scope != a._scope:
 		return _fail("Settle current TIME work before outdoor commitment.")
@@ -190,7 +190,22 @@ func expire(packet: Dictionary) -> Dictionary:
 	if _heap.is_empty() or next_due() != packet.timestamp: return {"ok":true}
 	return _settle(_heap[0])
 
-func _settle(id: String) -> Dictionary:
+func _exterior(world: Dictionary) -> String:
+	if world.has("traversal"): return world.traversal.get("exterior","")
+	return world.get("layout","") if world.get("area",{}).get("kind")=="exterior" else ""
+
+# A generated dungeon can be occupied long after leaving the original
+# exterior. Older records carry the route instead of an explicit address.
+func _host(world: Dictionary, pile: Dictionary) -> String:
+	if pile.has("exterior"): return pile.exterior.host
+	if world.get("traversal",{}).has("site"):
+		return _core().world.routes().saved_home(world).get("route",{}).get("site","")
+	return world.get("area",{}).get("parent_site",world.get("location",""))
+
+# Check the live two-way binding before releasing physical support. Also
+# used at expiry, when the host may no longer be resident.
+func check_binding(id: String) -> Dictionary:
+	if not _clocks.has(id): return _fail("Missing outdoor clock.")
 	var a: RefCounted = _owner.get_ref()
 	var c := _core()
 	var clock: Dictionary = _clocks[id]
@@ -201,19 +216,35 @@ func _settle(id: String) -> Dictionary:
 	var binding: Dictionary = a._contexts.get(c.world.get_instance_id(),{})
 	if c.world._scope != a._scope or pile.get("id") != id or collection.get("id") != clock.container or not binding.get("contexts",{}).has(id) or binding.owner.get_ref() != c.world:
 		return _fail("Current WORLD pile binding required.")
-	if pile.get("container") != clock.container or pile.get("layout") != clock.layout or world.get("area",{}).get("parent_site",world.get("location")) != clock.site or world.get("traversal",{}).get("exterior") != clock.layout or collection.get("owner") != id or collection.get("context") != id or not a.collections._members.has(key):
+	if pile.get("container") != clock.container or pile.get("layout") != clock.layout or _host(world,pile) != clock.site or _exterior(world) != clock.layout or collection.get("owner") != id or collection.get("context") != id or not a.collections._members.has(key):
 		return _fail("Missing required outdoor custody or scope.")
-	if not world.claims.is_empty() or not world.ownership.claims.is_empty() or not a.visit_custody._staged.is_empty():
-		return _fail("Resolve required WORLD claims or visit work before expiry.")
+	if pile.get("dropped_at_ms",-1) < 0 or pile.dropped_at_ms > clock.last_ms or clock.last_ms > _now():
+		return _fail("Invalid outdoor chronology.")
 	var members: Dictionary = a.collections._members[key]
 	if not a.collections._ordered.has(key) or a.collections._ordered[key].size() != members.size():
 		return _fail("Outdoor collection order is incomplete.")
-	var removed := {}
-	var intrinsic := false
 	for unit: String in members:
 		var r: Dictionary = a._possessions.get(unit,{})
 		if r.get("custody") != {"owner":id,"context":id,"container":clock.container} or a.collections._key(r.id) != unit:
 			return _fail("Outdoor ITEM membership changed.")
+	return {"ok":true}
+
+func _settle(id: String) -> Dictionary:
+	var checked := check_binding(id)
+	if not checked.ok: return checked
+	var a: RefCounted = _owner.get_ref()
+	var c := _core()
+	var world: Dictionary = c.world._state
+	if not world.claims.is_empty() or not world.ownership.claims.is_empty() or not a.visit_custody._staged.is_empty():
+		return _fail("Resolve required WORLD claims or visit work before expiry.")
+	var clock: Dictionary = _clocks[id]
+	var key: String = a.collections._key(clock.container)
+	var collection: Dictionary = a.collections._containers[key]
+	var members: Dictionary = a.collections._members[key]
+	var removed := {}
+	var intrinsic := false
+	for unit: String in members:
+		var r: Dictionary = a._possessions[unit]
 		if held(unit) or _protected(r,clock.policy): continue
 		if r.state.equipped or a.light.active == unit or not a.condition.mutation_status({},r).ok or a.coatings.locked(r.id) or a.utility.identification_pending(r.id) or a._using.get("target",{}).get("id") == r.id or (not a.ordinary_encounter_record(r) and not a.utility.qualified_record(r)):
 			return _fail("Required item owner must settle before outdoor removal.")
@@ -276,7 +307,7 @@ func validate_links(world: Dictionary, item: Dictionary, time: Dictionary) -> Di
 	for pile: Dictionary in world.get("piles",{}).get("records",{}).values():
 		if not pile.has("dropped_at_ms"): continue
 		var clock: Dictionary = clocks.get(pile.id,{})
-		if clock.is_empty() or clock.container != pile.container or clock.layout != pile.layout or clock.site != world.get("area",{}).get("parent_site",world.get("location")) or clock.layout != world.get("traversal",{}).get("exterior"):
+		if clock.is_empty() or clock.container != pile.container or clock.layout != pile.layout or clock.site != _host(world,pile) or clock.layout != _exterior(world):
 			return _fail("Outdoor clock lacks its original exterior placement and container.")
 		if not timestamp(time.get("timestamp")) or not timestamp(pile.dropped_at_ms) or int(pile.dropped_at_ms) > int(clock.last_ms) or int(clock.last_ms) > int(time.timestamp):
 			return _fail("Outdoor chronology disagrees with saved TIME.")

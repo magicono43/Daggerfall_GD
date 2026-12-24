@@ -28,17 +28,24 @@ static func validate(registry: RefCounted, knowledge: Dictionary) -> Dictionary:
 		# A changed edition can still open from the beginning with notice.
 		# No raw page number or translated title substitutes for a passage.
 	var seen := {}
+	var inactive := {}
 	for mark: Variant in knowledge.map_records:
 		if not Data.keys(mark,["site","region","name","pixel","rule","note","precision","available"]) or mark.precision != "exact" or mark.available != true or not mark.site is Dictionary or not mark.rule is Dictionary or not Data.IDs.valid_id(mark.rule.get("record")) or not mark.note is String: return failure("Invalid exact map mark.")
 		var site := Geo.resolve_identity(registry,mark.site)
-		if not site.ok or not Geo.map_eligible(site.record.value) or seen.has(mark.site.local): return failure("The discovered place is missing, restricted or duplicated.")
+		if not site.ok:
+			var key: Variant = mark.site.get("local")
+			if not key is String or not preload("res://scripts/world/discovery.gd").missing(registry,mark.site,key): return failure("Invalid historical site identity.")
+			inactive[key] = mark.site.package
+		elif not Geo.map_eligible(site.record.value): return failure("Restricted map target.")
+		if seen.has(mark.site.local): return failure("Duplicate historical map mark.")
 		if not Geo.valid_ref(mark.region) or not mark.pixel is Array or mark.pixel.size() != 2 or not N.integer(mark.pixel[0],-1000000,1000000) or not N.integer(mark.pixel[1],-1000000,1000000) or not mark.name is String or mark.name.is_empty() or not mark.note.contains(mark.name): return failure("Invalid historical map annotation.")
 		var rule: Dictionary = registry.query(Data.DOMAIN,"catalog",mark.rule.record)
 		if not rule.ok or rule.record.identity != mark.rule or rule.record.value.kind != "map": return failure("Missing discovery source.")
 		var policy: Dictionary = rule.record.value
 		if policy.region not in ["current",mark.region] or candidates([mark.site.local],policy,{}).is_empty(): return failure("The site does not match its discovery source.")
 		seen[mark.site.local] = true
-	return preload("res://scripts/world/discovery.gd").validate(registry,knowledge)
+	if not knowledge.has("discovery") and not inactive.is_empty(): return {"ok":true,"disclosure":"inactive-map-v1"}
+	return preload("res://scripts/world/discovery.gd").validate(registry,knowledge,inactive)
 
 func busy() -> bool:
 	return not _pending.is_empty()

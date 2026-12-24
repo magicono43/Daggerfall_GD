@@ -104,8 +104,4 @@ static func settled(w: RefCounted) -> bool:
 
 static func verify_destination(w: RefCounted, scope: String) -> Dictionary:
 	if not settled(w): return failed("Finish outstanding possession or visit work.")
-	for pile: Dictionary in w.piles.records.values():
-		if pile.layout != w._state.layout: continue
-		var support: Dictionary = w._core.get_ref().placement.validate_ground_pile(w,scope,w._ticket,pile)
-		if not support.ok: return support
-	return {"ok":true}
+	return w.piles.verify_destination(w.crossing.destination_residency())

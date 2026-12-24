@@ -25,17 +25,20 @@ static func assign(registry: RefCounted, facts: Dictionary, binding: Dictionary,
 	return {"ok":true}
 
 static func valid(row: Variant, binding: Dictionary) -> bool:
-	if not Policy.Streets.exact(row,["schema","key","host","identity","layout","value"]) or row.schema != VERSION or row.identity != binding.identity or row.layout != binding.layout or row.host != binding.host: return false
+	if not Policy.Streets.exact(row,["schema","key","host","identity","layout","value"]) or row.schema != VERSION: return false
+	if not binding.is_empty() and (row.identity != binding.identity or row.layout != binding.layout or row.host != binding.host): return false
 	var v: Variant = row.value
 	if not v is Dictionary or not v.get("name") is String or v.name.length() > 256: return false
 	if v.get("pattern") == "authored": return v == literal(v.name)
 	if not Policy.Streets.exact(v,["pattern","region","culture","ruler","proprietor","prefix","suffix","city","draws","generator","seed","type","faction","name"]): return false
-	if v.generator != Policy.RNG.VERSION or v.pattern not in ["unnamed","sale","shop","tavern","bank","guild","temple","palace","literal"] or v.region!=binding.region: return false
+	if v.generator != Policy.RNG.VERSION or v.pattern not in ["unnamed","sale","shop","tavern","bank","guild","temple","palace","literal"] or not preload("res://scripts/data/geography_inputs.gd").valid_ref(v.region): return false
+	if not binding.is_empty() and v.region != binding.region: return false
 	for field in ["prefix","suffix","city","ruler","proprietor"]:
 		if not v[field] is String or v[field].length() > 256: return false
 	if not Policy.N.integer(v.seed,0,4294967295) or not Policy.N.integer(v.type,0,255) or not Policy.N.integer(v.faction,0,65535) or not Policy.N.integer(v.draws,0,8): return false
-	var access: Dictionary = binding.policy.get("access",{})
-	if v.type != access.get("type") or v.faction != access.get("faction") or v.seed != access.get("name_seed"): return false
+	if not binding.is_empty():
+		var access: Dictionary = binding.policy.get("access",{})
+		if v.type != access.get("type") or v.faction != access.get("faction") or v.seed != access.get("name_seed"): return false
 	if v.culture not in ["","Breton","Redguard"] or v.prefix.contains("%ef") == v.proprietor.is_empty() or v.prefix.contains("%rt") == v.ruler.is_empty(): return false
 	if v.pattern in ["unnamed","sale"]: return v.name.is_empty() and v.prefix.is_empty() and v.suffix.is_empty() and v.draws==0
 	if v.prefix.is_empty() or v.name != Policy.render(v,{}): return false

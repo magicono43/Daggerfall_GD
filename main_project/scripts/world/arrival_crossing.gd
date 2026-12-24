@@ -72,7 +72,7 @@ func request(owner: Object, target: Dictionary) -> Dictionary:
 				selected.street = {"id":id,"portal":generated,"version":area.area.version,"point":area.area.bounds.get_center()}
 				selected.host = host.route
 		elif target.site != world()._state.location: return {"ok":false}
-	if selected.source != world()._state.layout: return {"ok":false}
+	if selected.source != world()._state.layout or not world().piles.can_retire(): return {"ok":false}
 	var route: Dictionary = selected.route
 	var refused := {"ok":false,"reason":route.blocked}
 	if not world().spatial.current(c.placement) or not _permitted() or not shell().ground.retry_activity().ok or not _settled(target.session): return refused
@@ -250,7 +250,7 @@ func _local_request(intent: String, targets: Array, access: Callable, site: Stri
 	var c := core()
 	var w := world()
 	var refused := {"ok":false,"reason":"Arrival source unavailable."}
-	if busy() or _shell == null or targets.is_empty() or not _permitted() or w.residency.waiting() or not w.spatial.current(c.placement): return refused
+	if busy() or _shell == null or targets.is_empty() or not w.piles.can_retire() or not _permitted() or w.residency.waiting() or not w.spatial.current(c.placement): return refused
 	if not shell().ground.retry_activity().ok or not shell().ground.crossing_ready(w._scope) or not c.interactions.crossing_ready(): return refused
 	if not c.archery.crossing_ready() or not c.casting.frame_ready() or not c.player_combat.native_capture().ok: return refused
 	var ticket: Dictionary = c.admit_crossing(self,w._scope,targets[0] if intent == "recall" else {},trip)
@@ -423,14 +423,11 @@ func complete(lease: Dictionary, ready: Dictionary) -> void:
 	_work.areas = areas
 	var coverage := areas.configure(_work.layout,lease.spatial)
 	if not coverage.ok: return _fail(coverage.reason)
-	var deposits := []
 	if _work.kind == "exterior":
 		if not _work.has("street") and not _work.building and not Routes.geography(_work.route,candidate.position).ok: return _fail("Door marker outside authored floor.")
-		for pile: Dictionary in world().piles.records.values():
-			if pile.layout == _work.request.layout: deposits.append({"position":Frame.vector(pile.placement),"radius":1.0})
 	while true:
 		if Time.get_ticks_msec() >= _work.deadline_ms: return _fail("Destination preparation timed out.")
-		coverage = areas.destination(candidate.position,5.0,{},deposits)
+		coverage = areas.destination(candidate.position,5.0)
 		if phase() != "checking" or _work.lease != lease: return
 		if not current(ticket): return _fail("Area assignment changed.")
 		if not coverage.ok: return _fail(coverage.reason)

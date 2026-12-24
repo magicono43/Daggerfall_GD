@@ -577,3 +577,17 @@ existing trust boundary. No package script is loaded by path, and
 restricted scripts gain no new access. The indoor `automap-view-v1`
 contract is unchanged. See the [isolated integration fixture](../../tests/map_mod_cases.gd)
 for a deliberately refusing provider and competing changes.
+
+## Continuing a saved visit
+
+Use Info on the door, V to open the town map and N on the selected
+building to set a personal label. In the shop, V shows your room and
+T shows its parent. Save with the maps closed. On loading, the room
+note stays on its original surface. Clear the label outside to read the
+retained sign. [Outdoor drops](../items/OUTDOOR_DROPS.md) keep aging
+while the player is inside.
+
+For missing places, see [discovery recovery](DISCOVERY.md#loading-a-character-with-missing-places).
+Both ends of an earned connection still require disclosure. The
+[local note and direction rules](../../scripts/loc/AUTOMAP.md) apply
+independently of site recovery.

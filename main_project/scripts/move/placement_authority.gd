@@ -841,7 +841,9 @@ func _ground_pile_support(ticket: Dictionary, centre: Vector3, depth: float, exc
 func validate_ground_pile(owner: Object, scope: String, ticket: Dictionary, record: Dictionary) -> Dictionary:
 	if owner != core.world or core.world._scope != scope: return {"ok":false,"kind":"ground_drop_rejected"}
 	var p: Array = record.placement
-	var checked := _ground_pile_support(ticket,Vector3(p[0],p[1],p[2])+assembly.layout_offset(ticket),0.02,[])
+	var excluded: Array[RID] = []
+	if is_instance_valid(_actor): excluded.append(_actor.get_rid())
+	var checked := _ground_pile_support(ticket,Vector3(p[0],p[1],p[2])+assembly.layout_offset(ticket),0.02,excluded)
 	if checked.ok: checked.support.erase("ticket")
 	return {"ok":true} if checked.ok and checked.support == record.support else {"ok":false,"kind":"ground_drop_rejected","reason":"Saved ground-pile support changed."}
 

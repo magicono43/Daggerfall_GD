@@ -363,6 +363,8 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-027 Increment 1](handoffs/IMP-027-INCREMENT-1-PROMPT.md) | [Outdoor civilians accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance) at `a91d8be2`, including populated walking and Fast Travel arrivals. |
 | [IMP-027 Increment 2](handoffs/IMP-027-INCREMENT-2-PROMPT.md) | [Placed people and services accepted](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance) at `cc214a2b`, including visits after Fast Travel and native load. |
 | [IMP-027 Increment 3, names and property](handoffs/IMP-027-INCREMENT-3-PROMPT.md) | [Increment 3 and IMP-027 accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance) at `7a6a51b2`. Later quest, dialogue, trade and legal decisions need their respective owners. |
+| [IMP-026 Increment 3, notes and teleporter markers](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) · accepted | At `cf7b9993`, occupied rooms and generated dungeon actions exercise scoped automap state. |
+| [IMP-026 Increment 4, world persistence](handoffs/IMP-026-INCREMENT-4-PROMPT.md) · prompt prepared | Use the accepted map, location and population paths with native SAVE and ITEM custody. IMP-038 retains the combined quest/world restore checks. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

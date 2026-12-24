@@ -618,7 +618,9 @@ on the same date. On 2026-12-24 the user accepted
 [Increment 2, placed people and services](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance).
 The user then accepted [Increment 3 and IMP-027](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance)
 at `7a6a51b2`, completing the population work.
-[IMP-026](tasks/IMP-026.md) Increments 3 and 4 stay open.
+On 2026-12-24 the user accepted [IMP-026 Increment 3](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance)
+at `cf7b9993`. [Increment 4](handoffs/IMP-026-INCREMENT-4-PROMPT.md)
+and [IMP-026](tasks/IMP-026.md) remain open.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **Playable locations and maps.** Use a created character in ordinary play.

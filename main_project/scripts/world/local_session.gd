@@ -279,17 +279,17 @@ func utility_loot(scope: String, ticket: Dictionary) -> Dictionary:
 	if scope != _scope or ticket != _ticket or geometry(scope).is_empty(): return fail("Current loaded utility location required.")
 	var c: RefCounted = _core.get_ref()
 	var result := []
-	for records: Dictionary in [treasure.records,piles.records]:
+	var resident: Dictionary = piles.resident()
+	for records: Dictionary in [treasure.records,resident]:
 		var ids: Array = records.keys(); ids.sort()
 		for id: String in ids:
 			var r: Dictionary = records[id]
 			if r.layout != _state.layout or r.get("status","assigned") != "assigned": continue
-			if is_same(records,piles.records) and not piles.supported(r): continue
 			var summary: Dictionary = c.items.collections.contents_summary(scope,r.container)
 			if not summary.ok: return summary
 			if int(summary.count) == 0: continue
 			var p: Array = r.placement
-			result.append({"id":id,"kind":"pile" if is_same(records,piles.records) else "loot","position":Vector3(p[0],p[1],p[2])+spatial.translation,"treasure":true})
+			result.append({"id":id,"kind":"pile" if is_same(records,resident) else "loot","position":Vector3(p[0],p[1],p[2])+spatial.translation,"treasure":true})
 	var remains: Dictionary = c.corpses.utility_subjects(scope,ticket)
 	if not remains.ok: return remains
 	result.append_array(remains.subjects)
@@ -557,7 +557,7 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 		if not population_check.ok: return population_check
 		var source_check: Dictionary = treasure.validate(payload.get("treasure",{}),payload)
 		if not source_check.ok: return source_check
-	return {"ok":true}
+	return reading
 
 func save_restore_dependencies(payload: Dictionary) -> Dictionary:
 	var identities := [{"scope":"world","kind":"visit","id":payload.visit.id}]
@@ -686,10 +686,8 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 				if not supported.ok: return supported
 				supported.support.erase("ticket")
 				if supported.support != r.support or Vector3(r.placement[0],r.placement[1],r.placement[2]).distance_to(Vector3(supported.position[0],supported.position[1],supported.position[2])) > 0.002: return fail("Restored source support differs.")
-			for r: Dictionary in piles.records.values():
-				if r.layout != _state.layout: continue
-				var placement: Dictionary = core.placement.validate_ground_pile(self,packet.ticket.scope,_ticket,r)
-				if not placement.ok: return placement
+			var verified: Dictionary = piles.verify_destination(residency)
+			if not verified.ok: return verified
 			return {"ok":true,"request":packet,"linked":_published == packet.ticket and not geometry(packet.ticket.scope).is_empty()}
 	return fail("Unsupported WORLD phase.")
 
@@ -733,10 +731,6 @@ func _build_geometry(packet: Dictionary) -> void:
 			result = demand if point.ok else point
 			if result.ok:
 				for sweep: Dictionary in demand.sweeps: sweep.position -= spatial.translation
-				# Pile support is revalidated at link even for a distant drop.
-				for pile: Dictionary in piles.records.values():
-					if pile.layout == _state.layout:
-						demand.sweeps.append({"position":Context.unpack(pile.placement),"radius":1.0})
 			var deadline := Time.get_ticks_msec()+Residency.TIMEOUT_MS
 			while result.ok:
 				if Time.get_ticks_msec() >= deadline:

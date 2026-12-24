@@ -7,7 +7,7 @@ const PINS := {
 	"layout.inputs":{"bytes":39703376,"hash":"0d2d1193886d5c209bd2e9a884f9132ad75044224a5264c74480c3111d801623","original":"5c91b79e56a64cb298005fc4022803462de5aa7c28e32d584e0833a87cc2e912"}
 }
 const GENERATORS := ["actor_input_formats","bsa_reader","classic_access","geography_formats","geography_source_reader","geography_inputs","layout_formats","layout_inputs","m2_layout_inputs","shipped_baseline"]
-const GENERATOR_HASH := "50ef5ea8c8467940ac5c1eee622abb8f0d3a62d400386e179436a4ebe9fc8c5f"
+const GENERATOR_HASH := "5be86c09ec22dbeeeb288c8dd5302bb53a64551007310c9321be1a862c098302"
 var storage: StartupStorageAdapter
 var metrics := {}
 var generator_digest := "" # Report the actual eligibility input, even on mismatch.

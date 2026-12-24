@@ -172,6 +172,9 @@ func _tampering(pile: Dictionary) -> bool:
 	var world: Dictionary = saved.payload
 	var item: Dictionary = checkpoint.payload
 	h.check("valid joint clock",true,timer.validate_links(world,item,present).ok)
+	var prior: Dictionary = world.duplicate(true)
+	prior.piles.records[pile.id].erase("exterior")
+	h.check("prior exterior format resolves by saved host",true,c.world.save_validate(prior).ok and timer.validate_links(prior,item,present).ok)
 	for fault in ["number","leading","future","early","max","overflow","missing","orphan","duplicate","site","layout","container","policy","past"]:
 		var bad: Dictionary = item.duplicate(true)
 		var clocks: Dictionary = bad.native.outdoor
@@ -608,6 +611,11 @@ func _examples() -> bool:
 	var zero := _now()
 	var pile := _drop_item(first)
 	if not _verify_pile(pile) or not _lease(pile): return false
+	var guard: int = c.gates.acquire("open-pile",scope,["simulation","input"])
+	var blocked: Dictionary = c.interactions.persistence.capture_records(c.provider,scope)
+	c.gates.release(guard,"open-pile")
+	h.check("open transfer lease blocks crossing and capture",true,not blocked.ok and not c.interactions.crossing_ready() and _read(first.id).custody.container==pile.container)
+	if not _ok(): return false
 	if not _move_row(protected,pile.container).ok: return false
 	protected = _read(protected.id)
 	h.check("UI cannot grant protection",false,timer.set_hold(inv,scope,pile.id,protected.id,protected.revision,"test",true).ok)
@@ -731,7 +739,18 @@ func _boundary() -> bool:
 	h.check("distinct site in same map pixel",true,resolved.ok and here.ok and resolved.route.pixel == here.route.pixel and peer != state.location)
 	if not _ok(): return false
 	var pile := _drop_item(entries("gold")[0],3)
-	if not _verify_pile(pile): return false
+	if not _verify_pile(pile) or not _tampering(pile): return false
+	h.shell.interaction_targets.synchronize()
+	var piles: RefCounted = c.world.piles
+	var live: Dictionary = piles.resident()
+	h.check("one bound resident with reusable projection",true,live.has(pile.id) and is_same(live,piles.resident()) and piles.can_retire())
+	var home: String = timer._clocks[pile.id].site
+	timer._clocks[pile.id].site = peer
+	h.check("foreign clock blocks retirement without losing placement",true,not piles.can_retire() and piles.records[pile.id]==pile and h.shell.interaction_targets.instances.has(pile.id))
+	timer._clocks[pile.id].site = home
+	h.check("corrected binding permits retirement",true,piles.can_retire())
+	h.check("stale session cannot verify placement",false,c.placement.validate_ground_pile(c.world,scope+"-old",c.world._ticket,pile).ok)
+	if not _ok(): return false
 	var coins: Dictionary = a.collections._records(pile.container)[0]
 	var take := _transfer_request(coins,pack,1)
 	h.check("no direct WORLD withdrawal",false,a.collections.execute(c.world,take).ok)

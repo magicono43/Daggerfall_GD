@@ -93,7 +93,7 @@ Entry, arrival and required streaming waits block ordinary capture.
 Pending requests, callbacks, frame generations, activation handles and
 collision nodes never enter the owner payload.
 
-WORLD reconstructs the authored demand for the saved capsule, current
+WORLD reconstructs the authored demand for the saved capsule, resident
 pile supports and supported live deliveries before MOVE placement. SAVE
 projects only validated MAGIC and arrow flight positions and radii under
 the current WORLD geometry packet. Discard these projections when that
@@ -541,11 +541,10 @@ characters from today's defaults.
 Entry, building and explicit sources require their original identity and
 authorized policy. A moved or renamed site can keep its key. The required
 host, current route, item policies, placement, effective layout and all
-other owner joins remain independent. Missing origins and invalid bindings
-fail preflight before replacement. This increment supplies no migration
-or inactive recovery for missing geographic sites. Current local dormant
-note behavior continues. Full map-only recovery and cross-owner restoration
-remain open. See the [focused evidence](evidence/IMP-026-1-DISCOVERY-2026-12-22.md).
+other owner joins remain independent. The original Increment 1 rejection for missing map-only
+references is superseded by [Increment 4](#world-continuation-imp-026-increment-4).
+Incompatible required references still fail before replacement where
+detectable. The separate LOC rules for notes and directions continue. See the [focused evidence](evidence/IMP-026-1-DISCOVERY-2026-12-22.md).
 
 ## Placed names and personal labels
 
@@ -672,3 +671,35 @@ loot, reset or effects. A different supported exit uses that surface's
 own link. Inventory drops in a building are refused before custody changes
 until placed-building persistence is available. Dungeon and exterior
 deposits keep their original ownership.
+
+## World continuation (IMP-026 Increment 4)
+
+Keep `base/world` and `base/automap` required. WORLD keeps map-only
+facts in the character's original discovery records. Missing starting
+keys, independently earned sites and placed names may be retained when
+the original namespace and record structure validate. A missing map
+target still needs its matching grant, permitted map rule and historical
+annotation. Never substitute another provider, position or spelling.
+A conflicting available identity, privilege, recipe, placement, required
+direction, property or route remains blocking. Existing DATA, MOD and
+other participant checks apply independently.
+
+The inactive set is a derived index of the locked publication. Exclude
+unavailable records from effective reads and edits. Continue scheduling
+their source deadlines against committed TIME. Remove each expired
+source and its empty grant row, retaining assignments and labels. The
+v2 source carries an absolute deadline, without a copy of its policy.
+Recheck authority, precision and duration on return before use. Restore
+no defaults, awards or notices. See [the focused evidence](evidence/IMP-026-4-WORLD-2026-12-24.md).
+
+WORLD retains one placement per exterior drop, including host site,
+projected point, local town and area version where present, plus the
+terrain contact digest for terrain placement. Resolve the home route
+or the single independent exterior anchor with matching coverage.
+Unmapped local floors keep their existing profile. ITEM keeps one linked
+container and last positive deposit clock per pile. Check both directions
+and exact chronology. Preserve the existing visit selector across restore
+and update it only on committed qualifying reset. No visit change renews
+an exterior clock. Empty unleased piles, targets and clocks end together
+after delivery. Pile indexes, contact proofs and terrain tickets end on
+loss of residency or session, as applicable.

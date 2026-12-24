@@ -58,9 +58,9 @@ Follow the [M3 delivery plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) in this order.
 5. The user accepted [IMP-027 Increment 1, outdoor civilians](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance) on 2026-12-23. On 2026-12-24 the user accepted [Increment 2, placed people and services](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance), then [Increment 3, names and property, and IMP-027 as a whole](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance).
 
 Bring in [climate and light](tasks/IMP-035.md) as needed for the route.
-The [IMP-026 Increment 3 assignment](handoffs/IMP-026-INCREMENT-3-PROMPT.md)
-covers notes and teleporter markers. [Increment 4](tasks/IMP-026.md#approved-discovery-increments)
-retains world persistence.
+The user accepted [IMP-026 Increment 3, notes and teleporter markers](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance)
+on 2026-12-24. [Increment 4, world persistence](handoffs/IMP-026-INCREMENT-4-PROMPT.md)
+is the remaining IMP-026 assignment.
 Keep the quest, faction, spell, [opening](tasks/IMP-036.md) and restore
 obligations in M3. [M4](MILESTONES.md#m4) retains the wider
 travel integrations. CORE-009 and DEV-007 retain their existing deferrals.

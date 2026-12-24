@@ -1,10 +1,16 @@
 # M3 playable locations, World Map and Fast Travel
 
-**2026-12-24 · [IMP-026 Increment 3 ready for user review](evidence/IMP-026-3-NOTES-2026-12-24.md).**
+**2026-12-24 · [IMP-026 Increment 4 implemented for review](evidence/IMP-026-4-WORLD-2026-12-24.md).**
+Gothway Garden now joins occupied-room notes, the parent map and exterior
+drops across native saves. Missing map-only records can remain inactive.
+
+**2026-12-24 · [IMP-026 Increment 3 accepted](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) at `cf7b9993`.**
 The Gothway Garden and Burgley shops exercise placed notes. Castle
 Masterwing exercises committed teleportation, on-demand connections,
-forgetting and relearning. Increment 4 world and loose-object persistence,
-IMP-038 quest/world restore, live QUEST marks and M3 remain open.
+forgetting and relearning. The [Increment 4 prompt](handoffs/IMP-026-INCREMENT-4-PROMPT.md)
+connects these saves with world knowledge, changes of residency and
+dropped possessions. Increment 4, parent IMP-026, IMP-038 quest/world
+restore, live QUEST marks and M3 remain open.
 
 **2026-12-24 · [IMP-026 Increment 3 prompt prepared](handoffs/IMP-026-INCREMENT-3-PROMPT.md).**
 Use the occupied shops and Castle Masterwing to check note editing,
@@ -182,7 +188,7 @@ The land fare uses carried coin. Virtual inn pricing creates no booking.
 Avoid a dependency on merchant population, full [IMP-037](tasks/IMP-037.md)
 or banking and never construct a separate travel wallet or clock.
 
-Complete IMP-026 Increments 3 and 4 and the rest of M3 under the existing
+Complete IMP-026 Increment 4 and the rest of M3 under the existing
 quest, opening and restore prerequisites. Revisit the same route after
 population and with the [quest/world bundle](tasks/IMP-038.md). Check
 service identity, timed quest consequences, rewards, persistence and

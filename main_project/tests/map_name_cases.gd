@@ -27,6 +27,8 @@ static func run(h, registry: RefCounted) -> void:
 	var places: Dictionary = registry.point_query("geography.inputs",{"op":"region-places","region":"packs/classic#region-17"})
 	h.check("effective region list",true,places.ok and places.ids.has("packs/classic#place-04328") and places.points.size()==3*places.ids.size())
 	if not h.result().ok: return
+	_missing_map(h,registry)
+	if not h.result().ok: return
 	var rules: Dictionary = route.record.value.building_rules
 	var policy := Names.new(rules)
 	var signed := RNG.from_signed(-1)
@@ -35,6 +37,9 @@ static func run(h, registry: RefCounted) -> void:
 	# Compare the real placed seed independently of the literal previously used at Gothway.
 	var link: Dictionary = registry.point_query("layout.inputs",{"op":"classic-unit","site":"packs/classic#place-04328","placement":"placement-00003"})
 	h.check("Gothway joined MAPS/RMB seed",2609,link.get("metadata",{}).get("building-0014",{}).get("name_seed"))
+	var second: Dictionary = registry.point_query("layout.inputs",{"op":"classic-unit","site":"packs/classic#place-04329","placement":"placement-00000"})
+	h.check("Burgley joined MAPS/RMB seed",24961,second.get("metadata",{}).get("building-0010",{}).get("name_seed"))
+	h.check("pinned private name generator","dfu-dfrandom-v1",RNG.VERSION)
 	if not h.result().ok: return
 	for v in [
 		[9,2609,17,0,"04328","First Class Supply Store",2],
@@ -61,3 +66,29 @@ static func run(h, registry: RefCounted) -> void:
 	var bad := rules.duplicate(true)
 	bad.prefix = ["%unsafe"]
 	h.check("reject unsupported macros",true,not Names.validate(bad).is_empty())
+
+static func _missing_map(h, registry: RefCounted) -> void:
+	# No reader, RNG draw or live character needed to check the saved join.
+	var reader := preload("res://scripts/world/readables.gd")
+	var facts := preload("res://scripts/world/discovery.gd").empty("1",{})
+	var key := "packs/trial#gone"
+	var identity := {"domain":"geography.inputs","package":"trial","local":key,"record":"gone"}
+	var rule: Dictionary = registry.query("readables.works","catalog","map-stock").record.identity
+	var mark := {"site":identity,"region":"packs/classic#region-17","name":"Old port","pixel":[109,158],
+		"rule":rule,"note":"Old port was here.","precision":"exact","available":true}
+	facts.sites[key] = {"identity":identity,"grants":{"map":rule}}
+	var knowledge := {"map_records":[mark],"discovery":facts}
+	var before := knowledge.duplicate(true)
+	var check: Dictionary = reader.validate(registry,knowledge)
+	h.check("missing notebook place disclosed without mutation",true,check.ok and check.get("disclosure")=="inactive-map-v1" and knowledge==before)
+	for field: String in ["site","rule","orphan","region","grant","duplicate","wrong-kind"]:
+		var bad := knowledge.duplicate(true)
+		match field:
+			"site": bad.map_records[0].site.package = "neighbor"
+			"rule": bad.map_records[0].rule.record = "absent"
+			"orphan": bad.discovery.sites.clear()
+			"region": bad.map_records[0].region = "invalid"
+			"grant": bad.discovery.sites[key].grants.map.package = "foreign"
+			"duplicate": bad.map_records.append(mark)
+			"wrong-kind": bad.discovery.defaults = {"@shipped/geography-inputs-v1":["packs/classic#region-17"]}
+		h.check("reject unavailable map contradiction "+field,false,reader.validate(registry,bad).ok)

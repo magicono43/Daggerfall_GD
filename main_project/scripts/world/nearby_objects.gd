@@ -5,7 +5,7 @@ const Location = preload("res://scripts/world/location_context.gd")
 const Rules = preload("res://scripts/data/utility_rules.gd")
 const PASSIVE_FIELDS := ["position","observed_ns","expires_ns","session","layout_serial","layout","frame",
 	"activation","placement","content","actors","roster","magic","marks","effects","loot","collections",
-	"remains","piles","transition"]
+	"remains","piles","terrain","transition"]
 var _world: WeakRef
 
 func _init(world: RefCounted) -> void:
@@ -29,7 +29,7 @@ func _compatible(w: RefCounted, binding: Dictionary) -> bool:
 	if not is_instance_valid(c.placement) or c.placement.placement_serial() != binding.placement or w._assembly().registry.content_ticket() != binding.content: return false
 	if binding.actors and c.enemies._visual_revision != binding.roster: return false
 	if binding.magic and (c.object_spells.souls._revision != binding.marks or c.timed_effects._revision != binding.effects): return false
-	if binding.loot and (c.items.collections._serial != binding.collections or c.corpses.utility_revision != binding.remains or w.piles.records.size() != binding.piles): return false
+	if binding.loot and (w.residency.terrain_revision() != binding.terrain or c.items.collections._serial != binding.collections or c.corpses.utility_revision != binding.remains or w.piles.records.size() != binding.piles): return false
 	return not w.residency.waiting() and not w.residency.failed and binding.transition == w.spatial._transition
 
 func _bind(w: RefCounted, c: RefCounted, actor: String, use: String, profiles: Array) -> Dictionary:
@@ -47,7 +47,7 @@ func _bind(w: RefCounted, c: RefCounted, actor: String, use: String, profiles: A
 		filters.append({"scope":profile.get("scope","loaded"),"filter":filter,"range":profile.range,
 			"match":profile.get("tags",[]).duplicate(),"sight":profile.line_of_sight,"age_ms":profile.get("refresh_ms",0)})
 	return {"session":w._scope,"layout":w._state.layout,"layout_serial":w._ticket.serial,"content":w._ticket.request.content_ticket,
-		"frame":w.spatial.generation(),"activation":w.residency.revision,"placement":c.placement.placement_serial(),
+		"frame":w.spatial.generation(),"activation":w.residency.revision,"terrain":w.residency.terrain_revision(),"placement":c.placement.placement_serial(),
 		"transition":w.spatial._transition,"actor":actor,"use":use,"metric":"3d-strict-metres","filters":filters,
 		"observed_ns":c.sensing._elapsed,"expires_ns":c.sensing._elapsed+age*1000000,
 		"actors":actors,"loot":loot,"magic":magic,"effects":c.timed_effects._revision,

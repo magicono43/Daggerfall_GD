@@ -10,6 +10,12 @@ const ROCK := BASE+"#rock"
 const HIDDEN := BASE+"#hidden"
 const Reading = preload("res://tests/discovery_cases.gd")
 const GROWTH := 512
+const MAPPING := "selected-classic-v1/full/4294967295"
+const ARCHIVE := BASE+"#archive"
+const ANNEX := [BASE+"#annex",ARCHIVE+"-layout","a","hall"]
+const GRANTS := {"brief":{"precision":"exact","duration_ms":120000,"revocable":true},
+	"standing":{"precision":"exact","duration_ms":0,"revocable":false}}
+const ABSENT := ["area-removed","area-timer"]
 var discoveries := false
 var population := false
 const Location = preload("res://scripts/world/location_context.gd")
@@ -34,7 +40,7 @@ func _feature(center: Array) -> Dictionary:
 	return {"schema":Areas.VERSION,"host":FLOOR,"kind":"feature","center":center,"size":[2,2,2],"provenance":{"fixture":"bounded rock"}}
 
 func install(h) -> bool:
-	discoveries = h.case_mode in ["origin-areas-discovery","origin-areas-invalid"]
+	discoveries = h.case_mode in ["origin-areas-discovery","origin-areas-world","origin-areas-invalid"]
 	population = h.case_mode in ["origin-areas-catalog","origin-areas-known"]
 	authored = discoveries or population or h.case_mode in ["origin-areas-presence","origin-areas-edge","origin-areas-review"]
 	if h.stage == "outside": return true
@@ -94,7 +100,7 @@ func install(h) -> bool:
 			var extra := _feature([65.2+0.24*(i%4),0.1,-69.1-0.24*floori(i/4.0)])
 			extra.size = [0.15,0.2,0.15]
 			areas.append({"id":"near-"+str(i),"value":extra})
-	if h.stage == "origin-areas-smoke" or h.case_mode in ["origin-areas-terrain","origin-areas-fit"]:
+	if h.stage == "origin-areas-smoke" or h.case_mode in ["origin-areas-terrain","origin-areas-fit","origin-areas-world"]:
 		var source: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://content/scenarios/ph_geometry_layout.json"))
 		var dry: Dictionary = source.entries.filter(func(e): return e.id == "exterior")[0].value
 		dry.data.location = WEST
@@ -105,6 +111,19 @@ func install(h) -> bool:
 		dry_town.host = BASE+"#dry"
 		dry_town.footprint = {"bounds":[65,-95,96,-45],"priority":0,"hidden":false}
 		areas.append({"id":"dry-east","value":dry_town})
+		if h.case_mode=="origin-areas-world":
+			if not _outdoor_policy(h,mods,manifest,folder): return false
+			if h.stage not in ABSENT:
+				# No traversal, placed occupant or custody requires the dry host.
+				var annex: Dictionary = areas[1].value.duplicate(true)
+				annex.host = BASE+"#dry"
+				annex.site = ANNEX[0]
+				annex.layout = ANNEX[1]
+				annex.buildings = [_hall(true).merged({"disclosures":GRANTS})]
+				var plan: Dictionary = layouts[1].value.duplicate(true)
+				plan.data.location = ANNEX[0]
+				layouts.append({"id":"archive-layout","value":plan})
+				areas.append({"id":"archive-town","value":annex})
 	if h.stage == "origin-areas-growth":
 		for i in 128:
 			var extra := _feature([3+(i%16)*2,1,-5-floori(i/16.0)*2])
@@ -155,22 +174,41 @@ func install(h) -> bool:
 	mods.rescan()
 	return true
 
+func _outdoor_policy(h, mods: RefCounted, manifest: Dictionary, folder: String) -> bool:
+	manifest.content.append("drops.json")
+	manifest.capabilities.append("data.item-collections-v1")
+	var expiry := preload("res://tests/outdoor_drop_cases.gd").new()
+	if not Mods._put(folder.path_join("drops.json"),expiry._policy({"lifetime_ms":3600000,"protection":"stacked"})): return false
+	if h.stage=="area-timer":
+		var csv := FileAccess.open(mods.root.path_join("Overrides/map.csv"),FileAccess.WRITE)
+		if csv==null: return false
+		csv.store_line("schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value")
+		csv.store_line("text-catalog-v1,text-token-v1,save-slots,en,load.inactive_map,replace,en,false,false,,false,Your unavailable marks will be kept.")
+		csv.close()
+	return Mods._put(mods.root.path_join("Overrides/drops.json"),expiry._policy({"lifetime_ms":1800001 if h.stage=="area-policy" else 1800000}))
+
 func _hall(allowed: bool) -> Dictionary:
 	return {"placement":"a","building":"hall","inspect":allowed,"enter":true,"name":""}
 
 func _atlas(h, mods: RefCounted, folder: String, manifest: Dictionary, template: Dictionary) -> bool:
 	var rows := []
-	var moved: bool = h.stage in ["area-moved","area-removed"]
+	var moved: bool = h.stage=="area-moved" or h.stage in ABSENT
 	var keys := ["archive","neighbor"]
+	if h.case_mode=="origin-areas-world" and h.stage not in ABSENT: keys.append("annex")
 	if moved: keys.append("new")
-	if h.stage == "area-removed": keys.erase("archive")
+	if h.stage in ABSENT: keys.erase("archive")
 	for i in (GROWTH if population else keys.size()):
 		var key: String = ("remote-"+str(i)) if population else keys[i]
 		var v := template.duplicate(true)
+		if h.stage=="origin-areas-invalid" and key=="archive": v.mappings = [MAPPING]
 		var known := (key == "archive") != moved
 		v.data.initial_discovery.value = h.case_mode == "origin-areas-known" if population else known
+		if h.case_mode=="origin-areas-world" and key in ["archive","annex"]: v.data["disclosures"] = GRANTS
 		v.data.name = "Moved Archive" if moved and key == "archive" else "Archive"
 		v.data.position = [111 if moved and key == "archive" else 110,158]
+		if key=="annex":
+			v.data.position = [109,158]
+			v.data.initial_discovery.value = false
 		rows.append({"id":key,"value":v})
 	manifest.content.append("atlas.json")
 	if not Mods._put(folder.path_join("atlas.json"),Mods.envelope("geography.inputs",BASE,"add",rows)): return false
@@ -259,7 +297,16 @@ func publication(h) -> bool:
 	h.check("selected loose marker",52.0 if h.stage == "origin-changed" and not authored else 50.0,a.area.markers[0].position[0])
 	if authored:
 		if discoveries:
-			if h.stage == "origin-areas-invalid": h.check("repaired binding takes effect",true,b.area.get("buildings") == [_hall(false)])
+			if h.stage == "origin-areas-invalid":
+				h.check("repaired binding takes effect",true,b.area.get("buildings") == [_hall(false)])
+				var geo := preload("res://scripts/data/geography_inputs.gd")
+				var mapped: Dictionary = geo.search(registry,MAPPING,"mapping")
+				h.check("independent authored mapping preserved",true,mapped.ok and mapped.records.size()==1 and mapped.records[0].identity.local==ARCHIVE)
+				if not h.result().ok: return false
+				var conflict: Dictionary = registry.query(geo.DOMAIN,BASE,"neighbor").record
+				conflict.value.mappings = [MAPPING]
+				var index: Dictionary = geo.indexes({geo.DOMAIN+":"+BASE:{"records":{"archive":mapped.records[0],"neighbor":conflict}}})
+				h.check("ambiguous mapping identified",true,not index.ok and index.issues.any(func(issue):return issue.get("target")==MAPPING and issue.source==BASE+"#neighbor" and issue.reason.contains("Ambiguous")))
 			h.check("loose Info permission replaces package prohibition",true,a.area.buildings == [_hall(true)] and a.area.areas.discovery[2] == 63.5)
 			var winner: Dictionary = registry.query(Mods.DOMAIN,BASE,"west").record
 			var target: Dictionary = registry.query("readables.works","catalog","map-stock").record
@@ -363,6 +410,7 @@ func _standalone(h) -> void:
 		var saved := {"layout":id,"location":WEST,"geography":stage.resolved.point,"spatial":{"frame":Routes.FRAME,"translation":[0,0,0],
 			"site_region":anchors[0].site_region,"region":stage.resolved.region,"anchor":Routes.geography(anchors[0],Vector3.ZERO,"dungeon"),"coverage":anchors[0].coverage}}
 		h.check("standalone native compatibility",true,w._validate_spatial(saved,false).ok)
+		if h.stage=="area-scopes": _standalone_pile(h,saved,anchors[0])
 		saved.spatial.coverage = "stale"
 		h.check("standalone changed assignment rejected",false,w._validate_spatial(saved,false).ok)
 	assignment.retire()
@@ -370,6 +418,40 @@ func _standalone(h) -> void:
 	loc.cancel(ticket)
 	h.core.finish_crossing(w.crossing,operation)
 	h.check("no assignment or control loss after preparation",true,w.playable(w._scope) and not loc.registered(ticket))
+
+# Exercise detached owner joins on a second registered host. The controlled
+# projection never publishes a new container or moves the original item.
+func _standalone_pile(h, saved: Dictionary, route: Dictionary) -> void:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	var p: Dictionary = h.expected.pile
+	var ground: Dictionary = w.piles.snapshot()
+	var r: Dictionary = ground.records[p.id]
+	var layout: Dictionary = c.items.definitions.query("layout.inputs",BASE,"dry")
+	h.check("dry floor uses the same physical source block",true,layout.ok and r.support.policy=="original-static-geometry-v1")
+	if not h.result().ok: return
+	r.layout = saved.layout
+	r.support.record.layout = layout.record.identity
+	r.exterior = w.piles._address(route,saved.layout,r.placement)
+	saved["visit"] = w._state.visit.duplicate()
+	saved["area"] = {"kind":"exterior"}
+	saved["piles"] = ground
+	var check: Dictionary = w.piles.validate(ground,saved)
+	h.observations.dry_ground = [r,check]
+	h.check("independent host accepts only its placement",true,check.ok and r.exterior.get("host")==WEST)
+	if not h.result().ok: return
+	var now: int = c.calendar.committed_ms(w._scope)
+	var timer: RefCounted = c.items.outdoor
+	var rows: Array = c.items.collections._records(p.container)
+	var item := {"native":{"outdoor":timer.snapshot()},"source_context":{p.id+":"+p.id:{"instant":now}},"possessions":rows}
+	var time := {"timestamp":str(now)}
+	h.check("paired clock cannot claim standalone layout",false,timer.validate_links(saved,item,time).ok)
+	var clock: Dictionary = item.native.outdoor[p.id]
+	clock.layout = saved.layout
+	clock.site = WEST
+	h.check("standalone clock joins exact host",true,timer.validate_links(saved,item,time).ok)
+	saved.spatial.coverage = "stale"
+	h.check("stale independent floor rejected",false,w.piles.validate(ground,saved).ok)
 
 func play(h) -> void:
 	if h.stage == "origin-areas-edge":
@@ -390,6 +472,14 @@ func play(h) -> void:
 	if h.stage == "origin-areas-smoke":
 		await _standalone(h)
 		return
+	if h.stage == "origin-areas-world":
+		await _standalone(h)
+		if not h.result().ok: return
+		var item: RefCounted = h.core.items
+		var pile: Dictionary = h.core.world.piles.records[h.expected.pile.id]
+		var policy: Dictionary = item.definitions.query("item.collections","policies","outdoor-drop").record
+		h.check("later loose time and installed protection reach ITEM",true,policy.fields.lifetime_ms.provider=="@loose" and policy.fields.protection.provider=="hamlets" and item.outdoor.deadline(pile.id)==pile.dropped_at_ms+1800000 and item.outdoor.policy().protection=="stacked")
+		if not h.result().ok: return
 	if h.stage == "origin-areas-terrain":
 		await _standalone(h)
 		if not h.result().ok: return
@@ -435,6 +525,17 @@ func reader(h) -> bool:
 	if authored:
 		h.check("restored presence without an entry",true,changes.is_empty() and offers.is_empty() and _context(h).town.is_empty())
 		if not h.result().ok: return false
+		if h.stage=="area-flight" and h.case_mode=="origin-areas-world":
+			var c: RefCounted = h.core
+			var piles: Dictionary = c.world.piles.snapshot()
+			var clocks: Dictionary = c.items.outdoor.snapshot()
+			await _seam(h)
+			h.check("flight settles independently of resident custody",true,c.world.piles.snapshot()==piles and c.items.outdoor.snapshot()==clocks and h.shell.interaction_targets.instances.has(h.expected.pile.id))
+			return false
+		if h.stage=="area-scopes":
+			await _standalone(h)
+			if h.result().ok: await _pile_scopes(h)
+			return false
 		if discoveries:
 			await _discover(h)
 			return false
@@ -1077,6 +1178,46 @@ func new_character(h) -> bool:
 	h.check("new profile gets only current defaults",true,w.discovery.exact(w._scope,BASE+"#new") and w.discovery.exact(w._scope,BASE+"#neighbor") and not w.discovery.exact(w._scope,BASE+"#archive") and not w.discovery.exact(w._scope,WEST))
 	return h.result().ok
 
+func _pile_scopes(h) -> void:
+	var w: RefCounted = h.core.world
+	var drops := preload("res://tests/outdoor_drop_cases.gd").new()
+	drops.h = h
+	drops._bind()
+	var targets: Node = h.shell.interaction_targets
+	var coins: Array = drops.entries("gold")
+	h.check("adjacent scope setup",true,coins.size()==1 and coins[0].quantity>=3 and w.piles.records.has(h.expected.pile.id))
+	if not h.result().ok: return
+	var placed := {}
+	for site: String in [WEST,EAST]:
+		var landing := await _complete(h,_teleport(h,site))
+		h.check("same pixel arrival "+site,true,landing.ok and _context(h).town==site)
+		if not h.result().ok: return
+		await h.frames(8)
+		var pile := drops._drop_item(drops.entries("gold")[0])
+		if not h.result().ok: return
+		await h.frames(4)
+		placed[site] = pile
+		h.check("one usable local placement "+site,true,pile.exterior.town==site and targets.instances.has(pile.id))
+		if not h.result().ok: return
+		if site==WEST:
+			var clock: Dictionary = h.core.items.outdoor._clocks[pile.id]
+			var host: String = clock.site
+			clock.site = EAST
+			var denied := _teleport(h,EAST)
+			clock.site = host
+			h.check("unsafe retirement refused at source",true,not denied.ok and not w.crossing.busy() and targets.instances.has(pile.id) and _context(h).town==WEST)
+			if not h.result().ok: return
+	var west: Dictionary = placed[WEST]
+	var east: Dictionary = placed[EAST]
+	h.check("one retired and the other usable",true,west.exterior.point.pixel==east.exterior.point.pixel and not targets.instances.has(west.id) and w.piles.records.has(west.id) and not w.piles.supported(west) and w.piles.supported(east))
+	if not h.result().ok: return
+	var visit := preload("res://tests/ph_visit_checks.gd").new()
+	if not await visit._take(h,east.id,h.core.items.collections._records(east.container)[0]): return
+	var back := await _complete(h,_teleport(h,WEST))
+	await h.frames(6)
+	h.check("return restores only surviving pile",true,back.ok and targets.instances.has(west.id) and not w.piles.records.has(east.id) and w.piles.records[west.id]==west)
+	if h.result().ok: await visit._take(h,west.id,h.core.items.collections._records(west.container)[0])
+
 func _discover(h) -> void:
 	var c: RefCounted = h.core
 	var w: RefCounted = c.world
@@ -1086,14 +1227,69 @@ func _discover(h) -> void:
 	var twin := [EAST,EAST+"-layout","a","hall"]
 	var records: Dictionary = w._state.knowledge
 	var archive: Dictionary = d.site(scope,BASE+"#archive")
+	if h.stage in ABSENT:
+		if h.case_mode=="origin-areas-world":
+			var id := JSON.stringify(ANNEX)
+			h.check("retained without map or edit permission",true,d.building(scope,ANNEX).precision=="none" and d.edit_token(scope,ANNEX).is_empty() and records.discovery.assignments[id].value.name=="" and records.discovery.labels[id]=="Personal annex" and records.discovery.sites.has(ARCHIVE))
+			if not h.result().ok: return
+			var expiry := preload("res://tests/outdoor_drop_cases.gd").new()
+			expiry.h = h
+			expiry._bind()
+			var deadline := int(records.discovery.sites[ARCHIVE].grants["source/brief"].until)
+			for fault: String in ["identity","precision","deadline","orphan","duplicate","quest","layout"]:
+				var bad: Dictionary = records.duplicate(true)
+				var f: Dictionary = bad.discovery
+				match fault:
+					"identity": f.sites[ARCHIVE].identity.package = "copy"
+					"precision": f.buildings[id].grants["source/brief"].precision = "all"
+					"deadline": f.sites[ARCHIVE].grants["source/brief"].until = "01"
+					"orphan": bad.map_records.clear()
+					"duplicate": bad.map_records.append(bad.map_records.front())
+					"quest": f.buildings[id].grants["source/brief"]["quest"] = true
+					"layout": f.assignments[id].layout.local = WEST
+				h.check("reject contradictory "+fault,false,preload("res://scripts/world/readables.gd").validate(w._assembly().registry,bad).ok)
+			if not h.result().ok or not expiry._until(deadline): return
+			h.check("only temporary grant expired while inactive",true,records.discovery.sites[ARCHIVE].grants.keys()==["source/standing"] and records.discovery.buildings[id].grants.keys()==["source/standing"])
+			if not h.result().ok: return
+		h.check("absent grant retained without new defaults",true,archive.get("precision")=="none" and not d.exact(scope,BASE+"#new") and not d.exact(scope,BASE+"#neighbor") and d.exact(scope,WEST) and not d.places(scope,"packs/classic#region-17").any(func(p): return p.id==BASE+"#archive"))
+		if not h.result().ok: return
+		h.expected.discovered = Reading.snapshot(h)
+		h.expected.discovered.exact += 2 if h.case_mode=="origin-areas-world" else 1
+		h.check("save while missing",true,await h._save("outside"))
+		return
 	var moved: bool = h.stage == "area-moved"
 	h.observations.archive = archive
 	h.check("starting mark follows stable identity",true,archive.get("name") == ("Moved Archive" if moved else "Archive") and int(archive.pixel[0]) == (111 if moved else 110))
 	h.check("unseen neighbor stays hidden",true,d.site(scope,BASE+"#neighbor") == {"ok":true,"precision":"none"} and not d.exact(scope,BASE+"#new"))
 	if not h.result().ok: return
-	if h.stage in ["area-knowledge","area-moved"]:
+	if h.stage in ["area-knowledge","area-moved","area-reactivate"]:
+		var pins: Array = d.places(scope,"packs/classic#region-17").filter(func(p): return p.id==BASE+"#archive")
+		h.check("effective public map position",true,pins.size()==1 and pins[0].pixel.x==(111 if moved else 110) and archive.precision=="exact")
+		if h.stage=="area-reactivate":
+			if h.case_mode=="origin-areas-world":
+				var mark: Dictionary = d.building(scope,ANNEX)
+				h.check("permanent label and empty literal return without expiry replay",true,mark.get("label")=="Personal annex" and mark.name=="" and d._due.is_empty() and records.discovery.sites[ARCHIVE].grants.keys()==["source/standing"] and not d.edit_token(scope,ANNEX).is_empty())
+			return
 		h.check("saved discovery never seeds or leaks to another hall",true,d.exact(scope,WEST) and d.exact(scope,EAST) and d.exact(scope,HIDDEN) and d.building(scope,hall).get("name") == "" and d.building(scope,twin).precision == "none")
-		if not h.result().ok or moved: return
+		if not h.result().ok: return
+		if moved:
+			var maps: RefCounted = load("res://tests/map_cases.gd").new()
+			if not await maps._open(h,KEY_M,"moved"): return
+			var v: Control = h.shell.place_map
+			var before: Array = maps._effects(h)
+			var visible: Array = v.pins.filter(func(row): return row.id==ARCHIVE)
+			h.check("one visible moved pin",true,v.sheet==17 and visible.size()==1 and visible[0].pixel==Vector2i(111,158))
+			if not h.result().ok: return
+			await maps.click(h,v.buttons.find)
+			h.check("active Find",true,v.dialog.kind=="find" and v.dialog.editor.has_focus())
+			if not h.result().ok: return
+			v.dialog.editor.text = "Moved Archive"
+			await maps.press(h,KEY_ENTER)
+			if v.dialog.kind=="choices": await maps.press(h,KEY_ENTER)
+			if not await maps._preview(h,v,ARCHIVE): return
+			h.check("moved preview earns nothing",before,maps._effects(h))
+			await maps._close(h,KEY_M)
+			return
 		var loaded := await _complete(h,_teleport(h,WEST))
 		h.check("permanent building remembers the same return",true,loaded.ok and d.building(scope,hall).get("building") == hall and d.building(scope,twin).precision == "none" and records.map_records.size() == 1)
 		if not h.result().ok: return
@@ -1196,6 +1392,15 @@ func _discover(h) -> void:
 	await h.frames(6)
 	h.check("same gap, distinct current grants",true,gap.ok and _context(h).town == "" and records.discovery.sites.size() == 3 and records.discovery.buildings.size() == 1 and records.map_records.size() == 1)
 	if not h.result().ok: return
+	if h.case_mode=="origin-areas-world":
+		var permits := preload("res://tests/map_mod_cases.gd").new()
+		for source: String in GRANTS:
+			h.check("real grants "+source,true,permits.grant(h,ARCHIVE,source) and permits.grant(h,ANNEX,source,false,BASE+"#dry"))
+		h.check("building alone never authorizes a label",true,d.edit_token(scope,ANNEX).is_empty())
+		h.check("independent parent disclosure",true,permits.grant(h,ANNEX[0],"standing"))
+		if not h.result().ok: return
+		h.check("personal label on an independent placed hall",true,d.edit(d.edit_token(scope,ANNEX),"set","Personal annex").ok)
+		if not h.result().ok: return
 	h.expected.discovered = Reading.snapshot(h)
 	h.check("earned knowledge saved after departure",true,await h._save("outside"))
 

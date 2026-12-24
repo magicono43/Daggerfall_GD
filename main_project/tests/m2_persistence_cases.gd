@@ -85,7 +85,7 @@ func save_named(label: String, expected_commit := true) -> Dictionary:
 	shell.render()
 	return shell.save_picker.selection.get("identity",{}).duplicate(true) if not terminals.is_empty() and terminals[-1].get("committed",false) else {}
 
-func load_slot(identity: Dictionary, cancel := false) -> void:
+func load_slot(identity: Dictionary, cancel := false, disclosure := "") -> void:
 	_load_serial += 1
 	if shell.save_picker != null and shell.save_picker.active(): shell.save_picker.back()
 	if core.snapshot().ready and shell.windows.top().get("window") != "pause": shell.pause()
@@ -106,6 +106,30 @@ func load_slot(identity: Dictionary, cancel := false) -> void:
 	host.render()
 	check("load covered before completion",true,core.busy() and not core.gates.simulation())
 	if DisplayServer.get_name() != "headless": await capture(host,"m2-"+stage+"-covered-load-"+str(_load_serial))
+	if not disclosure.is_empty():
+		for frame in 1800:
+			if not core.busy() or core.snapshot().phase in ["confirmation","disclosure"]: break
+			await host.get_tree().process_frame
+		var details: Dictionary = core.operation_details()
+		observations["warning-"+str(_load_serial)] = details
+		var notices: Array = details.get("consequences",[])
+		check("disclosure without extra discard prompt",true,core.snapshot().phase=="disclosure" and notices.size()==1 and notices[0].policy=="inactive-map-v1" and not notices[0].text.contains("Archive"))
+		if core.snapshot().phase != "disclosure": return
+		if disclosure=="timer": check("loose localized disclosure","Your unavailable marks will be kept.",notices[0].text)
+		shell.render()
+		await frames(2)
+		if DisplayServer.get_name()!="headless": await capture(host,"warning-"+disclosure)
+		var timer: SceneTreeTimer = shell._disclosure_timer
+		check("disclosure owns the reading timer",true,timer!=null and timer.timeout.is_connected(shell._disclosure_elapsed))
+		if timer==null: return
+		if disclosure != "timer": select_control(disclosure)
+		await wait_entry()
+		shell.render()
+		check("disclosure callback released",true,shell._disclosure_request.is_empty() and shell._disclosure_timer==null and not timer.timeout.is_connected(shell._disclosure_elapsed))
+		if disclosure=="Cancel":
+			check("stale disclosure cannot proceed",false,core.continue_disclosure(details.ticket))
+			if DisplayServer.get_name()!="headless": await capture(host,"cancelled")
+		return
 	await wait_entry()
 	if cancel and core.snapshot().phase == "confirmation":
 		shell.render(); select_control("Keep Playing")

@@ -342,7 +342,7 @@ func outside(h) -> void:
 		if not await terrain._walk(h,"market approach",Vector3.BACK,4.0,KEY_W,0): return
 		h.check("new entry grants independent discovery",true,w.discovery.exact(w._scope,site) and w.presence(w._scope).town == site)
 		if not await _settle_streets(h,"market"): return
-	if site == SITE and h.stage not in ["town-map","town-notes"] and (h.rendered or h.stage=="town-door"):
+	if site == SITE and h.stage not in ["town-map","town-notes","town-world"] and (h.rendered or h.stage=="town-door"):
 		if not await _street(h,terrain): return
 	var at := Time.get_ticks_usec()
 	var ready := await terrain._place(h,x+1.8,z,-90)
@@ -362,7 +362,7 @@ func outside(h) -> void:
 		await _enter(h)
 		return
 	if h.stage=="town-map" and not await load("res://tests/map_cases.gd").new().before_info(h): return
-	if h.rendered or site == EXTRA or h.stage=="town-map":
+	if h.rendered or site == EXTRA or h.stage in ["town-map","town-world"]:
 		if h.rendered: await h.capture(h.host,"threshold")
 		var move := preload("res://tests/exterior_area_cases.gd").new()
 		await move._press(h,KEY_3)
@@ -373,7 +373,25 @@ func outside(h) -> void:
 		h.observations.info = info
 		if h.rendered: await h.capture(h.host,"info")
 		if not h.result().ok: return
-	if h.stage=="town-map" and not await load("res://tests/map_cases.gd").new().street(h,false): return
+	if h.stage in ["town-map","town-world"] and not await load("res://tests/map_cases.gd").new().street(h,false): return
+	if h.stage=="town-world":
+		if not await _settle_streets(h,"shop"): return
+		var visit := preload("res://tests/ph_visit_checks.gd").new()
+		visit.inventory = h.core.interactions._context.inventory
+		visit.actor = h.core.player_actor
+		h.observations.support = h.core.placement.prepare_ground_pile(w,w._scope)
+		h.expected.drop = visit._drop(h,"shop")
+		if not h.result().ok: return
+		await h.frames(4)
+		h.observations.deposit = w.piles.snapshot()
+		var ground: Dictionary = h.observations.deposit
+		h.check("valid geographic drop before crossing",true,preload("res://scripts/save/bounded_json.gd").plain(ground) and w.piles.validate(ground,w._state).ok)
+		for field: String in ["town","host","point","bed","version"]:
+			var bad: Dictionary = ground.duplicate(true)
+			bad.records[h.expected.drop.id].exterior[field] = "wrong"
+			h.check("reject broken ground "+field,false,w.piles.validate(bad,w._state).ok)
+		h.check("one live pile outside",true,h.shell.interaction_targets.instances.has(h.expected.drop.id))
+		if not h.result().ok: return
 	if h.stage == "town-growth":
 		var interact := preload("res://tests/exterior_area_cases.gd").new()
 		var before: Dictionary = w._state.knowledge.duplicate(true)
@@ -389,6 +407,121 @@ func outside(h) -> void:
 	await _enter(h)
 
 const SHOP := "rmb-00000-0010-record-00498-16"
+
+func _map_facts(h) -> Array:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	return [w._state.knowledge.duplicate(true),w.discovery._exact.duplicate(),w.piles.snapshot(),
+		c.items.outdoor.snapshot(),c.automap.memory.state.duplicate(true),c.randomness.snapshot().sources,
+		c.items.inspect(w._scope,h.expected.drop.item).record.duplicate(true)]
+
+func _guard_save(h) -> void:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	var s: RefCounted = h.shell
+	h.check("shop drop refusal",false,w.piles.drop(c.provider,{"session":w._scope,"context":c.player_actor},0).ok)
+	s.pause()
+	var before := _map_facts(h)
+	h.terminals.clear()
+	var slot: Dictionary = await h.save_named("Indoor guard")
+	h.check("published save keeps current map and custody",true,not slot.is_empty() and before==_map_facts(h))
+	if not h.result().ok: return
+	var catalog: RefCounted = c.saves.publication_catalog()
+	var committed: Dictionary = catalog.catalog.duplicate(true)
+	h.select_control("Overwrite…")
+	s.render()
+	h.select_control("Cancel")
+	s.render()
+	h.check("cancel leaves discovery and generation intact",true,committed==catalog.catalog and before==_map_facts(h))
+	if not h.result().ok: return
+	h.host.controller.storage.adapter.faults["catalog_stage"] = true
+	s.save_picker.begin("overwrite")
+	s.render()
+	h.select_control("Confirm")
+	for i in 18000:
+		await h.host.get_tree().process_frame
+		if not s.save_picker.pending: break
+	h.host.controller.storage.adapter.faults.clear()
+	h.check("failed publication keeps discovery and generation intact",true,h.terminals.size()>=2 and not h.terminals[-1].get("committed",true) and committed==catalog.catalog and before==_map_facts(h))
+	await h.resume_play()
+
+func resume_world(h) -> void:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	var p: Dictionary = h.expected.drop
+	var terrain := preload("res://tests/terrain_play_cases.gd").new()
+	var maps: RefCounted = load("res://tests/map_cases.gd").new()
+	h.observations.placements = []
+	if h.stage=="town-world-picked":
+		h.check("only in pack after cold load",true,c.items.inspect(w._scope,p.item).record.custody.container==c.interactions._context.inventory and not w.piles.records.has(p.id) and not c.items.outdoor.has_clock(p.id) and not h.shell.interaction_targets.instances.has(p.id))
+		return
+	var row: Dictionary = c.items.inspect(w._scope,p.item).record
+	h.check("same unstacked item dormant",true,row.quantity==1 and row.custody.container==p.container and not h.shell.interaction_targets.instances.has(p.id))
+	if not h.result().ok: return
+	if h.stage=="town-world-guard":
+		await _guard_save(h)
+		return
+	if h.stage=="town-world-expire":
+		var expiry := preload("res://tests/outdoor_drop_cases.gd").new()
+		expiry.h = h
+		expiry._bind()
+		expiry.timer = c.items.outdoor
+		var at: int = expiry.timer.deadline(p.id)
+		h.check("stock 24 game hours",86400000,at-w.piles.records[p.id].dropped_at_ms)
+		if not h.result().ok or not expiry._until(at-1): return
+		h.check("unloaded and still retained",true,c.items.inspect(w._scope,p.item).ok and not h.shell.interaction_targets.instances.has(p.id))
+		if not expiry._until(at): return
+		h.check("expired unloaded",true,expiry._absent(p) and not c.items.inspect(w._scope,p.item).ok)
+		if not h.result().ok: return
+		while not w.piles.records.is_empty():
+			if not expiry._until(expiry.timer.next_due()): return
+		h.check("all clocks released",true,expiry.timer._clocks.is_empty() and w.piles._pixels.is_empty())
+		if not h.result().ok or not await terrain._settle(h): return
+		if not await terrain._place(h,62.6,856.625,-90): return
+		h.check("no resurrection on approach",true,expiry._absent(p))
+		return
+	if h.stage in ["town-world-read","town-world-grab","town-world-many"]:
+		if not await maps.indoors(h,true): return
+		await maps.press(h,KEY_V)
+		h.check("pin at saved surface",true,h.shell.automap_view.model.notes.size()==1 and h.shell.automap_view.model.notes[0].text==load("res://tests/automap_crossing.gd").TEXT)
+		await maps.capture(h,"restored-pin")
+		await maps.press(h,KEY_ESCAPE)
+		await _leave(h)
+		if not h.result().ok: return
+		await h.frames(8)
+		h.check("single target after exit",true,h.shell.interaction_targets.instances.has(p.id))
+		if not h.result().ok or not await maps.street(h,true): return
+		if h.stage=="town-world-grab":
+			await _pickup(h,p,row)
+			return
+		if h.stage=="town-world-many":
+			var extra := preload("res://tests/outdoor_drop_cases.gd").new()
+			extra.h = h
+			extra._bind()
+			for i in 3:
+				var gold: Array = extra.entries("gold")
+				h.check("split loose coin "+str(i),true,gold.size()==1 and gold[0].quantity>1)
+				if not h.result().ok or extra._drop_item(gold[0]).is_empty(): return
+			await h.frames(4)
+		var active: Dictionary = w.piles.resident()
+		h.check("unchanged registrations reuse live targets",true,is_same(active,w.piles.resident()) and active.size()==w.piles.records.size())
+		if not h.result().ok or not await terrain._place(h,62.4,430,180): return
+		await h.frames(16)
+		h.check("unloaded pile retained",true,w.piles.records.has(p.id) and not h.shell.interaction_targets.instances.has(p.id) and w.piles.resident().is_empty())
+		if h.result().ok: await h._save("outside")
+		return
+	if not await terrain._settle(h): return
+	if not await terrain._place(h,62.4,856.625,-90): return
+	await h.frames(12)
+	await _pickup(h,p,row)
+
+func _pickup(h, p: Dictionary, row: Dictionary) -> void:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	var visit := preload("res://tests/ph_visit_checks.gd").new()
+	if not await visit._take(h,p.id,row): return
+	h.check("pickup released pile and clock",true,not w.piles.records.has(p.id) and not c.items.outdoor.has_clock(p.id) and not h.shell.interaction_targets.instances.has(p.id))
+	if h.result().ok: await h._save("outside")
 
 func _auto_street(h, terrain) -> void:
 	site = AUTO
@@ -700,7 +833,7 @@ func _enter(h) -> void:
 		if not await interact._status(h,"Gothway Garden","indoors"): return
 		if not h.rendered and not await _occupied_cost(h): return
 		if not await load("res://tests/placed_cases.gd").new().furniture(h): return
-	if h.stage in ["town-walk","town-street","town-notes"]:
+	if h.stage in ["town-walk","town-street","town-notes","town-world"]:
 		var start := _position(h)
 		h.key(KEY_W,true)
 		await h.frames(12)
@@ -714,6 +847,17 @@ func _enter(h) -> void:
 		h.observations.explored = [start,inside,_position(h),h.core.automap.memory.current().discovery.size()]
 		h.check("explored interior with map closed",true,start.distance_to(inside)>0.4 and not h.core.automap.memory.current().discovery.is_empty())
 		if not h.result().ok: return
+		if h.stage == "town-world":
+			var notes: RefCounted = load("res://tests/automap_crossing.gd").new()
+			var maps: RefCounted = load("res://tests/map_cases.gd").new()
+			await maps.press(h,KEY_V)
+			await notes.add_pin(h,h.shell.automap_view)
+			if not h.result().ok: return
+			await maps.press(h,KEY_ESCAPE)
+			if not await maps.indoors(h,false): return
+			h.check("pile dormant in shop",false,h.shell.interaction_targets.instances.has(h.expected.drop.id))
+			if h.result().ok: await h._save("occupied")
+			return
 		if h.stage == "town-notes":
 			await load("res://tests/automap_crossing.gd").new().shop(h,false)
 			return

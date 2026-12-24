@@ -259,3 +259,14 @@ Equipment/NPC/corpse/interaction/condition and other absent enabling participant
 remain explicit gates. Later comprehensive verification/Windows debug/release
 exports and M2 integration/acceptance are **deferred, awaiting explicit user
 instruction and authorization**. Increment-1 checks cannot close those gates.
+
+## IMP-026 Increment 4
+
+The existing WORLD pile record may also contain `exterior` with
+`host`, `point`, `town`, `version` and, for terrain support, `bed`.
+The same frame and saved route must reproduce the point. Older records
+use their existing layout, position and saved home. Validate current
+placement and support independently. Keep decimal millisecond timestamps,
+the original discovery pages, grants, labels and notebook, and the normal
+detached capture fence. No inactive flags, contact cache or recovery
+ticket enter [owner state](SAVE_NATIVE_OWNER_CONTRACT.md#world-continuation-imp-026-increment-4).

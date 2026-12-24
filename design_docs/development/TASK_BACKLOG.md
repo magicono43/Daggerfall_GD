@@ -1,3 +1,11 @@
+**2026-12-24 · [IMP-026 Increment 4 implemented for review](evidence/IMP-026-4-WORLD-2026-12-24.md).**
+World persistence has focused evidence. User acceptance of the increment
+and parent remains open, along with IMP-038 and M3.
+
+**2026-12-24 · [IMP-026 Increment 3 accepted](evidence/IMP-026-3-NOTES-2026-12-24.md#user-acceptance) at `cf7b9993`.**
+The [Increment 4 prompt](handoffs/IMP-026-INCREMENT-4-PROMPT.md) covers
+world persistence. Increment 4, IMP-026, IMP-038 and M3 remain open.
+
 **2026-12-24 · [IMP-027 Increment 3 and parent accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance).**
 Names and property at `7a6a51b2` complete the population work following
 [Increment 2, placed people and services](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance)

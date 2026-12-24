@@ -31,12 +31,12 @@ func synchronize() -> void:
 	var seen := {}
 	for pile_owner: RefCounted in [core.world.piles,core.world.treasure]:
 		if pile_owner == core.world.treasure and core.world.outdoors(): continue
-		for r: Dictionary in pile_owner.records.values():
+		var eligible: Dictionary = pile_owner.resident() if pile_owner == core.world.piles else pile_owner.records
+		for r: Dictionary in eligible.values():
 			if r.get("status","assigned") != "assigned": continue
 			if pile_owner == core.world.treasure and not core.world.treasure.visible(r.id): continue
 			var ticket: Dictionary = core.world.native_layout_ticket(r.layout)
 			if ticket.is_empty() or not _activated(core.placement.assembly,ticket): continue
-			if pile_owner == core.world.piles and not pile_owner.supported(r): continue
 			seen[r.id] = true
 			if instances.has(r.id): continue
 			var display: Dictionary = core.placement.assembly.presentation.definition(pile_owner.appearance(r),"billboard")

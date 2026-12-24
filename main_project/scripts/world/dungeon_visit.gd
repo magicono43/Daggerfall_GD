@@ -80,10 +80,8 @@ func publish(operation: Dictionary, target_kind: String, route: Dictionary) -> D
 	var loc: Node = c.placement.assembly.mechanism_owner() if target_kind == "dungeon" else null
 	var bindings: Dictionary = c.visit_mechanism_bindings(self,operation,loc)
 	if not bindings.ok: return fail("Required local activity bindings changed.")
-	for pile: Dictionary in w.piles.records.values():
-		if pile.layout != w._state.layout: continue
-		if target_kind == "dungeon" and not route.retention.keep_abandoned_drops: continue
-		var support: Dictionary = c.placement.validate_ground_pile(w,operation.scope,w._ticket,pile)
+	if target_kind == "exterior" or route.retention.keep_abandoned_drops:
+		var support: Dictionary = w.piles.verify_destination(w.crossing.destination_residency())
 		if not support.ok: return support
 	var native: RefCounted = c.placement.assembly.mechanism_native_owner()
 	if target_kind == "exterior":
@@ -199,7 +197,7 @@ func _advance_reset(operation: Dictionary) -> Dictionary:
 	if not c.visit_entry_current(c.provider,operation) or not w._state.access.permitted or not w._state.claims.is_empty() or not w._state.ownership.claims.is_empty(): return fail("Access changed during visit preparation.")
 	if not _reserved.is_empty() and not _guard_selections(true): return fail("Existing dungeon assignments differ from the pending visit.")
 	for id: String in w.piles.records.keys():
-		if _pending.reset.targets.get(id) == "drop": w.piles.records.erase(id)
+		if _pending.reset.targets.get(id) == "drop": w.piles.forget(id)
 		else: w.piles.records[id].visit = w._state.visit.id
 	c.items.visit_custody.finish(self,operation,true)
 	c.randomness.finish_visit(self,operation,true)
