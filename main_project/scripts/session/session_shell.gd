@@ -1148,6 +1148,8 @@ func _after_magic_interval(original_scope: String, packet: Dictionary) -> bool:
 			var line := preload("res://scripts/ui/portable_light_text.gd").depletion(core.items.definitions,host.controller.providers.presentation.locale,light_notice)
 			gameplay_hud.notify(original_scope,{"key":"mechanism.status","context":"light","text":line})
 	core.enemy_spells.finish_interval(self,packet)
+	core.quests.advance(self,packet)
+	if core.gates.session!=original_scope: return false
 	update_costs.presentation_usec = Time.get_ticks_usec()-phase_started
 	return true
 
@@ -1388,6 +1390,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	host = shell
 	core.civilians.bind(self)
 	core.placed_people.shell = weakref(self)
+	core.quests.ports.shell = weakref(self)
 	recovery = preload("res://scripts/session/gameplay_recovery.gd").new(self)
 	core.completion.presentation_owner = weakref(self)
 	view_camera = Camera3D.new()

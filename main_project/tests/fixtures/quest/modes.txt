@@ -1,0 +1,26 @@
+QuestFormat: 1
+Quest: Modes
+Start: required wait repeat
+QRC:
+QBN:
+variable ready
+variable rose
+variable steady
+variable stopped
+variable missed
+variable later
+task $entry entry
+operation @quest:set@1 ready
+task edge rising
+condition @quest:when@1 ready
+operation @quest:set@1 rose
+task truth continuous
+condition @quest:when@1 ready
+operation @quest:set@1 steady
+task primary legacy
+condition @quest:when@1 not ready
+operation @quest:set@1 missed
+condition @quest:when@1 ready
+operation @quest:set@1 later
+condition @quest:when@1 not ready
+operation @quest:set@1 stopped

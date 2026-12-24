@@ -19,7 +19,8 @@ var _issues := []
 var _span: Dictionary
 var _spans := {}
 var _metadata := {"name":"","title":"","format":"dfu"}
-var _model := {"messages":{},"resources":{},"tasks":[],"starts":["immediate","scheduled"]}
+var _model := {"messages":{},"resources":{},"tasks":[],"starts":["immediate","scheduled"],
+	"policy":{"giver":"required","attachment":"loaded","once":false}}
 
 static func number(token: String, minimum := 0) -> int:
 	if token.is_empty() or not token.is_valid_int() or token[0] in ["-","+"]: return -1
@@ -84,6 +85,22 @@ func parse(text: String, context: Dictionary, indexes: Dictionary, commands: Ref
 		_span = call.span
 		_bind(call)
 	for task: Dictionary in _model.tasks:
+		if task.has("until") and _symbols.get(task.until) not in ["variable","task","global"]:
+			_span = _spans["task:"+task.id]
+			_error("missing",task.until,"monitor target")
+		var clicks := 0
+		var operations := false
+		for cmd: Dictionary in task.commands:
+			if cmd.id == "@quest:clicked": clicks += 1
+			if cmd.role == "operation": operations = true
+			elif operations and task.mode in ["continuous","rising","event"]:
+				_span = _spans["task:"+task.id]
+				_error("malformed",task.id,"native conditions before operations")
+		if clicks > 1 or (clicks == 1 and task.mode not in ["legacy","event"]) or (clicks == 0 and task.has("interaction")):
+			_span = _spans["task:"+task.id]
+			_error("malformed",task.id,"one clicked condition per interaction")
+		if clicks == 1 and not task.has("interaction"):
+			task.interaction = {"role":"consume","action":"talk"}
 		if task.mode == "deadline" and not _resource(task.id,"clock"):
 			_span = _spans["task:"+task.id]
 			_error("missing",task.id,"clock")
@@ -124,6 +141,13 @@ func _header(line: String) -> void:
 	elif field == "quest" and _metadata.name.is_empty() and _symbol.search(value) != null:
 		_metadata.name = value
 		_spans.header = _span
+	elif field == "start" and not _spans.has("policy"):
+		var words := value.split(" ",false)
+		if words.size()!=3 or words[0] not in ["required","giverless"] or words[1] not in ["loaded","deferred","wait"] or words[2] not in ["once","repeat"]:
+			_error("malformed",line,"Start: required|giverless loaded|deferred|wait once|repeat")
+			return
+		_model.policy = {"giver":words[0],"attachment":words[1],"once":words[2]=="once"}
+		_spans.policy = _span
 	elif field == "displayname" and _metadata.title.is_empty():
 		_metadata.title = value
 		_spans.title = _span
@@ -171,7 +195,7 @@ func _resource(id: String, kind: String) -> bool:
 	return _model.resources.get(id,{}).get("kind") == kind
 
 func _new_task(id: String, mode: String) -> void:
-	if id != "$entry" and _symbol.search(id) == null:
+	if mode != "monitor" and id != "$entry" and _symbol.search(id) == null:
 		_error("malformed",id,"task symbol")
 	elif _symbols.has(id) and _symbols[id] != "clock":
 		_error("duplicate",id,"unique task")
@@ -192,14 +216,20 @@ func _qbn(line: String) -> void:
 	if key in ["variable","clock","item","person","place","foe"]:
 		_declare(key,words)
 		return
+	if not _native and words.size()==3 and key=="until" and words[2]=="performed:":
+		_new_task("$monitor."+str(_model.tasks.size()),"monitor")
+		_task.until = words[1]
+		return
 	if not _native and words.size() == 2 and words[1] == "task:":
 		_new_task(words[0],"legacy")
 		return
 	if _native and key == "task":
-		if words.size() != 3 or words[2] not in ["legacy","rising","event","continuous","deadline","entry"] or (words[2] == "entry") != (words[1] == "$entry"):
+		var interaction := words.size()==5 and words[2] in ["event","legacy"] and words[3] in ["observe","consume"] and words[4] in ["talk","grab"]
+		if (words.size() != 3 and not interaction) or words[2] not in ["legacy","rising","event","continuous","deadline","entry"] or (words[2] == "entry") != (words[1] == "$entry"):
 			_error("malformed",line,"task symbol trigger-mode")
 		else:
 			_new_task(words[1],words[2])
+			if interaction and not _task.is_empty(): _task.interaction = {"role":words[3],"action":words[4]}
 		return
 	if not _native and words.size() == 2 and not _row("Quests-GlobalVars",words[0]).is_empty():
 		var index := int(_row("Quests-GlobalVars",words[0]).get("id",-1))
@@ -254,6 +284,8 @@ func _declare(kind: String, words: PackedStringArray) -> void:
 				value.currency = "gold"
 			else:
 				_error("unsupported"," ".join(words),"Item symbol exact ID or gold")
+		"person" when _native and words.size()==3 and selector=="giver":
+			value.selector = "giver"
 		"place","person","foe":
 			var table: String = {"place":"Quests-Places","person":"Quests-Factions","foe":"Quests-Foes"}[kind]
 			var allowed: Array = {"place":["remote","local"],"person":["group"],"foe":["is"]}[kind]

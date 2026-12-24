@@ -1,0 +1,8 @@
+QuestFormat: 1
+Quest: Return
+Start: required deferred repeat
+QRC:
+QBN:
+variable arrived
+task $entry entry
+operation @quest:set@1 arrived

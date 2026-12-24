@@ -5,6 +5,10 @@ const Message = preload("res://scripts/ui/status_view.gd")
 var _shell: WeakRef
 var _pressed := ""
 var _scroll: ScrollContainer
+var picker: Control
+var _pages: Array[String] = []
+var _page_index := 0
+var _scroll_step := 16
 
 func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	_shell = weakref(shell)
@@ -19,11 +23,81 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	canvas.custom_minimum_size = size
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(canvas)
+	if layer.data.kind=="quest-choice":
+		_choices(canvas,shell.host.controller.providers)
+		_process(0)
+		return
+	if layer.data.has("quest"):
+		var lines: PackedStringArray = layer.data.text.split("\n")
+		for i in range(0,lines.size(),23): _pages.append("\n".join(lines.slice(i,i+23)))
+		_page(canvas)
+		_process(0)
+		return
 	var parts := Message.parchment(canvas,shell.host.controller.providers,layer.data.text,"DungeonText")
 	_scroll = parts.scroll
 	if layer.data.kind=="private": _private(parts.panel)
 	if layer.data.kind == "text": _question(parts.panel)
 	_process(0)
+
+func _page(canvas: Control) -> void:
+	var parts := Message.parchment(canvas,_shell.get_ref().host.controller.providers,_pages[_page_index],"QuestText")
+	var panel: Panel = parts.panel
+	_scroll = parts.scroll
+	var label: Label = _scroll.get_child(0)
+	var font := label.get_theme_font("font")
+	var width := font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x+20
+	panel.size.x = clampf(ceilf(width/22)*22,132,308)
+	_scroll.size.x = panel.size.x-20
+	label.size.x = _scroll.size.x
+	var row := maxi(1,ceili(font.get_height(7)))
+	_scroll_step = 2*row
+	var height := float(label.get_line_count()*row)
+	panel.size.y = clampf(ceilf((height+20)/22)*22,44,176)
+	panel.position = (Vector2(320,200)-panel.size)/2
+	var viewport_height := floorf((panel.size.y-20)/row)*row
+	_scroll.size.y = minf(viewport_height,maxf(9,height+1))
+	var bar := _scroll.get_v_scroll_bar()
+	var thumb: Dictionary = _shell.get_ref().host.controller.providers.creation_art.resolve("creation.scrollbar-thumb")
+	if thumb.ok:
+		bar.custom_minimum_size.x = 8
+		var style := StyleBoxTexture.new()
+		style.texture = thumb.texture
+		style.texture_margin_top = 1
+		style.texture_margin_bottom = 1
+		for key in ["grabber","grabber_highlight","grabber_pressed"]: bar.add_theme_stylebox_override(key,style)
+		bar.add_theme_stylebox_override("scroll",StyleBoxEmpty.new())
+	_scroll.position = (panel.size-_scroll.size)/2
+
+func _choices(canvas: Control, providers: RefCounted) -> void:
+	var art: RefCounted = providers.creation_art
+	var image: Dictionary = art.resolve("creation.list-picker")
+	var thumb: Dictionary = art.resolve("creation.scrollbar-thumb")
+	var font: Font = art.popup_font(ThemeDB.fallback_font)
+	var labels: Array = layer.data.labels
+	for title: String in labels:
+		for i in title.length():
+			if not font.has_char(title.unicode_at(i)):
+				font = providers.presentation.literal(title,"small-ui").font
+				break
+	picker = preload("res://scripts/ui/classic_list_picker.gd").new()
+	canvas.add_child(picker)
+	picker.position = Vector2(60,36)
+	var arrows := {}
+	for key: String in ["previous","next"]:
+		arrows[key] = preload("res://scripts/save/presentation.gd").text(providers.definitions,providers.presentation.locale,key,key.capitalize(),{},"quick-use")
+	picker.configure(labels,font,image.get("texture"),false,0,0,thumb.get("texture"),9,7,arrows)
+	picker.item_activated.connect(func(index: int): submit(layer.data.responses[index]))
+	call_deferred("focus_current",picker.buttons[0])
+
+func submit(response: String) -> Dictionary:
+	if response=="ok" and _page_index+1<_pages.size() and windows.top().get("id")==layer.id:
+		_page_index += 1
+		var canvas := _scroll.get_parent().get_parent()
+		_scroll.get_parent().hide()
+		_scroll.get_parent().queue_free()
+		_page(canvas)
+		return {"ok":true}
+	return super(response)
 
 func _question(panel: Panel) -> void:
 	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
@@ -71,8 +145,16 @@ func route(event: InputEvent) -> bool:
 	if not visible or not shell.quit_phase.is_empty() or windows.top().get("id") != layer.id: return false
 	var value: Dictionary = shell.action_input.physical_binding(event)
 	if value.is_empty(): return false
+	if picker!=null:
+		if value.kind=="key" and value.code in [KEY_ENTER,KEY_KP_ENTER]:
+			if value.pressed and not value.echo: submit(layer.data.responses[picker.selected])
+			return true
+		return false
+	if layer.data.has("quest") and value.kind=="key" and value.code==KEY_ESCAPE:
+		if value.pressed and not value.echo: submit("ok")
+		return true
 	if value.kind == "mouse" and value.code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-		if value.pressed: _scroll.scroll_vertical += -16 if value.code == MOUSE_BUTTON_WHEEL_UP else 16
+		if value.pressed: _scroll.scroll_vertical += -_scroll_step if value.code == MOUSE_BUTTON_WHEEL_UP else _scroll_step
 		return true
 	if layer.data.kind=="private":
 		if value.kind=="key" and value.code in [KEY_Y,KEY_N]:

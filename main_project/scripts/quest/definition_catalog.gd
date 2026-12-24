@@ -91,6 +91,7 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 			rejected[key] = true
 			issues.append_array(parsed.issues)
 	_check_starts(issues)
+	var listed := {}
 	for key: String in records:
 		var record: Dictionary = records[key]
 		if record.value.kind != "list": continue
@@ -102,6 +103,17 @@ func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictiona
 			var field := Edits.prefix(row.key)+"target"
 			var winner: Dictionary = record.fields.get(field,record.fields.data)
 			var ready := _definitions.has(quest)
+			if ready:
+				var definition: Dictionary = _definitions[quest]
+				var once := str(row.values.flag).begins_with("1")
+				if not definition.spans.has("policy") and not listed.has(quest):
+					definition.model.policy.once = once
+				elif definition.model.policy.once != once:
+					var flag := Edits.prefix(row.key)+"flag"
+					var conflict := context(key,record.fields.get(flag,record.fields.data),flag)
+					conflict.merge({"code":"conflict","target":quest,"line":row.line,"column":1,"reason":"Conflicting one-time policy for "+quest})
+					issues.append(conflict)
+				listed[quest] = true
 			entries[row.key] = {"quest":quest,"values":row.values,"line":row.line,"validated":ready,"provider":source(winner)}
 			# The original inventory is structural. New memberships must bind.
 			var original: Dictionary = shipped_lists.get(key,{}).get(row.key,{})

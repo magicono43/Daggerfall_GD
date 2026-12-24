@@ -48,7 +48,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage=="town-placed-quest-read" or stage.begins_with("area-") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if stage == "rdb-markers-mod":
@@ -65,6 +65,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("town-"):
 		if stage.begins_with("town-placed") and stage!="town-placed-inputs":
 			check("placed package setup",true,load("res://tests/placed_cases.gd").setup(self))
+			if stage.begins_with("town-placed-quest"):
+				check("quest setup",true,load("res://tests/quest_play_cases.gd").install(self))
 		elif stage in ["town-crowd-mod","town-crowd-mod-read","town-crowd-invalid"]:
 			check("street content setup",true,load("res://tests/civilian_mod_cases.gd").install(self))
 		elif stage.begins_with("town-fast"):
@@ -203,7 +205,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage == "remains-read":
 		await disposition.read_back(self)
-	elif (stage.begins_with("area-") and stage != "area-policy") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
+	elif stage=="town-placed-quest-read" or (stage.begins_with("area-") and stage != "area-policy") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -1019,7 +1021,7 @@ func _reader() -> void:
 	if stage in ["rdb-actions","rdb-strike"] and expected.has("rdb-read"): expected[stage] = expected["rdb-read"]
 	if stage == "rdb-markers": expected[stage] = expected["rdb-read"]
 	if stage in ["rdb-markers-mod","rdb-markers-repair"]: expected[stage] = expected["rdb-markers-read"]
-	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-world-read","town-world-grab","town-world-guard","town-world-many","town-notes-read","town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-inside"] else "outside"]
+	if stage.begins_with("town-"): expected[stage] = expected["occupied" if stage in ["town-placed-quest-read","town-world-read","town-world-grab","town-world-guard","town-world-many","town-notes-read","town-room","town-auto-read","town-map-read","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-inside"] else "outside"]
 	elif stage == "area-map":
 		if case_mode == "discovery-stock" and expected.has("reader"): expected[stage] = expected.reader
 	elif stage.begins_with("area-") or stage in ["origin-view","origin-reload"]:
@@ -1143,6 +1145,9 @@ func _reader() -> void:
 			return
 		if stage.begins_with("town-crowd"):
 			if result().ok: await load("res://tests/civilian_cases.gd").new().restored(self)
+			return
+		if stage=="town-placed-quest-read":
+			if result().ok: await load("res://tests/quest_play_cases.gd").new().play(self,load("res://tests/placed_cases.gd").new())
 			return
 		if stage=="town-placed-drain" and result().ok:
 			if await load("res://tests/placed_cases.gd").new().property_case(self,true): await _save("occupied")

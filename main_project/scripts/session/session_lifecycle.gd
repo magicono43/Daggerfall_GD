@@ -38,6 +38,7 @@ var saves: RefCounted
 var reconstruction: RefCounted
 var completion: RefCounted
 var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
+var quests: RefCounted
 var dungeon_flags: RefCounted
 var automap: RefCounted # LOC owns character knowledge; UI receives disclosure only.
 var _save_capture := false
@@ -312,6 +313,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
 	retiring.connect(calendar.retire)
 	placed_people = preload("res://scripts/npc/placed_people.gd").new(self)
+	quests = preload("res://scripts/quest/runtime.gd").new(self)
+	retiring.connect(quests.retire)
 	retiring.connect(placed_people.retire)
 	calendar.committed.connect(placed_people.time_changed)
 	calendar.settled.connect(placed_people.time_settled)

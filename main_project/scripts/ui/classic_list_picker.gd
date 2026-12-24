@@ -16,7 +16,7 @@ var _bar: VScrollBar
 var _rows := ROWS
 var _row_height := 8.0
 
-func configure(labels: Array, font: Font, image: Texture2D, locked: bool, initial := -1, first := 0, thumb: Texture2D = null, rows := ROWS, font_size := 7) -> void:
+func configure(labels: Array, font: Font, image: Texture2D, locked: bool, initial := -1, first := 0, thumb: Texture2D = null, rows := ROWS, font_size := 7, arrows := {}) -> void:
 	_rows = clampi(rows,1,12); _row_height = 72.0/_rows
 	size = Vector2(200,128)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -99,7 +99,7 @@ func configure(labels: Array, font: Font, image: Texture2D, locked: bool, initia
 		var arrow := Button.new(); arrow.disabled = locked
 		for state in ["normal","hover","pressed","disabled","focus"]: arrow.add_theme_stylebox_override(state,StyleBoxEmpty.new())
 		add_child(arrow); arrow.position = Vector2(179,10 if direction < 0 else 108); arrow.size = Vector2(9,9)
-		arrow.tooltip_text = "Previous item" if direction < 0 else "Next item"
+		arrow.tooltip_text = arrows.get("previous","Previous item") if direction < 0 else arrows.get("next","Next item")
 		arrow.pressed.connect(func(): select_item(clampi(selected+direction,0,buttons.size()-1),true))
 	gui_input.connect(func(event: InputEvent):
 		if not locked and event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:

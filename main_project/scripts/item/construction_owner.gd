@@ -16,6 +16,30 @@ var _serial := 0
 var _fresh_inventory := {}
 var _ordinary_proof := {}
 
+## QUEST-006 only reads carried units. Use current membership once, without
+## copying possessions or disclosing protected state to the caller.
+func quest_units(scope: String, kind: String, selector: String, minimum: int) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if scope != _scope or scope != c.gates.session or kind not in ["category","exact"] or minimum <= 0:
+		return {"ok":false,"kind":"invalid_objective"}
+	var binding: Dictionary = c.interactions.player_inventory_context(scope,c.player_actor)
+	if not binding.ok: return binding
+	var inventory: Dictionary = collections._container(binding.requester.get_ref(),binding.context,binding.context.inventory)
+	if not inventory.ok: return inventory
+	var now: int = c.calendar.query().timestamp
+	var count := 0
+	for key: String in collections._members.get(collections._key(binding.context.inventory),{}):
+		var item: Dictionary = _possessions[key]
+		count += objective_units(item,kind,selector,now)
+		if count >= minimum: break
+	return {"ok":true,"value":count >= minimum}
+
+static func objective_units(item: Dictionary, kind: String, selector: String, now: int) -> int:
+	if item.definition.get("domain") != "item-spell.inputs" or item.state.quest or not item.state.bindings.is_empty(): return 0
+	if item.state.expiry != 0 and item.state.expiry <= now: return 0
+	var key: String = item.category if kind == "category" else item.definition.record
+	return item.quantity if key == selector else 0
+
 ## Narrow read capability for MAGIC-011. Uses stable template identity and actual
 ## custody; names, equipment appearance and the entire source catalog grant none.
 func spellbook_access(scope: String, actor: String, templates: Array) -> Dictionary:

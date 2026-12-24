@@ -1,0 +1,15 @@
+Quest: Watch
+Start: required deferred once
+QRC:
+QBN:
+variable stop
+variable mark
+variable again
+setvar stop
+until stop performed:
+setvar mark
+until again performed:
+setvar mark
+finish task:
+when mark
+setvar again

@@ -1,6 +1,7 @@
-**2026-12-24 · [IMP-028 Increment 1 implemented for review](evidence/IMP-028-1-QUEST-2026-12-24.md).**
-Static QUEST validation and locked reads are available. User acceptance,
-Increments 2–4, parent delivery and M3 remain open.
+**2026-12-24 · [IMP-028 Increment 1 accepted](evidence/IMP-028-1-QUEST-2026-12-24.md#user-acceptance) through `9573e5de`.**
+[Increment 2 task execution](evidence/IMP-028-2-QUEST-2026-12-24.md)
+is implemented for review under the [approved scope](handoffs/IMP-028-INCREMENT-2-PROMPT.md).
+User acceptance, Increments 3–4, parent delivery and M3 remain open.
 
 **2026-12-24 · [IMP-026 Increment 4 and parent accepted](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance).**
 World persistence is complete through `2eeae8da`. [IMP-029](tasks/IMP-029.md)

@@ -403,3 +403,32 @@ definition. The basename of the JSON file can be the same in other packs.
    The example exercises validation only. It creates no title option,
    offer, active quest or journal entry. Script providers cannot be
    activated through this manifest.
+
+### Run a data-only interaction
+
+The [errand](../../tests/fixtures/quest/errand.txt) and its
+[follow-up](../../tests/fixtures/quest/return.txt) use the same quest
+envelope. Add local IDs `errand` and `return` to the Lantern folder or
+change the schedule operand to your own package. The
+[fixture builder](../../tests/quest_pack_cases.gd) shows folder creation,
+a dependent ZIP patch and a final loose replacement. For a script patch
+supply the whole new `data` including text and line count. The last data
+writer supplies the complete program. Unrelated list fields, mappings and
+originating IDs retain their separate winners.
+
+Use `Start: required deferred repeat` to allow an already identified
+giver to be outside the loaded room. Bind only that actor with
+`Person host giver`. A native `task visit event consume talk` claims
+one Talk activation when its clicked and other leading conditions match.
+Use `observe` to share a confirmed interaction. Put a reset or a scheduled
+follow-up after `say` to run it on continuation. Replace DisplayName and
+literal message lines in the desired language. Rebuild in a fresh setup
+to change the locked plan. [Execution and lifetime](../quest/EXECUTION.md)
+lists the supported commands, policy defaults and SAVE limits.
+
+A trusted gameplay requester still has to supply the character, giver and
+faction. Installation creates no activation or launch command. The
+`town-placed-quest` crossing selector supplies that request in disposable
+storage. The original Lantern reward and clock remain unavailable to the
+live composition. Executable providers and the author inspector are later
+integrations.

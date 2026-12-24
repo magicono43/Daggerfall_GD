@@ -430,6 +430,9 @@ func outside(h) -> void:
 		await _hours(h)
 		return
 	if not await _occupied_cost(h): return
+	if h.stage=="town-placed-quest":
+		if await h._save("occupied"): await load("res://tests/quest_play_cases.gd").new().play(h,self)
+		return
 	if h.stage in ["town-placed-property","town-placed-mod"]:
 		if not await property_case(h,false): return
 		if h.stage=="town-placed-property":

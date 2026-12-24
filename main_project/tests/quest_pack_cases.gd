@@ -49,6 +49,32 @@ func install(root: String, repair: bool) -> String:
 	write(root.path_join("Overrides/night.json"),patch([edit({"notes":"Loose"})]))
 	return path
 
+func runnable(root: String, overlays: bool) -> void:
+	var path := install(root,false)
+	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
+	for id: String in ["errand","return","modes","monitor","hats"]:
+		var text := FileAccess.get_file_as_string(ROOT+"../"+id+".txt").strip_edges()
+		body.entries.append({"id":id,"value":Inputs.from_text("quest",text).value})
+	if not overlays:
+		var text := "QuestFormat: 1\nQuest: Letter\nStart: giverless loaded repeat\nQRC:\nMessage: 1\n"
+		text += "Our ships sail when the harbor bell rings. Bring this letter to the guild before we leave.\n"
+		for i in 22: text += "Line "+str(i+2)+"\n"
+		text += "Farewell.\n\nQBN:\ntask $entry entry\noperation @quest:say@1 1"
+		body.entries.append({"id":"letter","value":Inputs.from_text("quest",text).value})
+	write(path,JSON.stringify(body))
+	if not overlays: return
+	var zip := manifest("night.pack")
+	zip.dependencies = [{"id":"lantern.pack"}]
+	zip.capabilities = ["data."+Inputs.VERSION]
+	zip.content = ["errand.json"]
+	var text: String = body.entries[3].value.data.text.replace("The Brass Key","The Night Watch").replace("You have found the key.","Night falls.")
+	text = text.replace("when@1 ready","when@1 ready and not delivered")
+	var data: Dictionary = Inputs.from_text("quest",text).value.data
+	archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"errand.json":patch([{"id":"errand","value":{"data":data}}])})
+	text = text.replace("Night falls.","The watch has begun.").replace("when@1 ready and not delivered","when@1 ready and not other")
+	data = Inputs.from_text("quest",text).value.data
+	write(root.path_join("Overrides/watch.json"),patch([{"id":"errand","value":{"data":data}}]))
+
 func press(label: String) -> bool:
 	var button := find_button(_host.panel,label)
 	check("setup control "+label,true,button != null and not button.disabled)
@@ -71,6 +97,7 @@ func exercise(audit: RefCounted) -> void:
 	var repair: bool = audit.fixture.stage == "quest-repair"
 	var before := facts(core)
 	var path := install(c.mods.root,repair)
+	if audit.fixture.stage=="quest-execute": runnable(c.mods.root,false)
 	if not press("Rescan Mods") or not press("Enable · lantern.pack"): return
 	if repair:
 		if not press("Enable · night.pack"): return
@@ -144,6 +171,9 @@ func exercise(audit: RefCounted) -> void:
 		audit.measure_quest_reads(core.actors.definitions)
 		check("ordinary session same definition",definition,Q.read(core.actors.definitions,_ticket,"definition",ID).value)
 		check("session query inert",session,facts(core))
+		if audit.fixture.stage=="quest-execute":
+			if not audit.result().ok: return
+			await load("res://tests/quest_execution_cases.gd").new().exercise(audit,play)
 	audit.observations.quest_complete = true
 
 func read(kind: String, id: String) -> Dictionary:

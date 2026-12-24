@@ -25,6 +25,7 @@ var _sequence := 0
 var _dispatching := false
 var _time_dirty := false
 var _by_actor := {}
+var _factions := {}
 
 func _init(core: RefCounted) -> void:
 	_core = weakref(core)
@@ -39,6 +40,7 @@ func retire(_session: String) -> void:
 	changes = {}
 	restrictions = {}
 	reservations = {}
+	_factions = {}
 	_consumer = null
 	_scope = ""
 	persistence.retire()
@@ -183,7 +185,9 @@ func arrive(ticket: Dictionary, kind: String, restored := false) -> Dictionary:
 	for id: String in room.allocated: _publish(id,room.allocated[id])
 	serial = room.next_serial
 	room.allocated = {}
-	for row: Dictionary in room.rows.values(): _by_actor[row.actor] = row
+	for row: Dictionary in room.rows.values():
+		_by_actor[row.actor] = row
+		_factions[row.actor] = row.faction
 	revision += 1
 	return {"ok":true}
 
@@ -240,6 +244,35 @@ func bind_participant(owner: Object, scope: String, consumer: RefCounted) -> boo
 func _authorized(owner: Object) -> bool:
 	var c: RefCounted = _core.get_ref()
 	return _consumer!=null and owner!=null and _consumer.get_ref()==owner and _scope==c.gates.session and not c.world.crossing.busy() and not c._save_capture and not _dispatching
+
+func quest_offer(owner: Object, offer: Dictionary) -> bool:
+	return _authorized(owner) and not _choice.is_empty() and _choice==offer
+
+func dispatching(owner: Object) -> bool:
+	return _dispatching and _consumer!=null and _consumer.get_ref()==owner
+
+func quest_person(actor: String) -> Dictionary:
+	if not people.has(actor) or not _factions.has(actor) or changes.has(actor): return {}
+	var row: Dictionary = _by_actor.get(actor,{})
+	return {"faction":_factions[actor],"loaded":not row.is_empty() and row.active and bound(row)}
+
+## Stage the whole reservation set before binding. Competing task identities
+## remain with QUEST. NPC owns one reservation per actual actor and action.
+func quest_reserve(owner: RefCounted, actor: String, plan: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if owner!=c.quests or _scope!=c.gates.session or not people.has(actor) or _dispatching or c._save_capture or c.world.crossing.busy(): return false
+	for action: String in plan:
+		if action not in ["talk","grab"] or plan[action] not in ["observe","replace"] or reservations.has(actor+"/"+action): return false
+	if _consumer==null and not bind_participant(c.provider,_scope,owner): return false
+	if not _authorized(owner): return false
+	for action: String in plan:
+		if not reserve(owner,actor,action,"quest-runtime",plan[action]): return false
+	return true
+
+func release_quest(owner: RefCounted, actor: String, action: String) -> void:
+	if owner!=_core.get_ref().quests or not reserve(owner,actor,action,"quest-runtime","release"): return
+	if _choice.get("actor")==actor and _choice.get("action")==action: _choice = {}
+	if reservations.is_empty() and _choice.is_empty(): _consumer = null
 
 func held(actor: String) -> bool:
 	return _choice.get("actor")==actor
@@ -323,6 +356,7 @@ func substitute(owner: Object, target_ref: Dictionary, next: String, disposition
 	row.provider = provide
 	row.offset = proposed.offset
 	_by_actor[row.actor] = row
+	_factions[row.actor] = row.faction
 	row.sprite.texture = texture
 	live.apply(row,true,placement.point)
 	serial = live.next_serial
@@ -336,12 +370,21 @@ func _offer(row: Dictionary, action: String, mapping: String) -> Dictionary:
 	var claim: Dictionary = reservations.get(row.actor+"/"+action,{})
 	var dialogue: bool = row.dialogue and not row.flags.get("muted",false) and not row.flags.get("hidden",false)
 	var route := "service" if not service.is_empty() and mapping!="dialogue" else "dialogue"
+	var candidates := {}
+	if claim.get("quest")=="quest-runtime" and _consumer!=null and _consumer.get_ref()==_core.get_ref().quests:
+		candidates = _core.get_ref().quests.candidates(row.actor,action)
+		if candidates.is_empty(): claim = {}
+		else:
+			var consuming := candidates.values().any(func(v): return v.consumer>=0)
+			claim = claim.merged({"mode":"replace" if consuming else "observe"},true)
 	if claim.get("mode")=="replace": route = "quest"
-	return {"session":_scope,"actor":row.actor,"slot":row.slot,"room":live.room.duplicate(),
+	var offer := {"session":_scope,"actor":row.actor,"slot":row.slot,"room":live.room.duplicate(),
 		"establishment":live.establishment,"faction":row.faction,"action":action,"mapping":mapping,
 		"route":route,"service":service,"dialogue":dialogue,"reservation":claim.duplicate(),
 		"incarnation":_incarnation,"revision":row.revision,"access":w.interaction_revision(),"activation":w._assembly()._committed.activation_version,
 		"sequence":_sequence}
+	if not candidates.is_empty(): offer.candidates = candidates
+	return offer
 
 func _line(key: String, values := {}) -> String:
 	if shell==null or shell.get_ref()==null or _scope.is_empty(): return ""
@@ -371,7 +414,7 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 	var denied: String = offer.service.get("reason","") if offer.route=="service" else ""
 	var consumer: Object = _consumer.get_ref() if _consumer!=null else null
 	if offer.route=="dialogue" and not offer.dialogue: return _refusal("muted",offer)
-	if consumer==null:
+	if consumer==null or (consumer==c.quests and not offer.has("candidates")):
 		return _refusal("reserved" if not offer.reservation.is_empty() else ("unavailable" if denied.is_empty() else denied),offer)
 	_dispatching = true
 	if offer.reservation.get("mode")=="observe":
@@ -385,6 +428,13 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 	if not denied.is_empty() and (not offer.dialogue or response!="dialogue"): return _refusal(denied,offer)
 	if response!=offer.route and (response!="dialogue" or not offer.dialogue or offer.route=="quest"): return _refusal("unavailable",offer)
 	_choice = offer.merged({"selected":response})
+	if consumer==c.quests:
+		if not consumer.present(_choice.duplicate(true)):
+			_choice = {}
+			return _refusal("stale")
+		# Observation leaves the ordinary dialogue/service result intact.
+		if offer.route!="quest": return _refusal("unavailable",offer)
+		return move.result("handled").merged({"interaction":offer})
 	return move.result("handled",_line(denied) if not denied.is_empty() else "","mode_unavailable").merged({"interaction":_choice.duplicate(true)})
 
 func confirm(owner: Object, offer: Dictionary) -> Dictionary:

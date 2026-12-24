@@ -1,0 +1,449 @@
+extends RefCounted
+## QUEST-008/009. One owner per CORE lifetime. The session provider holds
+## admission authority. Neither a published pack nor UI holds that capability.
+const Catalog = preload("res://scripts/quest/definition_catalog.gd")
+const Pass = preload("res://scripts/quest/task_pass.gd")
+const Ports = preload("res://scripts/quest/execution_ports.gd")
+const Reconstruction = preload("res://scripts/quest/reconstruction.gd")
+const BUILTIN := ["@quest:when","@quest:set","@quest:clear","@quest:has-item","@quest:has-category","@quest:clicked","@quest:schedule"]
+const PERIOD_NS := 100000000
+var _core: WeakRef
+var ports: RefCounted
+var scope := ""
+var _character := ""
+var _registry: RefCounted
+var _ticket := -1
+var _sequence := 0
+var _order := 0
+var _serial := 0
+var _interval := -1
+var _elapsed := 0
+var _busy := false
+var _observer: WeakRef
+var _pending := {}
+var _deliveries := {}
+var _instances := {}
+var _history := {}
+var _awake: Array[int] = []
+var _routes := {}
+var _choice := {}
+var _confirm := {}
+var _probe := {}
+
+func _init(owner: RefCounted, services: RefCounted = null) -> void:
+	_core = weakref(owner)
+	ports = Ports.new(owner) if services==null else services
+
+func core() -> RefCounted:
+	return _core.get_ref()
+
+func retire(_session: String) -> void:
+	_observer = null
+	_pending = {}
+	_deliveries = {}
+	_instances = {}
+	_routes = {}
+	_history = {}
+	_awake = []
+	_choice = {}
+	_confirm = {}
+	_probe = {}
+	_registry = null
+	_character = ""
+	scope = ""
+	_ticket = -1
+	_interval = -1
+	_elapsed = 0
+	_order = 0
+	_serial = 0
+	_sequence = 0
+	_busy = false
+
+func current() -> bool:
+	var c := core()
+	return not scope.is_empty() and c.session_matches(scope) and c.gates.ready and c.actors.definitions==_registry and _registry.content_ticket()==_ticket
+
+func _eligible() -> bool:
+	var c := core()
+	if not current() or not c.gates.simulation() or not c.gates.gameplay_input(): return false
+	if c.busy() or c._save_capture or c.world.crossing.busy() or c.rest.active() or c.travel.active(): return false
+	return not c.calendar.pending() and not c.calendar.committing() and c.snapshot().status=="alive"
+
+func _bind(owner: Object, session: String) -> bool:
+	var c := core()
+	if owner==null or owner!=c.provider or session.is_empty() or session!=c.gates.session or not c.gates.ready: return false
+	if scope.is_empty():
+		var defs: RefCounted = c.actors.definitions
+		if defs==null or defs.content_ticket()<0: return false
+		_character = c.saves.current_character()
+		if _character.is_empty(): return false
+		scope = session
+		_registry = defs
+		_ticket = defs.content_ticket()
+	return current()
+
+func observe(owner: Object, session: String, listener: RefCounted) -> bool:
+	if listener==null or not _bind(owner,session) or not listener.has_method("quest_started") or _observer!=null: return false
+	_observer = weakref(listener)
+	return true
+
+func snapshot() -> Dictionary:
+	return Reconstruction.capture(self)
+
+func restore(owner: Object, session: String, data: Dictionary) -> bool:
+	return Reconstruction.restore(self,owner,session,data)
+
+func rebind(instances: Dictionary, live: bool) -> bool:
+	if live: return true # Existing NPC reservations and scope have not changed.
+	var npc: RefCounted = core().placed_people
+	var needed := {}
+	for q: RefCounted in instances.values():
+		for action: String in q.routes:
+			if q.routes[action].all(func(i): return q.state.tasks[q.definition.model.tasks[i].id].dropped): continue
+			var key: String = q.state.giver+"/"+action
+			if npc.reservations.has(key) or not npc.people.has(q.state.giver): return false
+			if not needed.has(key): needed[key] = []
+			needed[key].append(q.state.instance)
+	if not needed.is_empty():
+		if self!=core().quests: return false
+		# All keys and actors were checked before the first synchronous write.
+		for key: String in needed:
+			if not npc.quest_reserve(self,key.get_slice("/",0),{key.get_slice("/",1):"observe"}): return false
+	_routes = needed
+	return true
+
+func _attach(q: RefCounted) -> bool:
+	if q.routes.is_empty(): return true
+	var actor: String = q.state.giver
+	var npc: RefCounted = core().placed_people
+	var plan := {}
+	for action: String in q.routes:
+		var key := actor+"/"+action
+		if not _routes.has(key): plan[action] = "observe"
+		for i: int in q.routes[action]:
+			var task: Dictionary = q.definition.model.tasks[i]
+			if task.interaction.role=="consume" and not _routes.has(key): plan[action] = "replace"
+	if not npc.quest_reserve(self,actor,plan): return false
+	for action: String in q.routes:
+		var key := actor+"/"+action
+		if not _routes.has(key): _routes[key] = []
+		_routes[key].append(q.state.instance)
+	return true
+
+func _detach(q: RefCounted, all := false) -> void:
+	for action: String in q.routes:
+		var key: String = q.state.giver+"/"+action
+		if not _routes.has(key): continue
+		if not all and q.routes[action].any(func(i): return not q.state.tasks[q.definition.model.tasks[i].id].dropped): continue
+		_routes[key].erase(q.state.instance)
+		if _routes[key].is_empty():
+			_routes.erase(key)
+			core().placed_people.release_quest(self,q.state.giver,action)
+
+func candidates(actor: String, action: String) -> Dictionary:
+	var rows := {}
+	for id: int in _routes.get(actor+"/"+action,[]):
+		var q: RefCounted = _instances[id]
+		var result: Dictionary = q.candidates(self,action)
+		if result.consumer>=0 or not result.observers.is_empty(): rows[str(id)] = result
+	return rows
+
+func placed_observe(_offer: Dictionary) -> Dictionary:
+	return {"effect_free":true}
+
+func placed_request(offer: Dictionary) -> String:
+	return offer.route if not offer.get("candidates",{}).is_empty() else ""
+
+func present(offer: Dictionary) -> bool:
+	if not _eligible() or not _choice.is_empty() or _busy or not core().placed_people.quest_offer(self,offer): return false
+	var options := []
+	var labels := []
+	var counts := {}
+	for key: String in offer.candidates:
+		if offer.candidates[key].consumer<0: continue
+		options.append(key)
+		var meta: Dictionary = _instances[int(key)].definition.metadata
+		var label: String = meta.name if meta.title.is_empty() else meta.title
+		labels.append(label)
+		counts[label] = counts.get(label,0)+1
+	if options.size()<=1:
+		return _dispatch(offer,options[0] if options.size()==1 else "")
+	for i in labels.size():
+		if counts[labels[i]]>1: labels[i] += " #"+options[i]
+	var view: RefCounted = ports.shell.get_ref()
+	_choice = {"offer":offer,"options":options}
+	var prompt: String = view.show_prompt({"dungeon":true,"kind":"quest-choice","hide_hud":true,"labels":labels,
+		"responses":options+["cancel"]},_choose)
+	if prompt.is_empty() or not current():
+		_choice = {}
+		return false
+	_choice.prompt = prompt
+	return true
+
+func _choose(reply: Dictionary) -> Dictionary:
+	if not current() or _choice.is_empty() or _choice.prompt!=reply.prompt or ports.shell.get_ref().windows.top().get("id")!=reply.prompt:
+		return refused("stale")
+	var choice := _choice
+	_choice = {}
+	if reply.response=="cancel" or reply.response not in choice.options:
+		core().placed_people.cancel(self,choice.offer)
+		return {"ok":true}
+	# MOVE needs the gameplay ray again. Wait for the prompt's exact
+	# input hold to retire before revalidating the target.
+	_choice = choice
+	_choice.selected = reply.response
+	call_deferred("_confirmed",reply.prompt,scope)
+	return {"ok":true}
+
+func _confirmed(prompt: String, session: String) -> void:
+	if scope!=session or _choice.get("prompt")!=prompt: return
+	var choice := _choice
+	_choice = {}
+	if not _eligible() or not _dispatch(choice.offer,choice.selected):
+		core().placed_people.cancel(self,choice.offer)
+		core().diagnostic.emit("QUEST interaction is no longer current")
+
+func _dispatch(offer: Dictionary, selected: String) -> bool:
+	if not _confirm.is_empty(): return false
+	_confirm = {"offer":offer,"selected":selected}
+	var outcome: Dictionary = core().placed_people.confirm(self,offer)
+	_confirm = {}
+	return outcome.ok
+
+func placed_confirm(offer: Dictionary) -> bool:
+	if not core().placed_people.dispatching(self) or _confirm.get("offer")!=offer or not current() or _busy or offer.session!=scope or core().interactions.mode!=offer.action: return false
+	var selected: String = _confirm.selected
+	_confirm = {}
+	if candidates(offer.actor,offer.action)!=offer.candidates: return false
+	var event := {"actor":offer.actor,"action":offer.action,"sequence":offer.sequence,"incarnation":offer.incarnation}
+	for key: String in offer.candidates:
+		var row: Dictionary = offer.candidates[key]
+		var q: RefCounted = _instances[int(key)]
+		if selected==key: q.claim(row.consumer,event)
+		for i: int in row.observers: q.claim(i,event)
+		if selected==key or not row.observers.is_empty(): _wake(int(key))
+	return true
+
+func measure(owner: Object, session: String, enabled: bool) -> Dictionary:
+	if not _bind(owner,session): return {}
+	var result := _probe
+	_probe = {"ticks":0,"tasks":0,"notifications":0,"effects":0,"us":0,"peak_us":0} if enabled else {}
+	return result
+
+func count(field: String) -> void:
+	if not _probe.is_empty(): _probe[field] += 1
+
+func capture_blocked() -> bool:
+	return _busy or not _pending.is_empty() or not _instances.is_empty() or not _history.is_empty() or not _deliveries.is_empty()
+
+func view(id: int) -> Dictionary:
+	return _instances[id].state.duplicate(true) if _instances.has(id) else {}
+
+func taken(definition: String) -> bool:
+	return _history.has(definition)
+
+static func refused(kind: String) -> Dictionary:
+	return {"ok":false,"kind":kind,"runtime_available":false}
+
+func capability(owner: Object, session: String, id: String) -> Dictionary:
+	if not _bind(owner,session): return refused("unauthorized")
+	var found := _resolve(id)
+	if not found.ok: return found
+	return {"ok":true,"runtime_available":true,"policy":found.value.model.policy.duplicate(),"ticket":_ticket}
+
+func _resolve(id: String) -> Dictionary:
+	var result := Catalog.read(_registry,_ticket,"definition",id)
+	if not result.ok: return refused(result.kind)
+	# Traverse the validated acyclic chain once per admission. No catalog polling.
+	var todo := [result.value]
+	var seen := {id:true}
+	while not todo.is_empty():
+		var d: Dictionary = todo.pop_back()
+		for t: Dictionary in d.model.tasks:
+			if t.mode=="event" and not t.has("interaction"): return refused("unavailable_event")
+			if t.mode=="deadline" and not ports.supports("@quest:start-clock"): return refused("unavailable_deadline")
+			for n in t.commands.size():
+				var cmd: Dictionary = t.commands[n]
+				if cmd.provider!="@quest" or cmd.version!=1 or (cmd.id not in BUILTIN and not ports.supports(cmd.id)):
+					return refused("unavailable_handler").merged({"definition":d.id,"provider":cmd.provider,"command":cmd.id,"version":cmd.version,"span":d.spans["command:%s:%d"%[t.id,n]]})
+				if cmd.id=="@quest:schedule":
+					var child: String = cmd.args[0].value
+					if seen.has(child): continue
+					var next := Catalog.read(_registry,_ticket,"definition",child)
+					if not next.ok: return refused("unavailable_child")
+					seen[child] = true
+					todo.append(next.value)
+		for key: String in d.model.resources:
+			if not ports.resource(d.model.resources[key]):
+				return refused("unavailable_resource").merged({"definition":d.id,"resource":key,"span":d.spans["resource:"+key]})
+	return result
+
+func _shape(r: Dictionary) -> bool:
+	if r.size()!=12 or r.get("session")!=scope or r.get("character")!=_character: return false
+	if not r.get("definition") is String or not r.get("origin") is String or r.origin.is_empty(): return false
+	if not r.get("giver") is String or not r.get("faction") is int or r.faction<0: return false
+	if not r.get("offer") is Dictionary or not r.get("prerequisites") is Array: return false
+	if not r.get("wait") is bool or r.get("mode") not in ["immediate","scheduled"]: return false
+	if not r.get("sequence") is int or r.sequence<0 or not r.get("after") is int or r.after<0: return false
+	return core()._plain_data(r,true)
+
+func start(owner: Object, request: Dictionary) -> Dictionary:
+	if not request.get("session") is String or not _bind(owner,request.session) or not _shape(request) or request.sequence<1: return refused("unauthorized")
+	if _deliveries.has(request.sequence):
+		var old: Dictionary = _deliveries[request.sequence]
+		return old.result.duplicate(true) if old.input==request else refused("conflict")
+	if request.sequence!=_sequence+1: return refused("obsolete")
+	if not _eligible(): return refused("ineligible")
+	return _submit(request.duplicate(true))
+
+func acknowledge(owner: Object, session: String, sequence: int) -> bool:
+	if not _bind(owner,session) or not _deliveries.has(sequence): return false
+	if _pending.has(_deliveries[sequence].result.order): return false
+	return _deliveries.erase(sequence)
+
+func chain(parent: Dictionary, id: String, operation: String) -> Dictionary:
+	if not _busy or not _instances.has(parent.get("instance")) or not is_same(_instances[parent.instance].state,parent): return refused("unauthorized")
+	return _submit({"session":scope,"character":_character,"definition":id,"giver":parent.giver,"faction":parent.faction,
+		"offer":{},"prerequisites":[],"wait":false,"mode":"scheduled","origin":operation,"sequence":0,"after":0})
+
+func _submit(request: Dictionary) -> Dictionary:
+	var found := _resolve(request.definition)
+	if not found.ok: return found
+	var model: Dictionary = found.value.model
+	if request.mode not in model.starts or (request.wait and model.policy.attachment!="wait"): return refused("invalid_policy")
+	if request.after!=0 and not _pending.has(request.after): return refused("missing_dependency")
+	if model.policy.once and taken(request.definition): return refused("consumed")
+	_order += 1
+	var order := _order
+	var result := {"ok":true,"kind":"queued","order":order}
+	_pending[order] = {"input":request,"depends":request.after,"source":found.value,"result":result,"children":[]}
+	if request.after: _pending[request.after].children.append(order)
+	if request.sequence>0:
+		_sequence = request.sequence
+		_deliveries[_sequence] = {"input":request,"result":result}
+	if request.mode=="immediate" and not _busy:
+		_busy = true
+		_activate(order)
+		_busy = false
+	return result.duplicate(true)
+
+func _finish(order: int, kind: String, instance := 0) -> void:
+	var result: Dictionary = _pending[order].result
+	result.kind = kind
+	result.ok = instance>0
+	if instance>0: result.instance = instance
+	var waiting: Array = _pending[order].children
+	_pending.erase(order)
+	for child: int in waiting: _pending[child].depends = 0 if instance>0 else -1
+	if not result.ok: core().diagnostic.emit("QUEST start %d: %s"%[order,kind])
+
+func _activate(order: int) -> void:
+	var p: Dictionary = _pending[order]
+	if p.depends<0:
+		_finish(order,"dependency_failed")
+		return
+	if p.depends>0: return
+	var r: Dictionary = p.input
+	var policy: Dictionary = p.source.model.policy
+	var now: Dictionary = core().calendar.query()
+	if not now.ok or now.session!=scope or not now.settled: return
+	var status: String = ports.context(r.duplicate(true),policy.duplicate(),now.timestamp)
+	if scope!=r.session or not _eligible(): return
+	if status=="waiting" and policy.attachment=="wait" and r.wait:
+		p.result.kind = "waiting"
+		return
+	if status=="ready" and r.giver.is_empty() and p.source.model.resources.values().any(func(v): return v.get("selector")=="giver"):
+		status = "missing_giver"
+	if status!="ready" or core().saves.current_character()!=_character or (policy.once and taken(r.definition)):
+		_finish(order,status if status!="ready" else "eligibility_lost")
+		return
+	var q := Pass.new(p.source,r,_serial+1,now.timestamp)
+	if not _attach(q):
+		_finish(order,"binding_failed")
+		return
+	_serial += 1
+	_instances[_serial] = q
+	if not q.wake.is_empty(): _awake.append(_serial)
+	if policy.once: _history[r.definition] = true
+	_finish(order,"committed",_serial)
+	count("notifications")
+	if _observer!=null:
+		var listener: Object = _observer.get_ref()
+		var event := {"session":scope,"character":_character,"instance":_serial,"definition":r.definition,
+			"origin":r.origin,"sequence":r.sequence,"order":order,"timestamp":now.timestamp}
+		if listener==null or listener.quest_started(event)!=true:
+			if scope==r.session and current(): core().diagnostic.emit("QUEST observer failed after start "+str(order))
+
+func advance(owner: RefCounted, packet: Dictionary) -> void:
+	if _busy or (_awake.is_empty() and _pending.is_empty() and _probe.is_empty()): return
+	var c := core()
+	if c._calendar_owner==null or c._calendar_owner.get_ref()!=owner or packet!=c._calendar_current or packet.session!=scope or packet.interval<=_interval or not _eligible(): return
+	_interval = packet.interval
+	_elapsed += packet.elapsed_ns
+	if _elapsed<PERIOD_NS: return
+	_elapsed %= PERIOD_NS
+	_tick()
+
+func _tick() -> void:
+	if _busy or not _eligible(): return
+	var original := scope
+	var began := Time.get_ticks_usec() if not _probe.is_empty() else 0
+	_busy = true
+	count("ticks")
+	# keys() freezes the drain. Insertions by observers and tasks wait.
+	for order: int in _pending.keys():
+		_activate(order)
+		if scope!=original: return
+		if not _eligible(): break
+	if _eligible():
+		for id: int in _awake.duplicate():
+			if not _instances.has(id): continue
+			var q: RefCounted = _instances[id]
+			q.advance(self)
+			if scope!=original: return
+			if q.wake.is_empty() or q.state.terminal or not q.state.fault.is_empty(): _awake.erase(id)
+			if not _eligible(): break
+	_busy = false
+	if began and not _probe.is_empty():
+		var us := Time.get_ticks_usec()-began
+		_probe.us += us
+		_probe.peak_us = maxi(_probe.peak_us,us)
+
+func _wake(id: int) -> void:
+	var pos := _awake.bsearch(id)
+	if pos==_awake.size() or _awake[pos]!=id: _awake.insert(pos,id)
+
+func retry(owner: Object, session: String, id: int, operation: String) -> bool:
+	if not _bind(owner,session) or _busy or not _eligible() or not _instances.has(id): return false
+	var state: Dictionary = _instances[id].state
+	if state.fault.is_empty() or state.fault.get("operation","")!=operation: return false
+	state.fault = {}
+	_wake(id)
+	return true
+
+func _can_remove(owner: Object, session: String, id: int) -> bool:
+	return _bind(owner,session) and not _busy and _instances.has(id) and not core()._save_capture and not core().world.crossing.busy() and not core().placed_people.dispatching(self)
+
+func drop(owner: Object, session: String, id: int, task: String) -> bool:
+	if not _can_remove(owner,session,id): return false
+	var q: RefCounted = _instances[id]
+	var s: Dictionary = q.state.tasks.get(task,{})
+	if s.is_empty() or s.dropped or s.next>0 or not s.claim.is_empty() or not q.state.fault.is_empty(): return false
+	s.dropped = true
+	s.on = false
+	q.rebuild()
+	if q.wake.is_empty(): _awake.erase(id)
+	_detach(q)
+	return true
+
+## End-of-lifetime handoff only. No completion, rewards or tombstone implied.
+func release(owner: Object, session: String, id: int) -> bool:
+	if not _can_remove(owner,session,id): return false
+	var q: RefCounted = _instances[id]
+	if not q.state.fault.is_empty() or q.state.resume>=0: return false
+	for s: Dictionary in q.state.tasks.values():
+		if not s.claim.is_empty() or not s.receipts.is_empty(): return false
+	_detach(q,true)
+	_instances.erase(id)
+	_awake.erase(id)
+	return true

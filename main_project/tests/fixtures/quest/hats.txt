@@ -1,0 +1,15 @@
+QuestFormat: 1
+Quest: Hats
+QRC:
+Message: 1010
+Wearing hat and shades
+
+QBN:
+variable hat
+variable shades
+task $entry entry
+operation @quest:set@1 hat
+operation @quest:set@1 shades
+task _HatAndShades_ legacy
+condition @quest:when@1 hat and shades
+operation @quest:say@1 1010

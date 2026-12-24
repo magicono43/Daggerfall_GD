@@ -1,0 +1,29 @@
+QuestFormat: 1
+Quest: Errand
+DisplayName: The Brass Key
+Start: required deferred repeat
+QRC:
+Message: 1010
+You have found the key.
+
+QBN:
+Person host giver
+variable ready
+variable delivered
+variable seen
+variable other
+task $entry entry
+operation @quest:set@1 ready
+task first event consume talk
+condition @quest:clicked@1 host
+condition @quest:when@1 ready
+operation @quest:set@1 delivered
+operation @quest:say@1 1010
+operation @quest:clear@1 first
+operation @quest:schedule@1 packs/lantern.pack#return
+task second event consume talk
+condition @quest:clicked@1 host
+operation @quest:set@1 other
+task witness event observe talk
+condition @quest:clicked@1 host
+operation @quest:set@1 seen

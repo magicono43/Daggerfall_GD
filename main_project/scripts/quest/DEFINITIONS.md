@@ -1,5 +1,8 @@
 # QUEST static definitions, version 1
 
+[Increment 2 execution](EXECUTION.md) consumes these definitions without
+reparsing them. The reader intentionally retains its static-only contract.
+
 IMP-028 Increment 1 covers QUEST-001, 005 and 006 and the input side of
 008–011, 020 and 023. [DATA v1](../data/FACTION_QUEST_INPUTS.md) owns source
 identity and resolution. [Author steps](../mod/README.md#author-a-quest-pack)
@@ -71,8 +74,8 @@ sources. Missing or unavailable requested entries fail the read.
   opening requirement or an offer authorization.
 * All reads report `runtime_available=false`. Generation must bind concrete
   entities, sites and inventory later. A valid selector with no match is a
-  generation failure. No condition, clock, RNG, instance, reward, acceptance,
-  SAVE participant, migration, debugger or in-world test start is implemented.
+  generation failure. See [runtime admission](EXECUTION.md#admission) for the
+  separate capability result. Publication runs no gameplay effects.
   The existing dungeon flag owner retains its 64 booleans per character.
   Read references do not give scripts permission to write them.
 
@@ -86,7 +89,7 @@ trailing unparsed command arguments are accepted.
 
 The native format begins with `QuestFormat: 1`. Omit that header for the
 supported DFU import. Both use one `Quest: Name`, optional `DisplayName: Title`,
-then `QRC:` and `QBN:` in order. Names and ordinary symbols use ASCII letters,
+optional [Start policy](EXECUTION.md#admission), then `QRC:` and `QBN:` in order. Names and ordinary symbols use ASCII letters,
 digits, underscore and dot. Keywords for headers and declarations ignore
 case. Keys, mappings and command tokens are case-sensitive. Header names do
 not assign identity. A mismatch against the shipped mapping is diagnosed.
@@ -100,6 +103,9 @@ mechanics occurs. Empty bodies and empty programs fail.
 | `variable ready` | Task-visible boolean symbol |
 | `Clock due 01:30` | Positive fixed duration in hours and minutes, 5,400,000 game ms here. The same-named task receives expiry |
 | `Item gift exact dfu-item-000` or `Item gift gold` | Exact ITEM source key or gold resource, with generation deferred |
+| Native `Person host giver` | Bind the exact authorized giver |
+| Native `task visit event consume talk` | One clicked condition, consume or observe, talk or grab. The same explicit interaction suffix is available on legacy mode |
+| Imported `until done performed:` | Stable monitor identity by authored task position, post-pass test of variable, task or flag |
 | `Person host group Questor male` | Occupation group from Quests-Factions, optional male or female |
 | `Place site remote graveyard` | Local or remote Quests-Places building, dungeon or exterior class. Permanent sites and faction-specific guild halls await binding |
 | `Foe enemy is Zombie` | Quests-Foes key. Actor suitability and world binding remain pending |
@@ -109,11 +115,11 @@ mechanics occurs. Empty bodies and empty programs fail.
 Ordinary symbols share one scope except the explicit clock/task pair.
 Forward references are allowed. Imported headless commands form the entry
 task. Native uses `task $entry entry`. Both definitions support immediate
-and scheduled admission by the future owner. An in-task start always
+and scheduled admission by QUEST. An in-task start always
 schedules an independent follow-up. Automatic cycles are unsupported.
-An explicit clear represents rearming. Actual tick admission, trigger
-evaluation, handoff context, cutoff settlement, retries and fault outcomes
-remain with Increments 2–4.
+An explicit clear represents rearming. [Execution](EXECUTION.md#execution-and-interaction)
+defines interleaving, trigger classification and eligibility. Deadline and
+terminal settlement remain open.
 
 ### Command contracts
 
