@@ -152,7 +152,7 @@ func stage_boundary(owner: Object, ticket: Dictionary, layout: Dictionary, route
 	_state = _state.duplicate(true)
 	_state.layout = layout.request.layout
 	_state.area = {"kind":"exterior" if outside else "dungeon"}
-	_state.weather.id = "exterior-daylight" if outside else "m2-interior"
+	_state.weather.id = "pending" if outside else "m2-interior"
 	_state.weather.revision += 1
 	_state.definition = definition
 	_state.access.revision += 1
@@ -517,7 +517,10 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	if payload.get("variants") != [] or payload.get("claims") != []: return fail("Variants and quest claims need their qualified native providers.")
 	if building and payload.weather.get("id") != "m2-interior": return fail("Occupied building must be indoors.")
 	var weather: Dictionary = payload.weather
-	if weather.size() != 4 or weather.get("schema") != "local-static-weather-v1" or not weather.get("id") is String or weather.id.is_empty() or not weather.get("provenance") is Dictionary or weather.provenance.is_empty() or not N.integer(weather.get("revision"),1,9007199254740991): return fail("Explicit saved static authored weather context required.")
+	if weather.get("schema")=="daily-weather-v1":
+		if not _core.get_ref().climate.valid(weather,payload.area.kind): return fail("Invalid daily weather.")
+	elif payload.has("scenario"): return fail("A routed session requires current daily weather.")
+	elif weather.size() != 4 or weather.get("schema") != "local-static-weather-v1" or not weather.get("id") is String or weather.id.is_empty() or not weather.get("provenance") is Dictionary or weather.provenance.is_empty() or not N.integer(weather.get("revision"),1,9007199254740991): return fail("Explicit saved static authored weather context required.")
 	var access: Dictionary = payload.access
 	if access.size() != 3 or not N.integer(access.get("revision"),1,9007199254740991) or typeof(access.get("permitted")) != TYPE_BOOL or access.get("barriers") != []: return fail("Explicit settled access; live barriers need their real provider.")
 	var ownership: Dictionary = payload.ownership
@@ -567,6 +570,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var restored := Routes.restore_position(route.route,world.geography,offset)
 		var point: Variant = payloads.get("base/movement",{}).get("player",{}).get("position")
 		if not restored.ok or not Context.finite_vector(point,Routes.Frame.MAX_LOCAL_METRES) or restored.position.distance_to(Context.unpack(point)) > 0.001 or Routes.travel(route.route,Context.unpack(point),"exterior",offset).get("pixel") != world.geography.pixel: return fail("Saved exterior position and MOVE pose disagree.")
+	if world.weather.get("schema")=="daily-weather-v1" and not _core.get_ref().climate.links(world,payloads.get("base/time",{})): return fail("Weather, geography and saved date disagree.")
 	var linked: Dictionary = discovery.validate_time(_assembly().registry,world.get("knowledge",{}),payloads.get("base/time",{}))
 	if not linked.ok: return linked
 	linked = piles.validate_links(world,payloads.get("base/item",{}))

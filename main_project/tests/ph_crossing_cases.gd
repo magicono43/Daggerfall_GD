@@ -48,14 +48,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage.begins_with("terrain-"):
 		terrain = load("res://tests/terrain_cases.gd").new()
 		if not terrain.install(self): return result()
-	if stage.begins_with("area-") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
+	if stage.begins_with("area-") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","rdb-changed","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-street","town-room","town-changed","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload","incompatible","missing-items","high-changed","poison-changed","quick-changed","lights-changed","expiry-changed","origin-changed"]:
 		expected = Plain.new().decode(FileAccess.get_file_as_bytes(sandbox.path_join("crossing.json"))).value
 		case_mode = "installed" if stage == "incompatible" else ("stock" if stage in ["missing-items","high-changed","poison-changed"] else expected.mode)
 	if case_mode in ["rdb-mod","rdb-mod-play"] or stage == "rdb-changed":
 		check("installed gates and loose offset",true,load("res://tests/classic_dungeon_cases.gd").install(self))
 		if not result().ok: return result()
 	if stage.begins_with("town-"):
-		check("ordinary town content setup",true,load("res://tests/settlement_cases.gd").install(self))
+		if stage.begins_with("town-fast"):
+			check("travel content setup",true,load("res://tests/fast_travel_cases.gd").install(self))
+		else:
+			check("ordinary town content setup",true,load("res://tests/settlement_cases.gd").install(self))
 		if not result().ok: return result()
 	if case_mode.begins_with("origin"):
 		var course := "exterior_area_cases" if case_mode.begins_with("origin-areas") else "world_origin_cases"
@@ -117,7 +120,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		return result()
 	if stage in ["origin-review","origin-areas-review","origin-areas-invalid"] and not origin_cases.recover(self): return result()
 	if stage == "terrain-review" and not terrain.recover(self): return result()
-	if stage in ["town-invalid","town-auto-mod","town-map-invalid"] and not load("res://tests/settlement_cases.gd").recover(self): return result()
+	if stage in ["town-invalid","town-auto-mod","town-map-invalid","town-fast-invalid"] and not load("res://tests/settlement_cases.gd").recover(self): return result()
 	if stage == "expiry-review" and not disposition.recover(): return result()
 	if stage == "lights-review" and not disposition.mods.recover(self): return result()
 	check("complete publication",true,host.controller.prepared_content.ok)
@@ -145,6 +148,17 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if stage in ["rdb-inputs","rdb-mod"]:
 		load("res://tests/classic_dungeon_cases.gd").new().inputs(self)
 		return result()
+	if stage=="town-fast-invalid":
+		var policy: Dictionary = host.controller.providers.definitions.point_query("world.arrivals",{"op":"travel","host":"packs/ph#exterior"})
+		check("valid winners preserved",true,policy.ok and policy.policy.inn==9 and policy.policy.foot==200)
+		var locked: RefCounted = host.controller.providers.definitions
+		var published: int = locked.content_ticket()
+		check("active publication refuses staging","locked",locked.prepare(host.controller.mods,false).get("kind"))
+		check("valid policy still readable",true,published==locked.content_ticket() and policy==locked.point_query("world.arrivals",{"op":"travel","host":"packs/ph#exterior"}))
+		return result()
+	if stage=="town-fast-route":
+		load("res://tests/fast_travel_cases.gd").new().routes(self)
+		return result()
 	if stage == "town-map-inputs":
 		load("res://tests/map_name_cases.gd").run(self,host.controller.providers.definitions)
 		return result()
@@ -165,7 +179,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	host.get_tree().process_frame.connect(_sample_frame)
 	if stage == "remains-read":
 		await disposition.read_back(self)
-	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
+	elif (stage.begins_with("area-") and stage != "area-removed") or stage in ["rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
@@ -192,10 +206,15 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if origin_cases != null: origin_cases.finish(self)
 	core.world.crossing.observer = Callable()
 	host.get_tree().process_frame.disconnect(_sample_frame)
-	if stage.begins_with("town-map") and not result().ok:
+	if (stage.begins_with("town-map") or stage.begins_with("town-fast")) and not result().ok:
 		if shell.place_map.active(): shell.place_map.close()
 		if shell.automap_view.active(): shell.automap_view.close()
 	if core.snapshot().ready and not core.world.crossing.busy(): await return_title()
+	if stage.begins_with("town-fast") and not observations.get("finished",[]).is_empty():
+		var old: Dictionary = observations.finished[0][0]
+		var travel: RefCounted = core.travel
+		check("retirement clears travel and climate",true,not travel.active() and travel._draft.is_empty() and travel.fare._pending.is_empty() and core.climate.view.is_empty())
+		check("retired work cannot move or pay",true,not travel.paying(old.session,old.id) and not travel.placing(old.session,old.id) and not travel.retry(shell.recovery,old.id))
 	return result()
 
 func result() -> Dictionary:
@@ -547,6 +566,9 @@ func _play() -> void:
 		await load("res://tests/classic_dungeon_cases.gd").new().outside(self)
 		return
 	if stage.begins_with("town-"):
+		if stage.begins_with("town-fast"):
+			await load("res://tests/fast_travel_cases.gd").new().outside(self,false)
+			return
 		await load("res://tests/settlement_cases.gd").new().outside(self)
 		return
 	if disposition != null: await disposition.check_outside(self)
@@ -860,6 +882,7 @@ func _facts() -> Dictionary:
 		"piles":w.piles.records.keys(),"current":actor.current.duplicate(true),"notes":map.get("notes",{}).size(),
 		"highlights":map.get("highlights",{}).size(),"equipment":core.interactions._context.inventory.duplicate(true)}
 	if stage.begins_with("town-"):
+		if stage.begins_with("town-fast"): facts.merge(load("res://tests/fast_travel_cases.gd").facts(self))
 		facts["effect_sources"] = core.timed_effects._states.get(core.player_actor,{}).duplicate(true)
 		if case_mode.begins_with("town-map"):
 			facts["assignments"] = w._state.knowledge.discovery.assignments.duplicate(true)
@@ -898,9 +921,21 @@ func _save(label: String) -> bool:
 				invalid.traversal[field] = 2 if field == "serial" else "wrong"
 				check("reject forged traversal "+field,false,core.world.save_validate(invalid).ok)
 		if stage.begins_with("town-"):
-			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else ("Burgley" if case_mode in ["town-auto","town-map-mod"] else "Gothway Garden")
+			var town := "Crossroads" if case_mode in ["town-mod","town-loose"] else ("Burgley" if case_mode in ["town-auto","town-map-mod","town-fast-writer","town-fast-mod"] else "Gothway Garden")
 			check("public save label "+label,town,captured.labels.known_location)
 			if case_mode.begins_with("town-map"): load("res://tests/map_cases.gd").preflight(self,captured.payload)
+			if case_mode.begins_with("town-fast"):
+				var broken: Dictionary = captured.payload.duplicate(true)
+				broken.weather.groups["Woodlands"] = "NotAClimate"
+				check("invalid weather row",false,core.world.save_validate(broken).ok)
+				broken.weather = {"schema":"local-static-weather-v1","id":"dry","revision":1,"provenance":{"source":"test"}}
+				check("static weather cannot replace a daily result",false,core.world.save_validate(broken).ok)
+				broken.weather = captured.payload.weather.duplicate(true)
+				broken.weather.id = "Sunny" if broken.weather.id!="Sunny" else "Rain"
+				check("wrong local sky",false,core.climate.links(broken,core.calendar.query()))
+				broken.weather = captured.payload.weather.duplicate(true)
+				broken.weather.day += 1
+				check("wrong date",false,core.climate.links(broken,core.calendar.query()))
 			if label == "occupied":
 				for field: String in ["placement","entrance","return_id","instance","host","visit"]:
 					var bad_child: Dictionary = captured.payload.duplicate(true)
@@ -972,7 +1007,7 @@ func _reader() -> void:
 		observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
 		check("incompatible bed cannot reveal or replay",true,observed.is_empty() and not core.snapshot().ready and not core.gates.simulation() and boundaries.is_empty() and outcomes.is_empty() and observations.refusal.get("reconstruction_failure",{}).get("reason") == "Saved terrain support changed.")
 		return
-	if stage.begins_with("rdb-") and observed.is_empty(): observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
+	if (stage.begins_with("rdb-") or stage.begins_with("town-fast")) and observed.is_empty(): observations.refusal = core._receipts.get(core.last_intent.id,{}).get("result",{})
 	check("separate process reconstructed",true,core.snapshot().ready and observed.size() == 1)
 	if observed.is_empty(): return
 	var after: Dictionary = observed[0]
@@ -1016,6 +1051,9 @@ func _reader() -> void:
 		if result().ok: await load("res://tests/classic_dungeon_cases.gd").new().restored(self)
 		return
 	if stage.begins_with("town-"):
+		if stage.begins_with("town-fast"):
+			if result().ok: await load("res://tests/fast_travel_cases.gd").new().outside(self,true)
+			return
 		if result().ok: await load("res://tests/settlement_cases.gd").new().restored(self)
 		return
 	if stage == "area-map":

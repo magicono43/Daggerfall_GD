@@ -1,0 +1,682 @@
+extends RefCounted
+const Route = preload("res://scripts/time/travel_route.gd")
+const Policy = preload("res://scripts/data/travel_policy.gd")
+const Fare = preload("res://scripts/econ/travel_fare.gd")
+const Map = preload("res://tests/map_cases.gd")
+const HOME := Map.SITE
+const AWAY := Map.BURG
+const WALK := {"cautious":true,"inn":true}
+var map := Map.new()
+var towns := preload("res://tests/settlement_cases.gd").new()
+class LostAcknowledgment extends Fare:
+	var attempts := 0
+	func complete(owner: Object, outcome: Dictionary) -> Dictionary:
+		attempts += 1
+		var response := super.complete(owner,outcome)
+		return {"ok":false} if attempts==1 else response
+
+class Boundary:
+	var id: String
+	var at: int
+	var scope: String
+	var applied := 0
+	var receipt := {}
+	func service() -> Dictionary:
+		return {"provider":self,"lifetime":"session","ready":true,"calendar_due_work":true,
+			"calendar_schedule":{"id":id,"version":1,"after":[],"interacts":[]}}
+	func calendar_schedule_current(session: String, version: int) -> bool: return session==scope and version==1
+	func calendar_next_due(p: Dictionary) -> Dictionary:
+		if applied==0 and p.start<at and at<=p.endpoint: return {"kind":"due","timestamp":at,"occurrence":id,"revision":1}
+		return {"kind":"none"}
+	func calendar_due_current(_packet: Dictionary) -> Dictionary: return {"kind":"current","revision":1}
+	func calendar_apply_due(p: Dictionary) -> Dictionary:
+		applied += 1
+		receipt = p.duplicate(true)
+		receipt.kind = "interrupted" if id=="boundary-a" else "completed"
+		return receipt.duplicate(true)
+	func calendar_due_outcome(_p: Dictionary) -> Dictionary: return receipt.duplicate(true)
+	func calendar_release_due(_p: Dictionary) -> Dictionary:
+		receipt = {}
+		return {"ok":true}
+
+var providers := []
+func _interrupt(c: RefCounted, start: int) -> bool:
+	var queue: RefCounted = c.calendar.scheduler
+	var all := []
+	for entry: Dictionary in queue.bindings.values():
+		all.append({"provider":entry.provider.get_ref(),"lifetime":"session","ready":true,"calendar_due_work":true,"calendar_schedule":entry.declaration})
+	for id in ["boundary-a","boundary-b","boundary-c"]:
+		var due := Boundary.new()
+		due.scope = c.gates.session
+		due.at = start+1800000+int(id=="boundary-c")
+		due.id = id
+		providers.append(due)
+		all.append(due.service())
+	queue.budget = 3
+	return queue.bind(all).ok
+
+var events := []
+var finished := []
+var obstacles := {}
+var registry: RefCounted
+
+const Mods = preload("res://tests/ph_crossing_mods.gd")
+const LOCAL_WARNING := "Road fever may worsen. Continue?"
+static func _policy(travel: Dictionary) -> Dictionary:
+	return Mods.envelope(Mods.DOMAIN,"packs/ph","patch",[{"id":"entrance","value":{"travel":travel}}])
+
+static func _marker(x: int) -> Dictionary:
+	var marker := {"id":"garden-road","position":[x,0.91,-58.575],"yaw":-90}
+	return Mods.envelope(Mods.DOMAIN,"packs/classic","patch",[{"id":"gothway","value":{"markers":[marker]}}])
+
+static func install(h) -> bool:
+	if h.stage not in ["town-fast-mod","town-fast-mod-read","town-fast-invalid"]: return true
+	var mods: RefCounted = h.host.controller.mods
+	var root: String = mods.root.path_join("Mods/Roads")
+	var config := {"manifest_version":1,"id":"roads","version":"1.0.0","name":"Roads",
+		"capabilities":["data.dungeon-crossing-v1","data.automap-profile-v1"],
+		"content":["roads.json","garden.json","messages.json"]}
+	var rules := {"foot":200,"inn":7,"wait":850,"recovery":["health","fatigue"],"weather":{"Woodlands":{"winter":{"Snow":1}}}}
+	var style := {"trip_keys":{"begin":KEY_G},"translations":{"default":{"warning":LOCAL_WARNING}}}
+	if not Mods._put(root.path_join("mod.json"),config): return false
+	if not Mods._put(root.path_join("roads.json"),_policy(rules)): return false
+	if not Mods._put(root.path_join("garden.json"),_marker(407)): return false
+	if not Mods._put(root.path_join("messages.json"),Mods.envelope("loc.automap","profiles","patch",[{"id":"default","value":{"places":style}}])): return false
+	var overrides: String = mods.root.path_join("Overrides")
+	if not Mods._put(overrides.path_join("night.json"),_policy({"inn":9})): return false
+	if h.stage=="town-fast-invalid":
+		if not Mods._put(overrides.path_join("z-bad-rate.json"),_policy({"foot":-2})): return false
+		if not Mods._put(overrides.path_join("z-bad-site.json"),_policy({"closed":["packs/classic#place-99999"]})): return false
+		if not Mods._put(overrides.path_join("z-bad-street.json"),_marker(999)): return false
+	return Mods._enable(mods,"roads")
+
+func _grid(p: Vector2i) -> Dictionary:
+	if p.x<0 or p.y<0 or p.x>=8 or p.y>=8: return {"ok":false,"kind":"out_of_bounds"}
+	if obstacles.get(p)=="missing": return {"ok":false}
+	return {"ok":true,"category":obstacles.get(p,"Desert"),"region":"west" if p.x<2 else "east"}
+
+func _stock(p: Vector2i) -> Dictionary:
+	return registry.point_query("geography.inputs",{"op":"travel","pixel":[p.x,p.y]})
+
+func _path(x: int,y: int,options := WALK) -> Dictionary:
+	return Route.calculate({"id":"a","pixel":Vector2i.ZERO},{"id":"b","pixel":Vector2i(x,y)},options,Policy.STOCK,_grid,1)
+
+func routes(h) -> void:
+	registry = h.host.controller.providers.definitions
+	var policy: Dictionary = registry.point_query("world.arrivals",{"op":"travel","host":"packs/ph#exterior"})
+	h.check("host policy ready",true,policy.ok)
+	if not policy.ok: return
+	var sheet: Dictionary = h.host.controller.providers.automap_art.sheet("travel")
+	h.check("DFU stock TRAV0I04",true,sheet.ok and sheet.texture.get_size()==Vector2(223,96))
+	for p in [Vector2i(109,159),Vector2i(110,159),Vector2i(111,159)]:
+		var sample := _stock(p)
+		h.observations[str(p)] = sample
+		h.check("dry travel cell "+str(p),true,sample.ok and sample.category!="Ocean")
+	for id in [HOME,AWAY]:
+		var site: Dictionary = registry.point_query("world.arrivals",{"op":"area","site":id,"host":"packs/ph#exterior"})
+		h.check("real approaches "+id,true,site.ok and not site.area.markers.is_empty())
+		if site.ok: h.observations[id] = [site.area.pixel,site.area.markers]
+	if not h.result().ok: return
+	for p in [Vector2i(3,3),Vector2i(3,0),Vector2i(0,3)]:
+		var route := _path(p.x,p.y)
+		h.check("destination included "+str(p),true,route.ok and route.segments.size()==3 and route.segments.back().pixel==p and route.minutes==324)
+	var local := _path(0,0)
+	h.check("same-pixel identities",true,local.ok and local.minutes==0 and local.origin.id!=local.destination.id)
+	for i in range(1,4): obstacles[Vector2i(i,0)] = "Woodlands"
+	var odd := _path(3,0,{"inn":false,"cautious":false})
+	h.check("cumulative rounding",[60,61,60],odd.segments.map(func(v):return v.minutes))
+	h.check("political boundary",["west","east","east"],odd.segments.map(func(v):return v.region))
+	var custom := Policy.merge(Policy.STOCK,{"rounding":"ceil"})
+	h.check("validated alternate rounding",true,Policy.validate(custom).is_empty() and not Policy.validate({"rounding":"wrong"}).is_empty())
+	var raised := Route.calculate(odd.origin,odd.destination,odd.options,custom,_grid,1)
+	# Ceiling at each division gives a 105 minute land step, then 124 camping.
+	h.check("alternate deterministic segments",true,raised.minutes==186 and raised.segments.map(func(v):return v.minutes)==[62,62,62])
+	obstacles.clear()
+	obstacles[Vector2i(1,0)] = "Ocean"
+	var detour := _path(2,0)
+	h.check("coastal detour stable",true,detour.ok and detour.detour and detour==_path(2,0) and detour.minutes==432)
+	h.observations.detour = detour
+	var sea := _path(2,0,WALK.merged({"ship":true}))
+	h.check("authored ship assumptions",true,sea.ok and sea.sea==51 and sea.ocean_samples==1)
+	obstacles[Vector2i(0,1)] = "Ocean"
+	h.check("sealed inland start","no_path",_path(2,0).reason)
+	obstacles[Vector2i(1,0)] = "missing"
+	h.check("missing data","missing",_path(2,0).reason)
+	obstacles.clear()
+	var rates := {"Desert":108,"Desert2":108,"Mountain":116,"Rainforest":124,"Swamp":124,"Subtropical":112,"MountainWoods":104,"Woodlands":104,"HauntedWoodlands":104}
+	for name_: String in rates:
+		obstacles[Vector2i(1,0)] = name_
+		var minutes: int = rates[name_]
+		h.check("one step "+name_,minutes,_path(1,0).minutes)
+	obstacles.clear()
+	h.check("horse precedes cart",54,_path(1,0,WALK.merged({"horse":true,"cart":true})).minutes)
+	h.check("cart",80,_path(1,0,WALK.merged({"cart":true})).minutes)
+	var checkpoint = preload("res://scripts/char/skill_advancement.gd")
+	h.check("exactly six hours",false,checkpoint.checkpoint_due("vanilla-ranked-v1",21600000,360))
+	h.check("one millisecond later",true,checkpoint.checkpoint_due("vanilla-ranked-v1",21600001,360))
+	h.check("live does not double check",false,checkpoint.checkpoint_due("live",21600001,360))
+	var passives = preload("res://scripts/magic/career_passives.gd")
+	for instant in [21599999,21600000,64799999,64800000]:
+		var exposure: Dictionary = passives.exposure(instant,{"outside":true,"holy":false,"prison":false,"dungeon":false},{"dawn_hour":6,"dusk_hour":18})
+		h.check("daylight "+str(instant),instant>=21600000 and instant<64800000,exposure.sun)
+	h.check("no regeneration class",true,preload("res://scripts/char/rest_recovery.gd").recovery_traits({},{"ability_spell_points":8}).no_magicka)
+	var land := [{"region":"west","minutes":1440,"mode":"land"}]
+	h.check("one day",5,Fare.price(land,true,5).gold)
+	land.append({"region":"east","minutes":1,"mode":"land"})
+	h.check("one day and one minute",10,Fare.price(land,true,5).gold)
+	h.check("waiver at join",5,Fare.price(land,true,5,{"east":true}).gold)
+	h.check("camp",0,Fare.price(land,false,5).gold)
+	h.check("free",0,Fare.price(land,true,0).gold)
+	var slow := Fare.price([{"mode":"land","minutes":144000001,"region":"west"}],true,7)
+	h.check("aggregated slots",true,slow.slots==100001 and slow.gold==700007)
+	var long_path := Route.calculate({"id":"a","pixel":Vector2i.ZERO},{"id":"b","pixel":Vector2i(8300,0)},WALK,policy.policy,func(_p):return {"ok":true,"category":"Woodlands","region":"r"},1)
+	h.check("bounded search gives no false impossibility",true,long_path.reason=="incomplete" and long_path.visited==8192)
+	for length in [2,400]:
+		var start := Time.get_ticks_usec()
+		var result := Route.calculate({"id":"a","pixel":Vector2i.ZERO},{"id":"b","pixel":Vector2i(length,0)},WALK,policy.policy,func(_p):return {"ok":true,"category":"Woodlands","region":"r"},1)
+		h.observations["grid_"+str(length)] = [Time.get_ticks_usec()-start,result.visited,result.minutes]
+		h.check("linear samples "+str(length),length,result.visited)
+
+static func carried(c: RefCounted) -> Dictionary:
+	var payer: Dictionary = c.interactions.player_inventory_context(c.gates.session,c.player_actor)
+	if not payer.ok: return {}
+	var context: Dictionary = payer.context
+	var owner: Object = payer.requester.get_ref()
+	var measure: Dictionary = c.items.capacity.projection(owner,context,context.inventory)
+	var wallet: Dictionary = preload("res://scripts/ui/inventory_currency.gd").snapshot_context(c,owner,context)
+	if not measure.ok or not wallet.ok: return {}
+	return {"load":measure.load,"coins":wallet.quantity}
+
+static func facts(h) -> Dictionary:
+	var c: RefCounted = h.core
+	var coins := {}
+	for row: Dictionary in c.items._possessions.values():
+		if row.has("money"): coins[c.items._id_key(row.id)] = [row.profile,row.quantity,row.revision,row.custody.duplicate(true)]
+	return {"weather":c.world._state.weather.duplicate(true),"coins":coins,"fraction":c.calendar.query().fraction,
+		"progression":c.actors._actors[c.player_actor].record.progression.duplicate(true),"conditions":c.conditions._states.duplicate(true)}
+
+static func funds(c: RefCounted) -> int:
+	return c.travel.fare.terms(c.gates.session,c.player_actor,{"ok":true,"gold":0}).get("funds",-1)
+
+func outside(h, loaded: bool) -> void:
+	var terrain := preload("res://tests/terrain_play_cases.gd").new()
+	var w: RefCounted = h.core.world
+	h.observations.placements = []
+	if not await terrain._settle(h): return
+	if not loaded:
+		var a: Dictionary = w.residency.site(HOME).area
+		var x: float = a.center[0]+318.6
+		if not await terrain._place(h,x,430,180): return
+		if not await terrain._place(h,x,a.center[2]-58.575,-90): return
+	if not await terrain._settle(h) or not await towns._settle_streets(h,"origin_street"): return
+	var place := AWAY if loaded else HOME
+	var target := HOME if loaded else AWAY
+	if loaded and h.stage=="town-fast-reader" and not await _shop(h): return
+	h.observations.departure = [w.spatial.context(w._scope),facts(h),h.core.calendar.query(),h.core.climate.view,h.core.gates._holds.duplicate(true)]
+	h.check("actual street",place,w.presence(w._scope).town)
+	h.check("known destination",true,w.discovery.exact(w._scope,target))
+	h.check("real player tender",145 if loaded and h.stage=="town-fast-reader" else (150 if not loaded else 141),funds(h.core))
+	h.check("activity binding",true,h.core.calendar._activities.has("fast-travel"))
+	if not h.result().ok: return
+	if h.stage=="town-fast-live":
+		h.shell.windows.no_ui_pause = true
+		await map.press(h,KEY_M)
+		h.check("live World Map",true,h.shell.place_map.active() and h.core.gates.simulation())
+		if not h.result().ok: return
+	elif not await map._open(h,KEY_M,"world"): return
+	var v: Control = h.shell.place_map
+	if h.stage=="town-fast-retry":
+		# Controlled regional dawn at 14:00 and dusk at 15:00. The MAGIC
+		# career provider must apply its 12-point hourly pulse at dawn only.
+		var passive: RefCounted = h.core.timed_effects.career
+		passive._traits.sun = true
+		passive._period = 3600000
+		h.core.climate.policy = h.core.climate.policy.merged({"schedules":{"default":[14,15,17,8]}},true)
+		h.check("controlled dawn",true,h.core.climate.establish(w._scope) and not h.core.climate.view.daylight and passive.refresh_environment().ok)
+	if h.stage in ["town-fast-mod","town-fast-retry","town-fast-reader","town-fast-interrupt"]:
+		h.check("controlled deficits through CHAR",true,h.shell.ground.retry_activity().ok and _drain(h.core,"health") and _drain(h.core,"magicka"))
+		if not h.result().ok: return
+	await map.press(h,KEY_F)
+	if v.dialog.editor==null:
+		h.check("Find",true,false)
+		return
+	v.dialog.editor.text = "Gothway Garden" if loaded else "Burgley"
+	await map.press(h,KEY_ENTER)
+	if v.dialog.kind=="choices":
+		var index: int = v.dialog.rows.map(func(row):return row.id).find(target)
+		h.observations.choices = [v.dialog.rows.size(),index]
+		if index>=0 and index<v.dialog.entries.size(): v.dialog.entries[index].grab_focus()
+		var started := Time.get_ticks_usec()
+		h.key(KEY_ENTER,true)
+		h.observations.first_quote_us = Time.get_ticks_usec()-started
+		await h.frames(2)
+		h.key(KEY_ENTER,false)
+		await h.frames(2)
+	if not h.core.travel._draft.is_empty():
+		h.observations.visited = h.core.travel._draft.terms.route.visited
+	h.observations.selected = v.destinations.preview().get("destination",{})
+	h.check("exact selected",target,v.destinations.preview().get("site",""))
+	var host: Dictionary = w.spatial._route
+	if not loaded:
+		var arch: Dictionary = w.crossing.travel_plan(host.site,[int(host.pixel[0]),int(host.pixel[1])])
+		var door: Dictionary = w._assembly().traversal_binding(w._ticket,host.doorway)
+		h.observations.arch = [arch,host.pixel,door.get("ok"),door.get("layout_position"),door.get("route",{}).get("version"),host.version]
+		h.check("validated host arch for PH",true,arch.ok and arch.targets[0].marker==host.doorway)
+	var approach: Dictionary = w.residency.site(target)
+	var marker: Vector3 = w.crossing.Frame.vector(approach.area.markers[0].position)
+	h.observations.approach = [w.crossing.busy(),w.crossing._permitted(),w.playability_failure(w._scope),w.residency.waiting(),marker,w.crossing.Routes.exterior_point(w.spatial._route,marker),w.crossing.Frame.origin_bounded(marker)]
+	h.observations.setup = [v.dialog.kind,v.dialog.token,h.core.gates._holds.duplicate(true),w.crossing.travel_plan(target,approach.area.pixel)]
+	if h.stage=="town-fast-live":
+		var ground: RefCounted = h.shell.ground
+		h.observations.motion = [ground.frame_ready(),ground.travel_preview_ready(w._scope),ground.crossing_ready(w._scope),ground._pending.is_empty(),ground._must_settle,w.crossing._settled(w._scope,true),h.core.placement.air.airborne]
+	h.check("checked quote",true,v.dialog.kind=="preview" and v.dialog.token.get("ok",false))
+	await map.capture(h,"quote")
+	if not h.result().ok or h.stage=="town-fast-setup":
+		if v.active(): v.close()
+		return
+	if h.stage=="town-fast-live" and h.result().ok:
+		var opened: int = h.core.travel._draft.terms.start
+		await h.frames(8)
+		h.check("ordinary clock runs while reading",true,h.core.calendar.committed_ms(w._scope)>opened)
+	if h.stage=="town-fast-arch":
+		await map.press(h,KEY_E)
+		v.select_place(host.site,"picker")
+		h.observations.home_quote = v.dialog.token
+		h.check("known Privateer's Hold",true,v.dialog.kind=="preview" and v.dialog.token.get("ok",false) and v.dialog.token.site==host.site)
+		if h.result().ok: await _ride(h,v,host.site,false)
+		return
+	if h.stage=="town-fast-quote":
+		await _refusals(h,v)
+		if v.active(): v.close()
+		return
+	var modified: bool = h.stage.begins_with("town-fast-mod")
+	if modified:
+		if not loaded:
+			var effect := _poison(h,h.core)
+			if effect.is_empty(): return
+			effect.knowledge = "identified"
+			h.core.conditions._publish(h.core.player_actor)
+			await map.press(h,KEY_S)
+			await map.press(h,KEY_G)
+			h.check("translated popup displayed",true,v.dialog.trip.modal=="warning" and v.dialog.trip.pane.get_child(0).get_child(0).get_child(0).text==LOCAL_WARNING)
+			if not h.result().ok: return
+			await map.capture(h,"localized")
+			await map.press(h,KEY_N)
+			h.core.conditions._states.erase(h.core.player_actor)
+			h.core.conditions._publish(h.core.player_actor)
+			await map.press(h,KEY_S)
+		h.check("installed speed and wait, loose fare",true,v.dialog.token.minutes==1010 and v.dialog.token.wait==850 and v.dialog.token.gold==9)
+		h.check("retained resolved weather","Snow",h.core.climate.view.weather)
+		h.check("travel shortcut",KEY_G,int(v.settings.trip_keys.begin))
+		await map.press(h,KEY_B)
+		h.check("replaced shortcut cannot confirm",true,v.active() and not h.core.travel.active())
+		if not h.result().ok: return
+	if loaded:
+		await map.press(h,KEY_S)
+		await map.press(h,KEY_N)
+		await map.capture(h,"camp")
+		h.check("free reckless camp",true,v.dialog.token.ok and v.dialog.token.gold==0 and v.dialog.token.minutes==(943 if modified else 121))
+	elif h.stage!="town-fast-mod":
+		h.check("paid cautious inn",true,v.dialog.token.gold==5 and v.dialog.token.minutes==208 and v.dialog.token.slots==1)
+	if not h.result().ok: return
+	await _ride(h,v,target,loaded)
+
+var issued := {}
+func vital_operation_current(r: Dictionary) -> bool: return issued==r
+
+func _drain(c: RefCounted, pool: String) -> bool:
+	var id := "travel-test"
+	var auth: Dictionary = c._validate_vital_bindings([{"owner":"MAGIC","lifetime":"session","vital_intake":id,"provider":self}])
+	if not auth.ok: return false
+	c._vital_bindings.merge(auth.bindings)
+	var v: Dictionary = c.actors.vital_projection(c.gates.session,c.player_actor)
+	issued = {"schema":"vital-intake-v1","session":v.session,"actor":v.actor,"caller":id,"operation":id+"-"+pool,
+		"content":v.content,"revision":v.revision,"action":"drain","pool":pool,"unit":"points","amount":3,
+		"attribution":{"source":id,"cause":"controlled-drain","component":pool}}
+	var intake: Dictionary = c.actors.vital_intake(self,issued)
+	if intake.ok: c.actors.acknowledge_vital(self,issued)
+	if intake.ok: c.actors.release_vital(self,issued)
+	c._vital_bindings.erase(get_instance_id())
+	issued = {}
+	return intake.ok and intake.applied==3
+
+func _poison(h, c: RefCounted) -> Dictionary:
+	var illness: RefCounted = c.conditions
+	var model: Dictionary = illness.model("inflict-poison-nux-vomica")
+	h.check("real poison profile",true,model.ok)
+	if not model.ok: return {}
+	var profile: String = model.value.candidates[0].profile
+	var actor: String = c.player_actor
+	# DEV-only waiting onset. MAGIC owns the resulting knowledge projection.
+	illness._application = {"operation":"fast-poison","phase":"create","model":model.value,"actor":actor,"profile":profile,"profile_model":model.value.profiles[profile],
+		"source":{"kind":"spell","caster":actor,"spell":"test","cast":"near","effect":"inflict-poison-nux-vomica"},"onset":1,"remaining":2}
+	var created: Dictionary = illness._apply()
+	h.check("waiting condition",true,created.ok and illness.release("fast-poison").ok)
+	if not h.result().ok: return {}
+	return illness._states[actor].values()[0]
+
+func _refusals(h, v: Control) -> void:
+	var c: RefCounted = h.core
+	var t: RefCounted = c.travel
+	var w: RefCounted = c.world
+	var panel: Control = v.dialog.trip
+	var now: int = c.calendar.query().timestamp
+	var beginning := [w.spatial.point(),facts(h).coins]
+	var before: Dictionary = v.dialog.token.duplicate()
+	var first: Dictionary = t._draft.terms.route
+	h.check("resolved stock segments",true,first.segments.map(func(r): return [r.pixel,r.minutes,r.region,r.terrain])==[
+		[Vector2i(110,159),104,"packs/classic#region-17","Woodlands"],[Vector2i(111,159),104,"packs/classic#region-17","Woodlands"]])
+	var idle := Time.get_ticks_usec()
+	await h.frames(18)
+	h.observations.map_idle = [Time.get_ticks_usec()-idle,t._serial]
+	h.check("no idle quote or automatic departure",true,before==v.dialog.token and not t.active())
+	await map.click(h,panel.controls.inn,Vector2.INF,MOUSE_BUTTON_WHEEL_UP)
+	h.check("wheel selects free cautious camp",true,v.dialog.token.gold==0 and v.dialog.token.minutes==242)
+	await map.click(h,panel.controls.camp,Vector2.INF,MOUSE_BUTTON_WHEEL_DOWN)
+	h.check("opposite wheel restores inn",true,v.dialog.token.gold==5 and v.dialog.token.minutes==208)
+	if not h.result().ok: return
+	var opts := []
+	for code in [KEY_S,KEY_N,KEY_N,KEY_S]:
+		var started := Time.get_ticks_usec()
+		h.key(code,true)
+		opts.append([v.dialog.token.minutes,v.dialog.token.gold,Time.get_ticks_usec()-started])
+		h.key(code,false)
+		await h.frames(1)
+	h.observations.toggles = opts
+	h.check("stock terms",[[104,5],[121,0],[104,5],[208,5]],opts.map(func(row):return row.slice(0,2)))
+	h.check("superseded revision rejected",false,t.begin(v.destinations,before.revision,true).ok)
+	await map.press(h,KEY_T)
+	h.check("ship visible but unavailable","ship",panel.modal)
+	await map.press(h,KEY_ESCAPE)
+	if not h.result().ok: return
+	# Controlled live capability/price change between the two checks.
+	var original: Dictionary = c.climate.policy
+	c.climate.policy = original.merged({"inn":151},true)
+	await map.press(h,KEY_B)
+	h.check("changed terms require consent",true,panel.modal=="changed" and v.dialog.token.gold==151)
+	await map.press(h,KEY_ENTER)
+	await map.press(h,KEY_B)
+	h.check("funds message","funds",panel.modal)
+	await map.capture(h,"funds")
+	await map.press(h,KEY_ENTER)
+	c.climate.policy = original
+	if not h.result().ok: return
+	var illness: RefCounted = c.conditions
+	var actor: String = c.player_actor
+	var effect := _poison(h,c)
+	if effect.is_empty(): return
+	effect.knowledge = "hidden"
+	illness._publish(actor)
+	await map.press(h,KEY_S)
+	h.check("no hidden warning",false,v.dialog.token.warning)
+	effect.knowledge = "identified"
+	illness._publish(actor)
+	await map.press(h,KEY_B)
+	h.check("newly known risk replaces acceptance",true,panel.modal=="changed" and v.dialog.token.warning)
+	if not h.result().ok: return
+	await map.press(h,KEY_ESCAPE)
+	await map.press(h,KEY_B)
+	h.check("sickness consent",true,panel.modal=="warning" and v.dialog.entries[0].has_focus())
+	await map.capture(h,"warning")
+	await map.press(h,KEY_N)
+	h.check("decline stays at setup",true,panel.modal.is_empty() and not v.trip_options.cautious)
+	illness._states.erase(actor)
+	illness._publish(actor)
+	await map.press(h,KEY_S)
+	h.check("no side effects on decline",true,[w.spatial.point(),facts(h).coins]==beginning and c.calendar.query().timestamp==now and not t.active())
+	var revision: int = v.dialog.token.revision
+	var choice: RefCounted = v.destinations
+	h.key(KEY_E,true)
+	h.check("exit release required","preview",v.dialog.kind)
+	h.key(KEY_E,false)
+	await h.frames(2)
+	h.check("closed stale quote",true,v.active() and v.dialog.layer.is_empty() and not t.begin(choice,revision,true).ok and t._draft.is_empty())
+	if not h.result().ok: return
+	# Give this otherwise permanently known site a temporary exact grant.
+	var d: RefCounted = w.discovery
+	var mark: Dictionary = d.site(w._scope,AWAY)
+	var source: int = d._exact[AWAY]
+	var record: Dictionary = d._record(mark.site)
+	record.grants["test/limited"] = {"precision":"exact","until":str(now)}
+	d._watch("sites",AWAY,"test/limited",now)
+	d._expire(now)
+	h.check("surviving exact source",true,d.exact(w._scope,AWAY))
+	d._exact.erase(AWAY)
+	record = d._record(mark.site)
+	record.grants["test/limited"] = {"precision":"exact","until":str(now)}
+	d._refresh(AWAY,record.grants)
+	d._watch("sites",AWAY,"test/limited",now)
+	v.select_place(AWAY,"search")
+	revision = v.dialog.token.revision
+	d._expire(now)
+	h.check("expired grant cannot authorize Begin",true,not t.begin(choice,revision,true).ok and not choice.preview().ok and not t.active())
+	d._exact[AWAY] = source
+	d._changed()
+	v.refresh()
+	h.check("expiry spends nothing",true,[w.spatial.point(),facts(h).coins]==beginning and c.calendar.query().timestamp==now)
+
+func _shop(h) -> bool:
+	var w: RefCounted = h.core.world
+	var owner: Dictionary = w.residency._jobs.get(AWAY+"/placement-00000",{})
+	h.check("stock market active",true,not owner.is_empty() and owner.unit.doors.has(towns.SHOP))
+	if not h.result().ok: return false
+	if not await map._open(h,KEY_V,"town"): return false
+	h.check("local map at arrival",AWAY,h.shell.place_map.model.site)
+	await map.capture(h,"local")
+	if not await map._close(h,KEY_V): return false
+	var door: Dictionary = owner.unit.doors[towns.SHOP].link.exterior
+	var target: Vector3 = owner.unit.root.global_position+door.position
+	var near: Vector3 = target+door.normal*1.7-w.spatial.translation
+	h.check("market approach",true,near.distance_to(Vector3(1612.7,117.175,837.775))<0.02)
+	if not h.result().ok: return false
+	for turn in [Vector2(1606,862.5),Vector2(1606,837.775),Vector2(near.x,near.z)]:
+		if not await towns._leg(h,"walk"+str(turn),turn): return false
+	h.aim(target)
+	await h.frames(6)
+	h.check("walked to market",towns.SHOP,h.core.interactions.target().get("target",{}).get("id",""))
+	if not h.result().ok: return false
+	await map.press(h,KEY_3)
+	await h.frames(68)
+	var info: Dictionary = await map.move._click_entrance(h)
+	h.observations.info = info
+	h.check("published market name",towns._preview(w._assembly().registry,owner.unit.definition.buildings[10]),info.get("reason",""))
+	await map.capture(h,"info")
+	if not h.result().ok: return false
+	var sky: Dictionary = w._state.weather.duplicate(true)
+	await map.press(h,KEY_2)
+	if not await towns._trip(h,map.move,"building"): return false
+	await h.frames(8)
+	var link: Dictionary = w._assembly().building_link(w._ticket,towns.SHOP)
+	h.check("market return",true,not link.is_empty())
+	if not h.result().ok: return false
+	h.aim(link.exit.position)
+	await h.frames(5)
+	await map.capture(h,"inside")
+	if not await towns._trip(h,map.move,"exterior"): return false
+	await h.frames(8)
+	h.check("same street and climate",true,w.presence(w._scope).town==AWAY and w._state.weather.groups==sky.groups and h.core.climate.view.weather==sky.id)
+	return h.result().ok
+
+func _ride(h, v: Control, target: String, loaded: bool) -> void:
+	var c: RefCounted = h.core
+	var w: RefCounted = c.world
+	var t: RefCounted = c.travel
+	var q: Dictionary = v.dialog.token
+	var before := facts(h)
+	var balance := funds(c)
+	var inventory := carried(c)
+	h.check("inventory and ECON agree",balance,inventory.get("coins"))
+	if not h.result().ok: return
+	var now: int = c.calendar.committed_ms(w._scope)
+	var depart := func(e): events.append(e)
+	var finish := func(e): finished.append([e,facts(h),c.calendar.committed_ms(w._scope),w.spatial.point(),c.actors.vital_projection(w._scope,c.player_actor)])
+	t.departed.connect(depart,CONNECT_ONE_SHOT)
+	t.finished.connect(finish,CONNECT_ONE_SHOT)
+	var interrupt: bool = h.stage=="town-fast-interrupt"
+	var payment: bool = h.stage=="town-fast-payment"
+	var retry: bool = h.stage=="town-fast-retry"
+	if payment: t.fare = LostAcknowledgment.new(c)
+	if interrupt:
+		h.check("additional controlled deadlines",true,_interrupt(c,now))
+		if not h.result().ok: return
+	var counts := {"passes":0,"committed":0,"events":[]}
+	var tick := func(e):
+		if e.reason=="travel":
+			counts.committed += e.new-e.old
+			if counts.events.size()<12: counts.events.append([e.old-now,e.new-now])
+	c.calendar.committed.connect(tick)
+	var selection: RefCounted = v.destinations
+	var start_pools: Dictionary = c.actors.vital_projection(w._scope,c.player_actor).current
+	var serial: int = c.placement.placement_serial()
+	var started := Time.get_ticks_usec()
+	var modified: bool = h.stage.begins_with("town-fast-mod")
+	var begin := KEY_G if modified else KEY_B
+	var art: RefCounted = v.providers.creation_art
+	var clicks: int = art.click_submissions
+	h.key(begin,true)
+	h.shell.deliver_input()
+	if h.rendered: h.check("one click at Begin",clicks+1,art.click_submissions)
+	if retry:
+		h.check("exposure requires affirmative consent",true,q.sun and q.warning and v.active() and v.dialog.trip.modal=="warning")
+		h.key(begin,false)
+		if h.result().ok:
+			h.key(KEY_Y,true)
+			h.key(KEY_Y,false)
+	h.observations.begin = [t.projection(),events,c.gates._holds.duplicate(true)]
+	h.check("one Begin under exclusive gates",true,t.active() and c.gates.blocked("save") and not c.gates.gameplay_input() and not t.begin(selection,q.revision,true).ok)
+	h.check("active trip cannot capture TIME",false,c.calendar.capture_snapshot().ok)
+	if h.stage=="town-fast-live": h.shell.windows.no_ui_pause = false
+	if retry: c.sensing._busy = true
+	if interrupt:
+		await h.frames(1)
+		var hold: int = c.gates.acquire("test-independent",w._scope,["simulation"])
+		var suspended := [t.projection(),c.calendar.query().timestamp]
+		await h.frames(4)
+		h.check("pause preserves pending advance",true,t.active() and c.calendar.pending() and [t.projection(),c.calendar.query().timestamp]==suspended)
+		c.gates.release(hold,"test-independent")
+	h.key(begin,false)
+	if payment or retry:
+		for tick_index in 180:
+			if t.failed() or not t.active(): break
+			await h.frames(1)
+		if retry: c.sensing._busy = false
+		await h.frames(2)
+		var top: Dictionary = h.shell.windows.top()
+		h.observations.fault = [top,t.projection(),c.calendar.query().timestamp,serial,c.placement.placement_serial()]
+		h.check("covered retry",true,t.failed() and top.get("data",{}).get("reason")=="travel" and c.gates.blocked("save") and not c.gates.simulation())
+		h.check("only the committed fare",balance-q.gold,funds(c))
+		h.check("no premature pose",serial,c.placement.placement_serial())
+		if retry:
+			var current: Dictionary = c.actors.vital_projection(w._scope,c.player_actor).current
+			h.check("one MAGIC pulse at region dawn",start_pools.health-12,current.health)
+			h.check("pending magicka refill",start_pools.magicka,current.magicka)
+		h.check("no spurious departure",0 if payment else 1,events.size())
+		h.check("no extra elapsed time",now if payment else now+q.minutes*60000,c.calendar.query().timestamp)
+		if h.rendered: await map.capture(h,"retry")
+		if h.result().ok:
+			h.shell.recovery._retry(top,false)
+			h.shell.recovery._retry(top,false)
+	if h.rendered and h.stage in ["town-fast-writer","town-fast-mod"]: await h.capture(h.host,"departure")
+	if v.active():
+		h.observations.denied = [v.dialog.token,v.dialog.trip.modal]
+		v.close()
+	h.check("departure took custody",true,t.active())
+	if not h.result().ok:
+		c.calendar.committed.disconnect(tick)
+		if t.departed.is_connected(depart): t.departed.disconnect(depart)
+		if t.finished.is_connected(finish): t.finished.disconnect(finish)
+		return
+	# One readback from the first frame exposed through the fade. Capture
+	# committed state with it, independently of the fully uncovered street.
+	var reveal := func():
+		if h.observations.has("reveal") or t.phase()!="fade" or h.shell._arrival_cover.color.a>=1.0: return
+		var frame: Image = h.host.get_viewport().get_texture().get_image()
+		h.observations.reveal = {"alpha":h.shell._arrival_cover.color.a,"clock":c.calendar.committed_ms(w._scope),
+			"playable":w.playable(w._scope),"controlled":c.gates.gameplay_input(),"sky":c.climate.view.duplicate(true),
+			"position":w.spatial.point(),"saved":not frame.is_empty() and frame.save_png(h.sandbox.path_join("reveal.png"))==OK}
+	if h.rendered: RenderingServer.frame_post_draw.connect(reveal)
+	var phases := []
+	var previous := ""
+	var peak := 0
+	var last := Time.get_ticks_usec()
+	for i in 540:
+		var progress: Dictionary = t.projection()
+		if progress.is_empty(): break
+		if progress.phase!=previous:
+			phases.append([i,Time.get_ticks_usec()-started,progress])
+			previous = progress.phase
+		if t.failed(): break
+		counts.passes += 1
+		if h.rendered and progress.phase=="placement" and previous=="placement" and not h.observations.has("cover"):
+			h.observations.cover = true
+			await h.capture(h.host,"preparing")
+		await h.frames(1)
+		peak = maxi(peak,Time.get_ticks_usec()-last)
+		last = Time.get_ticks_usec()
+	if t.departed.is_connected(depart): t.departed.disconnect(depart)
+	if t.finished.is_connected(finish): t.finished.disconnect(finish)
+	if h.rendered:
+		RenderingServer.frame_post_draw.disconnect(reveal)
+		var first: Dictionary = h.observations.get("reveal",{})
+		h.check("first uncovered frame already settled",true,not first.is_empty() and first.saved and first.playable and not first.controlled and finished.size()==1 and first.clock==finished[0][2] and first.position==finished[0][3] and first.sky.weather==finished[0][1].weather.id)
+	h.observations.phases = phases
+	h.observations.peak_us = peak
+	h.observations.finished = finished
+	h.observations.last = [t.projection(),w.crossing.phase(),c.gates._holds.duplicate(true),w.playability_failure(w._scope)]
+	h.observations.settlement = counts
+	c.calendar.committed.disconnect(tick)
+	h.check("exact delivered fare lifetime",true,t.fare._pending.is_empty() and c.items.money._receipts.is_empty())
+	if payment: h.check("acknowledgment only",2,t.fare.attempts)
+	h.check("trip completed",true,not t.active() and finished.size()==1 and events.size()==1 and finished[0][0].kind==("interrupted" if interrupt else "arrived"))
+	if not h.result().ok: return
+	h.check("stale controls have no authority",true,not t.retry(h.shell.recovery,events[0].id) and not t.begin(selection,q.revision,true).ok)
+	h.check("no time drift",1800000 if interrupt else q.minutes*60000,counts.committed)
+	h.check("paid as quoted",balance-q.gold,funds(c))
+	var after := carried(c)
+	h.observations.carried = [inventory,after]
+	h.check("carried display",balance-q.gold,after.get("coins"))
+	h.check("carried load",true,not after.is_empty() and (after.load<inventory.load if q.gold>0 else after.load==inventory.load))
+	h.check("coin identity preserved",before.coins.keys(),finished[0][1].coins.keys())
+	h.check("fraction preserved",before.fraction,finished[0][1].fraction)
+	h.check("ready",true,c.gates.simulation() and w.playable(w._scope))
+	var endpoint: Dictionary = finished[0][4]
+	if interrupt:
+		h.check("same instant settled once and later omitted",[1,1,0],providers.map(func(p):return p.applied))
+		h.check("due work released",true,providers.all(func(p):return p.receipt.is_empty()))
+		h.check("stops at thirty minutes",now+1800000,finished[0][2])
+		h.check("intervening cell only",true,finished[0][3].pixel==[110,159] and not finished[0][0].has("site") and w.presence(w._scope).town!=AWAY)
+		h.check("no arrival benefits",true,endpoint.current==start_pools and before.progression==finished[0][1].progression)
+		c.calendar.scheduler.budget = 64
+		return
+	if loaded: h.check("reckless leaves pools unchanged",start_pools,endpoint.current)
+	else:
+		h.check("cautious health and fatigue",true,endpoint.current.health==endpoint.maximum.health and endpoint.current.fatigue==endpoint.maximum.fatigue)
+		h.check("eligible magicka",endpoint.maximum.magicka-(3 if modified else 0),endpoint.current.magicka)
+		if modified:
+			h.check("new day resolves selected climate under cover",true,finished[0][1].weather.day==before.weather.day+1 and c.climate.view.weather=="Snow" and c.climate.view.daylight)
+			h.check("qualified long journey",finished[0][2],finished[0][1].progression.last_advancement.instant)
+	h.check("one checkpoint phase",1,phases.filter(func(row): return row[2].phase=="checkpoint").size())
+	if h.stage=="town-fast-arch":
+		var position: Vector3 = towns._position(h)
+		h.observations.threshold = [position,w.spatial.point(),finished[0][0].placement]
+		h.check("outside the paired entrance",true,position.distance_to(Vector3(65.004,0.898,-70.36))<0.03 and finished[0][3].pixel==[109,158] and finished[0][0].placement.marker=="main-entrance")
+		return
+	h.check("arrival",target,w.presence(w._scope).town)
+	var position: Vector3 = towns._position(h)
+	var expected := Vector3(151 if modified else 152,128.91,856.625) if loaded else Vector3(1587.2,116.91,862.5)
+	if loaded and modified: h.check("package marker","garden-road",finished[0][0].placement.marker)
+	h.check("pinned approach",true,position.distance_to(expected)<0.06 and finished[0][0].placement.correction==0)
+	h.observations.arrival = [position,c.climate.view.duplicate(true)]
+	if h.rendered and modified:
+		h.check("one exterior snow emitter",true,c.provider._lighting._fall=="snow" and is_instance_valid(c.provider._lighting._precipitation))
+	h.check("settled timestamp",now+q.minutes*60000,finished[0][2])
+	if not h.result().ok: return
+	await map.capture(h,"arrival")
+	if not await towns._settle_streets(h,"arrival_street"): return
+	var job: Dictionary = w.residency._jobs.get(AWAY+"/placement-00000",{})
+	if not job.is_empty():
+		h.observations.doors = {}
+		for id in job.unit.doors:
+			var link: Dictionary = job.unit.doors[id].link.exterior
+			h.observations.doors[id] = [job.unit.root.global_position+link.position-w.spatial.translation,link.normal]
+	if h.stage in ["town-fast-writer","town-fast-mod"]: await h._save("outside")

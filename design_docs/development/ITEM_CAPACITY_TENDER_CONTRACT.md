@@ -14,6 +14,28 @@ zero effective intake weight. The other admission checks still apply.
 
 # ITEM capacity and tender v1
 
+## M3 carried inn fare
+
+[IMP-059](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md) binds the M2 player on entry and
+restore to `builtin.physical-coins-v1` with custody and the scoped tender
+operation. Other custody declarations gain no tender right. The current
+session provider delegates revision, quote and completion to
+[ECON](../../main_project/scripts/econ/travel_fare.gd). TIME checks
+the price and carried wallet at confirmation. A positive charge needs
+the exact provider, context, trip, unit, sources and service recipient.
+ITEM prepares and commits under its capacity and custody revisions.
+The virtual inn consumes the selected amount immediately. Partial stacks
+retain their IDs, exhausted coin leaves custody and carried load changes
+through ITEM. There is no inn stock, booking, credit, wagon or change.
+Zero cost bypasses tender.
+
+ITEM keeps delivery only until ECON confirms it and releases the request.
+An ambiguous acknowledgment retries the exact committed plan. ECON keeps
+one unfinished request, quote and plan until release, then only its
+session revision. TIME publishes departure once afterward. Native SAVE
+captures current holdings only and rejects any active trip or recovery.
+The bound provider is reconstructed from validated declarations.
+
 ## Current stock currency presentation follow-up
 
 **2026-12-08 Character Sheet mod review:** The shared read-only coin snapshot now

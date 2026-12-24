@@ -21,6 +21,7 @@ var _serial := -1
 var _pending := {} # Only during synchronous application, never captured.
 var _view := {}
 var translation := Vector3.ZERO # Authored layout origin in physics metres.
+var _landing_shift := {} # Only across synchronous live MOVE validation.
 
 func _init(owner: RefCounted) -> void:
 	_world = weakref(owner)
@@ -180,7 +181,7 @@ func _publish(resolved: Dictionary, notify: bool, shift: Dictionary, cause: Stri
 
 func delivering(offer: Dictionary) -> bool:
 	var w: RefCounted = _world.get_ref()
-	return not _offer.is_empty() and is_same(_offer,offer) and offer.transition == _transition and offer.session == w._scope and offer.cause in ["movement","general","coordinate","recall","door"] and w._source.is_empty() and current(w._core.get_ref().placement) and _view.area == "exterior" and offer.site in _view.eligible
+	return not _offer.is_empty() and is_same(_offer,offer) and offer.transition == _transition and offer.session == w._scope and offer.cause in ["movement","travel","general","coordinate","recall","door"] and w._source.is_empty() and current(w._core.get_ref().placement) and _view.area == "exterior" and offer.site in _view.eligible
 
 func current(placement: Node3D) -> bool:
 	var w: RefCounted = _world.get_ref()
@@ -245,6 +246,13 @@ func synchronize(placement: Node3D, movement: Dictionary = {}) -> void:
 		resolved.membership = Location.empty()
 		resolved.membership.interior = _view.interior
 	var shift := {}
+	if not _landing_shift.is_empty():
+		shift = _landing_shift
+		_landing_shift = {}
+		_generation += 1
+		w.residency.rebase(_generation)
+		_translate_dependents(c,shift.delta)
+		w.crossing.shell().translate_presentation(shift.delta,translation)
 	if delta != Vector3.ZERO and c.gates.effective_rate() > 0.0 and not w.crossing.busy() and not c.busy():
 		var result := _shift(w,c,delta,movement)
 		if not result.ok: return _recover(result.reason)
@@ -301,12 +309,7 @@ func _shift(w: RefCounted, c: RefCounted, delta: Vector3, movement: Dictionary) 
 		_pending = {}
 		c.gates.end_origin(hold)
 		return refuse(applied.get("reason","Failed spatial application."))
-	c.automap.translate_frame(delta)
-	c.sensing.translate_frame(delta)
-	c.movement.translate_frame(delta)
-	c.archery.translate_frame(delta)
-	c.casting.translate_frame(delta)
-	c.interactions.translate_frame(delta)
+	_translate_dependents(c,delta)
 	for key: String in ["position","base","view_position"]:
 		if movement.has(key): movement[key] += delta
 	movement.placement_serial = applied.serial
@@ -320,3 +323,44 @@ func _shift(w: RefCounted, c: RefCounted, delta: Vector3, movement: Dictionary) 
 	_pending = {}
 	c.gates.end_origin(hold)
 	return {"ok":true,"event":event}
+
+static func _translate_dependents(c: RefCounted, delta: Vector3) -> void:
+	c.automap.translate_frame(delta)
+	c.sensing.translate_frame(delta)
+	c.movement.translate_frame(delta)
+	c.archery.translate_frame(delta)
+	c.casting.translate_frame(delta)
+	c.interactions.translate_frame(delta)
+
+## Unlike a walking rebase, MOVE places directly into the new frame. The
+## source pose is never moved to an out-of-range intermediate position.
+## Stage geometry only, restore it on refusal, publish via pose_committed.
+func land(owner: Object, ticket: Dictionary, target: Dictionary) -> Dictionary:
+	var w: RefCounted = _world.get_ref()
+	var c: RefCounted = w._core.get_ref()
+	var refused := refuse("Travel frame unavailable.")
+	if owner!=w.crossing or not owner.placing(ticket,target) or owner.placement_cause()!="travel" or not current(c.placement) or not _landing_shift.is_empty(): return refused
+	var p := Routes.Frame.vector(target.position)
+	var next := -p.snapped(Vector3.ONE*0.25)
+	var delta := next-translation
+	var loc: Node = w._assembly()
+	var actors: Node = c.enemies.placement
+	if not Routes.Frame.origin_bounded(next) or not loc.frame_current(w._ticket,translation) or not actors.frame_ready(w._scope,w._ticket,delta): return refused
+	if not owner.shell().presentation_frame_ready() or not owner.shell().ground.frame_ready() or not c.movement.frame_ready() or c.sensing._busy: return refused
+	var before := translation
+	loc.set_layout_offset(next)
+	if not w.residency.recheck_space():
+		loc.set_layout_offset(before)
+		w.residency.recheck_space()
+		return refused
+	actors.translate_bodies(delta)
+	translation = next
+	_landing_shift = {"session":w._scope,"layout":_view.layout,"previous":_generation,"current":_generation+1,"delta":delta,"origin":next}
+	var landed: Dictionary = c.placement.local_arrival(owner,ticket,target)
+	if not landed.ok:
+		_landing_shift = {}
+		translation = before
+		actors.translate_bodies(-delta)
+		loc.set_layout_offset(before)
+		if not w.residency.recheck_space(): _recover("Travel frame rollback failed.")
+	return landed

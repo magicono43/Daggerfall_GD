@@ -611,8 +611,10 @@ on 2026-12-22. The [terrain evidence](evidence/IMP-057-3-PUBLICATION-2026-12-22.
 covers the playable crossing and restore. The user also accepted
 [IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) on
 2026-12-22 and [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance)
-on 2026-12-23. [Local maps and World Map selection](evidence/IMP-026-2-MAPS-2026-12-23.md)
-are in review. The remaining [IMP-026](tasks/IMP-026.md) increments stay open.
+on 2026-12-23. The user accepted [local maps and World Map selection](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance)
+on 2026-12-23. [M3 Fast Travel](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md)
+has [playable evidence for review](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md).
+[IMP-026](tasks/IMP-026.md) Increments 3 and 4 stay open.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **Playable locations and maps.** Use a created character in ordinary play.

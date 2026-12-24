@@ -35,6 +35,8 @@ func rules(value: Dictionary) -> Dictionary:
 func crossing(row: Dictionary) -> Dictionary:
 	var record := Registry.persistence_record(row)
 	var v: Dictionary = record.value
+	# Rates and future weather draws do not change a placed doorway.
+	v.erase("travel")
 	if v.has("building_rules"): v.building_rules = rules(v.building_rules)
 	if v.get("kind")=="settlement":
 		for b: Dictionary in v.buildings: b.name = _signs.get([v.site,b.placement,b.building],"")

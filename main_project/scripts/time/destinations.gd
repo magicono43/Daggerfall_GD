@@ -208,8 +208,10 @@ func preview() -> Dictionary:
 		cancel()
 		return {"ok":false}
 	return {"ok":true,"precision":"exact","site":_choice.id,"destination":_choice.duplicate(true),
-		"origin":origin,"travel_ready":false,"reason":"unavailable"}
+		"origin":origin,"travel_ready":false}
 
 func cancel() -> void:
+	var c: RefCounted = _core.get_ref()
+	if c!=null: c.travel.cancel(self)
 	_journal.clear()
 	_choice.clear()

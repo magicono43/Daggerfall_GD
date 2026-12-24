@@ -1,5 +1,16 @@
 # Randomness contract
 
+## M3 outdoor weather
+
+TIME registers `weather` on the session climate provider. Resolve only
+a required missing group for the current date, in the fixed sky order
+with a bounded draw over validated season weights. WORLD retains the
+result through travel, doors and load for that date. A current group
+read, quote, skipped day without a consumer or AV update makes no draw.
+The normal session RNG owner retains the stream cursor. See
+[climate](../../main_project/scripts/time/exterior_climate.gd) and
+[settled state](SAVE_NATIVE_OWNER_CONTRACT.md#settled-fast-travel).
+
 ## IMP-026 placed signs, 2026-12-23
 
 [RULE-027](../design/systems/RULE/RULE-027.md) uses a private

@@ -55,6 +55,26 @@ func inspect(scope: String, actor: String, restrictions: Dictionary, environment
 	calculated.merge({"full":full,"unrecoverable":missing,"context":c,"current":record.current.duplicate()})
 	return a._end(calculated)
 
+## One synchronous completion, after supported MOVE placement and current
+## MAGIC modifiers. This grants no rest tick, practice, or sleep benefit.
+func arrive(owner: Object, request: Dictionary) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var core: RefCounted = a._core.get_ref()
+	if owner!=core.travel or not owner.completing(request,"refill"): return fail("Current cautious arrival required.")
+	var info := context(request.session,request.actor,{},"general")
+	if not info.ok: return info
+	var begun: Dictionary = a._begin(request.session,{},request.actor)
+	if not begun.ok: return begun
+	var entry: Dictionary = a._actors[request.actor]
+	if a._motion_custody.has(request.actor) or a.activity.unresolved(entry.record)>0: return a._end(fail("Physical work still pending."))
+	var record: Dictionary = entry.record
+	var before: Dictionary = record.current.duplicate()
+	for pool: String in request.pools:
+		if info[pool+"_allowed"] and not (pool=="magicka" and info.no_magicka):
+			record.current[pool] = entry.derived.limits[pool]
+	if record.current!=before: record.revision += 1
+	return a._end({"ok":true,"current":record.current.duplicate()})
+
 func apply_hour(owner: Object, request: Dictionary, restrictions: Dictionary, environment: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()

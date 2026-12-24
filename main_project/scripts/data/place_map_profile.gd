@@ -12,12 +12,45 @@ const LAYERS := {"roads":true,"landmarks":true,"labels":true,"details":false}
 const SYMBOLS := {"pin":"square","entrance":"diamond","selected":"ring","quest":"diamond"}
 const TOWN := {"recenter":[3,171,74,19],"detail":[78,171,27,19],"forward":[105,171,21,19],"backward":[126,171,21,19],"left":[149,171,21,19],"right":[170,171,21,19],"rotate_left":[193,171,21,19],"rotate_right":[214,171,21,19],"zoom_in":[237,171,21,19],"zoom_out":[258,171,21,19],"exit":[281,171,28,19],"town":[2,2,41,11],"inspect":[45,2,44,11],"label":[91,2,40,11]}
 const REGION := {"find":[3,175,45,11],"at":[3,186,45,11],"dungeons":[50,175,99,11],"temples":[50,186,99,11],"homes":[149,175,80,11],"towns":[149,186,80,11],"horizontal":[231,176,22,20],"vertical":[254,176,22,20],"exit":[278,175,39,22],"world":[1,1,39,10],"list":[42,1,29,10],"zoom_out":[279,1,11,10],"zoom_in":[292,1,11,10],"recenter":[305,1,13,10]}
-const DEFAULTS := {"view":"stock.place-maps","scope":"region","matching":"near","ranking":"prefix","limit":64,"filters":{},"translations":{},"components":{},"colors":COLORS,"symbols":SYMBOLS,"keys":KEYS,"layers":LAYERS,"town":TOWN,"region":REGION}
-const TEXT := {"find_prompt":"Enter name of place : ","switch":"Switch To: {region} Region","empty":"Enter a name to search.","missing":"Place not found.","narrow":"First {limit} matches. Narrow your search.","known":"Known destination","unavailable":"Travel is unavailable. Trip setup is not yet available.","lost":"This destination is no longer available.","layout":"No local map is available.","elsewhere":"You are elsewhere.","indoors":"You are indoors.","entrance":"Entrance","clue":"You have a clue in this region.","unknown":"No name recorded.","rejected":"Enter a label of 1 to 80 characters.","town":"Towns","parent":"Town Map","label":"Label","inspect":"Inspect","list":"List","world":"World","find":"Find","at":"At","region":"Region","save":"Save","clear":"Clear","cancel":"Cancel","back":"Back","ok":"OK","exit":"Exit","dungeons":"Dungeons","temples":"Temples","homes":"Homes","towns":"Towns","all":"All regions","place":"Place","basic":"Basic","detailed":"Detailed","detail":"Detail","recenter":"Recenter","forward":"Pan north","backward":"Pan south","left":"Pan left","right":"Pan right","zoom_in":"Zoom in","zoom_out":"Zoom out","rotate_left":"Rotate left","rotate_right":"Rotate right","horizontal":"East / West","vertical":"North / South","repair":"The selected map display is unavailable.","builtin":"Use built-in map","choose":"Choose a place","location":"Location","pan":"Pan","previous":"Previous","next":"Next","sale":"House for Sale"}
+const TRIP_KEYS := {"begin":KEY_B,"exit":KEY_E,"speed":KEY_S,"transport":KEY_T,"lodging":KEY_N}
+const TRIP := {"begin":[222,98,48,10],"exit":[222,112,48,10],"cautious":[50,51,108,9],"reckless":[50,61,108,9],"foot":[163,51,108,9],"ship":[163,61,108,9],"inn":[50,83,108,9],"camp":[163,83,108,9]}
+const DEFAULTS := {"view":"stock.place-maps","scope":"region","matching":"near","ranking":"prefix","limit":64,"filters":{},"translations":{},"components":{},"colors":COLORS,"symbols":SYMBOLS,"trip_keys":TRIP_KEYS,"trip":TRIP,"keys":KEYS,"layers":LAYERS,"town":TOWN,"region":REGION}
+const TEXT := {"find_prompt":"Enter name of place : ","switch":"Switch To: {region} Region","empty":"Enter a name to search.","missing":"Place not found.","narrow":"First {limit} matches. Narrow your search.","known":"Known destination","unavailable":"Travel is unavailable.","lost":"This destination is no longer available.","layout":"No local map is available.","elsewhere":"You are elsewhere.","indoors":"You are indoors.","entrance":"Entrance","clue":"You have a clue in this region.","unknown":"No name recorded.","rejected":"Enter a label of 1 to 80 characters.","town":"Towns","parent":"Town Map","label":"Label","inspect":"Inspect","list":"List","world":"World","find":"Find","at":"At","region":"Region","save":"Save","clear":"Clear","cancel":"Cancel","back":"Back","ok":"OK","exit":"Exit","dungeons":"Dungeons","temples":"Temples","homes":"Homes","towns":"Towns","all":"All regions","place":"Place","basic":"Basic","detailed":"Detailed","detail":"Detail","recenter":"Recenter","forward":"Pan north","backward":"Pan south","left":"Pan left","right":"Pan right","zoom_in":"Zoom in","zoom_out":"Zoom out","rotate_left":"Rotate left","rotate_right":"Rotate right","horizontal":"East / West","vertical":"North / South","repair":"The selected map display is unavailable.","builtin":"Use built-in map","choose":"Choose a place","location":"Location","pan":"Pan","previous":"Previous","next":"Next","sale":"House for Sale",
+	"travel_failed":"Travel could not be completed. Retry to continue.",
+	"departing":"Setting out...",
+	"travelling":"Travelling... {minutes} / {total} minutes",
+	"preparing":"Preparing your arrival...",
+	"interrupted":"Your journey was interrupted.",
+	"same_cell":"You are already in this area.",
+	"movement":"You cannot travel right now.",
+	"options":"This method of travel is unavailable.",
+	"threat":"You cannot travel with enemies nearby.",
+	"approach":"No safe approach is known.",
+	"route_missing":"This route is missing travel information.",
+	"no_path":"There is no overland route.",
+	"incomplete":"No route could be confirmed.",
+	"overflow":"This trip exceeds the available time.",
+	"tender":"Your carried gold cannot be used.",
+	"changed":"Your travel arrangements have changed. Review them before setting out.",
+	"funds":"You do not have enough gold.",
+	"warning":"You are not well and may not survive an extended period of travel. Do you still wish to continue with the fast travel ?",
+	"sunlight":"You cannot initiate fast travel during the day.",
+	"sun":"You will be exposed to sunlight during this journey.",
+	"illness":"Disease or poison may progress during travel.",
+	"ship":"Travel by ship is unavailable.",
+	"travel_indoors":"You cannot travel while indoors.",
+	"yes":"Yes",
+	"no":"No",
+	"trip_time":"{place}   {minutes} minutes",
+	"trip_inns":"Inns   {slots} x {rate} gold   ({waived} waived)",
+	"trip_camp":"Camping   0 gold",
+	"trip_funds":"Carried gold   {funds}     Due   {gold}",
+	"trip_wait":"Includes {wait} minutes waiting outdoors.",
+	"trip_sun":"Continue with this journey?"}
 
 static func settings(value: Dictionary) -> Dictionary:
 	var result := DEFAULTS.merged(value,true)
-	for group in ["colors","symbols","keys","layers","town","region"]:
+	for group in ["colors","symbols","keys","layers","town","region","trip_keys","trip"]:
 		result[group] = DEFAULTS[group].merged(value.get(group,{}),true)
 	return result
 
@@ -34,7 +67,7 @@ static func validate(v: Variant) -> String:
 	if not v is Dictionary: return "Expected place map settings."
 	for key: String in v:
 		if not DEFAULTS.has(key) or (DEFAULTS[key] is Dictionary and not v[key] is Dictionary): return "Invalid place map field "+key
-		if key in ["colors","symbols","keys","layers","town","region"]:
+		if key in ["colors","symbols","keys","layers","town","region","trip_keys","trip"]:
 			for id: String in v[key]:
 				if not DEFAULTS[key].has(id): return "Unknown map control or symbol "+id
 	var s := settings(v)
@@ -48,10 +81,11 @@ static func validate(v: Variant) -> String:
 		if shape not in ["square","diamond","ring","cross"]: return "Unknown place symbol."
 	for enabled in s.layers.values():
 		if not enabled is bool: return "Expected enabled map layers."
-	var seen := {}
-	for code in s.keys.values():
-		if not Numbers.integer(code,32,KEY_KP_9) or int(code) in [KEY_ESCAPE,KEY_TAB,KEY_ENTER,KEY_KP_ENTER] or seen.has(int(code)) or OS.get_keycode_string(int(code)).is_empty(): return "Invalid or conflicting place shortcut."
-		seen[int(code)] = true
+	for shortcuts in [s.keys,s.trip_keys]:
+		var seen := {}
+		for code in shortcuts.values():
+			if not Numbers.integer(code,32,KEY_KP_9) or int(code) in [KEY_ESCAPE,KEY_TAB,KEY_ENTER,KEY_KP_ENTER] or seen.has(int(code)) or OS.get_keycode_string(int(code)).is_empty(): return "Invalid or conflicting place shortcut."
+			seen[int(code)] = true
 	for field in ["translations","components"]:
 		for locale: String in s[field]:
 			var table: Variant = s[field][locale]
@@ -59,9 +93,9 @@ static func validate(v: Variant) -> String:
 			for key: String in table:
 				if field=="translations" and not TEXT.has(key) and key not in TYPES: return "Unknown map text "+key
 				if key.is_empty() or not table[key] is String or table[key].strip_edges().is_empty() or table[key].length()>256 or table[key].contains("\n"): return "Invalid map text "+key
-				for marker in (["%ef","%cn","%rt"] if field=="components" else ["{region}","{limit}"]):
+				for marker in (["%ef","%cn","%rt"] if field=="components" else ["{region}","{limit}","{minutes}","{total}","{place}","{rate}","{slots}","{waived}","{wait}","{gold}","{funds}"]):
 					if table[key].count(marker)!=(key if field=="components" else TEXT.get(key,"")).count(marker): return "Incompatible map marker "+marker
-	for group_id in ["town","region"]:
+	for group_id in ["town","region","trip"]:
 		var rects := []
 		for id: String in s[group_id]:
 			var box: Variant = s[group_id][id]

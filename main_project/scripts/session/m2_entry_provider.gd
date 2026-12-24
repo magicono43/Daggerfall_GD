@@ -198,7 +198,7 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 	if result.ok:
 		await shell.host.get_tree().physics_frame
 		if not _current(ticket,"initializing"): return
-		var state := {"schema":core.world.FRESH_DUNGEON,"layout":v.layout,"location":v.location,"definition":_entry.definition,"area":{"kind":"dungeon"},"visit":{"id":"m2-visit-"+ticket.scope,"entered_ms":core.calendar.query().timestamp,"reset_due_after_departure":false,"reset_eligible_ms":0},"weather":{"schema":"local-static-weather-v1","id":"m2-interior","revision":1,"provenance":v.provenance.duplicate(true)},"access":{"revision":1,"permitted":true,"barriers":[]},"ownership":{"revision":1,"claims":[]},"knowledge":{"discovered":true,"label":"Privateer's Hold — M2 opening block","map_records":[]},"variants":[],"claims":[]}
+		var state := {"schema":core.world.FRESH_DUNGEON,"layout":v.layout,"location":v.location,"definition":_entry.definition,"area":{"kind":"dungeon"},"visit":{"id":"m2-visit-"+ticket.scope,"entered_ms":core.calendar.query().timestamp,"reset_due_after_departure":false,"reset_eligible_ms":0},"weather":core.climate.initial(core.calendar.query().timestamp),"access":{"revision":1,"permitted":true,"barriers":[]},"ownership":{"revision":1,"claims":[]},"knowledge":{"discovered":true,"label":"Privateer's Hold — M2 opening block","map_records":[]},"variants":[],"claims":[]}
 		state["scenario"] = _entry.identity if _entry.has("player") else Scenario.native_identity(scenario().record,_entry.outfit)
 		# Preserve named survey legs. Real visits retain the published site
 		# label across both layouts, independent of opening and return markers.
@@ -236,7 +236,7 @@ func _initialize_m2(ticket: Dictionary, appearance: RefCounted) -> void:
 			if not kit.is_empty(): declaration.pool = preload("res://scripts/data/slice_item_kit.gd").pool(kit)
 			if v.requirements.has("combat"):
 				declaration.capacity = core.items.carried_encounter_binding(v.actor.actor)
-				declaration.money = core.items.money.custody_binding(core.items.definitions)
+				declaration.money = core.items.money.travel_binding(core.items.definitions)
 			result = core.items.initialize_fresh_inventory(self,ticket,declaration,kit)
 			if not result.ok and _entry.has("player"):
 				result = result.duplicate(true)
@@ -314,12 +314,15 @@ func arrival_lighting(scope: String, kind: String, layout: Dictionary) -> Dictio
 		if room.is_empty(): return unavailable("Committed room lighting unavailable.")
 		return _prepare_lighting(room,layout,scope)
 	if kind == "exterior":
+		if not lifecycle().climate.establish(scope): return unavailable("Required outdoor weather is unavailable.")
 		_lighting = preload("res://scripts/av/exterior_lighting.gd").new()
 		var prepared: Dictionary = _lighting.prepare(lifecycle().actors.definitions,lifecycle().world._assembly().terrain_owner(layout) != null)
 		if not prepared.ok:
 			_lighting.free()
 			return prepared
 		var host: Control = _shell.get_ref().host
+		_lighting.camera = _shell.get_ref().view_camera
+		_lighting.apply(lifecycle().climate.view,true)
 		host.add_child(_lighting)
 		var view: Node = host.controller.providers.get("view_composition")
 		if is_instance_valid(view):

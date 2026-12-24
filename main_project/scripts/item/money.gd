@@ -37,6 +37,11 @@ static func permits(binding: Dictionary, operation: String) -> bool:
 static func custody_binding(definitions: RefCounted) -> Dictionary:
 	var read: Dictionary = definitions.query(Data.DOMAIN,"profiles","baseline-money")
 	return {"profile":"baseline-money","provider":"builtin.physical-coins-v1","coins":read.record.value.order.duplicate(),"letters":[],"operations":["custody"]} if read.ok else {}
+static func travel_binding(definitions: RefCounted) -> Dictionary:
+	var binding := custody_binding(definitions)
+	if not binding.is_empty(): binding.operations.append("tender")
+	return binding
+
 func request_claimed(key: String) -> bool:
 	return _receipts.has(key)
 func binding_valid(owner: Object, value: Variant) -> bool:
@@ -341,14 +346,28 @@ func _prepare(owner: Object, request: Dictionary, auth: Dictionary) -> Dictionar
 	if offered < remaining: return A.fail("insufficient_funds")
 	var selected := _subset(money.value.order,counts,values,offered,money.value.search_limit)
 	if not selected.ok: return selected
-	var recipient := _source(owner,request,q.recipient,true)
-	if not recipient.ok: return recipient
+	# A virtual inn supplies a consumed service. Retire exactly the selected
+	# coin units in the same guarded collection plan as any other tender.
+	# No reusable service inventory or unbounded stock of paid coins.
+	var service: bool = q.provider=="builtin.physical-coins-v1"
+	if service:
+		var core: RefCounted = authority._core.get_ref()
+		if owner!=core.provider or auth.custody!="m2-player" or not core.travel.fare.accepts(owner,request,q): return A.fail("unauthorized")
+	else:
+		var recipient := _source(owner,request,q.recipient,true)
+		if not recipient.ok: return recipient
 	for r: Dictionary in records:
 		if not r.has("money") or r.money.form != "coin": continue
 		var quantity: int = mini(r.quantity,selected.selected.get(r.profile,0))
 		if quantity == 0: continue
-		var moved := _move(owner,request,r,quantity,q.recipient,plan,categories)
-		if not moved.ok: return moved
+		if service:
+			var access: Dictionary = authority.collections.access(owner,request,r)
+			if not access.ok: return access
+			var key: String = authority._id_key(r.id)
+			plan[key] = {} if quantity==r.quantity else r.merged({"quantity":r.quantity-quantity,"revision":r.revision+1},true)
+		else:
+			var moved := _move(owner,request,r,quantity,q.recipient,plan,categories)
+			if not moved.ok: return moved
 		selected.selected[r.profile] -= quantity
 	var change_value := 0
 	var output_seen := {}

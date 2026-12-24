@@ -1,5 +1,26 @@
 # Calendar and clock — IMP-014
 
+## Fast Travel in M3
+
+[FastTravel](fast_travel.gd) is a session activity on new and restored
+characters. One replaceable selection quote expires on close or revision.
+At Begin verify the same map opening, exact grant, frame, player, threat,
+equipment, calendar, route, price, consent and current content under the
+activity hold. Clear admission-only facts. Resolve carried payment before
+publishing departure. UI displays committed elapsed time only.
+
+Feed one positive route slice per eligible pass, splitting at cell and
+midnight boundaries. MAGIC receives the current outdoor schedule before
+each advance. Settle due work over the open-left, closed-right interval
+using TIME's bounded scheduler. Keep only a pending request and its
+unconsumed result until release, then drop each consumed segment. Preserve
+ordinary fraction and independent holds. An interruption uses the current
+leg at the committed instant. Drop the path before WORLD prepares the
+landing. Keep the plan through placement and completion inputs through
+the relevant CHAR response. Clear the operation on reveal completion,
+death handoff or retirement. A failed phase stays covered for exact retry.
+See the [owner and test record](../../../design_docs/development/evidence/IMP-059-FAST-TRAVEL-2026-12-23.md).
+
 **PH-16 R1 current lifetime, 2026-12-08:**
 [Dungeon rest](../../../design_docs/development/REST_ACTIVITY_CONTRACT.md) uses
 the explicit writer under its exact activity hold. `release_activity` forgets a

@@ -97,6 +97,7 @@ func collapse_stopped() -> bool: return not _collapse_failure.is_empty()
 
 func kind() -> String:
 	var c: RefCounted = shell.core
+	if c.travel.active(): return "travel" if c.travel.failed() else ""
 	if shell.combat_feedback._required_hold != 0: return "cue"
 	if shell.first_person_visuals._required_hold != 0: return "art"
 	if shell.ground != null:
@@ -128,7 +129,9 @@ func synchronize() -> void:
 	if not reason.is_empty():
 		# Input and HUD only. The owner already suspends simulation. A second
 		# simulation hold would veto the owner's exact interval continuation.
-		shell.windows.open(WINDOW,state.session,{"reason":reason,"required_choice":true,"hide_hud":true},false)
+		var data := {"reason":reason,"required_choice":true,"hide_hud":true}
+		if reason=="travel": data.trip = shell.core.travel.projection().id
+		shell.windows.open(WINDOW,state.session,data,false)
 	elif not _handoff_scope.is_empty():
 		_show_handoff()
 
@@ -137,6 +140,7 @@ func render(top: Dictionary) -> void:
 	var reason: String = top.data.reason
 	host.label(label("heading","Play suspended"),24)
 	match reason:
+		"travel": host.label(shell.core.travel.failure_text())
 		"cue": host.label(label("cue","A required combat effect couldn't load. Return to the title screen and repair the selected content before restarting."))
 		"art": host.label(label("art","Required first-person artwork couldn't load. Retry or return to the title screen to repair the selected content."))
 		"clearance": host.label(label("clearance","There isn't enough room to move safely. Return to the title screen and load an earlier save."))
@@ -160,6 +164,7 @@ func render(top: Dictionary) -> void:
 func _retry(top: Dictionary, cancel: bool) -> void:
 	if not _current(top) or top.data.reason != kind() or shell._focus_hold != 0 or shell.action_input.disconnect_pending(): return
 	match top.data.reason:
+		"travel": shell.core.travel.retry(self,top.data.trip)
 		"art": shell.first_person_visuals.retry()
 		"activity","landing","crush","mechanism":
 			var settled: Dictionary = shell.ground.retry_recovery(top.scope)

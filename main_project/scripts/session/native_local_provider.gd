@@ -112,7 +112,9 @@ func save_completion_validate(request: Dictionary) -> Dictionary:
 		if context.has("money"):
 			var binding: Dictionary = context.money.duplicate(true)
 			if binding.get("operations") == ["custody","loot"] and item.native.requesters.get(context.custody+":"+context.id) == "npc": binding.operations = ["custody"]
-			if binding != lifecycle().items.money.custody_binding(lifecycle().items.definitions): return unavailable("Required money issuance, credit or settlement provider is unsupported.")
+			var payer: bool = context.custody=="m2-player" and context.id==character.player and context.has("capacity")
+			var expected: Dictionary = lifecycle().items.money.travel_binding(lifecycle().items.definitions) if payer else lifecycle().items.money.custody_binding(lifecycle().items.definitions)
+			if binding != expected: return unavailable("Required money issuance, credit or settlement provider is unsupported.")
 		if context.has("capacity") and ((_encounter_scenario.is_empty() and _door_scenario.is_empty()) or not lifecycle().items.ordinary_inventory_context(context) or context.capacity != lifecycle().items.carried_encounter_binding(character.player)): return unavailable("Required capacity provider is unsupported.")
 		if context.has("capacity"):
 			var kit: Variant = _door_scenario.get("requirements",{}).get("possessions",[])
@@ -237,6 +239,12 @@ func cleanup(_ticket: Dictionary, _scope: String) -> Dictionary:
 	# _inventory. Runtime handles retire here; preflight facts belong to the load.
 	if motion != null: motion.retire(); motion = null
 	return {"ok":true}
+
+## ITEM binds this requester to the player's inventory. Only ECON can
+## supply a current service quote or consume the resulting delivery.
+func money_revision() -> int: return lifecycle().travel.fare.revision
+func money_quote(request: Dictionary) -> Dictionary: return lifecycle().travel.fare.quote(self,request)
+func money_complete(result: Dictionary) -> Dictionary: return lifecycle().travel.fare.complete(self,result)
 
 func collection_now() -> int: return int(lifecycle().calendar.query().get("timestamp",-1))
 func collection_revision() -> int: return lifecycle().items.definitions.content_ticket()+1

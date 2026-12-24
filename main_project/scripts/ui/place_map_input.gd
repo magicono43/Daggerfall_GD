@@ -42,7 +42,9 @@ func route(event: InputEvent) -> bool:
 		if closing==identity:
 			closing = ""
 			if view.dialog.layer.is_empty() and phy.action==("automap" if view.local else "travel"): view.close()
-			else: view.back()
+			else:
+				if is_instance_valid(view.dialog.trip): view.click()
+				view.back()
 			return true
 		return false
 	var focused := view.get_viewport().gui_get_focus_owner()
@@ -56,6 +58,10 @@ func route(event: InputEvent) -> bool:
 		if key!=KEY_TAB: return false
 	if phy.echo or down.has(identity): return phy.kind!="mouse"
 	if phy.kind!="mouse": down[identity] = true
+	if child and key!=0 and is_instance_valid(view.dialog.trip):
+		var id: String = view.dialog.trip.shortcut(key)
+		if id=="exit": closing = identity
+		if not id.is_empty(): return true
 	var action: String = phy.action
 	if pad:
 		var ui: String = view.shell.host.controller.controls.resolve_ui(phy.kind,phy.code)

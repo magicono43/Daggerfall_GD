@@ -166,6 +166,79 @@ func teleport(owner: Object, request_data: Dictionary, access: Callable) -> Dict
 	else: return denied
 	return _local_request(intent,targets,access,site)
 
+## A quote binds only published approach facts. No terrain or streets are
+## instantiated until TIME owns a paid trip and requests the selected site.
+func travel_plan(site: String, pixel: Array) -> Dictionary:
+	var w := world()
+	var refused := {"ok":false,"reason":"approach"}
+	if _shell==null or busy() or not w.outdoors() or not _permitted() or not w.playable(w._scope) or w.residency.waiting(): return refused
+	if not _settled(w._scope,true) or not Buildings.settled(w) or core().placement.air.airborne: return {"ok":false,"reason":"movement"}
+	var route: Dictionary = w.spatial._route
+	# The exterior host has a real, paired entrance anchor, not an RMB
+	# settlement. Use its checked outside offset in the original layout.
+	if route.get("site")==site and route.has("doorway"):
+		var door: Dictionary = w._assembly().traversal_binding(w._ticket,route.doorway)
+		if not door.get("ok",false) or door.get("route",{}).get("version")!=route.version: return refused
+		var at: Vector3 = door.layout_position+Frame.vector(route.outside_offset)
+		if Routes.exterior_point(route,at).get("pixel")!=pixel: return refused
+		var yaw := rad_to_deg(atan2(door.normal.x,-door.normal.z))
+		return {"ok":true,"site":site,"version":route.version,"targets":[{
+			"layout":w._state.layout,"position":[at.x,at.y,at.z],"marker":route.doorway,
+			"travel_pixel":pixel,"town":"","street":false,"bounds":AABB(at-Vector3.ONE,Vector3.ONE*2),
+			"threshold":{"position":door.layout_position,"normal":door.normal,"points":door.points},
+			"facing":{"version":1,"yaw":yaw,"pitch":0.0}}]}
+	var read: Dictionary = w.residency.site(site)
+	if not read.ok or not read.area.has("markers"): return refused
+	var a: Dictionary = read.area
+	var targets := []
+	for marker: Dictionary in a.markers:
+		var point := Frame.vector(marker.position)
+		var projected := Routes.exterior_point(w.spatial._route,point)
+		if not projected.ok or projected.pixel!=pixel or not Frame.origin_bounded(point): continue
+		# General teleportation can use an approach beyond the town's edge.
+		# A travel promise to arrive in town requires its actual footprint.
+		if a.kind=="settlement":
+			var bounds: Array = a.footprint.bounds
+			if point.x<bounds[0] or point.x>=bounds[2] or point.z<bounds[1] or point.z>=bounds[3]: continue
+		targets.append({"layout":w._state.layout,"position":marker.position.duplicate(),"marker":marker.id,
+			"bounds":Areas.box(a),"travel_pixel":pixel,"town":site if a.has("footprint") else "","street":a.kind=="settlement",
+			"facing":{"version":1,"yaw":marker.yaw,"pitch":0.0}})
+	if targets.is_empty(): return refused
+	return {"ok":true,"site":site,"version":a.version,"targets":targets}
+
+## A living interruption keeps its subcell approach along the route. Use
+## the reached cell, without a destination town or general marker fallback.
+func interrupted_plan(pixel: Vector2i, origin: Dictionary) -> Dictionary:
+	var w := world()
+	var r: Dictionary = w.spatial._route
+	var saved := {"frame":Routes.FRAME,"pixel":[pixel.x,pixel.y],"offset":origin.offset,"height":0}
+	var shift := Vector3((r.pixel[0]-pixel.x)*Routes.PIXEL_METRES,0,(r.pixel[1]-pixel.y)*Routes.PIXEL_METRES)
+	var local := Routes.unproject(r,saved,shift)
+	if not local.ok: return local
+	var p: Vector3 = local.position-shift
+	return {"ok":true,"site":"","targets":[{"layout":w._state.layout,"position":[p.x,0.91,p.z],
+		"marker":"","travel_pixel":saved.pixel,"town":"","street":true,"bounds":AABB(p-Vector3(2,64,2),Vector3(4,128,4)),
+		"facing":{"version":1,"yaw":0,"pitch":0.0}}]}
+
+func matches_landing(anchor: Dictionary, position: Vector3) -> bool:
+	var w := world()
+	if _work.get("intent")!="travel" or not placing(_work.ticket,anchor): return false
+	var offset: Vector3 = w.spatial.translation
+	var point := Routes.travel(w.spatial._route,position,"exterior",offset)
+	if not point.ok or point.pixel!=anchor.travel_pixel: return false
+	var m: Dictionary = w.residency.membership(position,offset,point)
+	return m.ok and (anchor.town.is_empty() or anchor.town in m.towns)
+
+func land_trip(owner: Object, id: String) -> Dictionary:
+	var w := world()
+	if owner!=core().travel or not owner.placing(w._scope,id): return {"ok":false}
+	if busy():
+		if _work.get("trip")!=id: return {"ok":false}
+		return _advance_local(_work.ticket)
+	var plan: Dictionary = owner.landing(self,id)
+	if not plan.get("ok",false): return plan
+	return _local_request("travel",plan.targets,Callable(),plan.site,id)
+
 func recall(owner: Object, anchor: Dictionary) -> Dictionary:
 	var c := core()
 	if owner != c.recall or not c.recall.arrival_current(anchor) or anchor.layout != world()._state.layout: return {"ok":false}
@@ -173,24 +246,26 @@ func recall(owner: Object, anchor: Dictionary) -> Dictionary:
 	if not world().spatial.active(): return c.placement.recall_arrival(owner,anchor)
 	return _local_request("recall",[anchor.duplicate(true)],Callable(),"")
 
-func _local_request(intent: String, targets: Array, access: Callable, site: String) -> Dictionary:
+func _local_request(intent: String, targets: Array, access: Callable, site: String, trip := "") -> Dictionary:
 	var c := core()
 	var w := world()
 	var refused := {"ok":false,"reason":"Arrival source unavailable."}
 	if busy() or _shell == null or targets.is_empty() or not _permitted() or w.residency.waiting() or not w.spatial.current(c.placement): return refused
 	if not shell().ground.retry_activity().ok or not shell().ground.crossing_ready(w._scope) or not c.interactions.crossing_ready(): return refused
 	if not c.archery.crossing_ready() or not c.casting.frame_ready() or not c.player_combat.native_capture().ok: return refused
-	var ticket: Dictionary = c.admit_crossing(self,w._scope,targets[0] if intent == "recall" else {})
+	var ticket: Dictionary = c.admit_crossing(self,w._scope,targets[0] if intent == "recall" else {},trip)
 	if ticket.is_empty(): return refused
 	_residency += 1
 	var lease := {"ticket":ticket,"assignment":_residency,"spatial":w.spatial.generation(),"frame":_frame,"content":c.actors.definitions.content_ticket()}
 	_work = {"ticket":ticket,"lease":lease,"phase":"preparing","intent":intent,"targets":targets,"index":0,"access":access,"site":site,
 		"source_pose":c.placement.frame_position(),"source_serial":c.placement.placement_serial(),"revision":w.interaction_revision(),
 		"deadline_ms":Time.get_ticks_msec()+30000,"deferred":false}
+	if intent=="travel": _work.trip = trip
 	return _advance_local(ticket)
 
 func _authorized(ticket: Dictionary, target: Dictionary) -> bool:
 	if not current(ticket) or not _source_current() or not world().playable(ticket.scope) or world().interaction_revision() != _work.revision: return false
+	if _work.intent=="travel": return core().travel.placing(ticket.scope,_work.trip)
 	if _work.intent == "recall": return core().recall.arrival_current(target)
 	var access: Callable = _work.access
 	if not access.is_valid(): return false
@@ -219,11 +294,13 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 		if Time.get_ticks_msec() >= _work.deadline_ms: return _end_local(ticket,{"ok":false,"reason":"Destination preparation timed out."})
 		if not _authorized(ticket,target): return _end_local(ticket,{"ok":false,"reason":"Destination access revoked."})
 		var point := Frame.vector(target.position)
-		if not Routes.travel(w.spatial._route,point,w._state.area.kind).ok: return _end_local(ticket,{"ok":false,"reason":"Outside the supported destination."})
+		var projected := Routes.exterior_point(w.spatial._route,point) if _work.intent=="travel" else Routes.travel(w.spatial._route,point,w._state.area.kind)
+		if not projected.ok: return _end_local(ticket,{"ok":false,"reason":"Outside the supported destination."})
 		var status: Dictionary = w.residency.destination(point,4.0,ticket)
 		if _work.get("ticket") != ticket: return {"ok":false,"reason":"Superseded."}
 		if not status.ok: return _end_local(ticket,status)
 		if status.pending:
+			if _work.intent=="travel": return {"ok":true,"kind":"pending","ticket":ticket.duplicate()}
 			if not _work.deferred:
 				_work.deferred = true
 				shell().begin_crossing()
@@ -240,7 +317,8 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 			target.bounds = limits
 		_work.phase = "placing"
 		var result: Dictionary
-		if _work.intent == "recall": result = c.placement.recall_arrival(c.recall,target)
+		if _work.intent=="travel": result = w.spatial.land(self,ticket,target)
+		elif _work.intent == "recall": result = c.placement.recall_arrival(c.recall,target)
 		else: result = c.placement.local_arrival(self,ticket,target)
 		if _work.get("ticket") != ticket: return {"ok":false,"reason":"Arrival scope retired."}
 		if result.ok:
@@ -248,7 +326,7 @@ func _advance_local(ticket: Dictionary) -> Dictionary:
 			result.marker = target.get("marker",target.get("id",""))
 			result.backup = _work.index
 			return _end_local(ticket,result)
-		if not result.get("unplaceable",false) or _work.intent != "general" or _work.index+1 >= _work.targets.size(): return _end_local(ticket,result)
+		if not result.get("unplaceable",false) or _work.intent not in ["general","travel"] or _work.index+1 >= _work.targets.size(): return _end_local(ticket,result)
 		_work.index += 1
 		_work.phase = "preparing"
 	return {"ok":false,"reason":"Obsolete assignment."}
@@ -275,9 +353,11 @@ func _end_local(ticket: Dictionary, result: Dictionary) -> Dictionary:
 	finished.emit(result.duplicate(true))
 	return result
 
-func _settled(scope: String) -> bool:
+func _settled(scope: String, preview := false) -> bool:
 	var c := core()
-	return shell().ground.crossing_ready(scope) and c.interactions.crossing_ready() and c.archery.crossing_ready() and c.casting.crossing_ready() and c.player_combat.native_capture().ok and not c.rest.pending()
+	var ground: RefCounted = shell().ground
+	var ready: bool = ground.travel_preview_ready(scope) if preview else ground.crossing_ready(scope)
+	return ready and c.interactions.crossing_ready() and c.archery.crossing_ready() and c.casting.crossing_ready() and c.player_combat.native_capture().ok and not c.rest.pending()
 
 func _prepare(lease: Dictionary) -> void:
 	if _work.get("lease") != lease: return

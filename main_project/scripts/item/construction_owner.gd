@@ -298,7 +298,9 @@ static func empty_inventory_context(v: Dictionary) -> bool:
 
 static func ordinary_inventory_context(v: Dictionary) -> bool:
 	if not v.get("pool") is Array or (not v.pool.is_empty() and not Data.keys(v.pool)): return false
-	if v.has("money") and (not v.money is Dictionary or v.money.get("operations") != ["custody"] or v.money.get("provider") != "builtin.physical-coins-v1" or v.money.get("letters") != []): return false
+	if v.has("money"):
+		var ops := ["custody","tender"] if v.get("custody")=="m2-player" and v.has("capacity") else ["custody"]
+		if not v.money is Dictionary or v.money.get("operations")!=ops or v.money.get("provider")!="builtin.physical-coins-v1" or v.money.get("letters")!=[]: return false
 	return v.size() == 7+int(v.has("capacity"))+int(v.has("money")) and Data.Paths.valid_id(v.get("id","")) and v.get("worn") == false and v.get("copy") == false and v.get("collections") == {"provider":"builtin.ordinary-v1","types":[]} and v.get("equipment") == {"contract":"equipment-transition-v1","actor":v.get("id"),"layout":"stock","provider":"builtin.walking-inventory-v1"} and (not v.has("capacity") or v.capacity == carried_encounter_binding(v.get("id",""))) and Data.Paths.valid_id(v.get("custody",""))
 
 func fresh_inventory_current(scope: String) -> bool:

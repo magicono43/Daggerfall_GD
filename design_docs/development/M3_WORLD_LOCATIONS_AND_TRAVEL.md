@@ -1,8 +1,14 @@
 # M3 playable locations, World Map and Fast Travel
 
-**2026-12-23 · [Playable world locations accepted](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance).**
-[Local maps and World Map selection](evidence/IMP-026-2-MAPS-2026-12-23.md) are implemented
-for user review. Fast Travel follows that step.
+**2026-12-23 · [Fast Travel ready for user review](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md).**
+The paid walk from Gothway Garden to Burgley and free camp return include
+native continuation, an accessible market and the M3 environment and
+progression contributions. Leave acceptance and the population, quest and
+M4 provider checks open.
+
+**2026-12-23 · [Local maps and World Map selection accepted](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance).**
+The [M3 Fast Travel prompt](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md) takes
+the selected destination through a playable trip and native continuation.
 
 **2026-12-23 · [Dungeon follow-up](evidence/M3-DUNGEON-FOLLOWUP-2026-12-23.md).**
 The generated dungeon work now includes conditional action chains,
@@ -21,8 +27,8 @@ and feature owners still apply. M3 is open. This plan starts no implementation.
 | --- | --- | --- |
 | 1 | [IMP-026 Increment 1](handoffs/IMP-026-INCREMENT-1-PROMPT.md) · [Accepted](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) | The player's discoveries drive ordinary map items, Status, inspection, local exploration and native continuation. |
 | 2 | [Playable world locations](#playable-world-locations) · [Accepted](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) | Walk from the PH exterior to a real settlement, enter and leave a building, and reach a working dungeon entrance through the same world. |
-| 3 | [Local maps and World Map](#local-maps-and-world-map) · [In review](evidence/IMP-026-2-MAPS-2026-12-23.md) | IMP-026 Increment 2 and the destination selection part of IMP-059 Increment 1 let the player browse regions and select a known site. |
-| 4 | [Fast Travel](#fast-travel) | Finish the route quote in IMP-059 Increment 1 and deliver the M3 portions of Increments 2 and 3. Confirm a trip, experience elapsed time and costs, arrive, play and reload. |
+| 3 | [Local maps and World Map](#local-maps-and-world-map) · [Accepted](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance) | IMP-026 Increment 2 and the destination selection part of IMP-059 Increment 1 let the player browse regions and select a known site. |
+| 4 | [Fast Travel](#fast-travel) · [For review](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md) | Finish the route quote in IMP-059 Increment 1 and deliver the M3 portions of Increments 2 and 3. Confirm a trip, experience elapsed time and costs, arrive, play and reload. |
 | 5 | [IMP-027](tasks/IMP-027.md) | Populate the same places with civilians, placed people and services. Reach them by foot and Fast Travel. |
 
 On 2026-12-22 the user accepted discovery facts at `2ac8d03` following

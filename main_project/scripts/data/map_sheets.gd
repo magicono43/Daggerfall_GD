@@ -54,6 +54,7 @@ const SIZE := Vector2(320,160)
 
 static func files() -> Dictionary:
 	var result := ART.duplicate()
+	result.travel = "TRAV0I04.IMG"
 	for region: int in TILES:
 		for i in TILES[region].size():
 			var code := "0" if TILES[region].size()==1 else "ABCD"[i]

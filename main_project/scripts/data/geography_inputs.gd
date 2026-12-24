@@ -17,6 +17,7 @@ var _index_ticket := -1
 var _index := {}
 var _tiles := [] # Borrow only validated sample rows, never copy authored arrays into an index.
 var _regions := {}
+var _categories := {}
 # Detached column reads avoid duplicating raw site definitions for a list.
 class RegionPlaces:
 	var ids := PackedStringArray()
@@ -51,6 +52,7 @@ func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> v
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
 	_tiles.clear()
 	_regions.clear()
+	_categories.clear()
 	_places.clear()
 	if not valid:
 		_index.clear()
@@ -65,6 +67,7 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		for path: String in resources:
 			if not path.begins_with(DOMAIN+":"): continue
 			for row: Dictionary in resources[path].records.values():
+				if row.value.kind == "climate": _categories[row.identity.local] = row.value.data.category
 				if row.value.kind == "region":
 					var data: Dictionary = row.value.data
 					_regions[row.identity.local] = {"name":data.name,"sheet":row.value.get("input",{}).get("region",-1),"text":data.get("map_text",{})}
@@ -97,9 +100,25 @@ func _political(pixel: Variant) -> Dictionary:
 		return {"ok":true,"region":_index.mappings[mapping],"code":int(read.value)}
 	return Formats.fail("missing","Missing political coverage.")
 
+## Narrow, locked reads for the route and the current weather group. Both
+## PAKs have the extra west column. Do not decode a height neighborhood here.
+func _travel(pixel: Variant) -> Dictionary:
+	var point := _political(pixel)
+	if not point.ok: return point
+	var climate: Dictionary = classic.read_record("CLIMATE.PAK",[pixel[0]+1,pixel[1]])
+	if not climate.ok: return climate
+	for tile: Dictionary in _tiles:
+		var d: Dictionary = tile.value.data
+		if not contains(d.bounds,pixel[0],pixel[1]): continue
+		var ref_: String = d.climates.get(str(climate.value),"")
+		if not _categories.has(ref_): break
+		return {"ok":true,"region":point.region,"category":_categories[ref_],"climate":ref_}
+	return Formats.fail("missing","Unresolved travel climate.")
+
 func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket == _index_ticket and _index.get("ok",false):
 		match context.get("op"):
+			"travel": return _travel(context.get("pixel"))
 			"map-regions": return {"ok":true,"regions":_regions}
 			"region-places":
 				var region: Variant = context.get("region")

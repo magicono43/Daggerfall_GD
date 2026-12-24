@@ -23,8 +23,13 @@ click a region or use List (L). Click a pin, use List or Find (F), or
 choose a row with the focus controls. Toggle the four groups in the legend.
 Right-click toggles 2× zoom. Shift and pointer move the zoomed window.
 I'm At (A) returns to the current region. A known destination opens a
-preview. Back closes that child. Back from a region opens the overview.
-Repeat M to leave the map. Travel setup and departure are pending.
+preview. From a safe street, select an exact place in another cell to
+see a quote. Choose Cautious or Reckless (S), Inns or Camp Out (N).
+The wheel toggles a group over its buttons. B begins, including free
+trips. Read the precise minutes, carried coin, charges and risk lines
+below the classic panel. Scroll if needed. A warning requires Yes.
+T explains the unavailable ship option. E on release or Back closes
+the child. Back from a region opens the overview. Repeat M to leave.
 
 Tab and Shift+Tab step focus, Enter activates, Escape goes back. On the
 selected controller X steps focus, the D-pad moves the map or focus,
@@ -78,7 +83,104 @@ Only independent simulation advances in live mode.
   changing the filter. Pin, Find, picker and exact link all use
   [TIME selection](../../scripts/time/destinations.gd). Read `preview()`
   again before consuming the exact identity and current origin. There
-  is no quote or commit method. Real journal integration remains open.
+  is no commit method on that selection. [TIME](../../scripts/time/fast_travel.gd)
+  checks the current opening, actors, access, threats, route, price and
+  consent again on Begin. Real journal integration remains open.
+
+## Fast Travel package
+
+These are the inputs used by the [playable mod check](../../tests/fast_travel_cases.gd).
+Use an isolated user profile. Create `Mods/Roads/mod.json`, enable Roads
+and publish on a fresh start. Place the other three files beside it.
+
+```json
+{
+  "manifest_version": 1,
+  "id": "roads",
+  "name": "Roads",
+  "version": "1.0.0",
+  "capabilities": ["data.dungeon-crossing-v1", "data.automap-profile-v1"],
+  "content": ["roads.json", "garden.json", "messages.json"]
+}
+```
+
+In `roads.json` patch the host route. The wait is outdoors at the last
+cell. It adds elapsed minutes and exposure without adding lodging slots.
+
+```json
+{
+  "domain": "world.arrivals", "path": "packs/ph", "operation": "patch",
+  "entries": [{"id": "entrance", "value": {"travel": {
+    "foot": 200, "inn": 7, "wait": 850,
+    "recovery": ["health", "fatigue"],
+    "weather": {"Woodlands": {"winter": {"Snow": 1}}}
+  }}}]
+}
+```
+
+In `garden.json` replace the ordered approach list. The coordinates are
+in the settlement's local metres. A travel marker must project to the
+selected cell and land in its footprint. Authored bounds, support, live
+collision and required street readiness still apply.
+
+```json
+{
+  "domain": "world.arrivals", "path": "packs/classic", "operation": "patch",
+  "entries": [{"id": "gothway", "value": {"markers": [
+    {"id": "garden-road", "position": [407, 0.91, -58.575], "yaw": -90}
+  ]}}]
+}
+```
+
+In `messages.json` bind Begin to physical G and replace the fallback
+warning. Use locale keys instead of `default` for individual languages.
+
+```json
+{
+  "domain": "loc.automap", "path": "profiles", "operation": "patch",
+  "entries": [{"id": "default", "value": {"places": {
+    "trip_keys": {"begin": 71},
+    "translations": {"default": {"warning": "Road fever may worsen. Continue?"}}
+  }}}]
+}
+```
+
+Put this final file in `Overrides/night.json` outside the package. Only
+the inn rate wins here. The stock controls show 1,010 minutes and 9 gold
+from Gothway Garden to Burgley for cautious walking with inns. The free
+reckless camp return takes 943 minutes and uses the new street marker.
+
+```json
+{
+  "domain": "world.arrivals", "path": "packs/ph", "operation": "patch",
+  "entries": [{"id": "entrance", "value": {"travel": {"inn": 9}}}]
+}
+```
+
+See [policy fields and bounds](../../scripts/data/travel_policy.gd).
+Foot, horse and cart factors use 256 as unity. Terrain values are
+subtracted from 512. Camp applies to each step before cumulative reckless
+halving. The optional `rounding` policy uses `floor` (stock) or `ceil` at
+those same integer divisions. Horse, cart and ship estimates
+give authors no player transport rights. `camp_allowed`, `inn_allowed`
+and `closed` (full site IDs) can restrict options. `recovery` lists
+eligible cautious pools. CHAR and MAGIC retain final authority.
+
+`groups` maps a geographic climate category to a weather group separately
+from `terrain`. A weather patch replaces a season's whole weight table.
+New groups require winter, spring, summer and fall. Use nonnegative
+integers with a positive sum. `schedules` accepts region IDs or `default`
+with optional `@winter` etc. Each row has four whole hours for dawn,
+dusk, light activation and light deactivation. Region with season wins
+over region alone, then seasonal default and default. Stock is
+`[6,18,17,8]`. Keep the same winning content for a supported reload.
+
+The classic art target is `maps.travel`. Patch non-overlapping `places.trip`
+rectangles and distinct `places.trip_keys` in the [map profile](../../scripts/data/place_map_profile.gd).
+Preserve format markers such as `{minutes}`, `{place}`, `{slots}` and `{gold}`.
+A replacement map view still delegates trip setup to the host child.
+No view, localization, installed data or restricted script may approve
+payment, grant knowledge or advance the clock.
 
 ## Example package
 

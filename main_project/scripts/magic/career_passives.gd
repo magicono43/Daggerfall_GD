@@ -9,6 +9,7 @@ var scope := ""
 var _policy := {}
 var _traits := {}
 var _site := {}
+var _outdoor_hours := []
 var _holy_interiors := {}
 var _period := 0
 var next_ms := Calendar.MAX
@@ -44,6 +45,7 @@ func retire() -> void:
 	_policy = {}
 	_traits = {}
 	_site = {}
+	_outdoor_hours = []
 	_holy_interiors.clear()
 	_period = 0
 	next_ms = Calendar.MAX
@@ -63,9 +65,32 @@ func _enter() -> Dictionary:
 	if _site.is_empty():
 		# The standalone actor provider has no WORLD membership.
 		_site = {"dungeon":true,"outside":false,"prison":false,"holy":false}
+	_outdoor_hours = c.climate.view.get("hours",[]) if _site.outside else []
 	var changed := _reconcile(now)
 	if changed.ok: schedule_after(now)
 	return changed
+
+func travel_risks() -> Dictionary:
+	# A career weakness gives sunlight damage. It cannot confer vampire
+	# identity. M3 has no provider of completed MAGIC-028 transformations.
+	return {"sun":_traits.get("sun",false),"vampire":false}
+
+func refresh_environment() -> Dictionary:
+	return _enter() if not scope.is_empty() else {"ok":true}
+
+func route_context(owner: Object, id: String, hours: Array) -> Dictionary:
+	var c: RefCounted = _owner.get_ref()._core.get_ref()
+	if owner!=c.travel or not owner.exposing(scope,id): return {"ok":false}
+	_site = {"outside":true,"holy":false,"dungeon":false,"prison":false}
+	_outdoor_hours = hours
+	var now: int = c.calendar.committed_ms(scope)
+	var result := _reconcile(now)
+	if result.ok: schedule_after(now)
+	return result
+
+func _environment(now: int) -> Dictionary:
+	if _outdoor_hours.is_empty(): return exposure(now,_site,_policy)
+	return exposure(now,_site,{"dawn_hour":_outdoor_hours[0],"dusk_hour":_outdoor_hours[1]})
 
 static func exposure(now: int, site: Dictionary, policy: Dictionary) -> Dictionary:
 	var hour := (now % Calendar.DAY)/HOUR
@@ -77,7 +102,7 @@ static func exposure(now: int, site: Dictionary, policy: Dictionary) -> Dictiona
 func in_light() -> bool:
 	if scope.is_empty() or not _site.outside: return false
 	var c: RefCounted = _owner.get_ref()._core.get_ref()
-	return exposure(c.calendar.committed_ms(scope),_site,_policy).light
+	return _environment(c.calendar.committed_ms(scope)).light
 
 static func magery(traits: Dictionary, env: Dictionary, policy: Dictionary) -> int:
 	var mode: int = traits.light_powered if not env.light else traits.darkness_powered if env.sun else 0
@@ -86,7 +111,7 @@ static func magery(traits: Dictionary, env: Dictionary, policy: Dictionary) -> i
 func _reconcile(now: int) -> Dictionary:
 	if not _traits.light_powered and not _traits.darkness_powered: return {"ok":true}
 	var c: RefCounted = _owner.get_ref()._core.get_ref()
-	var next := magery(_traits,exposure(now,_site,_policy),_policy)
+	var next := magery(_traits,_environment(now),_policy)
 	if next == penalty: return {"ok":true}
 	var old := penalty
 	penalty = next
@@ -102,7 +127,7 @@ func schedule_after(now: int) -> void:
 	if _traits.regeneration or (_traits.sun and _site.outside and not _site.prison) or (_traits.holy and _site.holy):
 		delay = _period - now % _period
 	if _site.outside and (_traits.light_powered or _traits.darkness_powered):
-		for hour in [_policy.dawn_hour,_policy.dusk_hour]:
+		for hour in ([_policy.dawn_hour,_policy.dusk_hour] if _outdoor_hours.is_empty() else _outdoor_hours.slice(0,2)):
 			var until := int(hour)*HOUR - now % Calendar.DAY
 			delay = mini(delay,until if until > 0 else until+Calendar.DAY)
 	next_ms = now+delay if delay < Calendar.MAX-now else Calendar.MAX
@@ -135,7 +160,7 @@ func apply_due(packet: Dictionary, work: Dictionary) -> Dictionary:
 			if not vital.ok: return vital
 			if not vital.zero_health:
 				var swimming: bool = (_traits.regeneration & 4) != 0 and is_instance_valid(c.placement) and c.placement.swimming(scope)
-				pulses = health(_traits,exposure(next_ms,_site,_policy),swimming,vital.current.health < vital.maximum.health,_policy)
+				pulses = health(_traits,_environment(next_ms),swimming,vital.current.health < vital.maximum.health,_policy)
 		work.pulses = pulses
 		work.interrupted = false
 	while not work.pulses.is_empty():

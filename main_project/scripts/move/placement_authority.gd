@@ -713,6 +713,12 @@ func _arrive(anchor: Dictionary, recall: bool, dungeon := false) -> Dictionary:
 		var floor_hit := space.intersect_ray(ray)
 		if floor_hit.get("normal",Vector3.ZERO).y > 0.7:
 			intended.y = floor_hit.position.y+land_height*0.5+0.01
+	if anchor.has("threshold"):
+		# As with a paired exterior exit, turn the actual aperture's bottom
+		# edge into a supported capsule centre, retaining its outside face.
+		var bottom := INF
+		for point: Vector3 in anchor.threshold.points: bottom = minf(bottom,point.y)
+		intended.y = bottom+core.world.spatial.translation.y+land_height*0.5+p.margin*2
 	var positions: Array[Vector3] = [intended]
 	if not dungeon:
 		for offset: Vector3 in p.offsets: positions.append(intended+right*offset.x+forward*offset.y+Vector3.UP*offset.z)
@@ -733,6 +739,8 @@ func _arrive(anchor: Dictionary, recall: bool, dungeon := false) -> Dictionary:
 		if index > 0 and (not _route(space,shape,intended,position,p) or not _current_actor_route(shape,intended,position,p.margin)): continue
 		if not recall and not caps.levitation and not swimming and not _support(space,shape,position,p).ok: continue
 		if anchor.has("bounds") and not anchor.bounds.has_point(position-core.world.spatial.translation): continue
+		if anchor.has("threshold") and (position-core.world.spatial.translation-anchor.threshold.position).dot(anchor.threshold.normal)<p.radius+p.margin: continue
+		if anchor.has("travel_pixel") and (swimming or not core.world.crossing.matches_landing(anchor,position)): continue
 		selected_mode = "levitation" if caps.levitation else "swimming" if swimming else ""
 		selected_posture = "swimming" if swimming else desired
 		selected = position; found = true; correction = index; break

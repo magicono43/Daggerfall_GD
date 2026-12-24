@@ -3,6 +3,7 @@ extends Control
 ## dismissed page cannot submit a delayed click into a subsequent page.
 var view: Control
 var panel: Panel
+var trip: Control
 var layer := ""
 var kind := ""
 var epoch := 0
@@ -46,6 +47,7 @@ func clear_page() -> void:
 		panel.hide()
 		panel.queue_free()
 	panel = null
+	trip = null
 	entries.clear()
 	rows = []
 	editor = null
@@ -225,10 +227,18 @@ func pick(row: Dictionary, from: String) -> void:
 
 func preview(result: Dictionary) -> void:
 	if not result.ok: message(view.text.lost); return
-	if not open("preview",view.text.known,140): return
-	var place: Dictionary = result.destination
-	paragraph(place.name+"\n"+description(place)+"\n\n"+view.text[result.reason],25,85)
-	_footer("back",dismiss,1).grab_focus()
+	if not open("preview","",200): return
+	var sheet: Dictionary = view.providers.automap_art.sheet("travel")
+	if not sheet.ok:
+		view.destinations.cancel()
+		message(view.text.unavailable)
+		return
+	panel.position = Vector2.ZERO
+	panel.size = size
+	panel.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
+	trip = preload("res://scripts/ui/travel_popup.gd").new()
+	panel.add_child(trip)
+	trip.setup(self,result.destination.name,sheet.texture)
 
 func inspect(mark: Dictionary) -> void:
 	if not open("inspect",view.model.name,140): return

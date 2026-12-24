@@ -21,6 +21,8 @@ var _dungeons: RefCounted
 var _automatic: RefCounted
 var _registry: WeakRef
 var _bounds := []
+const Travel = preload("res://scripts/data/travel_policy.gd")
+var _travel := {}
 const Names = preload("res://scripts/data/placed_name_compatibility.gd")
 const Factions = preload("res://scripts/data/faction_quest_inputs.gd")
 var _names := Names.new()
@@ -55,6 +57,8 @@ func validate_replace(previous: Dictionary, entries: Array) -> Dictionary:
 
 func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	var value := previous.merged(fields,true)
+	if fields.get("travel") is Dictionary:
+		value.travel = Travel.merge(previous.get("travel",{}),fields.travel)
 	if previous.has("building_rules") and fields.get("building_rules") is Dictionary:
 		var base: Dictionary = previous.building_rules
 		var delta: Dictionary = fields.building_rules
@@ -68,6 +72,19 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 		value.building_rules = rules
 	if previous.has("dungeon_rules") and fields.get("dungeon_rules") is Dictionary:
 		value.dungeon_rules = Dungeons.patch(previous.dungeon_rules,fields.dungeon_rules)
+	if fields.get("travel") is Dictionary:
+		var leaves: Array = fields.keys()
+		leaves.erase("travel")
+		for key: String in fields.travel:
+			var prefix := "travel."+key
+			if fields.travel[key] is Dictionary:
+				for id: String in fields.travel[key]:
+					var nested: Variant = fields.travel[key][id]
+					if key=="weather" and nested is Dictionary:
+						for season: String in nested: leaves.append(prefix+"."+id+"."+season)
+					else: leaves.append(prefix+"."+id)
+			else: leaves.append(prefix)
+		return {"ok":true,"value":value,"field_paths":leaves}
 	return {"ok":true,"value":value}
 
 static func _keys(value: Variant, fields: Array) -> bool:
@@ -76,13 +93,16 @@ static func _keys(value: Variant, fields: Array) -> bool:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") == Areas.VERSION: return Areas.validate(v)
 	if not v.get("classic_locations",false) is bool: return "Expected a classic location switch."
+	if v.has("travel"):
+		var issue := Travel.validate(v.travel)
+		if not issue.is_empty(): return issue
 	if v.has("dungeon_rules"):
 		var issue := Dungeons.reason(v.dungeon_rules)
 		if not issue.is_empty(): return issue
 	if v.has("building_rules") or v.get("classic_locations",false):
 		var issue := preload("res://scripts/data/classic_building_policy.gd").validate(v.get("building_rules"))
 		if not issue.is_empty(): return issue
-	if not _keys(v,["schema","site","dungeon","exterior","doorway","arrival","tile_origin","exit","entrance","outside_offset","retention","fade","blocked","provenance"]+(["classic_locations"] if v.has("classic_locations") else [])+(["building_rules"] if v.has("building_rules") else [])+(["dungeon_rules"] if v.has("dungeon_rules") else [])) or v.schema != VERSION:
+	if not _keys(v,["schema","site","dungeon","exterior","doorway","arrival","tile_origin","exit","entrance","outside_offset","retention","fade","blocked","provenance"]+(["travel"] if v.has("travel") else [])+(["classic_locations"] if v.has("classic_locations") else [])+(["building_rules"] if v.has("building_rules") else [])+(["dungeon_rules"] if v.has("dungeon_rules") else [])) or v.schema != VERSION:
 		return "Complete versioned crossing required."
 	if not Geo.valid_ref(v.site) or not Geo.valid_ref(v.dungeon) or not Geo.valid_ref(v.exterior) or not Door.stable_id(v.doorway) or not Door.stable_id(v.arrival):
 		return "Explicit site, layouts, doorway and return route required."
@@ -122,6 +142,7 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 			for id in recipes.get("temples",{}).values(): targets[Factions.BASE_PATH+"#faction-"+str(int(id))] = true
 			continue
 		if domain==Geo.DOMAIN:
+			for key: String in Travel.references(v.get("travel",{})): targets[key] = true
 			for group in ["palaces","rulers","cultures"]:
 				for key: String in recipes.get(group,{}): targets[key] = true
 		if domain in Dungeons.CATALOGS:
@@ -271,6 +292,7 @@ func validate_references(resources: Dictionary) -> Array:
 	var policies := {}
 	var pairs := {}
 	var defaults := {}
+	var travel_defaults := {}
 	for row: Dictionary in _records(resources):
 		if row.value.schema == Areas.VERSION:
 			var area_issue := Areas.check(resources,row,_value,_issue,seen)
@@ -281,6 +303,21 @@ func validate_references(resources: Dictionary) -> Array:
 			issues.append(error)
 			continue
 		var v: Dictionary = row.value
+		var targets := Travel.references(v.get("travel",{}))
+		for key: String in targets:
+			if _value(resources,Geo.DOMAIN,key).get("kind")!=targets[key]:
+				var path := "travel.closed"
+				if targets[key]=="region":
+					for slot: String in v.travel.schedules:
+						if slot.get_slice("@",0)==key: path = "travel.schedules."+slot; break
+				issues.append(_issue(row,path if row.fields.has(path) else "travel","Missing travel "+targets[key]+" "+key,key))
+		if v.has("travel"):
+			if travel_defaults.has(v.exterior) and travel_defaults[v.exterior]!=v.travel:
+				var field := "travel"
+				for k: String in row.fields:
+					if k.begins_with("travel."): field = k
+				issues.append(_issue(row,field,"Conflicting travel policies on exterior.",v.exterior))
+			travel_defaults[v.exterior] = v.travel
 		if v.get("classic_locations",false):
 			if defaults.has(v.exterior) and defaults[v.exterior] != v.building_rules:
 				issues.append(_issue(row,"building_rules","Conflicting automatic building rules on the same host.",v.exterior))
@@ -335,6 +372,7 @@ func begin_candidate(_mods: RefCounted, ticket: int, registry: RefCounted) -> vo
 	_registry = weakref(registry)
 	_ticket = ticket
 	_doors.clear()
+	_travel.clear()
 	_layouts.clear()
 
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
@@ -360,6 +398,8 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		var v: Dictionary = row.value
 		if v.schema == Areas.VERSION: continue
 		var route := v.duplicate(true)
+		route.erase("travel")
+		if v.has("travel"): _travel[v.exterior] = Travel.merge(Travel.STOCK,v.travel)
 		route.erase("building_rules")
 		route.erase("dungeon_rules")
 		route.id = row.identity.local
@@ -397,6 +437,8 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket != _ticket or _areas == null: return {"ok":false,"reason":"Published route index required."}
 	if context.get("op") == "beds" and context.get("pixel") is Vector2i and context.get("pad") is float:
 		return _automatic.beds(context.pixel,context.pad,_bounds)
+	if context.get("op")=="travel" and context.get("host") is String and _layouts.has("exterior:"+context.host):
+		return {"ok":true,"policy":_travel.get(context.host,Travel.STOCK)}
 	if context.get("host") is String: return _automatic.query(context)
 	if context.has_all(["layout","side"]) and context.side in ["dungeon","exterior"] and context.layout is String:
 		if _dungeons != null and context.side == "dungeon" and not _layouts.has("dungeon:"+context.layout):

@@ -217,10 +217,12 @@ func fresh_entry_current(owner: Object, value: Dictionary) -> bool:
 var _crossing := {}
 var _crossing_hold := 0
 
-func admit_crossing(owner: Object, scope: String, anchor := {}) -> Dictionary:
+func admit_crossing(owner: Object, scope: String, anchor := {}, trip := "") -> Dictionary:
 	if owner != world.crossing or not _crossing.is_empty() or busy() or _blocked or _publishing or _finishing or _save_capture or saves.pending() or saves.restore.busy() or rest.pending(): return {}
 	if not _state.ready or _state.session != scope or _state.status != "alive" or not gates.safe: return {}
-	if anchor.is_empty():
+	if not trip.is_empty():
+		if not anchor.is_empty() or not travel.placing(scope,trip) or gates.simulation(): return {}
+	elif anchor.is_empty():
 		if not gates.simulation() or not gates.gameplay_input() or gates.blocked("save"): return {}
 	elif not recall.arrival_current(anchor) or gates.simulation(): return {}
 	_serial += 1
@@ -272,6 +274,8 @@ var _effects_binding: WeakRef
 var player_actor := ""
 var calendar: RefCounted
 var rest: RefCounted
+var travel: RefCounted
+var climate: RefCounted
 var status_info: RefCounted
 var _calendar_owner: WeakRef
 var _calendar_interval := 0
@@ -354,6 +358,10 @@ func _init(material_provider: Callable = Callable()) -> void:
 	retiring.connect(interactions.retire_scope)
 	rest = preload("res://scripts/time/rest_activity.gd").new(self)
 	retiring.connect(rest.retire)
+	climate = preload("res://scripts/time/exterior_climate.gd").new(self)
+	retiring.connect(climate.retire)
+	travel = preload("res://scripts/time/fast_travel.gd").new(self)
+	retiring.connect(travel.retire)
 	status_info = preload("res://scripts/session/status_info.gd").new(self)
 	retiring.connect(status_info.retire)
 
@@ -479,7 +487,9 @@ func ticket() -> Dictionary:
 	return {} if not busy() else {"id": _operation.intent.id, "generation": _operation.generation, "scope": _operation.scope}
 
 func request(intent: Dictionary) -> Dictionary:
-	if not _crossing.is_empty(): return {"kind":"busy","reason":"A location transition is in progress."}
+	var abandoning: bool = travel.active() and intent.get("mode") in ["shutdown","death"]
+	if not _crossing.is_empty() and not abandoning: return {"kind":"busy","reason":"A location transition is in progress."}
+	if travel.active() and not abandoning and not (travel.failed() and intent.get("mode")=="return"): return {"kind":"busy","reason":"Travel in progress."}
 	if rest.pending(): return {"kind":"busy","reason":"Finish rest and required settlement before replacing this session."}
 	if not _plain_data(intent):
 		return {"kind": "invalid", "reason": "Intent must contain immutable value data, not runtime objects."}
@@ -984,6 +994,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		if magic.definitions != null: calendar_services.append(timed_effects.service_binding())
 		if magic.definitions != null: calendar_services.append(resource_consequences.service_binding())
 		if rest_bound.get("available",false): calendar_services.append(rest.service_binding())
+		if magic.definitions!=null: calendar_services.append(travel.service_binding())
 		var calendar_bindings: Dictionary = calendar.bind_activities(calendar_services) if rest_bound.ok else rest_bound
 		if not calendar_bindings.ok:
 			_commit({"ready":false,"phase":"replacement"},calendar_bindings.reason)
@@ -1017,6 +1028,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if attack_binding.available: random_services.append(combat.service_binding())
 	if movement_binding.available: random_services.append(movement.service_binding())
 	random_services.append(enemies.service_binding())
+	random_services.append(climate.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())
 	if magic.definitions != null: random_services.append(health_effects.service_binding())
 	if magic.definitions != null: random_services.append(conditions.service_binding())

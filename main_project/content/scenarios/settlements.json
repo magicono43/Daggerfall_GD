@@ -45,6 +45,11 @@
             "id": "east-approach",
             "position": [415, 0.91, -58.575],
             "yaw": 90
+          },
+          {
+            "id": "east-street",
+            "position": [408, 0.91, -58.575],
+            "yaw": -90
           }
         ],
         "fade": {

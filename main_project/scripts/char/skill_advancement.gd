@@ -132,23 +132,34 @@ func rest_end_outcome(request: Dictionary) -> Dictionary:
 	return {"kind":"not-applied","request":request,"retry_authorized":_end_work.is_empty()}
 
 func rest_apply_end(request: Dictionary) -> Dictionary:
-	var a: RefCounted = _owner.get_ref()
-	var c: RefCounted = a._core.get_ref()
+	var c: RefCounted = _owner.get_ref()._core.get_ref()
 	var admitted := rest_end_outcome(request)
 	if not admitted.get("retry_authorized",false): return admitted
 	if request.purpose != "checkpoint" or request.mode == "loiter" or request.elapsed_ms <= 0 or request.actor != c.player_actor or request.endpoint != c.calendar.query().timestamp: return {}
+	return _checkpoint(request,true)
+
+func travel_checkpoint(owner: Object, request: Dictionary) -> Dictionary:
+	var c: RefCounted = _owner.get_ref()._core.get_ref()
+	if owner!=c.travel or not owner.completing(request,"checkpoint"): return {}
+	return _checkpoint(request,false)
+
+static func checkpoint_due(mode: String, elapsed: int, interval_minutes: int) -> bool:
+	return mode=="vanilla-ranked-v1" and elapsed>interval_minutes*60000
+
+func _checkpoint(request: Dictionary, rest: bool) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
 	var begun: Dictionary = a._begin(request.session,{},request.actor)
 	if not begun.ok: return {}
 	var record: Dictionary = a._actors[request.actor].record
 	var p: Dictionary = record.progression
 	var elapsed: int = request.endpoint-p.last_advancement.instant
 	if elapsed < 0 or record.current.health <= 0 or a._motion_custody.has(request.actor): return a._end({})
-	if p.policy.mode == "vanilla-ranked-v1" and elapsed > int(a._policy.value.progression.interval_minutes)*60000:
+	if checkpoint_due(p.policy.mode,elapsed,int(a._policy.value.progression.interval_minutes)):
 		var result := _check(record,p.practice,p.practice.keys())
 		if not result.ok: return a._end({})
 		p.last_advancement.instant = request.endpoint
 		record.revision += 1
-	_end_work = request.duplicate(true)
+	if rest: _end_work = request.duplicate(true)
 	return a._end({"kind":"completed","request":request})
 
 func rest_release_end(request: Dictionary) -> Dictionary:

@@ -1029,6 +1029,10 @@ static func recover(h) -> bool:
 	if h.stage == "town-auto-mod": pending = {"z-unknown.json":["Missing classic site for place-99999/","building_rules"]}
 	if h.stage=="town-map-invalid":
 		pending = {"z-region.json":["Missing rulers reference","building_rules"],"z-view.json":["Required place map view","default"]}
+	if h.stage=="town-fast-invalid":
+		pending = {"z-bad-rate.json":["Invalid travel rate foot","entrance"],
+			"z-bad-site.json":["Missing travel location","travel.closed"],
+			"z-bad-street.json":["Arrival outside the fitted street approach","markers"]}
 	h.observations.rejected = []
 	for i in pending.size():
 		var failed: Dictionary = controller.prepared_content
@@ -1053,7 +1057,7 @@ static func recover(h) -> bool:
 	if not h.result().ok: return false
 	var ready: int = controller.prepared_content.ticket
 	h.check("clean candidate",true,registry.check_commit(ready,controller.mods).ok)
-	if h.stage in ["town-auto-mod","town-map-invalid"]: return h.result().ok
+	if h.stage in ["town-auto-mod","town-map-invalid","town-fast-invalid"]: return h.result().ok
 	# Replace the disposable manifest and inputs with the original valid mod.
 	h.case_mode = "town-mod"
 	if not install(h): return false

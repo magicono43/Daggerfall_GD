@@ -252,7 +252,7 @@ func enable_item_construction() -> Dictionary:
 	if not registered.ok: return registered
 	item_capacity_tender = preload("res://scripts/data/item_capacity_tender.gd").new()
 	item_capacity_tender.media = media
-	item_capacity_tender.declare_provider("builtin.physical-coins-v1",["custody-v1","intake-v1"])
+	item_capacity_tender.declare_provider("builtin.physical-coins-v1",["custody-v1","intake-v1","quote-v1"])
 	registered = register_content_adapter(item_capacity_tender,"",[])
 	if not registered.ok: return registered
 	item_equipment = preload("res://scripts/data/item_equipment.gd").new()

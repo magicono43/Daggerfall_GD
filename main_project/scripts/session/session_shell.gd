@@ -436,6 +436,29 @@ func m2_walking() -> bool:
 
 var _arrival_layer: CanvasLayer
 var _arrival_cover: ColorRect
+var _travel_label: Label
+
+func travel_progress(value: String) -> void:
+	if not is_instance_valid(_travel_label):
+		_travel_label = Label.new()
+		_arrival_cover.add_child(_travel_label)
+		_travel_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_travel_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_travel_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		var scale := maxf(1.0,minf(host.size.x/320.0,host.size.y/200.0))
+		_travel_label.size = host.size/scale
+		_travel_label.scale = Vector2.ONE*scale
+	_travel_label.text = place_map.letters(_travel_label,value)
+
+func travel_arrival(scope: String) -> bool:
+	if core.travel.phase()!="presentation" or scope!=core.gates.session or not core.climate.establish(scope): return false
+	var lighting: Node = core.provider._lighting
+	if not is_instance_valid(lighting) or not lighting.has_method("apply"): return false
+	if not _prepare_gameplay_view().ok: return false
+	lighting.apply(core.climate.view,true)
+	interaction_targets.synchronize()
+	corpse_visuals.synchronize()
+	return true
 var greeting: Control
 var dungeon_message: Control
 
@@ -892,6 +915,9 @@ func progress_exhaustion() -> void:
 func advance_calendar(delta: float) -> bool:
 	update_costs.clear()
 	if not _enemy_spell_recovery_packet.is_empty() or not _interval_recovery.is_empty(): return false
+	if core.travel.active():
+		if quit_phase.is_empty(): core.travel.advance(delta)
+		return false
 	if core.rest.active():
 		core.rest.advance(delta,rest_view != null and rest_view.active() and quit_phase.is_empty())
 		if not core.rest.active() and not quit_phase.is_empty(): advance_shutdown()
@@ -2470,6 +2496,7 @@ func request_quit() -> void:
 	if creation_view != null and creation_view.active(): creation_view.exit()
 	if not quit_phase.is_empty():
 		return
+	if core.travel.active() and is_instance_valid(_arrival_layer): _arrival_layer.layer = -1
 	_quit_hold = core.gates.acquire("shutdown", "", ["simulation", "input", "admission", "music"])
 	quit_phase = "waiting"
 	advance_shutdown()
@@ -2479,6 +2506,7 @@ func cancel_quit() -> void:
 		return
 	quit_phase = ""
 	quit_consent_scope = ""
+	if core.travel.active() and not core.travel.failed() and is_instance_valid(_arrival_layer): _arrival_layer.layer = 110
 	core.gates.release(_quit_hold, "shutdown")
 	schedule_render()
 

@@ -1,5 +1,12 @@
 # Geographic baseline provenance
 
+**M3 travel.** The [weather rows](../../scripts/data/travel_policy.gd)
+adapt the pinned DFU 1.1.1 `WeatherTable.json` under the
+[MIT notice](DFU_LICENSE.txt). The classic user edition supplies the
+two PAK maps and `TRAV0I04.IMG` at runtime. The extra Gothway Garden
+street approach is project-authored from the existing east road.
+See [the comparison and corrections](../../../design_docs/development/evidence/IMP-059-FAST-TRAVEL-2026-12-23.md).
+
 `profile.json` is project-authored identity/mapping metadata for the observed
 `C:/Games/Daggerfall/arena2` installation, inventoried 2026-11-22. It does not
 redistribute MAPS.BSA, WOODS.WLD, CLIMATE.PAK or POLITIC.PAK. Exact lengths/hashes,

@@ -1,7 +1,8 @@
-**2026-12-23 · [Playable world locations accepted](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance).**
-Following [discovery facts](evidence/IMP-026-1-DISCOVERY-2026-12-22.md),
-[IMP-026 Increment 2](evidence/IMP-026-2-MAPS-2026-12-23.md) is in review with the TIME-012
-destination selection portion of IMP-059. Both parent tasks and M3 remain open.
+**2026-12-23 · [IMP-026 Increment 2 accepted](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance).**
+Following [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance)
+and TIME-012 destination selection, [M3 Fast Travel](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md)
+has [playable evidence for review](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md).
+IMP-026, IMP-059 and M3 remain open.
 
 **2026-12-22 · M3 order approved.** Follow the [five assignments](M3_WORLD_LOCATIONS_AND_TRAVEL.md#delivery-order).
 The playable locations assignment joins existing WORLD, LOC and MOVE work.

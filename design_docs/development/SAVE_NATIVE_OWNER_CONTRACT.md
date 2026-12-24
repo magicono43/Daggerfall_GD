@@ -217,6 +217,30 @@ See [scope and evidence](evidence/PH-21-CROSSING.md).
 
 # Native local reconstruction owner records
 
+## Settled Fast Travel
+
+[IMP-059](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md) extends the routed scenario. WORLD holds
+`weather` with schema `daily-weather-v1`, current integer calendar day,
+positive revision, a dictionary from resolved group to sky for that day
+and the applicable `id` (or `m2-interior` under shelter). TIME selects
+a missing group when required. Replace the dictionary on date change,
+preserve all still-current groups across doors and discard it with the
+session. The saved day must match `base/time`. Validate supported skies,
+group references and the current exterior pixel's resolved group and sky
+before hydration. The isolated authored room still uses explicit static
+weather. A routed save cannot substitute static weather or repair a
+missing exterior draw by rolling again. Restore reconstructs the current
+player's fare binding, lighting and exposure under cover.
+
+The settled capture joins the existing TIME timestamp and fraction,
+random states, CHAR pools and progression, MAGIC effects, ITEM custody,
+MOVE pose, WORLD frame, visits, location knowledge and LOC labels.
+The same settled timestamp applies across owners. UI selection and TIME
+admission are transient. Payment, elapsed work, arrival, effects, reveal
+and recovery hold SAVE until their consumers have settled. There is no
+trip payload, fallback route, charge replay, exposure history or migration
+from a static-weather routed save. A compatible load advances zero time.
+
 **Object utility extension, 2026-12-10:** Required `base/object-spells` /
 `magic-objects-native-v1` and `base/item-utility` / `item-utility-native-v1`
 preserve current prepared powers, soul claims, stored souls and ITEM lifetime/

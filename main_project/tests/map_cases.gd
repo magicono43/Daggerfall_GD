@@ -226,7 +226,7 @@ func _places(h, v: Control) -> bool:
 
 func _preview(h, v: Control, id: String) -> bool:
 	var result: Dictionary = v.destinations.preview()
-	h.check("known destination only "+id,true,result.ok and result.site==id and result.origin==v.frame and not result.travel_ready and v.dialog.kind=="preview")
+	h.check("known destination only "+id,true,result.ok and result.site==id and result.origin==v.frame and not result.travel_ready and not h.core.travel.active() and v.dialog.kind=="preview")
 	if not h.result().ok: return false
 	await capture(h,"preview-"+id.get_slice("#",1))
 	var at: Vector2 = v.surface.center

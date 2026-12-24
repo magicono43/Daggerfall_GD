@@ -1,5 +1,14 @@
 # Geographic inputs and coordinate handoff — v1
 
+**IMP-059.** Query `geography.inputs` with
+`{"op":"travel","pixel":[110,159]}` for the published political region,
+climate reference and category. Both PAK columns include the west offset.
+The result omits height neighborhoods and hidden locations. DATA retains
+only the category lookup alongside current tile and region indexes until
+publication replacement or release. TIME owns eligibility and elapsed
+arithmetic. [Travel inputs](../../content/geography/MAPS.md#fast-travel-package)
+separate movement from weather and daylight.
+
 **IMP-025 Increment 2.** Query `geography.inputs` with
 `{"op":"sites","pixel":[109,158]}` for sorted candidate IDs and an
 explicit ambiguity flag. Names and list positions never select a site.

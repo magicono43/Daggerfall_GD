@@ -193,7 +193,15 @@ func _placed(state: Dictionary) -> void:
 	gait.crouch_selected = state.get("desired_posture",state.physical.posture) == "crouched"
 
 func crossing_ready(session: String) -> bool:
-	return session == scope and reason.is_empty() and not _busy and _pending.is_empty() and _after_pending.is_empty() and _jump_debt.is_empty() and placement.air.pending.is_empty() and crush_pending.is_empty() and climbing.pending.is_empty() and not climbing.completion_pending and climbing.state.mode not in ["rappel","top-out"] and mechanisms.pending_commit.is_empty() and not mechanisms.reconstruction_required
+	return _pending.is_empty() and _crossing_clear(session)
+
+## Reading the World Map in live mode can leave a batch of ordinary
+## locomotion waiting for its next CHAR boundary. Preview must not flush it.
+func travel_preview_ready(session: String) -> bool:
+	return _crossing_clear(session) and frame_ready() and not _must_settle
+
+func _crossing_clear(session: String) -> bool:
+	return session == scope and reason.is_empty() and not _busy and _after_pending.is_empty() and _jump_debt.is_empty() and placement.air.pending.is_empty() and crush_pending.is_empty() and climbing.pending.is_empty() and not climbing.completion_pending and climbing.state.mode not in ["rappel","top-out"] and mechanisms.pending_commit.is_empty() and not mechanisms.reconstruction_required
 
 func crossed(owner: Object, ticket: Dictionary) -> void:
 	if owner != core.world.crossing or not core.crossing_current(ticket): return

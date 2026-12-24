@@ -1,12 +1,13 @@
-**2026-12-23 · Playable world locations accepted.** The user confirmed
-[IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) and
+**2026-12-23 · IMP-026 Increment 2 accepted.** The user confirmed
+[discovery](evidence/IMP-026-1-DISCOVERY-2026-12-22.md),
 [playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance)
-complete. [Local maps and World Map selection](evidence/IMP-026-2-MAPS-2026-12-23.md)
-are ready for user review.
+and [local maps and World Map selection](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance)
+complete. The [M3 Fast Travel assignment](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md)
+now has [playable evidence for review](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md).
 Follow the [M3 plan](M3_WORLD_LOCATIONS_AND_TRAVEL.md) and
 [scoped prerequisites](DEPENDENCY_GRAPH.md#m3-delivery-order). The
 World Map and playable Fast Travel are M3 requirements. IMP-027 now
-waits for the M3 route. Planning updates do not establish delivery.
+waits for the M3 route review. Parent acceptance stays open.
 
 **2026-12-22 · M2 complete.** Following [Privateer's Hold acceptance](evidence/PH-VERTICAL-SLICE-ACCEPTANCE-2026-12-22.md),
 the user [confirmed IMP-024 and M2 as verified and complete](evidence/M2-ACCEPTANCE-2026-12-22.md).
@@ -815,8 +816,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | --- | --- |
 | IMP-026 Increment 1 | User accepted [discovery facts](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) at `2ac8d03`. |
 | Playable world locations | [Accepted through `a061f857`](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance). Stock traversal, automatic locations and generated dungeon visits retain their recorded limits. |
-| IMP-026 Increment 2 and World Map | Prerequisites accepted. [Implemented for review](evidence/IMP-026-2-MAPS-2026-12-23.md) with TIME-012. Trip setup and the rest of IMP-059 remain open. |
-| IMP-059 M3 Fast Travel | After map selection, with the required time, environment, payment, placement and character providers. |
+| IMP-026 Increment 2 and World Map | [Accepted at `c24e4b0c`](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance), including TIME-012 through preview. |
+| IMP-059 M3 Fast Travel | [Prompt prepared](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md). Supply the required environment, payment, placement and character integrations with the trip. The later M4 checks remain open. |
 | IMP-027 | The original technical prerequisites are available. Start after the actual M3 Fast Travel route. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).

@@ -27,6 +27,7 @@ var regions := {}
 var by_sheet := {}
 var destinations: RefCounted
 var filters := {}
+var trip_options := {"cautious":true,"inn":true}
 var preferences_scope := ""
 var sheet := -1
 var page := 0
@@ -108,6 +109,7 @@ func open(town_map: bool, owner: Object = null, link := {}) -> Dictionary:
 	pin_override = overrides.get("colors",{}).has("pin")
 	if preferences_scope!=scope_:
 		preferences_scope = scope_
+		trip_options = {"cautious":true,"inn":true}
 		detail = settings.layers.details
 		filters.clear()
 	scope = scope_
@@ -223,7 +225,8 @@ func close() -> void:
 func back() -> void:
 	if not active(): return
 	if not dialog.layer.is_empty():
-		if dialog.kind=="repair": close()
+		if dialog.kind=="preview" and is_instance_valid(dialog.trip): dialog.trip.back()
+		elif dialog.kind=="repair": close()
 		else: dialog.dismiss()
 	elif not local and not destinations.region.is_empty(): change_region("")
 	else: close()
@@ -249,7 +252,7 @@ func letters(control: Control, value: String) -> String:
 	control.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	control.add_theme_font_override("font",render.font)
 	control.add_theme_font_size_override("font_size",7)
-	control.add_theme_color_override("font_color",Color(settings.colors.ink))
+	control.add_theme_color_override("font_color",Color(settings.get("colors",Profile.COLORS).ink))
 	control.add_theme_color_override("font_shadow_color",Color("5d4d0c"))
 	control.add_theme_constant_override("shadow_offset_x",1)
 	control.add_theme_constant_override("shadow_offset_y",1)

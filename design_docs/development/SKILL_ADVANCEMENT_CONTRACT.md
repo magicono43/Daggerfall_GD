@@ -1,5 +1,16 @@
 # PH-29 skill advancement and level rewards
 
+**M3 travel.** The [current trip](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md) can authorize
+one CHAR-013 evaluation at a successful living endpoint after verified
+placement and any cautious recovery. Require the exact activity, actor,
+session, phase and committed endpoint. Both paces use the same CHAR
+evaluation as rest. Ranked practice checks only when elapsed time
+strictly exceeds the policy interval (360 minutes by default). Live mode
+keeps its own evaluation. Interruption grants neither completion step.
+TIME advances phase only on synchronous owner success and drops the
+request at reveal. CHAR keeps current practice, advancement instant,
+pools and any actual pending level reward. No rest record is created.
+
 The [assignment](handoffs/PH-SKILL-ADVANCEMENT-AND-LEVELING-PROMPT.md) brings
 forward part of [IMP-039](tasks/IMP-039.md). See the [focused checks and human
 retest](evidence/PH-29-PROGRESSION.md). This delivery covers the playable

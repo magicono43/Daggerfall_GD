@@ -1,5 +1,14 @@
 # Activity policy qualification — IMP-014 increment 3
 
+**M3 travel update.** [The real overland activity](README.md#fast-travel-in-m3)
+uses the chronological scheduler and its current participants. It advances
+due effects and deadlines, including time-sensitive outdoor exposure.
+Stock active-play lights freeze. No rest, Medical practice or historical
+ambient spawns run during travel. Skipped weather needs no draw until a
+gameplay consumer requires that group and date. The earlier qualification
+limits below describe the scheduler fixtures. Future live QUEST, FACT,
+LAW and transport integrations remain separate.
+
 **PH-16 R1 lifetime refinement, 2026-12-08:** A consumed range uses the same checked
 `calendar_release_due(original_range_packet)` release as exact work. Retain only
 the current assigned result until release, not a completed-range journal. Rest
