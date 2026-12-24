@@ -12,7 +12,7 @@ func _init(world: RefCounted) -> void: _world = weakref(world)
 func core() -> RefCounted: return _world.get_ref()._core.get_ref()
 func fail(reason: String) -> Dictionary: return {"ok":false,"kind":"ground_drop_rejected","reason":reason}
 func context(id: String) -> Dictionary:
-	return {"id":id,"custody":id,"pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"money":core().items.money.custody_binding(core().items.definitions)}
+	return _world.get_ref().custody_context(id)
 func contexts() -> Array:
 	var result := []
 	for id: String in records: result.append(context(id))
@@ -60,11 +60,11 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	serial += 1
 	var id := "pile-"+str(serial)
 	_work = {"id":id,"owner":weakref(owner),"record":read.record.duplicate(true),"placement":placement,"request":{},"appearance":appearance}
-	var bound: Dictionary = c.items.bind_ground_pile(_world.get_ref(),scope,context(id))
+	var bound: Dictionary = c.items.bind_world_collection(_world.get_ref(),scope,context(id))
 	if not bound.ok: _work.clear(); return bound
 	var create := {"session":scope,"context":id,"request":"create-"+id,"action":"create","name":"ground"}
 	var made: Dictionary = c.items.collections.execute(_world.get_ref(),create)
-	if not made.ok: c.items.release_ground_pile(_world.get_ref(),scope,id,{}); _work.clear(); return made
+	if not made.ok: c.items.release_world_collection(_world.get_ref(),scope,id,{}); _work.clear(); return made
 	var container: Dictionary = made.collection.id
 	c.items.collections.release_delivery(_world.get_ref(),create)
 	_work.container = container
@@ -76,7 +76,7 @@ func drop(owner: Object, request: Dictionary, revision: int) -> Dictionary:
 	if moved.get("committed",false):
 		c.items.collections.release_delivery(owner,transfer)
 		moved.pile = records[id].duplicate(true)
-	else: c.items.release_ground_pile(_world.get_ref(),scope,id,container)
+	else: c.items.release_world_collection(_world.get_ref(),scope,id,container)
 	_work.clear()
 	return moved
 
@@ -107,7 +107,7 @@ func collect_empty() -> void:
 func collect_one(id: String) -> void:
 	var c := core()
 	if not records.has(id) or _work.get("id") == id or c.interactions.pile_pending(id) or c.interactions._lease.get("target",{}).get("id") == id: return
-	if c.items.release_ground_pile(_world.get_ref(),_world.get_ref()._scope,id,records[id].container).ok:
+	if c.items.release_world_collection(_world.get_ref(),_world.get_ref()._scope,id,records[id].container).ok:
 		records.erase(id)
 		c.interactions.remove_pile_target(id)
 
@@ -212,6 +212,6 @@ func validate_links(world: Dictionary, item: Dictionary) -> Dictionary:
 		if containers.get(r.id) != r.container or claims.has(r.container.number): return fail("Missing or conflicting pile container.")
 		claims[r.container.number] = true
 	for key in item.get("native",{}).get("requesters",{}):
-		if item.native.requesters[key] == "world" and not world.get("piles",{}).get("records",{}).has(item.contexts[key].id) and world.get("treasure",{}).get(item.contexts[key].id,{}).get("status") != "assigned": return fail("Orphan WORLD pile custody.")
+		if item.native.requesters[key] == "world" and not world.get("fixtures",{}).has(item.contexts[key].id) and not world.get("piles",{}).get("records",{}).has(item.contexts[key].id) and world.get("treasure",{}).get(item.contexts[key].id,{}).get("status") != "assigned": return fail("Orphan WORLD pile custody.")
 	return {"ok":true}
 func retire() -> void: records.clear(); serial = 0; _work.clear()

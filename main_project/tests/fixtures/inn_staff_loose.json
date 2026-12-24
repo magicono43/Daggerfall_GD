@@ -7,6 +7,7 @@
       "id": "entrance",
       "value": {
         "placed": {
+          "fixtures": {"packs/inn.staff#case": {"members": false}},
           "slots": {
             "packs/inn.staff#clerk": {
               "art": [184,2]

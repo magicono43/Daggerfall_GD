@@ -111,12 +111,12 @@ func _open() -> bool:
 	var area := Buildings.site(registry,w._state.layout,town)
 	if area.is_empty(): return false
 	var raw := _settings()
-	var names: Dictionary = registry.query("char.biography","policy","stock")
+	var names: Dictionary = registry.point_query("char.biography",{"op":"banks","ids":Policy.PEOPLE})
 	# Weather groups are replaceable independently of the town's people.
 	var terrain: Dictionary = registry.point_query("geography.inputs",{"op":"travel","pixel":[int(area.pixel[0]),int(area.pixel[1])]})
 	if not raw.ok or not names.ok or not terrain.ok: return false
 	site = area
-	policy = Policy.profile(raw.policy,site,terrain.category,names.record.value.name_banks)
+	policy = Policy.profile(raw.policy,site,terrain.category,names.banks)
 	if policy.is_empty(): c.diagnostic.emit("Outdoor civilian profile unavailable for "+town+" in "+site.region)
 	return not policy.is_empty()
 

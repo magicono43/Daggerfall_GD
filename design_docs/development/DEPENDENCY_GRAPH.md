@@ -359,9 +359,10 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-026 Increment 1](evidence/IMP-026-1-DISCOVERY-2026-12-22.md) · accepted | Accepted IMP-023, IMP-025 and IMP-057. |
 | [Playable world locations](evidence/M3-PLAYABLE-LOCATIONS-2026-12-23.md#user-acceptance) · accepted | Discovery facts accepted at `2ac8d03`. The real DATA, LOC, WORLD, MOVE, terrain and native entry paths supply the prerequisites for this joint integration. |
 | [IMP-026 Increment 2 and IMP-059 destination selection](evidence/IMP-026-2-MAPS-2026-12-23.md#user-acceptance) · accepted | Playable locations accepted through `a061f857`. UI-019 and TIME-012 use the same discovery facts. |
-| [M3 Fast Travel](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md) | Map selection accepted at `c24e4b0c`. [M3 trip accepted](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) at `49068eb5` with scoped IMP-035 and IMP-039 contributions. Repeat with placed providers and later quest owners. |
+| [M3 Fast Travel](handoffs/IMP-059-FAST-TRAVEL-PROMPT.md) | Map selection accepted at `c24e4b0c`. [M3 trip accepted](evidence/IMP-059-FAST-TRAVEL-2026-12-23.md#m3-acceptance) at `49068eb5` with scoped IMP-035 and IMP-039 contributions. Placed providers followed in IMP-027 Increment 2. Revisit with later quest and transaction owners. |
 | [IMP-027 Increment 1](handoffs/IMP-027-INCREMENT-1-PROMPT.md) | [Outdoor civilians accepted](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md#user-acceptance) at `a91d8be2`, including populated walking and Fast Travel arrivals. |
-| [IMP-027 Increment 2](handoffs/IMP-027-INCREMENT-2-PROMPT.md) | The original prerequisites, occupied buildings and populated streets are available. Connect placed people and service bindings before later quest, dialogue and commerce checks. |
+| [IMP-027 Increment 2](handoffs/IMP-027-INCREMENT-2-PROMPT.md) | [Placed people and services accepted](evidence/IMP-027-2-PLACED-PEOPLE-2026-12-23.md#user-acceptance) at `cc214a2b`, including visits after Fast Travel and native load. |
+| [IMP-027 Increment 3](handoffs/IMP-027-INCREMENT-3-PROMPT.md) | The [implementation](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md) uses the accepted streets and occupied buildings for name banks, furniture and property context. Parent acceptance and later joint checks remain open. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

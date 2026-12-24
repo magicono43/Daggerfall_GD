@@ -1,6 +1,7 @@
 extends RefCounted
 ## Outdoor people only. DATA supplies a detached, validated policy per host,
 ## joined once to the resolved town. No calendar or generation decisions here.
+const Names = preload("res://scripts/data/name_banks.gd")
 const Geo = preload("res://scripts/data/geography_inputs.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const Streets = preload("res://scripts/data/settlement_inputs.gd")
@@ -25,8 +26,8 @@ const ART := {
 	"Nord":[[[387,240],[388,264],[389,168],[390,192]],[[392,72],[393,0],[451,48],[452,0]]]
 }
 # MapsFile.RegionRaces. The naming culture and climate appearance are independent.
-const REDGUARD := [0,1,7,8,10,11,14,20,22,25,28,29,43,44,45,46,47,48,49,50,51,52,53,54,55,56,61]
-const PREFIX := "packs/classic#region-"
+const REDGUARD = Names.REDGUARD
+const PREFIX = Names.PREFIX
 
 static func capacity(blocks: int, policy: Dictionary) -> int:
 	return mini(int(policy.cap),int(policy.density)*clampi(blocks/16,1,4))
@@ -64,20 +65,12 @@ static func weights(v: Variant, count: int) -> bool:
 		sum += int(weight)
 	return sum>0
 
-static func _parts(parts: Variant, optional := false) -> bool:
-	if not parts is Array or parts.size()>8 or (not optional and parts.is_empty()): return false
-	for bank: Variant in parts:
-		if not bank is Array or bank.is_empty(): return false
-		for word: Variant in bank:
-			if not word is String or word.strip_edges().is_empty() or word.length()>64 or word.contains("\n") or word.contains("\r"): return false
-	return true
-
 static func bank_id(id: String) -> bool:
 	var path := id.get_slice("#",0)
 	return Geo.valid_ref(id) and path.begins_with("packs/") and path.get_slice_count("/")==2 and Geo.Paths.valid_id(path.get_slice("/",1))
 
 static func valid_bank(v: Variant) -> bool:
-	return Streets.exact(v,["male","female","surname","join"]) and _parts(v.male) and _parts(v.female) and _parts(v.surname,true) and v.join is String and v.join.length()<=8 and not v.join.contains("\n") and not v.join.contains("\r")
+	return Names.custom(v)
 
 static func _look_key(race: String, gender: int, outfit: int) -> String:
 	return race+"-"+SEX[gender]+"-"+str(outfit)
@@ -135,11 +128,7 @@ static func profile(raw: Dictionary, site: Dictionary, climate: String, source: 
 	policy.merge(policy.places.get(site.site,{}),true)
 	policy.erase("places")
 	var region: String = site.region
-	var bank: String = policy.regions.get(region,"")
-	if bank.is_empty() and region.begins_with(PREFIX):
-		var index := region.trim_prefix(PREFIX)
-		if index.is_valid_int() and int(index)>=0 and int(index)<62:
-			bank = "Redguard" if int(index) in REDGUARD else "Breton"
+	var bank := Names.region_bank(region,policy.regions)
 	# Explicit ancestry fallback for expanded regions. No implicit regional retry.
 	if policy.ancestry.is_empty():
 		var local := "Breton"
@@ -151,7 +140,7 @@ static func profile(raw: Dictionary, site: Dictionary, climate: String, source: 
 	for id: String in required:
 		if id in PEOPLE:
 			var sets: Array = source.get(id,[])
-			if sets.size()!={"Breton":6,"Redguard":5,"Nord":4}[id] or not _parts(sets): return {}
+			if sets.size()!={"Breton":6,"Redguard":5,"Nord":4}[id] or not Names._parts(sets): return {}
 			policy.banks[id] = sets
 		elif not policy.banks.has(id): return {}
 	policy.limit = capacity(roundi(site.size[0]/Streets.SIDE)*roundi(site.size[2]/Streets.SIDE),policy)
@@ -172,32 +161,7 @@ static func pick(rng: RefCounted, values: Array) -> int:
 	return -1
 
 static func name_for(rng: RefCounted, id: String, bank: Variant, gender: int) -> String:
-	var parts := []
-	var last := []
-	var join := " "
-	var suffix := ""
-	match id:
-		"Redguard":
-			parts = bank.slice(0,3)
-			var roll := 0 if gender==1 else _roll(rng,100)
-			if roll<0: return ""
-			if roll<75: parts.append(bank[3+gender])
-		"Breton","Nord":
-			parts = [bank[gender*2],bank[gender*2+1]]
-			last = bank.slice(4,6) if id=="Breton" else bank.slice(0,2)
-			if id=="Nord": suffix = "sen"
-		_:
-			parts = bank[SEX[gender]]
-			last = bank.surname
-			join = bank.join
-	var name := ""
-	for i in parts.size()+last.size():
-		if i==parts.size(): name += join
-		var words: Array = parts[i] if i<parts.size() else last[i-parts.size()]
-		var index := _roll(rng,words.size())
-		if index<0: return ""
-		name += words[index]
-	return name+suffix
+	return Names.compose(rng,id,bank,gender,"street")
 
 static func generate(p: Dictionary, rng: RefCounted) -> Dictionary:
 	var role := pick(rng,p.roles)

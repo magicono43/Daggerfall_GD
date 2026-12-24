@@ -28,13 +28,32 @@ func _identities(h, registry: RefCounted) -> void:
 	# Use the real allocator and publication with controlled access aliases and
 	# a repeated block. No commit of these fixture actors into a play session.
 	var owner := preload("res://scripts/npc/placed_people.gd").new(registry)
+	var stock: Dictionary = registry.point_query("char.biography",{"op":"banks","ids":["Breton"]})
+	h.check("narrow name publication",true,stock.ok and stock.banks.size()==1)
+	if not h.result().ok: return
+	for seed: int in [232000,29583]:
+		for i in 2:
+			h.check("isolated preview "+str(seed),"Uthywyr Ashford" if seed==232000 else "Edwyctor Woodhouse",Policy.generate("Breton",stock.banks.Breton,seed,0))
+	h.check("no accidental classic fallback","",Policy.Names.region_bank("packs/north#region-130",{}))
+	h.check("extended region",FAMILY,Policy.Names.region_bank("packs/north#region-130",{"packs/north#region-130":FAMILY}))
+	_name_consumers(h,registry)
+	if not h.result().ok: return
 	var roster := {}
+	var containers := []
+	var custody = preload("res://scripts/world/fixture_access.gd")
+	var literal := {"male":[["O’"],["Neil"]],"female":[["Brí"]],"join":" - ","surname":[["de  León"]],"pattern":"family"}
+	var preview := Policy.Names.preview(FAMILY,literal,0,0)
+	h.check("literal joins and internal spacing",["O’Neil - de  León","family"],[preview.name,preview.pattern])
+	h.check("malformed pattern ID",false,Policy.Names.preview(FAMILY,literal.merged({"pattern":"call()"},true),0,0).ok)
+	h.check("missing bank","missing",registry.point_query("char.biography",{"op":"banks","ids":["absent"]}).kind)
+	h.check("declared region fallback","Nord",Policy.Names.region_bank("packs/north#region-130",{},"Nord"))
 	var addresses := []
 	for placement in ["placement-00003","placement-00003","placement-00004"]:
 		var room := preload("res://scripts/loc/room_population.gd").new()
 		room.host = HOST
 		room.room = [SITE,SITE,placement,"building-0014","general-store"]
 		room.establishment = Policy.address(room.room.slice(0,4))
+		containers.append(custody.custody(Policy.fixture_id(room.room,"packs/inn.staff#drawer")))
 		room.profile = registry.point_query("world.arrivals",{"op":"placed","host":HOST,"room":room.room,"region":"packs/classic#region-17"})
 		room.next_serial = owner.serial
 		var row := {"record":CLERK,"source":"packs/classic#rmb||"+CLERK,"key":CLERK,"service":{},"seed":232000,"gender":0}
@@ -46,7 +65,8 @@ func _identities(h, registry: RefCounted) -> void:
 		owner.serial = room.next_serial
 		roster[planned.actor] = planned.fact
 		var rename := owner._assign(room,row,"original",{"name":"L’Autre"},{})
-		h.check("rename keeps actor",true,rename.actor==planned.actor and rename.fact.name=="L’Autre")
+		h.check("display override keeps settled assignment",true,rename.actor==planned.actor and rename.fact.name=="Ar’lé Snow")
+	h.check("door aliases share fixture, repeated layout isolated",true,containers[0]==containers[1] and containers[0]!=containers[2])
 	h.check("both entrances share one, copied block has another",["placed-1","placed-1","placed-2"],addresses)
 	var p := {"schema":owner.persistence.VERSION,"serial":2,"people":roster,"changes":{},"restrictions":{},"reservations":{},"room":[],"slots":{}}
 	h.check("valid unloaded actors",true,owner.persistence.save_validate(p).ok)
@@ -64,6 +84,17 @@ func _identities(h, registry: RefCounted) -> void:
 	bank.male = [[]]
 	h.check("missing required parts refused","",Policy.generate(FAMILY,bank,1,0))
 	h.check("no fallback bank","",Policy.generate("Breton",[],1,0))
+	var disposition = preload("res://scripts/item/visit_custody.gd")
+	var state := {"quest":false,"bindings":{},"provenance":{"household":"old-stock"}}
+	h.check("household provenance","household",disposition.property_kind({"state":state}))
+	state.quest = true
+	h.check("protection precedes household","protected",disposition.property_kind({"state":state}))
+	var rules: Dictionary = registry.point_query("world.arrivals",{"op":"placed","host":HOST,"room":[SITE,SITE,"placement-00003","building-0014","general-store"],"region":"packs/classic#region-17"}).furniture
+	for model in [41035,41037,41808]:
+		h.check("shelves first "+str(model),["shop","reading","decoration"],[Policy.classify(rules,model,9),Policy.classify(rules,model,11),Policy.classify(rules,model,18)])
+	h.check("temple and guild membership",[11,14],rules.members)
+	var changed := Policy.patch({"fixtures":{"x":{"role":"reading","members":true,"work":"book","model":41805}}},{"fixtures":{"x":{"role":"storage","container":"drawer"}}},[])
+	h.check("role replacement retires old fields",{"role":"storage","container":"drawer","model":41805},changed.fixtures.x)
 	var profile := {"guilds":[60,806],"merchants":{"9":"sell-repair"}}
 	var shop := {"type":9,"faction":0}
 	var guild := Policy.service(profile,shop,{},60,{})
@@ -161,6 +192,23 @@ func visit(h, key := CLERK, label := "stock", modified := false) -> bool:
 		await h.frames(3)
 		h.check("original resumes",true,npc.current(target))
 	if label=="market" and h.result().ok:
+		var sources := {}
+		if not await _leg(h,"market shelf aisle",Vector2(-0.4,-2.30),false): return false
+		h.observations.market_shelves = sources
+		for record in ["record-00519","record-00520","record-00522"]:
+			var fixture: Dictionary = room.fixtures.get(room.room[2]+"/"+record,{})
+			h.check("market fixture "+record,true,fixture.get("model")== (41012 if record=="record-00522" else 41046) and fixture.facts.role=="shop")
+			if not h.result().ok: return false
+			var hit := await _aim_fixture(h,record)
+			var cost := _measure_fixture(c.interactions,record)
+			sources[fixture.facts.stock] = [fixture.bounds,hit.get("fixture",{}).get("record"),hit.get("distance"),cost]
+			h.check("reachable market shelf "+record,true,cost.size()==64 and hit.fixture.stock==fixture.facts.stock and hit.distance<=3.2 and c.interactions._access(hit).ok)
+			if not h.result().ok: return false
+			h.check("market browse "+record,"This service is unavailable.",(await _click(h,KEY_2)).get("reason"))
+			if h.rendered: await h.capture(h.host,record)
+		if not h.result().ok or not await _leg(h,"market aisle return",route.back(),false): return false
+		h.check("three independent stock sources",3,sources.size())
+		h.check("market seed and assignment",[29583,"Edwyctor Woodhouse"],[fact.seed,fact.name])
 		route.reverse()
 		route.pop_front()
 		route.append(Vector2(0.625,5.35))
@@ -169,6 +217,7 @@ func visit(h, key := CLERK, label := "stock", modified := false) -> bool:
 	return h.result().ok
 
 func _market_approach(h, row: Dictionary, route: Array) -> bool:
+	h.observations.market_count = h.core.placed_people.live.fixtures.size()
 	var owner: Node = h.core.world._assembly().mechanism_owner()
 	var doors: Array = owner._states.values().filter(func(state):return state.frame.origin.distance_to(Vector3(-3.2,1.125,-0.075))<0.01)
 	h.check("market partition",1,doors.size())
@@ -239,7 +288,17 @@ static func setup(h, repair := false) -> bool:
 		for key: String in cases:
 			manifest.content.append(key+".json")
 			if not Mods._put(root.path_join(key+".json"),package_patch({"slots":cases[key]})): return false
-	if h.stage=="town-placed-read":
+	if h.stage=="town-placed-invalid" and not repair:
+		var wrong := {"z-fiction":{"fixtures":{"packs/inn.staff#case":{"work":"absent-work"}}},
+			"z-duplicate":{"fixtures":{"packs/inn.staff#double":policy.fixtures["packs/inn.staff#drawer"]}},
+			"z-part":{"banks":{FAMILY:policy.banks[FAMILY].merged({"male":[[]]},true)}}}
+		for key: String in wrong:
+			manifest.content.append(key+".json")
+			if not Mods._put(root.path_join(key+".json"),package_patch(wrong[key])): return false
+	if h.stage=="town-placed-recovery":
+		policy.fixtures.erase("packs/inn.staff#drawer")
+	if h.stage in ["town-placed-read","town-placed-drain","town-placed-empty"]:
+		loose.entries[0].value.placed.fixtures["packs/inn.staff#drawer"] = {"tint":"a0d8ff"}
 		var bank: Dictionary = policy.banks[FAMILY]
 		bank.male = [["Léa d’Or"]]
 		bank.female = [["Léa d’Or"]]
@@ -247,6 +306,7 @@ static func setup(h, repair := false) -> bool:
 		policy.slots[INN_PERSON].erase("name")
 		policy.slots[INN_PERSON].bank = FAMILY
 	if h.stage=="town-placed-hours":
+		loose.entries[0].value.placed.fixtures["packs/inn.staff#case"].members = true
 		policy.slots[CLERK_OVERRIDE].presence = [6,23]
 	if h.stage=="town-placed-block":
 		# A small synthetic exported image exercises the asset provider in the
@@ -281,6 +341,7 @@ static func published(h) -> void:
 	var query := {"op":"placed","host":HOST,"room":[SITE,SITE,"placement-00003","building-0014","general-store"],"region":"packs/classic#region-17"}
 	var result: Dictionary = registry.point_query("world.arrivals",query)
 	var ticket: int = registry.content_ticket()
+	h.check("loose membership wins only",true,result.fixtures["record-00650"].members==(h.stage=="town-placed-hours") and result.fixtures["record-00650"].work=="book-0" and result.fixtures["record-00651"].role=="storage")
 	var clerk: Dictionary = result.get("slots",{}).get(CLERK,{})
 	var art: Variant = {"provider":"inn.staff","key":"pin","type":"image"} if h.stage=="town-placed-block" else [184,2]
 	h.check("installed fields and later loose art",true,clerk.get("bank")==FAMILY and Policy.N.equal_input(clerk.art,art) and clerk.service.providers==["original","deputy"])
@@ -323,6 +384,17 @@ func _choose(h, row: Dictionary, action := KEY_2) -> Dictionary:
 func _return(h) -> bool:
 	await _leave(h)
 	if not h.result().ok: return false
+	if h.stage=="town-placed-mod" and h.expected.has("deposit"):
+		var w: RefCounted = h.core.world
+		var f: Dictionary = w.fixtures.records.values()[0].fixture
+		h.check("nonempty sale denied off-site",true,h.core.placed_people.live==null and not w.fixtures.change_property(property,w._scope,f.establishment,false,property.version))
+		var copy: Array = f.room.duplicate()
+		copy[2] = "placement-00004"
+		var local: String = f.id.get_slice("|",5)
+		var other: String = w.fixtures.custody(Policy.fixture_id(copy,local))
+		h.check("copied instance has no claim on deposit",false,w.fixtures.records.has(other))
+		h.check("unloaded owner still holds deposit",true,w.fixtures.validate(w.fixtures.records).ok and h.core.items.collections.contents_summary(w._scope,h.expected.deposit.custody.container).count==1)
+		if not h.result().ok: return false
 	h.aim(h.shell.view_camera.global_position+Vector3.LEFT)
 	await h.frames(5)
 	await use._press(h,KEY_2)
@@ -343,7 +415,8 @@ func outside(h) -> void:
 	published(h)
 	if not h.result().ok: return
 	await use._press(h,KEY_2)
-	if h.stage=="town-placed-block" and not await _blocked(h): return
+	if h.stage=="town-placed-block":
+		if not await _blocked(h,true) or not await _blocked(h,false): return
 	if not await _trip(h,use,"building"): return
 	await h.frames(8)
 	var npc: RefCounted = h.core.placed_people
@@ -357,12 +430,18 @@ func outside(h) -> void:
 		await _hours(h)
 		return
 	if not await _occupied_cost(h): return
+	if h.stage in ["town-placed-property","town-placed-mod"]:
+		if not await property_case(h,false): return
+		if h.stage=="town-placed-property":
+			await h._save("occupied")
+			return
 	if not await visit(h,CLERK,"clerk",true) or not await visit(h,EXTRA_PERSON,"assistant",true): return
 	var clerk: Dictionary = room.rows[CLERK]
 	var twin: Dictionary = room.rows[EXTRA_PERSON]
 	var before: Dictionary = npc.people.duplicate(true)
 	h.check("moved in place, duplicate names and art",true,clerk.point!=clerk.anchor and clerk.actor!=twin.actor and clerk.art==twin.art and Policy.N.equal_input(clerk.art,[184,2]) and before[clerk.actor].name=="Éloi" and before[twin.actor].name=="Éloi")
 	if not h.result().ok or not await _return(h): return
+	h.check("dormant deposit retains identity",true,h.core.world.fixtures.records==h.expected.furniture)
 	h.check("exact re-entry, new activation",true,npc.people==before and npc.live.rows[CLERK].point==clerk.point and not is_instance_valid(clerk.body))
 	if not h.result().ok or not _bind(h): return
 	await _successors(h)
@@ -427,6 +506,7 @@ func _successors(h) -> void:
 func restored(h) -> void:
 	h.observations.placements = []
 	var npc: RefCounted = h.core.placed_people
+	if not await property_case(h,true): return
 	var previous: Dictionary = h.expected.staff
 	h.check("all actors, provider and role restored",true,npc.people==previous.people and npc.changes==previous.changes and npc.reservations==previous.claims and npc.live!=null)
 	if not h.result().ok or not _bind(h): return
@@ -450,7 +530,7 @@ func restored(h) -> void:
 	if not await terrain._settle(h): return
 	await _inn(h,terrain)
 
-func _blocked(h) -> bool:
+func _blocked(h, furniture_failure: bool) -> bool:
 	var npc: RefCounted = h.core.placed_people
 	var w: RefCounted = h.core.world
 	var op: RefCounted = w.crossing
@@ -465,6 +545,10 @@ func _blocked(h) -> bool:
 		old.call(phase,at)
 		if phase=="collision":
 			var loc: Node = w._assembly()
+			if furniture_failure:
+				var item: Dictionary = loc._prepared_map_runtime.people.fixtures["placement-00003/record-00651"]
+				item.shape.disabled = true
+				return
 			var shape := CollisionShape3D.new()
 			var box := BoxShape3D.new()
 			box.size = Vector3(0.5,1.0,0.5)
@@ -481,7 +565,7 @@ func _blocked(h) -> bool:
 	op.observer = old
 	var out: Dictionary = h.outcomes.back()
 	h.observations.blocked = out
-	h.check("no uncommitted actor or lease loss",true,h.outcomes.size()==count+1 and not out.ok and out.reason.contains(CLERK) and out.reason.contains("solid obstruction") and w.outdoors() and w.playable(w._scope) and npc.live==null and npc.serial==0 and npc.people.is_empty() and not tokens.is_empty() and tokens.all(people.current))
+	h.check("no uncommitted actor or lease loss",true,h.outcomes.size()==count+1 and not out.ok and out.reason.contains("record-00651" if furniture_failure else CLERK) and out.reason.contains("furniture collision" if furniture_failure else "solid obstruction") and w.outdoors() and w.playable(w._scope) and npc.live==null and npc.serial==0 and npc.people.is_empty() and not tokens.is_empty() and tokens.all(people.current))
 	return h.result().ok
 
 var activity := {}
@@ -512,8 +596,36 @@ func _hours(h) -> void:
 	var row: Dictionary = room.rows[CLERK]
 	var other: Dictionary = room.rows[EXTRA_PERSON]
 	if not _bind(h): return
+	h.check("shelf owner",true,c.world.fixtures.bind(c.provider,c.gates.session,property))
+	if not h.result().ok: return
 	var now: int = c.calendar.query().timestamp
+	var start := _position(h)
+	await _aim_fixture(h,"record-00650")
+	var denied := await _click(h,KEY_2)
+	h.check("membership required",true,denied.reason=="You need to be a member of sufficient rank to access this." and h.shell.windows.top().is_empty())
+	if not h.result().ok: return
+	property.member = true
+	property.version += 1
+	await _click(h,KEY_2)
+	var book: Control = c.world.readables._view
+	h.check("eligible member reads",true,is_instance_valid(book) and book.current())
+	if not h.result().ok: return
+	var saved: Dictionary = c.world._state.knowledge.get("bookmarks",{}).duplicate(true)
+	property.member = false
+	property.version += 1
+	book.move_page(1)
+	await h.frames(5)
+	h.check("revocation closes reader before marking",true,h.shell.windows.top().is_empty() and saved==c.world._state.knowledge.get("bookmarks",{}))
+	if not h.result().ok: return
+	if not await _leg(h,"hours aisle",Vector2(-1.6,-0.65),false): return
+	if not await _leg(h,"hours shelves",Vector2(1.25,-0.65),false): return
+	now = c.calendar.query().timestamp
 	if not _advance(h,23*3600000-now%86400000-30000,"before_close"): return
+	var shelf := await _aim_fixture(h,"record-00652")
+	var buy := await _click(h,KEY_2)
+	var held_shelf: Dictionary = property.offer
+	h.check("buy request through shelf",true,buy.ok and not held_shelf.is_empty() and held_shelf.access.stock==shelf.fixture.stock and held_shelf.access.establishment==room.establishment and c.world.fixtures.current(held_shelf.target,held_shelf.access))
+	if not h.result().ok: return
 	var offer := await _choose(h,row)
 	h.check("eligible before closing",true,room.clock.hours and offer.get("service",{}).get("provider")==row.actor and npc.held(row.actor))
 	if not h.result().ok: return
@@ -524,6 +636,7 @@ func _hours(h) -> void:
 	h.observations.closing_state = [room.clock.duplicate(),row.active,npc.held(row.actor),room._pending.duplicate()]
 	h.check("23:00 service closed during deferral",true,room.clock.hour==23 and not room.clock.hours and row.active and other.active and npc.held(row.actor) and npc.pending())
 	if not h.result().ok: return
+	h.check("expired purchase cannot become theft",true,not c.world.fixtures.confirm_shelf(property,held_shelf) and not c.world.fixtures.browsing() and c.world.fixtures.records.is_empty())
 	h.check("stale at the closing endpoint","stale",npc.confirm(consumer,offer).get("denial"))
 	await h.frames(15)
 	var closed := await _click(h,KEY_2)
@@ -534,7 +647,7 @@ func _hours(h) -> void:
 	var talk := await _choose(h,row,KEY_4)
 	h.check("independent dialogue",true,talk.get("selected")=="dialogue" and npc.confirm(consumer,talk).ok)
 	var held := await _choose(h,row,KEY_4)
-	h.aim(h.shell.view_camera.global_position+Vector3.LEFT)
+	h.aim(h.shell.view_camera.global_position+Vector3.RIGHT)
 	await h.frames(22)
 	h.check("held while out of sight",true,row.active and npc.cancel(consumer,held))
 	await h.frames(22)
@@ -544,6 +657,13 @@ func _hours(h) -> void:
 	if not _advance(h,32*3600000,"next_open"): return
 	await h.frames(16)
 	h.check("skipped boundaries reconcile endpoint",true,room.clock.hours and not row.active and not npc.pending() and other.active)
+	var next := await _aim_fixture(h,"record-00653")
+	var alone := await _click(h,KEY_2)
+	h.check("different shelf without clerk",true,alone.ok and not row.active and property.offer.access.stock==next.fixture.stock and property.offer.access.stock!=held_shelf.access.stock and not c.world.fixtures.current(held_shelf.target,held_shelf.access))
+	h.check("single use buy admission",true,c.world.fixtures.confirm_shelf(property,property.offer) and not c.world.fixtures.confirm_shelf(property,property.offer))
+	if not h.result().ok or not await _leg(h,"clear assistant",Vector2(1.20,-0.98),false): return
+	if not await _leg(h,"hours leave shelves",Vector2(-1.6,-0.98),false): return
+	if not await _leg(h,"hours return",Vector2(start.x,start.z),false): return
 	h.check("release exclusion",true,npc.restrict_actor(consumer,row.actor,"quest",false))
 	await h.frames(20)
 	h.check("returns once",true,row.active and not npc.pending() and room.rows.size()==2)
@@ -671,3 +791,296 @@ func _inn(h, terrain) -> void:
 	h.aim(link.exit.position)
 	await h.frames(5)
 	await _trip(h,use,"exterior")
+
+func _measure_fixture(move: RefCounted, record: String) -> Array:
+	var times := []
+	for i in 64:
+		var at := Time.get_ticks_usec()
+		var found: Dictionary = move.target()
+		times.append(Time.get_ticks_usec()-at)
+		if found.get("target",{}).get("fixture",{}).get("record")!=record: return []
+	return times
+
+func furniture(h) -> bool:
+	var room: RefCounted = h.core.placed_people.live
+	var hits := {}
+	h.observations.furniture = {"eye":h.shell.view_camera.global_position,"foot":_position(h),"hits":hits}
+	for key: String in room.fixtures:
+		var f: Dictionary = room.fixtures[key]
+		h.aim(f.bounds.get_center()+h.core.world.spatial.translation)
+		await h.frames(3)
+		var t: Dictionary = h.core.interactions.target().get("target",{})
+		hits[f.facts.record] = [f.model,f.facts.role,f.bounds,t.get("fixture",{}).get("record"),t.get("distance")]
+	h.check("distinct furniture",true,hits.size()>=5)
+	if not h.result().ok: return false
+	var c: RefCounted = h.core
+	var move: RefCounted = c.interactions
+	var start := _position(h)
+	var target := await _aim_fixture(h,"record-00651")
+	var info := await _click(h,KEY_3)
+	h.check("private description only",true,info.reason=="Private property." and move.pending.is_empty() and c.world.fixtures.records.is_empty())
+	if not h.result().ok: return false
+	var prompt := await _click(h,KEY_2)
+	h.check("private warning",true,prompt.kind=="deferred" and is_instance_valid(h.shell.dungeon_message))
+	if not h.result().ok: return false
+	if h.rendered: await h.capture(h.host,"private")
+	var old: String = move.pending.id
+	var no: Button = h.shell.dungeon_message.answers.no
+	h.check("safe default focus",true,no.has_focus())
+	if h.rendered:
+		for held in [true,false]:
+			var event := InputEventMouseButton.new()
+			event.button_index = MOUSE_BUTTON_LEFT
+			event.pressed = held
+			event.position = no.get_global_rect().get_center()
+			h.host.get_viewport().push_input(event)
+			h.shell.deliver_input()
+			await h.frames(2)
+	else: await use._press(h,KEY_N)
+	h.check("declined and stale callback",true,move.pending.is_empty() and not move.confirm(old,{"response":"yes"}).ok and c.world.fixtures.records.is_empty())
+	if not h.result().ok: return false
+	await _click(h,KEY_2)
+	await use._press(h,KEY_ESCAPE)
+	h.check("Escape cancels inspection",true,move.pending.is_empty() and c.world.fixtures.records.is_empty())
+	if not h.result().ok: return false
+	var eye: Vector3 = h.shell.view_camera.global_position
+	var wall: StaticBody3D = load("res://tests/civilian_cases.gd").new()._wall(h,eye.lerp(Vector3(target.hit[0],target.hit[1],target.hit[2]),0.5),Vector3(0.04,1,0.8))
+	await h.frames(3)
+	h.check("no click through nearer solid",true,not move.target().get("target",{}).has("fixture") and not move._access(target).ok)
+	wall.free()
+	await h.frames(3)
+	await _aim_fixture(h,"record-00652")
+	h.check("far shelf","too_far",(await _click(h,KEY_2)).get("notice_key"))
+	if not h.result().ok or not await _leg(h,"aisle",Vector2(-1.6,-0.65),false): return false
+	if not await _leg(h,"edge of reach",Vector2(-0.45,-0.65),false): return false
+	var edge := await _aim_fixture(h,"record-00653")
+	h.observations.limit = edge.get("distance")
+	h.check("just outside 128 classic units",true,edge.get("distance",0)>3.2 and edge.distance<3.4 and (await _click(h,KEY_2)).get("notice_key")=="too_far")
+	if not h.result().ok or not await _leg(h,"shelves",Vector2(1.25,-0.65),false): return false
+	h.check("stale inspection after walking",false,move._access(target).ok)
+	var sources := []
+	for record in ["record-00652","record-00653"]:
+		target = await _aim_fixture(h,record)
+		var times := _measure_fixture(move,record)
+		h.check("64 stable aims "+record,64,times.size())
+		h.observations[record] = [target,times,move._access(target) if target.has("fixture") else {}]
+		h.check("actual shelf "+record,true,target.get("fixture",{}).get("record")==record and target.distance<=3.2 and move._access(target).ok)
+		if not h.result().ok: return false
+		sources.append(target.fixture.stock)
+		var answer := await _click(h,KEY_2)
+		h.check("pending merchant owner "+record,true,answer.reason=="This service is unavailable." and c.world.fixtures.records.is_empty())
+		if h.rendered: await h.capture(h.host,record)
+	h.check("independent stock",true,sources[0]!=sources[1])
+	var overlap := await _aim_fixture(h,"record-00654")
+	h.check("shelf priority at overlap",true,overlap.get("fixture",{}).get("record")=="record-00654" and overlap.fixture.role=="shop" and move._access(overlap).ok)
+	if not h.result().ok or not await _leg(h,"back aisle",Vector2(-1.6,-0.65),false): return false
+	if not await _leg(h,"back door",Vector2(start.x,start.z),false): return false
+	return h.result().ok
+
+func _aim_fixture(h, record: String) -> Dictionary:
+	var room: RefCounted = h.core.placed_people.live
+	var row: Dictionary = room.fixtures[room.room[2]+"/"+record]
+	h.aim(row.bounds.get_center()+h.core.world.spatial.translation)
+	await h.frames(4)
+	return h.core.interactions.target().get("target",{})
+
+class PropertyParticipant:
+	extends RefCounted
+	var estate := ""
+	var member := false
+	var refuse := false
+	var planned := {}
+	func property_plan(request: Dictionary) -> Dictionary:
+		planned = {}
+		for id: String in request.fixtures:
+			planned[id] = request.fixtures[id].units.map(func(r):return "retain" if r.kind=="deposit" else "unknown")
+		return {"extra":[]} if refuse else planned
+	func commit_property(request: Dictionary) -> bool:
+		if request.revision!=version or request.acquire==(estate==request.property): return false
+		estate = request.property if request.acquire else ""
+		version += 1
+		return true
+	var version := 0
+	var offer := {}
+	func property_revision() -> int: return version
+	func property_context(f: Dictionary, actor: String) -> Dictionary:
+		return {"member":member,"owner":actor if estate==f.establishment else "","property":f.establishment}
+	func inspect_private(_fixture: Dictionary, _actor: String) -> bool: return true
+	func browse_shelf(value: Dictionary) -> bool:
+		offer = value
+		return true
+
+var property := PropertyParticipant.new()
+
+func property_case(h, reader: bool) -> bool:
+	var c: RefCounted = h.core
+	var world: RefCounted = c.world
+	var move: RefCounted = c.interactions
+	var shell: RefCounted = h.shell
+	h.check("controlled property decisions",true,world.fixtures.bind(c.provider,world._scope,property))
+	if not h.result().ok: return false
+	var reading := await _aim_fixture(h,"record-00650")
+	var before: int = c.items.inventory_revision()
+	var result := await _click(h,KEY_4)
+	h.observations.reader = [reading,result,shell.windows.top()]
+	var book: Control = world.readables._view
+	h.check("read from exact cabinet",true,is_instance_valid(book) and book.current() and book.edition.work.record=="book-0" and not book._target.is_empty())
+	if not h.result().ok: return false
+	if h.rendered: await h.capture(h.host,"cabinet-book")
+	if book.pages.size()>1 and not reader:
+		book.move_page(1)
+		h.check("passage",true,book.page==1 and world._state.knowledge.bookmarks.has("book-0"))
+	await use._press(h,KEY_ESCAPE)
+	h.check("no possession, reader dismissed",true,c.items.inventory_revision()==before and shell.windows.top().is_empty())
+	if not h.result().ok: return false
+	var drawer := await _aim_fixture(h,"record-00651")
+	h.check("same model, distinct role",true,drawer.get("fixture",{}).get("role")=="storage" and drawer.id!=reading.id)
+	if not h.result().ok: return false
+	await _click(h,KEY_2)
+	h.check("designation alone insufficient",true,not move.pending.is_empty())
+	if not h.result().ok: return false
+	if reader:
+		var expired: String = move.pending.id
+		property.version += 1
+		await use._press(h,KEY_Y)
+		await h.frames(5)
+		h.check("stale Yes discarded",true,not shell.inventory_view.active() and move.pending.is_empty() and not move.confirm(expired,{"response":"yes"}).ok)
+		if not h.result().ok: return false
+		await _click(h,KEY_2)
+	await use._press(h,KEY_Y)
+	await h.frames(5)
+	h.observations.private_open = move.last_result
+	h.check("confirmed inspection",true,shell.inventory_view.active() and move._lease.facts.property=="private")
+	if not h.result().ok: return false
+	if reader:
+		var inspect: RefCounted = shell.inventory_view
+		var remote: Dictionary = inspect.context.remote
+		var contents: Dictionary = c.items.collections.projection(c.provider,{"session":world._scope,"context":remote.context},remote.inventory)
+		h.check("same protected deposit under inspection",true,contents.ok and contents.entries.size()==1 and contents.entries[0].quantity==2)
+		if not h.result().ok: return false
+		var blocked: Dictionary = inspect._transfer(inspect._capture(contents.entries[0],remote),1,false)
+		h.check("inspection grants no take",true,blocked.get("kind")=="required_LAW_obligation" and c.items.inventory_revision()==before)
+	shell.inventory_view.close()
+	await h.frames(5)
+	if not h.result().ok: return false
+	var title: String = drawer.fixture.establishment
+	property.refuse = true
+	h.check("unresolved disposition is atomic",false,world.fixtures.change_property(property,world._scope,title,true,property.version))
+	property.refuse = false
+	var old_version := property.version
+	h.check("approved property change",true,world.fixtures.change_property(property,world._scope,title,true,old_version))
+	h.check("stale deed rejected",false,world.fixtures.change_property(property,world._scope,title,true,old_version))
+	h.check("reading remains independent",true,move._access(reading).facts.property=="ordinary" and property.estate==title)
+	if reader:
+		h.check("owner keeps restored deposit",["retain"],property.planned.get(drawer.id))
+		var source: Dictionary = world._assembly()._map_runtime.sources.get("placement-00003/record-00651",{})
+		var visual: Node = source.node.get_ref() if source.has("node") else null
+		h.check("live drawer mesh",true,is_instance_valid(visual) and visual.get_child(0) is MeshInstance3D)
+		if not h.result().ok: return false
+		var mesh: MeshInstance3D = visual.get_child(0)
+		h.check("render binding has loose tint",true,mesh.material_overlay!=null and mesh.material_overlay.albedo_color.is_equal_approx(Color("a0d8ff")))
+	if not h.result().ok: return false
+	var opened := await _click(h,KEY_2)
+	await h.frames(4)
+	h.observations.storage = [opened,world.fixtures.records.duplicate(true)]
+	var view: RefCounted = shell.inventory_view
+	h.check("designated storage without warning",true,view.active() and move._lease.facts.property=="owned" and world.fixtures.records.size()==1)
+	if not h.result().ok: return false
+	var pane: Dictionary = view.context.remote if reader else view.context
+	var items: Dictionary = c.items.collections.projection(c.provider,{"session":world._scope,"context":pane.context},pane.inventory)
+	if not items.ok:
+		h.check("storage projection",true,items.ok)
+		return false
+	h.observations.contents = items.entries.map(func(r):return [r.kind,r.quantity,r.revision,r.id,r.custody])
+	var stacks: Array = items.entries.filter(func(r):return r.quantity>=2 and not r.state.quest)
+	h.check("real stack",true,not stacks.is_empty())
+	if not h.result().ok: return false
+	if reader and h.expected.has("deposit"):
+		h.check("original item, revision and provenance",true,Policy.N.equal_input(h.expected.deposit,stacks[0]))
+		if not h.result().ok: return false
+	var target: Dictionary = view._capture(stacks[0],pane)
+	var transferred: Dictionary = view._transfer(target,1 if reader else 2,false)
+	h.observations.transfer = transferred
+	h.check("split from storage" if reader else "deposit",true,transferred.ok and transferred.committed)
+	if not h.result().ok: return false
+	h.check("repeat is stale",false,view._transfer(target,1,false).ok)
+	view.refresh()
+	await h.frames(3)
+	if h.rendered: await h.capture(h.host,"storage")
+	var remote: Dictionary = view.context.remote
+	var stored: Dictionary = c.items.collections.projection(c.provider,{"session":world._scope,"context":remote.context},remote.inventory)
+	h.check("current custody",true,stored.ok and stored.entries.size()==1 and stored.entries[0].quantity==(1 if reader else 2))
+	if not h.result().ok: return false
+	if reader:
+		h.check("exact restored container",true,h.expected.furniture==world.fixtures.records)
+		h.check("final withdrawal",true,view._transfer(view._capture(stored.entries[0],remote),1,false).ok)
+		h.check("empty retained",0,c.items.collections.contents_summary(world._scope,remote.inventory).count)
+	else:
+		h.expected.furniture = world.fixtures.records.duplicate(true)
+		h.expected.deposit = stored.entries[0].duplicate(true)
+		h.check("loss blocked while populated",false,world.fixtures.change_property(property,world._scope,title,false,property.version))
+	property.version += 1
+	h.check("ownership revision retires permit",false,move.lease_current(c.provider))
+	view.close()
+	await h.frames(6)
+	return h.result().ok
+
+func _name_consumers(h, registry: RefCounted) -> void:
+	var provider := preload("res://scripts/char/creation_identity_inputs.gd").new()
+	provider.definitions = registry
+	provider.content = registry.content_ticket()
+	provider.art = h.host.controller.providers.creation_art
+	h.check("actual creation inputs",true,provider.prepare().ok)
+	if not h.result().ok: return
+	var draft := preload("res://scripts/char/creation_draft.gd").new()
+	draft.bind(provider.content,provider.bindings())
+	draft.start()
+	provider.initialize_draft(draft)
+	draft.edit("race",draft.token(),"breton")
+	draft.edit("gender",draft.token(),"male")
+	var material := PackedByteArray()
+	material.resize(32)
+	provider.name_material = func():return {"ok":true,"material":material}
+	var before: Dictionary = h.core.randomness.snapshot()
+	var rolled: Dictionary = provider.random_name(draft,draft.token())
+	h.observations.creation = [rolled,draft.projection().retained.get("name",{})]
+	h.check("weighted creation vector","Rodastyr Kingfield",draft.projection().selections.get("name"))
+	h.check("isolated creation name",true,rolled.ok and h.core.randomness.snapshot()==before)
+	if not h.result().ok: return
+	provider.name_material = func():return {"ok":false}
+	h.check("failed roll retains draft",false,provider.random_name(draft,draft.token()).ok)
+	h.check("manual after failure",true,draft.edit("name",draft.token(),"Éloïse").ok)
+	h.check("31 graphemes local to creation",false,draft.edit("name",draft.token(),"x".repeat(32)).ok)
+	var policy: Dictionary = registry.query("char.biography","policy","stock").record.value
+	var rng: RefCounted = preload("res://scripts/rule/seed_derivation.gd").derive(material,"progression").source
+	var bio = preload("res://scripts/char/biography_evaluator.gd")
+	var prepared := {}
+	for key: String in ["bn","mn","fn"]:
+		prepared[key] = bio.name(rng,"Breton",policy.name_banks,key=="fn")
+	prepared["imp"] = policy.imperial_names[rng.bounded(policy.imperial_names.size()).value]
+	h.observations.biography = prepared
+	h.check("retained biography names",{"bn":"Tristyrick Ashsley","mn":"Edwyn Masterham","fn":"Lysanna Hawkston","imp":"Trabbatus"},prepared)
+	h.check("three four-part names and imperial",13,rng.logical_count)
+	var sign := Policy.Rules.new(registry.query("world.arrivals","packs/ph","entrance").record.value.building_rules)
+	for v in [[2609,"04328","First Class Supply Store",2],[24961,"04329","Lady Perane's Market",5],[0,"05938","Doctor Rochem's Supplies",8]]:
+		var result := sign.candidate(registry,"packs/classic#place-"+v[1],{"type":9,"name_seed":v[0],"faction":0})
+		h.check("sign "+v[1],[v[2],v[3]],[result.get("name"),result.get("draws")])
+	h.check("preview and sign leave session alone",before,h.core.randomness.snapshot())
+
+func empty_reader(h) -> void:
+	var c: RefCounted = h.core
+	var world: RefCounted = c.world
+	h.check("restored same empty drawer",true,world.fixtures.records==h.expected.furniture and world.fixtures.bind(c.provider,world._scope,property))
+	if not h.result().ok: return
+	h.check("empty acquisition",true,world.fixtures.change_property(property,world._scope,c.placed_people.live.establishment,true,property.version))
+	if not h.result().ok: return
+	await _aim_fixture(h,"record-00651")
+	await _click(h,KEY_2)
+	await h.frames(4)
+	var view: RefCounted = h.shell.inventory_view
+	h.check("empty storage reopens",true,view.active() and view.context.remote.inventory==world.fixtures.records.values()[0].container and c.items.collections.contents_summary(world._scope,view.context.remote.inventory).count==0)
+	if not h.result().ok: return
+	view.close()
+	await h.frames(5)
+	await _leave(h)
+	if h.result().ok: await h._save("outside")

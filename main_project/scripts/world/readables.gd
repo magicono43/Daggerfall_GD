@@ -214,3 +214,15 @@ func back() -> void:
 
 func route(event: InputEvent) -> bool:
 	return is_instance_valid(_view) and not _view.is_queued_for_deletion() and _view.route(event)
+
+## Read a bound edition in situ. No ITEM use, possession or notebook grant.
+func fixture(shell: RefCounted, target: Dictionary, facts: Dictionary) -> Dictionary:
+	var w: RefCounted = _world.get_ref()
+	if shell.core.world!=w or facts.get("role")!="reading" or not w.fixtures.current(target,facts): return failure("Stale fixture.")
+	var registry: RefCounted = shell.core.items.definitions
+	var locale: String = shell.host.controller.providers.presentation.locale
+	var key: String = facts.work
+	var edition: Dictionary = registry.point_query(Data.DOMAIN,{"op":"edition","id":key,"locale":locale})
+	if not edition.ok: return failure(Data.message(registry,locale,"unavailable"))
+	var grant := {"fixture":target,"facts":facts,"edition":edition.edition,"ticket":registry.content_ticket(),"locale":locale}
+	return _open(shell,self,grant,edition,w._state.knowledge.get("bookmarks",{}).get(key,{}))

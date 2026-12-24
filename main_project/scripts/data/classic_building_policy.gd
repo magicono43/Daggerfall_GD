@@ -121,14 +121,10 @@ func candidate(registry: RefCounted, site: String, access: Dictionary) -> Dictio
 			if faction.is_empty(): return _unavailable("Missing display faction %d for %s" % [id,site])
 			result.prefix = faction.name
 	if result.prefix.contains("%ef"):
-		var banks: Dictionary = registry.query("char.biography","policy","stock")
+		var banks: Dictionary = registry.point_query("char.biography",{"op":"banks","ids":[culture]})
 		if not banks.ok or culture.is_empty(): return _unavailable("Missing proprietor culture for "+region)
-		var bank: Array = banks.record.value.name_banks.get(culture,[])
-		var redguard := culture == "Redguard"
-		if bank.size() < (4 if redguard else 2): return _unavailable("Incomplete proprietor name bank "+culture)
 		rng.raw()
-		for part in (3 if redguard else 2): result.proprietor += _pick(rng,bank[part])
-		if redguard and rng.raw().value % 100 < 75: result.proprietor += _pick(rng,bank[3])
+		result.proprietor = preload("res://scripts/data/name_banks.gd").compose(rng,culture,banks.banks[culture],0,"proprietor")
 	if result.prefix.contains("%rt"):
 		result.ruler = recipes.get("rulers",{}).get(region,"")
 		if result.ruler.is_empty():

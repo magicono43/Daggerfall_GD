@@ -14,6 +14,7 @@ var rule := {}
 var version := ""
 var profile := {}
 var clock := {}
+var fixtures := {}
 var rows := {}
 var bodies := {}
 var allocated := {}
@@ -31,7 +32,7 @@ var probe := {}
 func failure(slot: String, reason: String) -> Dictionary:
 	return {"ok":false,"kind":"invalid_occupant","reason":"Room "+Policy.address(room)+" slot "+slot+": "+reason}
 
-func prepare(loc: Node, stage: Dictionary, area: Dictionary, records: Dictionary) -> Dictionary:
+func prepare(loc: Node, stage: Dictionary, area: Dictionary, records: Dictionary, props: Dictionary) -> Dictionary:
 	host = area.host
 	room = [area.site,stage.ticket.request.layout,area.placement,area.building,area.instance]
 	establishment = Policy.address(room.slice(0,4))
@@ -53,6 +54,8 @@ func prepare(loc: Node, stage: Dictionary, area: Dictionary, records: Dictionary
 	var ordinal: int = grid.blocks.find_custom(func(b):return b.id==area.placement)
 	if ordinal<0: return failure("room","missing block occurrence")
 	source = Policy.source(grid.blocks[ordinal])
+	var ready := _fixtures(stage,props)
+	if not ready.ok: return ready
 	building_key = ((ordinal%int(grid.width))<<16)+((ordinal/int(grid.width))<<8)+area.building.trim_prefix("building-").to_int()
 	if building_key==0: building_key = 1<<24
 	_images.classic = loc.layouts.classic
@@ -145,7 +148,18 @@ func pose(row: Dictionary, points: Array, landing := {}) -> Dictionary:
 		if cause.is_empty(): return {"ok":true,"point":point}
 	return failure(row.key,cause+" at "+str(points))
 
+func fixture_status(root: Node3D = null, space := RID()) -> Dictionary:
+	for key: String in fixtures:
+		var entry: Dictionary = fixtures[key]
+		if not is_instance_valid(entry.shape) or entry.shape.disabled or entry.shape.shape==null or not is_instance_valid(entry.body) or entry.shape.get_parent()!=entry.body or entry.shape.get_meta("scoped_record","")!=key or entry.body.collision_layer==0:
+			return failure(key,"required furniture collision unavailable")
+		if root!=null and (not root.is_ancestor_of(entry.body) or PhysicsServer3D.body_get_space(entry.body.get_rid())!=space):
+			return failure(key,"required furniture collision unavailable")
+	return {"ok":true}
+
 func qualify(stage: Dictionary, mechanisms: Node) -> Dictionary:
+	var ready := fixture_status()
+	if not ready.ok: return ready
 	placement.prepare(stage,mechanisms)
 	# Required placements take precedence over optional decoration. Stable key
 	# order puts the room’s own records before added slots within each tier.
@@ -172,6 +186,7 @@ func apply(row: Dictionary, enabled: bool, point: Vector3) -> void:
 	_pending.erase(row.key)
 
 func registered(root: Node3D, space: RID) -> bool:
+	if not fixture_status(root,space).ok: return false
 	for row: Dictionary in rows.values():
 		if not is_instance_valid(row.body) or not is_instance_valid(row.sprite) or not root.is_ancestor_of(row.body) or not root.is_ancestor_of(row.sprite): return false
 		if row.body.position!=row.point or row.body.get_child_count()!=1 or not row.body.get_child(0) is CollisionShape3D or row.body.get_child(0).shape!=placement.shape or row.body.get_child(0).disabled: return false
@@ -224,3 +239,45 @@ func step(owner: RefCounted, dt: float, camera: Camera3D) -> void:
 		if visible(row,point,camera) or not owner.bound(row): continue
 		apply(row,wanted,point)
 		owner.changed(row)
+
+## Each candidate owns its compound shape index. Only detached facts leave LOC.
+func _fixtures(stage: Dictionary, props: Dictionary) -> Dictionary:
+	var rules: Dictionary = profile.furniture
+	for record: String in profile.fixtures:
+		if not props.has(record): return failure(record,"required furniture model missing")
+	for record: String in props:
+		var r: Dictionary = props[record]
+		var spec: Dictionary = profile.fixtures.get(record,{})
+		var model := int(r.get("model_id",-1))
+		if not spec.is_empty() and r.get("resource",model)!=spec.model: return failure(record,"fixture model guard changed")
+		var role: String = spec.get("role",Policy.classify(rules,model,rule.type) if r.get("object_type")==3 else "decoration")
+		if role=="decoration": continue
+		if role=="shop" and int(rule.type) not in rules.shops: return failure(record,"stock requires a shop")
+		var key: String = room[2]+"/"+record
+		var binding: Dictionary = stage.bindings[key]
+		if not stage.fixture_shapes.has(key) or binding.solidity!="solid" or not binding.has("body") or not is_instance_valid(binding.body): return failure(record,"missing fixture collision")
+		if spec.has("tint"):
+			var visual: Node = binding.node.get_child(0)
+			if not visual is MeshInstance3D: return failure(record,"tint requires a mesh surface")
+			var overlay := StandardMaterial3D.new()
+			overlay.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			overlay.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			overlay.blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+			overlay.albedo_color = Color(spec.tint)
+			visual.material_overlay = overlay
+		var id: String = Policy.fixture_id(room,spec.get("id",record))
+		var facts := {"id":id,"room":room,"record":record,"establishment":establishment,"role":role}
+		match role:
+			"reading":
+				facts["work"] = spec.get("work",rules.work)
+				facts["members"] = spec.get("members",int(rule.type) in rules.members)
+			"shop": facts["stock"] = id+"|"+spec.get("stock","stock")
+			_: facts["container"] = spec.get("container","household")
+		fixtures[key] = {"shape":stage.fixture_shapes[key],"body":binding.body,"bounds":binding.bounds,"model":model,"facts":facts}
+	return {"ok":true}
+
+func fixture(hit: Dictionary) -> Dictionary:
+	var key := preload("res://scripts/loc/dungeon_assembly.gd")._hit_record(hit.collider,hit.shape)
+	var row: Dictionary = fixtures.get(key,{})
+	if row.is_empty() or row.body!=hit.collider: return {}
+	return row.facts

@@ -188,8 +188,7 @@ Copy [mod.json](../../tests/fixtures/InnStaff/mod.json) and
 [staff.json](../../tests/fixtures/InnStaff/staff.json) together into
 `Mods/InnStaff/` in a disposable profile. Enable `inn.staff` before starting
 a session. Optionally put [the loose example](../../tests/fixtures/inn_staff_loose.json)
-in `Overrides/placed.json`. It changes only the art of both shop staff to
-184/2. Enter First Class Supply Store in Gothway Garden during opening hours.
+in `Overrides/placed.json`. It changes both staff images to 184/2 and opens the reading cabinet to nonmembers. Enter First Class Supply Store in Gothway Garden during opening hours.
 Both people answer to Éloi. Use Info, then Grab or Talk on each. The clerk
 offers the store's sell and repair service, the assistant its training
 service. Both currently give the normal unavailable message in play.
@@ -253,6 +252,76 @@ and [the exercised example](../../../design_docs/development/evidence/IMP-027-2-
 Restart the session after an edit. Preserve source and actor keys, authorized
 successors, service identity and any currently assigned pose. Incompatible
 saves are rejected. No script permission or new package capability is implied.
+
+## Furniture and name banks
+
+The same [InnStaff example](../../tests/fixtures/InnStaff/staff.json)
+changes two matching 41805 cabinets at the shop door. With the loose
+override enabled, use **4** and click the farther one to read `book-0`.
+The nearer drawer remains private without verified ownership. A package
+cannot grant membership, a deed, permission to take or a completed sale.
+
+In `placed.banks`, replace each named definition as a unit. The
+`pattern` ID identifies that bank's ordered multipart pattern. Omit it
+for `multipart`. Use a stable local ID like `single` and describe the
+actual parts in data. Never put code in this field. For example,
+
+```json
+{
+  "packs/inn.staff#family": {
+    "pattern": "two-parts",
+    "male": [["Ra’"], ["zirr", "shan"]],
+    "female": [["Élo"], ["ïse"]],
+    "surname": [],
+    "join": " "
+  }
+}
+```
+
+The empty surname consumes no draw or separator. Alternatives preserve
+spaces and punctuation. Each selected part needs at least one nonblank
+choice, up to eight parts per group and 64 characters per choice.
+The join is at most eight characters. Placed results must fit 256
+characters. Character entry has its own 31-grapheme check. Preview
+through `data/name_banks.gd` with `preview(id, bank, seed, gender)`,
+where 0 selects male and 1 female. Inspect `ok`, `kind`, `pattern` and
+`name`. Use `placed.regions` to map a published region reference to
+the new ID or choose `bank` on a slot. A slot selection wins over
+the region. Street packages have their own purpose-specific mappings.
+Use the existing weighted sets and patterns in `char.identity` for
+creation and `char.biography.race_contexts` for biography.
+
+Patch `placed.fixtures` by qualified local key. Supply the five-element
+`room` above, a unique source `record`, the exact `model` (classic
+number or a typed model export matching the authored record), and `role`.
+The [shipped table](../scenarios/ph_crossing.json) checks type 3
+shelf offsets first, then household groups and offsets. Other decoration
+has no action. An explicit role wins. Later patches merge by field.
+Changing role clears earlier role-specific fields, so include the new
+role's required fields together. A six-digit RGB `tint` can change
+independently on mesh fixtures. For example, add the following sibling
+to the loose example's `fixtures` dictionary to reskin the drawer.
+
+```json
+"packs/inn.staff#drawer": {"tint":"a0d8ff"}
+```
+
+| Role | Additional fields and behavior |
+| --- | --- |
+| `reading` | `work` must resolve in `readables.works` under `catalog`. `members` requires a boolean. |
+| `shop` | `stock` names a local stock source, scoped to this fixture and establishment. The room must allow shops. |
+| `private`, `storage` | `container` is a local custody designation. Only `storage` can be enabled by a deed owner. |
+| `decoration` | No additional fields. The original geometry still blocks the ray. |
+
+Keep ID, occurrence, source record and container designation across
+appearance edits. A missing, reclassified or reassigned drawer can
+block load even when the player is outside. Restore the compatible
+package and restart to recover. See [furniture custody](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#occupied-furniture).
+Set defaults on `move.interactions` in `profiles/ordinary`. Replace
+`fixtures` as a unit, and set `private_prompt` separately. Optional
+`hud` catalog entries `fixture.prompt`, `fixture.members`, `fixture.closed`,
+`fixture.unavailable` and `fixture.` followed by the interactive role
+override these strings using the selected locale. Restart after edits.
 
 ## Outdoor civilian package
 

@@ -58,7 +58,8 @@ func _loc() -> Node: return _world.get_ref()._assembly()
 func _core() -> RefCounted: return _world.get_ref()._core.get_ref()
 
 func configure(ticket: Dictionary, generation: int) -> Dictionary:
-	if not _ticket.is_empty() or not _loc().registered(ticket): return _error("Host collision unavailable.")
+	if not _ticket.is_empty(): return _error("Host collision unavailable.")
+	if not _loc().registered(ticket): return _error(_loc().registration_failure(ticket))
 	var request: Dictionary = ticket.request
 	_host = request.layout
 	_scope = _world.get_ref()._scope

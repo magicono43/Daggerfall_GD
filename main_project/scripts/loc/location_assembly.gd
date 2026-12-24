@@ -108,6 +108,7 @@ func _stage_block(block: Dictionary, p: Dictionary) -> Dictionary:
 				if guard.placement == p.id: _stage.model_guards[guard.record] = guard
 			_stage.palette.material_slots = grid.climate
 			if area.kind == "interior":
+				if area.has("site"): _stage.fixture_shapes = {}
 				if _stage.input.data.location_assembly.get("actor_environment",{}).get("water") != "dry": return _result("unsupported","Dry interior environment required.")
 				_stage.environment = preload("res://scripts/loc/dungeon_environment.gd").new()
 				return _stage.environment.prepare({"areas":[],"water":[]})
@@ -230,7 +231,10 @@ func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dicti
 		if person.interior == area.get("instance",""): people[person.record] = person
 	_stage.occupants = {}
 	var sources := {}
+	var props := {}
 	for r: Dictionary in _records(block,p):
+		if r.type=="model" and area.has("site") and (r.get("object_type")==3 or block.definition.get("mode")=="authored"):
+			props[r.id] = r
 		if r.type not in ["flat","person"]: continue
 		var t: Dictionary = r.get("texture",{})
 		var actor: bool = r.type == "person"
@@ -274,7 +278,7 @@ func _placed_flats(block: Dictionary, p: Dictionary, placed: Node3D, area: Dicti
 	if area.has("site"):
 		var room := preload("res://scripts/loc/room_population.gd").new()
 		_stage.map_runtime.people = room
-		return room.prepare(self,_stage,area,sources)
+		return room.prepare(self,_stage,area,sources,props)
 	return {"ok":true}
 
 static func _marker_roles(record: Dictionary, context: String) -> Array:

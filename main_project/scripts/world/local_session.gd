@@ -15,6 +15,7 @@ var _state := {}
 var _ticket := {}
 var _published := {}
 var _geometry_work := {}
+var fixtures: RefCounted
 var piles: RefCounted
 var population: RefCounted
 var treasure: RefCounted
@@ -43,6 +44,7 @@ func _init(core: RefCounted) -> void:
 	spatial = preload("res://scripts/world/spatial_frame.gd").new(self)
 	nearby = preload("res://scripts/world/nearby_objects.gd").new(self)
 	population = preload("res://scripts/world/dungeon_population.gd").new(self)
+	fixtures = preload("res://scripts/world/fixture_access.gd").new(self)
 	piles = preload("res://scripts/world/ground_piles.gd").new(self)
 	treasure = preload("res://scripts/world/dungeon_treasure.gd").new(self)
 	crossing = preload("res://scripts/world/arrival_crossing.gd").new(self)
@@ -146,6 +148,7 @@ func placed(state: Dictionary) -> void:
 
 func stage_boundary(owner: Object, ticket: Dictionary, layout: Dictionary, route: Dictionary, definition: String) -> bool:
 	if owner != crossing or not crossing.activating(ticket) or not crossing.owns_layout(layout) or not _source.is_empty(): return false
+	fixtures.close_shelf()
 	var outside := not outdoors()
 	_source = {"state":_state,"layout":_ticket}
 	_ticket = layout.duplicate(true)
@@ -295,12 +298,20 @@ func utility_loot(scope: String, ticket: Dictionary) -> Dictionary:
 func interaction_service() -> Dictionary:
 	return {"role":"local-world-access","owner":"WORLD","lifetime":"session","required":true,"ready":true,"provider":self,"random_purposes":["world-discovery"],"world_interaction":{"contract":"world-interaction-v1","spell":"none","controlled":false,"routes":[]}}
 
+## Shared no-grant ITEM custody shape. Lifetime and admission remain separate.
+func custody_context(id: String) -> Dictionary:
+	var items: RefCounted = _core.get_ref().items
+	return {"id":id,"custody":id,"pool":[],"worn":false,"copy":false,"collections":{"provider":"builtin.ordinary-v1","types":[]},"money":items.money.custody_binding(items.definitions)}
+
 func interaction_revision() -> int:
 	return int(_state.get("access",{}).get("revision",-1))
 
 func interaction_access(request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var target: Dictionary = request.get("target",{})
+	if target.get("category")=="fixture":
+		if request.get("session")!=_scope or request.get("actor")!=core.player_actor or not unclaimed_physical_context(_scope).ok: return fail("Required property or quest permission unavailable.")
+		return fixtures.context(request)
 	var corpse: Dictionary = core.corpses.target_status(_scope,target.get("actor",""))
 	var valid_corpse: bool = target.get("category") == "corpse" and corpse.get("ready",false) and corpse.get("corpse") == target.get("id")
 	var mechanisms: Node = _assembly().mechanism_owner() if is_instance_valid(_assembly()) else null
@@ -330,6 +341,7 @@ func collection_admit(request: Dictionary) -> Dictionary:
 	var id: String = request.get("collection",{}).get("context","")
 	for records: Dictionary in [treasure.records,piles.records]:
 		if records.has(id) and records[id].layout != _state.get("layout"): return fail("Dormant custody has no live collection access.")
+	if id==fixtures.creating and not id.is_empty() and request.get("session")==_scope: return unclaimed_physical_context(_scope)
 	var source: bool = treasure.records.has(id) or treasure._work.get("record",{}).get("id") == id
 	return {"ok":true} if request.get("session") == _scope and (source or piles.context_current(piles.context(id))) and unclaimed_physical_context(_scope).ok else fail("Current ordinary pile custody required.")
 func pile_target_current(target: Dictionary) -> bool: return piles.target_current(target) or treasure.target_current(target)
@@ -339,7 +351,7 @@ func money_intake(request: Dictionary) -> Dictionary:
 	return {"ok":true,"authorized":true} if not treasure._work.is_empty() and _core.get_ref().visit_entry_current(_core.get_ref().provider,treasure._entry) and _core.get_ref().items.loot.coin_request_current(self,request) else fail("Only selected unfinished dungeon gold may be issued.")
 func collection_intake(_request: Dictionary) -> Dictionary: return fail("Pile contents require a checked transfer.")
 func collection_state(_request: Dictionary) -> Dictionary: return fail("Special pile state requires its real owner.")
-func save_revision(scope: String) -> String: return Hash.digest([spatial.generation(),spatial.durable(),spatial.point() if spatial.active() else {},_state,piles.snapshot(),treasure.snapshot(),population.state,visit.dormant]) if scope == _scope else ""
+func save_revision(scope: String) -> String: return Hash.digest([spatial.generation(),spatial.durable(),spatial.point() if spatial.active() else {},_state,fixtures.records,piles.snapshot(),treasure.snapshot(),population.state,visit.dormant]) if scope == _scope else ""
 func save_capture(request: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if not core._save_capture: return fail("Actual SAVE capture fence required.")
@@ -363,6 +375,8 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	if payload.has("scenario"):
 		var required := _route_versions(payload.get("traversal",{}).get("dungeon",payload.layout))
 		if not required.is_empty(): payload["routes"] = required
+	if fixtures.browsing() or fixtures.changing or not fixtures.creating.is_empty() or (is_instance_valid(readables._view) and readables._view.active()): return fail("Finish the open furniture or reader before saving.")
+	if not fixtures.records.is_empty(): payload["fixtures"] = fixtures.records.duplicate(true)
 	if not piles._work.is_empty(): return fail("Finish the ground drop before saving.")
 	if not treasure._work.is_empty() or not treasure._entry.is_empty(): return fail("Finish dungeon source publication before saving.")
 	if not population._entry.is_empty() or not population._work.is_empty(): return fail("Finish dungeon population before saving.")
@@ -466,7 +480,7 @@ func _validate_traversal(payload: Dictionary, dungeon: bool) -> Dictionary:
 func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 	var dungeon: bool = payload.get("area") == {"kind":"dungeon"}
 	var optional := 0
-	for key in ["piles","treasure","population","scenario","traversal","dormant","geography","routes","spatial"]:
+	for key in ["fixtures","piles","treasure","population","scenario","traversal","dormant","geography","routes","spatial"]:
 		optional += int(payload.has(key))
 	if not Plain.plain(payload):
 		for field in payload:
@@ -491,6 +505,9 @@ func _validate_context(payload: Dictionary, fresh_dungeon: bool) -> Dictionary:
 		if not crossing_check.ok: return crossing_check
 	elif payload.has("dormant") or (payload.has("geography") and not payload.has("spatial")) or (not dungeon and payload.has("scenario")): return fail("Unbound exterior continuation.")
 	if payload.has("routes") and not payload.has("scenario"): return fail("Unexpected route declaration.")
+	if payload.has("fixtures"):
+		var verified: Dictionary = fixtures.validate(payload.fixtures)
+		if not verified.ok: return verified.merged({"kind":"invalid_fixture_custody"},true)
 	if payload.has("piles"):
 		var checked: Dictionary = piles.validate(payload.piles,payload)
 		if not checked.ok: return checked
@@ -574,6 +591,8 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	if world.weather.get("schema")=="daily-weather-v1" and not _core.get_ref().climate.links(world,payloads.get("base/time",{})): return fail("Weather, geography and saved date disagree.")
 	var linked: Dictionary = discovery.validate_time(_assembly().registry,world.get("knowledge",{}),payloads.get("base/time",{}))
 	if not linked.ok: return linked
+	linked = fixtures.links(world.get("fixtures",{}),payloads.get("base/item",{}))
+	if not linked.ok: return linked
 	linked = piles.validate_links(world,payloads.get("base/item",{}))
 	if not linked.ok: return linked
 	linked = _core.get_ref().items.outdoor.validate_links(world,payloads.get("base/item",{}),payloads.get("base/time",{}))
@@ -638,6 +657,8 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			visit.dormant = _state.get("dormant",{}).duplicate(true)
 			for key in ["dormant","geography","routes","spatial"]: _state.erase(key)
 			var ground: Dictionary = _state.get("piles",{"serial":0,"records":{}})
+			fixtures.records = _state.get("fixtures",{}).duplicate(true)
+			_state.erase("fixtures")
 			piles.hydrate(ground)
 			_state.erase("piles")
 			treasure.records = _state.get("treasure",{}).duplicate(true)
@@ -646,7 +667,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 			_state.erase("population")
 			return {"ok":true,"request":packet}
 		"geometry":
-			var expected: Dictionary = packet.payload.duplicate(true); expected.erase("piles"); expected.erase("treasure"); expected.erase("population")
+			var expected: Dictionary = packet.payload.duplicate(true); expected.erase("fixtures"); expected.erase("piles"); expected.erase("treasure"); expected.erase("population")
 			for key in ["dormant","geography","routes","spatial"]: expected.erase(key)
 			if _scope != packet.ticket.scope or _state != expected or not _geometry_work.is_empty(): return fail("Saved early context must precede the one geometry build.")
 			_geometry_work = packet.duplicate(true)
@@ -750,5 +771,6 @@ func retire_scope(scope: String) -> void:
 	_source.clear()
 	_scope = ""; _state.clear(); _ticket.clear(); _published.clear(); _geometry_work.clear()
 	piles.retire()
+	fixtures.retire()
 	population.retire()
 	treasure.retire()

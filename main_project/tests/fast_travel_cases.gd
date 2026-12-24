@@ -512,6 +512,11 @@ func _home_shop(h, returning: bool) -> bool:
 	await h.frames(8)
 	var label := "revisit" if returning else "before"
 	if not await people.visit(h,people.CLERK,label): return false
+	var shelf: Dictionary = await people._aim_fixture(h,"record-00652")
+	h.check("same shop shelf "+label,"record-00652",shelf.get("fixture",{}).get("record"))
+	if not h.result().ok: return false
+	h.observations[label].shelf = shelf.fixture
+	if returning: h.check("same stock source after return",h.observations.before.shelf,shelf.fixture)
 	if returning:
 		var before: Dictionary = h.observations.before
 		var after: Dictionary = h.observations.revisit

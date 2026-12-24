@@ -7,8 +7,19 @@
       "id": "entrance",
       "value": {
         "placed": {
+          "fixtures": {
+            "packs/inn.staff#case": {
+              "room": ["packs/classic#place-04328","packs/classic#place-04328","placement-00003","building-0014","general-store"],
+              "record": "record-00650", "model": 41805, "role": "reading", "work": "book-0", "members": true
+            },
+            "packs/inn.staff#drawer": {
+              "room": ["packs/classic#place-04328","packs/classic#place-04328","placement-00003","building-0014","general-store"],
+              "record": "record-00651", "model": 41805, "role": "storage", "container": "drawer"
+            }
+          },
           "banks": {
             "packs/inn.staff#family": {
+              "pattern": "single",
               "male": [
                 ["Éloi"]
               ],

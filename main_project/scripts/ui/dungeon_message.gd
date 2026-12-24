@@ -21,6 +21,7 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	add_child(canvas)
 	var parts := Message.parchment(canvas,shell.host.controller.providers,layer.data.text,"DungeonText")
 	_scroll = parts.scroll
+	if layer.data.kind=="private": _private(parts.panel)
 	if layer.data.kind == "text": _question(parts.panel)
 	_process(0)
 
@@ -73,6 +74,11 @@ func route(event: InputEvent) -> bool:
 	if value.kind == "mouse" and value.code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if value.pressed: _scroll.scroll_vertical += -16 if value.code == MOUSE_BUTTON_WHEEL_UP else 16
 		return true
+	if layer.data.kind=="private":
+		if value.kind=="key" and value.code in [KEY_Y,KEY_N]:
+			if value.pressed and not value.echo: _answer("yes" if value.code==KEY_Y else "no")
+			return true
+		return false
 	if field != null: return false
 	var mouse: bool = value.kind == "mouse" and value.code in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]
 	var confirm: bool = value.kind == "key" and value.code in [KEY_ENTER,KEY_KP_ENTER]
@@ -84,3 +90,27 @@ func route(event: InputEvent) -> bool:
 		_pressed = ""
 		submit("ok")
 	return true
+
+func _private(panel: Panel) -> void:
+	var art: RefCounted = _shell.get_ref().host.controller.providers.creation_art
+	var width := clampf(ceilf(panel.size.x/22)*22,132,308)
+	var height := ceilf((panel.size.y+20)/22)*22
+	panel.size = Vector2(width,height)
+	panel.position = (Vector2(320,200)-panel.size)/2
+	_scroll.position = Vector2(10,10)
+	_scroll.size = Vector2(width-20,height-40)
+	for key: String in ["yes","no"]:
+		var button := Button.new()
+		button.text = key.capitalize()
+		button.position = Vector2(width/2+(-48 if key=="yes" else 16),height-28)
+		panel.add_child(button)
+		preload("res://scripts/ui/creation_popup.gd").style_choice(button,art,key,ThemeDB.fallback_font)
+		button.pressed.connect(_answer.bind(key))
+		answers[key] = button
+	call_deferred("focus_current",answers.no)
+
+func _answer(key: String) -> void:
+	if windows.top().get("id")!=layer.id: return
+	var shell: RefCounted = _shell.get_ref()
+	shell.host.controller.providers.creation_art.play_dialog_click(shell.host)
+	submit(key)

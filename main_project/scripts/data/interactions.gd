@@ -40,6 +40,12 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary: retur
 func validate_record(id: String, v: Dictionary) -> String:
 	var fields := ["schema","kind","reach","info_reach","modes","mode_labels","description","private_prompt","feedback","arrow_shortcut","access","provenance"]
 	var npc := id == "npc-visible"
+	if v.has("fixtures"):
+		fields.append("fixtures")
+		if npc or not E.keys(v.fixtures,["shop","private","storage","reading","closed","members","unavailable"]): return "Required furniture labels."
+		for label in v.fixtures.values():
+			if not label is String or label.strip_edges().is_empty() or label.length()>512: return "Invalid fixture label."
+	elif id=="ordinary": return "Required furniture labels."
 	if npc and not v.has("placed"): return "Missing placed person controls."
 	if v.has("loot_right_click"):
 		fields.append("loot_right_click")

@@ -73,12 +73,16 @@ func validate_record(id: String, raw: Dictionary) -> String:
 		for template in value.mappings[career]:
 			if not template is String or seen.has(template) or not value.narratives.get(template) is String: return "Unique eligible template and explicit narrative mapping required."
 			seen[template] = true
+	for required in ["Breton","Redguard","Nord"]:
+		if not value.name_banks.has(required): return "Missing required regional bank "+required
 	for bank in value.name_banks:
-		if not value.name_banks[bank] is Array or value.name_banks[bank].size() != (4 if bank == "Nord" else 5 if bank == "Redguard" else 6): return "Complete supported name bank required."
+		if not value.name_banks[bank] is Array or value.name_banks[bank].size() != (4 if bank == "Nord" else 5 if bank == "Redguard" else 6): return "Complete supported name bank required for biography/"+bank+"."
+		if bank in ["Breton","Redguard","Nord"] and not preload("res://scripts/data/name_banks.gd")._parts(value.name_banks[bank]):
+			return "Invalid shared regional component in biography/"+bank+"."
 		for parts in value.name_banks[bank]:
-			if not parts is Array or parts.is_empty(): return "Nonempty name parts required."
+			if not parts is Array or parts.is_empty(): return "Empty required component in biography/"+bank+"."
 			for part in parts:
-				if not part is String or part.length() > 128: return "Bounded name parts required."
+				if not part is String or part.strip_edges().is_empty() or part.length()>128 or part.contains("\n") or part.contains("\r"): return "Invalid name_banks."+bank+" component."
 	for race in value.race_contexts:
 		var context: Variant = value.race_contexts[race]
 		if not context is Dictionary or context.size() != 4 or not value.name_banks.has(context.get("bank")): return "Explicit draft race macro context required."
@@ -87,7 +91,7 @@ func validate_record(id: String, raw: Dictionary) -> String:
 	for id_book in value.books:
 		if not id_book is int or id_book < 0 or id_book > 65535: return "Book IDs must be supported unsigned integers."
 	for name in value.imperial_names:
-		if not name is String or name.is_empty(): return "Nonempty imperial names required."
+		if not name is String or name.strip_edges().is_empty() or name.contains("\n") or name.contains("\r"): return "Nonempty single-line imperial names required."
 	for mapping in value.items:
 		if not mapping is String or not value.items[mapping] is String: return "Stable item mappings required."
 	return ""
@@ -106,3 +110,22 @@ func validate_references(resources: Dictionary) -> Array:
 			if catalog.get(template,{}).get("value",{}).get("kind") != "biography": return [{"source":DOMAIN,"reason":"Missing mapped biography: "+template}]
 			if not texts.has(policy.narratives[template]): return [{"source":DOMAIN,"reason":"Missing mapped biography history: "+template}]
 	return []
+
+var _ticket := -1
+var _banks := {}
+
+func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> void:
+	_ticket = ticket
+	_banks = {}
+
+func finish_candidate(resources: Dictionary, valid: bool) -> void:
+	_banks = resources[DOMAIN+":policy"].records.stock.value.name_banks if valid else {}
+
+func point_query(ticket: int, request: Dictionary) -> Dictionary:
+	if ticket!=_ticket or _banks.is_empty(): return {"ok":false,"kind":"unavailable"}
+	if request.get("op")!="banks" or not request.get("ids") is Array: return {"ok":false,"kind":"malformed"}
+	var selected := {}
+	for id: Variant in request.ids:
+		if not id is String or not _banks.has(id): return {"ok":false,"kind":"missing","bank":id}
+		selected[id] = _banks[id]
+	return {"ok":true,"banks":selected}

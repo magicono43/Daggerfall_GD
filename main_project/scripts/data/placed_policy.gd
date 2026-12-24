@@ -1,6 +1,7 @@
 extends RefCounted
 ## Resolved against one exterior publication. Only explicit overrides are indexed.
 ## A room address never includes the entrance, parent dungeon or visit counter.
+const Names = preload("res://scripts/data/name_banks.gd")
 const Civil = preload("res://scripts/data/civilian_policy.gd")
 const Streets = Civil.Streets
 const N = Civil.N
@@ -11,13 +12,20 @@ const Random = preload("res://scripts/rule/classic_random.gd")
 const VERSION := "rmb-person-v1"
 const CAPABILITIES := ["sell","sell-repair","bank","inn","guild","train","dialogue"]
 const FLAGS := ["ownership","faction","quest","permission"]
-const PARTS := ["slots","regions","banks","merchants"]
+const PARTS := ["slots","regions","banks","merchants","fixtures","furniture"]
 const LOOK := ["name","bank","art","dialogue","faction"]
+var furniture := {}
 var rooms := {}
 var settings: Dictionary
 
 func _init(policy: Dictionary) -> void:
-	settings = policy
+	settings = policy.duplicate()
+	settings.furniture = preload("res://scripts/char/creation_values.gd").exact_numbers(policy.get("furniture",{}))
+	for id: String in policy.get("fixtures",{}):
+		var f: Dictionary = policy.fixtures[id]
+		var key := address(f.room)
+		if not furniture.has(key): furniture[key] = {}
+		furniture[key][f.record] = f.merged({"id":id})
 	for id: String in policy.get("slots",{}):
 		var slot: Dictionary = policy.slots[id]
 		var key := address(slot.room)
@@ -31,6 +39,11 @@ static func source(block: Dictionary) -> String:
 
 static func address(room: Array) -> String:
 	return "|".join(room)
+
+## Include the instance even when two interiors use one block payload.
+## Entrances, actor slots, art, poses and visits never enter the key.
+static func fixture_id(room: Array, local: String) -> String:
+	return address(room)+"|"+local
 
 static func room_key(v: Variant) -> bool:
 	return v is Array and v.size()==5 and Geo.valid_ref(v[0]) and Geo.valid_ref(v[1]) and ID.stable_id(v[2]) and ID.stable_id(v[3]) and ID.stable_id(v[4])
@@ -46,10 +59,15 @@ static func patch(base: Dictionary, delta: Dictionary, paths: Array) -> Dictiona
 		for key: String in delta[group]:
 			var path := "placed."+group+"."+key
 			var value: Variant = delta[group][key]
-			if group!="slots" or not value is Dictionary:
+			if group not in ["slots","fixtures"] or not value is Dictionary:
 				paths.append(path)
 				continue
-			result.slots[key] = previous.get(key,{}).merged(value,true)
+			var prior: Dictionary = previous.get(key,{})
+			if group=="fixtures" and value.has("role") and value.role!=prior.get("role"):
+				prior = prior.duplicate()
+				for field in ["stock","members","work","container"]:
+					if prior.erase(field): paths.append(path+"."+field)
+			result[group][key] = prior.merged(value,true)
 			for field: String in value: paths.append(path+"."+field)
 	return result
 
@@ -73,12 +91,42 @@ static func _service(v: Variant) -> bool:
 	if not v.providers is Array or not v.providers.all(ID.stable_id): return false
 	return v.owner!="actor" or v.providers==["original"]
 
+static func model_guard(value: Variant) -> bool:
+	return N.integer(value,0,4294967295) or (Streets.exact(value,["provider","key","type"]) and value.type=="model" and ID.stable_id(value.key) and ID.stable_id(value.provider))
+
 static func validate(v: Variant) -> String:
 	if not Streets.exact(v,PARTS+["guilds","provenance"]) or not v.provenance is String or v.provenance.is_empty(): return "Expected a complete placed people policy."
 	for key: String in PARTS:
 		if not v[key] is Dictionary: return "Expected placed "+key
+	var rules: Dictionary = v.furniture
+	if not Streets.exact(rules,["shelves","household","groups","shops","reading","members","work"]) or not ID.stable_id(rules.work): return "Missing furniture rules or reading work."
+	for field: String in rules:
+		if field=="work": continue
+		if not rules[field] is Array or not rules[field].all(func(n):return N.integer(n,0,99999)): return "Invalid furniture."+field
+	for id: String in v.fixtures:
+		var f: Variant = v.fixtures[id]
+		if not Civil.bank_id(id) or not f is Dictionary or not room_key(f.get("room")) or not ID.stable_id(f.get("record")) or not model_guard(f.get("model")): return "Invalid furniture address "+id
+		var fields := ["room","record","model","role"]
+		if f.has("tint"):
+			fields.append("tint")
+			if not f.tint is String or f.tint.length()!=6 or not f.tint.is_valid_hex_number(false): return "Expected RGB tint "+id
+		match f.get("role"):
+			"reading":
+				fields.append_array(["work","members"])
+				if not ID.stable_id(f.get("work")) or not f.get("members") is bool: return "Invalid reading reference "+id
+			"shop":
+				fields.append("stock")
+				if not ID.stable_id(f.get("stock")): return "Invalid stock source "+id
+			"private","storage":
+				fields.append("container")
+				if not ID.stable_id(f.get("container")): return "Invalid container "+id
+			"decoration": pass
+			_: return "Unknown fixture role "+id
+		if not Streets.exact(f,fields): return "Unexpected fixture fields "+id
 	for id: String in v.banks:
-		if not Civil.bank_id(id) or not Civil.valid_bank(v.banks[id]): return "Invalid placed name bank "+id
+		if not Civil.bank_id(id): return "Invalid placed name bank ID "+id
+		var problem := Names.custom_error(v.banks[id],256)
+		if not problem.is_empty(): return "Invalid placed name bank "+id+" "+problem
 	for region: String in v.regions:
 		if not Geo.valid_ref(region) or not v.regions[region] is String: return "Invalid placed region "+region
 	for kind: String in v.merchants:
@@ -106,6 +154,7 @@ static func validate(v: Variant) -> String:
 static func references(v: Dictionary) -> Dictionary:
 	var refs := {}
 	for region: String in v.regions: refs[region] = "region"
+	for f: Dictionary in v.fixtures.values(): refs[f.room[0]] = "location"
 	for slot: Dictionary in v.slots.values():
 		refs[slot.room[0]] = "location"
 		for context: Array in slot.get("service",{}).get("contexts",[]): refs[context[0]] = "location"
@@ -128,6 +177,18 @@ static func _room_reference(lookup: Callable, room: Array, record := "") -> Stri
 static func links(v: Dictionary, resolve: Callable, lookup: Callable) -> Array:
 	var errors := []
 	var claimed := {}
+	var works := {"furniture.work":v.furniture.work}
+	for id: String in v.fixtures:
+		var f: Dictionary = v.fixtures[id]
+		var prefix := "fixtures."+id+"."
+		var problem := _room_reference(lookup,f.room,"")
+		if not problem.is_empty() or resolve.call(f.room[0])!="location": errors.append([prefix+"room",address(f.room)])
+		var key := address(f.room)+"|"+str(f.record)
+		if claimed.has(key): errors.append([prefix+"record","Conflicting fixture "+key])
+		claimed[key] = true
+		if f.role=="reading": works[prefix+"work"] = f.work
+	for field: String in works:
+		if lookup.call("readables.works","catalog#"+works[field]).get("kind")!="work": errors.append([field,works[field]])
 	for region: String in v.regions:
 		var bank: String = v.regions[region]
 		if resolve.call(region)!="region": errors.append(["regions."+region,region])
@@ -160,11 +221,7 @@ static func links(v: Dictionary, resolve: Callable, lookup: Callable) -> Array:
 	return errors
 
 func room(room_id: Array, region: String) -> Dictionary:
-	var bank: String = settings.get("regions",{}).get(region,"")
-	if bank.is_empty() and region.begins_with(Civil.PREFIX):
-		var suffix := region.trim_prefix(Civil.PREFIX)
-		if suffix.is_valid_int() and int(suffix)>=0 and int(suffix)<62:
-			bank = "Redguard" if int(suffix) in Civil.REDGUARD else "Breton"
+	var bank := Names.region_bank(region,settings.get("regions",{}))
 	var slots: Dictionary = rooms.get(address(room_id),{})
 	var banks := {}
 	var used := [bank]
@@ -173,7 +230,7 @@ func room(room_id: Array, region: String) -> Dictionary:
 			if p.has("bank"): used.append(p.bank)
 	for id: String in used:
 		if settings.get("banks",{}).has(id): banks[id] = settings.banks[id]
-	return {"ok":true,"slots":slots,"bank":bank,"banks":banks,"merchants":settings.get("merchants",{}),"guilds":settings.get("guilds",[])}
+	return {"ok":true,"fixtures":furniture.get(address(room_id),{}),"furniture":settings.get("furniture",{}),"slots":slots,"bank":bank,"banks":banks,"merchants":settings.get("merchants",{}),"guilds":settings.get("guilds",[])}
 
 static func service(profile: Dictionary, rule: Dictionary, faction: Dictionary, id: int, slot: Dictionary, registry: RefCounted = null) -> Dictionary:
 	if slot.has("service"): return slot.service
@@ -195,28 +252,13 @@ static func service(profile: Dictionary, rule: Dictionary, faction: Dictionary, 
 ## DFU 1.1.1 StaticNPC.SetLayoutData + NameHelper.FullName. The source address
 ## contributes to a local name seed only. Never use the display name as an ID.
 static func generate(bank: String, parts: Variant, seed: int, gender: int) -> String:
-	var rng := Random.create(seed)
-	var first := []
-	var last := []
-	var join := " "
-	if gender not in [0,1] or seed<0 or seed>4294967295: return ""
-	if bank in Civil.PEOPLE:
-		if not parts is Array or parts.size()!={"Redguard":5,"Nord":4,"Breton":6}[bank] or not Civil._parts(parts): return ""
-		if bank=="Redguard": first = parts.slice(0,3)
-		else:
-			first = parts.slice(2*gender,2*gender+2)
-			last = parts.slice(4,6) if bank=="Breton" else parts.slice(0,2)
-	else:
-		if not Civil.valid_bank(parts): return ""
-		first = parts[Civil.SEX[gender]]
-		last = parts.surname
-		join = parts.join
-	var result := ""
-	for list: Array in first: result += list[rng.raw().value%list.size()]
-	if bank=="Redguard" and (gender==1 or rng.raw().value%100<75):
-		var tail: Array = parts[3+gender]
-		result += tail[rng.raw().value%tail.size()]
-	if not last.is_empty(): result += join
-	for list: Array in last: result += list[rng.raw().value%list.size()]
-	if bank=="Nord": result += "sen"
-	return result
+	return Names.preview(bank,parts,seed,gender).name
+
+## DFU Interior.AddFurnitureAction, in branch order. Never infer a deed.
+static func classify(rules: Dictionary, model: int, building: int) -> String:
+	if model-41000 in rules.shelves:
+		if building in rules.shops: return "shop"
+		if building in rules.reading: return "reading"
+	elif model/100 in rules.groups or model-41000 in rules.household:
+		return "private"
+	return "decoration"

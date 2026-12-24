@@ -56,6 +56,9 @@ func _check() -> Dictionary:
 		return {"ok":false,"kind":"stale_session"}
 	if _history and (_owner.get_ref() == null or not shell.windows.layers().any(func(w: Dictionary): return w.id == edition.sheet_layer and w.scope == scope)):
 		return {"ok":false,"kind":"stale_ui"}
+	if _target.has("fixture"):
+		var valid: bool = _owner.get_ref()==shell.core.world.readables and _target.facts.work==edition.work.record and _target.edition==edition.edition and _target.ticket==shell.core.items.definitions.content_ticket() and _target.locale==shell.host.controller.providers.presentation.locale and shell.core.world.fixtures.current(_target.fixture,_target.facts)
+		return {"ok":valid,"kind":"fixture" if valid else "stale_fixture"}
 	if _target.is_empty(): return {"ok":true}
 	if _owner.get_ref() == null or not shell.windows.layers().any(func(entry: Dictionary): return entry.id == _target.layer and entry.scope == scope):
 		return {"ok":false,"kind":"stale_ui"}

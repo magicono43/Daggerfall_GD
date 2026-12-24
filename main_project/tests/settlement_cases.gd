@@ -438,7 +438,12 @@ func _auto_street(h, terrain) -> void:
 	if not await _trip(h,interact,"building"): return
 	await h.frames(8)
 	if h.stage=="town-market":
-		await load("res://tests/placed_cases.gd").new().visit(h,"record-00602","market")
+		if not await load("res://tests/placed_cases.gd").new().visit(h,"record-00602","market"): return
+		var exit_link: Dictionary = w._assembly().building_link(w._ticket,SHOP)
+		h.aim(exit_link.exit.position)
+		await h.frames(5)
+		if not await _trip(h,interact,"exterior"): return
+		h.check("market fixtures released",true,h.core.placed_people.live==null and w.presence(w._scope).town==AUTO)
 		return
 	var leaves: Node = w._assembly().mechanism_owner()
 	var key := "placement-00000/record-00609"
@@ -690,6 +695,7 @@ func _enter(h) -> void:
 	if h.stage=="town-door":
 		if not await interact._status(h,"Gothway Garden","indoors"): return
 		if not h.rendered and not await _occupied_cost(h): return
+		if not await load("res://tests/placed_cases.gd").new().furniture(h): return
 	if h.stage in ["town-walk","town-street"]:
 		var start := _position(h)
 		h.key(KEY_W,true)
@@ -1062,7 +1068,10 @@ static func recover(h) -> bool:
 	if h.stage=="town-map-invalid":
 		pending = {"z-region.json":["Missing rulers reference","building_rules"],"z-view.json":["Required place map view","default"]}
 	if h.stage=="town-placed-invalid":
-		pending = {"z-clash.json":["Ambiguous placement","placed.slots.packs/inn.staff#conflict.record"],
+		pending = {"z-fiction.json":["Invalid placed reference absent-work","placed.fixtures.packs/inn.staff#case.work"],
+			"z-duplicate.json":["Conflicting fixture","placed.fixtures.packs/inn.staff#double.record"],
+			"z-part.json":["Invalid placed name bank","entrance"],
+			"z-clash.json":["Ambiguous placement","placed.slots.packs/inn.staff#conflict.record"],
 			"z-missing.json":["Invalid placed reference","placed.slots.packs/inn.staff#clerk.bank"]}
 	if h.stage=="town-crowd-invalid":
 		pending = {"z-bad-weights.json":["Invalid civilian roles weights","entrance"],

@@ -1,10 +1,17 @@
 # IMP-027 Increment 2 · Placed people and services
 
-**2026-12-23 EST · Implementation and focused checks for user review.**
+**2026-12-23 EST · Implementation and focused checks.**
 [Assignment](../handoffs/IMP-027-INCREMENT-2-PROMPT.md) ·
 [Task](../tasks/IMP-027.md#approved-population-increments) ·
 [M3](../M3_WORLD_LOCATIONS_AND_TRAVEL.md#placed-people-and-services) ·
 [Working package](../../../main_project/content/geography/MAPS.md#placed-people-package)
+
+## User acceptance
+
+On 2026-12-24 the user confirmed IMP-027 Increment 2 complete at
+`cc214a2b`. This accepts the placed people and service bindings below.
+No new checks ran with acceptance. [Increment 3](../handoffs/IMP-027-INCREMENT-3-PROMPT.md),
+parent acceptance and the [remaining gates](#remaining-gates) stay open.
 
 ## Try the shops
 
@@ -460,7 +467,7 @@ output was removed. Global storage was not measured.
 
 ## Remaining gates
 
-Acceptance belongs to the user. Increment 3 retains broader name banks,
+Increment 3 retains broader name banks,
 furniture and property. IMP-027 and M3 stay open. Real QUEST reservations
 and board routing (IMP-029), dialogue (IMP-030), faction decisions
 (IMP-032), merchant transactions, stock and custody (IMP-037), later

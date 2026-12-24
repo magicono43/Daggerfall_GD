@@ -20,6 +20,32 @@ static func disposition(r: Dictionary, keep_drop: bool, drop: bool, qualified: b
 	if qualified: return "keep" if drop else "requires-owner"
 	return "keep" if drop and keep_drop else "retire"
 
+## Only current ITEM facts cross the deed boundary. The fixture admits no
+## generation today, so ordinary arrivals through MOVE are deposits. A
+## household generator must identify its source explicitly before admission.
+static func property_kind(record: Dictionary) -> String:
+	var state: Dictionary = record.state
+	if state.quest or not state.bindings.is_empty(): return "protected"
+	if state.provenance.has("household"): return "household"
+	return "deposit"
+
+func property_contents(owner: RefCounted, scope: String, fixtures: Dictionary, establishment: String) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	if owner!=c.world.fixtures or scope!=a._scope or scope.is_empty() or not settled(): return {"ok":false}
+	var rows := {}
+	for id: String in fixtures:
+		var entry: Dictionary = fixtures[id]
+		if entry.fixture.establishment!=establishment or entry.fixture.role!="storage": continue
+		var current: Dictionary = a.collections.contents_summary(scope,entry.container)
+		if not current.ok or current.owner!=id or current.context!=id: return {"ok":false}
+		var units := []
+		for r: Dictionary in a.collections._records(entry.container):
+			if r.custody.owner!=id or r.custody.context!=id: return {"ok":false}
+			units.append({"id":r.id,"quantity":r.quantity,"revision":r.revision,"kind":property_kind(r),"provenance":r.state.provenance})
+		rows[entry.fixture.id] = {"container":entry.container.duplicate(true),"revision":current.revision,"units":units}
+	return {"ok":true,"rows":rows}
+
 func plan(owner: RefCounted, departed: Dictionary, keep_drop: bool) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var c: RefCounted = a._core.get_ref()

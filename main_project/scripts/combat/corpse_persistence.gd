@@ -130,9 +130,9 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 		var context: Dictionary = items.contexts[key]
 		if world.has("dormant") and items.native.requesters.get(key) == "npc": continue
 		var empty_inventory: bool = payloads.get("base/world",{}).has("scenario") and items.get("native",{}).get("requesters",{}).get(key) == "entry" and _owner.get_ref()._core.get_ref().items.empty_inventory_context(context)
-		var pile: bool = items.get("native",{}).get("requesters",{}).get(key) == "world" and (payloads.get("base/world",{}).get("piles",{}).get("records",{}).has(context.id) or payloads.get("base/world",{}).get("treasure",{}).get(context.id,{}).get("status") == "assigned")
+		var world_custody: bool = items.get("native",{}).get("requesters",{}).get(key) == "world" and (world.get("fixtures",{}).has(context.id) or world.get("piles",{}).get("records",{}).has(context.id) or payloads.get("base/world",{}).get("treasure",{}).get(context.id,{}).get("status") == "assigned")
 		var source: bool = items.get("native",{}).get("requesters",{}).get(key) == "npc" and payloads.get("base/npc",{}).get("records",{}).values().any(func(s: Dictionary): return s.get("actor") == context.id and s.get("inventory",{}) != {})
-		if context.pool.is_empty() and not empty_inventory and not pile and not source and not payload.contexts.has(context.id): return fail("No-grant ITEM context requires its qualified inventory, source, corpse or WORLD pile association.")
+		if context.pool.is_empty() and not empty_inventory and not world_custody and not source and not payload.contexts.has(context.id): return fail("No-grant ITEM context requires its qualified inventory, source, corpse or WORLD custody association.")
 	for actor in payload.deaths:
 		var state: Dictionary = payload.deaths[actor]
 		if Lift.attached(state.placement):

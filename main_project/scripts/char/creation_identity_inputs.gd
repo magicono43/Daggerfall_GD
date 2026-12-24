@@ -89,10 +89,8 @@ func _generate_name(owner: RefCounted, expected: Dictionary) -> Dictionary:
 	if not owner.current(expected) or not _name_pending.is_empty(): return Draft.failure("stale","Name generation retired or busy.")
 	var selected: Dictionary = owner.projection().selections
 	var key := str(selected.get("race",""))+"/"+str(selected.get("gender",""))
-	var mapping: Dictionary = identity.get("mappings",{}).get(key,{})
-	var bank: Dictionary = identity.get("banks",{}).get(mapping.get("bank"),{})
-	var patterns: Array = bank.get("patterns",{}).get(selected.get("gender"),[])
-	if patterns.is_empty(): return Draft.failure("name_bank","Name culture mapping unavailable; enter a name manually.")
+	var selection := preload("res://scripts/data/name_banks.gd").mapped(identity.get("banks",{}),identity.get("mappings",{}),key,selected.get("gender",""))
+	if not selection.ok: return Draft.failure("name_bank","Name culture mapping unavailable ("+selection.context+", "+selection.kind+"). Enter a name manually.")
 	# Separate entropy seam and source from biography/starting operations.
 	var seeds = preload("res://scripts/rule/seed_derivation.gd")
 	var supplied: Variant = seeds.material_from_os() if name_material.is_null() else name_material.call()
@@ -100,25 +98,12 @@ func _generate_name(owner: RefCounted, expected: Dictionary) -> Dictionary:
 	if not supplied is Dictionary or not supplied.get("ok",false) or not seeds.validate_material(supplied.get("material")).ok: return Draft.failure("random","Name entropy unavailable; existing text is retained and manual entry remains available.")
 	var random: Dictionary = seeds.derive(supplied.material,"progression")
 	if not random.ok: return random
-	var total := 0
-	for pattern in patterns: total += pattern.weight
-	var draw: Dictionary = random.source.bounded(total)
-	if not draw.ok: return draw
-	var chosen: Dictionary = patterns[0]
-	var offset: int = draw.value
-	for pattern in patterns:
-		if offset < pattern.weight: chosen = pattern; break
-		offset -= pattern.weight
-	var text := ""
-	for part in chosen.parts:
-		if part is String: text += part
-		else:
-			draw = random.source.bounded(bank.sets[part].size())
-			if not draw.ok: return draw
-			text += bank.sets[part][draw.value]
+	var generated := preload("res://scripts/data/name_banks.gd").weighted(random.source,selection.bank,selection.patterns)
+	if not generated.ok: return generated
+	var text: String = generated.text
 	var checked := Name.validate(text)
 	if not checked.ok: return Draft.failure("name_bank","Generated name is invalid: "+checked.reason+" Enter a name manually.")
-	_name_pending = {"value":checked.value,"generation":{"bank":mapping.bank,"pattern":chosen.id,"mapping":key,"material_sha256":preload("res://scripts/data/actor_input_formats.gd").sha256(supplied.material),"algorithm":"pcg32-xsh-rr-v1","logical_draws":random.source.logical_count,"raw_draws":random.source.raw_count}}
+	_name_pending = {"value":checked.value,"generation":{"bank":selection.id,"pattern":generated.pattern,"mapping":key,"material_sha256":preload("res://scripts/data/actor_input_formats.gd").sha256(supplied.material),"algorithm":"pcg32-xsh-rr-v1","logical_draws":random.source.logical_count,"raw_draws":random.source.raw_count}}
 	_name_pending.generation.operation = expected.id+"/name-"+str(expected.revision)
 	checked = owner.edit("name",expected,checked.value,true)
 	_name_pending.clear()

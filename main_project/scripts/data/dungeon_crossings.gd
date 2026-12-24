@@ -32,8 +32,8 @@ const Factions = preload("res://scripts/data/faction_quest_inputs.gd")
 var _names := Names.new()
 
 func declaration() -> Dictionary:
-	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,LAYOUT,Geo.DOMAIN,Factions.DOMAIN,"media.assets"]+Dungeons.CATALOGS,
-		"reference_projection":{"media.assets":"selected_values",LAYOUT:"selected_values",Factions.DOMAIN:"selected_values",Geo.DOMAIN:"selected_values","npc.archetypes":"selected_values","item.loot":"selected_values","loc.mechanisms":"selected_values"},
+	return {"id":VERSION,"domain":DOMAIN,"reference_domains":[DOMAIN,LAYOUT,Geo.DOMAIN,Factions.DOMAIN,"media.assets","readables.works"]+Dungeons.CATALOGS,
+		"reference_projection":{"readables.works":"selected_values","media.assets":"selected_values",LAYOUT:"selected_values",Factions.DOMAIN:"selected_values",Geo.DOMAIN:"selected_values","npc.archetypes":"selected_values","item.loot":"selected_values","loc.mechanisms":"selected_values"},
 		"operations":["add","replace","patch"],"required_resources":["packs/ph"],"capabilities":["data."+VERSION]}
 
 func bundled_contributions() -> Array:
@@ -155,6 +155,11 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 		var v: Dictionary = row.value
 		var recipes: Dictionary = v.get("building_rules",{}).get("recipes",{})
 		if v.has("placed"):
+			if domain=="readables.works":
+				targets["catalog#"+v.placed.furniture.work] = true
+			for f: Dictionary in v.placed.fixtures.values():
+				if domain==LAYOUT: targets[f.room[1]] = true
+				if domain=="readables.works" and f.role=="reading": targets["catalog#"+f.work] = true
 			for slot: Dictionary in v.placed.slots.values():
 				if domain==LAYOUT:
 					targets[slot.room[1]] = true
@@ -162,7 +167,7 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 				for person: Dictionary in [slot]+slot.get("successors",{}).values():
 					if domain=="media.assets" and person.get("art") is Dictionary:
 						targets["exports/"+person.art.provider+"#"+person.art.key] = true
-		if domain=="media.assets": continue
+		if domain in ["media.assets","readables.works"]: continue
 		if domain==Factions.DOMAIN:
 			for id in recipes.get("temples",{}).values(): targets[Factions.BASE_PATH+"#faction-"+str(int(id))] = true
 			continue

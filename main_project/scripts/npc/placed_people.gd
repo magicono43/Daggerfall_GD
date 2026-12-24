@@ -64,7 +64,7 @@ func _assign(room: RefCounted, row: Dictionary, role: String, look: Dictionary, 
 	if not known.is_empty():
 		if known.host!=room.host or known.record!=row.record or known.source!=row.source or known.role!=role:
 			return room.failure(row.key,"actor source changed")
-		if assigned.is_empty(): assigned = known.name
+		assigned = known.name
 		bank = known.bank
 		seed = known.seed
 	elif assigned.is_empty():
@@ -72,10 +72,10 @@ func _assign(room: RefCounted, row: Dictionary, role: String, look: Dictionary, 
 		var parts: Variant = room.profile.banks.get(bank)
 		if bank in Policy.Civil.PEOPLE:
 			var defs: RefCounted = _core.get_ref().actors.definitions
-			if room.stock_parts.is_empty():
-				var source: Dictionary = defs.query("char.biography","policy","stock")
-				if not source.ok: return room.failure(row.key,"name bank unavailable")
-				room.stock_parts = source.record.value.name_banks
+			if not room.stock_parts.has(bank):
+				var source: Dictionary = defs.point_query("char.biography",{"op":"banks","ids":[bank]})
+				if not source.ok: return room.failure(row.key,"name bank unavailable "+bank)
+				room.stock_parts.merge(source.banks)
 			parts = room.stock_parts.get(bank)
 		assigned = Policy.generate(bank,parts,seed,row.gender)
 	else: bank = ""
@@ -362,7 +362,7 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 	var c: RefCounted = _core.get_ref()
 	if move!=c.interactions or not current(t) or not c.gates.gameplay_input() or c.world.crossing.busy() or _dispatching: return _refusal("stale")
 	var row: Dictionary = _by_actor[t.actor]
-	if action=="info": return move.result("handled",_line("info",{"name":people[row.actor].name}),"person")
+	if action=="info": return move.result("handled",_line("info",{"name":row.spec.get("successors",{}).get(people[row.actor].role,row.spec).get("name",people[row.actor].name)}),"person")
 	if action not in ["talk","grab"] or mapping=="unavailable": return _refusal("unavailable")
 	if not _choice.is_empty(): return _refusal("busy")
 	_sequence += 1

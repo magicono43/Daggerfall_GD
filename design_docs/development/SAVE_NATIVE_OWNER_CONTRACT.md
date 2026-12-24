@@ -241,6 +241,38 @@ in [base/civilians](#outdoor-civilians). [Parent street, room doors and
 dormant dungeon](#occupied-buildings-and-their-parent-street) retain their
 existing owners. Full world and QUEST recovery remain with IMP-038.
 
+## Occupied furniture
+
+[IMP-027 Increment 3](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md)
+adds optional `base/world.fixtures` on first admitted inspection or
+storage use. Absence means no assigned collections. Each entry joins
+the exact site, layout, placement, building, interior and local key to
+the source occurrence, record, role, establishment, container designation
+and actual ITEM container ID. Its context is `fixture-` plus SHA-256 of
+the delimited stable fixture address. Verify the address independently.
+Door aliases share the address. Another occurrence has a different one.
+Art and tint can change. A retired source, role or designation with
+unresolved custody requires recovery even outside the room.
+
+ITEM owns every unit, revision, provenance, stack and membership in
+`base/item`. One WORLD requester with no creation pool and one matching
+container must resolve for each entry. A drawer remains assigned when
+empty. Neither an outdoor expiry nor a dungeon visit reset can retire
+it. Release durable records only after authorized disposition and
+retirement. The current implementation rejects unresolved changes and
+supports retention in place. The deed owner must reestablish entitlement
+on load. No test grant or purchase is persisted.
+
+SAVE preflight checks dormant bindings against selected layout records
+and links collections before reconstruction. LOC qualifies live shapes
+again before reveal. The reader reuses character bookmarks. Close
+reader, prompt, inventory, sale choice and transfers before capture.
+Release active offers on cancellation, consumption or crossing, and
+dispose live indices with the room. No runtime shapes, callbacks,
+permissions, previews, receipts or transfer history are saved. Preserve
+`base/placed`, `base/civilians` and sign knowledge independently.
+A later display override changes the public label only.
+
 ## Outdoor civilians
 
 [IMP-027 Increment 1](evidence/IMP-027-1-OUTDOOR-CIVILIANS-2026-12-23.md) adds required

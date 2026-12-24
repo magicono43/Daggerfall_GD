@@ -32,6 +32,7 @@ var _mechanism_request := {}
 func mechanism_request_current(target: Dictionary, selected: String) -> bool:
 	return not _mechanism_request.is_empty() and target == _mechanism_request.target and selected == _mechanism_request.mode and _current(target,_mechanism_request.inspection)
 func _reach_key(target: Dictionary) -> String:
+	if target.category=="fixture": return "ordinary"
 	# Existing DATA defines the same reach for all placed mechanism targets.
 	return "door" if target.category in ["mechanism","passage","entrance","building_exit"] else target.category
 
@@ -245,6 +246,11 @@ func target() -> Dictionary:
 			if not person.is_empty():
 				s = {"session":_scope,"id":person.actor,"actor":person.actor,"category":"npc","ticket":physics.ticket,
 					"policy":"npc-visible","placed":person,"collider":hit.collider.get_instance_id()}
+			elif not people.live.fixtures.is_empty():
+				var f: Dictionary = people.live.fixture(hit)
+				if not f.is_empty():
+					s = {"session":_scope,"id":f.id,"category":"fixture","ticket":physics.ticket,"policy":"ordinary",
+						"fixture":f,"eye":[ray.origin.x,ray.origin.y,ray.origin.z],"activation":people._incarnation,"collider":hit.collider.get_instance_id(),"shape":hit.shape}
 	if s.is_empty() and hit.collider is Area3D:
 		var crowd: RefCounted = _core.get_ref().civilians
 		var token: Dictionary = crowd.visuals.binding(hit.collider)
@@ -426,6 +432,7 @@ func _current(t: Dictionary, inspection := false) -> bool:
 	if t.get("category") == "passage": return passage_current(t)
 	var physics := _physics()
 	if not physics.ok or t.get("session") != _scope or t.get("ticket") != physics.ticket or t.get("geometry_serial") != physics.serial: return false
+	if t.category=="fixture": return _fixture_current(t,physics)
 	if t.category != "npc":
 		var binding: Dictionary = _bindings.get(t.id,{})
 		if binding.is_empty() or binding.incarnation != t.get("incarnation"): return false
@@ -483,6 +490,9 @@ func _access(t: Dictionary, confirmation := false, spell := false) -> Dictionary
 	if not (_spell_current(t) if spell else _current(t)) or not facts.allowed: return {"ok":false,"kind":"access_rejected"}
 	if _provider.get_ref().interaction_revision() != facts.revision: return {"ok":false,"kind":"stale_access_facts"}
 	if facts.get("target") != t.id or facts.get("actor") != _context.actor or facts.get("session") != _scope or facts.get("inspection") not in ["none","required"]: return {"ok":false,"kind":"required_scoped_property_facts"}
+	if t.category=="fixture":
+		if _provider.get_ref()!=core.world or facts.quest!="none" or not facts.required.is_empty() or facts.inspection!="none" or facts.authority!=core.world.fixtures.revision(): return {"ok":false}
+		return {"ok":true,"facts":facts}
 	if facts.inspection == "required": return {"ok":false,"kind":"required_LAW_inspection_provider"}
 	if facts.property == "owned" and facts.get("owner") != _context.actor: return {"ok":false,"kind":"ownership_mismatch"}
 	if facts.property in ["private","shop"] or facts.quest == "required":
@@ -553,6 +563,12 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var reach: float = (v.info_reach if inspection else v.reach)[_reach_key(t)]
 	var core: RefCounted = _core.get_ref()
 	var world_target: bool = _provider != null and _provider.get_ref() == core.world
+	if t.category=="fixture":
+		if not world_target or spell_state!="none" or selected=="steal": return result("blocked",v.feedback.unavailable)
+		if t.distance>reach: return result("blocked",v.feedback.far,"too_far")
+		if selected=="info": return result("handled",_fixture_text(v,t.fixture.role),"description")
+		if v.modes[selected]=="unavailable": return result("blocked",v.feedback.unavailable)
+		return _fixture(t,selected,v)
 	if t.has("placed"):
 		if not world_target or not v.has("placed") or not _access(t).ok: return result("blocked",v.feedback.stale,"stale")
 		if spell_state!="none" or selected=="steal": return result("blocked","","mode_unavailable")
@@ -705,7 +721,7 @@ func _confirmed_open(intent: Dictionary) -> void:
 	if intent.target.session == _scope: _feedback(last_result)
 func _open(intent: Dictionary) -> Dictionary:
 	# Only container-bearing target categories have the required ITEM binding.
-	if intent.get("target",{}).get("category") not in ["ordinary","corpse"]: return result("blocked","This interaction is not available.")
+	if intent.get("target",{}).get("category") not in ["ordinary","corpse","fixture"]: return result("blocked","This interaction is not available.")
 	var published := policy(intent.target.policy)
 	if not published.ok: return result("blocked","This is temporarily unavailable.")
 	var v: Dictionary = published.record.value
@@ -714,14 +730,17 @@ func _open(intent: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	var t: Dictionary = intent.target
 	var remote: Dictionary
-	if t.category == "corpse":
+	if t.category=="fixture":
+		remote = core.world.fixtures.open(t,intent.facts)
+		if remote.is_empty(): return result("blocked",_fixture_text(v,"unavailable"))
+	elif t.category == "corpse":
 		var s: Dictionary = core.corpses.access(_scope,t.actor)
 		remote = {"context":s.corpse,"inventory":s.container}
 	else: remote = {"context":t.context,"inventory":t.container}
 	_lease = intent.duplicate(true); _lease.remote = remote.duplicate(true)
 	var contents: Dictionary = core.items.collections.projection(_player.get_ref(),{"session":_scope,"context":remote.context},remote.inventory)
 	if not contents.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
-	if contents.entries.is_empty() and not core.world.treasure.target_current(t):
+	if t.category!="fixture" and contents.entries.is_empty() and not core.world.treasure.target_current(t):
 		_lease.clear()
 		if t.category == "corpse":
 			if not core.corpses.report_empty(self,_scope,t.actor): return result("handled")
@@ -731,7 +750,7 @@ func _open(intent: Dictionary) -> Dictionary:
 		var taken := shortcut(contents.entries)
 		_lease.clear(); return taken
 	var shell: RefCounted = _shell.get_ref()
-	if shell.inventory_view == null: return result("blocked",v.feedback.unavailable)
+	if shell.inventory_view == null: _lease.clear(); return result("blocked",v.feedback.unavailable)
 	var bound: Dictionary = shell.inventory_view.bind(_player.get_ref(),_context.merged({"remote":remote,"world_access":intent.id},true))
 	if not bound.ok: _lease.clear(); return result("blocked",v.feedback.unavailable)
 	var opened: Dictionary = shell.open_inventory()
@@ -761,9 +780,9 @@ func dropped_inventory(owner: Object, id: String) -> Dictionary:
 
 func close_world(owner: Object, id: String) -> void:
 	if not _lease.is_empty() and _lease.id == id and _player != null and owner == _player.get_ref():
-		var target: String = _lease.target.id
+		var target: Dictionary = _lease.target
 		_lease.clear()
-		_core.get_ref().world.piles.collect_one(target)
+		if target.category=="ordinary": _core.get_ref().world.piles.collect_one(target.id)
 
 func pile_pending(id: String) -> bool:
 	if _busy and _lease.get("target",{}).get("id") == id: return true
@@ -845,6 +864,7 @@ func final_guard(owner: Object, r: Dictionary) -> bool:
 	# compared capacity. Participants must publish every access change in their
 	# pure revision, as collection_revision already requires for admission.
 	if _permit_record.is_empty() or _lease.get("invalidated",false) or not _permitted(r) or not _current(_lease.target) or _provider == null or _provider.get_ref() == null or _provider.get_ref().interaction_revision() != _lease.facts.revision: return false
+	if _lease.target.category=="fixture" and (_lease.facts.property!="owned" or _lease.facts.authority!=_core.get_ref().world.fixtures.revision()): return false
 	if _lease.target.category == "corpse" and not _core.get_ref().corpses.access(_scope,_lease.target.actor).ok: return false
 	var current: Dictionary = _core.get_ref().items.inspect(_scope,_permit_record.id)
 	return current.ok and current.record == _permit_record
@@ -880,12 +900,14 @@ func _move(owner: Object, r: Dictionary, expected_revision: int, equip: bool) ->
 	# stale callbacks fail against current state without retaining action IDs.
 	if expected_revision < 0: return {"ok":false,"kind":"required_item_revision"}
 	if _busy or not lease_current(owner): return {"ok":false,"kind":"stale_world_access"}
+	if _lease.target.category=="fixture" and _lease.facts.property!="owned": return {"ok":false,"kind":"required_LAW_obligation"}
 	if not equip and r.get("action") not in ["transfer","transfer_fitting","transfer_coins"]: return {"ok":false,"kind":"unauthorized_world_request"}
 	if not requires_guard(owner,r): return {"ok":false,"kind":"unauthorized_world_request"}
 	if r.action == "transfer_coins" and not _lease.facts.required.is_empty(): return {"ok":false,"kind":"required_multi_coin_followup"}
 	var items: RefCounted = _core.get_ref().items
 	var before: Dictionary = items.inspect(_scope,r.id)
 	if not before.ok or before.record.revision != expected_revision: return {"ok":false,"kind":"stale_item"}
+	if _lease.target.category=="fixture" and (before.record.state.quest or not before.record.state.bindings.is_empty()): return {"ok":false,"kind":"required_quest_owner"}
 	if items.outdoor.held(items._id_key(r.id)): return {"ok":false,"kind":"required_provider"}
 	var take_on_refusal: Array
 	if equip:
@@ -1021,3 +1043,64 @@ func retire_scope(scope: String) -> void:
 	if scope != _scope: return
 	_scope = ""; _lease.clear(); pending.clear(); _moves.clear(); _targets.clear(); _containers.clear(); _bindings.clear(); _permit.clear(); _context.clear(); _routes.clear(); _provider = null; _player = null; cancel_hold(); mode = "grab"
 	_notice_sequence = 0
+
+## UI capture disables ray_context. Recast to the original surface with
+## the current eye, including the actual shape and nearer blocking areas.
+func _fixture_current(t: Dictionary, physics: Dictionary) -> bool:
+	var people: RefCounted = _core.get_ref().placed_people
+	if people.live==null or t.activation!=people._incarnation or t.policy!="ordinary" or t.fixture.get("id")!=t.id: return false
+	var aim: Dictionary = _shell.get_ref().view.combat_aim(_scope)
+	var p := policy(t.policy)
+	if not aim.ok or not p.ok or not t.get("eye") is Array or t.eye.size()!=3: return false
+	if not t.eye.all(func(n):return (n is int or n is float) and is_finite(float(n))): return false
+	if aim.origin.distance_to(Vector3(t.eye[0],t.eye[1],t.eye[2]))>0.005: return false
+	var point := Vector3(t.hit[0],t.hit[1],t.hit[2])
+	var distance: float = aim.origin.distance_to(point)
+	if distance>p.record.value.reach.ordinary+0.00001 or distance<0.00001: return false
+	var query := PhysicsRayQueryParameters3D.create(aim.origin,point+(point-aim.origin).normalized()*0.01,0xFFFFFFFF,physics.exclude)
+	var areas := PhysicsRayQueryParameters3D.create(query.from,query.to,TARGET_LAYER,physics.exclude)
+	areas.collide_with_areas = true
+	areas.collide_with_bodies = false
+	var nearer: Dictionary = physics.space.intersect_ray(areas)
+	if not nearer.is_empty() and aim.origin.distance_to(nearer.position)<distance-0.002: return false
+	var hit: Dictionary = physics.space.intersect_ray(query)
+	return not hit.is_empty() and hit.collider.get_instance_id()==t.collider and hit.shape==t.shape and people.live.fixture(hit)==t.fixture and hit.position.distance_to(point)<0.005
+
+func _fixture_text(v: Dictionary, key: String) -> String:
+	var original: String = v.private_prompt if key=="prompt" else v.fixtures[key]
+	var locale: String = _shell.get_ref().host.controller.providers.presentation.locale
+	var text := preload("res://scripts/data/text_catalog.gd").lookup(_core.get_ref().items.definitions,"hud","fixture."+key,locale)
+	if not text.ok: return original
+	var translated := preload("res://scripts/save/presentation.gd").literal(text.tokens,{})
+	return original if translated.strip_edges().is_empty() else translated
+
+func _fixture(t: Dictionary, selected: String, v: Dictionary) -> Dictionary:
+	var checked := _access(t)
+	var world: RefCounted = _core.get_ref().world
+	if not checked.ok:
+		var label := "unavailable"
+		if checked.get("kind")=="access_rejected":
+			if t.fixture.role=="reading": label = "members"
+			if t.fixture.role=="shop": label = "closed"
+		return result("blocked",_fixture_text(v,label))
+	var facts: Dictionary = checked.facts
+	var shell: RefCounted = _shell.get_ref()
+	if facts.property=="shop":
+		if world.fixtures.browse(t,facts): return result("handled")
+		return result("blocked",_fixture_text(v,"unavailable"),"mode_unavailable")
+	if facts.role=="reading":
+		var opened: Dictionary = world.readables.fixture(shell,t,facts)
+		return result("handled") if opened.ok else result("blocked",v.feedback.unavailable)
+	_serial += 1
+	var id := "interaction-"+str(_serial)
+	var packet := {"session":_scope,"operation":id,"target":t.duplicate(true),"mode":selected}
+	var intent := {"id":id,"target":t,"mode":selected,"facts":facts,"packet":packet}
+	if facts.property=="private":
+		if not pending.is_empty(): return result("blocked",v.feedback.unavailable)
+		pending = intent
+		pending.prompt = shell.show_prompt({"dungeon":true,"kind":"private","text":_fixture_text(v,"prompt"),"responses":["yes","no","cancel"],"safe_response":"no","hide_hud":true},func(answer: Dictionary): return confirm(id,answer))
+		if pending.prompt.is_empty():
+			pending.clear()
+			return result("blocked",v.feedback.unavailable)
+		return result("deferred")
+	return _open(intent)

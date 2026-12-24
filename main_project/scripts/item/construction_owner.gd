@@ -451,8 +451,8 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 			if not raw is Dictionary: return fail("Complete requester declaration required.")
 			var retained_corpse: bool = raw.get("pool") == [] and raw.get("worn") == false and raw.get("copy") == false and raw.get("custody") == raw.get("id") and not raw.has("equipment") and not raw.has("capacity") and not raw.has("loot") and core != null and owner == core.enemies and core.corpses.read_context(scope,raw.get("id",""))
 			var empty_source: bool = owner == core.enemies and core.enemies.resident_context_current(scope,raw)
-			var ground_pile: bool = owner == core.world and (core.world.piles.context_current(raw) or core.world.treasure.context_current(raw))
-			if raw.size() not in [5,6,7,8,9,10] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or (not Data.keys(raw.get("pool")) and not retained_corpse and not empty_source and not ground_pile and not (owner == core.provider and empty_inventory_context(raw))) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
+			var world_custody: bool = owner == core.world and (core.world.fixtures.context_current(raw) or core.world.piles.context_current(raw) or core.world.treasure.context_current(raw))
+			if raw.size() not in [5,6,7,8,9,10] or not Data.Paths.valid_id(raw.get("id","")) or not Data.Paths.valid_id(raw.get("custody","")) or (not Data.keys(raw.get("pool")) and not retained_corpse and not empty_source and not world_custody and not (owner == core.provider and empty_inventory_context(raw))) or typeof(raw.get("worn")) != TYPE_BOOL or typeof(raw.get("copy")) != TYPE_BOOL or contexts.has(raw.id): return fail("Complete unique context/custody/pool/worn/copy declaration required.")
 			for field in raw:
 				if field not in ["id","custody","pool","worn","copy","collections","capacity","money","equipment","loot"]: return fail("Unknown requester field.")
 			if raw.has("loot") and (not raw.has("collections") or raw.has("capacity") or not loot.binding_valid(owner,raw.loot)): return fail("Explicit world loot source profiles and completion participant required.")
@@ -484,12 +484,12 @@ func bind_services(scope: String, services: Array) -> Dictionary:
 func fail(reason: String, kind := "invalid_construction") -> Dictionary:
 	return {"ok":false,"kind":kind,"reason":reason}
 
-func bind_ground_pile(owner: Object, scope: String, value: Dictionary) -> Dictionary:
+func bind_world_collection(owner: Object, scope: String, value: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
-	if owner != core.world or scope != _scope or not core.world.piles.context_current(value) or not money.binding_valid(owner,value.money): return fail("Current WORLD pile admission required.")
+	if owner != core.world or scope != _scope or not (core.world.piles.context_current(value) or core.world.fixtures.context_current(value)) or not money.binding_valid(owner,value.money): return fail("Current WORLD collection admission required.")
 	var id: int = owner.get_instance_id()
 	if not _contexts.has(id): _contexts[id] = {"owner":weakref(owner),"contexts":{}}
-	if _contexts[id].contexts.has(value.id): return fail("Pile custody already claimed.")
+	if _contexts[id].contexts.has(value.id): return fail("WORLD custody already claimed.")
 	_contexts[id].contexts[value.id] = value.duplicate(true)
 	return {"ok":true}
 
@@ -511,16 +511,16 @@ func settle_dungeon_treasure(owner: Object, scope: String, value: Dictionary) ->
 	_contexts[owner.get_instance_id()].contexts[value.id] = value.duplicate(true)
 	return {"ok":true}
 
-func release_ground_pile(owner: Object, scope: String, id: String, container: Dictionary) -> Dictionary:
-	if owner != _core.get_ref().world or scope != _scope or not _contexts.get(owner.get_instance_id(),{}).get("contexts",{}).has(id): return fail("Current WORLD pile release required.")
+func release_world_collection(owner: Object, scope: String, id: String, container: Dictionary) -> Dictionary:
+	if owner != _core.get_ref().world or scope != _scope or not _contexts.get(owner.get_instance_id(),{}).get("contexts",{}).has(id): return fail("Current WORLD collection release required.")
 	if not container.is_empty():
 		var key: String = _id_key(container)
 		var c: Dictionary = collections._containers.get(key,{})
-		if c.get("context") != id or c.get("owner") != id or not collections._members.get(key,{}).is_empty(): return fail("Nonempty pile cannot be released.")
+		if c.get("context") != id or c.get("owner") != id or not collections._members.get(key,{}).is_empty(): return fail("Nonempty WORLD collection cannot be released.")
 		for delivery: Dictionary in collections._receipts.values():
-			if delivery.input.get("destination") == container or delivery.input.get("context") == id: return fail("Pile delivery is unfinished.")
+			if delivery.input.get("destination") == container or delivery.input.get("context") == id: return fail("Collection delivery is unfinished.")
 		if utility._expiry_cache.serial == _serial: utility._expiry_cache.serial += 1
-		outdoor.release_pile(id)
+		if not id.begins_with("fixture-"): outdoor.release_pile(id)
 		collections._containers.erase(key); collections._members.erase(key); collections._ordered.erase(key)
 	_contexts[owner.get_instance_id()].contexts.erase(id)
 	_serial += 1
@@ -635,6 +635,7 @@ func _authorize_context(owner: Object, request: Dictionary, project: bool) -> Di
 		var access: Dictionary = core.interactions.authorization(owner,request)
 		return access if access.ok else fail("Explicit owner context required.","unauthorized")
 	if owner == core.enemies and not core.enemies.item_request_current(_scope,request) and not condition.combat_request_current(owner,request): return fail("NPC construction context has ended or only retained acknowledgment is permitted.","stale_session")
+	if owner==core.world and request.get("context","").begins_with("fixture-") and request.has("action") and (request.action!="create" or request.context!=core.world.fixtures.creating): return fail("Furniture transfers require the active MOVE lease.","unauthorized")
 	if owner == core.world and request.get("context","").begins_with("treasure-") and not core.world.treasure.request_current(request): return fail("Dungeon generation boundary has ended.","stale_session")
 	if owner == core.world and request.has("action") and outdoor.has_clock(request.get("context","")):
 		return fail("Existing outdoor custody requires the current MOVE permit.","unauthorized")

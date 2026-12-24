@@ -103,6 +103,37 @@ On an aborted activation release the uncommitted names and cursor.
 Read settled names on redisplay, retry, revisit and load. A compatible
 bank change only affects future draws. See [the SAVE boundary](SAVE_NATIVE_OWNER_CONTRACT.md#placed-people).
 
+## IMP-027 shared name inputs
+
+[DATA-017 consumers](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md) share
+`data/name_banks.gd`. DATA publishes values and has no generation cursor.
+A read of `char.biography` with `op=banks` selects only the requested IDs.
+For placed generation pass the selected parts, bank ID, source seed and
+gender to `Names.preview`. The private classic source is discarded with
+the result. An absent mapping fails unless the caller has specified a
+fallback. Resolve the subject's region, never the player's current region.
+
+* Creation selects the exact race/gender mapping and a positive weighted
+  pattern, then draws once per referenced set. Only Random requests new
+  entropy. Explicit acceptance and manual entry belong to the draft.
+  Absent optional mappings disable the roll. Broken supplied references
+  and blank required sets fail publication.
+* Biography uses the declared draft race bank, then `bn`, `mn`, `fn`
+  and the separate Imperial list. Keep the assigned substitutions with
+  the biography. Street ancestry and the navigation stream stay separate.
+* Placed slots choose their own bank before the regional mapping. An
+  explicit display override may hide an existing assignment without
+  overwriting it. Optional Redguard tails use the 75 percent male rule,
+  always included for women. Street rolls before components, biography
+  and placed names after. Nord surnames use the male parts and `sen`.
+* A sign keeps its recipe, regional culture and personal token. `%ef`
+  takes its existing discarded draw then the given name on the sign's
+  isolated source. An inspected sign never consults the current merchant.
+* Future QUEST assignments must declare subject, purpose, bank or
+  explicit context and a QUEST-owned generation input. Retain the result
+  with the quest actor until its last consumer releases it. Text
+  substitution uses that prepared value without generation authority.
+
 ## IMP-027 outdoor civilians
 
 CORE binds two additional `rpg-rng-v1` purposes solely to

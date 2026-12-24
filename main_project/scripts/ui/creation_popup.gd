@@ -95,27 +95,7 @@ static func choices(view: RefCounted, text: String, options: Array, field: Strin
 			callback.call())
 		button.disabled = view.navigation.summary_locked() or item[4]
 		button.set_meta("accessible_label",item[1])
-		var sprite: Dictionary = art.resolve("creation.dialog."+item[3]) if art != null else {"ok":false}
-		if sprite.ok:
-			# Keep the semantic Button label for accessibility; pixels carry the ink.
-			button.add_theme_font_size_override("font_size",7)
-			for color in ["font_color","font_hover_color","font_pressed_color","font_disabled_color","font_focus_color"]: button.add_theme_color_override(color,Color.TRANSPARENT)
-			for state in ["normal","hover","pressed","disabled"]:
-				var style := StyleBoxTexture.new()
-				style.texture = sprite.texture
-				button.add_theme_stylebox_override(state,style)
-			var focus := StyleBoxFlat.new()
-			focus.bg_color = Color.TRANSPARENT
-			focus.border_color = TEXT_COLOR
-			focus.set_border_width_all(1)
-			button.add_theme_stylebox_override("focus",focus)
-			button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		else:
-			button.add_theme_font_override("font",fallback)
-			button.add_theme_font_size_override("font_size",7)
-			button.add_theme_color_override("font_color",TEXT_COLOR)
-		# Initial stock styles can enlarge a Control before our sprite style binds.
-		button.size = Vector2(32,16)
+		style_choice(button,art,item[3],fallback)
 	return root
 
 static func notice(view: RefCounted, text: String, dismiss: Callable, field := "message", title := "") -> void:
@@ -129,3 +109,26 @@ static func notice(view: RefCounted, text: String, dismiss: Callable, field := "
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for child: Control in root.find_children("*","Control",true,false): child.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view._focus = "notice/dismiss"
+
+static func style_choice(button: Button, art: RefCounted, key: String, fallback: Font) -> void:
+	var sprite: Dictionary = art.resolve("creation.dialog."+key) if art != null else {"ok":false}
+	if sprite.ok:
+		# Keep the semantic Button label for accessibility; pixels carry the ink.
+		button.add_theme_font_size_override("font_size",7)
+		for color in ["font_color","font_hover_color","font_pressed_color","font_disabled_color","font_focus_color"]: button.add_theme_color_override(color,Color.TRANSPARENT)
+		for state in ["normal","hover","pressed","disabled"]:
+			var style := StyleBoxTexture.new()
+			style.texture = sprite.texture
+			button.add_theme_stylebox_override(state,style)
+		var focus := StyleBoxFlat.new()
+		focus.bg_color = Color.TRANSPARENT
+		focus.border_color = TEXT_COLOR
+		focus.set_border_width_all(1)
+		button.add_theme_stylebox_override("focus",focus)
+		button.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	else:
+		button.add_theme_font_override("font",fallback)
+		button.add_theme_font_size_override("font_size",7)
+		button.add_theme_color_override("font_color",TEXT_COLOR)
+	# Initial stock styles can enlarge a Control before our sprite style binds.
+	button.size = Vector2(32,16)

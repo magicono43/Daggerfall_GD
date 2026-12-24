@@ -517,6 +517,8 @@ func _records_step(p: Dictionary, block: Dictionary, progress: Dictionary) -> Di
 			if not decoration and _stage.ticket.request.get("area",{}).get("kind","dungeon") in ["dungeon","interior"]:
 				_stage.map_runtime.required_shapes.append(geometry.collision)
 			geometry.collision.set_meta("scoped_record",key)
+			if _stage.has("fixture_shapes") and record.type=="model":
+				_stage.fixture_shapes[key] = geometry.collision
 			geometry.collision.set_meta("climb_mesh",geometry.prototype.climb_mesh)
 			if not geometry.collision.shape.has_meta("climb_bound"):
 				geometry.collision.shape.set_meta("climb_bound",true)
@@ -1157,6 +1159,15 @@ func open_perimeter(ticket: Dictionary, coverage: RefCounted, home: Vector2i) ->
 func _terrain_contact(ticket: Dictionary, hit: Dictionary) -> Dictionary:
 	var owner := terrain_owner(ticket)
 	return owner.contact(hit) if owner != null else {}
+
+func registration_failure(ticket: Dictionary) -> String:
+	var root := area_root(ticket)
+	if is_instance_valid(root) and root.is_inside_tree():
+		var runtime := _prepared_map_runtime if root == _prepared_root else _map_runtime
+		if runtime.has("people"):
+			var status: Dictionary = runtime.people.fixture_status(root,root.get_world_3d().space)
+			if not status.ok: return status.reason
+	return "Host collision unavailable."
 
 func registered(ticket: Dictionary) -> bool:
 	var root := area_root(ticket)

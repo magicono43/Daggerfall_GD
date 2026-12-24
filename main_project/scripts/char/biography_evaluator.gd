@@ -84,17 +84,8 @@ static func narrative_dependencies(id: String, texts: Dictionary, channels: Dict
 	memo[id] = height
 	return {"ok":true,"height":height}
 
-static func name_part(source: RefCounted, parts: Array) -> String:
-	return parts[source.bounded(parts.size()).value]
-
 static func name(source: RefCounted, bank: String, banks: Dictionary, female: bool) -> String:
-	var sets: Array = banks[bank]
-	if bank == "Redguard":
-		var value := name_part(source,sets[0])+name_part(source,sets[1])+name_part(source,sets[2])
-		if female or source.bounded(100).value < 75: value += name_part(source,sets[4 if female else 3])
-		return value
-	var value := name_part(source,sets[2 if female else 0])+name_part(source,sets[3 if female else 1])
-	return value+" "+name_part(source,sets[0])+name_part(source,sets[1])+"sen" if bank == "Nord" else value+" "+name_part(source,sets[4])+name_part(source,sets[5])
+	return preload("res://scripts/data/name_banks.gd").compose(source,bank,banks[bank],int(female),"biography")
 
 static func reward(effect: Dictionary, item: Dictionary, policy: Dictionary, source: RefCounted, books: Dictionary) -> Dictionary:
 	var p: Dictionary = effect.parameters

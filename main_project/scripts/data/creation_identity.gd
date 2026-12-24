@@ -28,7 +28,9 @@ func validate_record(id: String, raw: Dictionary) -> String:
 	if not error.is_empty(): return error
 	for key in ["banks","mappings","portraits"]:
 		if not value.get(key) is Dictionary or (key != "banks" and value[key].is_empty()): return "Missing identity collection: "+key
-	for bank in value.banks.values():
+	for bank_id: String in value.banks:
+		var bank: Variant = value.banks[bank_id]
+		if bank_id.strip_edges().is_empty(): return "Missing creation name bank ID."
 		if not bank is Dictionary or not bank.get("sets") is Array or not bank.get("patterns") is Dictionary: return "Name sets and explicit gender patterns required."
 		var maxima: Array[int] = []
 		var guaranteed: Array[bool] = []
@@ -37,7 +39,7 @@ func validate_record(id: String, raw: Dictionary) -> String:
 			var maximum := 0
 			var nonblank := true
 			for part in parts:
-				if not part is String or part.length() > 128: return "Bounded Unicode name component required."
+				if not part is String or part.strip_edges().is_empty() or part.length() > 128: return "Nonempty bounded component required in creation/"+bank_id+" sets."
 				for index in part.length():
 					if Name.forbidden(part.unicode_at(index)): return "Name components cannot contain control or bidi formatting characters."
 				maximum = maxi(maximum,TextServerManager.get_primary_interface().string_get_character_breaks(part,"en").size())
@@ -50,13 +52,13 @@ func validate_record(id: String, raw: Dictionary) -> String:
 			var pattern_ids := {}
 			for pattern in patterns:
 				if not pattern is Dictionary or not Reflex.integer(pattern.get("weight"),1,10000) or not pattern.get("parts") is Array or pattern.parts.is_empty(): return "Weighted name pattern required."
-				if not pattern.get("id") is String or pattern.id.is_empty() or pattern_ids.has(pattern.id): return "Unique stable name-pattern identities required."
+				if not preload("res://scripts/mod/package_library.gd").valid_id(pattern.get("id")) or pattern_ids.has(pattern.id): return "Unique stable pattern ID required in creation/"+bank_id+"/"+gender+"."
 				pattern_ids[pattern.id] = true
 				var maximum := 0
 				var nonblank := false
 				for part in pattern.parts:
 					if part is int:
-						if part < 0 or part >= bank.sets.size(): return "Missing name component set."
+						if part < 0 or part >= bank.sets.size(): return "Missing set in creation/"+bank_id+"/"+gender+"/"+pattern.id+".parts"
 						maximum += maxima[part]
 						nonblank = nonblank or guaranteed[part]
 					elif not part is String or part.length() > 128: return "Unsupported name pattern part."
@@ -86,5 +88,5 @@ func validate_references(resources: Dictionary) -> Array:
 			# Random names are optional: absent bank/mapping means an actionable
 			# generation failure while manual entry remains available. Provided bank
 			# data still has to pass its complete schema; never choose another culture.
-			if mapping.has("bank") and not mapping.bank is String: return [{"source":key,"reason":"An optional culture mapping must use a stable bank ID."}]
+			if mapping.has("bank") and (not mapping.bank is String or not value.get("banks",{}).has(mapping.bank)): return [{"source":key,"reason":"Unknown creation name bank "+str(mapping.bank)+" for "+key}]
 	return []
