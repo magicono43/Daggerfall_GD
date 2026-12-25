@@ -1,100 +1,66 @@
 ---
 name: review-mod-support
-description: Review a specific feature's intended customization points through definitions, stable identities, overrides, validation, publication and consumers, with evidence-backed findings. Use for a focused moddability review or feature checkpoint, not as an automatic audit on every edit; repairs require authorization from the user's request.
+description: Review a feature's promised mod support from definition through publication to real behavior. Use for focused reviews and mod checkpoints. Repairs require user authorization.
 ---
 
 # Review mod support
 
-Determine whether the intended customization actually reaches the feature's real
-behavior. Review the named feature and its affected interfaces, not the entire
-project. Stay read-only by default unless the user also requests repairs; disposable
-verification fixtures may be used within the task's actual permissions.
+Stay on the named feature and affected interfaces. Review read-only by
+default. Use disposable mod/storage fixtures within [project permissions](../../../AGENTS.md).
+Never alter active user mods, original data or references to conduct a review.
 
-## Establish the intended extension points
+## Trace a representative override
 
-Read the relevant feature contract, owner interfaces and data/mod publication
-rules. Identify what is meant to be changeable: labels/art/audio, values and
-limits, order, supported identities, rules/conflicts or trusted/restricted scripts.
-Separate baseline replacement from adding genuinely new capabilities.
+Read feature, owner and publication contracts. Identify promised customization
+of media, labels, values, limits, order, identities, rules, conflicts or scripts.
+Distinguish replacing defaults from adding capabilities. Respect user priorities.
+Avoid assuming every constant, schema or unsafe behavior must be configurable.
+Flag material gaps without inventing APIs.
 
-Do not assume that every internal constant must be configurable, every feature
-must accept arbitrary schemas, or moddability means allowing unsafe/unsupported
-behavior. Judge the promised extension points and the project's explicit priorities.
-Identify a material unspecified requirement rather than inventing a new mod API.
+Follow discovery, validation, precedence, atomic publication, content locks,
+owner queries and actual results. Check applicable boundaries.
 
-## Trace definition to outcome
+- Verify deterministic shipped, package and loose precedence. Corrections must
+  match intended inputs and preserve external edits. Look for hardcoded copies,
+  positional assumptions, fixed counts contradicting limits, label-based IDs
+  and caches ignoring publication identity.
+- Reorder, relabel, add or remove supported entries. Keep stable IDs. Reject
+  silent identity substitution by defaults or fallbacks.
+- Exercise schema, range and reference errors. Reject unsupported combinations
+  without partial publication or unintended fallback. If A breaks a reference
+  and B patches another field, diagnostics and recovery should still point to
+  A. Distinguish bad references from broken targets. Preserve B on rebuild.
+- Verify resolved values reach consumers and owners validate submissions.
+  Compare stock UI against [Default UI fidelity](../../../AGENTS.md#default-ui-fidelity)
+  and exercise the override separately through the same control. Check actual
+  submission, translation clipping, fixed strings/cues and optional behavior
+  leaking into stock.
+- Check asset geometry, frame and audio contracts. Keep optional media out of
+  gameplay prerequisites. Check restore, resource lifetime and script permissions
+  against supported identities and trust boundaries where applicable.
+- For workload changes trace growth with packages, definitions or active instances.
+  Compare a representative supported addition against stock with other inputs
+  fixed. Check publication and consumption separately. Changed winners must
+  invalidate preparation and rejected replacements leave prior publication usable.
+  Preserve deterministic results and diagnostics. Never mask cost with new mod limits.
 
-Follow a representative override from discovery through validation, precedence,
-atomic publication/content locking, owner queries and the actual consumer.
-Look for hardcoded duplicates, assumed list positions, label-based identities,
-fixed counts that contradict exposed limits, cached values that ignore publication
-identity, and UI controls that display an override without submitting it correctly.
+## Verify and report
 
-Inspect the applicable boundaries:
+Prefer a small, observably different valid override, a representative invalid
+one and the most revealing precedence or stability case. Run setup and validation
+negatives through shared focused stages before long courses. Follow
+[verification and evidence](../../../design_docs/development/TARGETED_VERIFICATION.md).
+Distinguish inspection, controlled fixtures and integrations. Cached texture swaps
+prove only consumption. End-to-end claims require real publication, owner
+queries and behavior.
 
-- Stable IDs survive reordering, label changes and supported additions/removals;
-  defaults and fallbacks do not silently substitute another identity.
-- Schema/range/reference validation rejects unsupported combinations without
-  partial publication or an unintended baseline fallback. If B patches an
-  unrelated field after A breaks a reference, check that the diagnostic
-  and recovery choice still identify A. Distinguish a broken target from
-  a bad reference and verify the rebuild preserves B's valid change.
-- Shipped, package and loose overrides use the approved deterministic precedence;
-  corrections match their intended inputs and do not overwrite external changes.
-- Check resolved definitions at the consumer and authoritative validation
-  at the owner. For Daggerfall_GD UI, check the
-  stock render against **Default UI fidelity** in `AGENTS.md` and verify
-  the override independently through the same control or interaction.
-  Look for fixed stock dimensions that clip translated text, hardcoded
-  strings or cues, and optional features that leak into the stock UI.
-- Supported assets preserve their declared geometry/frame/audio contracts, and
-  missing optional media does not accidentally become a gameplay prerequisite.
-- Persistence/restore, resource lifetime and script permissions remain consistent
-  with the supported identities and trust model where those systems are in scope.
+Lead with concrete gaps, affected customization, player impact and reproduction
+or source evidence at the file/owner boundary. Separate contract defects,
+documented limits, improvements and unverified integration. If clear, state
+only the reviewed scope and evidence. Recommend the smallest correction under
+existing ownership and APIs. Avoid speculative frameworks and mechanic changes.
 
-When an extension changes workload, trace what grows with packages, registered
-definitions or active instances. Compare a representative supported addition
-with the baseline, keeping unrelated inputs fixed. Check publication and the
-real consumer separately. Verify changed winners invalidate stale preparation
-and rejected replacements leave the prior publication usable. Preserve
-deterministic results and diagnostics. Never hide a cost by imposing a new
-mod limit. Keep the review within the promised extension points.
-
-## Gather proportionate evidence
-
-Prefer a small valid override that differs visibly/mechanically from stock, a
-representative invalid override, and the precedence or stability case most likely
-to expose a defect. Exercise real publication and owner queries when claiming
-end-to-end support. Use disposable mod/storage roots; never alter the user's active
-mods, original data or reference sources to conduct a review.
-
-Run schema/reference/publication negatives and fixture setup checks at those
-boundaries before loading a long gameplay course. Share maintained setup and
-assertions through focused stages. Batch compatible repairs and exercise the
-affected real consumer when ready; do not repeat the whole journey and every
-save generation for each invalid-input or cache repair.
-
-Distinguish source inspection, controlled fixtures and real integrations.
-A cached texture substitution proves only the consumer. A schema check
-cannot establish gameplay behavior. Map repairs to affected coverage and
-rerun changed consumer or restore cases. Reuse unaffected passes with their
-original identities and reasons. Keep assertions and real-provider gates
-intact. A changed whole-file hash alone does not invalidate all evidence.
-
-## Deliver findings
-
-Lead with concrete gaps, their affected customization and user-visible consequence.
-Support each finding with the relevant file/owner boundary and reproduction or
-source evidence. Distinguish defects against the contract, documented limitations,
-optional improvements and unverified integration. If no defect is found, state
-the reviewed scope and evidence rather than claiming the entire project moddable.
-
-Recommend the smallest correction consistent with existing ownership and APIs.
-Do not implement speculative frameworks or change approved mechanics during a
-review. When repairs are authorized, use focused regression coverage and record
-broader obligations for a separately authorized checkpoint. Completion of the
-review does not authorize comprehensive verification or exports. Preserve compact
-evidence and unique inputs; clean only exact inactive fixture roots owned by this
-task under project policy. Do not scan historical runs, rehash untouched evidence
-or calculate repository-wide storage as a review completion step. Leave commits
-and acceptance decisions to the user.
+For authorized repairs add focused regression coverage, batch fixes, exercise
+affected real consumers/restores and preserve other passes. Record broader
+obligations for separate authorization. Follow shared cleanup rules and leave
+commits and acceptance to the user.

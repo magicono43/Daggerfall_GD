@@ -1,67 +1,49 @@
 ---
 name: trace-dfu-behavior
-description: Investigate a specific Daggerfall Unity behavior and trace its callers, assets, data, timing and state changes into an evidence-backed recreation plan. Use for focused DFU research supporting UI or gameplay work; investigation alone does not authorize implementation or adopting DFU mechanics as project design.
+description: Trace a specific Daggerfall Unity interaction or mechanic through callers, resources, timing and state. Map evidence to the project without adopting mechanics or starting implementation by default.
 ---
 
 # Trace DFU behavior
 
-Answer a concrete behavior question with source evidence and an appropriate mapping
-to this project's interfaces. Avoid an open-ended audit of DFU or the design catalog.
+Start with the requested trigger and outcome in [pinned local DFU](../../../AGENTS.md#objective-and-target).
+Keep the investigation focused. Avoid catalog or corpus audits.
 
 ## Follow the behavior
 
-Start from the requested trigger and outcome. Inspect pinned local DFU first.
-Follow the real caller, shared helpers and data lookups. Separate authoritative
-changes from presentation and track repetition, cancellation and completion.
+- Follow the actual caller, shared helpers and data lookups. Separate
+  authoritative changes from presentation. Track repetition, cancellation
+  and completion. Establish clock, units and lifecycle from code and data.
+- For [stock UI](../../../AGENTS.md#default-ui-fidelity) follow visible and
+  audible feedback through appearance, expiry, dismissal, reopen and restore.
+  Check window, inherited controls, settings, optional features, string keys,
+  substitutions, font metrics, coordinates, colors and sound selectors.
+- Identify resource IDs, archive ordinals, frames, palettes and transparency.
+  Match screenshots to corresponding states. Investigate settings, fallbacks,
+  platform or source variants when evidence disagrees.
+- Keep reference, base and external classic data read-only. Use bounded readers
+  and disposable outputs for byte or runtime checks within scope. Preserve
+  provenance and licensing. Do not install tools, widen native adapters or
+  build general decoders to avoid reporting a limit.
 
-For UI, follow the result all the way to what the player sees and hears.
-Check the window and inherited controls, string keys and substitutions,
-font metrics, layout coordinates, color rules and sound selectors. Trace
-when feedback appears, expires or clears, including dismissal, reopen and
-restore where relevant. Check which settings or optional features affect it.
-In Daggerfall_GD use **Default UI fidelity** in `AGENTS.md` for stock behavior.
+## Map and report
 
-Identify relevant resource IDs, archive ordinals, frames, palettes and
-transparency. Establish timing units, clock and lifecycle from code and data.
-Use screenshots to check the corresponding rendered state.
+Separate source and runtime observations, inference and unknowns. Cite version
+and exact file/function or resource identities. Source cannot establish
+original-executable parity or qualify malformed or unknown data. State unresolved
+ambiguity and the smallest useful observation. Answer from source when possible
+before asking the user to test.
 
-Keep reference_material, base_data_files and external classic data read-only.
-If byte inspection or runtime observation is useful, use bounded readers and
-disposable outputs. Do not install a new tool, widen a native adapter or build a
-general decoder merely to avoid explaining an unresolved investigation boundary.
-Use available tools proportionately and preserve source provenance/licensing.
+Check existing code and approved feature contracts. Map each validation owner
+and UI/AV consumer to current data/mod replacement paths, stable IDs, timing
+and lifecycle. Reuse existing authority. Follow [correction policy](../../../AGENTS.md#standing-data-source-and-correction-policy).
+Keep differences explicit and replaceable. Presentation grants no gameplay
+authority. Resolve material design conflicts with the user.
 
-## Establish what the evidence proves
+For recurring work separate required timing from Unity's implementation.
+Trace polling frequency, object counts, hidden work and resource lifetime.
+Identify a Godot trigger, facts to keep current and a parity check for a
+cheaper design. Claim costs or speedups only with measurements.
 
-Distinguish source-observed behavior, runtime-observed behavior, inference and
-unknowns. Code inspection alone does not prove original-executable parity or
-qualify a malformed/unknown data interpretation. Record the source version and
-exact file/function or resource identities so another agent can reproduce the trace.
-
-Where visual evidence and code disagree, investigate the relevant setting,
-fallback, platform or source variant. Do not quietly choose whichever result is
-easiest to implement. State a remaining material ambiguity and the smallest useful
-follow-up observation; do not ask the user to perform tests answerable from source.
-
-## Map into the recreation
-
-Inspect the existing implementation and approved contracts for the affected feature.
-Identify which owner validates each fact and which UI/AV consumer presents it.
-Explain how original resources and behavior fit the existing data/mod replacement
-paths, stable identities, lifecycle and timing interfaces. Prefer reuse over a
-parallel source of authority or a speculative framework.
-
-When recurring work matters, distinguish the observable timing requirement
-from the Unity implementation. Trace poll frequency, objects visited, hidden
-work and resource lifetime. Identify a suitable Godot update trigger, what
-must stay current and a parity check for a cheaper design. Cite observed cost
-only when measured. Source structure alone cannot establish a speedup.
-
-Apply the project's source and correction policy. Keep differences explicit
-and replaceable. A presentation match grants no authority to change gameplay.
-Resolve material design conflicts with the user.
-
-Report the relevant call path, assets, timing, source evidence, project mapping
-and gaps. If implementation was requested, verify the authorized changes
-through the applicable increment or polish workflow. Otherwise stop at the
-explanation or plan without production changes or delegation.
+Report call path, assets, timing, evidence, mapping and gaps. If implementation
+is requested, verify through the applicable increment or polish workflow.
+Otherwise stop at the explanation or plan without production changes or delegation.
