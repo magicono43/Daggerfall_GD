@@ -1,6 +1,6 @@
-**2026-12-24 · [IMP-029 Increment 1 accepted](evidence/IMP-029-1-SITES-2026-12-24.md#user-acceptance) through `aefd4d49`.**
-[Increment 2, resources and owners](handoffs/IMP-029-INCREMENT-2-PROMPT.md)
-is ready to issue. Parent IMP-029, native quest persistence and M3 remain open.
+**2026-12-24 · [IMP-029 Increment 2 accepted](evidence/IMP-029-2-RESOURCES-2026-12-24.md#user-acceptance) through `bf9e5ffd`.**
+[Increment 3, death and cleanup](handoffs/IMP-029-INCREMENT-3-PROMPT.md)
+is [implemented for user review](evidence/IMP-029-3-DEATH-2026-12-24.md). Parent IMP-029, native quest persistence and M3 remain open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**
 IMP-029 now has its listed prerequisites.

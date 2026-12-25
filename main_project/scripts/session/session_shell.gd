@@ -1537,7 +1537,9 @@ func schedule_render() -> void:
 
 func _corpse_changed(fact: Dictionary) -> void:
 	if fact.get("session") != core.gates.session: return
-	if fact.get("state") in ["failed-with-recovery","pending-required-work"] and windows.top().is_empty():
+	if fact.get("ready",false) and inventory_view!=null and inventory_view.active() and inventory_view.context.get("remote",{}).get("inventory")==fact.container:
+		inventory_view.refresh()
+	if fact.get("state")=="failed-with-recovery" and windows.top().is_empty():
 		recovery.notify(fact.session,"interaction.remains_pending",fact.corpse,recovery.label("remains","Remains aren't ready. Retry from the pause menu."))
 	if windows.top().get("window") == "pause": schedule_render()
 
@@ -2244,7 +2246,7 @@ func render() -> void:
 			if core.world.projection(state.session).get("state",{}).get("scenario",{}).get("capability") == "dungeon-geometry-native-v1":
 				host.label("Geometry review: source doors are closed; mechanisms, population, treasure and exterior travel are deferred. Walking saves preserve this review composition.",15)
 				host.label(core.world.projection(state.session).state.knowledge.label+"\nPhysical position (metres): "+str(placement.snapshot().position),15)
-			elif m2_walking(): host.label("Finish your swing and close inventory before saving." if core.physical.available() else "Save/load is available. Combat, opponents and loot are pending.",15)
+			elif m2_walking() and not core.quests.capture_blocked(): host.label("Finish your swing and close inventory before saving." if core.physical.available() else "Save/load is available. Combat, opponents and loot are pending.",15)
 			recovery.render_pause(top)
 			if not core.corpses.recovery_preparations(state.session).is_empty(): render_remains_recovery(state.session)
 			host.button("Save",func(): open_save_picker("save"))
@@ -2357,10 +2359,14 @@ func unavailable(text: String, reason: String) -> void:
 
 func render_remains_recovery(scope: String) -> void:
 	var id: String = windows.top().id
+	var outstanding: Array = core.corpses.recovery_preparations(scope)
+	if outstanding.is_empty(): return
+	var fact: Dictionary = core.corpses.projection(scope,outstanding.front())
+	var expected := {"actor":fact.actor,"corpse":fact.corpse,"revision":fact.revision}
 	host.label(recovery.label("remains_pause","Some remains are not ready to inspect."))
 	host.button(recovery.label("retry_remains","Retry remains preparation"),func():
 		if core.busy() or core.gates.session != scope or windows.top().get("id") != id: return
-		var checked: Dictionary = core.corpses.retry_preparations(scope)
+		var checked: Dictionary = core.corpses.retry_preparations(scope,expected)
 		if core.gates.session != scope or windows.top().get("id") != id: return
 		windows.update_data(id,{"feedback":recovery.label("ready","Remains are ready.") if checked.ok else recovery.label("not_ready","Remains are still unavailable.")})
 		schedule_render())

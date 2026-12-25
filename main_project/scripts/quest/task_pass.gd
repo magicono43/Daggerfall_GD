@@ -5,6 +5,9 @@ var definition: Dictionary
 var state: Dictionary
 var wake: Array[int] = []
 var routes := {}
+var groups := {} # Member role -> shared objective, compiled once per instance.
+var drops := {}
+var milestones := {}
 var _index := {}
 var _read_error := ""
 var _read_ordinal := -1
@@ -15,9 +18,16 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 	definition = source
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
 		"faction":request.faction,"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
-		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
+		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"injuries":{},"defeats":{},"reached":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
 	for id: String in source.model.resources:
 		if source.model.resources[id].kind=="variable": state.locals[id] = false
+		var b: Dictionary = source.model.resources[id].get("bound",{})
+		if b.has("objective"):
+			for role in b.objective.members: groups[role] = b.objective
+			if b.objective.has("after"): milestones[b.objective.after] = true
+		if b.get("source")=="corpse":
+			if not drops.has(b.foe): drops[b.foe] = []
+			drops[b.foe].append(id)
 	for i in source.model.tasks.size():
 		var task: Dictionary = source.model.tasks[i]
 		_index[task.id] = i
@@ -147,6 +157,7 @@ func _clear(s: Dictionary) -> void:
 func _assign(key: String, on: bool, current: Dictionary) -> void:
 	if state.locals.has(key):
 		state.locals[key] = on
+		if on and milestones.has(key): state.reached[key] = true
 		return
 	var s: Dictionary = state.tasks[key]
 	if s.dropped: return

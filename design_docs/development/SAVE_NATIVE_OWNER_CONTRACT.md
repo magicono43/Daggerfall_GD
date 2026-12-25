@@ -703,3 +703,14 @@ and update it only on committed qualifying reset. No visit change renews
 an exterior clock. Empty unleased piles, targets and clocks end together
 after delivery. Pile indexes, contact proofs and terrain tickets end on
 loss of residency or session, as applicable.
+
+## IMP-029 quest refusal
+
+Preflight preserves `kind=unsettled` and adds `blocker=quest_state`
+when the QUEST owner refuses capture. The save picker and pause feedback
+use the localizable `save-slots/result.quest_state`. An outstanding quest,
+unsupported outcome or other quest history cannot be omitted to make
+saving succeed. Inventory and corpse recovery do not grant native quest
+support. No generation replaces the last committed save on refusal.
+The [same-session reconstruction](../../main_project/scripts/quest/EXECUTION.md#death-and-ending)
+is separate from native restore. IMP-038 retains that obligation.

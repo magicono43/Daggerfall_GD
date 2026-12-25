@@ -9,11 +9,16 @@ param(
     [switch]$QuestReview,
     [switch]$QuestSites,
     [switch]$QuestResources,
+    [ValidateSet('clean','recovery','group')][string]$QuestDeaths='',
     [switch]$QuestKnowledge,
     [switch]$QuestRecovery,
     [switch]$VerboseEngine
 )
 if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode for the hands-on check.'}
+if($QuestDeaths){
+    if($Focus -ne 'rdb-gate'){throw 'Use Castle gate for quest deaths.'}
+    $QuestResources=$true
+}
 if($QuestResources){
     if($QuestKnowledge -or $Focus -notin @('town-placed-quest-read','rdb-gate')){throw 'Choose the occupied reader or gate for quest resources.'}
     $QuestSites=$true
@@ -42,6 +47,15 @@ if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away',
     if($Focus -eq 'town-placed-quest-read'){$purpose='Occupied quest session from copied shop generation'}
     @{source=$sourceRun;purpose=$purpose;expected_sha256=(Get-FileHash -LiteralPath (Join-Path $run 'crossing.json')).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $run 'inherited-input.json')
 }
+if($QuestDeaths -and $ReadRun){
+    $sourceRun=[IO.Path]::GetFullPath($ReadRun)
+    $allowed=[IO.Path]::GetFullPath((Join-Path $project 'tests/.checks'))+[IO.Path]::DirectorySeparatorChar
+    if(!$sourceRun.StartsWith($allowed,[StringComparison]::OrdinalIgnoreCase) -or !(Test-Path -LiteralPath (Join-Path $sourceRun 'quest-generation.json'))){throw 'Missing pre-quest generation.'}
+    New-Item -ItemType Directory -Path (Join-Path $run 'user') | Out-Null
+    Copy-Item -LiteralPath (Join-Path $sourceRun 'user/saves') -Destination (Join-Path $run 'user/saves') -Recurse
+    Copy-Item -LiteralPath (Join-Path $sourceRun 'quest-generation.json') -Destination $run
+}
+if($QuestDeaths){Set-Content -LiteralPath (Join-Path $run 'quest-deaths') -Value $QuestDeaths -Encoding ascii}
 if($QuestResources){New-Item -ItemType File -Path (Join-Path $run 'quest-resources') | Out-Null}
 if($QuestSites){
     if($Focus -notin @('town-placed-quest-read','town-fast-quest','town-fast-quest-stop','rdb-gate')){throw 'Choose the occupied reader, short travel or gate for sites.'}
@@ -62,6 +76,7 @@ $extra+=@('tests/outdoor_drop_cases.gd','tests/map_mod_cases.gd','content/text/s
 if($Focus -in @('special','special-mod','special-powers','outside','returned','reader') -and (Test-Path "$project/tests/enchanted_inventory_cases.gd")){$extra+='tests/enchanted_inventory_cases.gd'}
 if($Focus -like 'rdb-*'){$extra+=@('tests/classic_dungeon_cases.gd','tests/dungeon_action_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}
 if($Focus -in @('town-crowd-mod','town-crowd-mod-read','town-crowd-invalid')){$extra+=@('tests/civilian_mod_cases.gd','tests/fixtures/NightStreets/mod.json','tests/fixtures/NightStreets/people.json','tests/fixtures/night_streets_loose.json')}
+if($QuestDeaths){$extra+=@('tests/ph_visit_checks.gd','tests/magic_casting_cases.gd')}
 if($QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
     $extra+=@('tests/quest_time_cases.gd','tests/quest_link_cases.gd')
     $extra+=@('tests/quest_execution_cases.gd','tests/quest_play_cases.gd','tests/quest_pack_cases.gd','tests/mod_cases.gd')

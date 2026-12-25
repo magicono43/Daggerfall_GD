@@ -42,7 +42,11 @@ static func validate(kind: String, b: Dictionary, indexes: Dictionary) -> String
 				if b.has("drop"):
 					if b.drop!="outdoor": return "outdoor placement"
 					fields.append("drop")
-				if b.get("source") not in ["grant","marker","existing"] or b.get("ending") not in ["permanent","reclaim"] or b.get("use") not in ["block","read","intercept"]: return "item source, ending and use"
+				if b.has("foe"):
+					if not b.foe is String or b.get("source") not in ["corpse","grant"] or b.has("loss"): return "original corpse or later grant and one foe"
+					fields.append("foe")
+				elif b.get("source")=="corpse": return "required corpse foe"
+				if b.get("source") not in ["grant","marker","existing","corpse"] or b.get("ending") not in ["permanent","reclaim"] or b.get("use") not in ["block","read","intercept"]: return "item source, ending and use"
 				if b.source=="marker":
 					if b.ending!="reclaim": return "marker items need reclaim for uncollected custody"
 					fields.append_array(["place","member"])
@@ -56,6 +60,17 @@ static func validate(kind: String, b: Dictionary, indexes: Dictionary) -> String
 				if not indexes["items" if b.match=="exact" else "categories"].has(b.key): return "objective key "+b.key
 		"foe":
 			fields = ["place","member","archetype","visibility","ending"]
+			if b.has("injured"):
+				fields.append("injured")
+				if not b.injured is String: return "first injury variable"
+			if b.has("objective"):
+				fields.append("objective")
+				if not b.objective is Dictionary: return "foe objective"
+				var o: Dictionary = b.objective
+				if not o.has_all(["members","target","credit","killed","alternative"]) or o.size()!=5+int(o.has("after")): return "members, target, credit, killed, alternative and optional after"
+				if not o.members is Array or not integer(o.target,1) or o.target>o.members.size(): return "feasible positive whole kill target"
+				if o.credit not in ["player","any"]: return "player or any death credit"
+				o.target = int(o.target)
 			if b.get("ending")!="remain": return "explicit remain disposition"
 			if b.has("original"):
 				if b.original!="retire": return "retire original for this visit"

@@ -16,16 +16,9 @@ class InteractionParticipant:
 	var admit_callback: Callable
 	var capacity_callback: Callable
 	var owned_actor := "player"
-	# This controlled QUEST participant never advances time.
-	func rest_current(session: String, version: int) -> bool:
-		return version == 1 and not session.is_empty() and items._scope == session
-	func rest_query(_request: Dictionary) -> Dictionary:
-		return {"kind":"blocked","revision":1,"reason":"restricted","cutoff":-1}
 	func bindings() -> Array:
 		var services := super.bindings()
 		for service: Dictionary in services:
-			if service.has("corpse_work"):
-				service.rest_participant = {"id":"retrieval-quest","version":1,"roles":["guard"],"required":true,"fallback":"block"}
 			if service.has("item_contexts"):
 				service.item_contexts[0].capacity = {"kind":"carried","actor":"player","profile":"baseline-capacity","access":"baseline-access","wagon":"","exit":""}
 				service.item_contexts[0].pool.append("dfu-item-131")
@@ -60,14 +53,6 @@ var range_mod := false
 func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	range_mod = fixture.get("range_mod",false)
 	return await super.run(shell,fixture)
-
-func complete_player_entry(shell: Control) -> bool:
-	var observe := func(_previous: Dictionary, current: Dictionary, reason: String):
-		if current.phase == "replacement" and not observations.has("entry_failure"): observations.entry_failure = reason
-	core.state_changed.connect(observe)
-	var ready := super.complete_player_entry(shell)
-	core.state_changed.disconnect(observe)
-	return ready
 func create_participant() -> RefCounted:
 	var p := InteractionParticipant.new()
 	effects = Effects.new(); motion_facts = preload("res://tests/attack_cases.gd").AttackFacts.new()
@@ -77,13 +62,6 @@ func create_participant() -> RefCounted:
 	return p
 func configure_combat_content(controller: RefCounted, root: String, package: Dictionary) -> void:
 	super.configure_combat_content(controller,root,package)
-	# The inherited construction course includes a flying actor even though
-	# retrieval spawns only grounded actors. Its body needs a matching policy.
-	var slots_path: String = controller.mods.root.path_join("Mods/NPC/slots.json")
-	var slots: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slots_path))
-	for entry: Dictionary in slots.entries:
-		if entry.id == "course-flying": entry.value.movement = "flying-melee"
-	write(slots_path,JSON.stringify(slots))
 	var manifest_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(root.path_join("mod.json")))
 	manifest_data.capabilities.append_array(["data.world-interaction-v1","data.item-capacity-tender-v1"]); manifest_data.content.append_array(["interactions.json","retrieval-weight.json"])
 	write(root.path_join("mod.json"),JSON.stringify(manifest_data))

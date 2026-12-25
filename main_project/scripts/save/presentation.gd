@@ -4,6 +4,7 @@ extends RefCounted
 const Catalog = preload("res://scripts/data/text_catalog.gd")
 const Tokens = preload("res://scripts/data/text_tokens.gd")
 const FALLBACKS := {
+	"quest_state":"This build cannot save quest progress. Continue playing or load an earlier save.",
 	"committed":"Save committed.", "rename":"Save renamed.", "delete":"Save permanently deleted.",
 	"unchanged":"The name is unchanged.", "Cancelled":"Load cancelled.", "Failed":"Load unavailable.",
 	"Succeeded":"Session operation complete.", "pending":"Preparing the selected save…",
@@ -76,6 +77,7 @@ static func text(definitions: RefCounted, locale: String, key: String, fallback:
 
 static func outcome(value: Dictionary, definitions: RefCounted, locale: String, action := "") -> String:
 	var kind: String = str(value.get("kind","unavailable" if value.get("ok") == false else "finished"))
+	if kind=="unsettled" and value.get("blocker")=="quest_state": kind = "quest_state"
 	if value.get("kind") == "Succeeded" and value.get("loaded") == true: kind = "loaded"
 	if kind == "Failed" and value.get("failure_kind") is String: kind = value.failure_kind
 	if value.get("kind") == "Failed" and not FALLBACKS.has(kind): kind = "invalid_save"

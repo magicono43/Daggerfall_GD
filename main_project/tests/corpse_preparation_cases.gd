@@ -7,17 +7,33 @@ class DeathParticipant:
 	var work_mode := "pending"
 	var work_receipts := {}
 	var work_calls: Array = []
+	# This controlled QUEST participant never advances time.
+	func rest_current(session: String, version: int) -> bool:
+		return version == 1 and not session.is_empty() and items._scope == session
+	func rest_query(_request: Dictionary) -> Dictionary:
+		return {"kind":"blocked","revision":1,"reason":"restricted","cutoff":-1}
 	func bindings() -> Array:
 		var services := super.bindings()
-		services.append({"role":"corpse-controlled-quest","owner":"QUEST","lifetime":"session","required":true,"ready":true,"provider":self,"corpse_work":{"contract":"corpse-work-v1","controlled":true}})
+		services.append({"role":"corpse-controlled-quest","rest_participant":{"id":"retrieval-quest","version":1,"roles":["guard"],"required":true,"fallback":"block"},"owner":"QUEST","lifetime":"session","required":true,"ready":true,"provider":self,"corpse_work":{"contract":"corpse-work-v1","controlled":true}})
 		return services
+	func corpse_committed(r: Dictionary, receipt: Dictionary) -> bool:
+		return work_receipts.get(r.corpse+":"+r.phase)=={"ok":true,"request":r,"receipt":receipt}
 	func corpse_work(r: Dictionary) -> Dictionary:
 		work_calls.append(r.phase)
+		if work_mode == "opaque": return {"ok":true,"request":r,"receipt":{"uncommitted":true}}
 		if work_mode == "pending": return {"ok":false,"kind":"controlled-QUEST-pending"}
 		var key: String = r.corpse+":"+r.phase
 		if not work_receipts.has(key): work_receipts[key] = {"ok":true,"request":r.duplicate(true),"receipt":{"controlled-QUEST":key}}
 		if work_mode == "lost" and r.phase == "killed": return {"ok":false,"kind":"controlled-lost-QUEST-ack"}
 		return work_receipts[key].duplicate(true)
+
+func complete_player_entry(shell: Control) -> bool:
+	var observe := func(_previous: Dictionary, current: Dictionary, reason: String):
+		if current.phase == "replacement" and not observations.has("entry_failure"): observations.entry_failure = reason
+	core.state_changed.connect(observe)
+	var ready := super.complete_player_entry(shell)
+	core.state_changed.disconnect(observe)
+	return ready
 func create_participant() -> RefCounted:
 	var p := DeathParticipant.new()
 	effects = Effects.new(); motion_facts = preload("res://tests/attack_cases.gd").AttackFacts.new()
@@ -28,6 +44,13 @@ func create_participant() -> RefCounted:
 func configure_combat_content(controller: RefCounted, root: String, package: Dictionary) -> void:
 	super.configure_combat_content(controller,root,package)
 	preload("res://tests/enemy_construction_cases.gd").new().publish_course(controller.mods)
+	# The inherited construction course includes a flying actor even though
+	# this fixture spawns only grounded actors. Its body needs a matching policy.
+	var slots_path: String = controller.mods.root.path_join("Mods/NPC/slots.json")
+	var slots: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(slots_path))
+	for entry: Dictionary in slots.entries:
+		if entry.id == "course-flying": entry.value.movement = "flying-melee"
+	write(slots_path,JSON.stringify(slots))
 	# This course exercises independent contributors and removal. Stock
 	# shared alert is verified by the Privateer's Hold rest course.
 	write(controller.mods.root.path_join("Overrides/alert-mode.json"),JSON.stringify({"domain":"time.rest","path":"policies","operation":"patch","entries":[{"id":"dungeon","value":{"encounters":{"alert_mode":"contributors"}}}]}))
@@ -78,6 +101,7 @@ func retire_representation(actor: String) -> void:
 	core.enemies.placement.remove(scope,actor)
 	shell_owner.enemy_visuals.synchronize()
 func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
+	core.corpses.probe = {"calls":[]}
 	physical = core.physical
 	core.enemies.placement.assembly = contact_course
 	var made_blade: Dictionary = grant("dfu-item-113")
@@ -89,10 +113,10 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	var source := spawn()
 	check("corpse actual NPC with assigned loot and gear",true,source.ok)
 	if not source.ok: observations.spawn = source; return terminal(fixture)
-	var state: Dictionary = core.enemies._operations[actors_made.back()]
+	var state: Dictionary = core.enemies._residents[actors_made.back()]
 	var before: Dictionary = core.items.collections.projection(core.enemies,{"session":scope,"context":source.actor},state.inventory)
 	check("corpse real equipped ordinary item",true,before.entries.any(func(r: Dictionary): return r.state.equipped))
-	check("corpse real assigned loot",true,state.loot_result.ok and before.entries.size() > 1)
+	check("corpse real assigned loot",true,state.loot_result.source==source.actor and state.loot_result.destination==state.inventory and not state.loot_result.empty and before.entries.size() > 1)
 	var item_ids: Array = before.entries.map(func(r: Dictionary): return r.id)
 	var unrelated := spawn("reaction")
 	var unrelated_operation: String = actors_made.back()
@@ -117,7 +141,7 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	var feedback_count: int = shell_owner.combat_feedback.decisions.size()
 	core.enemies.faults.clear(); core.corpses.faults.after_transfer = true
 	var partial: Dictionary = core.corpses.resume(scope,source.actor)
-	check("corpse committed transfer failure retained",[false,1],[partial.ready,partial.transfers.size()])
+	check("corpse committed transfer failure retained",[false,0,"controlled-after-transfer"],[partial.ready,partial.transfers.size(),partial.reason])
 	check("corpse one destination after partial",1,contents(source.actor).entries.size())
 	core.corpses.faults.clear()
 	var ready: Dictionary = core.corpses.resume(scope,source.actor)
@@ -168,20 +192,27 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("corpse absent required provider pending",false,corpse(quest.actor).ready)
 	if DisplayServer.get_name() != "headless":
 		shell_owner.corpse_visuals.synchronize()
-		check("corpse rendered pending label","Remains · preparing",shell_owner.corpse_visuals.instances[quest.actor].label.text)
+		check("corpse rendered pending label","Remains · unavailable",shell_owner.corpse_visuals.instances[quest.actor].label.text)
+	check("corpse foreign provider refused",true,not core.corpses.bind_work(self,scope) and not core.corpses.quest_provider(controlled,scope))
 	check("corpse controlled QUEST binding",true,core.corpses.bind_work(controlled,scope))
 	check("corpse controlled pending remains",false,core.corpses.resume(scope,quest.actor).ready)
+	controlled.work_mode = "opaque"
+	check("corpse opaque receipt refused",false,core.corpses.resume(scope,quest.actor).ready)
 	controlled.work_mode = "lost"
 	core.corpses.resume(scope,quest.actor)
-	check("corpse first injury before killed",["first-injury","first-injury","killed"],controlled.work_calls.duplicate())
+	check("corpse first injury before killed",["first-injury","first-injury","first-injury","killed"],controlled.work_calls.duplicate())
 	check("corpse lost QUEST ack not ready",false,corpse(quest.actor).ready)
 	var work_count: int = controlled.work_receipts.size()
 	controlled.work_mode = "complete"
-	check("corpse checked QUEST recovery",true,core.corpses.resume(scope,quest.actor).ready)
+	if DisplayServer.get_name()=="headless":
+		check("corpse checked QUEST recovery",true,core.corpses.resume(scope,quest.actor).ready)
+	else:
+		_visible_recovery(quest.actor)
 	check("corpse no repeated QUEST commitments",work_count+1,controlled.work_receipts.size())
 	check("corpse original addition after ready rejects",false,core.corpses.intake_route(controlled,scope,quest.actor,"original","original").get("intake_available",false))
 	check("corpse late grant provider explicitly gated",false,core.corpses.intake_route(controlled,scope,quest.actor,"later","late").intake_available)
 	check("corpse recovered arrow unavailable",false,core.corpses.intake_route(controlled,scope,quest.actor,"arrow","arrow").ok)
+	check("unavailable routes leave no history",true,corpse(quest.actor).late.is_empty() and corpse(quest.actor).work.is_empty())
 	retire_representation(quest.actor)
 	# MOVE failures retain inventory and the captured live death pose.
 	var blocked := spawn("duelist")
@@ -198,7 +229,7 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	var failed := corpse(blocked.actor)
 	check("corpse obstruction recovery",[false,"corpse_obstructed"],[failed.ready,failed.reason])
 	check("corpse captures current not spawn pose",true,failed.source.pose.sole[0] > 0.5)
-	check("corpse placement failure preserves source inventory",true,core.items.collections.projection(core.enemies,{"session":scope,"context":blocked.actor},core.enemies._operations[actors_made.back()].inventory).entries.size() > 0)
+	check("corpse placement failure preserves source inventory",true,core.items.collections.projection(core.enemies,{"session":scope,"context":blocked.actor},core.enemies._residents[actors_made.back()].inventory).entries.size() > 0)
 	obstruction.free(); await settle_frames(shell)
 	check("corpse bounded placement recovery",true,core.corpses.resume(scope,blocked.actor).ready)
 	retire_representation(blocked.actor)
@@ -208,9 +239,9 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	effects.apply(locked.actor,"damage","health",1000000)
 	await settle_frames(shell)
 	check("corpse required removal participant gates",[false,"required_removal_provider"],[corpse(locked.actor).ready,corpse(locked.actor).reason])
-	var locked_before: Dictionary = core.items.collections.projection(core.enemies,{"session":scope,"context":locked.actor},core.enemies._operations[actors_made.back()].inventory)
+	var locked_before: Dictionary = core.items.collections.projection(core.enemies,{"session":scope,"context":locked.actor},core.enemies._residents[actors_made.back()].inventory)
 	core.corpses.resume(scope,locked.actor)
-	check("corpse protected retry retains every unit",locked_before,core.items.collections.projection(core.enemies,{"session":scope,"context":locked.actor},core.enemies._operations[actors_made.back()].inventory))
+	check("corpse protected retry retains every unit",locked_before,core.items.collections.projection(core.enemies,{"session":scope,"context":locked.actor},core.enemies._residents[actors_made.back()].inventory))
 	check("corpse protected item remains equipped",true,locked_before.entries[0].state.equipped)
 	retire_representation(locked.actor)
 	var unsupported := spawn("miss")
@@ -237,10 +268,40 @@ func review_player(shell: Control, fixture: Dictionary) -> Dictionary:
 	await real_location_course(shell)
 	if DisplayServer.get_name() != "headless": await render_review(shell,fixture.merged({"interactive_review":preview},true),[source.actor,empty.actor,quest.actor,blocked.actor,locked.actor])
 	core.corpses.faults.clear(); core.enemies.faults.clear()
+	observations.preparations = core.corpses.probe.duplicate(true)
 	var result := terminal(fixture)
 	result.fixture = "corpse-preparation-v1"
 	if preview: write(str(fixture.sandbox).path_join("result.json"),JSON.stringify(result,"	"))
 	return result
+func _visible_recovery(actor: String) -> void:
+	var visuals: Node = shell_owner.corpse_visuals
+	var prefs: RefCounted = visuals.preferences
+	var camera := Camera3D.new()
+	contact_course.add_child(camera)
+	var target: Vector3 = visuals.instances[actor].root.global_position
+	camera.global_position = target+Vector3(0,1,1)
+	camera.look_at(target)
+	var viewport: Viewport = visuals.get_viewport()
+	var view := preload("res://scripts/av/view_camera.gd")
+	var prior: Dictionary = viewport.get_meta(view.KEY,{})
+	view.bind(viewport,camera,camera)
+	var messages := []
+	var collect := func(id: String): messages.append([id,corpse(id).ready])
+	visuals.visible_death.connect(collect)
+	prefs.select(prefs.DEATH_TEXT,true)
+	visuals.synchronize()
+	check("no premature death text",[],messages.duplicate())
+	check("corpse checked QUEST recovery",true,core.corpses.resume(scope,actor).ready)
+	visuals.synchronize()
+	core.corpses.resume(scope,actor)
+	visuals.synchronize()
+	check("single visible finalized death",[[actor,true]],messages)
+	visuals.visible_death.disconnect(collect)
+	prefs.select(prefs.DEATH_TEXT,false)
+	view.unbind(viewport,camera)
+	if not prior.is_empty(): viewport.set_meta(view.KEY,prior)
+	camera.free()
+
 func render_review(shell: Control, fixture: Dictionary, actors: Array) -> void:
 	# Actual production representation in the actual checked physics course.
 	shell_owner.corpse_visuals.diagnostic_labels = true

@@ -1,6 +1,7 @@
 extends "res://tests/ground_course.gd"
 ## This controlled contact course has no LOC mechanism provider.
-func mechanism_owner() -> Node: return null
+func mechanism_owner(_ticket := {}) -> Node: return null
+func layout_offset(_ticket: Dictionary) -> Vector3: return Vector3.ZERO
 ## Controlled LOC/NPC observations, measured native Jolt colliders. Real MOVE
 ## placement and resolved view, CORE/DATA/TIME/ITEM lifecycle remain in use.
 var actors := {}

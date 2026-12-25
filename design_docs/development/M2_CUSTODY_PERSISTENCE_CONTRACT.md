@@ -184,3 +184,17 @@ iteration order. Old history-based native NPC saves have no migration.
 See the [population contract](DUNGEON_POPULATION_CONTRACT.md) and P1 execution
 ledger for actual coverage. Special custody/loot/effects and full reset/QUEST
 boundaries are not supplied by this ordinary contribution.
+
+## IMP-029 detached remains
+
+Visit planning excludes a still-bound defeated NPC only after COMBAT
+checks the current death, readiness, support and ITEM container owner.
+Departure removes the active target, context, lift subscription and NPC
+representation. Keep the settled body, CHAR fact and exact ITEM collection
+under their existing owners. Offsite writes affect only this custody.
+[Reattachment](../../main_project/scripts/combat/corpse_preparation.gd)
+validates the settled support at the fresh ticket and reinstates the
+defeated NPC metadata without spawning a living body. Ordinary resets
+still process released residents. A release while away keeps the body for
+the next visit. Native SAVE refuses this detached state. No durable
+quest restore is implied by the supported ordinary lift reader.

@@ -1,4 +1,4 @@
-# QUEST runtime · IMP-028 Increments 2–4 and IMP-029 Increments 1–2
+# QUEST runtime · IMP-028 Increments 2–4 and IMP-029 Increments 1–3
 
 [Static definitions](DEFINITIONS.md) stay detached and inspection-only. CORE
 constructs [one executor](runtime.gd) and its [domain calls](execution_ports.gd)
@@ -207,8 +207,8 @@ character carrying that fact remains unsupported for that session pending
 IMP-038. Never clear history to make a save succeed. Ordinary quest-free
 saves and `base/dungeon-flags` keep their schema and restoration path.
 See [committed time and outcomes](#committed-time-and-outcomes) below.
-Logical generation,
-offers, rewards and faction qualification await IMP-029 through IMP-032.
+See [death and ending](#death-and-ending) for bound actors. Offers,
+rewards and faction qualification await IMP-030 through IMP-032.
 
 ## Committed time and outcomes
 
@@ -329,7 +329,7 @@ The participant must outlive its obligations. A missing marker suspends
 the quest and keeps the site and member. Restore compatible geometry
 before retry. A failed permanent requirement needs explicit recovery.
 
-Projection `quest-execution-4` checks current content, identities, source
+Projection `quest-execution-5` checks current content, identities, source
 guards, compatible capacity, member needs, pending crossings and WORLD
 contributions before reattachment. Scene handles, subscriptions, type
 cache and search scratch are derived. A new callback needs the current
@@ -385,5 +385,39 @@ handle. Existing rows and blocked members receive no duplicate work.
 It never serializes scene objects or replays clicks.
 The controlled image alone cannot recreate missing physical owners.
 A native pre-quest save remains usable. Active resources and unsupported
-story history still block capture. No native schema, receipt journal, quest
-death acknowledgment or migration is introduced here.
+story history still block capture. There is no native quest schema or migration.
+
+## Death and ending
+
+[Bound death rules](DEFINITIONS.md#bound-death-rules) compile once to
+member → objective and member → original item indexes. NPC records the
+binding before availability. CHAR calls QUEST only for committed health
+loss through ordinary intake or lethal settlement. A fully absorbed hit,
+a miss and a prevention leaving at least the original health do nothing.
+No task executes on CHAR's stack. The first injury sets the authored
+local and wakes its instance. Death captures the current milestone
+eligibility and attribution before retirement notifications. The killed
+reaction runs in the deferred COMBAT handoff. Scripts observe the
+committed locals through the normal ordered pass.
+
+| Owner and record | Consumers and release |
+| --- | --- |
+| QUEST group references and milestone latches | The instance compares confirmed deaths against the first committed true assignment. Release with that instance. No clock tie or reply time changes the verdict. |
+| QUEST first injury revision and per-role defeat | Objective count, recovery, corpse grant and ending checks. Retain the CHAR source revision, source/cause/component, event, actor, corpse and eligibility while bound. A committed defeat occupies one role. Count only that group's named members. Release on ending. |
+| COMBAT phase and wait | QUEST checks the live CORE runtime, locked content, character, instance, role, actor and CHAR fact. COMBAT retains only outstanding preparation and strips the packet, phase set and wait state on readiness. Retirement cancels unfinished work. |
+| COMBAT retained remains and NPC detached actor | Keep placement, original support and equipment/custody anchors across visit resets. No living body, AI or active loot route while parked. Rebind on return against fresh layout geometry. A body released while away returns once to ordinary visit ownership. A later ordinary reset or session teardown retires it. |
+| ITEM link and current unit | First access, movement, use and ending. Reclaim that ID or make it permanent. Never use a matching title as identity. Release the link after disposition. Later actions use normal task receipts through suffix consumption. |
+
+Ending waits for required preparation. Existing outcome and Journal
+commit precede cleanup. The members step releases only the instance's
+bindings. ITEM reconciles against remaining live links, so a lost reply
+after reclaim cannot delete another unit. A missing owner, unrecognized
+custody or active loot lease blocks the relevant mutation.
+
+The controlled projection requires the same live owners. A matching
+COMBAT preparation can still be pending. Replacement does not replay
+first injury, the kill, prior grants or the combat transaction. Missing
+links and divergent owner state are rejected before replacement. This
+projection cannot restore a new process. Native capture continues to
+refuse active QUEST, unsupported history, detached remains and unfinished
+work. IMP-038 owns durable quest bindings.

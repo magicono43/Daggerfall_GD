@@ -1042,7 +1042,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 		_commit({"ready":false,"phase":"replacement"},vital_bindings.reason)
 		_cleanup_scope(_state.session,"failure")
 		return true
-	var corpse_bindings: Dictionary = corpses.bind_services(_state.session,result.services)
+	var corpse_bindings: Dictionary = corpses.bind_services(self,_state.session,result.services,quests)
 	if corpse_bindings.ok: corpse_bindings = interactions.bind_services(_state.session,result.services)
 	if not corpse_bindings.ok:
 		_commit({"ready":false,"phase":"replacement"},corpse_bindings.kind)

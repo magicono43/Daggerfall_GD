@@ -24,6 +24,7 @@ func capture_records(owner: Object, scope: String) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var core: RefCounted = a._core.get_ref()
 	if owner != core.provider or scope != core.snapshot().session or not core.snapshot().ready or core.gates.simulation() or a._busy or not a._permit.is_empty(): return fail("Current gated settled corpse boundary required.")
+	if not a.parked.is_empty(): return fail("Detached quest remains require quest binding support before saving.")
 	var deaths := {}
 	for actor in a._deaths:
 		var state: Dictionary = a._deaths[actor]

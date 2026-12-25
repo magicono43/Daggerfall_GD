@@ -384,3 +384,46 @@ See [Tower](../../tests/fixtures/quest/tower.txt),
 no automatic legacy import. Existing verified imports keep their previous
 inspection and execution limits. Unsupported profiles, destinations and
 providers stay closed. A published definition is never an automatic start.
+
+### Bound death rules
+
+The [Castle example](../../tests/fixtures/quest/remains.txt) adds these
+optional fields to a bound foe. Each role names exactly one actor.
+
+```json
+{
+  "injured": "wounded",
+  "objective": {
+    "members": ["defender", "sentinel"],
+    "target": 1,
+    "credit": "player",
+    "after": "arrived",
+    "killed": "fell",
+    "alternative": "missed"
+  }
+}
+```
+
+Declare a shared objective once on one included member. No actor can
+occupy two positions or participate in multiple groups. Choose a positive
+integer up to the number of members. Use `any` for any confirmed death.
+Omit `after` to count from binding. Otherwise the first true assignment to
+that local variable starts eligibility. Clearing it later does not reverse
+the milestone. Each optional per-actor `injured` variable is set at first
+actual health loss. Keep this variable distinct from the group's milestone
+and reactions. QUEST sets the shared `killed` variable when the count
+reaches the target and `alternative` on an ineligible death. Use
+`condition @quest:when@1 missed` and `operation @quest:fail@1` in a
+rising task if that should fail the quest. A condition added later can
+read the same facts. The engine gives no automatic reward or ending.
+
+A bound readable item with `"source":"corpse","foe":"defender"` is a
+required original drop. Use `"source":"grant","foe":"defender"` with one
+`operation @quest:give@1 note` for a later grant. Every grant needs its
+own item symbol. Use single neutral books with explicit use and permanent
+or reclaim ending, just like carried links. Keep `cleanup members` before
+`cleanup item`. A missing or unready body rejects a later action into
+recovery. Script its trigger after the relevant death. Detached settled
+custody can receive the unit, with access deferred until reattachment.
+No arbitrary death callback, loot redirection or loss substitution is
+available. Existing one-member declarations require no edits.

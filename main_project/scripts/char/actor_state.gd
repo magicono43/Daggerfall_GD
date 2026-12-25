@@ -1164,6 +1164,12 @@ func death_fact_current(scope: String, actor: String, event: Dictionary) -> bool
 	var state: Dictionary = record.get("lethal",{})
 	return record.session == scope and record.current.health == 0 and not event.is_empty() and state.get("dead") == event and (state.get("schema") == "lethal-state-v2" or state.get("events",{}).get(event.get("caller"),{}).get(event.get("operation"),{}).get("phase") == "dead")
 
+func death_source(scope: String, actor: String, event: Dictionary) -> Dictionary:
+	if not death_fact_current(scope,actor,event): return {}
+	var state: Dictionary = _actors[actor].record.lethal
+	var fact: Dictionary = state.fact if state.schema=="lethal-state-v2" else state.events[event.caller][event.operation].result
+	return {"attribution":fact.attribution.duplicate(true),"revision":fact.revision}
+
 func terminal_projection(scope: String, actor: String) -> Dictionary:
 	var view := vital_projection(scope,actor)
 	if not view.ok: return view
@@ -1365,6 +1371,8 @@ func _intake(owner: Object, request: Dictionary) -> Dictionary:
 	candidate.vitals.receipts[request.caller][request.operation] = {"request":request,"result":result.duplicate(true),"acknowledged":false}
 	candidate.vitals.receipt_count += 1
 	entry.record = candidate
+	if request.pool=="health" and before>after:
+		_core.get_ref().quests.deaths.injury(self,result)
 	_sync_vital_hold(request.actor)
 	_protection_phase = "notify"
 	if result.has("shield"): _core.get_ref().timed_effects.shields.notify(self,request)

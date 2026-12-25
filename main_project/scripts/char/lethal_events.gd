@@ -190,6 +190,7 @@ func resolve(r: Dictionary, shield: Dictionary = {}) -> Dictionary:
 	record.revision += 1
 	e.result["revision"] = record.revision
 	state.active = {}
+	if e.result.before>e.result.after: core.quests.deaths.injury(a,e.result)
 	if e.phase == "dead" and r.caller != "char-exhaustion": core.confirm_actor_death(r.session,a,r.actor,state.dead)
 	if a._actors.has(r.actor) and a._actors[r.actor].record.session == r.session: a._sync_vital_hold(r.actor)
 	a._protection_phase = "notify"

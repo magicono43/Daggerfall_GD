@@ -126,3 +126,4 @@ text-catalog-v1,text-token-v1,save-slots,en,load.complete.ui,add,en,false,false,
 text-catalog-v1,text-token-v1,save-slots,en,load.complete.input,add,en,false,false,,false,Preparing a fresh input handoff. Gameplay remains suspended.
 text-catalog-v1,text-token-v1,save-slots,en,load.complete.presentation,add,en,false,false,,false,Preparing the restored view. Gameplay remains suspended.
 text-catalog-v1,text-token-v1,save-slots,en,result.cleanup_failed,add,en,false,false,,false,Cleanup incomplete. Use Retry Cleanup or Quit. New entry remains blocked.
+text-catalog-v1,text-token-v1,save-slots,en,result.quest_state,add,en,false,false,,false,"This build cannot save quest progress. Continue playing or load an earlier save."

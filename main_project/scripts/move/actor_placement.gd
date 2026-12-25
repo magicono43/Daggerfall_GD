@@ -40,6 +40,11 @@ func capture_death(owner: RefCounted, scope: String, actor: String, ticket: Dict
 func native_validate_corpse(owner: Object, packet: Dictionary, s: Dictionary) -> Dictionary:
 	var core: RefCounted = _core.get_ref()
 	if owner != core.placement.persistence or not core.reconstruction.participant_current(owner,packet) or packet.phase != "placement" or not core.corpses.current(packet.ticket.scope,s.actor): return failure("stale_native_corpse")
+	return validate_remains(core.corpses,s)
+
+func validate_remains(owner: RefCounted, s: Dictionary) -> Dictionary:
+	var core: RefCounted = _core.get_ref()
+	if owner!=core.corpses or not core.corpses.current(s.session,s.actor): return failure("stale_corpse_geometry")
 	var ticket: Dictionary = s.source.layout_ticket
 	var ready: Dictionary = assembly.readiness(ticket)
 	if not ready.get("collision_ready",false) or not ready.get("activated",false): return failure("native_corpse_geometry_unavailable")

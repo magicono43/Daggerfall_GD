@@ -26,7 +26,14 @@ func supports(command: String) -> bool:
 	return command=="@quest:say" and shell!=null and shell.get_ref()!=null
 
 func resource(value: Dictionary) -> bool:
-	if value.kind=="foe" and value.has("bound"): return core.get_ref().quests.sites.participant()==core.get_ref().quest_members
+	if value.kind=="foe" and value.has("bound"):
+		var c: RefCounted = core.get_ref()
+		if c.quest_members==null or c.quests.sites.participant()!=c.quest_members or not c.corpses.quest_provider(c.quests,c.gates.session): return false
+		var defs: RefCounted = c.actors.definitions
+		var enemy: Dictionary = defs.query("npc.archetypes","catalog",value.bound.archetype)
+		if not enemy.ok: return false
+		var policy: Dictionary = defs.query("combat.corpses","profiles",enemy.record.value.get("corpse",""))
+		return policy.ok and c.corpses.supports_quest_work(policy.record.value.work)
 	if value.kind=="item": return value.has("bound") and supports("cleanup-item")
 	if value.kind=="person" and value.has("bound"): return core.get_ref().placed_people!=null
 	if value.kind=="place":
@@ -76,7 +83,7 @@ func disposition(_id: int) -> bool:
 	var c: RefCounted = core.get_ref()
 	var q: RefCounted = c.quests._instances.get(_id)
 	if q==null or q.state.sites.is_empty(): return true
-	if c.world.crossing.busy(): return false
+	if c.world.crossing.busy() or not c.quests.deaths.settled(q): return false
 	for key: Array in c.enemies.quest.unfinished:
 		if key[0]==_id: return false
 	return true

@@ -36,8 +36,10 @@ func register(q: RefCounted) -> void:
 			call_deferred("supply",c.gates.session,c.world._ticket.serial,key,handle)
 
 func crossed(result: Dictionary) -> void:
-	if roles.is_empty() or not result.get("ok",false): return
+	if not result.get("ok",false): return
 	var c: RefCounted = _core.get_ref()
+	if not c.enemies.quest.released_bodies.is_empty(): c.enemies.quest.restore_released(self)
+	if roles.is_empty(): return
 	for key in rows.keys():
 		if not live(rows[key]): _detach(key)
 	for key in roles:
@@ -135,7 +137,7 @@ func commit_member(request: Dictionary, report: Dictionary) -> bool:
 		if not made.ok:
 			_unavailable = made.get("kind","") in ["rejected","recovery","unsupported_shape_or_pose","banished-source","cancellation_recovery","unsupported_player_level","slot_archetype_mismatch","layout_or_slot_unavailable"]
 			return false
-		q.state.foes[role] = made.actor
+		if q.state.foes.get(role)!=made.actor: return false
 		rows[key] = {"request":request,"enemy":made.actor}
 		_revision += 1
 		return true

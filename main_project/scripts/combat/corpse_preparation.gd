@@ -16,6 +16,22 @@ var _visuals: WeakRef
 var _work_candidate: WeakRef
 var _work_provider: WeakRef
 var _work_scope := ""
+var _quest: WeakRef
+var parked := {}
+# One alarm per pending reply, never per-frame polling. Manual recovery
+# after timeout gets a synchronous decision, never a renewed wait.
+const WAIT_SECONDS := 5.0
+const QUEST_PHASES := ["first-injury","killed","original-items"]
+
+static func supports_quest_work(work: Array) -> bool:
+	var last := -1
+	for phase in work:
+		var index := QUEST_PHASES.find(phase)
+		if index<=last: return false
+		last = index
+	return true
+var _alarms := {}
+var probe := {}
 var faults := {} # Failure-only DEV seam; cannot authorize work.
 var persistence: RefCounted
 signal changed(fact: Dictionary)
@@ -48,7 +64,9 @@ func capture(owner: RefCounted, fact: Dictionary, source: Dictionary) -> Diction
 					s.placement = placed
 					bind_support(s)
 	else: s.reason = "required-death-policy"
-	changed.emit(projection(fact.session,fact.actor))
+	if core.enemies.quest.bound(s.actor):
+		s.quest = core.quests.deaths.capture(self,s,core.enemies.quest.actors[s.actor])
+		s.required = QUEST_PHASES
 	call_deferred("resume",fact.session,fact.actor)
 	return projection(fact.session,fact.actor)
 
@@ -100,7 +118,7 @@ func _pending(s: Dictionary, reason: String, failed := true, detail := "") -> Di
 	var result := projection(s.session,s.actor)
 	if reason_changed: _core.get_ref().diagnostic.emit("Remains preparation for "+s.actor+": "+reason+("; "+detail if not detail.is_empty() else ""))
 	changed.emit(result)
-	return result.merged({"ok":false})
+	return result.merged({"ok":false},true)
 func _request(s: Dictionary, stage: String, fields: Dictionary) -> Dictionary:
 	if not s.requests.has(stage): s.requests[stage] = {"session":s.session,"context":s.actor,"request":"death-"+JSON.stringify([s.corpse,stage]).sha256_text()}.merged(fields,true)
 	return s.requests[stage].duplicate(true)
@@ -127,9 +145,12 @@ func resume(scope: String, actor: String) -> Dictionary:
 	if _busy: return failure("busy")
 	if not current(scope,actor): return failure("stale_death")
 	var s: Dictionary = _deaths[actor]
-	if s.ready: return projection(scope,actor)
+	if s.ready or _alarms.has(actor): return projection(scope,actor)
 	_busy = true
+	var started := Time.get_ticks_usec() if not probe.is_empty() else 0
 	var result := _advance(s)
+	if started>0 and probe.get("calls",[]).size()<32:
+		probe.calls.append([s.actor,s.state,Time.get_ticks_usec()-started])
 	_busy = false
 	return result
 
@@ -145,12 +166,16 @@ func pending_preparations(scope: String) -> Array:
 func recovery_preparations(scope: String) -> Array:
 	var pending: Array = []
 	for actor in _deaths:
-		if current(scope,actor) and not _deaths[actor].ready and _deaths[actor].state in ["failed-with-recovery","pending-required-work"]: pending.append(actor)
+		if current(scope,actor) and not _deaths[actor].ready and _deaths[actor].state=="failed-with-recovery": pending.append(actor)
 	return pending
 
-func retry_preparations(scope: String) -> Dictionary:
+func retry_preparations(scope: String, expected := {}) -> Dictionary:
 	if scope != _core.get_ref().snapshot().session or _busy: return failure("stale_or_busy")
-	for actor: String in pending_preparations(scope):
+	if not expected.is_empty():
+		var s: Dictionary = _deaths.get(expected.get("actor"),{})
+		if s.is_empty() or s.corpse!=expected.get("corpse") or s.revision!=expected.get("revision") or s.state!="failed-with-recovery": return failure("obsolete_retry")
+	for actor: String in recovery_preparations(scope):
+		if not expected.is_empty() and actor!=expected.actor: continue
 		var retried := resume(scope,actor)
 		if not retried.get("ready",false): return retried.merged({"ok":false},true)
 	return {"ok":true}
@@ -164,18 +189,21 @@ func _advance(s: Dictionary) -> Dictionary:
 		s.placement = placed.duplicate(true)
 		bind_support(s)
 	s.state = "prepared"
-	for obligation: String in s.policy.work:
+	for obligation: String in ([] if s.has("quest") else s.policy.work):
 		if s.work.has(obligation): continue
-		if _work_provider == null or _work_scope != s.session or _work_provider.get_ref() == null: return _pending(s,"required-death-work-provider",false)
+		if _work_provider == null or _work_scope != s.session or _work_provider.get_ref() == null: return _pending(s,"required-death-work-provider")
 		var packet := {"session":s.session,"actor":s.actor,"corpse":s.corpse,"event":s.event.duplicate(true),"phase":obligation}
 		var monitor := preload("res://scripts/rule/formula_error_monitor.gd").new()
 		OS.add_logger(monitor)
-		var ack: Variant = _work_provider.get_ref().corpse_work(packet)
+		var ack: Variant = _work_provider.get_ref().corpse_work(packet.duplicate(true))
+		var committed: Variant = false
+		if ack is Dictionary and ack.get("ok")==true and ack.get("request")==packet and ack.get("receipt") is Dictionary:
+			committed = _work_provider.get_ref().corpse_committed(packet.duplicate(true),ack.receipt.duplicate(true))
 		OS.remove_logger(monitor)
-		if not monitor.errors.is_empty() or not core._plain_data(ack,true): return _pending(s,"malformed-death-work",false)
+		if not monitor.errors.is_empty() or not core._plain_data(ack,true): return _pending(s,"malformed-death-work")
 		if not current(s.session,s.actor): return failure("stale_death")
-		if not ack is Dictionary or ack.get("ok") != true or ack.get("request") != packet or not ack.get("receipt") is Dictionary or ack.receipt.is_empty(): return _pending(s,"required-work-"+obligation,false)
-		s.work[obligation] = ack.duplicate(true) # Skip completed phases on retry.
+		if not committed is bool or not committed or ack.receipt.is_empty(): return _pending(s,"required-work-"+obligation)
+		s.work[obligation] = true # Only the outstanding suffix needs this cursor.
 	var bound: Dictionary = core.items.bind_corpse_destination(core.enemies,s.session,s.actor,s.corpse)
 	if not bound.ok: return _pending(s,bound.kind)
 	if s.container.is_empty():
@@ -184,6 +212,9 @@ func _advance(s: Dictionary) -> Dictionary:
 		s.container = created.collection.id.duplicate(true)
 		core.items.collections.release_delivery(core.enemies,s.requests.container)
 		s.requests.erase("container")
+	if s.has("quest"):
+		var answer := _quest_work(s)
+		if not answer.is_empty(): return answer
 	if not s.source.inventory.is_empty():
 		var context := {"session":s.session,"context":s.actor,"actor":s.actor,"layout":s.source.layout,"inventory":s.source.inventory}
 		if s.source.layout != "none":
@@ -229,11 +260,66 @@ func _advance(s: Dictionary) -> Dictionary:
 	for stage: String in s.cleanup:
 		core.items.equipment.release_delivery(core.enemies,s.requests[stage])
 	s.cleanup.clear(); s.transfers.clear(); s.requests.clear(); s.work.clear()
+	if s.has("quest"):
+		core.quests._wake(s.quest.key[0])
+		s.erase("quest")
+		s.erase("required")
+		s.erase("waited")
 	changed.emit(projection(s.session,s.actor))
 	if current(s.session,s.actor): remains_ready.emit(projection(s.session,s.actor))
 	return projection(s.session,s.actor)
 ## Only a composed explicitly labelled QUEST participant may submit work. No
 ## script interpreter or general callback permission is implied by this seam.
+func quest_provider(r: RefCounted, scope: String) -> bool:
+	return scope==_work_scope and _quest!=null and _quest.get_ref()==r and r==_core.get_ref().quests
+
+func _quest_work(s: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not quest_provider(c.quests,s.session) or s.quest.is_empty(): return _pending(s,"missing-quest-provider")
+	# Preserve authored phase order. Unsupported phases fail closed.
+	if not supports_quest_work(s.policy.work): return _pending(s,"unsupported-death-work")
+	var provider: RefCounted = c.quests.deaths
+	for phase: String in s.required:
+		if s.work.has(phase): continue
+		var p: Dictionary = s.quest.merged({"phase":phase,"revision":s.revision})
+		var fault: String = faults.get(s.actor,{}).get(phase,"")
+		if fault=="failed": return _pending(s,"quest-refused")
+		var ack: Dictionary = {"status":"pending","request":p} if fault=="pending" else provider.submit(self,p.duplicate(true))
+		if not current(s.session,s.actor): return failure("stale_death")
+		if ack=={"status":"pending","request":p}:
+			if s.get("waited",false): return _pending(s,"quest-timeout")
+			s.waited = true
+			var timer: SceneTreeTimer = Engine.get_main_loop().create_timer(faults.get("wait_seconds",WAIT_SECONDS),true,false,true)
+			_alarms[s.actor] = timer
+			timer.timeout.connect(_timeout.bind(s.session,s.actor,s.corpse,timer.get_instance_id()),CONNECT_ONE_SHOT)
+			if fault!="pending": call_deferred("wake",provider,s.session,s.actor,s.corpse,s.revision+1)
+			return _pending(s,"awaiting-quest",false)
+		if fault=="lost": return _pending(s,"quest-reply-lost")
+		if fault=="stale" and ack.has("request"): ack.request.revision -= 1
+		if not provider.acknowledged(self,p,ack): return _pending(s,"invalid-quest-"+phase)
+		s.work[phase] = true
+	return {}
+
+func wake(provider: RefCounted, scope: String, actor: String, corpse: String, revision: int) -> bool:
+	if not current(scope,actor) or provider!=_core.get_ref().quests.deaths or not _alarms.has(actor) or _busy: return false
+	var s: Dictionary = _deaths[actor]
+	if s.revision!=revision or s.corpse!=corpse or s.ready: return false
+	_alarms.erase(actor)
+	resume(scope,actor)
+	return true
+
+func _timeout(scope: String, actor: String, corpse: String, alarm: int) -> void:
+	if not current(scope,actor) or not _alarms.has(actor) or _alarms[actor].get_instance_id()!=alarm: return
+	var s: Dictionary = _deaths[actor]
+	if s.corpse!=corpse or s.ready: return
+	_alarms.erase(actor)
+	_pending(s,"quest-timeout")
+
+func association(actor: String) -> Dictionary:
+	var s: Dictionary = _deaths.get(actor,parked.get(actor,{}))
+	if s.is_empty(): return {}
+	return {"session":s.session,"actor":actor,"event":s.event.duplicate(),"corpse":s.corpse,"ready":s.ready,"container":s.container.duplicate(),"work":s.work.duplicate()}
+
 func bind_work(owner: Object, scope: String) -> bool:
 	var core: RefCounted = _core.get_ref()
 	if _work_candidate == null or owner != _work_candidate.get_ref() or scope != core.snapshot().session or not owner.has_method("corpse_work"): return false
@@ -247,8 +333,6 @@ func intake_route(owner: Object, scope: String, actor: String, grant: String, ki
 	# Routing does not manufacture items. QUEST must authorize actual ITEM intake
 	# and deliver its receipt before acknowledging original required work.
 	var route := {"session":scope,"actor":actor,"corpse":s.corpse,"grant":grant,"kind":kind,"container":s.container.duplicate(true),"intake_available":false,"reason":"required-QUEST-ITEM-intake-provider"}
-	if s.late.has(grant): return s.late[grant].duplicate(true) if s.late[grant].kind == kind else failure("grant_conflict")
-	s.late[grant] = route
 	return route
 func access(scope: String, actor: String) -> Dictionary:
 	if not current(scope,actor): return failure("stale_death")
@@ -276,6 +360,17 @@ func report_empty(owner: Object, scope: String, actor: String) -> bool:
 	if not s.ready or not s.empty or s.presentation.get("empty_dismissed",false): return false
 	s.presentation.empty_dismissed = true
 	return true
+
+func contents_changed(owner: RefCounted, actor: String) -> void:
+	var c: RefCounted = _core.get_ref()
+	var s: Dictionary = _deaths.get(actor,parked.get(actor,{}))
+	if owner!=c.items.quest or s.is_empty() or not s.ready: return
+	s.empty = c.items.collections._members[c.items._id_key(s.container)].is_empty()
+	s.presentation.erase("empty_dismissed")
+	s.revision += 1
+	if parked.has(actor): return
+	utility_revision += 1
+	changed.emit(projection(s.session,actor))
 
 func refresh_empty(scope: String, actor: String) -> void:
 	if not current(scope,actor) or not _deaths[actor].ready: return
@@ -305,8 +400,60 @@ func save_status(scope: String) -> Dictionary:
 func depart_visit(owner: RefCounted, scope: String) -> void:
 	var c: RefCounted = _core.get_ref()
 	if owner != c.enemies or scope != c.snapshot().session or not c.crossing_current(c.world.visit.ticket()): return
-	_release_deaths(scope)
-func _release_deaths(scope: String) -> void:
+	_release_deaths(scope,true)
+
+func can_park(owner: RefCounted, actor: String) -> bool:
+	var c: RefCounted = _core.get_ref()
+	var s: Dictionary = _deaths.get(actor,{})
+	if owner!=c.enemies or not s.get("ready",false) or not s.late.is_empty() or not current(s.session,actor) or not support_current(s): return false
+	var read: Dictionary = c.items.collections.contents_summary(s.session,s.container)
+	return read.ok and read.owner==s.corpse and read.context==s.corpse and not s.has("quest")
+
+## Preserve shape, sole and the original bounded drop. A lift may be at
+## a different height this visit. Only the same member, definition and
+## source record can carry the old local point. MOVE still checks contact.
+func return_placement(s: Dictionary, ticket: Dictionary) -> Dictionary:
+	var p: Dictionary = s.placement.duplicate(true)
+	p.layout_ticket = ticket.duplicate(true)
+	if not Lift.attached(p): return p
+	var assembly: Node = _core.get_ref().enemies.placement.assembly
+	var loc: Node = assembly.mechanism_owner(ticket)
+	if not is_instance_valid(loc): return {}
+	p.support.ticket = ticket.duplicate(true)
+	p.support.visit = loc.visit()
+	var frame := Lift.frame(assembly,ticket,p.support)
+	if frame.is_empty(): return {}
+	Lift.project(p,frame.pose)
+	return p
+
+func reattach(owner: RefCounted, actor: String, ticket: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	var s: Dictionary = parked.get(actor,{})
+	if owner!=c.enemies.quest or s.is_empty() or ticket!=c.world._ticket or s.source.layout_ticket.request.layout!=ticket.request.layout or not c.actors.death_fact_current(s.session,actor,s.event): return false
+	var previous: Dictionary = s.source.layout_ticket
+	var saved: Dictionary = s.placement
+	s.source.layout_ticket = ticket.duplicate(true)
+	s.placement = return_placement(s,ticket)
+	if s.placement.is_empty():
+		s.source.layout_ticket = previous
+		s.placement = saved
+		return false
+	_deaths[actor] = s
+	var checked: Dictionary = c.enemies.placement.validate_remains(self,s)
+	if not checked.ok:
+		s.source.layout_ticket = previous
+		s.placement = saved
+		_deaths.erase(actor)
+		return false
+	s.placement.merge(checked,true)
+	s.revision += 1
+	parked.erase(actor)
+	_contexts[actor] = actor
+	_contexts[s.corpse] = actor
+	utility_revision += 1
+	return true
+
+func _release_deaths(scope: String, leaving := false) -> void:
 	if _support_owner != null:
 		var loc: Node = _support_owner.get_ref()
 		if is_instance_valid(loc) and loc.support_moved.is_connected(_follow_support): loc.support_moved.disconnect(_follow_support)
@@ -315,6 +462,8 @@ func _release_deaths(scope: String) -> void:
 	for actor: String in _deaths.keys():
 		var death: Dictionary = _deaths[actor]
 		if death.session != scope: continue
+		if leaving and _core.get_ref().enemies.quest.parked.has(actor):
+			parked[actor] = death
 		_deaths.erase(actor)
 		remains_released.emit(actor,death.corpse)
 	_contexts.clear()
@@ -322,6 +471,10 @@ func _release_deaths(scope: String) -> void:
 func retire_scope(scope: String) -> void:
 	_release_deaths(scope)
 	_work_candidate = null; _work_provider = null; _work_scope = ""
+	_quest = null
+	parked.clear()
+	_alarms.clear()
+	probe.clear()
 
 func read_context(scope: String, context: String) -> bool:
 	return _contexts.has(context) and current(scope,_contexts[context])
@@ -350,12 +503,13 @@ func utility_subjects(scope: String, ticket: Dictionary) -> Dictionary:
 		result.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
 	return {"ok":true,"subjects":result}
 
-func bind_services(scope: String, services: Array) -> Dictionary:
+func bind_services(owner: RefCounted,scope: String,services: Array,runtime: RefCounted) -> Dictionary:
+	if owner!=_core.get_ref() or scope.is_empty() or scope!=owner.snapshot().session or runtime!=owner.quests: return failure("foreign-quest-provider")
 	_work_candidate = null
 	for service: Dictionary in services:
 		if not service.has("corpse_work"): continue
-		if _work_candidate != null or service.owner != "QUEST" or service.lifetime != "session" or service.get("ready") != true or service.corpse_work != {"contract":"corpse-work-v1","controlled":true} or not service.provider.has_method("corpse_work"): return failure("required-corpse-work-contract")
-		# Live QUEST enabling is intentionally unavailable until IMP-029.
+		if _work_candidate != null or service.owner != "QUEST" or service.lifetime != "session" or service.get("ready") != true or service.corpse_work != {"contract":"corpse-work-v1","controlled":true} or not service.provider.has_method("corpse_work") or not service.provider.has_method("corpse_committed"): return failure("required-corpse-work-contract")
 		_work_candidate = weakref(service.provider)
 	_work_scope = scope
+	_quest = weakref(runtime)
 	return {"ok":true}

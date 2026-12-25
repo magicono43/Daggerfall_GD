@@ -656,6 +656,7 @@ func _pickup(h) -> bool:
 	var saved: String = h.doorway
 	h.doorway = h.core.world._state.traversal.doorway
 	if not await _ordinary(h): return false
+	if FileAccess.file_exists(h.sandbox.path_join("quest-deaths")) and not await _fight(h): return false
 	h.check("door setup after pickup",true,await h._approach(false,start))
 	h.doorway = saved
 	return h.result().ok
@@ -713,6 +714,15 @@ func _ordinary(h) -> bool:
 	if not c.player_combat._drawn:
 		await Interact.new()._press(h,KEY_X)
 		await h.frames(100)
+	await _swing(h)
+	h.check("armed stock gesture","admitted",h.observations.swing.get("kind"))
+	h.observations.after_swing = [c.player_combat._active.duplicate(true),c.quests.view(1).foes,c.items.quest.links.keys(),c.gates.simulation(),h.shell.windows.top(),c.snapshot().status]
+	h.check("settled combat",true,c.player_combat._active.is_empty())
+	h.check("no false kill",true,c.quests.view(1).foes.size()==2 and c.items.quest.links.size()==1)
+	return h.result().ok
+
+func _swing(h) -> void:
+	var c: RefCounted = h.core
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_RIGHT
 	event.pressed = true
@@ -728,13 +738,147 @@ func _ordinary(h) -> bool:
 	event.pressed = false
 	h.host.get_viewport().push_input(event)
 	h.observations.swing = h.shell.player_combat_input.last_result.duplicate(true)
-	h.check("armed stock gesture","admitted",h.observations.swing.get("kind"))
 	for tick in 180:
 		await h.frames(1)
 		if c.player_combat._active.is_empty(): break
-	h.observations.after_swing = [c.player_combat._active.duplicate(true),c.quests.view(1).foes,c.items.quest.links.keys(),c.gates.simulation(),h.shell.windows.top(),c.snapshot().status]
-	h.check("settled combat",true,c.player_combat._active.is_empty())
-	h.check("no false kill",true,c.quests.view(1).foes.size()==2 and c.items.quest.links.size()==1)
+	await h.frames(4)
+
+func _fight(h) -> bool:
+	var c: RefCounted = h.core
+	var s: Dictionary = c.quests.view(1)
+	var actor: String = s.foes.defender
+	var group := FileAccess.get_file_as_string(h.sandbox.path_join("quest-deaths")).strip_edges()=="group"
+	var scope: String = c.gates.session
+	var p: Dictionary = c.enemies.placement.sensory_pose(scope,actor,c.world._ticket)
+	h.observations.fight = []
+	h.check("guard physical pose",true,p.ok)
+	h.check("loose pack and credit",true,c.quests._instances[1].definition.source.provider.provider=="@loose" and c.quests._instances[1].groups.defender.credit==("any" if group else "player") and not h.host.controller.mods.edit("lantern.pack","toggle").ok)
+	if not h.result().ok: return false
+	var body: Node = c.enemies.placement._bodies[actor].node
+	var foot: Vector3 = p.position-Vector3.UP*(p.shape.height*0.5+0.01)
+	h.check("guard in reach",true,await _member_aim(h,{"body":body,"point":foot,"role":actor},p.shape.height*0.5))
+	if not h.result().ok: return false
+	c.corpses.probe = {"calls":[]}
+	var possessions: Array = c.items.collections._records(c.enemies._residents[c.enemies._actors[actor]].inventory).map(func(row):return row.id)
+	await h.frames(2)
+	h.check("no preparation while idle",true,c.corpses.probe.calls.is_empty())
+	var interrupted := FileAccess.get_file_as_string(h.sandbox.path_join("quest-deaths")).strip_edges()=="recovery"
+	if interrupted:
+		c.corpses.changed.connect(_observe_pending.bind(h,actor),CONNECT_REFERENCE_COUNTED)
+		c.corpses.faults.wait_seconds = 0.2
+		c.corpses.faults[actor] = {"killed":"pending"}
+	if h.rendered: await h.capture(h.host,"guard")
+	for n in 32:
+		if c.enemies._defeated.has(actor) or c.snapshot().status!="alive": break
+		h.aim(body.global_position)
+		h.key(KEY_W,true)
+		await h.frames(3)
+		h.key(KEY_W,false)
+		await _swing(h)
+		h.observations.fight.append([h.observations.swing,c.actors.physical_projection(scope,actor).get("current"),c.actors.physical_projection(scope,c.player_actor).get("current"),h.shell.placement.snapshot().position,body.global_position])
+	var d: Dictionary = c.corpses.projection(scope,actor)
+	if interrupted and d.ok:
+		if not await _recover_death(h,d): return false
+		d = c.corpses.projection(scope,actor)
+	h.observations.preparation = c.corpses.probe.duplicate(true)
+	h.observations.death = [d,c.quests.view(1)]
+	h.check("confirmed player melee",true,d.get("ready",false) and c.quests.view(1).defeats.defender.source.attribution.source==c.player_actor)
+	if not h.result().ok: return false
+	h.check("surviving threat",true,c.enemies.sensory_actor(scope,s.foes.sentinel).ok and not c.enemies.sensory_actor(scope,actor).ok)
+	h.check("ordered reactions",true,c.quests.view(1).locals.fell==(not group) and c.quests.view(1).locals.wounded)
+	if not h.result().ok or not await _loot_guard(h,d): return false
+	var input := preload("res://tests/reading_inventory_cases.gd").new()
+	input._host = weakref(h)
+	var id: Dictionary = c.quests.view(1).objects.proof
+	var contents: Array = c.items.collections._records(d.container)
+	h.observations.first = contents.duplicate(true)
+	var ids: Array = contents.map(func(row):return row.id)
+	h.check("exact transferred IDs",true,possessions.all(func(unit):return unit in ids) and ids.size()==possessions.size()+1)
+	h.check("evidence with assigned possessions",true,contents.size()>1 and c.items.quest.on_body(c.quests._instances[1],"proof",actor))
+	if not h.result().ok: return false
+	if not await input._click("mode-remove") or not await input._click("item-remote-"+id.category+"-"+id.number): return false
+	await Interact.new()._press(h,KEY_ESCAPE)
+	await h.frames(5)
+	h.check("proof taken",true,c.items.inspect(scope,id).record.custody.context==c.player_actor)
+	return h.result().ok
+
+func _observe_pending(d: Dictionary,h,actor: String) -> void:
+	if d.actor!=actor or d.state!="pending-required-work": return
+	var c: RefCounted = h.core
+	var other: String = c.quests.view(1).foes.sentinel
+	h.observations.waiting = [d.work,remains_blocked(c,d),c.gates.simulation(),c.enemies.sensory_actor(d.session,other).ok]
+	h.check("pending death safe",true,d.work=={"first-injury":true} and remains_blocked(c,d) and c.gates.simulation() and c.enemies.sensory_actor(d.session,other).ok)
+	h.check("no reentrant advancement","busy",c.corpses.resume(d.session,actor).get("kind"))
+
+func remains_blocked(c: RefCounted,d: Dictionary) -> bool:
+	return not c.corpses.access(d.session,d.actor).ok and not c.enemies.sensory_actor(d.session,d.actor).ok
+
+func _recover_death(h,d: Dictionary) -> bool:
+	var c: RefCounted = h.core
+	var q: RefCounted = c.quests
+	var remains: RefCounted = c.corpses
+	var actor: String = d.actor
+	var scope: String = d.session
+	h.observations.paused_death = d
+	remains.changed.disconnect(_observe_pending)
+	h.check("pending observed",true,h.observations.has("waiting") and remains_blocked(c,d))
+	h.check("foreign provider rejected",false,remains.bind_services(self,scope,[],q).ok)
+	h.check("stale and counterfeit wake",true,not remains.wake(self,scope,actor,d.corpse,d.revision) and not remains.wake(q.deaths,scope,actor,d.corpse,d.revision+1))
+	h.check("duplicate confirmation",true,c.enemies.confirm_defeat(c.actors,scope,actor,d.event) and not q.view(1).defeats.defender.committed)
+	var image: Dictionary = q.snapshot()
+	var changed := image.duplicate(true)
+	if not changed.is_empty():
+		changed.active[0].state.defeats.defender.corpse = "other"
+		changed.erase("coherence")
+		changed.coherence = preload("res://scripts/quest/reconstruction.gd").Hash.digest(changed)
+	h.check("changed association refused",false,q.restore(c.provider,scope,changed))
+	h.check("reconstruct pending delivery",true,not image.is_empty() and q.restore(c.provider,scope,image))
+	if not h.result().ok: return false
+	for tick in 120:
+		if not remains._alarms.has(actor): break
+		await h.frames(1)
+	h.check("finite timeout",true,remains.projection(scope,actor).reason=="quest-timeout" and remains.recovery_preparations(scope)==[actor])
+	h.check("no new wait",true,remains.resume(scope,actor).reason=="quest-timeout" and remains._alarms.is_empty())
+	remains.faults[actor] = {"killed":"failed"}
+	h.check("immediate refusal","quest-refused",remains.resume(scope,actor).reason)
+	remains.faults[actor] = {"killed":"stale"}
+	h.check("mismatched reply",true,not remains.resume(scope,actor).ready and q.view(1).defeats.defender.committed)
+	remains.faults[actor] = {"original-items":"lost"}
+	var lost: Dictionary = remains.resume(scope,actor)
+	var prior: Dictionary = q.view(1)
+	h.check("lost reply after custody",true,lost.reason=="quest-reply-lost" and prior.objects.has("proof") and q.view(1).locals.fell and not remains.access(scope,actor).ok)
+	if not h.result().ok: return false
+	image = q.snapshot()
+	h.check("reconcile after reconstruction",true,q.restore(c.provider,scope,image))
+	h.terminals.clear()
+	await h.save_named("Unsettled Tower",false)
+	var rejection: Dictionary = h.observations["save-Unsettled Tower"]
+	h.check("quest refusal with recovery guidance",true,rejection.get("kind")=="unsettled" and rejection.get("blocker")=="quest_state" and h.shell.save_picker.feedback=="This build cannot save quest progress. Continue playing or load an earlier save.")
+	if not h.result().ok: return false
+	if h.shell.save_picker!=null and h.shell.save_picker.active(): h.shell.save_picker.back()
+	h.shell.render()
+	if h.rendered: await h.capture(h.host,"retry")
+	var rng: Dictionary = c.randomness.snapshot()
+	remains.faults.clear()
+	h.check("obsolete control rejected",false,remains.retry_preparations(scope,d).ok)
+	if not h.select_control("Reessayer la preparation"): return false
+	h.check("no replay on paused recovery",true,not c.gates.simulation() and remains.access(scope,actor).ok and c.randomness.snapshot()==rng and q.view(1).objects==prior.objects and q.view(1).defeats==prior.defeats and remains._deaths[actor].work.is_empty())
+	h.shell.render()
+	h.select_control("Resume")
+	await h.frames(5)
+	return h.result().ok
+
+func _loot_guard(h, d: Dictionary) -> bool:
+	await Interact.new()._press(h,KEY_2)
+	var node: Node = h.shell.interaction_targets.instances.get(d.corpse)
+	var p: Array = d.placement.position
+	h.check("find body",true,node!=null and await _member_aim(h,{"body":node,"point":Vector3(p[0],p[1],p[2]),"role":d.corpse},node.get_meta("centre_height")))
+	if not h.result().ok: return false
+	h.observations.open = await Interact.new()._click_entrance(h)
+	await h.frames(5)
+	var inv: RefCounted = h.shell.inventory_view
+	h.check("open specific remains",true,inv.active() and inv.context.remote.inventory==d.container)
+	if h.rendered and inv.active(): await h.capture(h.host,"later" if h.core.quests.view(1).objects.has("note") else "evidence")
 	return h.result().ok
 
 func _foe(c: RefCounted, actor: String) -> Dictionary:
@@ -745,16 +889,54 @@ func _foe(c: RefCounted, actor: String) -> Dictionary:
 	return {"ok":body.ok and c.enemies.scheduling_actor(scope,actor).ok and c.actors.attack_capabilities(scope,actor).ok and c.enemies.visual_actor(scope,actor).ok,
 		"current":body.get("current"),"equipment":equipment,"gear":resident.get("gear",{}).duplicate(true),"loot":resident.get("loot_result",{}).duplicate(true)}
 
+func _empty_and_refill(h,body: Dictionary) -> bool:
+	if not await _loot_guard(h,body): return false
+	var c: RefCounted = h.core
+	var q: RefCounted = c.quests
+	var id: Dictionary = q.view(1).objects.note
+	var input := preload("res://tests/reading_inventory_cases.gd").new()
+	input._host = weakref(h)
+	var remote: Dictionary = h.shell.inventory_view.context.remote.duplicate(true)
+	var lease: String = h.shell.inventory_view.context.world_access
+	if not await input._click("mode-remove"): return false
+	for row: Dictionary in c.items.collections._records(body.container):
+		if row.id==id: continue
+		if not await input._click("item-remote-"+row.id.category+"-"+row.id.number): return false
+	if not await input._click("item-remote-"+id.category+"-"+id.number): return false
+	h.check("empty before refill",true,c.corpses.projection(q.scope,body.actor).empty and c.items.collections._records(body.container).is_empty())
+	if not h.result().ok: return false
+	await Interact.new()._press(h,KEY_ESCAPE)
+	await h.frames(15)
+	var refreshed: Dictionary = c.corpses.projection(q.scope,body.actor)
+	var s: Dictionary = q.view(1)
+	h.observations.refill = [refreshed,s]
+	h.check("distinct grant renews empty body",true,s.objects.has("seal") and refreshed.ready and not refreshed.empty and refreshed.revision>body.revision and refreshed.corpse==body.corpse and c.items.collections._records(body.container).size()==1 and c.items.quest.on_body(q._instances[1],"seal",body.actor))
+	h.check("obsolete loot access",false,c.interactions.read_lease_current(c.interactions._player.get_ref(),remote.merged({"world_access":lease})))
+	return h.result().ok
+
 func _deliver(h) -> void:
 	var loc: RefCounted = h.core.quest_members
 	var q: RefCounted = h.core.quests
 	var s: Dictionary = q.view(1)
+	if s.defeats.has("defender"):
+		var body: Dictionary = h.core.corpses.projection(q.scope,s.foes.defender)
+		h.observations.returned_body = [body,s]
+		h.check("full settled placement and current tickets",true,body.get("ready",false) and body.placement.has_all(["sole","shape","correction_metres"]) and body.placement.get("layout_ticket")==h.core.world._ticket and body.placement.support.ticket==h.core.world._ticket)
+		h.check("return to the same looted body",true,body.get("ready",false) and body.corpse==s.defeats.defender.corpse and h.core.items.quest.on_body(q._instances[1],"note",s.foes.defender) and not h.core.items.quest.on_body(q._instances[1],"proof",s.foes.defender))
+		if not h.result().ok: return
+		if FileAccess.get_file_as_string(h.sandbox.path_join("quest-deaths")).strip_edges()!="recovery":
+			if not await _empty_and_refill(h,body): return
+			s = q.view(1)
 	for actor: String in s.foes.values():
+		if s.defeats.has("defender") and s.foes.defender==actor: continue
 		h.check("same vitals, equipment and loot",h.observations.combat[actor],_foe(h.core,actor))
 	h.observations.reattach = [loc.probe.duplicate(true),s,loc.rows.keys()]
 	h.check("both foes retained",true,s.foes==h.observations.supplied[0].foes and s.needed.is_empty() and h.core.enemies.quest.parked.is_empty())
-	h.check("same actor and letter, no second pickup",true,s.actors==h.observations.attach[1].actors and s.objects==h.observations.attach[1].objects and loc.rows.has([1,"keep","guide"]) and not loc.rows.has([1,"store","letter"]))
+	h.check("same actor and letter, no second pickup",true,s.actors==h.observations.attach[1].actors and s.objects.parcel==h.observations.attach[1].objects.parcel and loc.rows.has([1,"keep","guide"]) and not loc.rows.has([1,"store","letter"]))
 	if not h.result().ok: return
+	if s.defeats.has("defender") and not s.locals.fell:
+		if not await _second(h,s,true): return
+		s = q.view(1)
 	await Interact.new()._press(h,KEY_4)
 	h.check("find original person",true,await _member_aim(h,loc.rows[[1,"keep","guide"]],1.2))
 	if not h.result().ok: return
@@ -763,10 +945,67 @@ func _deliver(h) -> void:
 	await h.frames(4)
 	h.check("recipient asks for letter",true,h.shell.windows.top().get("data",{}).get("kind")=="quest-choice")
 	if not h.result().ok: return
+	var interrupted: bool = s.defeats.has("defender") and FileAccess.get_file_as_string(h.sandbox.path_join("quest-deaths")).strip_edges()=="recovery"
+	var previous: RefCounted = q.ports
+	if interrupted:
+		q.ports = CleanupLost.new(h.core)
+		q.ports.shell = previous.shell
 	await Interact.new()._press(h,KEY_ENTER)
 	await h.frames(12)
+	if interrupted:
+		h.check("journal before cleanup retry",true,q.outcome(1).get("status")=="success" and q._cleanup.has(1) and q.episodes.actions(1).has("check"))
+		if not h.result().ok: return
+		h.check("reconcile actual item owner",true,q.retry(h.core.provider,q.episodes.control(1),"check") and q._cleanup.is_empty())
+		q.ports = previous
+	if s.defeats.has("defender"):
+		var a: RefCounted = h.core.items
+		var proof: Dictionary = a.inspect(q.scope,s.objects.proof)
+		var remains: Dictionary = h.core.corpses.projection(q.scope,s.foes.defender)
+		h.check("permanent evidence, reclaimed note",true,proof.ok and not proof.record.state.quest and not a.inspect(q.scope,s.objects.note).ok and a.quest.pending.is_empty() and a.quest.links.is_empty())
+		if interrupted:
+			h.check("unchanged unrelated loot",h.observations.first.filter(func(row):return row.id!=s.objects.proof),a.collections._records(remains.container))
+		else:
+			h.check("reclaimed refill only",true,remains.ready and remains.empty and not a.inspect(q.scope,s.objects.seal).ok)
 	h.observations.delivery = [q.outcome(1),q.view(1)]
 	h.check("original consumed only once",true,q.outcome(1).get("status")=="success" and not h.core.items.inspect(h.core.gates.session,s.objects.parcel).ok and loc.rows.is_empty() and loc.roles.is_empty() and q._cleanup.is_empty() and h.core.enemies.quest.members.is_empty() and h.core.enemies.quest.suppressed.is_empty())
+
+	if interrupted and h.result().ok: await _second(h,s,false)
+
+# The first kill always uses actual player input. Only this independent
+# attribution control uses the maintained nonplayer vital-intake prerequisite.
+func _second(h,s: Dictionary,bound: bool) -> bool:
+	var c: RefCounted = h.core
+	var actor: String = s.foes.sentinel
+	h.check("second actor binding",bound,c.enemies.quest.bound(actor))
+	if not h.result().ok: return false
+	var before: Dictionary = c.quests.outcome(1)
+	if bound: c.corpses.faults[actor] = {"killed":"pending"}
+	if not preload("res://tests/ph_visit_checks.gd").new().lethal(h,actor): return false
+	await h.frames(6)
+	var d: Dictionary = c.corpses.projection(c.gates.session,actor)
+	if bound:
+		h.check("second member waiting for provider",true,d.get("reason")=="awaiting-quest" and not c.quests.view(1).locals.fell)
+		if not h.result().ok: return false
+		var alarm: int = c.corpses._alarms[actor].get_instance_id()
+		c.corpses.faults.erase(actor)
+		h.check("exact wake",true,c.corpses.wake(c.quests.deaths,d.session,actor,d.corpse,d.revision))
+		c.corpses._timeout(d.session,actor,d.corpse,alarm)
+		h.check("retired wake",true,not c.corpses.wake(c.quests.deaths,d.session,actor,d.corpse,d.revision) and c.corpses._alarms.is_empty())
+		d = c.corpses.projection(c.gates.session,actor)
+	var state: Dictionary = c.quests.view(1)
+	h.observations.second = [d,state,c.corpses.probe.duplicate(true)]
+	h.check("independent same-archetype death",true,d.get("ready",false) and d.corpse!=s.defeats.defender.corpse and not d.has("quest") and d.work.is_empty())
+	if bound:
+		h.check("actual two-member threshold",true,state.defeats.size()==2 and state.defeats.sentinel.source.attribution.source=="controlled-laboratory" and state.locals.fell and not state.locals.missed)
+	else:
+		h.check("unbound after release",true,state.is_empty() and before==c.quests.outcome(1) and c.items.quest.links.is_empty())
+	return h.result().ok
+
+class CleanupLost extends "res://scripts/quest/execution_ports.gd":
+	func cleanup(op: Dictionary,reconcile: bool) -> Dictionary:
+		var result := super.cleanup(op,reconcile)
+		if op.owner=="item" and not reconcile and result.kind=="committed": return {}
+		return result
 
 func _leave(h) -> bool:
 	var w: RefCounted = h.core.world

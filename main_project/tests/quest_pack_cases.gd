@@ -49,6 +49,8 @@ func install(root: String, repair: bool) -> String:
 	write(root.path_join("Overrides/night.json"),patch([edit({"notes":"Loose"})]))
 	return path
 
+var deaths := false
+var group := false
 func runnable(root: String, overlays: bool, sites := false, travel := false, resources := "") -> void:
 	var path := install(root,false)
 	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -65,7 +67,7 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 			if id=="gate": script = script.replace('"capacity":2','"capacity":4')
 			body.entries.append({"id":id,"value":Inputs.from_text("quest",script).value})
 	if resources=="rdb-gate":
-		var tower := FileAccess.get_file_as_string(ROOT+"../tower.txt")
+		var tower := FileAccess.get_file_as_string(ROOT+("../remains.txt" if deaths else "../tower.txt"))
 		body.entries.append({"id":"tower","value":Inputs.from_text("quest",tower).value})
 	if resources=="town-placed-quest-read":
 		for key in ["copy","library","hold","cache","deputy","exchange","arsenal"]:
@@ -108,8 +110,11 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 	var loose := []
 	if source.has("tower"):
 		var castle: String = source.tower.text.replace("32.6,-42.2","32.6,-42.3")
+		castle = castle.replace('"credit":"any"','"credit":"player"')
 		installed.append({"id":"tower","value":{"data":Inputs.from_text("quest",castle).value.data}})
-		castle = castle.replace("32.6,-42.3","32.6,-42.1")
+		castle = castle.replace("32.6,-42.3","32.6,-42.1").replace('"use":"read","ending":"reclaim","foe":"defender"','"use":"read","ending":"permanent","foe":"defender"')
+		if group:
+			castle = castle.replace('"target":1,"credit":"player"','"target":2,"credit":"any"').replace("fell and setDown","wounded and setDown")
 		loose.append({"id":"tower","value":{"data":Inputs.from_text("quest",castle).value.data}})
 	if source.has("dispatch"):
 		var dispatch: String = source.dispatch.text.replace("#clerk","#assistant")
@@ -348,7 +353,7 @@ func _recover(c: RefCounted, path: String) -> bool:
 	var repair: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT+"quests.json"))
 	var good := FileAccess.get_file_as_string(ROOT+"../gate.txt").strip_edges()
 	var invalid := repair.duplicate(true)
-	var tower := FileAccess.get_file_as_string(ROOT+"../tower.txt").strip_edges()
+	var tower := FileAccess.get_file_as_string(ROOT+"../remains.txt").strip_edges()
 	var bad := tower.replace("book-0","book-absent").replace("dungeon-skeleton","unknown-enemy")
 	invalid.entries.append({"id":"tower","value":Inputs.from_text("quest",bad).value})
 	# A later metadata-only edit must never become the author of DATA text.
@@ -362,10 +367,10 @@ func _recover(c: RefCounted, path: String) -> bool:
 	await _audit.wait_route()
 	var rejected: Array = c.prepared_content.get("issues",[])
 	_audit.observations.site_rejection = rejected
-	check("fixed and capacity errors reject whole plan",true,c.route=="package_recovery" and rejected.size()==8 and not c.mods.locked and _registry.content_ticket()<0)
+	check("fixed and capacity errors reject whole plan",true,c.route=="package_recovery" and rejected.size()==11 and not c.mods.locked and _registry.content_ticket()<0)
 	for name in ["absent","wrong","removed","oversold","implicit"]:
 		check("attributed "+name,true,rejected.any(func(e): return e.get("quest")==PACK+"#"+name and e.get("line")==6 and e.get("target")=="keep" and e.provider.provider=="lantern.pack"))
-	for role in ["parcel","defender","sentinel"]:
+	for role in ["parcel","defender","sentinel","proof","note","seal"]:
 		check("binding provenance "+role,true,rejected.any(func(e):return e.get("quest")==PACK+"#tower" and e.get("target")==role and e.get("line",0)>0 and e.get("field")=="data" and e.provider.provider=="lantern.pack"))
 	if not _audit.result().ok: return false
 	repair.entries.append({"id":"tower","value":Inputs.from_text("quest",tower).value})
@@ -397,7 +402,7 @@ func _stock() -> void:
 
 func _overlays() -> void:
 	var repaired := read("definition",PACK+"#tower")
-	check("corrected resource",true,repaired.ok and repaired.value.model.resources.parcel.bound.profile=="book-0" and repaired.value.source.provider.provider=="lantern.pack")
+	check("corrected resource",true,repaired.ok and repaired.value.model.resources.parcel.bound.profile=="book-0" and repaired.value.source.provider.provider=="lantern.pack" and repaired.value.model.resources.proof.bound.foe=="defender" and repaired.value.model.resources.note.bound.profile=="book-0")
 	check("repaired site published",true,read("definition",PACK+"#repaired").ok)
 	var list: Dictionary = read("list",LIST).value
 	check("B patch and loose winner",["Loose",4,"M"],[list.entries.first.values.notes,list.entries.first.values.minReq,list.entries.first.values.membership])

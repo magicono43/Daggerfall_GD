@@ -555,3 +555,40 @@ visible announcement as described in the
 [recovery contract](../quest/EXECUTION.md#recovery-controls-and-delivery).
 Scripted inspection, isolated author starts and native quest saves remain
 future integrations.
+
+### Give a quest foe evidence
+
+Use the [Tower death example](../../tests/fixtures/quest/remains.txt)
+in the Lantern pack from the previous section. The
+[grammar](../quest/DEFINITIONS.md#bound-death-rules) describes its group,
+milestone and item rules. Start it through an authorized quest requester.
+Installing the pack alone starts nothing.
+
+1. The Lantern folder defines two physical roles and a shared one-death
+   objective. Both actors have the same public label. The `arrived`
+   milestone must precede death. To require both members, change
+   `target` to 2. To allow earlier deaths, omit `after`.
+2. The dependent Night ZIP patches Tower's data, preserving its origin
+   and changing `credit` from `any` to `player`. Use the `missed` local
+   for a fallback task. Credit and evidence are independent. The `group`
+   test overlay changes the winning rule to `any` and the target to 2.
+   It unlocks the later book on `wounded and setDown` so the second
+   actor can remain alive until the return trip.
+3. The loose patch converts `proof` to permanent on ending. Take it,
+   leave, then drop and recover the parcel outdoors. The task grants
+   `note` to the same body. Taking the note triggers `seal`. Both later
+   units are reclaimed on ending. The body keeps unrelated loot.
+4. To translate the pause action, replace `play.retry_remains` in the
+   recovery text catalog. The recovery fixture uses `Overrides/remains.csv`
+   to change only this English slot to `Reessayer la preparation`.
+   Keep the action and placeholder declarations
+   unchanged. For optional death feedback preserve the public
+   `name:string:plain` argument in `play.enemy_death` and provide
+   `play.enemy_unknown` without a name. The saved preference defaults off.
+
+See [the package writer](../../tests/quest_pack_cases.gd) and
+[the playable consumer](../../tests/classic_dungeon_cases.gd). Disabling
+Lantern invalidates its dependent ZIP. Repair a bad profile at the source
+of that data field, then retry publication. No folder, ZIP, loose script
+or command declaration can impersonate the session death provider. These
+rules add no Luau or trusted GDScript permissions.

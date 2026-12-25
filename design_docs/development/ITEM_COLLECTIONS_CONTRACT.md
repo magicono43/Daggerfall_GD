@@ -338,3 +338,21 @@ work. Missing identity or unknown custody blocks disposition. Reclaim
 touches only named possessions. Permanent conversion retains ordinary
 properties and revision tracking. See [command settlement and release](../../main_project/scripts/quest/EXECUTION.md#resource-ownership-and-release).
 Active QUEST capture remains unavailable.
+
+## IMP-029 evidence custody
+
+A linked readable book for a specific dead foe has one exact owner
+and container. ITEM verifies the current quest operation and CHAR-backed
+body association before allocating the unit. Insertion updates membership,
+ordered IDs, serial, link and revision in one ITEM transaction. It never
+merges a unit or uses player capacity for the destination. The private
+container is unreachable until COMBAT publishes readiness. Original work
+reconciles against that exact membership. Repeated late operations use
+the outstanding ITEM delivery until the task consumes it. A completed
+grant cannot be reissued under a second ID for the same resource.
+
+Taking the unit requires the current body lease, normal player destination
+and a valid quest event. Existing access, capacity, revision and pickup
+guards still apply. Ending protects in-use bodies and reclaims only the
+linked IDs, or clears their quest restriction in place. Unrelated units
+and previous pickups survive. See [the owner details](../../main_project/scripts/quest/EXECUTION.md#death-and-ending).

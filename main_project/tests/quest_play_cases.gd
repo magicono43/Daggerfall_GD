@@ -14,6 +14,13 @@ var sequence := 0
 static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var author := Pack.new()
+	author.deaths = FileAccess.file_exists(h.sandbox.path_join("quest-deaths"))
+	if author.deaths:
+		author.group = FileAccess.get_file_as_string(h.sandbox.path_join("quest-deaths")).strip_edges()=="group"
+		if FileAccess.get_file_as_string(h.sandbox.path_join("quest-deaths")).strip_edges()=="recovery":
+			author.write(mods.root.path_join("Overrides/remains.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,en,play.retry_remains,replace,en,false,false,,false,Reessayer la preparation\n")
+		var skeleton := {"id":"dungeon-skeleton","value":{"health":{"mode":"monster","minimum":1,"maximum":1},"base_armor":10}}
+		author.write(mods.root.path_join("Overrides/guard.json"),JSON.stringify({"domain":"npc.archetypes","path":"catalog","operation":"patch","entries":[skeleton]}))
 	author.runnable(mods.root,true,FileAccess.file_exists(h.sandbox.path_join("quest-sites")),h.stage.begins_with("town-fast") or FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")),h.stage if FileAccess.file_exists(h.sandbox.path_join("quest-resources")) else "")
 	if h.stage=="town-placed-quest-read" and FileAccess.file_exists(h.sandbox.path_join("quest-sites")) and not FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")):
 		author.add_annex(mods.root)

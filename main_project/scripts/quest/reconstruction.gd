@@ -3,7 +3,7 @@ extends RefCounted
 ## Restore into a clean owner, or reconstruct an unchanged current projection.
 const Pass = preload("res://scripts/quest/task_pass.gd")
 const Hash = preload("res://scripts/data/variant_resolution.gd")
-const VERSION := "quest-execution-4"
+const VERSION := "quest-execution-5"
 
 static func fingerprint(source: Dictionary) -> String:
 	return Hash.digest({"definition":source.id,"model":source.model,"metadata":source.metadata,"provider":source.source.provider,"identity":source.source.identity})
@@ -121,6 +121,7 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 static func _resources(r: RefCounted, model: Dictionary, v: Dictionary) -> bool:
 	var c: RefCounted = r.core()
 	var roles: Dictionary = model.resources
+	if not r.deaths.compatible(v): return false
 	for role in v.restrictions:
 		if not v.actors.has(role) or not v.restrictions[role] is Dictionary or v.restrictions[role].is_empty(): return false
 	for role in v.actors:

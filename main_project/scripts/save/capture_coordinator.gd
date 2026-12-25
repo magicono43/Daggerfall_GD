@@ -361,7 +361,8 @@ func _begin_capture(request: Dictionary) -> Dictionary:
 	if core == null: return fail("stale_session","The originating CORE lifetime has ended.")
 	var origin: Dictionary = core.snapshot()
 	if request.session != origin.session: return fail("stale_session","The originating session retired.")
-	if core.quests.capture_blocked(): return fail("unsettled","Quest state requires a supported capture boundary.")
+	if core.quests.capture_blocked():
+		return fail("unsettled","Quest state requires a supported capture boundary.").merged({"blocker":"quest_state"})
 	if storage == null or storage.context.is_empty() or storage.adapter.root != storage.context.get("root"): return fail("storage_unavailable","Active leased storage required.")
 	var provider: RefCounted = core.provider
 	if not provider.has_method("save_target_context") or not provider.has_method("save_capture_profile") or not provider.has_method("save_capture_boundary"): return fail("missing_required_owner","Native owner capture participants are unavailable in this entry mode.")

@@ -53,6 +53,10 @@ func movable(record: Dictionary, remote: bool) -> bool:
 	var c: RefCounted = a._core.get_ref()
 	var link: Dictionary = links[a._id_key(record.id)]
 	if remote:
+		if c.corpses.read_context(a._scope,record.custody.owner):
+			var actor: String = c.corpses._contexts[record.custody.owner]
+			var body: Dictionary = c.corpses.access(a._scope,actor)
+			return body.ok and body.corpse==record.custody.owner and body.container==record.custody.get("container") and c.interactions._lease.get("remote",{}).get("inventory")==body.container and can_report(record,"@quest:recovered")
 		var pile: Dictionary = c.world.piles.records.get(record.custody.owner,{})
 		return pile.has("dropped_at_ms") and pile.container==record.custody.get("container") and can_report(record,"@quest:recovered")
 	return link.drop=="outdoor" and c.world.outdoors() and c.world.spatial.active() and record.custody.context==c.player_actor and record.custody.get("container")==c.interactions._context.get("inventory") and can_report(record,"@quest:dropped")
@@ -113,6 +117,9 @@ func known(instance: int, role: String, id: Dictionary) -> bool:
 	var container: Dictionary = custody.get("container",{})
 	if container.is_empty() or not a.collections._members.get(a._id_key(container),{}).has(key): return false
 	if custody.context==c.player_actor: return container==c.interactions._context.get("inventory")
+	if link.has("actor"):
+		var s: Dictionary = c.corpses.association(link.actor)
+		if not s.is_empty() and custody.owner==s.corpse and custody.context==s.corpse: return container==s.container
 	return a.outdoor.has_clock(custody.owner) and c.world.piles.records.get(custody.owner,{}).get("container")==container
 
 ## When a delivery response was lost, the exact pre-transfer ID is still
@@ -120,7 +127,11 @@ func known(instance: int, role: String, id: Dictionary) -> bool:
 func consistent(state: Dictionary, role: String, b: Dictionary) -> bool:
 	var a: RefCounted = _owner.get_ref()
 	if state.delivered.has(role) or state.dispositions.has(role): return not state.objects.has(role)
-	if not state.objects.has(role): return b.source=="grant"
+	if not state.objects.has(role):
+		if b.source=="corpse":
+			var s: Dictionary = a._core.get_ref().corpses.association(state.foes.get(b.foe,""))
+			return s.is_empty() or (not s.ready and not s.work.has("original-items"))
+		return b.source=="grant"
 	var id: Dictionary = state.objects[role]
 	var key: String = a._id_key(id)
 	var record: Dictionary = a._possessions.get(key,{})
@@ -292,6 +303,54 @@ func pickup(owner: RefCounted, q: RefCounted, role: String, guard: Callable) -> 
 	a._end(result)
 	return result.ok
 
+func on_body(q: RefCounted, role: String, actor: String) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	var s: Dictionary = a._core.get_ref().corpses.association(actor)
+	var id: Dictionary = q.state.objects.get(role,{})
+	if id.is_empty() or s.is_empty() or not known(q.state.instance,role,id): return false
+	var key: String = a._id_key(id)
+	return links[key].get("actor")==actor and a._possessions[key].custody.owner==s.corpse
+
+func original(provider: RefCounted, q: RefCounted, role: String, packet: Dictionary) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	if provider!=c.quests.deaths or packet.phase!="original-items" or provider._resolve(c.corpses,packet)!=q or role not in q.drops.get(packet.role,[]): return false
+	if q.state.objects.has(role): return on_body(q,role,packet.actor)
+	if not a._begin({}): return false
+	var receipt := _place_evidence(q,role,false)
+	a._end({})
+	return not receipt.is_empty()
+
+## Only validated single, neutral, linked books. No provider callbacks between
+## allocation and publishing the ITEM membership, ordering, link and revision.
+func _place_evidence(q: RefCounted, role: String, late: bool) -> Dictionary:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	var b: Dictionary = q.definition.model.resources[role].bound
+	var d: Dictionary = q.state.defeats.get(b.foe,{})
+	if not d.get("committed",false) or q.state.objects.has(role) or q.state.delivered.has(role) or q.state.dispositions.has(role): return {}
+	var s: Dictionary = c.corpses.association(d.actor)
+	if s.get("corpse")!=d.corpse or s.event!=d.event or s.ready!=late or s.session!=a._scope or s.container.is_empty(): return {}
+	var target: String = a._id_key(s.container)
+	var dest: Dictionary = a.collections._containers.get(target,{})
+	if dest.get("owner")!=s.corpse or dest.context!=s.corpse or dest.id!=s.container or not c.quests.current(): return {}
+	var record := _create(b)
+	if record.is_empty(): return {}
+	var allocated: Dictionary = a._allocator.allocate_many([record.identity_category])
+	if not allocated.ok: return {}
+	record.id = allocated.ids[0]
+	_carry({"container":dest},record)
+	var key: String = a._id_key(record.id)
+	a._possessions[key] = record
+	a.collections._members[target][key] = true
+	a.collections._update_order(target,[{"id":record.id}])
+	dest.revision += 1
+	a.collections._serial += 1
+	_link(q,role,record)
+	links[key].actor = d.actor
+	if late: c.corpses.contents_changed(self,d.actor)
+	return {"instance":q.state.instance,"role":role,"item":record.id.duplicate(),"quantity":1,"destination":d.corpse}
+
 func effect(r: RefCounted, op: Dictionary, reconcile: bool) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	var refusal := {"kind":"rejected","id":op.id,"session":op.session}
@@ -320,6 +379,7 @@ func _apply(r: RefCounted, q: RefCounted, t: Dictionary, s: Dictionary, role: St
 	var b: Dictionary = q.definition.model.resources[role].bound
 	if op.command=="@quest:give":
 		if q.state.objects.has(role) or q.state.delivered.has(role) or q.state.dispositions.has(role) or b.source!="grant": return {}
+		if b.has("foe"): return _place_evidence(q,role,true)
 		var record := _create(b)
 		if record.is_empty() or not r.current(): return {}
 		record.id = {"category":record.identity_category,"number":"pending-0"}
@@ -416,6 +476,8 @@ func cleanup(r: RefCounted, op: Dictionary) -> bool:
 	var plan := {}
 	var remote := []
 	var piles := {}
+	var bodies := {}
+	var c: RefCounted = a._core.get_ref()
 	for key: String in links:
 		var link: Dictionary = links[key]
 		if link.instance!=op.instance: continue
@@ -426,6 +488,10 @@ func cleanup(r: RefCounted, op: Dictionary) -> bool:
 			if not a.outdoor.check_binding(id).ok or a.outdoor.held(key) or a._core.get_ref().interactions.pile_pending(id): return false
 			if not piles.has(id): piles[id] = []
 			piles[id].append(key)
+		elif link.has("actor") and record.custody.owner!=c.player_actor and record.custody.context!=c.player_actor:
+			var body: Dictionary = c.corpses.association(link.actor)
+			if not body.get("ready",false) or body.corpse!=record.custody.owner or c.interactions._lease.get("remote",{}).get("inventory")==body.container or c.interactions.pile_pending(body.corpse): return false
+			bodies[key] = link.actor
 		elif record.custody.owner=="quest":
 			if link.ending!="reclaim": return false
 			remote.append(key)
@@ -435,11 +501,20 @@ func cleanup(r: RefCounted, op: Dictionary) -> bool:
 			copy.revision += 1
 			plan[key] = copy
 		else: plan[key] = {}
-	if plan.is_empty() and remote.is_empty() and piles.is_empty(): return true
+	if plan.is_empty() and remote.is_empty() and piles.is_empty() and bodies.is_empty(): return true
 	var access := inventory()
 	if access.is_empty() or not a._begin({}): return false
 	var ok: bool = plan.is_empty() or _commit(access,plan,[],op.id).ok
 	if ok:
+		for key: String in bodies:
+			var record: Dictionary = a._possessions[key]
+			if links[key].ending=="reclaim":
+				a.retire_used_unit(key)
+			else:
+				record.state.quest = false
+				record.revision += 1
+				a.collections._containers[a._id_key(record.custody.container)].revision += 1
+			links.erase(key)
 		for key: String in plan: links.erase(key)
 		for key: String in remote:
 			a._possessions.erase(key)
@@ -456,6 +531,7 @@ func cleanup(r: RefCounted, op: Dictionary) -> bool:
 				links.erase(key)
 	a._end({})
 	if ok:
+		for actor: String in bodies.values(): c.corpses.contents_changed(self,actor)
 		for id: String in piles:
 			# Preserve the original deadline even when protection was the
 			# last reason for the overdue pile to remain.

@@ -34,6 +34,7 @@ var _instances := {}
 var _history := {}
 var _awake: Array[int] = []
 var _routes := {}
+var deaths := preload("res://scripts/quest/foe_deaths.gd").new(self)
 var _choice := {}
 var _confirm := {}
 var _probe := {}
@@ -804,6 +805,7 @@ func _release_links(q: RefCounted) -> bool:
 	return true
 
 func _commit_end(q: RefCounted) -> void:
+	if not deaths.settled(q): return
 	if not _release_links(q): return
 	if "members" not in q.definition.model.get("cleanup",[]) and not sites.release_members(q): return
 	var s: Dictionary = q.state

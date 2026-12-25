@@ -48,13 +48,14 @@ func confirm_defeat(authority: Object, scope: String, actor: String, event: Dict
 	var form: Dictionary = state.archetype.get("corpse_form",{})
 	var variant: String = form.get("variant","default")
 	if form.has("winged_variant") and core.movement.winged(actor): variant = form.winged_variant
+	core.corpses.capture(self,fact,{"policy":state.archetype.get("corpse",""),"gender":form.get("gender","unspecified"),"variant":variant,"inventory":state.get("inventory",{}),"layout":state.loadout.equipment_layout,"pose":death_pose,"body":state.body.duplicate(true),"layout_ticket":state.request.layout_ticket.duplicate(true),"content":state.content,"archetype":state.definition.duplicate(true)})
 	# Death retires this actor's intent, threat and unreleased attack work now,
 	# independently of corpse preparation or required owner acknowledgment.
 	core.sensing.actor_unavailable(self,scope,actor,"defeated")
 	core.movement.actor_unavailable(self,scope,actor)
 	core.combat.actor_unavailable(self,scope,actor)
 	core.physical.actor_unavailable(self,scope,actor)
-	core.corpses.capture(self,fact,{"policy":state.archetype.get("corpse",""),"gender":form.get("gender","unspecified"),"variant":variant,"inventory":state.get("inventory",{}),"layout":state.loadout.equipment_layout,"pose":death_pose,"body":state.body.duplicate(true),"layout_ticket":state.request.layout_ticket.duplicate(true),"content":state.content,"archetype":state.definition.duplicate(true)})
+	core.corpses.changed.emit(core.corpses.projection(scope,actor))
 	actor_defeated.emit(fact.duplicate(true))
 	return true
 signal actor_available(fact: Dictionary)
@@ -699,7 +700,7 @@ func visit_actors(owner: RefCounted, scope: String) -> Dictionary:
 	for resident: Dictionary in _residents.values():
 		var id: String = resident.actor
 		if quest.bound(id):
-			if _defeated.has(id): return failure("protected_actor","Quest corpse disposition remains outstanding.")
+			if _defeated.has(id) and not c.corpses.can_park(self,id): return failure("protected_actor","Quest corpse disposition remains outstanding.")
 			continue
 		var corpse: Dictionary = c.corpses._deaths.get(id,{})
 		if resident.request.context not in ["dungeon-population",Ambient.CONTEXT,"quest-member"] or resident.request.session != scope or not c.actors.enemy_construction_present(scope,id) or _defeated.has(id) != (not corpse.is_empty()) or (not corpse.is_empty() and (not corpse.ready or not corpse.late.is_empty())):

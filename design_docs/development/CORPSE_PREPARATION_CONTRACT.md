@@ -210,14 +210,16 @@ only unfinished phases once and retains completed acknowledgments. There is no
 background script polling, arbitrary timeout or repeated entire death script.
 Missing, rejected or lost required acknowledgments retain pending recovery while
 the actor stays dead. A phase acknowledges the exact death/phase packet and a
-nonempty owner receipt. The composed coordinator may bind a labelled controlled
-QUEST participant; this seam supplies no quest interpreter, kill credit or reward.
+committed owner result. For controlled work the candidate must confirm the
+exact packet and receipt through `corpse_committed`. This test participant
+supplies no quest interpreter, kill credit or reward.
 
-Original required additions precede first readiness. Later grants retain their
-own stable actor/corpse/grant/phase routing association. Routing alone never grants
-or copies possessions. Real QUEST-to-ITEM intake and lethal recovered-arrow
-providers remain explicitly unavailable; they cannot manufacture contents or
-silently route to another corpse/player. Those enabling integrations remain open.
+Original required additions precede first readiness. Later grants resolve
+the same actor and corpse with a separate resource identity. Controlled
+route inspection never grants or copies possessions. For production see
+[bound handoff](#imp-029-bound-handoff) and [physical arrow recovery](PHYSICAL_ARCHERY_CONTRACT.md).
+One eligible spent arrow enters enemy custody before damage. Summoned
+arrows cannot be recovered.
 
 ## Presentation, cleanup and persistence
 
@@ -301,3 +303,41 @@ player/enemy attack recovery also logs its actual hold message before pausing.
 No completed-message receipt/history or native field is introduced. The user's
 unidentified skeletal-warrior message remains unreproduced; these diagnostics
 make recurrence observable. See [evidence](evidence/PH-PLAYTEST-FEEDBACK-2026-12-06.md).
+
+## IMP-029 bound handoff
+
+The session composition binds its own QUEST runtime. Manifest claims and
+the controlled `corpse-work-v1` participant cannot supply a live binding.
+NPC commits the actor index before availability. CHAR's dead key joins
+either the exact lethal result or its compact v2 fact, preserving attribution
+and original revision. COMBAT captures the pose, support and association
+before retirement notifications. NPC removes only this actor from active
+combat. Neither listeners nor optional text acknowledge a kill.
+
+A bound actor requires first injury, killed and original items, in that
+order. The same ordered subset in explicit policy work is coalesced.
+Unsupported phases fail capability admission. Empty work on an unbound
+actor has no QUEST dispatch. ITEM creates a private destination on the
+bound path. A phase advances only on an exact current request and a
+matching committed owner fact. The identity includes session, character,
+content ticket, binding key, role, actor, event, attribution, corpse,
+phase and preparation revision. The sealed unit remains in custody
+through a lost response. A later retry checks the original fact. Existing
+checked equipment cleanup, no-stack transfer and final support checks
+still precede one ready publication.
+
+A synchronous refusal enters recovery immediately. A busy live owner may
+defer once per preparation. COMBAT arms one **five-second unscaled**
+SceneTree alarm that also runs during pause. One deferred wake rechecks
+the provider, scope, corpse and revision. A matching owner wake can only
+resume the outstanding phase. Missing progress by timeout or a second
+pending response exposes recovery. The failure-only test seam can hold
+the reply and reduce the duration. No per-tick scan or repeated automatic
+retry. Retiring the session drops the alarm index and invalidates any
+late wake. The existing pause control captures one failed actor, corpse
+and revision. It runs synchronously even under pause and cannot retry
+another failure. Ordinary pending work stays outside this menu. All
+unfinished preparations block departure and SAVE.
+
+See [QUEST lifetime and controlled reconstruction](../../main_project/scripts/quest/EXECUTION.md#death-and-ending)
+and [the author grammar](../../main_project/scripts/quest/DEFINITIONS.md#bound-death-rules).

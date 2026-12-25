@@ -349,3 +349,16 @@ also invalidates Info targets. See the
 [source/lifetime/native contract](DUNGEON_TREASURE_CONTRACT.md) and
 [G2 evidence](evidence/PH-14-G2-2026-12-06.md). No private/shop/quest access provider
 or visit-reset operation is supplied.
+
+## Bound remains in IMP-029
+
+[Current death work](CORPSE_PREPARATION_CONTRACT.md#imp-029-bound-handoff)
+precedes disclosure, opening, direct transfers and arrow shortcuts. The
+player can take a linked book only through the active body lease and
+usual ITEM checks. Retirement invalidates that lease. A later grant
+changes collection and body revisions, clears the prior empty observation
+and refreshes a matching open inventory. Visibility and access resume
+only after [reattachment](M2_CUSTODY_PERSISTENCE_CONTRACT.md#imp-029-detached-remains).
+Cleanup checks active use and pending acquisition before reclaiming
+linked units. Unrelated contents keep their ordinary visit lifetime.
+The broader property and native quest gates still apply.

@@ -144,7 +144,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	if not host.controller.prepared_content.ok:
 		observations.failure = host.controller.prepared_content.get("issues",[host.controller.prepared_content.get("kind","unavailable")])
 		return result()
-	var menu_result: Dictionary = host.controller.continue_to_menu("save" if stage == "rdb-markers-mod" or stage.begins_with("town-") or case_mode == "discovery-stock" or stage.begins_with("remains-") or origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
+	var menu_result: Dictionary = host.controller.continue_to_menu("save" if FileAccess.file_exists(sandbox.path_join("quest-deaths")) or stage == "rdb-markers-mod" or stage.begins_with("town-") or case_mode == "discovery-stock" or stage.begins_with("remains-") or origin_cases != null or elevated != null or case_mode.begins_with("expiry-") or stage in ["writer","lights-writer","lights-mod","lights-changed","quick-writer","quick-changed","special","special-mod","journey","installed","loose","reader","outside","returned","incompatible","missing-items","high-changed","poison-changed"] else "run")
 	if stage.begins_with("town-map") and not host.controller.menu_entered:
 		observations.failure = menu_result
 		check("committed map content",true,false)
@@ -206,7 +206,14 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	core.world.crossing.finished.connect(_finished)
 	core.world.crossing.observer = _mark
 	host.get_tree().process_frame.connect(_sample_frame)
-	if stage == "remains-read":
+	if FileAccess.file_exists(sandbox.path_join("quest-generation.json")):
+		var generation: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(sandbox.path_join("quest-generation.json")))
+		await load_slot(generation)
+		await frames(8)
+		player = core.saves.current_character()
+		check("cold load before quest, no automatic binding",true,core.snapshot().ready and player==generation.character and core.quests._instances.is_empty())
+		if result().ok: await _play()
+	elif stage == "remains-read":
 		await disposition.read_back(self)
 	elif stage=="town-placed-quest-read" or (stage.begins_with("area-") and stage != "area-policy") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
@@ -222,6 +229,15 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 				player = core.saves.current_character()
 				check("opening cave",true,(shell.placement.snapshot().position-core.world.spatial.translation).distance_to(Vector3(12.75,0.91,-41.8)) < 0.08)
 				check("north",true,shell.placement.snapshot().forward.distance_to(Vector3.FORWARD) < 0.001)
+				if FileAccess.file_exists(sandbox.path_join("quest-deaths")):
+					var generation := await save_named("Before Tower")
+					check("protected generation",true,not generation.is_empty())
+					if generation.is_empty(): return result()
+					write(sandbox.path_join("quest-generation.json"),JSON.stringify(generation))
+					if shell.save_picker.active(): shell.save_picker.back()
+					shell.render()
+					select_control("Resume")
+					await frames(10)
 				if stage == "rdb-geometry":
 					await load("res://tests/classic_dungeon_cases.gd").new().geometry(self)
 				elif stage == "town-auto-geometry":

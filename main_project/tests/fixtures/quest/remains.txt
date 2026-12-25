@@ -1,0 +1,50 @@
+QuestFormat: 1
+Quest: Tower
+Start: giverless deferred repeat
+QRC:
+Message: 1
+You have returned my letter.
+
+Message: 2
+You have given up the search.
+
+QBN:
+Place castle site {"kind":"dungeon","tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}]}
+Place keep site {"kind":"dungeon","tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}],"room":[[10,31,-46],[16,35,1]],"links":{"guide":{"role":"person","capacity":2,"slots":[{"placement":"placement-00003","record":"record-00037"},{"point":[13,32.6,-42.2]}]},"guard":{"role":"foe","capacity":2,"slots":[{"placement":"placement-00003","record":"record-00037"}]}}}
+Place store site {"kind":"dungeon","tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}],"links":{"letter":{"role":"item","slots":[{"placement":"placement-00003","record":"record-00144"},{"placement":"placement-00006","record":"record-00001"}]},"sentry":{"role":"foe","slots":[{"placement":"placement-00003","record":"record-00003","replace":true}]}}}
+Person courier bound {"place":"keep","member":"guide","name":"Thessa","art":[184,17]}
+Foe defender bound {"place":"keep","member":"guard","archetype":"dungeon-skeleton","visibility":"visible","ending":"remain","injured":"wounded","objective":{"members":["defender","sentinel"],"target":1,"credit":"any","after":"arrived","killed":"fell","alternative":"missed"}}
+Foe sentinel bound {"place":"store","member":"sentry","archetype":"dungeon-skeleton","visibility":"visible","ending":"remain","original":"retire"}
+Item parcel bound {"place":"store","member":"letter","source":"marker","profile":"book-0","quantity":1,"use":"read","drop":"outdoor","ending":"reclaim"}
+Item proof bound {"source":"corpse","profile":"book-0","quantity":1,"use":"read","ending":"reclaim","foe":"defender"}
+Item note bound {"source":"grant","profile":"book-0","quantity":1,"use":"block","ending":"reclaim","foe":"defender"}
+Item seal bound {"source":"grant","profile":"book-0","quantity":1,"use":"block","ending":"reclaim","foe":"defender"}
+cleanup members
+cleanup item
+ending abandoned 2
+variable wounded
+variable fell
+variable missed
+variable arrived
+variable setDown
+task leaveBook event
+condition @quest:dropped@1 parcel
+operation @quest:set@1 setDown
+task later rising
+condition @quest:when@1 fell and setDown
+operation @quest:give@1 note
+task threshold event
+condition @quest:enter@1 castle
+operation @quest:set@1 arrived
+task collect event
+condition @quest:recovered@1 parcel
+operation @quest:move-person@1 courier 2
+task refill event
+condition @quest:recovered@1 note
+operation @quest:give@1 seal
+task returnLetter event consume talk
+condition @quest:clicked@1 courier
+condition @quest:carrying@1 parcel
+operation @quest:deliver@1 parcel courier
+operation @quest:journal@1 1
+operation @quest:end@1

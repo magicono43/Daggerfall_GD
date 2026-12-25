@@ -10,6 +10,7 @@ var parked := {}
 # authorized placement so a fallback cannot inherit the original work.
 var unfinished := {}
 var suppressed := {}
+var released_bodies := {} # Detached after quest cleanup, until next ordinary visit.
 
 func _init(owner: RefCounted) -> void:
 	_npc = weakref(owner)
@@ -21,6 +22,7 @@ func retire() -> void:
 	parked.clear()
 	unfinished.clear()
 	suppressed.clear()
+	released_bodies.clear()
 
 func bound(actor: String) -> bool:
 	return actors.has(actor)
@@ -33,6 +35,9 @@ func inspect_slot(loc: RefCounted, request: Dictionary, report: Dictionary) -> D
 	var key := [request.instance,request.place,request.member]
 	if unfinished.has(key) and unfinished[key].slot!=slot: return {}
 	var prior: Dictionary = members.get(key,{})
+	if prior.has("actor") and c.corpses.parked.has(prior.actor):
+		var active: Dictionary = c.quests._instances[request.instance].state.sites[request.place].links
+		if active.get(request.member)!=slot or not _restore_body(c,prior.actor): return {}
 	if prior.has("actor") and npc._defeated.has(prior.actor): return {"request":request,"bound":true}
 	if slot.mode=="replace":
 		if prior.has("source"):
@@ -139,6 +144,8 @@ func published(s: Dictionary) -> void:
 	unfinished.erase(constructing.key)
 	members[constructing.key] = member
 	actors[s.actor] = constructing.key
+	# QUEST must see its new actor before any availability observer can act.
+	c.quests.deaths.bound(self,constructing.key,s.actor)
 
 func park(s: Dictionary) -> void:
 	var npc: RefCounted = _npc.get_ref()
@@ -176,6 +183,30 @@ func _resume(c: RefCounted, npc: RefCounted, actor: String, request: Dictionary)
 	npc.actor_available.emit(npc._availability(s,"restoration"))
 	return {"ok":true,"actor":actor}
 
+func _restore_body(c: RefCounted, actor: String) -> bool:
+	var npc: RefCounted = _npc.get_ref()
+	if not parked.has(actor) or not c.corpses.reattach(self,actor,c.world._ticket): return false
+	var s: Dictionary = parked[actor]
+	var d: Dictionary = c.corpses._deaths[actor]
+	s.request.layout_ticket = c.world._ticket.duplicate(true)
+	npc._residents[s.request.operation] = s
+	npc._instances[actor] = s.request.operation
+	npc._actors[actor] = s.request.operation
+	npc._defeated[actor] = {"session":d.session,"actor":actor,"event":d.event.duplicate()}
+	s.available = true
+	parked.erase(actor)
+	npc._ordered_actors.clear()
+	npc._visual_revision += 1
+	c.corpses.changed.emit(c.corpses.projection(d.session,actor))
+	return true
+
+func restore_released(loc: RefCounted) -> void:
+	var c: RefCounted = _npc.get_ref()._core.get_ref()
+	if loc!=c.quest_members: return
+	for actor: String in released_bodies.keys():
+		if released_bodies[actor]==c.world._ticket.request.layout and _restore_body(c,actor):
+			released_bodies.erase(actor)
+
 func release(loc: RefCounted, key: Array) -> bool:
 	var npc: RefCounted = _npc.get_ref()
 	var c: RefCounted = npc._core.get_ref()
@@ -185,7 +216,10 @@ func release(loc: RefCounted, key: Array) -> bool:
 	var member: Dictionary = members[key]
 	if npc._busy or actors.get(member.actor)!=key: return false
 	# Living residents and corpses stay with the visit. Neither grants credit.
-	if parked.has(member.actor):
+	if c.corpses.parked.has(member.actor):
+		if not parked.has(member.actor): return false
+		released_bodies[member.actor] = parked[member.actor].request.layout_ticket.request.layout
+	elif parked.has(member.actor):
 		var s: Dictionary = parked[member.actor]
 		if not c.items.visit_custody.release_parked(self,s.actor): return false
 		npc._close(s,"retired","released while away")

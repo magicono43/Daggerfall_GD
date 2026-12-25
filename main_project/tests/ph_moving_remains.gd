@@ -363,6 +363,15 @@ func read_back(h) -> void:
 	remains = c.corpses.projection(scope,subject)
 	h.check("identical member, motion and open door",true,Equal.equal_input(expected.loc,loc.snapshot()) and loc._states[expected.door].open)
 	h.check("exact attachment",true,remains.corpse == expected.corpse and remains.container == expected.container and Equal.equal_input(expected.placement,C.geometry_records(remains.placement,scope,c.items.definitions.content_ticket())))
+	if expected.mode=="remains-ride":
+		var parked: Dictionary = remains.duplicate(true)
+		parked.placement.support.visit = "expired"
+		parked.placement.support.ticket = {}
+		parked.placement.position[1] += 1.0
+		var rebound: Dictionary = c.corpses.return_placement(parked,loc.ticket)
+		h.check("same lift reprojects with fresh ticket",true,Equal.equal_input(rebound,remains.placement))
+		parked.placement.support.definition += "-changed"
+		h.check("changed lift rejected",true,c.corpses.return_placement(parked,loc.ticket).is_empty())
 	h.check("same rider position",true,c.placement.frame_position().distance_to(C.unpack(expected.player)) < 0.0001)
 	if expected.has("fixed"):
 		var fixed: Dictionary = c.corpses.projection(scope,expected.fixed.actor)

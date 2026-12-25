@@ -54,8 +54,9 @@ is accepted through `6cea101e`. [Increment 4 and parent IMP-028](evidence/IMP-02
 are accepted through `a3c543cf`. IMP-029 and IMP-050 have their listed
 prerequisites. IMP-053 still needs IMP-038 and IMP-052.
 [IMP-029 Increment 1](evidence/IMP-029-1-SITES-2026-12-24.md#user-acceptance)
-is accepted through `aefd4d49`. [Increment 2](handoffs/IMP-029-INCREMENT-2-PROMPT.md)
-is ready to issue. The parent prerequisite remains open for downstream tasks.
+is accepted through `aefd4d49` and [Increment 2](evidence/IMP-029-2-RESOURCES-2026-12-24.md#user-acceptance)
+through `bf9e5ffd`. [Increment 3](handoffs/IMP-029-INCREMENT-3-PROMPT.md)
+is [implemented for user review](evidence/IMP-029-3-DEATH-2026-12-24.md). The parent prerequisite remains open for downstream tasks.
 IMP-032 and IMP-033 await user direction on scope.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.

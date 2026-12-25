@@ -533,6 +533,8 @@ func _clock(value: Dictionary, words: PackedStringArray) -> void:
 	if words.size()==n+4: value.display = Array(words.slice(n+1))
 
 func _validate_bindings() -> void:
+	var grouped := {}
+	var grants := {}
 	var claimed := {}
 	var replacing := false
 	for key: String in _model.resources:
@@ -544,6 +546,28 @@ func _validate_bindings() -> void:
 		if not reason.is_empty():
 			_error("malformed",key,reason)
 			continue
+		if b.has("foe"):
+			var foe: Dictionary = _model.resources.get(b.foe,{})
+			if foe.get("kind")!="foe" or not foe.has("bound"): _error("wrong_kind",key,"bound corpse foe "+b.foe)
+		if b.has("injured"): _unused_variables.erase(b.injured)
+		if b.has("injured") and _model.resources.get(b.injured,{}).get("kind")!="variable":
+			_error("wrong_kind",key,"injury variable "+b.injured)
+		if b.has("objective"):
+			var o: Dictionary = b.objective
+			if key not in o.members: _error("missing",key,"objective must include its declaring foe")
+			for member in o.members:
+				if not member is String or grouped.has(member) or _model.resources.get(member,{}).get("kind")!="foe" or not _model.resources[member].has("bound"):
+					_error("wrong_kind",key,"distinct bound foe "+str(member))
+					continue
+				grouped[member] = key
+				var injured: Variant = _model.resources[member].bound.get("injured","")
+				if injured is String and not injured.is_empty() and injured in [o.killed,o.alternative,o.get("after")]:
+					_error("malformed",key,"first injury must be distinct from this objective")
+			for field in ["killed","alternative","after"]:
+				if o.has(field) and o[field] is String: _unused_variables.erase(o[field])
+				if o.has(field) and (not o[field] is String or _model.resources.get(o[field],{}).get("kind")!="variable"):
+					_error("wrong_kind",key,field+" variable")
+			if o.killed==o.alternative or o.get("after") in [o.killed,o.alternative]: _error("malformed",key,"distinct milestone and reactions")
 		if b.has("successor"):
 			if replacing or _model.get("cleanup",[]).find("members")!=0 or _model.resources.values().any(func(v):return v.get("bound",{}).get("source") in ["existing","marker"]):
 				_error("malformed",key,"one successor with cleanup members and no simultaneous item acquisition")
@@ -586,6 +610,9 @@ func _validate_bindings() -> void:
 			if cmd.id in ["@quest:deliver","@quest:carrying","@quest:give"]:
 				var item: String = cmd.args[0].value
 				var b: Dictionary = _model.resources[item].get("bound",{})
+				if cmd.id=="@quest:give" and b.has("foe"):
+					if grants.has(item): _error("malformed",item,"one later grant per identity")
+					grants[item] = true
 				if cmd.id=="@quest:deliver":
 					if operated or task.mode!="event" or clicked!=cmd.args[1].value or task.get("interaction",{}).get("role")!="consume" or b.is_empty():
 						_error("malformed",item,"first operation of a consuming event for the clicked recipient")
@@ -596,6 +623,10 @@ func _validate_bindings() -> void:
 		if not clicked.is_empty() and task.has("interaction"): task.interaction.person = clicked
 
 	for key: String in _model.resources:
+		var bound: Dictionary = _model.resources[key].get("bound",{})
+		if bound.get("source")=="grant" and bound.has("foe") and not grants.has(key):
+			_span = _spans["resource:"+key]
+			_error("missing",key,"later corpse action requires a give operation")
 		if _model.resources[key].get("bound",{}).get("use")=="intercept" and not _model.tasks.any(func(t):return t.get("item_event")=={"action":"@quest:used","role":key}):
 			_span = _spans["resource:"+key]
 			_error("missing",key,"use event handler")
