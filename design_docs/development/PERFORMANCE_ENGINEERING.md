@@ -429,6 +429,16 @@ wall and engine reports. For a small tooling example use
 `& ./main_project/tools/verify_performance.ps1 -Case report` twice and
 compare the two `report.json` files.
 
+`verify_performance.ps1`, `profile_launch.ps1` and `verify_ph_population.ps1`
+default to `-OutputLevel Summary`. The standalone case keeps stdout, stderr,
+engine log and `process.json` under the printed root. Detailed includes the
+case output without inline report/level JSON. Full includes both raw streams.
+With `-CapturePerformance`, launch and population keep the complete stage
+profile. Detailed prints its metrics and Full adds its JSON. Inspect
+[saved reports and logs](../../main_project/tests/README.md#inspect-saved-verification-output)
+without rerunning. For offline tooling tests, pass the headless `-Case report`
+JSON as `-Report` to `test_verification_output.ps1` and `test_performance_comparison.ps1`.
+
 After [PH-22](evidence/PH-22-MAIN-MENU-2026-12-21.md), the launch pair checks the
 focused New Game button at the menu marker. The subsequent PH entry uses
 a test fixture. `scenario_dispatch_usec` covers checked preset dispatch.
@@ -443,6 +453,9 @@ background load separately. Changed code is allowed. FAILED means the
 behavior check failed. INCOMPLETE means required evidence is absent or
 truncated. INVALID includes incompatible inputs or malformed results.
 All three stop the comparison. MATCHED describes comparability only.
+Summary shows changed statistics and counts unchanged metrics. Detailed
+shows all statistics and absolute deltas for changed metrics. Full includes
+unchanged metrics too. All levels validate the entire pair before printing.
 A zero baseline has no relative percentage. Deltas are advisory. A single
 pair cannot establish significance. Private launcher files may contain
 machine paths. Share only reviewed public report fields.

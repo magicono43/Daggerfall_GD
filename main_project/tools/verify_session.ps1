@@ -1,6 +1,7 @@
 param(
     [ValidateSet('headless', 'rendered')][string]$Mode = 'headless',
-    [string]$Godot = 'C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe'
+    [string]$Godot = 'C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
+    [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary'
 )
 $ErrorActionPreference = 'Stop'
 $project = [IO.Path]::GetFullPath("$PSScriptRoot/..")
@@ -20,7 +21,7 @@ $arguments = @('--path', $project, '--max-fps', '60', '--quit-after', '1800', '-
 if ($Mode -eq 'headless') { $arguments = @('--headless') + $arguments }
 & $Godot @arguments *> "$run/console.log"
 if ($LASTEXITCODE -ne 0 -or !(Test-Path "$run/result.json")) {
-    Get-Content "$run/console.log"
+    & "$PSScriptRoot/show_verification.ps1" "$run/console.log" -OutputLevel $OutputLevel
     throw "Session suite failed; evidence: $run"
 }
 $result = Get-Content "$run/result.json" -Raw | ConvertFrom-Json

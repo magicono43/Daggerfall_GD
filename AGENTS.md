@@ -234,6 +234,7 @@ milestone completion. Named joint checks require real providers.
 - When planning, running or reusing checks, follow the applicable sections of
   [verification and evidence](design_docs/development/TARGETED_VERIFICATION.md).
   Start small, reuse unaffected evidence and track exact output roots from creation.
+  Prefer compact output. Inspect saved diagnostics on demand before rerunning.
   Add maintained coverage where an integration or performance defect escaped,
   preserving assertions and recording before/after measurements.
 - **Standing cleanup authorization** covers only understood, inactive, reproducible

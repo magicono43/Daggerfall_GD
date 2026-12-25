@@ -160,7 +160,7 @@ function Test-RunCachePath([string]$Relative) {
 }
 
 function Complete-DirectReviewArtifacts {
-    param([Parameter(Mandatory)][string]$Root,[Parameter(Mandatory)][Diagnostics.Process]$OwnedChild)
+    param([Parameter(Mandatory)][string]$Root,[Parameter(Mandatory)][Diagnostics.Process]$OwnedChild,[switch]$Brief)
     $rootPath=Assert-RunArtifactPath $Root
     if ([IO.Path]::GetDirectoryName($rootPath) -cne [IO.Path]::GetFullPath($script:RunArtifactBase) -or [IO.Path]::GetFileName($rootPath) -notmatch '^(launch-audit-headless|launch-audit-rendered|performance-headless|performance-rendered|ph-population-headless|ph-population-rendered|dungeon-treasure-headless|dungeon-treasure-rendered|ph-gold-stock-headless|ph-gold-stock-rendered|ph-gold-headless|ph-gold-rendered|physical-review|enemy-catalog-review|loot-assignment|corpse-preparation|world-retrieval|save-publication-review|save-slots-headless|save-slots-rendered|world-presentation-headless|world-presentation-rendered|view-composition-headless|view-composition-rendered)-[a-f0-9]{32}$') { throw 'Exact owned direct-review root required.' }
     if (!$OwnedChild.HasExited -or $OwnedChild.ExitCode -ne 0) { throw 'Direct review child must have returned successfully.' }
@@ -192,7 +192,11 @@ function Complete-DirectReviewArtifacts {
     }
     $record.status='compacted'
     $record|ConvertTo-Json -Depth 8|Set-Content -LiteralPath $receipt
-    Write-Output "Direct review storage compacted: $($record.removed_files) files / $($record.removed_bytes) logical bytes removed. No copied build was created. Evidence: $rootPath"
+    if ($Brief) {
+        "Compacted $($record.removed_files) files ($($record.removed_bytes) logical bytes). See direct-compaction.json."
+    } else {
+        Write-Output "Direct review storage compacted: $($record.removed_files) files / $($record.removed_bytes) logical bytes removed. No copied build was created. Evidence: $rootPath"
+    }
 }
 
 function Invoke-ReviewCompaction {

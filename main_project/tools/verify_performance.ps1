@@ -1,10 +1,13 @@
 param(
     [Parameter(Mandatory)][string]$Case,
     [ValidateSet('headless','rendered')][string]$Mode='headless',
-    [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe'
+    [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
+    [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary'
 )
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/run_artifacts.ps1"
+. "$PSScriptRoot/performance_report.ps1"
+. "$PSScriptRoot/verification_output.ps1"
 $project=$script:RunArtifactProject
 $run=Assert-RunArtifactPath (Join-Path $project "tests/.runs/performance-$Mode-$([guid]::NewGuid().ToString('N'))")
 New-Item -ItemType Directory -Path $run | Out-Null
@@ -32,22 +35,32 @@ $process=[Diagnostics.Process]::Start($start)
 try {
     $out=$process.StandardOutput.ReadToEndAsync()
     $err=$process.StandardError.ReadToEndAsync()
-    if(!$process.WaitForExit(60000)){$process.Kill($true); $process.WaitForExit(); throw 'INCOMPLETE timeout'}
+    $timedOut = !$process.WaitForExit(60000)
+    if ($timedOut) { $process.Kill($true); $process.WaitForExit() }
     $log=$out.GetAwaiter().GetResult()
     $errors=$err.GetAwaiter().GetResult()
     $log | Set-Content -LiteralPath "$run/stdout.log"
     $errors | Set-Content -LiteralPath "$run/stderr.log"
-    Write-Output ($log -replace '(?m)^LEVEL .+$','')
-    if($process.ExitCode -eq 2){throw 'INCOMPLETE required check unavailable'}
-    if($process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "FAILED $Case $errors"}
-    $pattern=if($Case -eq 'idle'){'(?m)^(\{.+\})\s*$'}else{'(?m)^(?:PERFORMANCE|MECHANISMS) (.+)$'}
-    if($log -notmatch 'Godot Engine v4\.7\.2\.stable' -or $log -notmatch $pattern){throw 'INCOMPLETE missing expected result or engine'}
-    $result=$Matches[1] | ConvertFrom-Json -AsHashtable
-    if($Case -eq 'idle' -and ($result.suite -cne 'source-mechanism-idle' -or !$result.ok)){throw 'INCOMPLETE missing idle case'}
-    if(($scriptName -eq 'performance_cases' -and $result.case -cne $Case) -or $result.checks -lt 1 -or $result.failures.Count){throw 'INCOMPLETE unexpected result'}
+    $exitCode = $process.ExitCode
+    @{exit_code=$exitCode; timed_out=$timedOut; case=$Case; mode=$Mode} |
+        ConvertTo-Json | Set-Content -LiteralPath "$run/process.json"
+    if ($OutputLevel -eq 'Full') { $log; $errors }
+    else {
+        if ($OutputLevel -eq 'Detailed') { $log -replace '(?m)^(?:REPORT|LEVEL) .+\r?\n?','' }
+        else { Write-VerificationLog "$run/stdout.log" -DiagnosticsOnly }
+        if ($errors.Trim()) { Write-VerificationLog "$run/stderr.log" $OutputLevel }
+    }
+    $result = Read-PerformanceTerminal $Case $scriptName $log $errors $exitCode $timedOut $run $OutputLevel
+    $detail = ''
     if($Case -eq 'report'){
-        if($log -notmatch '(?m)^REPORT (.+)$'){throw 'INCOMPLETE missing report'}
-        $Matches[1] | Set-Content -LiteralPath "$run/report.json"
+        $reports = [regex]::Matches($log,'(?m)^REPORT (.+)$')
+        if ($reports.Count -ne 1) { throw "INCOMPLETE expected one report: $run" }
+        $reports[0].Groups[1].Value | Set-Content -LiteralPath "$run/report.json"
+        $profile = Read-ProfileReport "$run/report.json"
+        if ($profile.environment.mode -ne $Mode -or $profile.checks -ne $result.checks) {
+            throw "INCOMPLETE profile mode or check count mismatch: $run"
+        }
+        $detail = " $($profile.metrics.Count) metrics in report.json"
     }
     if($Case -eq 'scale'){
         $levels=@{}
@@ -58,8 +71,12 @@ try {
             if($r.outcome -cne 'passed' -or $id -cnotmatch '^(remote|near|active)-(3|12)$' -or $levels.Contains($id)){throw 'INCOMPLETE scale level'}
             $levels[$id]=$true
             $json | Set-Content -LiteralPath "$run/$id.json"
+            $level = Read-ProfileReport "$run/$id.json"
+            if ($level.environment.mode -ne $Mode) { throw "INCOMPLETE scale mode: $id" }
         }
         if($levels.Count -ne 6){throw 'INCOMPLETE missing scale levels'}
+        $detail = " levels=$(($levels.Keys | Sort-Object) -join ',')"
     }
-    Complete-DirectReviewArtifacts -Root $run -OwnedChild $process
+    Complete-DirectReviewArtifacts -Root $run -OwnedChild $process -Brief:($OutputLevel -eq 'Summary')
+    Write-Output "PASS $Case $Mode checks=$($result.checks)$detail"
 } finally {$process.Dispose()}

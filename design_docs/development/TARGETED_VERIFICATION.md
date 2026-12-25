@@ -27,6 +27,18 @@ need only text, link and skill checks.
    restores. Controlled fixtures prove only their boundary. Preserve named
    ordinary-entry, real-provider and milestone checks.
 
+## Read verification output
+
+Keep the runner's exit, status, mode, stage, counts, new warnings, failures and
+evidence path. Use the default summary. For diagnosis, read the relevant saved
+report or log with [show_verification.ps1](../../main_project/tools/show_verification.ps1)
+before loading full files or repeating a run. [Examples and output levels](../../main_project/tests/README.md#inspect-saved-verification-output)
+cover missing evidence, grouped diagnostics and detailed comparisons. Follow up
+on omitted entries, unexpected messages and truncated values relevant to the
+change. Check raw evidence for any required observation missing from the summary.
+An offline view cannot qualify a run, replace required visual review or change
+the checks, modes or evidence to retain.
+
 ## Compare costs
 
 For targeted or architectural work prefer a matching [local profiling selector](PERFORMANCE_ENGINEERING.md#local-profiling).

@@ -7,7 +7,8 @@ param(
     [switch]$CapturePerformance,
     [switch]$CountInputs,
     [switch]$VerboseEngine,
-    [string]$TitleSeed
+    [string]$TitleSeed,
+    [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary'
 )
 # The first two timing launches preserve the original setup and direct-menu pair.
 # Two fresh processes then isolate each route with the opposite cache state.
@@ -173,7 +174,8 @@ try {
         $clock=[Diagnostics.Stopwatch]::StartNew()
         $process=[Diagnostics.Process]::new();$process.StartInfo=$start
         if(!$process.Start()){throw 'Could not start Launch audit review.'}
-        Write-Output "Launch audit $Mode $course process $($process.Id): $run"
+        $location=if($OutputLevel -ne 'Summary' -or $course -eq @($stages)[0]){": $run"}else{''}
+        Write-Output "Launch audit $Mode $course process $($process.Id)$location"
         $stdout=$process.StandardOutput.ReadToEndAsync();$stderr=$process.StandardError.ReadToEndAsync()
         $markers=[ordered]@{}
         while(!$process.WaitForExit(50)){
@@ -212,11 +214,12 @@ try {
         }
         if($CapturePerformance){
             $wall=Get-Content -LiteralPath "$run/$course-wall.json" -Raw | ConvertFrom-Json -AsHashtable
-            Publish-PerformanceReport $run $course $result $wall
+            Publish-PerformanceReport $run $course $result $wall -OutputLevel $OutputLevel
         }
-        Write-Output "PASS: $($result.count) launch-route $course assertions. Reports: $run"
+        if($OutputLevel -eq 'Summary'){"PASS $course checks=$($result.count)"}
+        else{Write-Output "PASS: $($result.count) launch-route $course assertions. Reports: $run"}
         if((($course.StartsWith('created') -or $course.StartsWith('traits-')) -and $course -eq @($stages)[-1]) -or $course -in @('stock','compatibility','capture','quest-pack','quest-repair','quest-owner','quest-execute','quest-time') -or ($CapturePerformance -and $Stage -in @('pair','setup','controls') -and $course -eq @($stages)[-1])){
-            Complete-DirectReviewArtifacts -Root $run -OwnedChild $process
+            Complete-DirectReviewArtifacts -Root $run -OwnedChild $process -Brief:($OutputLevel -eq 'Summary')
         }
         $process.Dispose()
     }

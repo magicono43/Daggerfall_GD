@@ -471,6 +471,37 @@ owner behavior. Prefer the shared entry points for routine gates. The separate
 native process/alias/interruption or exported startup changes respectively; they
 cover different boundaries and are not full shared-suite exports.
 
+## Inspect saved verification output
+
+From the repository root, set `$run` to the exact directory the runner printed.
+Choose one existing file. These PowerShell 7 commands only read evidence.
+
+```powershell
+& ./main_project/tools/show_verification.ps1 "$run/report.json"
+& ./main_project/tools/show_verification.ps1 "$run/result.json" -OutputLevel Detailed
+& ./main_project/tools/show_verification.ps1 "$run/console.log"
+& ./main_project/tools/show_verification.ps1 "$run/stderr.log" -OutputLevel Full
+```
+
+- **Summary** reads the shared v1 suite, an owner result (including
+  `<stage>-result.json`), a `performance-v1` profile or a `.log`. It counts all
+  assertions and shows up to five mismatches per result with expected and actual
+  values. Logs group identical Godot messages with identical indented stacks,
+  showing first and last lines, counts and up to five groups per severity.
+  A log with no recognized diagnostics shows its tail. Check omitted counts.
+- **Detailed** expands assertions and values, lists observation names, shows
+  all diagnostic groups or prints every profile metric.
+- **Full** reads the original file directly, including unrecognized formats,
+  raw observations, context and malformed output. Reading raw text or a log
+  assigns no verdict. Summary and Detailed reject missing, malformed,
+  inconsistent and failed reports. A standalone fixture lacks the launcher
+  gates. Use the original exit and report for the actual verdict.
+
+The shared runner retains its single status line and exit codes. The local
+startup and session wrappers accept `-OutputLevel` for console dumps on failure.
+See [performance output](../../design_docs/development/PERFORMANCE_ENGINEERING.md#compare-a-fixed-course)
+for standalone cases, launch and population profiles and comparisons.
+
 ## Retained owner fixture documentation
 
 ## IMP-005 increment 1 — discovery and selection

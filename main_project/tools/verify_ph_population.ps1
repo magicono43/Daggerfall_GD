@@ -28,7 +28,8 @@ param(
     [string]$ClassicSource='C:/Games/Daggerfall/arena2',
     [string]$Godot='C:/Godot/Godot_v4.7.2-stable_win64/Godot_v4.7.2-stable_win64_console.exe',
     [int]$TimeoutSeconds=300,
-    [switch]$CapturePerformance
+    [switch]$CapturePerformance,
+    [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary'
 )
 # Focused ordinary PH population writer and independent cold reader. No copy/export.
 $ErrorActionPreference='Stop'
@@ -236,7 +237,8 @@ try {
         $start.Environment['LOCALAPPDATA']=Join-Path $stageRoot 'local'
         $process=[Diagnostics.Process]::new();$process.StartInfo=$start
         if(!$process.Start()){throw 'Could not start PH population check.'}
-        Write-Output "PH population $Mode $stage process $($process.Id): $run"
+        $location=if($OutputLevel -ne 'Summary' -or $stage -eq $stages[0]){": $run"}else{''}
+        Write-Output "PH population $Mode $stage process $($process.Id)$location"
         $stdout=$process.StandardOutput.ReadToEndAsync();$stderr=$process.StandardError.ReadToEndAsync()
         if($Interactive){$process.WaitForExit()}
         elseif(!$process.WaitForExit($TimeoutSeconds*1000)){$process.Kill($true);$process.WaitForExit();throw "PH population $stage timed out: $run"}
@@ -244,7 +246,7 @@ try {
         $errors=$stderr.GetAwaiter().GetResult(); $errors | Set-Content -LiteralPath "$run/$stage-stderr.log"
         if($Interactive -and !(Test-Path -LiteralPath "$stageRoot/result.json")){
             if($process.ExitCode -ne 0 -or $errors -match 'SCRIPT ERROR:|ERROR: (?!Failed to read the root certificate store)'){throw "Interactive room failed: $run"}
-            Complete-DirectReviewArtifacts -Root $run -OwnedChild $process
+            Complete-DirectReviewArtifacts -Root $run -OwnedChild $process -Brief:($OutputLevel -eq 'Summary')
             $process.Dispose()
             Write-Output "Interactive room closed: $run"
             return
@@ -276,11 +278,12 @@ try {
             $actual=(Get-FileHash -LiteralPath "$run/kiting-player-steps.json").Hash
             if($actual -cne $playerStepsHash){throw "Player motion, view or feedback differs from retained baseline: $run"}
         }
-        if($CapturePerformance){Publish-PerformanceReport $run $stage $result}
+        if($CapturePerformance){Publish-PerformanceReport $run $stage $result -OutputLevel $OutputLevel}
         Write-Output "PASS: $($result.count) $Mode $stage assertions."
-        if($stage -eq $stages[-1]){Complete-DirectReviewArtifacts -Root $run -OwnedChild $process}
+        if($stage -eq $stages[-1]){Complete-DirectReviewArtifacts -Root $run -OwnedChild $process -Brief:($OutputLevel -eq 'Summary')}
         $process.Dispose()
     }
     if($Focus -eq 'kit'){Write-Output "PASS: focused PH population and native cold reader. Reports: $run"}
+    elseif($OutputLevel -eq 'Summary'){"PASS PH population $Focus stages=$($stages.Count)"}
     else{Write-Output "PASS: focused PH population $Focus. Reports: $run"}
 } finally {foreach($guard in $guards){$guard.Dispose()}}
