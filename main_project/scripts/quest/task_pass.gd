@@ -15,7 +15,7 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 	definition = source
 	state = {"instance":serial,"definition":source.id,"activated":now,"giver":request.giver,
 		"faction":request.faction,"locals":{},"tasks":{},"fault":{},"terminal":false,"resume":-1,
-		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"links":{},"origin":{},"sites":{},"needed":{}}
+		"clocks":{},"periods":{},"deferred":{},"closing":{},"journal":[],"links":{},"origin":{},"sites":{},"needed":{},"actors":{},"foes":{},"restrictions":{},"objects":{},"dispositions":{},"delivered":{}}
 	for id: String in source.model.resources:
 		if source.model.resources[id].kind=="variable": state.locals[id] = false
 	for i in source.model.tasks.size():
@@ -23,11 +23,17 @@ func _init(source: Dictionary, request: Dictionary, serial: int, now: int) -> vo
 		_index[task.id] = i
 		state.tasks[task.id] = {"on":task.mode in ["entry","monitor"],"prior":false,"run":0,"next":0,
 			"done":[],"reset":false,"claim":{},"receipts":[],"dropped":false,"primary":false}
-		if task.has("interaction"):
-			var action: String = task.interaction.action
-			if not routes.has(action): routes[action] = []
-			routes[action].append(i)
 	rebuild()
+
+func index_roles() -> void:
+	routes.clear()
+	for i in definition.model.tasks.size():
+		var task: Dictionary = definition.model.tasks[i]
+		if task.has("interaction"):
+			var actor: String = state.actors[task.interaction.person]
+			var key: String = actor+"/"+task.interaction.action
+			if not routes.has(key): routes[key] = []
+			routes[key].append(i)
 
 func rebuild() -> void:
 	wake.clear()
@@ -76,7 +82,8 @@ func _condition(runtime: RefCounted, call: Dictionary, clicked: bool) -> bool:
 			return minute>=arg.value and minute<stop if arg.value<stop else minute>=arg.value or minute<stop
 		"@quest:latest":
 			return runtime.latest(arg.value).get("status")==call.args[1].value
-		"@quest:clicked": return clicked
+		"@quest:clicked","@quest:used","@quest:recovered","@quest:dropped": return clicked
+		"@quest:carrying": return runtime.core().items.quest.carrying(self,arg.value)
 		"@quest:when":
 			var result := false
 			var terms: Array = arg.value
@@ -117,12 +124,18 @@ func candidates(runtime: RefCounted, action: String) -> Dictionary:
 		_read_error = ""
 		if t.mode=="event" and (not _matches(runtime,t,true) or not _read_error.is_empty()): continue
 		if t.interaction.role=="observe": eligible.observers.append(i)
-		elif eligible.consumer<0: eligible.consumer = i
+		elif eligible.consumer<0:
+			if t.has("delivery"):
+				var units: Array = runtime.core().items.quest.choices(self,t.delivery)
+				if units.is_empty(): continue
+				eligible.units = units
+			eligible.consumer = i
 	return eligible
 
 func claim(i: int, event: Dictionary) -> void:
 	var task: Dictionary = definition.model.tasks[i]
 	state.tasks[task.id].claim = event.duplicate(true)
+	if task.has("interaction"): state.tasks[task.id].claim.person = task.interaction.person
 	_wake(i)
 
 func _clear(s: Dictionary) -> void:
@@ -150,6 +163,18 @@ func operation_id(task: String, run: int, ordinal: int) -> String:
 func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionary, ordinal: int, reconcile: bool) -> Dictionary:
 	var arg: Variant = call.args[0].value if not call.args.is_empty() else null
 	match call.id:
+		"@quest:permanent","@quest:forfeit":
+			var operation := operation_id(t.id,s.run,ordinal)
+			if not runtime.core().items.quest.disposition(runtime,self,call,operation): return {"kind":"rejected"}
+			if state.dispositions.get(arg)=="fail": begin_end("failure",operation,t.id)
+		"@quest:hide","@quest:show","@quest:mute","@quest:unmute":
+			var flag := "hidden" if call.id in ["@quest:hide","@quest:show"] else "muted"
+			var on: bool = call.id in ["@quest:hide","@quest:mute"]
+			if not runtime.core().placed_people.quest_restrict(runtime,self,arg,flag,on): return {"kind":"rejected"}
+		"@quest:move-person":
+			var b: Dictionary = definition.model.resources[arg].bound
+			if not runtime.sites.relocate(runtime,runtime.scope,state.instance,b.place,b.member,call.args[1].value-1):
+				return {"kind":"rejected"}
 		"@quest:set","@quest:clear": _assign(arg,call.id=="@quest:set",s)
 		"@quest:write","@quest:unset": runtime._flags[definition.model.resources[arg].story] = call.id=="@quest:write"
 		"@quest:journal":
@@ -169,14 +194,26 @@ func _perform(runtime: RefCounted, t: Dictionary, s: Dictionary, call: Dictionar
 				op.instance = state.instance
 				op.place = arg
 			if call.id=="@quest:say": op.lines = definition.model.messages[str(arg)].duplicate()
-			if call.id=="@quest:give":
+			if call.id in ["@quest:give","@quest:deliver"]:
+				op.instance = state.instance
+				if call.id=="@quest:deliver":
+					op.actor = s.claim.actor
+					op.selection = s.claim.selection.duplicate(true)
 				op.resource = definition.model.resources[arg].duplicate(true)
 			var outcome: Dictionary = runtime.deliver(op,reconcile)
 			var kind := preload("res://scripts/quest/execution_ports.gd").decision(op,outcome)
 			if kind!="committed": return {"kind":kind}
-			if call.id=="@quest:give":
+			if call.id in ["@quest:give","@quest:deliver"]:
 				var receipt := {"id":op.id,"ordinal":ordinal,"value":outcome.receipt}
 				if not runtime.core()._plain_data(receipt,true) or not runtime.ports.compatible(receipt): return {"kind":"uncertain"}
+				if call.id=="@quest:deliver":
+					var result: Dictionary = outcome.receipt
+					if result.instance!=op.instance or result.role!=arg or result.destination!=op.actor: return {"kind":"uncertain"}
+					state.delivered[arg] = state.delivered.get(arg,0)+result.quantity
+					state.objects.erase(arg)
+					if state.delivered[arg]<op.resource.bound.quantity:
+						s.reset = true
+						s.on = false
 				return {"kind":"committed","receipt":outcome.receipt}
 			return {"kind":"committed","break":call.id=="@quest:say"}
 	return {"kind":"committed"}
@@ -303,7 +340,7 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 			continue
 		# An earlier prompt or local write does not commit a transfer. A
 		# retained uncertain owner decision must be looked up even after cutoff.
-		if call.id=="@quest:give" and s.get("retry")!="uncertain" and t.mode in ["event","rising","continuous"]:
+		if call.id in ["@quest:give","@quest:deliver"] and s.get("retry")!="uncertain" and t.mode in ["event","rising","continuous"]:
 			for condition: Dictionary in t.commands:
 				if condition.id in ["@quest:before","@quest:expired","@quest:window"] and not _condition(runtime,condition,t.mode=="event"):
 					if s.has("retry"):
@@ -319,6 +356,14 @@ func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:
 		if s.done.is_empty() and not s.has("retry"): s.run += 1
 		var outcome := _perform(runtime,t,s,call,ordinal,s.get("retry")=="uncertain")
 		if call.id not in ["@quest:set","@quest:clear"] and not runtime.current(): return false
+		if call.id=="@quest:deliver" and outcome.kind=="rejected":
+			# The user must review the new selection on a new interaction.
+			if s.has("retry"): runtime.episodes.resolve(state.instance)
+			s.erase("retry")
+			s.claim = {}
+			s.next = 0
+			_clear(s)
+			return true
 		if outcome.get("kind")!="committed":
 			s.retry = "rejected" if outcome.get("kind")=="rejected" else "uncertain"
 			runtime.episodes.suspend(self,{"kind":s.retry,"operation":operation_id(t.id,s.run,ordinal),"command":call.id,"ordinal":ordinal,

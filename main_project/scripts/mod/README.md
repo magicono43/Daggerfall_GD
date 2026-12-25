@@ -498,6 +498,34 @@ limits](../quest/DEFINITIONS.md#places-and-crossings) and
 Use a disposable profile and an authorized CORE start. Data does not
 start a quest automatically or install an executable provider.
 
+### Connect a role to a real owner
+
+Read the [bound grammar](../quest/DEFINITIONS.md#bound-resources) and the
+[pack builder](../../tests/quest_pack_cases.gd). Keep both the stable
+`path#key` and the local role names when editing an existing quest. Rebuild
+the entire `data` field with the corrected line count. Leave unrelated fields
+alone. The winning field's provider receives missing-reference diagnostics.
+A damaged target must be fixed in its own domain.
+
+1. In the Lantern folder, [Dispatch](../../tests/fixtures/quest/dispatch.txt)
+   gives one protected readable. Its recipient is the clerk. [Copy](../../tests/fixtures/quest/copy.txt)
+   has the same display title and a different entry ID. Reordering either
+   declarations or labels cannot bind the other copy.
+2. In dependent Night ZIP change `#clerk` to `#assistant`. In
+   [Tower](../../tests/fixtures/quest/tower.txt) change the second legal
+   guide point from Z −42.2 to −42.3. Leave the shared guard marker in place.
+3. In Overrides retain Night's person, allow `read`, add a `used` handler and
+   change `permanent` to `reclaim`. Use Z −42.1 for Tower. Localize
+   `quest-items/deliver` with `Donner {count:string:plain}` to exercise
+   [Library](../../tests/fixtures/quest/library.txt). The count comes from
+   reviewed units. Keep the token intact.
+
+At the next authorized start, speak to the other clerk first. Only the
+selected recipient can take the linked book. Review the numbered stacks,
+select or cancel, then return to the same recipient. A disabled dependency
+or broken reference must be repaired before publication. These definitions
+grant neither Luau nor trusted GDScript an executable owner capability.
+
 ### Make quest recovery readable
 
 An authored failure follows its ending even if a required message needs

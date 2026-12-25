@@ -1,0 +1,15 @@
+QuestFormat: 1
+Quest: Exchange
+Start: required deferred repeat
+QRC:
+Message: 1
+The book is yours.
+
+QBN:
+Item copy bound {"source":"existing","profile":"book-0","quantity":1,"use":"intercept","ending":"reclaim","loss":"replace"}
+cleanup item
+ending abandoned 1
+task change event
+condition @quest:used@1 copy
+operation @quest:forfeit@1 copy
+operation @quest:permanent@1 copy

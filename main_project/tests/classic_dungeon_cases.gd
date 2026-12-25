@@ -454,13 +454,17 @@ func outside(h) -> void:
 	var links := preload("res://tests/quest_link_cases.gd").new()
 	var quest := FileAccess.file_exists(h.sandbox.path_join("quest-sites"))
 	var runner: RefCounted = h.core.quests
+	var resources := FileAccess.file_exists(h.sandbox.path_join("quest-resources"))
+	if resources:
+		h.core.quest_members.probe = {"active":true}
+		h.core.enemies.faults.before_commit = _change_original.bind(h)
 	if quest:
 		var setup := preload("res://tests/quest_execution_cases.gd")
-		var request := setup.request(h.core,1,setup.PACK+"gate","",0)
+		var request := setup.request(h.core,1,setup.PACK+("tower" if resources else "gate"),"",0)
 		var start: Dictionary = runner.start(h.core.provider,request)
 		h.check("unloaded binding",true,start.get("instance")==1 and runner.acknowledge(h.core.provider,w._scope,1) and runner.sites.handle(1,"keep","guide").is_empty())
 		if not h.result().ok: return
-		if not links.start(h): return
+		if not resources and not links.start(h): return
 	if h.rendered: await h.capture(h.host,"gate")
 	if not await _trip(h,"dungeon"): return
 	h.check("actual dungeon",NEAR,w._state.location)
@@ -486,14 +490,24 @@ func outside(h) -> void:
 		h.observations.site_link = [token,binding,w.spatial.context(w._scope),runner.view(1)]
 		h.check("logical marker on live geometry",true,runner.sites.live(token) and runner.view(1).locals.arrived and runner.view(1).tasks.threshold.run==1)
 		if not h.result().ok: return
-		if not await links.inside(h): return
+		if resources:
+			if not await _pickup(h): return
+			binding = runner.view(1).sites.keep
+		elif not await links.inside(h): return
 		if not await _leave(h) or not await terrain._settle(h): return
+		if resources:
+			h.check("only detached facts",true,h.core.enemies.quest.parked.size()==2 and h.core.quest_members.rows.is_empty() and h.core.quest_members._bodies.is_empty())
+			h.check("old supply stale","stale",h.core.quest_members.supply(w._scope,-1,[1,"keep","guard"]))
+			if not h.result().ok or not await _outdoor(h): return
 		h.check("unloaded handle obsolete",true,not runner.sites.live(token) and runner.view(1).sites.keep==binding)
 		if not h.result().ok: return
 		if not await terrain._place(h,approach.x,approach.z,0): return
 		if not await _aim(h,center+w.spatial.translation,gate.doorway) or not await _trip(h,"dungeon"): return
 		var current: Dictionary = runner.sites.handle(1,"keep","guide")
 		h.check("new activation only, same site",true,current!=token and runner.sites.live(current) and not runner.sites.live(token) and runner.view(1).sites.keep==binding and runner.view(1).tasks.threshold.run==2)
+		if resources:
+			await _deliver(h)
+			return
 		links.returned(h)
 		h.check("release current incarnation",true,runner.release(h.core.provider,w._scope,1) and not runner.sites.live(current))
 		return
@@ -539,6 +553,221 @@ func _trip(h, kind: String) -> bool:
 	if h.result().ok: await h.frames(6)
 	return h.result().ok
 
+func _member_aim(h, row: Dictionary, high: float) -> bool:
+	var point: Vector3 = row.point
+	var target := point+Vector3.UP*high
+	var space: PhysicsDirectSpaceState3D = row.body.get_world_3d().direct_space_state
+	var saved: String = h.doorway
+	h.doorway = h.core.world._state.traversal.doorway
+	for d: Vector3 in [Vector3.FORWARD,Vector3.BACK,Vector3.LEFT,Vector3.RIGHT]:
+		var p := point+d*1.10
+		var floor := space.intersect_ray(PhysicsRayQueryParameters3D.create(p+Vector3.UP,p+Vector3.DOWN,1))
+		if floor.is_empty() or floor.normal.y<0.9: continue
+		if not await h._approach(false,floor.position+Vector3.UP*0.92): continue
+		h.aim(target)
+		await h.frames(4)
+		var t: Dictionary = h.core.interactions.target().get("target",{})
+		h.observations["aim_"+row.role] = t
+		if t.get("id")!=row.get("actor",row.role): continue
+		h.doorway = saved
+		return true
+	h.doorway = saved
+	return false
+
+# Inject one revision conflict through NPC's existing pre-commit seam.
+# All comparison, rejection, clearance and re-supply stay with real owners.
+func _change_original(h) -> void:
+	var npc: RefCounted = h.core.enemies
+	var proposal: Dictionary = npc.quest.constructing.get("report",{})
+	if not proposal.has("source"):
+		npc.faults.before_commit = _change_original.bind(h)
+		return
+	h.observations.conflict = proposal.duplicate(true)
+	npc.placement._invalidate_pose(proposal.occupant)
+
+func _pickup(h) -> bool:
+	var loc: RefCounted = h.core.quest_members
+	var q: RefCounted = h.core.quests
+	var s: Dictionary = q.view(1)
+	var conflict: Dictionary = h.observations.get("conflict",{})
+	var npc: RefCounted = h.core.enemies
+	h.check("source changed before commit",true,not conflict.is_empty() and npc.quest.suppressed.is_empty() and npc.quest.members.is_empty() and npc._operations.is_empty() and s.needed.has("store/sentry"))
+	if not h.result().ok: return false
+	var source: Dictionary = h.core.world.population.state.sources[conflict.source]
+	h.check("unchanged original and binding",true,source.actor==conflict.occupant and source.status=="assigned" and npc._actors.get(source.actor)==conflict.operation and npc.placement._bodies[source.actor].node.get_instance_id()==conflict.body and npc.quest._inventory_revision(h.core,npc._residents[conflict.operation])==conflict.custody)
+	if not h.result().ok: return false
+	npc.faults.after_physics = true
+	var interrupted: String = loc.supply(h.core.gates.session,h.core.world._ticket.serial,[1,"store","sentry"])
+	npc.faults.erase("after_physics")
+	h.check("unfinished construction remains private",true,interrupted=="unavailable" and npc._operations.size()==1 and npc.quest.unfinished.size()==1 and npc.quest.suppressed.is_empty() and source.actor==conflict.occupant and not q.can_abandon(q._instances[1]))
+	if not h.result().ok: return false
+	var pending: String = npc._operations.values()[0].actor
+	var control: Dictionary = q.episodes.control(1)
+	h.check("retry only outstanding supply",true,q.retry(h.core.provider,control,"retry") and not q.retry(h.core.provider,control,"retry"))
+	await h.frames(12)
+	h.observations.resumed = [pending,q.recovery(1),npc.quest.unfinished.size(),npc._operations.size()]
+	h.check("fresh compare succeeds",true,q.view(1).foes.get("sentinel")==pending and npc.quest.unfinished.is_empty() and npc._operations.is_empty() and q.recovery(1).is_empty())
+	if not h.result().ok: return false
+	s = q.view(1)
+	h.observations.attach = [loc.probe.duplicate(true),s,loc.rows.keys()]
+	h.check("actual member registration",true,loc.rows.has([1,"keep","guide"]) and loc.rows.has([1,"store","letter"]))
+	if not h.result().ok: return false
+	h.check("one blocked guard, replacement lives",true,s.needed=={"keep/guard":true} and s.foes.has("sentinel") and h.core.enemies.quest.suppressed.size()==1 and q.rest_query({}).kind=="allowed")
+	if not h.result().ok: return false
+	var calls: int = loc.probe.calls
+	var handle: Dictionary = q.sites.handle(1,"keep","guide")
+	var before: Dictionary = loc.rows[[1,"keep","guide"]]
+	h.check("stale or invalid move keeps original",true,not q.sites.relocate(h.core.provider,h.core.gates.session,1,"keep","guide",99) and q.sites.live(handle) and loc.live(before))
+	var replaced: Dictionary = h.core.enemies.quest.suppressed.values()[0]
+	h.check("exact replacement",true,replaced.identity.placement=="placement-00003" and replaced.identity.record=="record-00003" and replaced.status=="absent" and replaced.actor=="")
+	if not h.result().ok: return false
+	await h.frames(14)
+	h.check("no idle searches",calls,loc.probe.calls)
+	var image: Dictionary = q.snapshot()
+	h.check("reconstruct exact outstanding member",true,not image.is_empty() and q.restore(h.core.provider,h.core.gates.session,image))
+	if not h.result().ok: return false
+	var start: Vector3 = h.shell.placement.snapshot().position
+	var letter: Dictionary = loc.rows[[1,"store","letter"]]
+	h.check("approach real pickup",true,await _member_aim(h,letter,0.17))
+	if not h.result().ok: return false
+	var clicked: Dictionary = await Interact.new()._click_entrance(h)
+	h.observations.pickup = clicked
+	var read: Dictionary = h.core.items.inspect(h.core.gates.session,s.objects.parcel)
+	h.check("exact carried item removed from marker",true,read.ok and read.record.custody.get("container")==h.core.items.quest.inventory().container.id and not loc.rows.has([1,"store","letter"]))
+	if not h.result().ok: return false
+	await h.frames(12)
+	var after: Dictionary = q.view(1)
+	h.observations.supplied = [after,loc.probe.duplicate(true)]
+	h.check("relocation frees one member",true,after.foes.size()==2 and after.needed.is_empty() and after.foes.sentinel==s.foes.sentinel and after.sites.keep.links.guide.index==1)
+	if not h.result().ok: return false
+	h.check("retired marker generation",true,not q.sites.live(handle) and not loc.live(before))
+	h.check("late deferred supply", "stale",loc.supply(handle.session,handle.activation,handle.key,handle))
+	for i in 2:
+		h.check("repeat supply keeps one guard",true,loc.supply(handle.session,handle.activation,[1,"keep","guard"])=="bound" and q.view(1).foes==after.foes and h.core.enemies.quest.members.size()==2)
+	h.observations.combat = {}
+	for actor: String in after.foes.values():
+		h.observations.combat[actor] = _foe(h.core,actor)
+		var language: Dictionary = h.core.enemies.encounter_language(h.core.gates.session,actor)
+		h.check("no automatic pacification for claimed foe",true,language.ok and not language.eligible)
+		h.check("claimed foe protected from banishment",true,not h.core.enemies.banish_eligibility(h.core.object_spells,h.core.gates.session,actor).ok)
+		h.check("live combat owner",true,h.observations.combat[actor].ok)
+		h.check("real current foe",true,h.core.enemies.sensory_actor(h.core.gates.session,actor).ok and h.core.actors.enemy_properties(h.core.gates.session,actor).ok)
+	if not h.result().ok: return false
+	var saved: String = h.doorway
+	h.doorway = h.core.world._state.traversal.doorway
+	if not await _ordinary(h): return false
+	h.check("door setup after pickup",true,await h._approach(false,start))
+	h.doorway = saved
+	return h.result().ok
+
+func _outdoor(h) -> bool:
+	var c: RefCounted = h.core
+	var scope: String = c.gates.session
+	var id: Dictionary = c.quests.view(1).objects.parcel
+	var record: Dictionary = c.items.inspect(scope,id).record
+	var input := preload("res://tests/reading_inventory_cases.gd").new()
+	input._host = weakref(h)
+	await Interact.new()._press(h,KEY_B)
+	await h.frames(4)
+	var inv: RefCounted = h.shell.inventory_view
+	h.check("outdoor inventory",true,inv.active())
+	if not h.result().ok or not await input._click("filter-misc") or not await input._click("mode-remove"): return false
+	if not await input._click(input._key(record)): return false
+	var down: Dictionary = c.items.inspect(scope,id).record
+	var pile: String = down.custody.context
+	h.observations.drop = [inv.feedback,inv.notice,down.custody,c.quests.view(1).tasks.leaveBook.claim]
+	h.check("ground custody, expiry and exact claim",true,inv.context.has("remote") and c.items.outdoor.has_clock(pile) and c.items.quest.current(down) and c.quests.view(1).tasks.leaveBook.claim.get("id")==id)
+	if not h.result().ok: return false
+	if not await input._click("item-remote-"+id.category+"-"+id.number): return false
+	h.observations.retrieve = [inv.feedback,inv.notice,c.items.inspect(scope,id).record.custody]
+	await Interact.new()._press(h,KEY_ESCAPE)
+	await h.frames(12)
+	var s: Dictionary = c.quests.view(1)
+	h.check("exact recovery and one drop",true,s.locals.setDown and s.tasks.leaveBook.run==1 and s.tasks.collect.run==2 and c.items.inspect(scope,id).record.custody==record.custody and not c.world.piles.records.has(pile))
+	return h.result().ok
+
+func _ordinary(h) -> bool:
+	var c: RefCounted = h.core
+	await Interact.new()._press(h,KEY_2)
+	var source := {}
+	# A nearby controlled pose only. Require the actual ordinary MOVE ray.
+	var attempts := 0
+	for row: Dictionary in c.world.treasure.records.values():
+		if row.status!="assigned" or not h.shell.interaction_targets.instances.has(row.id): continue
+		var node: Area3D = h.shell.interaction_targets.instances[row.id]
+		var point := Vector3(row.placement[0],row.placement[1],row.placement[2])
+		if await _member_aim(h,{"body":node,"point":point,"role":row.id},0.14):
+			source = row
+			break
+		attempts += 1
+		if attempts>=3: break
+	h.check("treasure in reach",true,not source.is_empty())
+	if not h.result().ok: return false
+	h.observations.treasure = await Interact.new()._click_entrance(h)
+	await h.frames(4)
+	var inv: RefCounted = h.shell.inventory_view
+	h.check("ordinary loot still accessible",true,inv.active() and inv.context.remote.inventory==source.container)
+	if not h.result().ok: return false
+	await Interact.new()._press(h,KEY_ESCAPE)
+	await h.frames(6)
+	if not c.player_combat._drawn:
+		await Interact.new()._press(h,KEY_X)
+		await h.frames(100)
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.pressed = true
+	event.position = h.host.get_viewport().get_visible_rect().get_center()
+	h.host.get_viewport().push_input(event)
+	await h.frames(3)
+	var gesture := InputEventMouseMotion.new()
+	gesture.relative = Vector2(100,0)
+	gesture.position = event.position
+	h.host.get_viewport().push_input(gesture)
+	await h.frames(3)
+	event = event.duplicate()
+	event.pressed = false
+	h.host.get_viewport().push_input(event)
+	h.observations.swing = h.shell.player_combat_input.last_result.duplicate(true)
+	h.check("armed stock gesture","admitted",h.observations.swing.get("kind"))
+	for tick in 180:
+		await h.frames(1)
+		if c.player_combat._active.is_empty(): break
+	h.observations.after_swing = [c.player_combat._active.duplicate(true),c.quests.view(1).foes,c.items.quest.links.keys(),c.gates.simulation(),h.shell.windows.top(),c.snapshot().status]
+	h.check("settled combat",true,c.player_combat._active.is_empty())
+	h.check("no false kill",true,c.quests.view(1).foes.size()==2 and c.items.quest.links.size()==1)
+	return h.result().ok
+
+func _foe(c: RefCounted, actor: String) -> Dictionary:
+	var scope: String = c.gates.session
+	var body: Dictionary = c.actors.physical_projection(scope,actor)
+	var equipment: Dictionary = c.enemies.utility_inventory(scope,actor)
+	var resident: Dictionary = c.enemies._residents.get(c.enemies._actors.get(actor,""),{})
+	return {"ok":body.ok and c.enemies.scheduling_actor(scope,actor).ok and c.actors.attack_capabilities(scope,actor).ok and c.enemies.visual_actor(scope,actor).ok,
+		"current":body.get("current"),"equipment":equipment,"gear":resident.get("gear",{}).duplicate(true),"loot":resident.get("loot_result",{}).duplicate(true)}
+
+func _deliver(h) -> void:
+	var loc: RefCounted = h.core.quest_members
+	var q: RefCounted = h.core.quests
+	var s: Dictionary = q.view(1)
+	for actor: String in s.foes.values():
+		h.check("same vitals, equipment and loot",h.observations.combat[actor],_foe(h.core,actor))
+	h.observations.reattach = [loc.probe.duplicate(true),s,loc.rows.keys()]
+	h.check("both foes retained",true,s.foes==h.observations.supplied[0].foes and s.needed.is_empty() and h.core.enemies.quest.parked.is_empty())
+	h.check("same actor and letter, no second pickup",true,s.actors==h.observations.attach[1].actors and s.objects==h.observations.attach[1].objects and loc.rows.has([1,"keep","guide"]) and not loc.rows.has([1,"store","letter"]))
+	if not h.result().ok: return
+	await Interact.new()._press(h,KEY_4)
+	h.check("find original person",true,await _member_aim(h,loc.rows[[1,"keep","guide"]],1.2))
+	if not h.result().ok: return
+	if h.rendered: await h.capture(h.host,"guide")
+	await Interact.new()._click_entrance(h)
+	await h.frames(4)
+	h.check("recipient asks for letter",true,h.shell.windows.top().get("data",{}).get("kind")=="quest-choice")
+	if not h.result().ok: return
+	await Interact.new()._press(h,KEY_ENTER)
+	await h.frames(12)
+	h.observations.delivery = [q.outcome(1),q.view(1)]
+	h.check("original consumed only once",true,q.outcome(1).get("status")=="success" and not h.core.items.inspect(h.core.gates.session,s.objects.parcel).ok and loc.rows.is_empty() and loc.roles.is_empty() and q._cleanup.is_empty() and h.core.enemies.quest.members.is_empty() and h.core.enemies.quest.suppressed.is_empty())
+
 func _leave(h) -> bool:
 	var w: RefCounted = h.core.world
 	var id: String = w._state.traversal.doorway
@@ -553,7 +782,7 @@ func _leave(h) -> bool:
 		if not h.core.snapshot().ready or h.shell.placement.snapshot().position.distance_to(exit.position) < 1.5: break
 	h.key(KEY_W,false)
 	await h.frames(5)
-	if FileAccess.file_exists(h.sandbox.path_join("quest-sites")):
+	if FileAccess.file_exists(h.sandbox.path_join("quest-sites")) and not FileAccess.file_exists(h.sandbox.path_join("quest-resources")):
 		await h.frames(7)
 		var seen: Dictionary = h.core.quests.view(2)
 		h.check("walking left room before door",true,seen.locals.exit and seen.tasks.threshold.run==1 and w._state.area.kind=="dungeon")

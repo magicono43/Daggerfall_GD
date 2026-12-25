@@ -130,6 +130,9 @@ func _populate(owner: Object, ticket: Dictionary, returning: bool) -> Dictionary
 			_batch.next = index+1
 		var source: Dictionary = sources[index]
 		if state.sources.has(source.id): continue
+		if c.enemies.quest.suppressed.has(source.id):
+			state.sources[source.id] = c.enemies.quest.suppressed[source.id].duplicate(true)
+			continue
 		var s: Dictionary = source.declaration
 		var record := {"id":source.id,"identity":source.identity.duplicate(true),"definition":source.definition,"status":"disabled" if not s.enabled else "excluded" if s.selection.kind == "excluded" else "assigned","archetype":"","profile":"","profile_guard":"","slot_index":-1,"actor":"","reason":"disabled-source" if not s.enabled else ",".join(s.selection.pending)}
 		if record.status in ["disabled","excluded"]:
@@ -155,7 +158,7 @@ func _populate(owner: Object, ticket: Dictionary, returning: bool) -> Dictionary
 		# non-yielding join. No actor has been made live between frames.
 		if first < sources.size(): return {"ok":true,"pending":true}
 		for record: Dictionary in state.sources.values():
-			if record.status != "assigned": continue
+			if record.status != "assigned" or c.enemies.quest.suppressed.has(record.id): continue
 			var registered: Dictionary = c.enemies.register_return(self,ticket,record.actor)
 			if not registered.ok: return registered
 			_work = {"actor":record.actor}

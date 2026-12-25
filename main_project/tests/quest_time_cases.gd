@@ -171,11 +171,15 @@ func _closing(a) -> void:
 		a.check("one time remains consumed","consumed",after.start(c.provider,req).kind)
 	a.check("observer failure cannot roll back",2,ends.size())
 
+class MissingCleanup:
+	extends "res://scripts/quest/execution_ports.gd"
+	func supports(id: String) -> bool: return id!="cleanup-item" and super.supports(id)
+
 func exercise(a,play) -> void:
 	_bind(play.core)
 	a.observations.jumps = []
 	a.check("real scheduler",true,c.calendar._continuous_effects and c.calendar.scheduler.order==["magic-timed"] and r.book.session==scope)
-	a.check("absent cleanup denied","unavailable_cleanup",r.capability(c.provider,scope,PACK+"closing").get("kind"))
+	a.check("absent cleanup denied","unavailable_cleanup",Runtime.new(c,MissingCleanup.new(c)).capability(c.provider,scope,PACK+"closing").get("kind"))
 	if not a.result().ok: return
 	_closing(a)
 	if a.result().ok: _child_gate(a)

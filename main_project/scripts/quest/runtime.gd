@@ -6,7 +6,8 @@ const Pass = preload("res://scripts/quest/task_pass.gd")
 const Ports = preload("res://scripts/quest/execution_ports.gd")
 const Reconstruction = preload("res://scripts/quest/reconstruction.gd")
 const BUILTIN := ["@quest:present-type","@quest:enter-type","@quest:exit-type","@quest:present","@quest:enter","@quest:exit",
-	"@quest:when","@quest:set","@quest:clear","@quest:has-item","@quest:has-category","@quest:clicked","@quest:schedule",
+	"@quest:permanent","@quest:forfeit","@quest:used","@quest:recovered","@quest:dropped",
+	"@quest:hide","@quest:show","@quest:mute","@quest:unmute","@quest:move-person","@quest:carrying","@quest:when","@quest:set","@quest:clear","@quest:has-item","@quest:has-category","@quest:clicked","@quest:schedule",
 	"@quest:start-clock","@quest:stop-clock","@quest:restart-clock","@quest:before","@quest:expired","@quest:window",
 	"@quest:end","@quest:fail","@quest:write","@quest:unset","@quest:latest","@quest:journal","@quest:link","@quest:follow"]
 const PERIOD_NS := 100000000
@@ -108,6 +109,10 @@ func _bind(owner: Object, session: String) -> bool:
 		scope = session
 		_registry = defs
 		_ticket = defs.content_ticket()
+		if self==c.quests and c.quest_members!=null:
+			if not sites.bind_placement(owner,session,c.quest_members):
+				scope = ""
+				return false
 	return current()
 
 func observe(owner: Object, session: String, listener: RefCounted) -> bool:
@@ -133,8 +138,8 @@ func rebind(instances: Dictionary, live: bool) -> bool:
 	for q: RefCounted in instances.values():
 		for action: String in q.routes:
 			if q.routes[action].all(func(i): return q.state.tasks[q.definition.model.tasks[i].id].dropped): continue
-			var key: String = q.state.giver+"/"+action
-			if npc.reservations.has(key) or not npc.people.has(q.state.giver): return false
+			var key: String = action
+			if npc.reservations.has(key) or not npc.people.has(key.get_slice("/",0)): return false
 			if not needed.has(key): needed[key] = []
 			needed[key].append(q.state.instance)
 	if not needed.is_empty():
@@ -145,39 +150,62 @@ func rebind(instances: Dictionary, live: bool) -> bool:
 	_routes = needed
 	return true
 
+func _select_people(q: RefCounted) -> bool:
+	for name: String in q.definition.model.resources:
+		var person: Dictionary = q.definition.model.resources[name]
+		if person.kind!="person": continue
+		if not person.has("bound"):
+			q.state.actors[name] = q.state.giver
+			continue
+		if person.bound.has("name"):
+			q.state.actors[name] = core().placed_people.generated_id(q.state.instance,name)
+			continue
+		var eligible: Array = core().placed_people.quest_people(person.bound)
+		if eligible.is_empty(): return false
+		var index := 0
+		if eligible.size()>1:
+			var lease: Dictionary = core().randomness.source(scope,self,"quest")
+			if not lease.ok: return false
+			var draw: Dictionary = lease.source.bounded(eligible.size())
+			if not draw.ok: return false
+			index = draw.value
+		if person.bound.has("successor"):
+			var replacement: String = core().placed_people.plan_successor(self,q,name,eligible[index])
+			if replacement.is_empty(): return false
+			q.state.actors[name] = replacement
+		else: q.state.actors[name] = eligible[index]
+	q.index_roles()
+	return true
+
 func _attach(q: RefCounted) -> bool:
-	if q.routes.is_empty(): return true
-	var actor: String = q.state.giver
 	var npc: RefCounted = core().placed_people
-	var plan := {}
-	for action: String in q.routes:
-		var key := actor+"/"+action
-		if not _routes.has(key): plan[action] = "observe"
-		for i: int in q.routes[action]:
-			var task: Dictionary = q.definition.model.tasks[i]
-			if task.interaction.role=="consume" and not _routes.has(key): plan[action] = "replace"
-	if not npc.quest_reserve(self,actor,plan): return false
-	for action: String in q.routes:
-		var key := actor+"/"+action
+	var staged := []
+	for key: String in q.routes:
+		if _routes.has(key): continue
+		if not npc.quest_reserve(self,key.get_slice("/",0),{key.get_slice("/",1):"observe"}):
+			for old: String in staged: npc.release_quest(self,old.get_slice("/",0),old.get_slice("/",1))
+			return false
+		staged.append(key)
+	for key: String in q.routes:
 		if not _routes.has(key): _routes[key] = []
 		_routes[key].append(q.state.instance)
 	return true
 
 func _detach(q: RefCounted, all := false) -> void:
 	for action: String in q.routes:
-		var key: String = q.state.giver+"/"+action
+		var key: String = action
 		if not _routes.has(key): continue
 		if not all and q.routes[action].any(func(i): return not q.state.tasks[q.definition.model.tasks[i].id].dropped): continue
 		_routes[key].erase(q.state.instance)
 		if _routes[key].is_empty():
 			_routes.erase(key)
-			core().placed_people.release_quest(self,q.state.giver,action)
+			core().placed_people.release_quest(self,key.get_slice("/",0),key.get_slice("/",1))
 
 func candidates(actor: String, action: String) -> Dictionary:
 	var rows := {}
 	for id: int in _routes.get(actor+"/"+action,[]):
 		var q: RefCounted = _instances[id]
-		var result: Dictionary = q.candidates(self,action)
+		var result: Dictionary = q.candidates(self,actor+"/"+action)
 		if result.consumer>=0 or not result.observers.is_empty(): rows[str(id)] = result
 	return rows
 
@@ -200,7 +228,7 @@ func present(offer: Dictionary) -> bool:
 		labels.append(label)
 		counts[label] = counts.get(label,0)+1
 	if options.size()<=1:
-		return _dispatch(offer,options[0] if options.size()==1 else "")
+		return _review(offer,options[0] if options.size()==1 else "")
 	for i in labels.size():
 		if counts[labels[i]]>1: labels[i] += " #"+options[i]
 	var view: RefCounted = ports.shell.get_ref()
@@ -232,13 +260,72 @@ func _confirmed(prompt: String, session: String) -> void:
 	if scope!=session or _choice.get("prompt")!=prompt: return
 	var choice := _choice
 	_choice = {}
-	if not _eligible() or not _dispatch(choice.offer,choice.selected):
+	var ok := false
+	if _eligible():
+		if choice.has("recipient"):
+			var picks: Array = choice.picks
+			if choice.selected=="accept":
+				ok = _dispatch(choice.offer,choice.recipient,picks)
+			else:
+				picks.append(choice.available[choice.selected])
+				ok = _review(choice.offer,choice.recipient,picks)
+		else: ok = _review(choice.offer,choice.selected)
+	if not ok:
 		core().placed_people.cancel(self,choice.offer)
 		core().diagnostic.emit("QUEST interaction is no longer current")
 
-func _dispatch(offer: Dictionary, selected: String) -> bool:
+func _review(offer: Dictionary, selected: String, picks := []) -> bool:
+	if selected.is_empty() or not offer.candidates[selected].has("units"): return _dispatch(offer,selected)
+	if not core().placed_people.quest_offer(self,offer) or candidates(offer.actor,offer.action)!=offer.candidates: return false
+	var row: Dictionary = offer.candidates[selected]
+	var q: RefCounted = _instances[int(selected)]
+	var role: String = q.definition.model.tasks[row.consumer].delivery
+	var remaining: int = q.definition.model.resources[role].bound.quantity-q.state.delivered.get(role,0)
+	var view: RefCounted = ports.shell.get_ref()
+	var options := []
+	var labels := []
+	var b: Dictionary = q.definition.model.resources[role].bound
+	var selected_units := {}
+	for pick: Dictionary in picks:
+		selected_units[pick.index] = true
+		remaining -= pick.quantity
+	if remaining<=0: return _dispatch(offer,selected,picks)
+	var available := {}
+	for index in row.units.size():
+		if selected_units.has(index): continue
+		var unit: Dictionary = row.units[index]
+		var read: Dictionary = core().items.inspect(scope,unit.id)
+		if not read.ok: return false
+		var count := mini(remaining,unit.quantity)
+		var option := str(index)
+		var prefix := "" if row.units.size()==1 else "#%d  "%(index+1)
+		labels.append(prefix+"%d x %s"%[count,view.inventory_view._name(read.record)])
+		options.append(option)
+		available[option] = {"index":index,"quantity":count}
+		if b.get("partial",false) and count>1:
+			# A single unit is always selectable without expanding large stacks
+			# into one control per unit.
+			labels.append(prefix+"1 x "+view.inventory_view._name(read.record))
+			options.append(option+"-one")
+			available[option+"-one"] = {"index":index,"quantity":1}
+	if options.is_empty(): return b.get("partial",false) and _dispatch(offer,selected,picks)
+	if not picks.is_empty() and b.get("partial",false):
+		var amount: int = b.quantity-q.state.delivered.get(role,0)-remaining
+		var locale: String = view.host.controller.providers.presentation.locale
+		labels.append(preload("res://scripts/save/presentation.gd").text(_registry,locale,"deliver","Give {count:string:plain}",{"count":str(amount)},"quest-items"))
+		options.append("accept")
+	_choice = {"offer":offer,"recipient":selected,"options":options,"picks":picks,"available":available}
+	var prompt: String = view.show_prompt({"dungeon":true,"kind":"quest-choice","hide_hud":true,"hand_in":true,"labels":labels,
+		"responses":options+["cancel"]},_choose)
+	if prompt.is_empty():
+		_choice = {}
+		return false
+	_choice.prompt = prompt
+	return true
+
+func _dispatch(offer: Dictionary, selected: String, picks := []) -> bool:
 	if not _confirm.is_empty(): return false
-	_confirm = {"offer":offer,"selected":selected}
+	_confirm = {"offer":offer,"selected":selected,"picks":picks}
 	var outcome: Dictionary = core().placed_people.confirm(self,offer)
 	_confirm = {}
 	return outcome.ok
@@ -246,13 +333,22 @@ func _dispatch(offer: Dictionary, selected: String) -> bool:
 func placed_confirm(offer: Dictionary) -> bool:
 	if not core().placed_people.dispatching(self) or _confirm.get("offer")!=offer or not current() or _busy or offer.session!=scope or core().interactions.mode!=offer.action: return false
 	var selected: String = _confirm.selected
+	var picks: Array = _confirm.picks
 	_confirm = {}
 	if candidates(offer.actor,offer.action)!=offer.candidates: return false
 	var event := {"actor":offer.actor,"action":offer.action,"sequence":offer.sequence,"incarnation":offer.incarnation}
 	for key: String in offer.candidates:
 		var row: Dictionary = offer.candidates[key]
 		var q: RefCounted = _instances[int(key)]
-		if selected==key: q.claim(row.consumer,event)
+		if selected==key:
+			var claim := event.duplicate()
+			if row.has("units"):
+				if picks.is_empty(): return false
+				claim.selection = {"picks":picks,"units":row.units}
+				claim.revision = offer.revision
+				claim.activation = offer.activation
+				claim.access = offer.access
+			q.claim(row.consumer,claim)
 		for i: int in row.observers: q.claim(i,event)
 		if selected==key or not row.observers.is_empty(): _wake(int(key))
 	return true
@@ -295,7 +391,7 @@ func _resolve(id: String) -> Dictionary:
 		for step in d.model.get("cleanup",[]):
 			if not ports.supports("cleanup-"+step): return refused("unavailable_cleanup").merged({"definition":d.id,"span":d.spans["cleanup:"+step]})
 		for t: Dictionary in d.model.tasks:
-			if t.mode=="event" and not t.has("interaction") and not t.has("crossing"): return refused("unavailable_event")
+			if t.mode=="event" and not t.has("interaction") and not t.has("crossing") and not t.has("item_event"): return refused("unavailable_event")
 
 			for n in t.commands.size():
 				var cmd: Dictionary = t.commands[n]
@@ -446,20 +542,30 @@ func _activate(order: int) -> void:
 	if not generation.is_empty():
 		_finish(order,generation)
 		return
-	if not _attach(q):
+	if not _select_people(q) or not core().placed_people.stage_generated(self,q) or not _attach(q):
+		core().placed_people.release_generated(q)
 		_finish(order,"binding_failed")
 		return
 	if not q.state.sites.is_empty() and (not current() or not sites.validate(q,sites._used(),staged) or not sites.compatible(q)):
 		_detach(q,true)
+		core().placed_people.release_generated(q)
 		_finish(order,"claim_changed")
 		return
 	if not book.activate(q):
 		_detach(q,true)
+		core().placed_people.release_generated(q)
 		_finish(order,"clock_start_failed")
+		return
+	if not core().placed_people.commit_successor(self,q) or not core().items.quest.bind_items(self,q):
+		book.index_instance(q,false)
+		_detach(q,true)
+		core().placed_people.release_generated(q)
+		_finish(order,"item_binding_failed")
 		return
 	_serial += 1
 	_instances[_serial] = q
 	sites.register(q)
+	if sites.participant()==core().quest_members: core().quest_members.register(q)
 	if not q.wake.is_empty(): _awake.append(_serial)
 	if policy.once: _history[r.definition] = true
 	_finish(order,"committed",_serial)
@@ -598,9 +704,10 @@ func release(owner: Object, session: String, id: int) -> bool:
 	if q.definition.model.has("endings") or q.definition.model.has("cleanup"): return false
 	for s: Dictionary in q.state.tasks.values():
 		if not s.claim.is_empty() or not s.receipts.is_empty(): return false
+	if not sites.release_members(q): return false
 	book.index_instance(q,false)
 	_detach(q,true)
-	sites.release_members(q)
+	core().placed_people.release_generated(q)
 	sites.remove(id)
 	_instances.erase(id)
 	_awake.erase(id)
@@ -698,6 +805,7 @@ func _release_links(q: RefCounted) -> bool:
 
 func _commit_end(q: RefCounted) -> void:
 	if not _release_links(q): return
+	if "members" not in q.definition.model.get("cleanup",[]) and not sites.release_members(q): return
 	var s: Dictionary = q.state
 	var id: int = s.instance
 	var model: Dictionary = q.definition.model
@@ -718,7 +826,7 @@ func _commit_end(q: RefCounted) -> void:
 	s.terminal = true
 	book.index_instance(q,false)
 	_detach(q,true)
-	sites.release_members(q)
+	core().placed_people.release_generated(q)
 	sites.remove(id)
 	_instances.erase(id)
 	_awake.erase(id)

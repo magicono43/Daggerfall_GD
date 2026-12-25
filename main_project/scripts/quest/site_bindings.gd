@@ -20,7 +20,8 @@ var _supplying := false
 func bind_placement(owner: Object, session: String, provider: RefCounted) -> bool:
 	var r: RefCounted = _runtime.get_ref()
 	if r!=r.core().quests or not r._bind(owner,session) or _participant!=null or provider==null: return false
-	for method in ["inspect_slot","commit_member","release_member"]:
+	var release := "cleanup" if provider==r.core().quest_members else "release_member"
+	for method in ["inspect_slot","commit_member",release]:
 		if not provider.has_method(method): return false
 	_participant = weakref(provider)
 	return true
@@ -57,7 +58,7 @@ func supply(owner: RefCounted, id: int, place: String, name: String) -> String:
 	var b: Dictionary = q.state.sites.get(place,{})
 	var w: RefCounted = r.core().world
 	if not b.get("links",{}).has(name) or not q.state.closing.is_empty() or not q.state.fault.is_empty(): return "stale"
-	if not contains(b,w.spatial._view,w.spatial._local_pose) or not w._assembly().registered(w._ticket): return "deferred"
+	if not contains(b,w.spatial._view,w.spatial._local_pose,owner==r.core().quest_members) or not w._assembly().registered(w._ticket): return "deferred"
 	_supplying = true
 	r._busy = true
 	var result := _supply(owner,q,place,name)
@@ -100,6 +101,11 @@ func _supply(owner: RefCounted, q: RefCounted, place: String, name: String) -> S
 			# NPC is responsible for a single compare-and-commit of the
 			# observed occupant, suppression and the quest member.
 			if not owner.commit_member(request.duplicate(true),report.duplicate(true)):
+				if owner==r.core().quest_members:
+					if r.core().enemies.quest.unfinished.has([q.state.instance,place,name]):
+						temporary = false
+						break
+					if owner._unavailable: continue
 				temporary = true
 				continue
 			next.tier = b.tier
@@ -116,16 +122,21 @@ func _supply(owner: RefCounted, q: RefCounted, place: String, name: String) -> S
 	r.episodes.suspend(q,{"kind":"resource_unavailable","reason":"unavailable-slot/"+b.site+"/"+key})
 	return "unavailable"
 
-func release_members(q: RefCounted) -> void:
+func release_members(q: RefCounted) -> bool:
 	var owner := participant()
-	if owner==null: return
+	if owner==null: return true
 	var r: RefCounted = _runtime.get_ref()
+	if owner==r.core().quest_members:
+		# Real attachments have explicit, retryable post-ending dispositions.
+		return not owner.has_members(q.state.instance)
 	var busy: bool = r._busy
 	r._busy = true
+	var ok := true
 	for place in q.state.sites:
 		for name in q.state.sites[place].links:
-			owner.release_member(q.state.instance,place,name)
+			if not owner.release_member(q.state.instance,place,name): ok = false
 	r._busy = busy
+	return ok
 
 func _init(r: RefCounted) -> void:
 	_runtime = weakref(r)
@@ -322,7 +333,10 @@ func validate(q: RefCounted, used: Array, staged := {}) -> bool:
 
 func relocate(owner: Object, session: String, id: int, place: String, name: String, index: int) -> bool:
 	var r: RefCounted = _runtime.get_ref()
-	if participant()!=null or not r._can_remove(owner,session,id): return false
+	if owner==r:
+		if not r._busy or not r.current() or session!=r.scope or not r._instances.has(id): return false
+	elif not r._can_remove(owner,session,id): return false
+	if participant()!=null and participant()!=r.core().quest_members: return false
 	var q: RefCounted = r._instances[id]
 	var b: Dictionary = q.state.sites.get(place,{})
 	if not b.get("links",{}).has(name) or not q.state.closing.is_empty() or not q.state.fault.is_empty(): return false
@@ -337,13 +351,16 @@ func relocate(owner: Object, session: String, id: int, place: String, name: Stri
 			if slot.index!=index or slot.mode=="replace" or b.links[name].mode=="replace": continue
 			var frame: RefCounted = r.core().world.spatial
 			if slot.mode!="point" and contains(b,frame._view,frame._local_pose,true) and not _valid_marker(slot): return false
+			if slot==b.links[name]: return true
 			var requested: Dictionary = b.links.merged({name:slot},true)
 			var next := reserve(row,used,requested)
 			if not next.has("links"): return false
 			next.tier = b.tier
+			if participant()!=null and not participant().relocate(q,place,name,slot): return false
 			q.state.sites[place] = next
 			_handles.erase([id,place,name])
 			_attach(q,r.core().world.spatial._view)
+			if participant()!=null: participant().retry_needed(q)
 			return true
 	return false
 
@@ -424,7 +441,7 @@ func retry_ready(q: RefCounted) -> bool:
 			var place := key.get_slice("/",0)
 			var b: Dictionary = q.state.sites[place]
 			if reason!="unavailable-slot/"+b.site+"/"+key: continue
-			if not contains(b,w.spatial._view,w.spatial._local_pose) or not w._assembly().registered(w._ticket): return false
+			if not contains(b,w.spatial._view,w.spatial._local_pose,participant()==_runtime.get_ref().core().quest_members) or not w._assembly().registered(w._ticket): return false
 			return _supply(participant(),q,place,key.get_slice("/",1))=="bound"
 		return false
 	if not reason.begins_with("missing-marker/"): return true

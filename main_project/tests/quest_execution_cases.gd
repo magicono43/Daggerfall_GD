@@ -87,7 +87,7 @@ func exercise(a,play) -> void:
 	var services := LaterOwners.new(core)
 	runner = Runtime.new(core,services)
 	a.check("ready composition",true,core.gates.simulation() and core.actors.definitions.content_ticket()>0 and not core.saves.current_character().is_empty())
-	a.check("real owner rejects reward prefix","unavailable_handler",core.quests.capability(owner,scope,PACK+"lantern").kind)
+	a.check("real owner rejects reward prefix","unavailable_resource",core.quests.capability(owner,scope,PACK+"lantern").kind)
 	a.check("unsupported stock","unavailable",core.quests.capability(owner,scope,"packs/dfu#quest-000").kind)
 	a.check("real stock handler",true,core.quests.capability(owner,scope,STOCK).ok)
 	a.check("no inferred giver",false,core.quests.start(owner,request(core,1,STOCK,"",0)).ok)

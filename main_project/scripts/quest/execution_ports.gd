@@ -20,10 +20,15 @@ func context(request: Dictionary, policy: Dictionary, now: int) -> String:
 	return "waiting" if policy.attachment=="wait" and request.wait else "unloaded"
 
 func supports(command: String) -> bool:
+	if command=="cleanup-members": return core.get_ref().quest_members!=null and core.get_ref().quests.sites.participant()==core.get_ref().quest_members
+	if command in ["@quest:give","@quest:deliver","cleanup-item"]: return core.get_ref().items!=null and core.get_ref().items.quest!=null
 	if command in ["cleanup-site","@quest:reveal"]: return core.get_ref().world.discovery!=null
 	return command=="@quest:say" and shell!=null and shell.get_ref()!=null
 
 func resource(value: Dictionary) -> bool:
+	if value.kind=="foe" and value.has("bound"): return core.get_ref().quests.sites.participant()==core.get_ref().quest_members
+	if value.kind=="item": return value.has("bound") and supports("cleanup-item")
+	if value.kind=="person" and value.has("bound"): return core.get_ref().placed_people!=null
 	if value.kind=="place":
 		if value.get("site",{}).is_empty(): return false
 		for link: Dictionary in value.site.get("links",{}).values():
@@ -31,9 +36,18 @@ func resource(value: Dictionary) -> bool:
 		return true
 	return value.kind in ["variable","global","clock","every"] or (value.kind=="person" and value.get("selector")=="giver")
 
-func update_resources(_state: Dictionary, _model: Dictionary) -> bool:
-	# Variables and explicit giver bindings are current facts. Globals and
-	# objectives must be read at their exact authored position.
+func update_resources(state: Dictionary, model: Dictionary) -> bool:
+	# Only on an already awake pass. Unload and scoped hide/mute do not
+	# invalidate an assignment. Never select a second actor on retry.
+	var c: RefCounted = core.get_ref()
+	for role: String in state.actors:
+		var binding: Dictionary = model.resources[role].get("bound",{})
+		if binding.is_empty(): continue
+		var id: String = state.actors[role]
+		if not c.placed_people.people.has(id) or c.placed_people.changes.has(id): return false
+		if binding.has("successor") and c.placed_people._replacements.get(state.instance,{}).get("actor")!=id: return false
+	for role: String in state.objects:
+		if not c.items.quest.known(state.instance,role,state.objects[role]): return false
 	return true
 
 func predicate(scope: String, arg: Dictionary, minimum: int) -> Dictionary:
@@ -45,25 +59,32 @@ static func decision(op: Dictionary, result: Dictionary) -> String:
 	if result.get("id")!=op.id or result.get("session")!=op.session: return "uncertain"
 	if result.get("kind")=="rejected" and not result.has("receipt"): return "rejected"
 	if result.get("kind")!="committed": return "uncertain"
-	if op.get("command")=="@quest:give" and result.get("receipt")==null: return "uncertain"
+	if op.get("command") in ["@quest:give","@quest:deliver"] and result.get("receipt")==null: return "uncertain"
 	return "committed"
 
 func available(work: Dictionary) -> bool:
 	if work.kind=="uncertain" and not can_reconcile(work): return false
 	if work.phase=="cleanup": return supports("cleanup-"+work.owner)
 	var command: String = work.get("command","")
-	if command in ["@quest:give","@quest:say","@quest:reveal"]: return supports(command)
+	if command in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"]: return supports(command)
 	return true
 
 func can_reconcile(work: Dictionary) -> bool:
-	return work.get("command")=="@quest:reveal" or work.get("owner")=="site"
+	return work.get("command") in ["@quest:give","@quest:deliver","@quest:reveal"] or work.get("owner") in ["site","item","members"]
 
 func disposition(_id: int) -> bool:
 	var c: RefCounted = core.get_ref()
 	var q: RefCounted = c.quests._instances.get(_id)
-	return q==null or q.state.sites.is_empty() or not c.world.crossing.busy()
+	if q==null or q.state.sites.is_empty(): return true
+	if c.world.crossing.busy(): return false
+	for key: Array in c.enemies.quest.unfinished:
+		if key[0]==_id: return false
+	return true
 
 func effect(operation: Dictionary, _reconcile: bool) -> Dictionary:
+	if operation.command in ["@quest:give","@quest:deliver"]:
+		var c: RefCounted = core.get_ref()
+		return c.items.quest.effect(c.quests,operation,_reconcile)
 	if operation.command=="@quest:reveal":
 		var c: RefCounted = core.get_ref()
 		return c.world.discovery.quest_disclosure(c.quests,operation,_reconcile)
@@ -81,19 +102,27 @@ func _dismiss(reply: Dictionary, scope: String) -> Dictionary:
 	return {"ok":view!=null and core.get_ref().gates.session==scope and view.windows.top().get("id")==reply.prompt}
 
 func release(_receipt: Dictionary) -> void:
-	pass
+	core.get_ref().items.quest.release(_receipt)
 
 func compatible_work(work: Dictionary) -> bool:
 	# Stock Say is synchronous and never reports an ambiguous commit.
 	return work.kind=="rejected" or (work.kind=="uncertain" and can_reconcile(work))
 
 func compatible_cleanup(work: Dictionary) -> bool:
-	return work.owner=="site" and supports("cleanup-site")
+	return work.owner in ["site","item","members"] and supports("cleanup-"+work.owner)
 
 func compatible(_receipt: Dictionary) -> bool:
-	return false
+	return core.get_ref().items.quest.compatible(_receipt)
 
 func cleanup(_op: Dictionary, _reconcile: bool) -> Dictionary:
+	if _op.owner=="members":
+		var c: RefCounted = core.get_ref()
+		var ok: bool = c.quest_members.cleanup(c.quests,_op)
+		return {"id":_op.id,"session":_op.session,"kind":"committed" if ok else "rejected"}
+	if _op.owner=="item":
+		var c: RefCounted = core.get_ref()
+		var ok: bool = c.items.quest.cleanup(c.quests,_op)
+		return {"id":_op.id,"session":_op.session,"kind":"committed" if ok else "rejected"}
 	if _op.owner=="site":
 		var c: RefCounted = core.get_ref()
 		return c.world.discovery.quest_disclosure(c.quests,_op,_reconcile)

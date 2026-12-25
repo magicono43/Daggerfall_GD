@@ -1,0 +1,14 @@
+QuestFormat: 1
+Quest: Copy
+DisplayName: The sealed letter
+Start: required deferred repeat
+QRC:
+Message: 1
+Keep the book.
+
+QBN:
+Item copy bound {"source":"grant","profile":"book-0","quantity":1,"use":"block","ending":"permanent"}
+cleanup item
+ending abandoned 1
+task $entry entry
+operation @quest:give@1 copy

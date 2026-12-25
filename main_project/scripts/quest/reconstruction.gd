@@ -45,6 +45,25 @@ static func _keys(value: Variant, expected: Dictionary) -> bool:
 
 static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dictionary) -> bool:
 	if not _keys(value,q.state) or not _keys(value.locals,q.state.locals) or not _keys(value.tasks,q.state.tasks): return false
+	var count := 0
+	for name: String in q.definition.model.resources:
+		var person: Dictionary = q.definition.model.resources[name]
+		if person.kind!="person": continue
+		count += 1
+		var actor: Variant = value.actors.get(name)
+		if not actor is String or actor.is_empty(): return false
+		if not person.has("bound"):
+			if actor!=value.giver: return false
+		else:
+			var npc: RefCounted = r.core().placed_people
+			if person.bound.has("name") and (actor!=npc.generated_id(value.instance,name) or npc.generated.get(actor)!=value.instance): return false
+			if person.bound.has("successor"):
+				var pair: Dictionary = npc._replacements.get(value.instance,{})
+				if pair.get("actor")!=actor or pair.get("role")!=name or npc.changes.get(pair.original,{}).get("actor")!=actor: return false
+			elif person.bound.has("slot") and actor not in npc.quest_people(person.bound): return false
+			if person.bound.has("faction") and npc.quest_person(actor).get("faction")!=person.bound.faction: return false
+	if count!=value.actors.size(): return false
+	if not _resources(r,q.definition.model,value): return false
 	var tasks: Array = q.definition.model.tasks
 	if value.activated<0 or value.activated>r.core().calendar.query().timestamp or value.resume< -1 or value.resume>=tasks.size(): return false
 	if value.terminal or not _timing(r,q,value): return false
@@ -77,23 +96,54 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 		for receipt: Variant in s.receipts:
 			if not receipt is Dictionary or not receipt.get("ordinal") is int or receipt.ordinal not in s.done or not receipt.has("value"): return false
 			if receipt.ordinal>=s.next or owed.has(receipt.ordinal) or receipt.get("id")!=q.operation_id(task.id,s.run,receipt.ordinal): return false
-			if task.commands[receipt.ordinal].id!="@quest:give" or not r.ports.compatible(receipt): return false
+			if task.commands[receipt.ordinal].id not in ["@quest:give","@quest:deliver"] or not r.ports.compatible(receipt): return false
 			owed[receipt.ordinal] = true
 		for n: int in s.done:
-			if n<s.next and task.commands[n].id=="@quest:give" and not owed.has(n): return false
+			if n<s.next and task.commands[n].id in ["@quest:give","@quest:deliver"] and not owed.has(n): return false
 		if task.mode=="closing":
 			for n in s.next:
-				if task.commands[n].id=="@quest:give" and not owed.has(n): return false
+				if task.commands[n].id in ["@quest:give","@quest:deliver"] and not owed.has(n): return false
 		if not s.claim.is_empty():
 			var event: Dictionary = s.claim
+			if task.has("item_event"):
+				if event.size()!=4 or event.get("source")!=task.item_event or event.get("id")!=value.objects.get(task.item_event.role) or not event.get("layout") is String or not event.get("location") is Array or event.location.size()!=3: return false
+				continue
 			if task.has("crossing"):
 				if event.size()!=2 or event.get("crossing")!=task.crossing or not event.get("remaining") is int or event.remaining<1: return false
 				continue
-			if not task.has("interaction") or event.get("actor")!=value.giver or event.get("action")!=task.interaction.action or not event.get("sequence") is int or event.sequence<=0 or not event.get("incarnation") is String: return false
+			if not task.has("interaction") or event.get("person")!=task.interaction.person or event.get("actor")!=value.actors[task.interaction.person] or event.get("action")!=task.interaction.action or not event.get("sequence") is int or event.sequence<=0 or not event.get("incarnation") is String: return false
 			if task.interaction.role=="consume":
 				var key := Hash.digest([event.incarnation,event.sequence])
 				if claims.has(key): return false
 				claims[key] = true
+	return true
+
+static func _resources(r: RefCounted, model: Dictionary, v: Dictionary) -> bool:
+	var c: RefCounted = r.core()
+	var roles: Dictionary = model.resources
+	for role in v.restrictions:
+		if not v.actors.has(role) or not v.restrictions[role] is Dictionary or v.restrictions[role].is_empty(): return false
+	for role in v.actors:
+		if c.placed_people._scoped.get(v.actors[role],{}).get([v.instance,role],{})!=v.restrictions.get(role,{}): return false
+	for role in v.foes:
+		if roles.get(role,{}).get("kind")!="foe" or not roles[role].has("bound"): return false
+		var b: Dictionary = roles[role].bound
+		var key := [v.instance,b.place,b.member]
+		if c.enemies.quest.members.get(key,{}).get("actor")!=v.foes[role] or c.enemies.quest.actors.get(v.foes[role])!=key: return false
+		if not c.actors.enemy_construction_present(r.scope,v.foes[role]) and not c.enemies._defeated.has(v.foes[role]): return false
+	for role in v.dispositions:
+		var rule: Dictionary = roles.get(role,{}).get("bound",{})
+		if not rule.has("profile") or v.delivered.has(role) or v.objects.has(role) or v.dispositions[role] not in ["permanent","fail","redirect"]: return false
+		if v.dispositions[role]!="permanent" and rule.get("loss")!=v.dispositions[role]: return false
+	for role in v.delivered:
+		if roles.get(role,{}).get("kind")!="item" or not v.delivered[role] is int or v.delivered[role]<=0 or v.delivered[role]>roles[role].get("bound",{}).get("quantity",0): return false
+	for role in v.objects:
+		if not roles.get(role,{}).get("bound",{}).has("profile") or not v.objects[role] is Dictionary or v.delivered.has(role): return false
+	for role in roles:
+		var b: Dictionary = roles[role].get("bound",{})
+		if b.is_empty(): continue
+		if b.has("place") and c.quest_members.roles.get([v.instance,b.place,b.member])!=role: return false
+		if b.has("profile") and not c.items.quest.consistent(v,role,b): return false
 	return true
 
 static func restore(r: RefCounted, owner: Object, session: String, data: Dictionary) -> bool:
@@ -165,6 +215,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		var q := Pass.new(source.value,v,v.instance,v.activated)
 		if not _valid(r,q,v,claims): return false
 		q.state = v.duplicate(true)
+		q.index_roles()
 		if v.giver.is_empty() and not v.origin.is_empty(): check.settlement = v.origin.get("id","")
 		if v.origin.has("error") or v.origin!=r.sites.origin(check,source.value.model) or not r.sites.validate(q,occupied) or not r.sites.compatible(q): return false
 		q.rebuild()
@@ -192,6 +243,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		if not f.delivered: notices.append(id)
 	notices.sort_custom(func(a,b): return recovery[a].episode<recovery[b].episode)
 	if r==r.core().quests and not r.core().world.discovery.compatible_quests(instances,data.cleanup): return false
+	if r==r.core().quests and not r.core().items.quest.compatible_quests(instances,data.cleanup): return false
 	if notices!=data.notices or not r._eligible() or not r.rebind(instances,live): return false
 	r.episodes.reset()
 	r.journal.reset()
@@ -209,6 +261,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	for id in instances:
 		r.sites.remove(id)
 		r.sites.register(instances[id])
+		if r.sites.participant()!=null and r.sites.participant()==r.core().quest_members: r.core().quest_members.register(instances[id])
 	r._pending = queue
 	r._deliveries = deliveries
 	r._serial = data.serial
@@ -254,8 +307,8 @@ static func _fault(r: RefCounted,q: RefCounted) -> bool:
 		if cursor.next!=f.ordinal and not (cursor.next==0 and t.mode in ["rising","continuous","event"]): return false
 		return f.command in ["@quest:has-item","@quest:has-category"] if f.kind=="inventory_unavailable" else f.command=="@quest:when"
 	if f.get("reason") not in ["rejected","uncertain","invalid_clock_start","ending_conflict","circular_wait","consumed","unavailable_child","unavailable_handler","invalid_policy","unavailable_cleanup","unavailable_resource","unavailable_event","missing","unavailable"]: return false
-	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:give","@quest:say","@quest:reveal"]: return false
-	if f.command in ["@quest:give","@quest:say","@quest:reveal"] and f.reason!=f.kind: return false
+	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"]: return false
+	if f.command in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"] and f.reason!=f.kind: return false
 	return r.ports.compatible_work(f.duplicate(true))
 
 static func _timing(r: RefCounted,q: RefCounted,v: Dictionary) -> bool:

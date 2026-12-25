@@ -15,6 +15,7 @@ var _scope := ""
 var _serial := 0
 var _fresh_inventory := {}
 var _ordinary_proof := {}
+var quest := preload("res://scripts/item/quest_custody.gd").new(self)
 
 ## QUEST-006 only reads carried units. Use current membership once, without
 ## copying possessions or disclosing protected state to the caller.
@@ -118,9 +119,15 @@ func use_item(owner: Object, target: Dictionary, action := "", shell: RefCounted
 	if resolved.ok and resolved.window != "spellbook":
 		var c: RefCounted = _core.get_ref()
 		var r: Dictionary = resolved.record
+		if r.state.quest and not quest.can_report(r,"@quest:used"):
+			_using.clear()
+			return fail("Finish the pending quest action.","busy")
 		match resolved.window:
+			"quest":
+				resolved = {"ok":true,"kind":"intercepted"} if quest.report(r,"@quest:used") else fail("Another item action is pending.","busy")
 			"reader","recipe","map":
 				resolved = c.world.readables.use(shell,owner,target,resolved) if shell != null and c._calendar_owner != null and c._calendar_owner.get_ref() == shell else fail("Reading is unavailable.")
+				if r.state.quest and resolved.ok: quest.report(r,"@quest:used")
 			"potion":
 				resolved = preload("res://scripts/magic/potion_use.gd").drink(c,owner,target,r)
 			"light","refuel":
@@ -194,6 +201,11 @@ func resolve_use(owner: Object, target: Dictionary, action := "") -> Dictionary:
 	if not access.ok: return fail("The selected item is no longer accessible.",access.get("kind","unauthorized"))
 	if utility.identification_pending(item.id):
 		return fail("Finish identifying this item first.","required_followup_pending")
+	if item.state.quest and target.inventory==binding.context.inventory and quest.current(item):
+		var policy: String = quest.links[_id_key(item.id)].use
+		if policy=="intercept" and action=="": return {"ok":true,"action":"quest","window":"quest","record":item,"inventory":"stay"}
+		if policy=="read" and action in ["","reader"]:
+			return {"ok":true,"action":"reader","window":"reader","record":item,"payload":item.state.contents,"inventory":"stay"}
 	if item.state.quest or not item.state.bindings.is_empty():
 		return fail("This item requires its own use behavior.","unsupported_use")
 	if not ordinary_encounter_record(item):
@@ -265,6 +277,7 @@ func ordinary_encounter_state(scope: String) -> Dictionary:
 	if _ordinary_proof.get("revision") == _serial: return _ordinary_proof.duplicate()
 	for key in _possessions:
 		var record: Dictionary = _possessions[key]
+		if record.state.quest and quest.current(record): continue
 		if not ordinary_encounter_record(record) and not utility.qualified_record(record): return {"ok":false,"kind":"unsupported_encounter_possession"}
 	_ordinary_proof = {"ok":true,"revision":_serial}
 	return _ordinary_proof.duplicate()
@@ -913,6 +926,7 @@ func recalculate(owner: Object, request: Dictionary, id: Dictionary) -> Dictiona
 func retire_scope(scope: String) -> void:
 	_ordinary_proof.clear()
 	if _scope != scope: return
+	quest.retire()
 	_fresh_inventory.clear()
 	_using.clear()
 	persistence.retire_publication(scope)

@@ -1,4 +1,4 @@
-# QUEST runtime · IMP-028 Increments 2–4 and IMP-029 Increment 1
+# QUEST runtime · IMP-028 Increments 2–4 and IMP-029 Increments 1–2
 
 [Static definitions](DEFINITIONS.md) stay detached and inspection-only. CORE
 constructs [one executor](runtime.gd) and its [domain calls](execution_ports.gd)
@@ -84,8 +84,7 @@ and the next eligible pass resumes its suffix before the next task.
   task boundary so the authored suffix runs once.
 * Native rising and continuous modes use a conjunction of leading conditions.
   The initial edge baseline is false. Sustained truth cannot rerun completed
-  operations. Event mode requires a fresh confirmed click and leading
-  predicates. Use `Person host giver`, `task visit event consume talk`
+  operations. Event mode requires a fresh event and leading predicates. For a click, confirm the intended actor. Use `Person host giver`, `task visit event consume talk`
   and `condition @quest:clicked@1 host`. Explicit roles are consume or
   observe, actions talk or grab. The compatible clicked default is consume
   talk. Event sources without a runtime binding remain unavailable.
@@ -269,8 +268,8 @@ not a durable codec or hostile-input authentication boundary. The existing
 capture coordinator refuses active QUEST work and unsupported history,
 including outcomes and story flags after teardown. No migration. Native
 `base/dungeon-flags` remains separate. The placed reservation is live.
-Logical site links are live. ITEM custody, actors, dialogue follow-ups and rewards are controlled
-or unavailable until their real providers are delivered.
+Explicit person, item and foe roles use [live owners](#resource-ownership-and-release).
+General dialogue follow-ups and reward bundles remain outside this slice.
 
 ## Logical sites and placement
 
@@ -323,7 +322,9 @@ The session provider binds a participant with `bind_placement`. It calls
 or attests an existing member for this request. Enemy replacement also
 requires NPC ownership, exact occupant and clear defeat, loot and reservation
 checks. `commit_member` owns the revision comparison, suppression and
-member creation in a single transaction. `release_member` owns disposition.
+member creation in a single transaction. The controlled port returns a checked
+`release_member` result. Live members use the post-ending `cleanup members`
+operation so the Journal can commit before fallible disposition.
 The participant must outlive its obligations. A missing marker suspends
 the quest and keeps the site and member. Restore compatible geometry
 before retry. A failed permanent requirement needs explicit recovery.
@@ -335,3 +336,54 @@ cache and search scratch are derived. A new callback needs the current
 session, activation and generation. Reconstructing creates no transition.
 Native QUEST capture remains guarded. Logical requirements do not confer
 actor ownership, custody, death or corpse disposition.
+
+## Resource ownership and release
+
+The [bound grammar](DEFINITIONS.md#bound-resources) is opt-in. DATA parses
+references before any live actor or inventory access. Registry preparation
+checks the final placement and profile winners after each domain validates.
+A malformed target is diagnosed by its own adapter. A valid catalog missing
+a named reference reports the quest's data-field provider, path, line and
+symbol. The executable model and its field attribution share the ticket.
+
+The session holds LOC strongly and QUEST binds it weakly. Logical-only
+members stay under the existing site contract. Activation resolves the
+captured issuer, named assignments and eligible selections. It reserves
+actor/action pairs, verifies site and clock readiness and admits ITEM or
+a successor at the last fallible boundary. No grant happens in validation.
+A deferred start commits logical custody before any view exists. A quest
+with an immediate replacement requires its original to be present.
+A selected actor never changes just because another has the same name.
+
+| Owner and current record | Required users | Release |
+| --- | --- | --- |
+| QUEST instance, role → actor/item and foe member, outstanding quantity | Eligibility, tasks, interaction, reconstruction and ending | Consume the linked identity at accepted delivery. Keep only actual partial progress until ending. |
+| NPC named facts, generated identity and assignment, establishment, scoped restrictions | LOC, permission, appearance, service projection, QUEST clicks | Detach the representation on unload. Remove generated assignments on ending. Release only the contributing instance and role. Ordinary actor history survives. |
+| NPC approved replacement and original disposition | Room reconciliation, restoration and establishment service | Restore the original through the same guarded exchange or clear its unloaded assignment. Keep unresolved work for cleanup. |
+| LOC role index, shape, sprite, collider and activation | Supply, interaction and MOVE | End the physical attachment on unload, pickup or successful relocation. Remove the logical index on checked member disposition. |
+| NPC unfinished construction, exact slot and compared occupant | QUEST recovery, MOVE, CHAR and ITEM | A private interrupted actor must settle before abandonment or fallback. Release on publication, terminal rejection or session teardown. |
+| NPC quest actor and suppressed random source | MOVE, CHAR, AI, combat, equipment and visit reset | Park living actors across departure. Recheck support and registration before reattachment. At release, residents remain ordinary for this visit and detached living actors release their own inventory. Defeat remains a real corpse obligation. |
+| ITEM link and exact possession | ITEM protections, WORLD ground piles, UI, QUEST recovery | End on exact hand-in, conversion or reclamation. Preserve unknown custody. Defer overdue outdoor expiry while protected and check it on release. |
+| QUEST preview and claim | Player review, NPC, ITEM and task pass | Cancel or reject without a grant. Recheck live access after prompt dismissal and at the final ITEM fence. Clear the proposal with the task or episode. |
+| ITEM pending result and command input | Exact lookup after ambiguous delivery and validation of an outstanding suffix | Same session, instance, operation, arguments and target only. A missing or altered reply remains unresolved. Release as soon as the task suffix settles. |
+| QUEST item event | Interested event task | One current claim contains role, actual ID, layout and position. Dismissal, hover, redraw and read-only validation cannot report another use. Release at the task boundary. |
+| QUEST outcome, Journal and cleanup cursor | Journal, parent and recovery controls | Ending is final before cleanup. Retry from the failed owner only. Release the cursor when all owners settle. Preserve the narrative outcome. |
+
+The physical binding key is `[instance, place, member]`. A source marker's
+purpose, identity and transform, the current activation and an inspected
+revision qualify an attempt. MOVE checks ground and final capsule separation.
+The original replacement body stays live until publication. Only that
+candidate's physics queries may exclude the exact compared body. A failed
+option cannot steal another member's slot. A blocked requirement sleeps
+until an owner change such as guide relocation or area entry. No ambient
+discard, rest hold or defeat credit follows from blockage or unload.
+
+[Controlled reconstruction](reconstruction.gd) validates linked identities,
+owner results, assignments, restrictions and current progress against the
+same locked definitions. A deferred first attachment can receive a new
+handle. Existing rows and blocked members receive no duplicate work.
+It never serializes scene objects or replays clicks.
+The controlled image alone cannot recreate missing physical owners.
+A native pre-quest save remains usable. Active resources and unsupported
+story history still block capture. No native schema, receipt journal, quest
+death acknowledgment or migration is introduced here.

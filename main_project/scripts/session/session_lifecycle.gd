@@ -39,6 +39,7 @@ var reconstruction: RefCounted
 var completion: RefCounted
 var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
 var quests: RefCounted
+var quest_members: RefCounted
 var dungeon_flags: RefCounted
 var automap: RefCounted # LOC owns character knowledge; UI receives disclosure only.
 var _save_capture := false
@@ -122,6 +123,21 @@ func enemy_requester_context_slots(owner: Object, scope: String, context: String
 	var result: Dictionary = allowed.duplicate()
 	result.make_read_only()
 	return result
+
+## Grant exactly one QUEST slot while its physical member or retained NPC
+## still needs it. Never expose a catalog-wide construction capability.
+func quest_enemy_slot(owner: RefCounted, slot: String, enabled: bool) -> bool:
+	if owner!=enemies or (enabled and (not quests.current() or not quests._busy)): return false
+	var id := quests.get_instance_id()
+	if not _enemy_requesters.has(id):
+		if not enabled: return false
+		_enemy_requesters[id] = {"owner":weakref(quests),"contexts":{"quest-member":{}}}
+	var slots: Dictionary = _enemy_requesters[id].contexts["quest-member"]
+	if enabled: slots[slot] = true
+	else:
+		slots.erase(slot)
+		if slots.is_empty(): _enemy_requesters.erase(id)
+	return true
 
 func _bind_enemy_requesters(services: Array) -> Dictionary:
 	var checked := _enemy_bindings(services)
@@ -315,6 +331,9 @@ func _init(material_provider: Callable = Callable()) -> void:
 	placed_people = preload("res://scripts/npc/placed_people.gd").new(self)
 	quests = preload("res://scripts/quest/runtime.gd").new(self)
 	retiring.connect(quests.retire)
+	quest_members = preload("res://scripts/loc/quest_members.gd").new(self)
+	world.crossing.finished.connect(quest_members.crossed)
+	retiring.connect(quest_members.retire)
 	retiring.connect(placed_people.retire)
 	calendar.committed.connect(placed_people.time_changed)
 	calendar.settled.connect(placed_people.time_settled)

@@ -53,4 +53,10 @@ func contact_classify(r: Dictionary) -> Dictionary:
 	# for every surface witness. Player was excluded by contact_context.
 	var actor: Dictionary = core.enemies.placement.combat_actor(r.session,body)
 	if actor.ok: return {"ok":true,"id":actor.actor,"kind":"actor","targetable":true}
+	if body is Area3D and core.interactions.pickup_area(r.session,r.context.ticket,body):
+		return {"ok":true,"id":"pickup","kind":"trigger","targetable":false}
+	if body is StaticBody3D and not core.placed_people.generated.is_empty():
+		var person: Dictionary = core.placed_people.target(r.context.ticket,body)
+		if core.placed_people.generated.has(person.get("actor")):
+			return {"ok":true,"id":person.actor,"kind":"solid","targetable":false,"handling":"static-impact"}
 	return assembly.attack_surface(r.context.ticket,r.hit)

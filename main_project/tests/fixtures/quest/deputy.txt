@@ -1,0 +1,15 @@
+QuestFormat: 1
+Quest: Deputy
+Start: giverless deferred repeat
+QRC:
+Message: 1
+The clerk is back.
+
+QBN:
+Person clerk bound {"slot":"packs/inn.staff#clerk","successor":"deputy","original":"away","service":true,"ending":"restore"}
+cleanup members
+ending abandoned 1
+variable met
+task greet event observe talk
+condition @quest:clicked@1 clerk
+operation @quest:set@1 met

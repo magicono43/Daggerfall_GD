@@ -487,6 +487,8 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 				if not path.begins_with("world.arrivals:"): continue
 				for record in resources[path].records.values():
 					var route: Dictionary = record.value
+					for key: String in route.get("placed",{}).get("slots",{}):
+						read.slots[key] = route.placed.slots[key].duplicate(true)
 					if not route.has("dungeon"): continue
 					read.routes["host/"+route.exterior] = true
 					read.routes[route.site+"/"+route.doorway] = route.dungeon
@@ -518,7 +520,7 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 	return projected
 
 func _site_record(domain: String, path: String, id: String, resources: Dictionary) -> Dictionary:
-	if domain not in ["geography.inputs","layout.inputs"]: return {"ok":false}
+	if domain not in ["geography.inputs","layout.inputs","item.construction","npc.archetypes"]: return {"ok":false}
 	var row: Dictionary = resources.get(domain+":"+path,{}).get("records",{}).get(id,{})
 	return {"ok":true,"record":row.duplicate(true)} if not row.is_empty() else {"ok":false}
 

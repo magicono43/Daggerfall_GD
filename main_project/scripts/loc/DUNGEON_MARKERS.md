@@ -199,3 +199,14 @@ door candidates, known/unknown action-bearing records and required action target
 remain owner-required. This classification does not execute action metadata or
 claim door state/readiness. Colliders remain solid under their existing policy.
 Original resource identity and unknown-action retention are unchanged.
+
+## QUEST attachments
+
+[QuestMembers](quest_members.gd) attaches only explicit
+[bound roles](../quest/DEFINITIONS.md#bound-resources) on a registered
+activation. Placement capacity never grants physical clearance. The weak
+participant in QUEST points to this session-owned LOC instance. Dispose
+representations on exit and validate activation, slot and generation on
+deferred calls. The person and possession stay with NPC and ITEM.
+Successful relocation retires the previous body only after the new placement
+has passed its checks. See [release](../quest/EXECUTION.md#resource-ownership-and-release).

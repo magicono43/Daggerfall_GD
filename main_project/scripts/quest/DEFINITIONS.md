@@ -316,3 +316,71 @@ native grammar. A leading legacy `when pc enters hamlet` or corresponding
 exact. Free-form names, permanent-site codes, optional map notes and
 unmapped triggers remain unsupported. Use fixed stable IDs for authored
 equivalents. No script provider registration changes.
+
+## Bound resources
+
+Use `QuestFormat: 1`. A Place link reserves space. Only a matching explicit
+`bound` declaration creates or connects a resource. Symbols are scoped to one
+quest instance. Each physical member needs its own place/member pair. An
+unbound Place link remains legal and inert. No stock text is guessed into
+an executable binding.
+
+| Form | Meaning and validation |
+| --- | --- |
+| `Person sender giver` | The issuer captured on the start request. A giverless start cannot bind this person. |
+| `Person clerk bound {"slot":"packs/inn.staff#clerk"}` | The original actor of this published placement. The slot needs a known assignment. |
+| `Person witness bound {"faction":510}` | One eligible present person in the active room, sorted by stable ID before selection. The instance retains the choice. |
+| `Person guide bound {"place":"keep","member":"guide","name":"Thessa","art":[184,17]}` | Generate one NPC with a classic flat. Require a person link. `move-person@1 guide 2` uses the second declared slot. |
+| `Foe defender bound {"place":"keep","member":"guard","archetype":"dungeon-skeleton","visibility":"visible","ending":"remain"}` | One required member. Repeat under a distinct symbol and link for each sibling. The visible policy allows arrival in view. Replacement slots also require `"original":"retire"`. |
+| `Item letter bound {"source":"grant","profile":"book-0","quantity":1,"use":"read","ending":"reclaim"}` | A linked readable. `give@1 letter` is an explicit acquisition. Use `existing` to require exactly one matching ordinary carried book at activation, or `marker` with `place` and `member` for a placed pickup. |
+| `Item books bound {"match":"exact","key":"dfu-item-277","quantity":3,"partial":true}` | Ordinary units with a stable item definition. Use `category` with `weapon`, `neutral` or a published construction category for a category objective. Set `partial` false for an all-or-nothing hand-in. |
+
+Use the fully qualified identifiers in the fixtures. For example,
+`condition @quest:clicked@1 recipient` selects exactly the bound actor.
+Declare `task handover event consume talk` and put
+`operation @quest:deliver@1 books recipient` first after the conditions.
+The role must agree with the click. With `partial` enabled, a large stack
+also offers a single unit. Choose the proposed amount or a single unit and
+use Give to submit a subset before finishing the objective.
+[Arsenal](../../tests/fixtures/quest/arsenal.txt) shows an all-or-nothing
+category request across different weapons. Delivery surrenders the reviewed units
+to the named recipient. Further operations wait for the full objective.
+`condition @quest:carrying@1 books` is read-only. Ordinary `has-item` and
+`has-category` checks continue to include equipped units. Neither command
+authorizes removing equipment.
+
+A placed slot may also declare `successor`, `original` (`away` or `hidden`),
+`service` (Boolean) and `ending` (`restore`) together. The winning slot
+must name this successor and separately authorize service. This requires
+a live free original, one substitution per start and no simultaneous
+existing or marker item acquisition. See [Deputy](../../tests/fixtures/quest/deputy.txt).
+Use `@quest:hide@1`, `@quest:show@1`, `@quest:mute@1` or
+`@quest:unmute@1` on a person. They change just the invoking role's
+contribution. Other claims and room conditions still apply.
+
+For physical links and substitutions put `cleanup members` first.
+For linked items declare `cleanup item`. A marker requires `reclaim`.
+An acquired item can instead specify `permanent`, which clears the link
+in place. `use` is `block`, `read` (continue into the reader), or
+`intercept` (consume the Use action and require an authored use event).
+An event task can watch a single linked role with
+`condition @quest:used@1 letter`, `condition @quest:recovered@1 letter`
+or `condition @quest:dropped@1 letter`. The last requires
+`"drop":"outdoor"` and a committed ground placement. Unspecified movement
+permissions stay closed. Broken links cannot authorize another grant.
+
+While an exact carried link is live, `operation @quest:permanent@1 copy`
+converts that object in place. An explicit `operation @quest:forfeit@1 copy`
+requires `"loss":"replace"`, `"loss":"redirect"` or `"loss":"fail"`.
+It surrenders that exact carried object. Replacement creates a new identity
+in the same transaction. For redirect, script the next steps in the suffix.
+Failure starts the failure ending. Missing instances, detached markers and
+unreadable custody cannot authorize a surrender. See
+[Exchange](../../tests/fixtures/quest/exchange.txt).
+
+See [Tower](../../tests/fixtures/quest/tower.txt),
+[Dispatch](../../tests/fixtures/quest/dispatch.txt) and
+[Library](../../tests/fixtures/quest/library.txt). Native bound roles have
+no automatic legacy import. Existing verified imports keep their previous
+inspection and execution limits. Unsupported profiles, destinations and
+providers stay closed. A published definition is never an automatic start.

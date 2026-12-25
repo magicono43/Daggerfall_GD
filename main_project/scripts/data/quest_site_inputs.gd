@@ -18,6 +18,7 @@ class Candidate:
 	var read: Callable
 	var ticket: int
 	var routes := {}
+	var slots := {}
 	func content_ticket() -> int: return ticket
 	func query(domain: String, path: String, key: String) -> Dictionary:
 		return read.call(domain,path,key)

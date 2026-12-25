@@ -18,6 +18,7 @@ var _read_ticket := {} # One detached immutable layout identity; no grants cache
 var _ticket_source := {} # Last immutable resident binding used by that projection.
 var _runtime_reads := {} # Current immutable setup/read ports; never SAVE.
 var _defeated := {}
+var quest := preload("res://scripts/npc/quest_foes.gd").new(self)
 var _ordered_actors := [] # Candidate IDs only. Admission is live on every read.
 var roster_sorts := 0
 var _banished := {} # Current durable absence, never a kill history.
@@ -167,6 +168,8 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 	for field in ["session","operation","context","slot","archetype"]:
 		if not raw[field] is String: return failure("invalid_request")
 	if not raw.layout_ticket is Dictionary or not Data.IDs.valid_id(raw.operation) or not core.enemy_requester_current(owner,raw.session,raw.context,raw.slot): return failure("unauthorized_or_stale")
+	var scripted: bool = raw.context=="quest-member"
+	if scripted and (owner!=core.quests or quest.constructing.get("request")!=raw): return failure("unauthorized_quest")
 	var dynamic: bool = raw.context == Ambient.CONTEXT
 	if dynamic and not ambient.permitted(owner,raw): return failure("unauthorized_ambient")
 	if _banished_slots.has(raw.layout_ticket.get("request",{}).get("layout","")+":"+claim_id(raw)): return failure("banished-source","This source is durably banished and cannot regenerate an actor.")
@@ -183,7 +186,7 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 	else:
 		var archetype := _definition(raw.archetype,"archetype")
 		var layout: String = raw.layout_ticket.get("request",{}).get("layout","")
-		var slot: Dictionary = Ambient.source("enemy-"+str(_serial+1),raw,layout) if dynamic else _definition(raw.slot,"slot",layout)
+		var slot: Dictionary = quest.constructing.source if scripted else Ambient.source("enemy-"+str(_serial+1),raw,layout) if dynamic else _definition(raw.slot,"slot",layout)
 		if not archetype.ok: return archetype
 		if not slot.ok: return slot
 		if raw.archetype not in slot.record.value.archetypes: return failure("slot_archetype_mismatch")
@@ -193,10 +196,10 @@ func request(owner: Object, raw: Dictionary) -> Dictionary:
 		if not loadout.ok: return loadout
 		if not is_instance_valid(placement): return failure("move_unavailable")
 		var ready: Dictionary = placement.assembly.readiness(raw.layout_ticket)
-		if not ready.get("ok",false) or not ready.get("activated",false) or raw.layout_ticket.get("request",{}).get("layout") != slot.record.value.layout or (not dynamic and not placement.assembly.binding(raw.layout_ticket,slot.record.value.placement,slot.record.value.record).get("ok",false)): return failure("layout_or_slot_unavailable")
+		if not ready.get("ok",false) or not ready.get("activated",false) or raw.layout_ticket.get("request",{}).get("layout") != slot.record.value.layout or (not dynamic and not scripted and not placement.assembly.binding(raw.layout_ticket,slot.record.value.placement,slot.record.value.record).get("ok",false)): return failure("layout_or_slot_unavailable")
 		# Authored enemies share the level captured at the admitted visit.
 		var player: Dictionary
-		if slot.record.value.has("support"):
+		if not scripted and slot.record.value.has("support"):
 			player = core.world.population.construction_context(owner,raw)
 			if not player.ok: return failure("unauthorized_population")
 		else:
@@ -358,6 +361,7 @@ func _advance(s: Dictionary) -> Dictionary:
 	# never allocates gear/loot custody for an actor that cannot exist.
 	var physical_request := {"session":r.session,"operation":r.operation,"actor":s.actor,"content":s.content,"layout_ticket":r.layout_ticket.duplicate(true)}
 	var dynamic: bool = r.context == Ambient.CONTEXT
+	if r.context=="quest-member" and quest.constructing.report.has("source"): physical_request.replacing = true
 	if dynamic or s.slot.has("support"):
 		var movement: Dictionary = core.actors.definitions.query("npc.movement","profiles",s.archetype.get("movement","stock"))
 		if not movement.ok: return movement
@@ -394,7 +398,7 @@ func _advance(s: Dictionary) -> Dictionary:
 				if callback.is_valid():
 					faults.erase("before_commit")
 					callback.call()
-				return {"ok":operation_current(r.session,r.operation,s.actor) and (not dynamic or ambient.permitted(s.owner.get_ref(),r))}
+				return {"ok":operation_current(r.session,r.operation,s.actor) and (r.context!="quest-member" or quest.matches(r)) and (not dynamic or ambient.permitted(s.owner.get_ref(),r))}
 			var committed: Dictionary = placement.commit(physical_request,s.body,sole,forward,admission)
 			if not s.has("attempts"): s.attempts = []
 			s.attempts.append({"candidate":s.candidate,"kind":committed.get("kind","invalid_result"),"reason":committed.get("reason","")})
@@ -504,6 +508,7 @@ func _register(s: Dictionary, physical_request: Dictionary) -> Dictionary:
 	var r: Dictionary = s.request
 	var final_check: Dictionary = placement.recheck(physical_request)
 	if not final_check.ok: return _close(s,"rejected","physical_state_changed_before_registration")
+	if r.context=="quest-member" and not quest.matches(r): return _close(s,"rejected","quest_slot_changed")
 	var registered: Dictionary = core.actors.commit_enemy(self,r.session,r.operation,s.actor)
 	if not registered.ok: return failure("registration_recovery")
 	s.registered = true
@@ -536,6 +541,7 @@ func _publish(s: Dictionary) -> Dictionary:
 	s.available = true
 	s.activated = true
 	s.phase = "committed"
+	if r.context=="quest-member": quest.published(s)
 	var fact := _availability(s,"ambient-rest" if r.context == Ambient.CONTEXT else "authored-placement")
 	s.result = {"ok":true,"kind":"committed","actor":s.actor,"available":true,"activated":true,"fact":fact.duplicate(true)}
 	_actors[s.actor] = r.operation
@@ -588,9 +594,21 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 	if was_available and core.movement != null: core.movement.actor_unavailable(self,s.request.session,s.actor)
 	if was_available and core.combat != null: core.combat.actor_unavailable(self,s.request.session,s.actor)
 	if was_available and core.enemy_spells != null: core.enemy_spells.actor_unavailable(s.request.session,s.actor)
-	if was_available and core.timed_effects != null: core.timed_effects.actor_removed(s.request.session,s.actor)
-	if was_available and core.conditions != null: core.conditions.actor_removed(s.request.session,s.actor)
-	if was_available and core.magic != null: core.magic.release_npc(self,s.request.session,s.actor)
+	if phase=="quest-dormant" and reason=="unloaded":
+		_residents.erase(s.request.operation)
+		_instances.erase(s.actor)
+		placement.release_construction(s.request)
+		return {"ok":true}
+	var release_effects: bool = was_available or (phase=="retired" and quest.parked.has(s.actor))
+	if release_effects and core.timed_effects != null: core.timed_effects.actor_removed(s.request.session,s.actor)
+	if release_effects and core.conditions != null: core.conditions.actor_removed(s.request.session,s.actor)
+	if release_effects and core.magic != null: core.magic.release_npc(self,s.request.session,s.actor)
+	if phase=="quest-dormant":
+		# The replaced resident is retired from play immediately. Its original
+		# visit custody remains with the visit until ordinary departure.
+		_instances.erase(s.actor)
+		placement.release_construction(s.request)
+		return {"ok":true}
 	if was_available and phase != "retired" and core.physical != null: core.physical.actor_unavailable(self,s.request.session,s.actor)
 	# ITEM may have committed bindings and acquired a scoped recovery hold before
 	# its required acknowledgment. Keep private CHAR preparation until that retained
@@ -606,6 +624,7 @@ func _close(s: Dictionary, phase: String, reason: String) -> Dictionary:
 		reason = s.closing.reason
 		s.erase("closing")
 	s.phase = phase
+	if s.request.context=="quest-member" and phase in ["retired","departed"]: core.quest_enemy_slot(self,s.request.slot,false)
 	var scope_slot: String = s.request.session+":"+claim_id(s.request)
 	if _slots.get(scope_slot) == s.request.operation: _slots.erase(scope_slot)
 	core.actors.remove_enemy(self,s.request.session,s.actor)
@@ -679,8 +698,11 @@ func visit_actors(owner: RefCounted, scope: String) -> Dictionary:
 	var actors := {}
 	for resident: Dictionary in _residents.values():
 		var id: String = resident.actor
+		if quest.bound(id):
+			if _defeated.has(id): return failure("protected_actor","Quest corpse disposition remains outstanding.")
+			continue
 		var corpse: Dictionary = c.corpses._deaths.get(id,{})
-		if resident.request.context not in ["dungeon-population",Ambient.CONTEXT] or resident.request.session != scope or not c.actors.enemy_construction_present(scope,id) or _defeated.has(id) != (not corpse.is_empty()) or (not corpse.is_empty() and (not corpse.ready or not corpse.late.is_empty())):
+		if resident.request.context not in ["dungeon-population",Ambient.CONTEXT,"quest-member"] or resident.request.session != scope or not c.actors.enemy_construction_present(scope,id) or _defeated.has(id) != (not corpse.is_empty()) or (not corpse.is_empty() and (not corpse.ready or not corpse.late.is_empty())):
 			return failure("protected_actor","The required actor or corpse owner must settle before leaving.")
 		actors[id] = {"slot":resident.request.slot if resident.request.context == "dungeon-population" else "","inventory":resident.get("inventory",{}).duplicate(),"corpse":corpse.get("corpse",""),"container":corpse.get("container",{}).duplicate(),"banished":false,"loot":resident.get("loot_result",{}).get("profile","")}
 	for id: String in _banished:
@@ -691,7 +713,9 @@ func visit_actors(owner: RefCounted, scope: String) -> Dictionary:
 func depart_visit(owner: RefCounted, scope: String) -> void:
 	var c: RefCounted = _core.get_ref()
 	if owner != c.world.visit or not c.crossing_current(owner.ticket()) or scope != c.snapshot().session: return
-	for s: Dictionary in _residents.values(): _close(s,"departed","Current visit left active residency.")
+	for s: Dictionary in _residents.values():
+		if quest.bound(s.actor): quest.park(s)
+		else: _close(s,"departed","Current visit left active residency.")
 	_retire_runtime_reads()
 	_banished.clear()
 	_banished_slots.clear()
@@ -727,6 +751,7 @@ func announce_visit(owner: RefCounted, ticket: Dictionary) -> void:
 		if operation_current(ticket.scope,s.request.operation,s.actor): encounter_activated.emit(fact.duplicate(true))
 
 func retire_scope(scope: String) -> void:
+	quest.retire()
 	ambient.retire()
 	_retire_runtime_reads()
 	_read_ticket = {}; _ticket_source = {}
@@ -913,8 +938,9 @@ func sensory_members(scope: String, requested: Array) -> Array:
 func encounter_language(scope: String, actor: String) -> Dictionary:
 	if not _sensory_current(scope,actor): return failure("stale_language_subject")
 	var state: Dictionary = _residents[_actors[actor]]
-	# No quest exception provider is composed for claimed actors.
-	var eligible: bool = state.archetype.policy in ["monster","class"] and state.body.language != "none" and _core.get_ref().world.unclaimed_physical_context(scope).ok
+	# MAGIC-026 requires explicit permission for the automatic language
+	# attempt. The bound grammar grants none. Spell eligibility is separate.
+	var eligible: bool = not quest.bound(actor) and state.archetype.policy in ["monster","class"] and state.body.language != "none" and _core.get_ref().world.unclaimed_physical_context(scope).ok
 	return {"ok":true,"eligible":eligible,"skill":state.body.language}
 
 ## Use authoritative DATA classification for species and social eligibility.
@@ -956,7 +982,7 @@ func banish_eligibility(owner: Object, scope: String, actor: String) -> Dictiona
 	# The actual PH provider proves no quest claims. Claimed actors require a
 	# real QUEST banishment outcome; a kill is never substituted for it.
 	var context: Dictionary = c.world.unclaimed_physical_context(scope)
-	if not context.ok: return failure("required_quest_banishment","Quest-bound banishment is unavailable; the actor is protected.")
+	if not context.ok or quest.bound(actor): return failure("required_quest_banishment","Quest-bound banishment is unavailable; the actor is protected.")
 	return {"ok":true,"eligible":true}
 func banish(owner: Object, scope: String, actor: String, operation: String) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
@@ -995,6 +1021,7 @@ func banish(owner: Object, scope: String, actor: String, operation: String) -> D
 		if is_instance_valid(placement): placement.remove(scope,actor); placement.release_construction(resident.request)
 		_forget_runtime_actor(actor)
 		_actors.erase(actor); _instances.erase(actor); _residents.erase(resident.request.operation); _slots.erase(scope+":"+claim_id(resident.request))
+		if resident.request.context=="quest-member": c.quest_enemy_slot(self,resident.request.slot,false)
 		_ordered_actors.clear()
 		_read_ticket = {}; _ticket_source = {}; _visual_revision += 1
 		_banishment.clear()

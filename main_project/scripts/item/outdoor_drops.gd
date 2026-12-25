@@ -139,6 +139,16 @@ func publish(plan: Dictionary) -> void:
 	_clocks[plan.id] = plan.clock
 	_schedule(plan.id)
 
+## QUEST disposition can remove the final protection while unloaded.
+func protection_released(id: String) -> void:
+	if not _clocks.has(id): return
+	var c := _core()
+	c.interactions.invalidate_pile(id)
+	c.world.piles.collect_one(id)
+	if not _clocks.has(id) or deadline(id)>_now(): return
+	var result := _settle(id)
+	if not result.ok and _clocks.has(id) and not _slots.has(id): _schedule(id)
+
 ## A protected survivor can lose its last policy protection on partial
 ## pickup. Empty leased piles may accept a fresh positive deposit until close.
 func move_released(id: String) -> Dictionary:

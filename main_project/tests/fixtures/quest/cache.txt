@@ -1,0 +1,15 @@
+QuestFormat: 1
+Quest: Cache
+Start: required deferred repeat
+QRC:
+Message: 1
+You gave up the search.
+
+QBN:
+Place store site {"kind":"dungeon","tiers":[{"scope":"fixed","sites":["packs/classic#place-04311"]}],"links":{"letter":{"role":"item","slots":[{"placement":"placement-00003","record":"record-00144"}]}}}
+Item parcel bound {"place":"store","member":"letter","source":"marker","profile":"book-0","quantity":1,"use":"block","ending":"reclaim"}
+cleanup members
+cleanup item
+ending abandoned 1
+task $entry entry
+operation @quest:journal@1 1

@@ -8,11 +8,16 @@ param(
     [int]$TimeoutSeconds=400,
     [switch]$QuestReview,
     [switch]$QuestSites,
+    [switch]$QuestResources,
     [switch]$QuestKnowledge,
     [switch]$QuestRecovery,
     [switch]$VerboseEngine
 )
 if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode for the hands-on check.'}
+if($QuestResources){
+    if($QuestKnowledge -or $Focus -notin @('town-placed-quest-read','rdb-gate')){throw 'Choose the occupied reader or gate for quest resources.'}
+    $QuestSites=$true
+}
 if($QuestKnowledge -and (!$QuestSites -or $Focus -ne 'town-placed-quest-read')){throw 'Quest knowledge requires the occupied reader with -QuestSites.'}
 if($QuestSites -and ($QuestReview -or $QuestRecovery)){throw 'Select only one quest course.'}
 if($QuestRecovery -and $Focus -notin @('town-placed-quest','town-placed-quest-read')){throw 'Use the occupied quest writer or reader for fault recovery.'}
@@ -37,6 +42,7 @@ if($Focus -like 'area-*' -or $Focus -in @('town-world-expire','town-world-away',
     if($Focus -eq 'town-placed-quest-read'){$purpose='Occupied quest session from copied shop generation'}
     @{source=$sourceRun;purpose=$purpose;expected_sha256=(Get-FileHash -LiteralPath (Join-Path $run 'crossing.json')).Hash} | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $run 'inherited-input.json')
 }
+if($QuestResources){New-Item -ItemType File -Path (Join-Path $run 'quest-resources') | Out-Null}
 if($QuestSites){
     if($Focus -notin @('town-placed-quest-read','town-fast-quest','town-fast-quest-stop','rdb-gate')){throw 'Choose the occupied reader, short travel or gate for sites.'}
     New-Item -ItemType File -Path (Join-Path $run 'quest-sites') | Out-Null

@@ -222,6 +222,19 @@ func register_container(owner: Object, collider: CollisionObject3D, target: Dict
 	_containers[target.id] = target.duplicate(true); _targets[collider.get_instance_id()] = target.duplicate(true)
 	_bind_target(collider,target.id)
 	return {"ok":true}
+## Interaction areas have no weapon collision. Qualify the exact registered
+## body and current WORLD custody before a contact ray may pass through.
+func pickup_area(scope: String, ticket: Dictionary, body: Area3D) -> bool:
+	if scope!=_scope or body.collision_layer!=TARGET_LAYER: return false
+	var c: RefCounted = _core.get_ref()
+	if ticket!=c.world._ticket: return false
+	if not c.quest_members.target(body).is_empty(): return true
+	var t: Dictionary = _targets.get(body.get_instance_id(),{})
+	if t.get("category")!="ordinary" or t.ticket!=ticket or t.session!=scope: return false
+	var binding: Dictionary = _bindings.get(t.id,{})
+	if binding.get("incarnation")!=t.incarnation or binding.collider.get_ref()!=body or binding.position!=body.global_position: return false
+	return c.world.treasure.target_current(t) or c.world.piles.target_current(t)
+
 func target() -> Dictionary:
 	var physics := _physics()
 	if not physics.ok: return result("blocked")
@@ -241,17 +254,21 @@ func target() -> Dictionary:
 	var s: Dictionary = _targets.get(hit.collider.get_instance_id(),{})
 	if s.is_empty() and hit.collider is StaticBody3D:
 		var people: RefCounted = _core.get_ref().placed_people
-		if people.live!=null:
+		if people.live!=null or not people.generated.is_empty():
 			var person: Dictionary = people.target(physics.ticket,hit.collider)
 			if not person.is_empty():
 				s = {"session":_scope,"id":person.actor,"actor":person.actor,"category":"npc","ticket":physics.ticket,
 					"policy":"npc-visible","placed":person,"collider":hit.collider.get_instance_id()}
-			elif not people.live.fixtures.is_empty():
+			elif people.live!=null and not people.live.fixtures.is_empty():
 				var f: Dictionary = people.live.fixture(hit)
 				if not f.is_empty():
 					s = {"session":_scope,"id":f.id,"category":"fixture","ticket":physics.ticket,"policy":"ordinary",
 						"fixture":f,"eye":[ray.origin.x,ray.origin.y,ray.origin.z],"activation":people._incarnation,"collider":hit.collider.get_instance_id(),"shape":hit.shape}
 	if s.is_empty() and hit.collider is Area3D:
+		var member: Dictionary = _core.get_ref().quest_members.target(hit.collider)
+		if not member.is_empty() and shell.view.ray_context_current(ray):
+			return {"ok":true,"target":{"session":_scope,"ticket":physics.ticket,"id":member.role,"policy":"ordinary",
+				"category":"ordinary","member":member,"distance":ray.origin.distance_to(hit.position)}}
 		var crowd: RefCounted = _core.get_ref().civilians
 		var token: Dictionary = crowd.visuals.binding(hit.collider)
 		if not crowd.current(token): return result("blocked")
@@ -563,6 +580,13 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 	var reach: float = (v.info_reach if inspection else v.reach)[_reach_key(t)]
 	var core: RefCounted = _core.get_ref()
 	var world_target: bool = _provider != null and _provider.get_ref() == core.world
+	if t.has("member"):
+		if not world_target or spell_state!="none" or not core.world.unclaimed_physical_context(_scope).ok: return result("blocked")
+		if t.distance>reach: return result("blocked",v.feedback.far,"too_far")
+		if selected=="info": return result("handled",core.quest_members.describe(t.member),"description")
+		if selected!="grab": return result("blocked",v.feedback.unavailable)
+		var guard := func(): return {"ok":mode==selected and core.gates.gameplay_input() and target().get("target")==t,"kind":"stale"}
+		return result("handled") if core.quest_members.pickup(self,t.member,guard) else result("blocked",v.feedback.unavailable)
 	if t.category=="fixture":
 		if not world_target or spell_state!="none" or selected=="steal": return result("blocked",v.feedback.unavailable)
 		if t.distance>reach: return result("blocked",v.feedback.far,"too_far")

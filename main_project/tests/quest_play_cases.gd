@@ -14,9 +14,11 @@ var sequence := 0
 static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var author := Pack.new()
-	author.runnable(mods.root,true,FileAccess.file_exists(h.sandbox.path_join("quest-sites")),h.stage.begins_with("town-fast") or FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")))
+	author.runnable(mods.root,true,FileAccess.file_exists(h.sandbox.path_join("quest-sites")),h.stage.begins_with("town-fast") or FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")),h.stage if FileAccess.file_exists(h.sandbox.path_join("quest-resources")) else "")
 	if h.stage=="town-placed-quest-read" and FileAccess.file_exists(h.sandbox.path_join("quest-sites")) and not FileAccess.file_exists(h.sandbox.path_join("quest-knowledge")):
 		author.add_annex(mods.root)
+		if FileAccess.file_exists(h.sandbox.path_join("quest-resources")):
+			author.write(mods.root.path_join("Overrides/hand-in.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,quest-items,en,deliver,add,en,false,false,count:string:plain,false,Donner {count:string:plain}\n")
 	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
 		author.write(mods.root.path_join("Overrides/recovery.csv"),"schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,en,quest.resource,replace,en,false,false,,false,Une ressource est indisponible.\n")
 	return Mods._enable(mods,"lantern.pack") and Mods._enable(mods,"night.pack")
@@ -122,7 +124,8 @@ func play(h,room_case) -> void:
 		await _knowledge(h)
 		return
 	if FileAccess.file_exists(h.sandbox.path_join("quest-sites")):
-		await _sites(h,room_case)
+		if FileAccess.file_exists(h.sandbox.path_join("quest-resources")): await _resources(h,room_case,row,other)
+		else: await _sites(h,room_case)
 		return
 	var demo := _start(h,Cases.STOCK)
 	if not h.result().ok or not await _wait(h,"information"): return
@@ -249,6 +252,342 @@ func _knowledge(h) -> void:
 		h.check("knowledge "+key,{"secret":"exact","rumor":"partial","words":"none"}[key],read.get("precision"))
 	h.check("flags and no crossing",true,h.expected.earned_flags==c.dungeon_flags.save_revision(session) and c.world.spatial._transition==serial)
 	if fresh and h.result().ok: await h._save("occupied")
+
+class NoRoom extends "res://scripts/item/capacity.gd":
+	var checked := 0
+	func projection(owner: Object, request: Dictionary, container: Dictionary, plan: Dictionary = {}) -> Dictionary:
+		var actual := super.projection(owner,request,container,plan)
+		if actual.ok and request.get("action")=="quest":
+			actual.capacity = actual.load
+			checked += 1
+		return actual
+
+class LostItemReply extends "res://scripts/quest/execution_ports.gd":
+	var commits := 0
+	var lookups := 0
+	var last := {}
+	var block_cleanup := false
+	var cleaned := []
+	func cleanup(op: Dictionary,reconcile: bool) -> Dictionary:
+		cleaned.append(op.owner)
+		if block_cleanup and op.owner=="item": return {"session":op.session,"id":op.id,"kind":"rejected"}
+		return super.cleanup(op,reconcile)
+
+	func effect(op: Dictionary,reconcile: bool) -> Dictionary:
+		var at := Time.get_ticks_usec()
+		var answer := super.effect(op,reconcile)
+		last = {"us":Time.get_ticks_usec()-at,"operation":op,"answer":answer}
+		if op.command=="@quest:deliver" and answer.get("kind")=="committed":
+			if reconcile: lookups += 1
+			else:
+				commits += 1
+				return {}
+		return answer
+
+func _resources(h,room_case,row: Dictionary,other: Dictionary) -> void:
+	var port := LostItemReply.new(c)
+	port.shell = runtime.ports.shell
+	runtime.ports = port
+	var id := _start(h,Cases.PACK+"dispatch")
+	if not h.result().ok: return
+	await h.frames(12)
+	var state: Dictionary = runtime.view(id)
+	h.observations.grant = [state,port.last]
+	h.check("real grant and two scoped actors",true,state.objects.has("letter") and state.actors=={"sender":actor,"recipient":other.actor} and c.items.quest.links.size()==1 and c.items.quest.pending.is_empty())
+	if not h.result().ok: return
+	var letter: Dictionary = state.objects.letter
+	var actual: Dictionary = c.items.inspect(session,letter)
+	h.check("real carried letter",true,actual.ok and actual.record.custody.container==c.items.quest.inventory().container.id and c.items.quest.current(actual.record) and c.items.quest.can_read(actual.record) and c.items.ordinary_encounter_state(session).ok)
+	h.check("ordinary predicate excludes letter",0,c.items.objective_units(actual.record,"exact",actual.record.definition.record,runtime.now()))
+	h.check("active capture guarded","unsettled",c.saves.capture(c.saves.save_request({})).get("kind"))
+	if not h.result().ok: return
+	await _sample(h,"bound")
+	if not await _use_letter(h,actual.record): return
+	await h.frames(10)
+	h.check("one committed read",true,runtime.view(id).locals.opened and runtime.view(id).tasks.read.run==1)
+	await room_case._choose(h,row,KEY_4)
+	await h.frames(10)
+	h.check("lookalike only observes",true,runtime.view(id).locals.greeted and c.items.inspect(session,letter).ok and port.commits==0)
+	if not h.result().ok: return
+	await room_case._clear_feedback(h)
+	await room_case._choose(h,other,KEY_4)
+	if not await _wait(h,"quest-choice"): return
+	h.check("focused confirmation",true,h.shell.dungeon_message.picker.buttons[0].has_focus() and h.shell.windows.top().data.labels.size()==1)
+	if h.rendered: await h.capture(h.host,"letter-review")
+	await _key(h,KEY_ESCAPE)
+	h.check("cancel preserves exact letter",true,c.items.inspect(session,letter)==actual and not c.placed_people.held(other.actor))
+	if not h.result().ok: return
+	await room_case._choose(h,other,KEY_4)
+	if not await _wait(h,"quest-choice"): return
+	h.check("change permission during review",true,c.placed_people.restrict_actor(runtime,other.actor,"muted",true))
+	await _key(h,KEY_ENTER)
+	h.check("stale choice releases hold",true,port.commits==0 and not c.placed_people.held(other.actor) and c.items.inspect(session,letter)==actual)
+	h.check("restore permission",true,c.placed_people.restrict_actor(runtime,other.actor,"muted",false))
+	if not h.result().ok: return
+	await room_case._clear_feedback(h)
+	if not await room_case._return(h): return
+	other = c.placed_people.live.rows[room_case.EXTRA_PERSON]
+	h.check("same person and custody on return",true,runtime.view(id).actors.recipient==other.actor and c.items.inspect(session,letter)==actual)
+	if not h.result().ok: return
+	await room_case._choose(h,other,KEY_4)
+	if not await _wait(h,"quest-choice"): return
+	var stale: Dictionary = runtime._choice.offer.duplicate(true)
+	await _key(h,KEY_ENTER)
+	await h.frames(12)
+	h.observations.transfer = [runtime.view(id),port.last]
+	h.check("one transfer despite lost answer",true,port.commits==1 and not c.items.inspect(session,letter).ok and runtime.recovery(id).get("kind")=="uncertain" and not c.placed_people.confirm(runtime,stale).ok)
+	if not h.result().ok: return
+	var image: Dictionary = runtime.snapshot()
+	var tampered := image.duplicate(true)
+	tampered.active[0].state.objects.letter.number = "9999"
+	tampered.erase("coherence")
+	tampered.coherence = runtime.Reconstruction.Hash.digest(tampered)
+	h.check("altered instance rejected",true,not runtime.restore(c.provider,session,tampered) and runtime.snapshot()==image)
+	h.check("reconstruct in flight",true,not image.is_empty() and runtime.restore(c.provider,session,image))
+	if not h.result().ok: return
+	h.check("reconcile exact ITEM result",true,runtime.retry(c.provider,runtime.episodes.control(id),"check"))
+	await h.frames(12)
+	h.observations.resolved = [runtime.outcome(id),port.last,runtime.recovery(id)]
+	h.check("one outcome, no receipts",true,port.commits==1 and port.lookups==1 and runtime.outcome(id).get("status")=="success" and runtime.outcome(id).journal==["1"] and c.items.quest.links.is_empty() and c.items.quest.pending.is_empty() and c.placed_people.reservations.is_empty() and runtime._cleanup.is_empty())
+	if not h.result().ok: return
+	await _sample(h,"released")
+	await _dispositions(h,port)
+	if not h.result().ok: return
+	runtime.ports = preload("res://scripts/quest/execution_ports.gd").new(c)
+	runtime.ports.shell = port.shell
+	await _books(h,room_case,other)
+	if h.result().ok: await _deputy(h,room_case)
+	if h.result().ok: await _arsenal(h,room_case,other)
+
+func _arsenal(h,room_case,other: Dictionary) -> void:
+	# The pre-quest save has multiple kinds of ordinary weapon. A selection
+	# spanning two different definitions must settle together or not at all.
+	var id := _start(h,Cases.PACK+"arsenal")
+	if not h.result().ok: return
+	await h.frames(10)
+	await room_case._choose(h,other,KEY_4)
+	if not await _wait(h,"quest-choice"): return
+	var units: Array = runtime._choice.offer.candidates[str(id)].units
+	h.observations.weapons = units
+	h.check("whole category review",true,units.size()>9 and units.size()==h.shell.dungeon_message.picker.buttons.size())
+	if not h.result().ok: return
+	var picker: Control = h.shell.dungeon_message.picker
+	await _key(h,KEY_END)
+	h.check("last row focused",true,picker.buttons.back().has_focus() and picker.scroll_index==units.size()-9)
+	if h.rendered: await h.capture(h.host,"hand-in-scroll")
+	await _key(h,KEY_HOME)
+	h.check("return to first",true,picker.buttons.front().has_focus() and picker.scroll_index==0)
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-choice"): return
+	h.check("one unit cannot commit",true,units.size()==h.shell.dungeon_message.picker.buttons.size()+1 and runtime.view(id).delivered.is_empty())
+	await _key(h,KEY_ESCAPE)
+	h.check("cancel restores input and both items",true,c.gates.gameplay_input() and c.items.inspect(session,units[0].id).ok and c.items.inspect(session,units[1].id).ok and not c.placed_people.held(other.actor))
+	if not h.result().ok: return
+	await room_case._choose(h,other,KEY_4)
+	if not await _wait(h,"quest-choice"): return
+	var first: Dictionary = c.items.inspect(session,units[0].id).record
+	var different := -1
+	for i in range(1,units.size()):
+		if c.items.inspect(session,units[i].id).record.definition!=first.definition:
+			different = i
+			break
+	h.check("mixed alternatives",true,different>0 and units==runtime._choice.offer.candidates[str(id)].units)
+	if not h.result().ok: return
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-choice"): return
+	for i in different-1: await _key(h,KEY_DOWN)
+	await _key(h,KEY_ENTER)
+	await h.frames(12)
+	var correct := true
+	for i in units.size():
+		if c.items.inspect(session,units[i].id).ok!=(i not in [0,different]): correct = false
+	h.check("exact two removed atomically",true,correct and runtime.outcome(id).get("status")=="success" and c.items.quest.pending.is_empty())
+
+func _deputy(h,room_case) -> void:
+	var npc: RefCounted = c.placed_people
+	var original: Dictionary = npc.people[actor].duplicate(true)
+	var row: Dictionary = npc.live.rows[room_case.CLERK]
+	sequence += 1
+	var result: Dictionary = runtime.start(c.provider,Cases.request(c,sequence,Cases.PACK+"deputy","",0))
+	h.observations.deputy = [result,npc.changes.duplicate(true),actor,row.actor]
+	h.check("successor activation",true,result.get("kind")=="committed" and runtime.acknowledge(c.provider,session,sequence))
+	if not h.result().ok: return
+	var id: int = result.instance
+	var deputy: String = row.actor
+	h.check("deputy owns assignment only",true,deputy!=actor and runtime.view(id).actors.clerk==deputy and row.provider and npc.people[actor]==original and npc.people[deputy].service.is_empty() and runtime.restore(c.provider,session,runtime.snapshot()))
+	if not h.result().ok: return
+	var offer: Dictionary = await room_case._choose(h,row,KEY_4)
+	await h.frames(10)
+	h.check("same service, new actor",true,offer.get("route")=="service" and offer.service.provider==deputy and offer.service.owner==original.service.owner and runtime.view(id).locals.met)
+	await room_case._clear_feedback(h)
+	h.check("end substitution",true,runtime.abandon(c.provider,session,id,"clerk-returns"))
+	await h.frames(12)
+	h.check("original returns, no inherited history",true,row.actor==actor and row.provider and npc.people[actor]==original and npc.changes.is_empty() and npc._replacements.is_empty() and not npc.confirm(runtime,offer).ok)
+
+func _dispositions(h,port) -> void:
+	var id := _start(h,Cases.PACK+"cache")
+	if not h.result().ok: return
+	await h.frames(10)
+	var parcel: Dictionary = runtime.view(id).objects.parcel
+	port.block_cleanup = true
+	port.cleaned.clear()
+	h.check("unloaded exact custody",true,c.items.inspect(session,parcel).record.custody.owner=="quest" and c.quest_members.rows.is_empty() and runtime.abandon(c.provider,session,id,"abandon-cache"))
+	await h.frames(12)
+	var ended: Dictionary = runtime.outcome(id)
+	var image: Dictionary = runtime.snapshot()
+	h.observations.cleanup = [ended,runtime.recovery(id),port.cleaned.duplicate()]
+	h.check("only failed item remains",true,ended.get("status")=="abandoned" and ended.journal==["1"] and runtime.view(id).is_empty() and runtime.recovery(id).get("step")==1 and c.quest_members.roles.is_empty() and c.items.inspect(session,parcel).ok)
+	if not h.result().ok: return
+	port.block_cleanup = false
+	h.check("restore item cleanup",true,runtime.restore(c.provider,session,image))
+	var token: Dictionary = runtime.episodes.control(id)
+	h.check("resume exact cleanup",true,runtime.retry(c.provider,token,"retry") and not runtime.retry(c.provider,token,"retry") and runtime.outcome(id)==ended and runtime._cleanup.is_empty() and not c.items.inspect(session,parcel).ok and port.cleaned==["members","item","item"])
+	if not h.result().ok: return
+	var view: RefCounted = h.shell.view
+	var facing: Dictionary = view.capture_facing(session)
+	facing.yaw = wrapf(facing.yaw+180.0,-180.0,180.0)
+	view.place_facing(session,facing)
+	var first := _start(h,Cases.PACK+"hold")
+	var second := _start(h,Cases.PACK+"hold")
+	if not h.result().ok: return
+	await h.frames(10)
+	await _sample(h,"overlap")
+	var npc: RefCounted = c.placed_people
+	var other: String = runtime.view(first).actors.other
+	h.observations.restricted = [runtime.view(first).restrictions,npc._flags(actor),npc._flags(other),npc._by_actor[other].active]
+	h.check("independent claims",true,npc._flags(actor).has("muted") and npc._flags(other).has("hidden") and not npc._by_actor[other].active and runtime.abandon(c.provider,session,first,"first"))
+	if not h.result().ok: return
+	await h.frames(12)
+	h.check("other scope survives",true,npc._flags(actor).has("muted") and npc._flags(other).has("hidden") and runtime.restore(c.provider,session,runtime.snapshot()) and runtime.abandon(c.provider,session,second,"second"))
+	for tick in 48:
+		await h.frames(1)
+		if npc._by_actor[other].active: break
+	h.observations.released = [npc._flags(actor),npc._flags(other),npc._by_actor[other].active,npc.live._pending,runtime.view(second),runtime.outcome(second)]
+	h.check("last scope releases",true,not npc._flags(actor).has("muted") and npc._by_actor[other].active and npc._scoped.is_empty())
+	if not h.result().ok: return
+	var owner: RefCounted = c.items.capacity
+	var full := NoRoom.new(c.items)
+	c.items.capacity = full
+	var test := _start(h,Cases.PACK+"copy")
+	await h.frames(12)
+	c.items.capacity = owner
+	h.observations.full = [full.checked,runtime.view(test)]
+	h.check("actual acquisition capacity rejected",true,full.checked>0 and runtime.recovery(test).get("kind")=="rejected" and runtime.view(test).objects.is_empty() and c.items.quest.links.is_empty())
+	if h.result().ok:
+		h.check("abandon denied grant",true,runtime.retry(c.provider,runtime.episodes.control(test),"abandon"))
+		await h.frames(12)
+
+func _use_letter(h,record: Dictionary) -> bool:
+	var inv: RefCounted = h.shell.inventory_view
+	var input := preload("res://tests/reading_inventory_cases.gd").new()
+	input._host = weakref(h)
+	await _key(h,KEY_B)
+	h.check("stock inventory",true,inv.active())
+	if not h.result().ok or not await input._click("filter-misc") or not await input._click("mode-remove"): return false
+	var key := input._key(record)
+	if not await input._click(key): return false
+	h.observations.blocked = [inv.feedback,inv.notice]
+	h.check("blocked stock removal",true,inv.feedback=="You cannot remove this item." and c.items.inspect(session,record.id).record==record)
+	if not h.result().ok: return false
+	if h.rendered: await h.capture(h.host,"protected")
+	await _key(h,KEY_ESCAPE)
+	if not await input._click("mode-use") or not await input._click(key): return false
+	await h.frames(5)
+	h.observations.reading = [inv.feedback,inv.notice]
+	var reader: Control = c.world.readables._view
+	h.check("permitted book opens paused",true,is_instance_valid(reader) and reader.current() and not c.gates.simulation())
+	if not h.result().ok: return false
+	await _key(h,KEY_ESCAPE)
+	h.check("reader returns focus",true,inv.active() and inv.mode=="use" and inv.buttons.get(key)==h.host.get_viewport().gui_get_focus_owner() and c.items.inspect(session,record.id).record==record)
+	await _key(h,KEY_ESCAPE)
+	return h.result().ok
+
+func _copy(h) -> Dictionary:
+	var id := _start(h,Cases.PACK+"copy")
+	if not h.result().ok: return {}
+	await h.frames(12)
+	var book: Dictionary = runtime.view(id).objects.get("copy",{})
+	h.check("linked copy",true,not book.is_empty() and runtime.abandon(c.provider,session,id,"return-copy"))
+	if not h.result().ok: return {}
+	var record: Dictionary = c.items.inspect(session,book).record
+	await h.frames(12)
+	record.state.quest = false
+	record.revision += 1
+	h.check("permanent in place",true,runtime.outcome(id).get("status")=="abandoned" and c.items.inspect(session,book).get("record")==record and c.items.quest.links.is_empty())
+	return book
+
+func _books(h,room_case,other: Dictionary) -> void:
+	var books := []
+	for i in 2:
+		books.append(await _copy(h))
+		if not h.result().ok: return
+	sequence += 1
+	var serial: int = runtime._serial
+	var rejected: Dictionary = runtime.start(c.provider,Cases.request(c,sequence,Cases.PACK+"exchange",actor,faction))
+	h.observations.ambiguous = rejected
+	h.check("ambiguous existing admission has no effects",true,rejected.kind=="item_binding_failed" and runtime.acknowledge(c.provider,session,sequence) and runtime._serial==serial and c.items.quest.links.is_empty() and c.placed_people.reservations.is_empty())
+	if not h.result().ok: return
+	var id := _start(h,Cases.PACK+"library")
+	if not h.result().ok: return
+	await h.frames(10)
+	await room_case._choose(h,other,KEY_4)
+	if not await _wait(h,"quest-choice"): return
+	var offer: Dictionary = runtime._choice.offer.duplicate(true)
+	var proposed: Array = offer.candidates[str(id)].units
+	h.observations.proposal = proposed
+	h.check("two ordinary units offered",true,proposed.size()==2 and proposed[0].id!=proposed[1].id and proposed[0].id in books and proposed[1].id in books)
+	if not h.result().ok: return
+	for button: Button in h.shell.dungeon_message.picker.buttons:
+		var font := button.get_theme_font("font")
+		var width := font.get_string_size(button.text,HORIZONTAL_ALIGNMENT_LEFT,-1,button.get_theme_font_size("font_size")).x
+		h.check("full numbered book fits",true,width<=button.size.x and button.clip_text)
+	if h.rendered: await h.capture(h.host,"ordinary")
+	await _key(h,KEY_DOWN)
+	await _key(h,KEY_ENTER)
+	if not await _wait(h,"quest-choice"): return
+	h.check("localized partial control",true,h.shell.windows.top().data.labels.back()=="Donner 1" and c.items.inspect(session,books[0]).ok and c.items.inspect(session,books[1]).ok)
+	await _key(h,KEY_ENTER)
+	await h.frames(12)
+	h.observations.partial = runtime.view(id)
+	h.check("partial committed exactly once",true,runtime.view(id).get("delivered")=={"books":2} and not c.placed_people.confirm(runtime,offer).ok and not c.items.inspect(session,books[0]).ok and not c.items.inspect(session,books[1]).ok and c.items.quest.pending.is_empty())
+	if not h.result().ok: return
+	h.check("restore partial",true,runtime.restore(c.provider,session,runtime.snapshot()))
+	if not h.result().ok: return
+	for i in 2:
+		books.append(await _copy(h))
+		if not h.result().ok: return
+	await room_case._choose(h,other,KEY_4)
+	if not await _wait(h,"quest-choice"): return
+	var choices: Array = runtime._choice.offer.candidates[str(id)].units
+	await _key(h,KEY_DOWN)
+	await _key(h,KEY_ENTER)
+	await h.frames(10)
+	h.check("second selected, first retained",true,runtime.outcome(id).get("status")=="success" and c.items.inspect(session,choices[0].id).ok and not c.items.inspect(session,choices[1].id).ok and c.items.quest.pending.is_empty())
+
+	if not h.result().ok: return
+	id = _start(h,Cases.PACK+"exchange")
+	if not h.result().ok: return
+	await h.frames(10)
+	var prior: Dictionary = choices[0].id
+	h.check("existing exact link",true,runtime.view(id).objects.get("copy")==prior and c.items.quest.links.size()==1)
+	if not h.result().ok: return
+	var input := preload("res://tests/reading_inventory_cases.gd").new()
+	input._host = weakref(h)
+	await _key(h,KEY_B)
+	if not await input._click("filter-misc") or not await input._click("mode-use") or not await input._click(input._key(c.items.inspect(session,prior).record)): return
+	await _key(h,KEY_ESCAPE)
+	await h.frames(12)
+	h.observations.exchange = runtime.view(id)
+	var found := []
+	var access: Dictionary = c.items.quest.inventory()
+	for key in c.items.collections._members[c.items._id_key(access.container.id)]:
+		var item: Dictionary = c.items._possessions[key]
+		if item.profile=="book-0": found.append(item)
+	h.check("one new ordinary copy",true,not c.items.inspect(session,prior).ok and found.size()==1 and found[0].id!=prior and not found[0].state.quest and runtime.view(id).dispositions=={"copy":"permanent"} and c.items.quest.links.is_empty() and runtime.restore(c.provider,session,runtime.snapshot()))
+	if not h.result().ok: return
+	h.check("release converted item",true,runtime.abandon(c.provider,session,id,"keep"))
+	await h.frames(10)
+	h.check("no reclamation",true,c.items.inspect(session,found[0].id).record==found[0])
 
 class LostSiteReply extends "res://scripts/quest/execution_ports.gd":
 	var reveal := true

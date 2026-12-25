@@ -135,6 +135,7 @@ func _policy(record: Dictionary) -> Dictionary:
 	if not result.ok: return result
 	return {"ok":true,"eligible":result.value == 1,"reason":"eligible" if result.value == 1 else "policy_or_instance_denied","layers":{"default":type.eligible,"template":resolved.override,"instance":result.value,"restriction_overrides":type.restrictions.duplicate()},"cap":resolved.cap,"contract":type.duplicate(true),"provenance":resolved.provenance.duplicate(true),"provider":result.provider}
 func _compatible(a: Dictionary, b: Dictionary) -> Dictionary:
+	if a.state.quest or b.state.quest: return {"ok":true,"compatible":false}
 	var ap := _policy(a)
 	if not ap.ok: return ap
 	var bp := _policy(b)
@@ -171,9 +172,12 @@ func _state_check(owner: Object, request: Dictionary, record: Dictionary, action
 	var condition_status: Dictionary = _authority.get_ref().condition.mutation_status(request,record)
 	if not condition_status.ok: return condition_status
 	if record.state.equipped and not _authority.get_ref().equipment.authorizes(request,record): return failure("required_equipment_transition","Remove equipment through its owner before transferring it.")
+	if record.state.quest:
+		if _authority.get_ref().quest.permits(record,action,request): return p
+		return failure("quest_restricted","You cannot remove this item.")
 	if p.contract.provider == "builtin.ordinary-v1":
 		var a: RefCounted = _authority.get_ref()
-		if record.state.quest or not record.state.bindings.is_empty(): return failure("required_provider")
+		if not record.state.bindings.is_empty(): return failure("required_provider")
 		if (record.state.enchanted or record.kind in a.Data.SPECIAL_TYPES) and not a.special_record(record): return failure("required_provider")
 		if record.has("id") and a.utility.identification_pending(record.id): return failure("required_followup_pending")
 		if record.kind in ["potion","map"]:
@@ -663,6 +667,10 @@ func _commit(owner: Object, request: Dictionary, plan: Dictionary, categories: A
 	authority.outdoor.publish(outdoor)
 	var piles: RefCounted = authority._core.get_ref().world.piles
 	if piles.requires_guard(request): piles.publish_drop(outdoor)
+	if kind=="transfer" and not authority.quest.links.is_empty():
+		for key in finalized:
+			if authority.quest.links.has(key) and not finalized[key].is_empty():
+				authority.quest.report(finalized[key],"@quest:dropped" if piles.requires_guard(request) else "@quest:recovered")
 	_serial += 1
 	return {"ok":true,"committed":true,"kind":kind,"serial":_serial,"changes":changes}
 

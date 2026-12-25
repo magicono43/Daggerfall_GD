@@ -120,6 +120,7 @@ func parse(text: String, context: Dictionary, indexes: Dictionary, commands: Ref
 		if task.mode in ["rising","continuous","event"] and not task.commands.any(func(c: Dictionary): return c.role == "condition"):
 			_span = _spans["task:"+task.id]
 			_error("missing",task.id,"trigger condition")
+	if _issues.is_empty(): _validate_bindings()
 	_validate_timing()
 	return _finish()
 
@@ -230,8 +231,8 @@ func _qbn(line: String) -> void:
 	var key := words[0].to_lower()
 	if _native and key=="cleanup":
 		if not _model.has("cleanup"): _model.cleanup = []
-		if words.size()!=2 or words[1] not in ["item","site","topic"] or words[1] in _model.cleanup:
-			_error("malformed",line,"unique cleanup item|site|topic")
+		if words.size()!=2 or words[1] not in ["item","site","members","topic"] or words[1] in _model.cleanup:
+			_error("malformed",line,"unique cleanup item|site|members|topic")
 			return
 		_model.cleanup.append(words[1])
 		_spans["cleanup:"+words[1]] = _span
@@ -304,6 +305,16 @@ func _declare(kind: String, words: PackedStringArray) -> void:
 		return
 	var value := {"kind":kind}
 	var selector := words[2] if words.size() >= 3 else ""
+	if _native and selector=="bound" and kind in ["person","item","foe"]:
+		var parsed := JSON.new()
+		if parsed.parse(" ".join(words.slice(3)))!=OK or not parsed.data is Dictionary:
+			_error("malformed",id,"bound resource JSON")
+			return
+		value.bound = parsed.data
+		_symbols[id] = kind
+		_model.resources[id] = value
+		_spans["resource:"+id] = _span
+		return
 	match kind:
 		"variable":
 			_unused_variables[id] = true
@@ -520,6 +531,74 @@ func _clock(value: Dictionary, words: PackedStringArray) -> void:
 		return
 	value.activation = words[n]=="activation"
 	if words.size()==n+4: value.display = Array(words.slice(n+1))
+
+func _validate_bindings() -> void:
+	var claimed := {}
+	var replacing := false
+	for key: String in _model.resources:
+		var v: Dictionary = _model.resources[key]
+		if not v.has("bound"): continue
+		_span = _spans["resource:"+key]
+		var b: Dictionary = v.bound
+		var reason := preload("res://scripts/quest/resource_spec.gd").validate(v.kind,b,_indexes)
+		if not reason.is_empty():
+			_error("malformed",key,reason)
+			continue
+		if b.has("successor"):
+			if replacing or _model.get("cleanup",[]).find("members")!=0 or _model.resources.values().any(func(v):return v.get("bound",{}).get("source") in ["existing","marker"]):
+				_error("malformed",key,"one successor with cleanup members and no simultaneous item acquisition")
+			replacing = true
+		if b.has("place"):
+			if _model.get("cleanup",[]).find("members")!=0:
+				_error("missing",key,"cleanup members before other dispositions")
+			var link: Dictionary = _model.resources.get(b.place,{}).get("site",{}).get("links",{}).get(b.member,{})
+			var address: Array = [b.place,b.member]
+			if link.get("role")!=v.kind or claimed.has(address):
+				_error("wrong_kind",key,"distinct "+v.kind+" link "+b.place+"/"+b.member)
+			elif link.slots.any(func(slot): return slot.get("replace",false)!=b.has("original")):
+				_error("malformed",key,"replacement disposition")
+			claimed[address] = true
+		if b.has("profile") and "item" not in _model.get("cleanup",[]):
+			_error("missing",key,"cleanup item")
+	for task: Dictionary in _model.tasks:
+		var clicked := ""
+		var operated := false
+		for n in task.commands.size():
+			var cmd: Dictionary = task.commands[n]
+			_span = _spans["command:%s:%d"%[task.id,n]]
+			if cmd.id=="@quest:clicked": clicked = cmd.args[0].value
+			if cmd.id in ["@quest:used","@quest:recovered","@quest:dropped"]:
+				var role: String = cmd.args[0].value
+				var binding: Dictionary = _model.resources[role].get("bound",{})
+				if task.mode!="event" or task.has("interaction") or task.has("crossing") or task.has("item_event") or not binding.has("profile"):
+					_error("malformed",role,"one linked item event")
+				if cmd.id=="@quest:dropped" and not binding.has("drop"): _error("missing",role,"drop permission")
+				if cmd.id=="@quest:used" and binding.get("use")=="block": _error("missing",role,"use permission")
+				task.item_event = {"action":cmd.id,"role":role}
+			if cmd.id=="@quest:move-person":
+				var person: Dictionary = _model.resources[cmd.args[0].value].get("bound",{})
+				if not person.has("name") or not person.get("place") is String or not person.get("member") is String or cmd.args[1].value>_model.resources.get(person.get("place",""),{}).get("site",{}).get("links",{}).get(person.get("member",""),{}).get("slots",[]).size():
+					_error("malformed",task.id,"generated person and declared slot")
+			if cmd.id in ["@quest:permanent","@quest:forfeit"]:
+				var target: Dictionary = _model.resources[cmd.args[0].value].get("bound",{})
+				if not target.has("profile") or (cmd.id=="@quest:forfeit" and (not target.has("loss") or task.mode=="closing")):
+					_error("malformed",task.id,"linked item and explicit loss policy on forfeit")
+			if cmd.id in ["@quest:deliver","@quest:carrying","@quest:give"]:
+				var item: String = cmd.args[0].value
+				var b: Dictionary = _model.resources[item].get("bound",{})
+				if cmd.id=="@quest:deliver":
+					if operated or task.mode!="event" or clicked!=cmd.args[1].value or task.get("interaction",{}).get("role")!="consume" or b.is_empty():
+						_error("malformed",item,"first operation of a consuming event for the clicked recipient")
+					task.delivery = item
+				elif cmd.id=="@quest:carrying" and b.is_empty(): _error("missing",item,"bound objective")
+				elif cmd.id=="@quest:give" and not b.is_empty() and b.get("source")!="grant": _error("wrong_kind",item,"grant source")
+			if cmd.role=="operation": operated = true
+		if not clicked.is_empty() and task.has("interaction"): task.interaction.person = clicked
+
+	for key: String in _model.resources:
+		if _model.resources[key].get("bound",{}).get("use")=="intercept" and not _model.tasks.any(func(t):return t.get("item_event")=={"action":"@quest:used","role":key}):
+			_span = _spans["resource:"+key]
+			_error("missing",key,"use event handler")
 
 func _validate_timing() -> void:
 	for id: String in _model.resources:

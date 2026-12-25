@@ -1,0 +1,13 @@
+QuestFormat: 1
+Quest: Arsenal
+DisplayName: The sealed letter
+Start: required deferred repeat
+QRC:
+QBN:
+Person recipient bound {"slot":"packs/inn.staff#assistant"}
+Item weapons bound {"match":"category","key":"weapon","quantity":2,"partial":false}
+task handover event consume talk
+condition @quest:clicked@1 recipient
+condition @quest:carrying@1 weapons
+operation @quest:deliver@1 weapons recipient
+operation @quest:end@1

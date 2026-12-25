@@ -57,19 +57,24 @@ static func context(key: String, provider: Dictionary, field := "data") -> Dicti
 	return {"source":key,"quest":key,"referring":key,"record":key.get_slice("#",1),"provider":source(provider),"field":field,"phase":"validation"}
 
 static func _indexes(records: Dictionary, resources: Dictionary) -> Dictionary:
-	var indexes := {"tables":{},"names":{},"quests":{},"items":{},"categories":{}}
+	var indexes := {"tables":{},"names":{},"quests":{},"items":{},"categories":{},"factions":{}}
 	for key: String in records:
 		var value: Dictionary = records[key].value
 		if value.kind == "quest":
 			indexes.quests[key] = true
 			for mapping: String in value.mappings: indexes.names[mapping.trim_prefix("quest:")] = key
+		elif value.kind=="faction":
+			for mapping: String in value.mappings: indexes.factions[mapping.trim_prefix("faction:")] = true
 		elif value.kind == "table":
 			for mapping: String in value.mappings: indexes.tables[mapping.trim_prefix("table:")] = value.data
 	var items: Dictionary = resources.get("item-spell.inputs:catalog",{}).get("records",{})
 	for id: String in items:
 		if items[id].value.kind == "item": indexes.items[id] = true
 	var policy: Dictionary = resources.get("item.construction:profiles",{}).get("records",{}).get("policy",{}).get("value",{})
-	indexes.categories = policy.get("categories",{})
+	# ITEM validates weapon and neutral directly on template styles.
+	# The selector policy contains only configurable categories.
+	indexes.categories = policy.get("categories",{}).duplicate()
+	if not policy.is_empty(): indexes.categories.merge({"weapon":true,"neutral":true})
 	return indexes
 
 func prepare(records: Dictionary, resources: Dictionary, shipped_lists: Dictionary) -> Array:
@@ -154,6 +159,18 @@ func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 	for d: Dictionary in _definitions.values():
 		for id in d.model.resources:
 			var resource: Dictionary = d.model.resources[id]
+			if resource.has("bound"):
+				var b: Dictionary = resource.bound
+				var winners := {"slots":read.slots,"profiles":{}}
+				if b.has("profile"):
+					winners.profiles[b.profile] = read.query("item.construction","profiles",b.profile).get("record",{})
+				if resource.kind=="foe":
+					var enemy: Dictionary = read.query("npc.archetypes","catalog",b.archetype)
+					if enemy.get("record",{}).get("value",{}).get("kind")!="archetype":
+						_issue(issues,d,d.spans["resource:"+id],id,"Missing NPC archetype "+b.archetype)
+				if b.has("slot") or b.has("profile"):
+					var reason := preload("res://scripts/quest/resource_spec.gd").validate(resource.kind,b,winners)
+					if not reason.is_empty(): _issue(issues,d,d.spans["resource:"+id],id,reason)
 			if resource.has("destination") and not read.routes.has("host/"+resource.host):
 				_issue(issues,d,d.spans["resource:"+id],id,"Missing travel host "+resource.host)
 			var spec: Dictionary = resource.get("site",{})

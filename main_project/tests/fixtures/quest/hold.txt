@@ -1,0 +1,14 @@
+QuestFormat: 1
+Quest: Hold
+Start: required deferred repeat
+QRC:
+Message: 1
+The business is over.
+
+QBN:
+Person host giver
+Person other bound {"slot":"packs/inn.staff#assistant"}
+ending abandoned 1
+task $entry entry
+operation @quest:mute@1 host
+operation @quest:hide@1 other

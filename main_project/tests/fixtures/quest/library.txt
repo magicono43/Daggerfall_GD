@@ -1,0 +1,12 @@
+QuestFormat: 1
+Quest: Library
+Start: required deferred repeat
+QRC:
+QBN:
+Person recipient bound {"slot":"packs/inn.staff#assistant"}
+Item books bound {"match":"exact","key":"dfu-item-277","quantity":3,"partial":true}
+task handover event consume talk
+condition @quest:clicked@1 recipient
+condition @quest:carrying@1 books
+operation @quest:deliver@1 books recipient
+operation @quest:end@1

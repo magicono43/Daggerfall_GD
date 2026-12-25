@@ -1,0 +1,27 @@
+QuestFormat: 1
+Quest: Dispatch
+DisplayName: The sealed letter
+Start: required deferred repeat
+QRC:
+Message: 1
+The letter has been delivered.
+
+QBN:
+Person sender giver
+Person recipient bound {"slot":"packs/inn.staff#clerk"}
+Item letter bound {"source":"grant","profile":"book-0","quantity":1,"use":"block","ending":"permanent"}
+cleanup item
+variable greeted
+variable received
+task $entry entry
+operation @quest:give@1 letter
+task greet event observe talk
+condition @quest:clicked@1 sender
+operation @quest:set@1 greeted
+task handover event consume talk
+condition @quest:clicked@1 recipient
+condition @quest:carrying@1 letter
+operation @quest:deliver@1 letter recipient
+operation @quest:set@1 received
+operation @quest:journal@1 1
+operation @quest:end@1

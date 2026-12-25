@@ -74,10 +74,17 @@ func _choices(canvas: Control, providers: RefCounted) -> void:
 	var thumb: Dictionary = art.resolve("creation.scrollbar-thumb")
 	var font: Font = art.popup_font(ThemeDB.fallback_font)
 	var labels: Array = layer.data.labels
+	var size := 7
+	# Keep the stock list bounds. Long inventory labels use the same small
+	# classic face as the item details, including the quantity and index.
+	if layer.data.get("hand_in",false) and labels.any(func(line): return font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x>137):
+		font = art.small_font(font)
+		size = 4
 	for title: String in labels:
 		for i in title.length():
 			if not font.has_char(title.unicode_at(i)):
 				font = providers.presentation.literal(title,"small-ui").font
+				size = 7
 				break
 	picker = preload("res://scripts/ui/classic_list_picker.gd").new()
 	canvas.add_child(picker)
@@ -85,7 +92,7 @@ func _choices(canvas: Control, providers: RefCounted) -> void:
 	var arrows := {}
 	for key: String in ["previous","next"]:
 		arrows[key] = preload("res://scripts/save/presentation.gd").text(providers.definitions,providers.presentation.locale,key,key.capitalize(),{},"quick-use")
-	picker.configure(labels,font,image.get("texture"),false,0,0,thumb.get("texture"),9,7,arrows)
+	picker.configure(labels,font,image.get("texture"),false,0,0,thumb.get("texture"),9,size,arrows)
 	picker.item_activated.connect(func(index: int): submit(layer.data.responses[index]))
 	call_deferred("focus_current",picker.buttons[0])
 

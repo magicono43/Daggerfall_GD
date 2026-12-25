@@ -320,3 +320,21 @@ it is not physical-device or playable-inventory testing. See increment-2 evidenc
 for frozen inventories, measurements, source identities and remaining checks.
 Increment 3 owns real carry/wagon/tender, increment 4/native SAVE actual durable
 snapshots; live equipment/loot/quest/trade/starting grants retain their named gates.
+
+## QUEST custody in IMP-029
+
+[QuestCustody](../../main_project/scripts/item/quest_custody.gd) is an ITEM
+component. A link names the exact possession, instance, role and allowed
+operations. The flag alone is insufficient. Separate read-only carried-unit
+counts from transferable selections. Review holds no inventory lock. The
+final collection transaction checks quantity, state, capacity, recipient
+access and exact selection before allocation or removal. The recipient is
+a scripted surrender destination. There is no general NPC trade or resale
+inventory here. Equipped gear stays equipped.
+
+A marker retains the possession without a view. A permitted outdoor transfer
+keeps the original pile deadline. Releasing protection checks any overdue
+work. Missing identity or unknown custody blocks disposition. Reclaim
+touches only named possessions. Permanent conversion retains ordinary
+properties and revision tracking. See [command settlement and release](../../main_project/scripts/quest/EXECUTION.md#resource-ownership-and-release).
+Active QUEST capture remains unavailable.

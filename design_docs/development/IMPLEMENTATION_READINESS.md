@@ -1,7 +1,9 @@
+**2026-12-24 · [IMP-029 Increment 1 accepted](evidence/IMP-029-1-SITES-2026-12-24.md#user-acceptance).**
+[Increment 2](handoffs/IMP-029-INCREMENT-2-PROMPT.md) connects logical
+claims to live actors, placement and custody. Parent IMP-029 and M3 remain open.
+
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
-Quest resource binding has its listed prerequisites. The user selected
-[IMP-029 Increment 1](handoffs/IMP-029-INCREMENT-1-PROMPT.md) for the next
-assignment. [Implementation and mod review](evidence/IMP-029-1-SITES-2026-12-24.md) await user review. M3 remains open.
+Quest resource binding has its listed prerequisites.
 
 **2026-12-24 · [IMP-026 Increment 4 and parent accepted](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance).**
 World persistence through `2eeae8da` satisfies the discovery and world
@@ -843,7 +845,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-028 Increment 2 | User accepted [task execution](evidence/IMP-028-2-QUEST-2026-12-24.md#user-acceptance) through `40c5f89c`. |
 | IMP-028 Increment 3 | User accepted [clocks and completion](evidence/IMP-028-3-QUEST-2026-12-24.md#user-acceptance) through `6cea101e`. |
 | IMP-028 Increment 4 and parent | User accepted [fault recovery and IMP-028](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`. Later providers and native QUEST restore remain open. |
-| IMP-029 Increment 1 | [Sites and markers](evidence/IMP-029-1-SITES-2026-12-24.md) implemented for review. The [listed prerequisites](tasks/IMP-029.md#prerequisites-and-proposed-integration) are satisfied. |
+| IMP-029 Increment 1 | User accepted [sites and markers](evidence/IMP-029-1-SITES-2026-12-24.md#user-acceptance) through `aefd4d49`. The [listed prerequisites](tasks/IMP-029.md#prerequisites-and-proposed-integration) are satisfied. |
+| IMP-029 Increment 2 | [Resources and owners](handoffs/IMP-029-INCREMENT-2-PROMPT.md) ready to issue. Live placement and item disposition remain to be verified. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

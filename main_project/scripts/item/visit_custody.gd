@@ -110,6 +110,29 @@ func stage(owner: RefCounted, ticket: Dictionary, plan_: Dictionary) -> bool:
 	_branch(a.loot,["_assigned","_states","_source_keys"])
 	_branch(a.equipment,["_actors","_receipts","_pending"])
 	_branch(a.condition,["_profiles","_episodes"])
+	return _dispose(plan_)
+
+## An unloaded quest actor no longer belongs to the next reset branch.
+## Retire only that living actor's validated inventory and assignment.
+func release_parked(owner: RefCounted, actor: String) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
+	if owner!=c.enemies.quest or not owner.parked.has(actor) or not c.quests._busy or not settled() or not _staged.is_empty(): return false
+	var retire := {}
+	for key in a._possessions:
+		var record: Dictionary = a._possessions[key]
+		if record.custody.owner!=actor: continue
+		var special: bool = a.special_record(record)
+		var qualified: bool = not special and a.utility.qualified_record(record)
+		var required: bool = not special and not qualified and not a.ordinary_encounter_record(record)
+		if disposition(record,false,false,qualified,required,special)!="retire": return false
+		retire[key] = true
+	a.equipment._actors.erase(actor)
+	return _dispose({"targets":{actor:"npc"},"retire":retire})
+
+func _dispose(plan_: Dictionary) -> bool:
+	var a: RefCounted = _owner.get_ref()
+	var c: RefCounted = a._core.get_ref()
 	var targets: Dictionary = plan_.targets
 	var changed := {}
 	for key: String in plan_.retire:

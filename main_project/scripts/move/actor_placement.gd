@@ -217,6 +217,7 @@ func ground_source(r: Dictionary, body: Dictionary, marker: Vector3, policy: Dic
 		if not space.intersect_ray(traverse).is_empty(): return failure("source_alternative_obstructed")
 	var ray := PhysicsRayQueryParameters3D.create(from,from-Vector3.UP*float(policy.depth))
 	ray.hit_from_inside = true
+	if r.get("replacing",false): ray.exclude = _core.get_ref().enemies.quest.exclude(r)
 	var hit := space.intersect_ray(ray)
 	if hit.is_empty() or not hit.collider is StaticBody3D or hit.normal.dot(Vector3.UP) < cos(deg_to_rad(45)): return failure("unsupported_source_ground",str(hit.get("position","no hit"))+" / "+str(hit.get("normal")))
 	var support: Dictionary = assembly.attack_surface(r.layout_ticket,hit)
@@ -226,6 +227,7 @@ func ground_source(r: Dictionary, body: Dictionary, marker: Vector3, policy: Dic
 	# from the declared lift; keep its safe sweep fraction, never embed its uphill side.
 	var sweep_start: Vector3 = hit.position+Vector3.UP*float(policy.lift)
 	var volume := _query(_shape(body),sweep_start+Vector3.UP*(float(body.height)*0.5+0.01))
+	if r.get("replacing",false): volume.exclude = ray.exclude
 	if not space.intersect_shape(volume,1).is_empty(): return failure("source_lift_obstructed")
 	volume.motion = Vector3.DOWN*minf(float(policy.depth),sweep_start.y-(from.y-float(policy.depth)))
 	var travel := space.cast_motion(volume)
@@ -254,6 +256,10 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 	if body.water == "dry" and environment.water != "dry": return failure("water_context_mismatch")
 	if not environment.bounds.has_point(centre-extent) or not environment.bounds.has_point(centre+extent): return failure("outside_declared_environment")
 	var space: PhysicsDirectSpaceState3D = assembly.placement_space(r.layout_ticket)
+	var replacing: Array[RID] = []
+	if r.get("replacing",false):
+		replacing = _core.get_ref().enemies.quest.exclude(r)
+		excluded = excluded + replacing
 	var volume := _query(shape,centre,excluded)
 	if _native_permit.get("request") == r and _native_permit.has("margin"): volume.margin = _native_permit.margin
 	var overlaps := space.intersect_shape(volume,4)
@@ -280,7 +286,7 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 		var collider := CollisionShape3D.new(); collider.shape = shape; dormant.add_child(collider)
 		var motor := preload("res://scripts/move/actor_motor.gd").new()
 		motor.configure(dormant,collider,assembly,r.layout_ticket)
-		motor._separating = separating
+		motor._separating = separating + replacing
 		# After a physics frame the candidate collider is in this space.
 		# The detached support witness must exclude exactly the same actor
 		# as the full-volume recheck, never a neighbor or a floor collider.
@@ -310,6 +316,7 @@ func validate(r: Dictionary, body: Dictionary, sole: Vector3, excluded: Array[RI
 		# Confirmed-dead capsules have retired blocking layers. Their retained
 		# death/placement associations must not act as invisible occupants.
 		if incumbent.node.collision_layer == 0: continue
+		if not replacing.is_empty() and incumbent.node.get_rid() in replacing: continue
 		if _native_permit.get("request") == r and _native_permit.has("margin"):
 			var actual_shape: CapsuleShape3D = incumbent.motor._shape.shape
 			if capsule_route_overlaps(centre,centre,shape.height,shape.radius,incumbent.node.global_position,actual_shape.height,actual_shape.radius,0.0): return failure("occupied")

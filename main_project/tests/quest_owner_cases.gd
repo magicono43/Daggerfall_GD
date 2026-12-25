@@ -70,11 +70,38 @@ func exercise(audit: RefCounted) -> void:
 	check("malformed predicate rejected",false,parse("Quest: Bad\nQRC:\nQBN:\nvariable x\nwhen x and").ok)
 	check("forward message and variable",true,parse("Quest: Wait\nQRC:\nMessage: 5\n ready\n\nQBN:\nsetvar later\nsay 5\nvariable later").ok)
 	check("native explicit role required",false,parse(text.replace("operation @quest:give@1 reward","give pc reward")).ok)
+	_resource_cases()
 	_sites()
 	_providers()
 	_lists(audit.host.controller.providers.definitions,body)
 	_story_cases(audit.host.controller.providers.definitions)
 	audit.observations.quest_complete = true
+
+func _resource_cases() -> void:
+	var text := FileAccess.get_file_as_string(ROOT+"dispatch.txt")
+	var policy := {"categories":{"plate":{}}}
+	var lookup := Q._indexes({},{"item.construction:profiles":{"records":{"policy":{"value":policy}}}})
+	check("fixed categories supplement policy without editing it",true,lookup.categories.has_all(["weapon","neutral","plate"]) and policy.categories.keys()==["plate"])
+	_indexes.slots = {"packs/inn.staff#clerk":{"room":[],"record":"record-00661"}}
+	_indexes.profiles = {"book-0":{"value":{"kind":"template","type":"book","styles":{"neutral":{}}}}}
+	check("explicit roles",[],parse(text).issues)
+	for pair in [["#clerk","#missing"],["book-0","missing"],["quantity\":1","quantity\":0"],["permanent","delete"],["block","unknown"],["letter recipient","letter sender"],["consume talk","observe talk"],["cleanup item",""]]:
+		check("binding rejected "+pair[0],false,parse(text.replace(pair[0],pair[1])).ok)
+	var exchange := FileAccess.get_file_as_string(ROOT+"exchange.txt")
+	check("explicit forfeit",[],parse(exchange).issues)
+	check("no implicit loss",false,parse(exchange.replace(',"loss":"replace"',"")).ok)
+	check("unknown loss",false,parse(exchange.replace("replace","guess")).ok)
+	check("unknown permission",false,parse(exchange.replace('"loss"', '"sell":true,"loss"')).ok)
+	var replacement := FileAccess.get_file_as_string(ROOT+"deputy.txt")
+	check("unknown successor",false,parse(replacement).ok)
+	_indexes.slots["packs/inn.staff#clerk"].successors = {"deputy":{}}
+	check("service authorization separate",false,parse(replacement).ok)
+	check("nonprovider successor",[],parse(replacement.replace("true","false")).issues)
+	var reordered := text.replace("Person sender giver\n","").replace("Item letter","Person sender giver\nItem letter")
+	check("selector independent of declaration order",parse(text).definition.model.resources,parse(reordered).definition.model.resources)
+	var ordinary := text.replace('{"source":"grant","profile":"book-0","quantity":1,"use":"block","ending":"permanent"}','{"match":"category","key":"plate","quantity":2,"partial":false}').replace("task $entry entry\noperation @quest:give@1 letter","")
+	check("typed ordinary matches",[],parse(ordinary).issues)
+	check("unknown category",false,parse(ordinary.replace("plate","gold")).ok)
 
 func _sites() -> void:
 	const Sites = preload("res://scripts/quest/site_bindings.gd")

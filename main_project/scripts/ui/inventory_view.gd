@@ -363,6 +363,8 @@ func activate(target: Dictionary, quantity := -1, fitting := false, alternate :=
 		if context.has("world_access") and action in ["remove","transfer"]: notice = _world_notice(result,target)
 		if context.has("world_access") and action == "equip" and target.remote and result.kind in ["admission_rejected","stale_world_access","stale_session","unauthorized","stale_item","required_followup_pending"]:
 			notice = shell.core.interactions.transfer_feedback(owner,context.world_access,result,target.quantity,true)
+	if result.get("kind")=="quest_restricted":
+		notice = preload("res://scripts/save/presentation.gd").text(shell.core.items.definitions,shell.host.controller.providers.presentation.locale,"cannotRemoveItem","You cannot remove this item.",{},"inventory")
 	if (_classic or action == "use") and not result.ok and result.get("kind") != "required_followup_pending":
 		feedback_message(notice,"",action == "use" and (target.has("portable") or result.get("kind") in ["map_exhausted","map_target_unavailable"]))
 		if mode == "use": notice = "" # The customized layout also has an inline status line.
@@ -379,11 +381,13 @@ func _transfer(target: Dictionary, quantity: int, fitting: bool) -> Dictionary:
 	if not _current(target): return {"ok":false,"kind":"stale_ui"}
 	var destination: Dictionary = context.inventory if target.remote else context.get("remote",{}).get("inventory",{})
 	if target.destination != destination: return {"ok":false,"kind":"stale_world_access"}
+	var found: Dictionary = shell.core.items.inspect(target.session,target.id)
+	if not found.ok or found.record.revision != target.item_revision or found.record.custody.get("container") != target.inventory: return {"ok":false,"kind":"stale_item"}
+	if found.record.state.quest and not shell.core.items.quest.movable(found.record,target.remote):
+		return {"ok":false,"kind":"quest_restricted"}
 	if target.destination.is_empty():
 		if target.remote or fitting: return {"ok":false,"kind":"no_destination"}
 		return _drop_ground(target,target.quantity if quantity < 0 else quantity)
-	var found: Dictionary = shell.core.items.inspect(target.session,target.id)
-	if not found.ok or found.record.revision != target.item_revision or found.record.custody.get("container") != target.inventory: return {"ok":false,"kind":"stale_item"}
 	var r := {"session":target.session,"context":target.context,"request":target.request,"action":"transfer_fitting" if fitting else "transfer","id":target.id,"quantity":target.quantity if quantity < 0 else quantity,"destination":target.destination,"mode":"automatic"}
 	var result: Dictionary = shell.core.interactions.transfer(requester.get_ref(),r,target.item_revision) if context.has("world_access") else shell.core.items.collections.execute(requester.get_ref(),r)
 	if result.get("committed",false) and result.ok and target.remote and r.destination == context.inventory and found.record.get("money",{}).get("form") == "coin":

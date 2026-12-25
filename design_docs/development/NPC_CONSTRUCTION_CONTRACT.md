@@ -330,3 +330,30 @@ than retaining an earlier successful admission. Existing callback/geometry fence
 still end an operation's borrowed views. Ports never enter native SAVE and are
 rebuilt from reconstructed current owners. See the
 [implementation and focused evidence](evidence/PH-RUNTIME-READS-WAITING-2026-12-11.md).
+
+## Required QUEST members in IMP-029
+
+[QuestFoes](../../main_project/scripts/npc/quest_foes.gd) uses one scoped
+construction slot per required member. LOC supplies a current marker, MOVE
+checks the actual shape, and NPC compares ownership, body, pose, loot and
+visit source before publishing. A replacement targets one random source.
+Only the compared body may be excluded from placement checks. Keep its
+resident custody until ordinary visit disposal. No corpse or defeat event
+is generated for replacement.
+
+A claimed actor cannot be banished through the ordinary unclaimed route.
+MAGIC-026 excludes automatic language pacification during the claim.
+Direct spell eligibility and actual combat still belong to their owners.
+
+While construction itself is interrupted, retain the exact selected slot and
+occupant with the unfinished NPC request. Only an explicit retry continues
+its physical and equipment work. Prevent a competing fallback or abandonment
+until that construction settles. Clear the association on rejection,
+publication or session teardown.
+
+An obstructed member keeps a logical requirement without an ambient retry
+queue. Re-entry or an explicit owner change retries it. A living parked
+actor keeps CHAR, gear and current loot. Reattach through MOVE without a
+second roll. A defeated member retains the actual corpse and association.
+Crossing with an outstanding quest corpse remains guarded pending Increment 3.
+See [owner release and SAVE limits](../../main_project/scripts/quest/EXECUTION.md#resource-ownership-and-release).

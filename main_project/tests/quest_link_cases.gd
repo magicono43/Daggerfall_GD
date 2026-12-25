@@ -26,13 +26,17 @@ func commit_member(request: Dictionary, report: Dictionary) -> bool:
 	commits += 1
 	return true
 
-func release_member(id: int, _place: String, member: String) -> void:
+func release_member(id: int, _place: String, member: String) -> bool:
 	if bound.get(member)==id: bound.erase(member)
+	return true
 
 func start(h) -> bool:
 	var c: RefCounted = h.core
 	runner = c.quests
 	var s: String = c.gates.session
+	# This course intentionally withdraws the composed placement provider.
+	h.check("session owner installed",true,runner.sites.participant()==c.quest_members)
+	runner.sites._participant = null
 	var req := Cases.request(c,2,Cases.PACK+"member","",0)
 	h.check("replacement requires provider",true,runner.start(c.provider,req).kind=="unavailable_resource" and runner._sequence==1)
 	if not h.result().ok: return false
