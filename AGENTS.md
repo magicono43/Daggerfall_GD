@@ -27,8 +27,8 @@ authorized verification. Preserve approved platform boundaries.
 ## Choose the workflow
 
 Use these repository skills over same-named profile copies. Combine applicable
-workflows. Read each skill or shared section once when needed. Skills grant
-no extra scope. Shared rules apply even outside IMP assignments.
+workflows, reading each skill or shared section once while current. Skills
+grant no extra scope. Shared rules apply even outside IMP assignments.
 
 | Work | Read when applicable |
 | --- | --- |
@@ -42,12 +42,29 @@ no extra scope. Shared rules apply even outside IMP assignments.
 
 ## Read the relevant documents
 
-For an assigned IMP start at `design_docs/development/tasks/IMP-NNN.md`. Read linked
-feature specs, applicable approved GADs, prerequisites and supporting contracts.
-Inspect implementation and callers. Expand to adjacent owners or source analysis
-for dependencies, ambiguity or failure. Avoid loading the whole catalog. For
-policy audits use explicit current document roots, excluding generated output,
-caches, reference corpora and archives. Honor tighter user exclusions.
+Start with the request and, for an assigned IMP, its
+`design_docs/development/tasks/IMP-NNN.md`. Read linked feature specs, applicable
+approved GADs, prerequisites and supporting contracts.
+
+- In large files locate headings, stable IDs or symbols first. Read the
+  relevant sections together, including opening notes before the first heading.
+  Read applicable requirements in full with parent rules, table headers and
+  exceptions. Follow references and check approval, amendments and supersession.
+- Read complete affected operations with surrounding guards and state. Trace
+  actual callers, owners and consumers, including indirect paths such as scene
+  bindings, signals and overrides. Follow relevant rejection, recovery, mod,
+  SAVE and verification paths.
+- Search hits guide inspection. Before concluding something is absent, check
+  alternate names, search scope and output truncation. Expand to adjacent
+  owners, source analysis or whole files for dependencies, ambiguity, failures
+  or required coverage. Never let a reading limit narrow review or verification.
+- Reuse current findings within the task. Recheck affected sources after
+  relevant edits, dependency or assumption changes, unexpected results or
+  lost context. Inspect them afresh for independent review.
+
+Avoid loading the whole catalog by default. For policy audits use explicit
+current document roots, excluding generated output, caches, reference corpora
+and archives. Honor tighter user exclusions.
 
 - Gameplay follows `design_docs/design/systems/<SYSTEM>/<FEATURE>.md` and
   [GAMEPLAY_DECISIONS.md](design_docs/design/GAMEPLAY_DECISIONS.md).

@@ -10,9 +10,10 @@ Keep the investigation focused. Avoid catalog or corpus audits.
 
 ## Follow the behavior
 
-- Follow the actual caller, shared helpers and data lookups. Separate
-  authoritative changes from presentation. Track repetition, cancellation
-  and completion. Establish clock, units and lifecycle from code and data.
+- Locate the entry by action, window, string key or resource ID. Follow the
+  actual caller, event subscriptions, overrides, shared helpers and data
+  lookups. Separate authoritative changes from presentation. Track repetition,
+  cancellation and completion. Establish clock, units and lifecycle from code and data.
 - For [stock UI](../../../AGENTS.md#default-ui-fidelity) follow visible and
   audible feedback through appearance, expiry, dismissal, reopen and restore.
   Check window, inherited controls, settings, optional features, string keys,

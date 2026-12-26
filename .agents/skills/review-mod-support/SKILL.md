@@ -18,7 +18,8 @@ Avoid assuming every constant, schema or unsafe behavior must be configurable.
 Flag material gaps without inventing APIs.
 
 Follow discovery, validation, precedence, atomic publication, content locks,
-owner queries and actual results. Check applicable boundaries.
+owner queries and actual results. Locate consumers by stable ID and follow
+aliases, generated keys and fallbacks. Check applicable boundaries.
 
 - Verify deterministic shipped, package and loose precedence. Corrections must
   match intended inputs and preserve external edits. Look for hardcoded copies,

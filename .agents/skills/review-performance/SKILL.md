@@ -25,9 +25,10 @@ and [performance engineering](../../../design_docs/development/PERFORMANCE_ENGIN
 
 ## Locate and measure the work
 
-1. Trace trigger, callers, owner and result including indirect loads, fan-out,
-   validation, callbacks, deferred work and release. Identify duties during
-   idle, hidden, paused and blocked states.
+1. For a reported metric locate its recording site, sampling conditions and
+   enclosing loop. Trace trigger, callers, owner and result including indirect
+   loads, fan-out, validation, callbacks, deferred work and release. Identify
+   duties during idle, hidden, paused and blocked states.
 2. Estimate calls per operation, visits per call and cost per item. Check
    repeated setup, overlapping scans, deep copies, allocations, exact queries,
    invalidation and retention. Test the weakest assumption. For spatial outliers

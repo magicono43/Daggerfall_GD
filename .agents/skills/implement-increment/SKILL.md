@@ -8,8 +8,10 @@ description: Deliver an authorized increment or checkpoint through real owners, 
 Start with the assigned IMP task and handoff. Follow [project instructions](../../../AGENTS.md)
 for authority, timing, Windows-first delivery, ownership, mods and Git. Confirm
 actual prerequisites and earlier gates. Define what must work through normal
-entry points. Identify intermediate versus final scope. Neither grants user
-acceptance or permission for comprehensive checks.
+entry points. Map each outcome to its [requirements](../../../AGENTS.md#read-the-relevant-documents),
+owner and checks. Verify handoff references against current interfaces.
+Identify intermediate versus final scope. Neither grants user acceptance
+or permission for comprehensive checks.
 
 For player-facing changes apply [Default UI fidelity](../../../AGENTS.md#default-ui-fidelity)
 before choosing wording or layout, including incidental text and HUD feedback.

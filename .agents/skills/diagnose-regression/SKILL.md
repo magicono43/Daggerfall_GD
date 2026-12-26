@@ -11,7 +11,9 @@ failure evidence. Follow [project scope and permissions](../../../AGENTS.md).
 
 ## Establish the failure
 
-- Use logs, reports, diffs and callers before asking for known information.
+- Start from the first divergence in [available evidence](../../../design_docs/development/TARGETED_VERIFICATION.md#read-verification-output).
+  Check surrounding logs, reports, diffs and callers before asking for known
+  information. Follow setup and indirect causes even outside the recent diff.
   Capture trigger, expected and actual behavior, environment, data, configuration
   and available last-good and first-bad evidence.
 - Reproduce through the real entry or responsible owner with controlled inputs

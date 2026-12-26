@@ -27,7 +27,9 @@ routine choices under project guidance and ask only about material gaps.
 - Stable task/feature and increment IDs, objective, authorized deliverables,
   exclusions, later integrations and observable acceptance criteria. Give exact
   authority, prerequisite evidence, caller and entry paths. Link decisions
-  and accessible evidence. Preserve approval history.
+  and accessible evidence. For long files name the relevant heading, stable
+  ID or symbol and why it matters. Distinguish required reading from optional
+  background. Preserve approval history.
 - Owner/interface, state lifetime, SAVE, data/mod and user constraints. For
   player-facing work link [Default UI fidelity](../../../AGENTS.md#default-ui-fidelity).
   Include known DFU entry points, screenshot states, approved differences,

@@ -12,8 +12,10 @@ owner boundaries and mod overrides. Reuse fonts, decoders and styles. Aim for
 ## Compare the same state
 
 - Follow [Default UI fidelity](../../../AGENTS.md#default-ui-fidelity).
-  Locate the DFU window, shared controls and resources. Honor the user's
-  reference and approved differences without expanding scope. Keep assets read-only.
+  Locate the active DFU window, shared controls and resources by handler,
+  string key or asset ID. Check parent layout and inherited defaults before
+  attributing a difference to the local control. Honor the user's reference
+  and approved differences without expanding scope. Keep assets read-only.
 - Match content, locale, settings and interaction state. Measure in logical
   coordinates accounting for viewport margins, scaling and aspect correction.
   Compare glyphs, baselines, row spacing, padding and bounds. Check first/last
