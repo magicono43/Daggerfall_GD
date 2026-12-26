@@ -10,6 +10,8 @@ for authority, timing, Windows-first delivery, ownership, mods and Git. Confirm
 actual prerequisites and earlier gates. Define what must work through normal
 entry points. Map each outcome to its [requirements](../../../AGENTS.md#read-the-relevant-documents),
 owner and checks. Verify handoff references against current interfaces.
+Follow cited sources directly. Consult earlier prompts for required context
+or specific gaps. A short handoff leaves all applicable requirements in force.
 Identify intermediate versus final scope. Neither grants user acceptance
 or permission for comprehensive checks.
 
@@ -65,6 +67,11 @@ repeat affected checks. Record workload, units, before/after or control results,
 behavior, tradeoffs and gaps in the ledger.
 
 ## Handoff
+
+Keep the completion report separate from the next assignment. Record outcomes,
+decisions and reuse limits once in the existing task or evidence record. Link
+details from the report. For a requested next assignment use
+[prepare-increment-handoff](../prepare-increment-handoff/SKILL.md).
 
 Report changes, passes, deferred obligations and prerequisite usability.
 Give a short human review of this increment, distinguishing simulated input
