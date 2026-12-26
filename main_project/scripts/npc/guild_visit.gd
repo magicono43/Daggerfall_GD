@@ -232,7 +232,9 @@ func _choose(choice: String, session: String, sequence: int) -> void:
 			var result: Dictionary = core().factions.membership.confirm(people(),offer,operation)
 			offer.result = result
 			next = result.get("cause","stale")
-		"talk": next = "unavailable"
+		"talk":
+			if claim.dialogue and core().conversation.guild_talk(self,claim): return
+			next = "stale"
 		"service" when stage=="menu": next = _service()
 		_ when stage=="picker" and picker.choices.has(choice):
 			var delivery: Dictionary = core().factions.membership.orders.deliver(self,choice)
@@ -243,8 +245,22 @@ func _choose(choice: String, session: String, sequence: int) -> void:
 					_:
 						core().diagnostic.emit("Order delivery failed. "+str(delivery))
 						next = "technical"
+	if next.is_empty() and choice in ["no","cancel"] and stage in ["confirm","service-confirm","picker"]:
+		if resume_menu(claim): return
+	if next.is_empty() and choice=="yes" and stage=="service-confirm":
+		var settings: Dictionary = core().actors.definitions.point_query("world.arrivals",{"op":"talk","host":people().live.host})
+		if settings.ok and settings.policy.return_menu and resume_menu(claim): return
 	if next.is_empty(): close()
 	else: _show(next,session,sequence)
+
+func resume_menu(original: Dictionary) -> bool:
+	if claim!=original or not people().guild_current(core().factions.membership,claim): return false
+	var fresh: Dictionary = core().factions.qualify(claim.session,offer.terms.provider)
+	if not fresh.ok: return false
+	offer.terms = fresh
+	route = benefits().inspect(fresh,claim.service.service)
+	_show("menu",claim.session,claim.sequence)
+	return prompt!=""
 
 func _service() -> String:
 	if not benefits().current(self): return "stale"

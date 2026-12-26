@@ -1,0 +1,85 @@
+# Conversation context
+
+[IMP-030](../../../design_docs/development/tasks/IMP-030.md) ·
+[Authoring](../mod/README.md#configure-talk) ·
+[Native boundary](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#ordinary-conversation) ·
+[QUEST dispatch](../quest/EXECUTION.md#ordinary-conversation)
+
+## Admission
+
+MOVE validates the current ray, world, occlusion, distance, mode and spell
+state. Info describes the settled person. Nobody holds a person on Info.
+The configured Grab or Talk mapping supplies the action and service route.
+A controlled civilian participant keeps its original API. Without one the
+session's NPC owner can accept dialogue. The civilian owner keeps its own
+lease, checks current status and releases only the matching holder and
+incarnation. A placement is resolved by room, actor, incarnation and slot.
+Names, portrait indices, sprites and public labels never select the actor.
+
+NPC offers the one existing QUEST participant first refusal. A replacing
+claim consumes its own operation. A successful observation can continue at
+the same speaker after revalidation. The mixed menu keeps the original
+provider and establishment. A hall uses its existing visit. Recast after
+modal release before Talk and on Back. Never call visit, review, recharge,
+Get Quest or a sale from Talk. Back requires the current provider and fresh
+terms. Stock Goodbye releases the entire interaction.
+
+CORE owns the session, gates and stack. During a conversation check cheap
+identity, scope, reach tolerance, presence and life, including during
+unpaused simulation. Recheck the binding, route and relevant quest authority
+on use. Finish performed movement before a CHAR revision. Actor retirement,
+loss of authority and closure release the owned layer and hold. LAW and
+MAGIC still own their future participation. A missing participant cannot
+create privileges or hostile, legal or transformation facts.
+
+## Decisions and commitments
+
+* FACT resolves opening and greeting identities independently. It supplies
+  standing, social reaction, biography and a bound live modifier. Apply the
+  hard threshold to their sum. The applicable faction test uses standing,
+  social reputation and the selected relationship offset. Temporary refusal
+  retains its governing inputs and game deadline. FACT changes affect only
+  relevant targets. QUEST can explicitly authorize a specific actor, greeting
+  and exception for the life of an active binding. A different actor receives
+  no authority from an establishment or caption.
+* NPC owns the scoped `npc-dialogue` RULE source. Draw a threshold on first
+  eligible contact, a faction check per applicable attempt, a table roll for
+  a new ordinary actor/subject pair, and one skill result on first use of
+  each linked tone per conversation. Retain false and zero. The answer
+  compares the current score with the actor's threshold and threshold plus
+  twenty. No general-purpose seed, dice or log is exposed to UI.
+* Build lists from public signs, present people, affiliation, stable DATA
+  subjects and explicitly displayed QUEST deadlines. No hidden task lookup.
+  Geography and expiry precede special knowledge. Knowledge and willingness
+  are separate. About and spoken news share an allowance. Directions, Where
+  am I and unsuccessful replies leave it intact. A public sign may supply
+  a local lead without discovery. Weighted news is resolved once, with
+  exposure rechecked before repeating. A board has no access to that selection.
+* WORLD previews named, linked entrances for one locked settlement. Its
+  readonly sign cache changes on a new settlement, host or session. Regional
+  service results select individual MAPS building records and report only
+  the associated settlement. Resolve the destination again before a local
+  grant. WORLD owns the exact assignment and map contribution. No extra
+  progress for a repeat, preview, regional suggestion or failed binding.
+* NPC accepts only a current session, conversation, actor, next option,
+  tone and topic. It scopes CHAR practice and WORLD grant requests to the
+  active commitment. CHAR holds only an unacknowledged award. NPC retains
+  the exact undisplayed reply until UI acknowledges it or the layer closes.
+  A retry gets that reply. A new option gets the next sequence number.
+  Transcript text and scroll live only in the view. Capture blocks until
+  closed. Releasing a quest discards its permission and expiring pair data.
+
+## Increment 2 integration
+
+Consume the settled speaker context (session, character, actor, concrete
+lease or placed claim, host, region, town, building, original action, public
+identity, service, affiliation, reaction, quest and conversation), topic ID
+and explicit tone. The reply supplies band, score, knowledge and typed
+answer fields. Use DATA-016 and QUEST-007 for full macro and choice work.
+Keep localization, list position and focus outside identity. A refreshed
+view may reformat existing replies without asking again. It must never use
+a fresh roll, call a service or acknowledge an unrelated request.
+Increment 3 owns offers and authored branches. Increment 4 owns journal
+interaction and supported pending restoration. Keep the
+[later fixture](../../../design_docs/development/tasks/IMP-030.md#conversation-fixture-and-handoff)
+for both successful and invalidated offers.

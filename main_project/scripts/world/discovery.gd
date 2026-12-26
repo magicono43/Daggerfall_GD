@@ -325,6 +325,24 @@ func _building_record(binding: Dictionary, key: Array) -> Dictionary:
 			"host":binding.host,"grants":{}}
 	return buildings[id]
 
+# A Talk mark has its own durable origin. It never impersonates a
+# provider disclosure or borrows a quest issuer.
+func talk_mark(owner: RefCounted, grant: Dictionary) -> Dictionary:
+	var c: RefCounted = _world.get_ref()._core.get_ref()
+	if owner!=c.conversation or not current(grant.get("session","")) or not owner.grant_current(grant):
+		return failure("Expired conversation.")
+	var key: Array = grant.building
+	var binding := _binding(_registry,grant.host,key)
+	if not binding.ok or not binding.policy.inspect or not owner.grant_current(grant): return failure("Stale directions.")
+	var before := building(_scope,key)
+	if before.get("precision")=="exact": return before
+	var named := Names.assign(_registry,_facts(),binding,key)
+	if not named.ok: return named
+	var row := _building_record(binding,key)
+	row.grants["talk"] = true
+	_changed()
+	return building(_scope,key)
+
 func inspect(move: RefCounted, target: Dictionary) -> Dictionary:
 	var w: RefCounted = _world.get_ref()
 	if move != w._core.get_ref().interactions or not current(target.get("session","")) or not move.inspecting_entrance(target): return failure("A current Info activation is required.")
@@ -620,7 +638,9 @@ static func validate(registry: RefCounted, knowledge: Dictionary, inactive := {}
 		var binding: Dictionary = bindings[id] if bindings.has(id) else _saved_binding(registry,row,inactive)
 		if not binding.ok or binding.host != row.host or binding.identity != row.identity or binding.layout != row.layout: return failure("Required building binding changed for "+id)
 		for source: String in row.grants:
-			if source in ["inspect","enter"]:
+			if source=="talk":
+				if (not inactive.has(id) and not binding.policy.inspect) or row.grants[source]!=true: return failure("Invalid Talk mark.")
+			elif source in ["inspect","enter"]:
 				if (not inactive.has(id) and not binding.policy[source]) or row.grants[source] != true: return failure("Unauthorized building trigger "+source)
 			elif inactive.has(id):
 				if not _retained_source(source,row.grants[source],true): return failure("Invalid retained building disclosure.")

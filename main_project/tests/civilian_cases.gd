@@ -92,6 +92,7 @@ class Interrupted:
 	func bounded(_count): return {"ok":false}
 
 func inputs(h: RefCounted) -> void:
+	preload("res://tests/talk_cases.gd").vectors(h)
 	var registry: RefCounted = h.host.controller.providers.definitions
 	var read: Dictionary = registry.point_query("world.arrivals",{"op":"civilians","host":"packs/ph#exterior"})
 	var sources: Dictionary = registry.query("char.biography","policy","stock")
@@ -194,6 +195,9 @@ func _sky(h, day: bool) -> void:
 	h.check("controlled daylight "+str(day),true,climate.establish(h.core.gates.session) and climate.view.daylight==day)
 
 func _writer(h) -> void:
+	if FileAccess.file_exists(h.sandbox.path_join("talk")):
+		await preload("res://tests/talk_cases.gd").new().street(h,self,false)
+		return
 	var npc: RefCounted = h.core.civilians
 	if not _bind(h): return
 	if h.stage=="town-crowd-mod":
@@ -239,6 +243,9 @@ func _writer(h) -> void:
 	if not await h._save("outside"): return
 
 func restored(h) -> void:
+	if FileAccess.file_exists(h.sandbox.path_join("talk")):
+		await preload("res://tests/talk_cases.gd").new().street(h,self,true)
+		return
 	var npc: RefCounted = h.core.civilians
 	if not _bind(h): return
 	if h.stage=="town-crowd-mod-read":
@@ -487,16 +494,15 @@ func _walkers(h, terrain) -> void:
 	var projection: Dictionary = npc.subject(token)
 	projection.name = "Detached"
 	h.check("detached reads never roll",true,npc.subject(token).name!="Detached" and random_before==c.randomness.snapshot())
-	var unavailable := await use._click_entrance(h)
-	h.observations.unbound = unavailable
-	h.check("ordinary unbound action",true,unavailable.get("notice_key")=="mode_unavailable" and not row.hold and c.gates.gameplay_input())
+	var info := await use._click_entrance(h)
+	h.observations.description = info
+	h.check("ordinary Info",true,info.reason.contains(npc.subject(token).name) and not row.hold and c.gates.gameplay_input() and not c.conversation.busy())
 	if not h.result().ok: return
-	if h.rendered:
-		await h.capture(h.host,"unavailable")
-		h.check("unbound text on HUD",true,h.shell.gameplay_hud.notices.announcement.get("text")==unavailable.reason and h.shell.windows.top().is_empty())
+	if h.rendered: await h.capture(h.host,"description")
+	await use._press(h,KEY_4)
 	if not _bind(h): return
 	var accepted := await use._click_entrance(h)
-	h.check("dialogue from Info",true,accepted.ok and provider.spoken.size()==1 and provider.spoken[0][1]==npc.subject(token) and provider.spoken[0][2]=="info")
+	h.check("controlled dialogue from Talk",true,accepted.ok and provider.spoken.size()==1 and provider.spoken[0][1]==npc.subject(token) and provider.spoken[0][2]=="talk")
 	if not h.result().ok: return
 	var held: Vector3 = pose.foot
 	provider.threat = true

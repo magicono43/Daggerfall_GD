@@ -602,6 +602,11 @@ func _activate(found: Dictionary, selected: String) -> Dictionary:
 		if not world_target or not _current(t): return result("blocked",v.feedback.stale)
 		if spell_state!="none" or selected=="steal": return result("blocked","","mode_unavailable")
 		if t.distance>v.reach.npc: return result("blocked",v.feedback.far,"too_far")
+		if selected=="info":
+			var subject: Dictionary = core.civilians.subject(t.civilian)
+			if not subject.is_empty(): return result("handled",core.placed_people._line("info",{"name":subject.name}),"person")
+			return result("blocked",v.feedback.stale,"stale")
+		if v.placed[selected]=="unavailable": return result("blocked",v.feedback.unavailable,"mode_unavailable")
 		if core.civilians.interact(self,t.civilian,selected): return result("handled")
 		return result("blocked",v.feedback.unavailable,"mode_unavailable")
 	if t.category in ["entrance","building_exit"]:

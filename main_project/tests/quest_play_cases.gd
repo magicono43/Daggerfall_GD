@@ -138,6 +138,9 @@ func play(h,room_case) -> void:
 	h.check("first offer",actor,initial.actor)
 	await _sample(h,"idle")
 	if FileAccess.file_exists(h.sandbox.path_join("standing")):
+		if FileAccess.file_exists(h.sandbox.path_join("talk")):
+			await load("res://tests/talk_cases.gd").new().shop(h,room_case,true)
+			return
 		await load("res://tests/quest_fact_cases.gd").new().shop(h,room_case,self,row,other)
 		return
 	if not h.result().ok: return
@@ -172,6 +175,7 @@ func play(h,room_case) -> void:
 	var unrelated: Dictionary = await room_case._click(h,KEY_4)
 	h.observations.unrelated = unrelated
 	h.check("unrelated talk keeps normal service",true,unrelated.get("interaction",{}).get("actor")==other.actor and unrelated.interaction.reservation.is_empty() and unrelated.interaction.route!="quest")
+	if c.conversation.busy(): await _key(h,KEY_ESCAPE)
 	await room_case._aim(h,row)
 	var info: Dictionary = await room_case._click(h,KEY_3)
 	h.check("unchanged public Info",true,not info.has("interaction") and info.reason.contains(npc.people[actor].name))
@@ -235,6 +239,29 @@ func play(h,room_case) -> void:
 	for id in range(first,second+3): h.check("settled release "+str(id),true,runtime.release(c.provider,session,id))
 	h.check("release reservations and capture",true,npc.reservations.is_empty() and npc._consumer==null and not runtime.capture_blocked())
 	if not h.result().ok: return
+	if FileAccess.file_exists(h.sandbox.path_join("talk")):
+		await room_case._choose(h,row,KEY_4)
+		h.check("released actor has ordinary menu",row.actor,c.conversation.menu.get("actor"))
+		await _key(h,KEY_ESCAPE)
+		if not h.result().ok: return
+		var listener := _start(h,ID)
+		await h.frames(8)
+		h.check("observation only",true,runtime.drop(c.provider,session,listener,"first") and runtime.drop(c.provider,session,listener,"second"))
+		h.check("scoped exception",true,not runtime.authorize_talk(c.provider,session,listener,other.actor,"both","No.") and runtime.authorize_talk(c.provider,session,listener,row.actor,"both","Good evening."))
+		if not h.result().ok: return
+		var before_observe: Dictionary = npc._offer(row,"talk","service")
+		var observed: Dictionary = await room_case._choose(h,row,KEY_4)
+		h.check("listener plus same menu",true,observed.get("actor")==row.actor and before_observe.reservation.get("mode")=="observe" and c.conversation.menu.get("actor")==row.actor)
+		if not h.result().ok: return
+		await _key(h,KEY_T)
+		h.check("authored greeting",true,c.conversation.greeting.get("authored")=="Good evening." and c.conversation.speaker.actor==row.actor)
+		if not h.result().ok: return
+		await _key(h,KEY_G)
+		await h.frames(8)
+		var seen: Dictionary = runtime.view(listener)
+		h.check("observer once",true,seen.locals.seen and seen.tasks.witness.run==1 and not seen.locals.delivered and not npc.held(row.actor))
+		h.check("retired authorization",true,runtime.release(c.provider,session,listener) and runtime.talk_context(session,row.actor).is_empty())
+		return
 	var active := []
 	for i in 16:
 		active.append(_start(h,Cases.PACK+"modes"))
@@ -1060,6 +1087,7 @@ func _population(h,room_case,other: Dictionary,port: RefCounted) -> void:
 	await room_case._aim(h,other)
 	var unrelated: Dictionary = await room_case._click(h,KEY_4)
 	h.check("unrelated Talk during recovery",true,unrelated.get("interaction",{}).get("actor")==other.actor and unrelated.interaction.reservation.is_empty() and unrelated.interaction.route!="quest")
+	if c.conversation.busy(): await _key(h,KEY_ESCAPE)
 	if not h.result().ok: return
 	await room_case._clear_feedback(h)
 	for i in 14: ids.append(_start(h,Cases.PACK+"modes"))

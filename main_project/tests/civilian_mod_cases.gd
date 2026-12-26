@@ -31,6 +31,13 @@ static func install(h) -> bool:
 		var cases := {"z-bad-weights":{"roles":[0,0]},"z-empty":{"banks":{BANK:bank}},
 			"z-missing":{"regions":{REGION:"packs/night.streets#absent"}}}
 		var manifest := _json("NightStreets/mod.json")
+		if FileAccess.file_exists(h.sandbox.path_join("talk")):
+			var talk = load("res://tests/talk_mod_cases.gd")
+			var invalid := {"z-table":{"groups":[0,1]},"z-order":{"regional":"everything"},"z-link":{"topics":{talk.BAD:{"kind":"place","label":"Gate","answer":"West","region":talk.MISSING}}}}
+			for id in invalid:
+				manifest.content.append(id+".json")
+				if not Mods._put(root.path_join(id+".json"),talk.patch(invalid[id])): return false
+			if not Mods._put(loose.path_join("zz-talk.json"),talk.patch({"practice":2})): return false
 		for key: String in cases:
 			manifest.content.append(key+".json")
 			if not Mods._put(root.path_join(key+".json"),_patch(cases[key])): return false
@@ -49,6 +56,9 @@ static func stale(h, ticket: int) -> bool:
 	for file: String in files:
 		var field: String = files[file]
 		if not Mods._put(path.get_base_dir().path_join(file+".json"),_patch({field:repaired[field]})): return false
+	if FileAccess.file_exists(h.sandbox.path_join("talk")):
+		for name in ["z-order","z-table","z-link"]:
+			if not Mods._put(path.get_base_dir().path_join(name+".json"),load("res://tests/talk_mod_cases.gd").patch({"mark":30})): return false
 	var updated := _json("NightStreets/people.json")
 	updated.entries[0].value.civilians.threat = 23
 	if not Mods._put(path,updated): return false
@@ -67,6 +77,9 @@ static func recovered(h) -> void:
 	h.observations.recovered = before.duplicate(true)
 	h.check("recovered installed and loose fields",true,before.ok and preload("res://scripts/data/actor_input_formats.gd").equal_input(before.policy.roles,[1,1]) and before.policy.cap==8 and before.policy.approach==3.75 and before.policy.threat==23 and before.policy.regions[REGION]==BANK)
 	if not h.result().ok: return
+	if FileAccess.file_exists(h.sandbox.path_join("talk")):
+		var read: Dictionary = registry.point_query(Mods.DOMAIN,{"op":"talk","host":POLICY.host})
+		h.check("independent Talk fields survive recovery",true,read.ok and read.policy.mark==30 and read.policy.practice==2 and read.policy.topics.is_empty())
 	var changed: Dictionary = registry.point_query(Mods.DOMAIN,POLICY)
 	changed.policy.banks.clear()
 	h.check("active policy locked","locked",registry.prepare(controller.mods,false).get("kind"))

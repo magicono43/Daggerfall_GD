@@ -49,6 +49,7 @@ func service_binding() -> Dictionary:
 func _close() -> void:
 	visuals.clear()
 	motion.clear()
+	for id in actors: _core.get_ref().conversation.forget(id)
 	actors.clear()
 	site = {}
 	policy = {}
@@ -181,6 +182,7 @@ func _publish(actor: String, person: Dictionary, foot: Vector3, facing: Vector3)
 	actors[actor] = {"person":person,"token":token,"hold":false,"idle":false,"failures":0,"wait":0.0}
 
 func _remove(actor: String) -> void:
+	_core.get_ref().conversation.forget(actor)
 	actors.erase(actor)
 	visuals.release(actor)
 	motion.remove(actor)
@@ -337,19 +339,30 @@ func subject(token: Dictionary) -> Dictionary:
 	if not affiliation.ok: return {}
 	return actors[token.actor].person.duplicate(true).merged(token).merged({"town":town,"region":site.region,"affiliation":affiliation})
 
+func can_speak(token: Dictionary) -> bool:
+	if not current(token) or _side!="exterior" or motion.poses.get(token.actor,{}).is_empty(): return false
+	if _provider==null: return true
+	var participant: Object = _provider.get_ref()
+	if participant==null: return false
+	var state: Variant = participant.civilian_context(_scope)
+	return state is Dictionary and state.get("beast")==false and state.get("suppressed")==false and state.get("threat")==false and current(token)
+
 func interact(owner: RefCounted, token: Dictionary, mode: String) -> bool:
-	if owner!=_core.get_ref().interactions or mode not in ["info","grab","talk"] or not current(token) or _provider==null: return false
-	var participant: RefCounted = _provider.get_ref()
-	if participant==null or actors[token.actor].hold: return false
+	if owner!=_core.get_ref().interactions or mode not in ["info","grab","talk"] or not current(token) or mode=="info" or actors[token.actor].hold: return false
+	var c: RefCounted = _core.get_ref()
+	var participant: RefCounted = c.conversation if _provider==null else _provider.get_ref()
+	if participant==null or not can_speak(token): return false
+	actors[token.actor].holder = weakref(participant)
 	actors[token.actor].hold = true
 	motion.abandon(token.actor)
 	var answer: Variant = participant.civilian_dialogue(token.duplicate(),subject(token),mode)
 	if answer==true and current(token): return true
-	if current(token): actors[token.actor].hold = false
+	if current(token): release_dialogue(participant,token)
 	return false
 
 func release_dialogue(owner: RefCounted, token: Dictionary) -> bool:
-	if _provider==null or owner!=_provider.get_ref() or not current(token) or not actors[token.actor].hold: return false
+	if owner==null or not current(token) or not actors[token.actor].hold or actors[token.actor].holder.get_ref()!=owner: return false
+	actors[token.actor].erase("holder")
 	actors[token.actor].hold = false
 	return true
 

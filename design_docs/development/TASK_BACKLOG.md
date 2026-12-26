@@ -2,9 +2,9 @@
 [IMP-032 Increment 1, identity and standing](evidence/IMP-032-1-STANDING-2026-12-25.md#user-acceptance)
 and [Increment 2, membership](evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md#user-acceptance)
 were accepted through `ab3fc2b7` and `16563406` respectively that day.
-[Increment 3, benefits and persistence](evidence/IMP-032-3-BENEFITS-2026-12-26.md) is implemented for user review.
-IMP-030 still needs parent IMP-032. Native quest restore
-remains with IMP-038. M3 remains open.
+On December 26 the user accepted [Increment 3 and parent IMP-032](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance)
+through `7eeaff85`. [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT-2026-12-26.md)
+is under review. Native quest restore remains with IMP-038. M3 remains open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`.**
 IMP-029 now has its listed prerequisites.

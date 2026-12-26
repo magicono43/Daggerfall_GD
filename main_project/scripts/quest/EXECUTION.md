@@ -118,6 +118,17 @@ and the next eligible pass resumes its suffix before the next task.
   use localized quick-use keys. Authored translations replace the data
   winner. Full message expansion remains QUEST-007.
 
+### Ordinary conversation
+
+[IMP-030 context](../npc/CONVERSATION.md) continues the ordinary NPC route
+after confirmed observation when it is still valid. A replacing claim,
+unresolved picker, cancellation or failed handoff has no such continuation.
+Only the bound provider can authorize a greeting or a scoped refusal exception
+for an existing participant. The runtime removes the permission at release.
+Only running public deadline rows enter the current question projection.
+No task expressions, hidden bindings or future offers become public. These
+reads cannot claim an event, accept a quest or extend the supported SAVE boundary.
+
 ## Recovery and lifetime
 
 The action key combines instance, task, run and zero-based command ordinal.

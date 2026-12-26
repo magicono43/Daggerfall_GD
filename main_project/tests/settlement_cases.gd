@@ -1228,6 +1228,8 @@ static func recover(h) -> bool:
 		pending = {"z-bad-weights.json":["Invalid civilian roles weights","entrance"],
 			"z-empty.json":["Invalid civilian banks","entrance"],
 			"z-missing.json":["Missing outdoor civilian reference","civilians.regions.packs/classic#region-17"]}
+		if FileAccess.file_exists(h.sandbox.path_join("talk")):
+			pending.merge({"z-table.json":["Invalid Talk table","entrance"],"z-order.json":["Unsupported regional direction","entrance"],"z-link.json":["Missing Talk region","talk.topics.packs/night.streets#bad"]})
 	if h.stage=="town-fast-invalid":
 		pending = {"z-bad-rate.json":["Invalid travel rate foot","entrance"],
 			"z-bad-site.json":["Missing travel location","travel.closed"],

@@ -124,7 +124,9 @@ func query(q: Dictionary) -> Dictionary:
 func _with_unit(area: Dictionary, q: Dictionary) -> Dictionary:
 	var placement: Variant = area.get("placement",q.get("placement",""))
 	if placement == "": return {"ok":true,"area":area}
-	var unit: Dictionary = _registry.get_ref().point_query(LAYOUT,{"op":"classic-unit","site":area.site,"placement":placement})
+	var unit_query := {"op":"classic-unit","site":area.site,"placement":placement}
+	if q.get("signs_only",false)==true: unit_query.signs_only = true
+	var unit: Dictionary = _registry.get_ref().point_query(LAYOUT,unit_query)
 	if not unit.ok:
 		if unit.get("kind") == "not_classic" and not area.get("automatic",false): return {"ok":true,"area":area}
 		return unit
@@ -141,4 +143,7 @@ func _with_unit(area: Dictionary, q: Dictionary) -> Dictionary:
 		if not buildings.any(func(other: Dictionary): return other.placement == placement and other.building == id):
 			buildings.append(policies[area.host].resolve(_registry.get_ref(),area,placement,id,unit.metadata[id]))
 	var resolved := area.merged({"buildings":buildings,"automatic":true},true)
+	if unit.has("rooms"):
+		return {"ok":true,"rooms":unit.rooms,"area":{"layout":area.layout,"center":area.center,"hidden":area.hidden,
+			"buildings":buildings.filter(func(b):return b.placement==placement)}}
 	return {"ok":true,"area":resolved,"doorways":unit.doorways,"issues":unit.issues,"portals":unit.portals,"dungeon":unit.get("dungeon",{})}

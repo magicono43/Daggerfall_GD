@@ -78,6 +78,8 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			check("travel content setup",true,load("res://tests/fast_travel_cases.gd").install(self))
 		else:
 			check("ordinary town content setup",true,load("res://tests/settlement_cases.gd").install(self))
+		if FileAccess.file_exists(sandbox.path_join("talk-mod")):
+			check("disposable Talk overlays",true,load("res://tests/talk_mod_cases.gd").install(self))
 		if not result().ok: return result()
 	if case_mode.begins_with("origin"):
 		var course := "exterior_area_cases" if case_mode.begins_with("origin-areas") else "world_origin_cases"

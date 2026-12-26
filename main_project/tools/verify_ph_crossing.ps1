@@ -10,6 +10,8 @@ param(
     [switch]$QuestSites,
     [switch]$QuestResources,
     [ValidateSet('probe','shop','sorcerer','order','write','read','mod','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services')][string]$Membership,
+    [switch]$Talk,
+    [switch]$TalkMod,
     [switch]$Standing,
     [switch]$StandingMismatch,
     [ValidateSet('clean','recovery','group')][string]$QuestDeaths='',
@@ -68,6 +70,12 @@ if($StandingMismatch){
     if(!$Standing -or $Focus -ne 'town-placed-quest-read'){throw 'Use -StandingMismatch only with -Standing in a fresh occupied reader.'}
     New-Item -ItemType File -Path (Join-Path $run 'standing-mismatch') | Out-Null
 }
+if($TalkMod){
+    if($Focus -notin @('town-crowd-writer','town-crowd-reader')){throw 'Use -TalkMod with a street writer or reader.'}
+    $Talk=$true
+    New-Item -ItemType File -Path (Join-Path $run 'talk-mod') | Out-Null
+}
+if($Talk){New-Item -ItemType File -Path (Join-Path $run 'talk') | Out-Null}
 if($Standing){New-Item -ItemType File -Path (Join-Path $run 'standing') | Out-Null}
 if($QuestResources){New-Item -ItemType File -Path (Join-Path $run 'quest-resources') | Out-Null}
 if($QuestSites){
@@ -101,7 +109,7 @@ if($QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast
     $extra+=@(Get-ChildItem "$project/tests/fixtures/quest" -File -Recurse | ForEach-Object {$_.FullName.Substring($project.Length+1)})
 }
 if($Focus -like 'town-placed*'){$extra+=@('tests/fixtures/InnStaff/mod.json','tests/fixtures/InnStaff/staff.json','tests/fixtures/inn_staff_loose.json')}
-if($Focus -like 'town-*'){$extra+=@('tests/placed_cases.gd','tests/civilian_cases.gd','tests/settlement_cases.gd','tests/map_name_cases.gd','tests/map_cases.gd','tests/fast_travel_cases.gd','tests/map_mod_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}
+if($Focus -like 'town-*'){$extra+=@('tests/talk_mod_cases.gd','tests/talk_cases.gd','tests/placed_cases.gd','tests/civilian_cases.gd','tests/settlement_cases.gd','tests/map_name_cases.gd','tests/map_cases.gd','tests/fast_travel_cases.gd','tests/map_mod_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}
 $extra+=@('tests/terrain_cases.gd','tests/geography_source_observation.json')
 if($Focus -eq 'origin-ground' -or $Focus -like 'area-ground*'){$extra+='tests/terrain_play_cases.gd'}
 $extra+=@('content/text/hud.csv','content/text/portable_lights.csv','content/text/quick_use.csv','content/text/recovery.csv')

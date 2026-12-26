@@ -337,6 +337,7 @@ func release_generated(q: RefCounted) -> void:
 			_contribute(q,role,flag,false)
 	for id: String in q.state.actors.values():
 		if generated.get(id)!=q.state.instance: continue
+		_core.get_ref().conversation.forget(id)
 		generated.erase(id)
 		people.erase(id)
 		_by_actor.erase(id)
@@ -562,7 +563,7 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 	var row: Dictionary = _by_actor[t.actor]
 	if action=="info": return move.result("handled",_line("info",{"name":row.spec.get("successors",{}).get(people[row.actor].role,row.spec).get("name",people[row.actor].name)}),"person")
 	if action not in ["talk","grab"] or mapping=="unavailable": return _refusal("unavailable")
-	if not _choice.is_empty() or guild.opened(): return _refusal("busy")
+	if not _choice.is_empty() or guild.opened() or c.conversation.busy(): return _refusal("busy")
 	_sequence += 1
 	var offer := _offer(row,action,mapping)
 	if row.flags.get("hidden",false): return _refusal("unstaffed",offer)
@@ -575,7 +576,8 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 	if hall and (consumer==null or not offer.has("candidates")):
 		return _visit(row,offer)
 	if consumer==null or (consumer==c.quests and not offer.has("candidates")):
-		return _refusal("reserved" if not offer.reservation.is_empty() else ("unavailable" if denied.is_empty() else denied),offer)
+		if not offer.reservation.is_empty(): return _refusal("reserved",offer)
+		return _ordinary(row,offer)
 	_dispatching = true
 	if offer.reservation.get("mode")=="observe":
 		var result: Variant = consumer.placed_observe(offer.duplicate(true))
@@ -585,7 +587,7 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 	var response: Variant = consumer.placed_request(offer.duplicate(true))
 	_dispatching = false
 	if not current(t) or not move._current(t) or offer!=_offer(row,action,mapping): return _refusal("stale")
-	if not hall and not denied.is_empty() and (not offer.dialogue or response!="dialogue"): return _refusal(denied,offer)
+	if consumer!=c.quests and not hall and not denied.is_empty() and (not offer.dialogue or response!="dialogue"): return _refusal(denied,offer)
 	if response!=offer.route and (response!="dialogue" or not offer.dialogue or offer.route=="quest"): return _refusal("unavailable",offer)
 	_choice = offer.merged({"selected":response})
 	if consumer==c.quests:
@@ -593,15 +595,30 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 			_choice = {}
 			return _refusal("stale")
 		# Observation leaves the ordinary dialogue/service result intact.
-		if hall:
-			# QUEST consumed its observer claim. Only the remaining live
-			# service terms are confirmable by FACT.
-			var current_offer := _offer(row,action,mapping)
-			if current_offer.route!="service": return _refusal("stale")
-			return _visit(row,current_offer)
-		if offer.route!="quest": return _refusal("unavailable",offer)
+		if offer.route!="quest":
+			if not _choice.is_empty() or not _speaker_current(offer): return _refusal("stale")
+			var fresh := _offer(row,action,mapping)
+			if fresh.route!=offer.route or fresh.service!=offer.service or fresh.dialogue!=offer.dialogue: return _refusal("stale")
+			return _visit(row,fresh) if hall else _ordinary(row,fresh)
 		return move.result("handled").merged({"interaction":offer})
 	return move.result("handled",_line(denied) if not denied.is_empty() else "","mode_unavailable").merged({"interaction":_choice.duplicate(true)})
+
+func _ordinary(row: Dictionary, claim: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	if not claim.dialogue: return _refusal(claim.service.get("reason","") if claim.service.get("reason","")!="" else "unavailable",claim)
+	if claim.route=="service" and claim.service.provider!=row.actor: return _refusal("unstaffed",claim)
+	if not c.conversation.placed(self,claim): return _refusal("unavailable",claim)
+	return c.interactions.result("handled").merged({"interaction":claim})
+
+func speaking(claim: Dictionary, admission := false) -> bool:
+	var row: Dictionary = _by_actor.get(claim.actor,{})
+	if live==null or claim.session!=_scope or claim.incarnation!=_incarnation or row.is_empty() or not row.active: return false
+	if not row.dialogue or row.flags.has("hidden") or row.flags.has("muted") or row.slot!=claim.slot or row.affiliation!=claim.affiliation: return false
+	if not is_instance_valid(row.body) or _ticket!=_core.get_ref().world._ticket: return false
+	if not admission: return true
+	if not _speaker_current(claim): return false
+	var fresh := _offer(row,claim.action,claim.mapping)
+	return fresh.route==claim.route and fresh.service==claim.service and fresh.get("candidates",{})==claim.get("candidates",{})
 
 func delivery_current(owner: RefCounted, claim: Dictionary) -> bool:
 	var c: RefCounted = _core.get_ref()
@@ -626,7 +643,7 @@ func confirm(owner: Object, offer: Dictionary) -> Dictionary:
 	var row: Dictionary = _by_actor[offer.actor]
 	var policy: Dictionary = move.policy("npc-visible").record.value.placed
 	if t.distance>policy.reach or offer!=_offer(row,offer.action,policy[offer.action]).merged({"selected":offer.selected}): return _refusal("stale")
-	var observing_hall: bool = owner==_core.get_ref().quests and offer.reservation.get("mode")=="observe" and offer.service.get("capability")=="guild"
+	var observing_hall: bool = owner==_core.get_ref().quests and offer.reservation.get("mode")=="observe"
 	if offer.selected=="service" and not offer.service.reason.is_empty() and not observing_hall: return _refusal(offer.service.reason)
 	# Consume before calling the sole effect owner. Neither reopening nor
 	# repeated confirmation can replay this handoff.

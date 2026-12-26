@@ -363,6 +363,8 @@ func _begin_capture(request: Dictionary) -> Dictionary:
 	if request.session != origin.session: return fail("stale_session","The originating session retired.")
 	if core.quests.capture_blocked():
 		return fail("unsettled","Quest state requires a supported capture boundary.").merged({"blocker":"quest_state"})
+	if core.conversation.busy() or core.placed_people.guild.opened() or not core.placed_people._choice.is_empty():
+		return fail("unsettled","Finish speaking before saving.").merged({"blocker":"conversation"})
 	if core.factions.capture_blocked():
 		return fail("unsettled","Standing requires settled delivery and supported reaction sources.").merged({"blocker":"standing"})
 	if storage == null or storage.context.is_empty() or storage.adapter.root != storage.context.get("root"): return fail("storage_unavailable","Active leased storage required.")

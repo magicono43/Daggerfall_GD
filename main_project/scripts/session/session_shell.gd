@@ -463,6 +463,7 @@ func travel_arrival(scope: String) -> bool:
 	return true
 var greeting: Control
 var dungeon_message: Control
+var talk_view: Control
 
 func show_greeting(ticket: Dictionary, text: String) -> void:
 	begin_crossing()
@@ -1514,6 +1515,8 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		var layers := windows.layers()
 		first_person_visuals.spellbook_open = not windows.no_ui_pause and layers.any(func(layer: Dictionary): return layer.window == "spellbook")
 		var active := layers.map(func(layer: Dictionary): return layer.id)
+		var talk: RefCounted = core.conversation
+		if (talk.window!="" and not active.has(talk.window)) or (talk.prompt!="" and not active.has(talk.prompt)): talk.close()
 		var guild: RefCounted = core.placed_people.guild
 		if not guild.prompt.is_empty() and not active.has(guild.prompt):
 			guild.prompt = ""
@@ -1979,6 +1982,7 @@ func deliver_input() -> Array[Dictionary]:
 
 func options() -> void:
 	var top := windows.top()
+	if top.get("window")=="talk": core.conversation.close(true); return
 	if top.get("window") == "magic-choice": respond_magic_choice(top,""); return
 	if top.get("window") == "reading": core.world.readables.back(); return
 	if top.get("window") == "spellbook" and not core.busy(): spellbook_view.back(); return
@@ -2097,6 +2101,20 @@ func render() -> void:
 		dungeon_message.hide()
 		dungeon_message.queue_free()
 		dungeon_message = null
+	if is_instance_valid(talk_view) and talk_view.layer!=core.conversation.window:
+		talk_view.hide()
+		talk_view.queue_free()
+		talk_view = null
+	if is_instance_valid(talk_view): talk_view.visible = top_window=="talk" and quit_phase.is_empty()
+	if top_window=="talk" and quit_phase.is_empty() and not core.busy():
+		if backdrop!=null: backdrop.visible = false
+		margin.visible = false
+		if not is_instance_valid(talk_view):
+			talk_view = preload("res://scripts/ui/talk_view.gd").new()
+			host.add_child(talk_view)
+			talk_view.open(self,top_prompt.id)
+		view._sync()
+		return
 	if dungeon_text:
 		if backdrop != null: backdrop.visible = false
 		margin.visible = false

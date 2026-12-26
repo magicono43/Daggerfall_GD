@@ -28,6 +28,7 @@ var _interval := -1
 var _elapsed := 0
 var _busy := false
 var _observer: WeakRef
+var _talk := {} # Explicit, active quest actor permissions only.
 var _pending := {}
 var _deliveries := {}
 var _instances := {}
@@ -60,6 +61,7 @@ func retire(_session: String) -> void:
 	episodes.reset()
 	journal.reset()
 	_observer = null
+	_talk = {}
 	book.reset("")
 	_outcomes = {}
 	_latest = {}
@@ -748,6 +750,11 @@ func release(owner: Object, session: String, id: int) -> bool:
 	core().placed_people.release_generated(q)
 	sites.remove(id)
 	_instances.erase(id)
+	for actor in _talk.keys():
+		if _talk[actor].instance==id:
+			_talk.erase(actor)
+			core().conversation.quest_changed(actor)
+	core().conversation.retire_quest(id)
 	_awake.erase(id)
 	return true
 
@@ -763,6 +770,39 @@ func rest_current(session: String, version: int) -> bool:
 
 func rest_query(_packet: Dictionary) -> Dictionary:
 	return {"kind":"allowed","reason":"complete","revision":book.revision,"cutoff":-1}
+
+func authorize_talk(owner: Object, session: String, instance: int, actor: String, exception: String, greeting: String) -> bool:
+	if owner!=core().provider or scope!=session or not current() or not _instances.has(instance): return false
+	var q: RefCounted = _instances[instance]
+	if not q.state.closing.is_empty() or actor not in q.state.actors.values() or exception not in ["","temporary","hard","both"] or greeting.length()>512: return false
+	var data := {"id":"quest/"+str(instance)+"/"+actor,"instance":instance,"except":exception,"greeting":greeting}
+	if _talk.get(actor)!=data:
+		_talk[actor] = data
+		core().conversation.quest_changed(actor)
+	return true
+
+func talk_context(session: String, actor: String) -> Dictionary:
+	if session!=scope or not current() or not _talk.has(actor): return {}
+	var row: Dictionary = _talk[actor]
+	if not _instances.has(row.instance) or not _instances[row.instance].state.closing.is_empty(): return {}
+	return row.duplicate()
+
+# The journal already authorizes these clocks for display. No task,
+# participant, undisclosed resource or offer is projected by dialogue.
+func talk_topics(session: String, instance := 0) -> Dictionary:
+	var rows := {}
+	if session!=scope or not current(): return rows
+	for id: int in ([instance] if instance!=0 else _instances.keys()):
+		if not _instances.has(id): continue
+		var q: RefCounted = _instances[id]
+		if not q.state.closing.is_empty(): continue
+		for row in deadlines(id):
+			if row.status!="running" or row.remaining<=0: continue
+			var meta: Dictionary = q.definition.metadata
+			var key := "clock/%d/%s"%[id,row.clock]
+			rows[key] = {"id":key,"instance":id,"clock":row.clock,"due":row.due,
+				"label":meta.name if meta.title.is_empty() else meta.title,"answer":row.text}
+	return rows
 
 func deadlines(id: int) -> Array:
 	if not current() or not _instances.has(id): return []
@@ -872,6 +912,11 @@ func _commit_end(q: RefCounted) -> void:
 	core().placed_people.release_generated(q)
 	sites.remove(id)
 	_instances.erase(id)
+	for actor in _talk.keys():
+		if _talk[actor].instance==id:
+			_talk.erase(actor)
+			core().conversation.quest_changed(actor)
+	core().conversation.retire_quest(id)
 	contact.acknowledge(self,id,status)
 	_awake.erase(id)
 	if _parents.has(id):

@@ -16,6 +16,7 @@ var actors: RefCounted: # CHAR owns no physical body/pose.
 var items: RefCounted # ITEM privately owns possessions; no automatic grants.
 var magic: RefCounted # MAGIC knowledge and scoped selection.
 var enemies: RefCounted
+var conversation: RefCounted
 var civilians: RefCounted
 var placed_people: RefCounted
 var sensing: RefCounted
@@ -319,6 +320,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	reconstruction = preload("res://scripts/save/reconstruction.gd").new(self)
 	completion = preload("res://scripts/save/completion.gd").new(self)
 	world = preload("res://scripts/world/local_session.gd").new(self)
+	conversation = preload("res://scripts/npc/conversation.gd").new(self)
+	retiring.connect(conversation.retire)
 	civilians = preload("res://scripts/npc/civilian_population.gd").new(self)
 	retiring.connect(civilians.retire)
 	world.origin_shifted.connect(civilians.rebase)
@@ -332,6 +335,7 @@ func _init(material_provider: Callable = Callable()) -> void:
 	placed_people = preload("res://scripts/npc/placed_people.gd").new(self)
 	factions = preload("res://scripts/fact/standing.gd").new(self)
 	retiring.connect(factions.retire)
+	factions.changed.connect(conversation.standing_changed)
 	gates.changed.connect(factions.membership.recruitment.wake)
 	world.crossing.finished.connect(factions.membership.recruitment.wake)
 	quests = preload("res://scripts/quest/runtime.gd").new(self)
@@ -340,6 +344,7 @@ func _init(material_provider: Callable = Callable()) -> void:
 	world.crossing.finished.connect(quest_members.crossed)
 	retiring.connect(quest_members.retire)
 	retiring.connect(placed_people.retire)
+	calendar.committed.connect(conversation.time_changed)
 	calendar.committed.connect(placed_people.time_changed)
 	calendar.settled.connect(placed_people.time_settled)
 	gates.changed.connect(func(): _calendar_eligibility += 1)
@@ -1068,6 +1073,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 	if movement_binding.available: random_services.append(movement.service_binding())
 	random_services.append(enemies.service_binding())
 	random_services.append(civilians.service_binding())
+	random_services.append({"provider":conversation,"lifetime":"session","ready":true,"random_purposes":["npc-dialogue"]})
 	random_services.append(climate.service_binding())
 	if magic.definitions!=null: random_services.append(quests.service_binding())
 	if sensory_binding.available: random_services.append(sensing.service_binding())

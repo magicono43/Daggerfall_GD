@@ -5,6 +5,8 @@
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
 
+[Conversation scope and owner contracts](../development/tasks/IMP-030.md) · [IMP-030 Increment 1 evidence](../development/evidence/IMP-030-1-CONTEXT-2026-12-26.md)
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [NPC-001](../design/systems/NPC/NPC-001.md) | Outdoor civilian pool | [Decisions](../design/GAMEPLAY_DECISIONS.md#npc-001-interview-decisions) | [IMP-027](../development/tasks/IMP-027.md) |

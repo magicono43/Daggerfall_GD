@@ -13,6 +13,20 @@ static func element(c: RefCounted) -> Dictionary:
 	var raw: PackedByteArray = c.take(112)
 	return {"doors":doors,"header_raw":raw.hex_encode(),"header_address":at,"location_id":raw.decode_u16(33)}
 
+# The exterior building directory precedes the RMB grid. Directions only
+# need the type byte of each bounded 26-byte F.building record.
+static func bank_records(bytes: PackedByteArray, offset: int, source: String) -> Dictionary:
+	if offset<0 or offset+4>bytes.size(): return F.fail("Missing exterior header.",source,offset)
+	var directory := offset+4+bytes.decode_u32(offset)*6+112
+	if directory+7>bytes.size(): return F.fail("Missing building directory.",source,directory)
+	var count := bytes.decode_u16(directory)
+	var start := directory+7
+	if start+count*26+416>bytes.size(): return F.fail("Truncated building directory.",source,start)
+	var matches := []
+	for i in count:
+		if bytes[start+i*26+24]==3: matches.append(i)
+	return {"ok":true,"matches":matches}
+
 static func exterior(b: PackedByteArray, offset: int, source: String) -> Dictionary:
 	var c := Cursor.new(b,offset)
 	var header := element(c)

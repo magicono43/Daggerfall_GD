@@ -14,6 +14,8 @@ func begin_candidate(mods: RefCounted, ticket: int, registry: RefCounted) -> voi
 func point_query(ticket: int, request: Dictionary) -> Dictionary:
 	if ticket != _ticket or not _index.get("ok",false) or _publication.get_ref() == null:
 		return F.fail("Published layout required.",DOMAIN)
+	if request.get("op")=="regional-banks":
+		return _sites.regional_banks(self,_publication.get_ref(),request.get("region"))
 	if request.get("op") not in ["classic-grid","classic-unit","street-input","dungeon-gates"]:
 		return F.fail("Unsupported layout query.",DOMAIN)
 	return _sites.query(self,_publication.get_ref(),request)

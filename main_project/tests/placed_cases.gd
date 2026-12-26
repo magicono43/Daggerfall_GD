@@ -177,11 +177,14 @@ func visit(h, key := CLERK, label := "stock", modified := false) -> bool:
 		var result: Dictionary = await use._click_entrance(h)
 		now[mode] = result
 		var offer: Dictionary = result.get("interaction",{})
-		h.check("pending "+label+" "+mode,true,result.get("denial")=="unavailable" and offer.get("actor")==row.actor and offer.action==mode and offer.service.provider==row.actor and offer.service.owner==fact.service.owner and offer.service.service==fact.service.id and offer.dialogue)
+		h.check("provider "+label+" "+mode,true,result.ok and c.conversation.menu==offer and offer.get("actor")==row.actor and offer.action==mode and offer.service.provider==row.actor and offer.service.owner==fact.service.owner and offer.service.service==fact.service.id and offer.dialogue)
 		if not h.result().ok: return false
-		var note: Dictionary = notices.announcement
-		h.check("unavailable on HUD "+mode,true,note.get("text")==result.reason and h.shell.windows.top().is_empty() and is_equal_approx(note.until-note.last,1.5))
+		await use._press(h,KEY_S)
+		h.check("unavailable service "+mode,true,h.shell.windows.top().get("data",{}).get("kind")=="information" and c.conversation.speaker.is_empty())
 		if h.rendered and mode=="grab": await h.capture(h.host,label+"-unavailable")
+		await use._press(h,KEY_ENTER)
+		await use._press(h,KEY_ESCAPE)
+		h.check("leave menu "+mode,true,c.gates.gameplay_input() and not c.conversation.busy())
 	var denied := await _click(h,KEY_1)
 	h.check("no Steal fallthrough "+label,true,denied.kind=="blocked" and denied.reason.is_empty() and not denied.has("interaction"))
 	await use._press(h,KEY_2)
@@ -446,6 +449,9 @@ func outside(h) -> void:
 	if h.stage=="town-placed-quest":
 		if FileAccess.file_exists(h.sandbox.path_join("standing")):
 			if not load("res://tests/quest_fact_cases.gd").new().writer(h,self): return
+			if FileAccess.file_exists(h.sandbox.path_join("talk")):
+				await load("res://tests/talk_cases.gd").new().shop(h,self,false)
+				if not h.result().ok: return
 			await h._save("occupied")
 			return
 		if await h._save("occupied"): await load("res://tests/quest_play_cases.gd").new().play(h,self)

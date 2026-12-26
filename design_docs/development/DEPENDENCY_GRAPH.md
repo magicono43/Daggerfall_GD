@@ -59,8 +59,10 @@ through `bf9e5ffd`. On 2026-12-25 the user accepted
 [Increment 3 and parent IMP-029](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance)
 through `8370db61` and [IMP-032 Increment 1](evidence/IMP-032-1-STANDING-2026-12-25.md#user-acceptance)
 through `ab3fc2b7`. [Increment 2, membership](evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md#user-acceptance)
-was accepted through `16563406` that day. [Benefits and persistence](evidence/IMP-032-3-BENEFITS-2026-12-26.md) is implemented for user review.
-IMP-030 still requires parent IMP-032.
+was accepted through `16563406` that day. On 2026-12-26 the user accepted
+[Increment 3 and parent IMP-032](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance)
+through `7eeaff85`. [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT-2026-12-26.md)
+has all four prerequisite contributions and is under review.
 
 **IMP-023 complete/user-accepted; IMP-024 Increment-1 handoff prepared, 2026-12-01:** The user accepts Increment 3, parent IMP-023 and its mod review, including delivered repairs; see [parent acceptance](evidence/IMP-023-ACCEPTANCE-2026-12-01.md). Its delivered dependency contribution is closed. IMP-024's listed IMP-002/007/008 prerequisite contributions are delivered and accepted. The [world-presentation assignment](handoffs/IMP-024-INCREMENT-1-PROMPT.md) includes discretion to assess and implement appropriate visual/audio/polish/presentation work within Increment 1. Preparation starts no implementation, runtime checks, exports or agent/chat. Issuing the assignment authorizes that increment and proportionate targeted checks. Later IMP-024 increments, formal settled SAVE-preview agreement, real extension integrations and M2 joint gates remain open. Comprehensive checkpoints and Windows exports remain deferred awaiting specific explicit user authorization. Earlier parent/repair-acceptance-open statements are historical.
 
@@ -380,6 +382,7 @@ qualifications also apply to the audit waves and task cards.
 | [IMP-026 Increment 4 and parent](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance) · accepted | World persistence through `2eeae8da` satisfies the IMP-026 prerequisite for IMP-029 and IMP-038. |
 | [IMP-028 Increment 4 and parent](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) · accepted | Quest execution and recovery through `a3c543cf` satisfy the IMP-028 prerequisite for IMP-029, IMP-050 and IMP-053. |
 | [IMP-029 Increment 3 and parent](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance) · accepted | Resource binding and death handoff through `8370db61` satisfy the IMP-029 prerequisite for IMP-030, IMP-031, IMP-036 and IMP-038. |
+| [IMP-032 Increment 3 and parent](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance) · accepted | Standing, membership, benefits and supported native records through `7eeaff85` satisfy IMP-030's FACT prerequisite. Joint provider and SAVE checks remain open. |
 
 For the M3 trip, IMP-026 means through Increment 2, IMP-035 means the
 required environment and IMP-059 means the playable travel scope. Finish

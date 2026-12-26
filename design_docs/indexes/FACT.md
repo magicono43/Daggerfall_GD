@@ -4,6 +4,9 @@
 
 Open the feature ID for its full record. Check the [decision log](../design/GAMEPLAY_DECISIONS.md)
 for amendments and cross-references. The IMP identifies the backlog owner.
+
+[Conversation scope and owner contracts](../development/tasks/IMP-030.md) · [IMP-030 Increment 1 evidence](../development/evidence/IMP-030-1-CONTEXT-2026-12-26.md)
+
 [Direct standing and owner contracts](../development/tasks/IMP-032.md#increment-1-evidence) · [IMP-032 Increment 1 evidence](../development/evidence/IMP-032-1-STANDING-2026-12-25.md)
 
 [Benefits and recovery contracts](../development/tasks/IMP-032.md#increment-3-evidence) · [IMP-032 Increment 3 evidence](../development/evidence/IMP-032-3-BENEFITS-2026-12-26.md)

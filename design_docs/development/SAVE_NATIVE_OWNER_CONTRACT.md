@@ -241,6 +241,34 @@ in [base/civilians](#outdoor-civilians). [Parent street, room doors and
 dormant dungeon](#occupied-buildings-and-their-parent-street) retain their
 existing owners. Full world and QUEST recovery remain with IMP-038.
 
+## Ordinary conversation
+
+[IMP-030 Increment 1](evidence/IMP-030-1-CONTEXT-2026-12-26.md) extends the required
+`base/placed` payload with an optional `conversation` dictionary keyed by
+the existing actor ID. Absence means no remembered conversation. This is
+NPC memory, including the current outdoor visit. A pedestrian still has
+exactly one identity in `base/civilians`. A placed actor can be unloaded.
+No additional identity allocator or current-speaker reference is restored.
+
+* Retain one 0–20 threshold, relevant 1–20 knowledge draws and deadlines,
+  and the boolean outcome of an eligible outdoor building hint. Retain only
+  an active temporary refusal and its governing values and calendar expiry.
+  Hard refusal is computed. Retire these facts on loss of the underlying
+  identity or subject. The branch's ordinary closure releases all transient
+  requests, holds and answers. NPC's revision participates in capture.
+* Check current street or room, placed affiliation, standing, exact building
+  binding, topic definition, time and shape before activation. Actor IDs
+  must resolve exclusively to one owner. Fail missing required content
+  before replacing play. Hydrate the memory without acquiring a gate or
+  rolling. Calendar and FACT events remove stale refusals. WORLD keeps the
+  exact `talk` contribution and assigned name independently of speaker life.
+  A local mark never supplies a separate parent settlement discovery.
+* Capture waits during Talk, mixed-provider selection, a guild visit or
+  pending interaction. Existing CHAR, FACT, movement and QUEST guards remain
+  authoritative. Reopen with no selection, receipt, greeting, transcript,
+  tone result, allowance, quest permission or presentation state. Unsupported
+  quest snapshots remain blocked. See [the runtime contract](../../main_project/scripts/npc/CONVERSATION.md).
+
 ## Occupied furniture
 
 [IMP-027 Increment 3](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md)

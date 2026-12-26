@@ -336,7 +336,11 @@ func _adversarial(h) -> bool:
 	h.check("one participant",true,people.bind_participant(c.provider,scope,c.quests))
 	h.check("context bound",true,m.bind([{"owner":"MAGIC","provider":self,"lifetime":"session","ready":true,"membership_set":true}]))
 	if not h.result().ok: return false
-	if not await open_menu(h) or not await press(h,KEY_T,"unavailable") or not await press(h,KEY_ENTER,""): return false
+	if not await open_menu(h): return false
+	await use._press(h,KEY_T)
+	h.check("Talk or scoped refusal",true,c.conversation.busy() and not c.quests.capture_blocked())
+	await use._press(h,KEY_G if c.conversation.window!="" else KEY_ENTER)
+	if not await see(h,""): return false
 	if not await open_menu(h) or not await press(h,KEY_G,"technical") or not await press(h,KEY_ENTER,""): return false
 	for flag in ["permission","hidden","revision","set","retire"]:
 		if not await open_menu(h) or not await press(h,KEY_J,"confirm"): return false

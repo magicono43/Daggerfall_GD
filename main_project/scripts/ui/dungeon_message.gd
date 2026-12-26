@@ -24,8 +24,8 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	canvas.custom_minimum_size = size
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(canvas)
-	if layer.data.kind=="guild" and layer.data.stage=="menu":
-		_guild(canvas,shell.host.controller.providers)
+	if layer.data.get("merchant",false) or (layer.data.kind=="guild" and layer.data.stage=="menu"):
+		_service_menu(canvas,shell.host.controller.providers)
 		_process(0)
 		return
 	if layer.data.kind=="guild" and layer.data.stage=="picker":
@@ -175,6 +175,10 @@ func route(event: InputEvent) -> bool:
 	if not visible or not shell.quit_phase.is_empty() or windows.top().get("id") != layer.id: return false
 	var value: Dictionary = shell.action_input.physical_binding(event)
 	if value.is_empty(): return false
+	if layer.data.get("merchant",false):
+		if value.kind!="key" or value.code not in [KEY_T,KEY_S,KEY_E,KEY_ESCAPE]: return false
+		if value.pressed and not value.echo: _answer({KEY_T:"talk",KEY_S:"service"}.get(value.code,"cancel"))
+		return true
 	if layer.data.kind=="guild":
 		if value.kind=="key" and value.code==KEY_ESCAPE:
 			if value.pressed and not value.echo: submit("cancel")
@@ -224,21 +228,26 @@ func route(event: InputEvent) -> bool:
 		submit("ok")
 	return true
 
-func _guild(canvas: Control, providers: RefCounted) -> void:
+func _service_menu(canvas: Control, providers: RefCounted) -> void:
 	var art: RefCounted = providers.creation_art
-	var member: bool = layer.data.member
-	var image: Dictionary = art.resolve("guild.member" if member else "guild.applicant")
+	var merchant: bool = layer.data.get("merchant",false)
+	var member: bool = layer.data.get("member",false)
+	var image: Dictionary = art.resolve("talk.merchant" if merchant else ("guild.member" if member else "guild.applicant"))
+	var blank := 1 if merchant else 2
+	var defaults := ["Talk","","Exit"] if merchant else ["Join Guild","Talk","","Exit"]
+	var extent := Vector2(130,42 if merchant else 51)
 	var panel := TextureRect.new()
 	# DFU BaseScreenComponent applies Middle after Position (0,50).
-	panel.position = (Vector2(320,200)-Vector2(130,51))/2
-	panel.size = Vector2(130,51)
+	panel.position = (Vector2(320,200)-extent)/2
+	panel.size = extent
 	panel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	panel.texture = image.get("texture")
 	canvas.add_child(panel)
 	var rects := [Rect2(5,5,120,7),Rect2(5,14,120,7),Rect2(5,23,120,7),Rect2(44,33,43,15)]
+	if merchant: rects = [Rect2(5,5,120,7),Rect2(5,14,120,7),Rect2(44,24,43,15)]
 	for i in rects.size():
-		if i==2 and not layer.data.shortcut: continue
-		var key: String = "cancel" if i==3 else layer.data.responses[i]
+		if not merchant and i==2 and not layer.data.shortcut: continue
+		var key: String = "cancel" if i==rects.size()-1 else layer.data.responses[i]
 		var button := Button.new()
 		button.name = key
 		button.flat = true
@@ -249,15 +258,15 @@ func _guild(canvas: Control, providers: RefCounted) -> void:
 		button.size = rects[i].size
 		panel.add_child(button)
 		var caption: String = layer.data.labels[i]
-		if not image.ok or i==2 or (member and i==0) or caption!=["Join Guild","Talk","","Exit"][i]:
+		if not image.ok or i==blank or (member and i==0) or caption!=defaults[i]:
 			# Reuse the blank service strip from the selected skin so a
 			# translated row never draws over baked-in lettering.
-			if image.ok and i!=2:
+			if image.ok and i!=blank:
 				var backing := TextureRect.new()
 				var atlas := AtlasTexture.new()
 				atlas.atlas = panel.texture
-				var source := Vector2(atlas.atlas.get_size())/Vector2(130,51)
-				atlas.region = Rect2(rects[2].position*source,rects[2].size*source)
+				var source := Vector2(atlas.atlas.get_size())/extent
+				atlas.region = Rect2(rects[blank].position*source,rects[blank].size*source)
 				backing.texture = atlas
 				backing.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				backing.size = button.size
@@ -290,7 +299,7 @@ func _guild(canvas: Control, providers: RefCounted) -> void:
 			# Size after theme propagation. A provisional fallback font can
 			# otherwise leave a long service name wider than the 120px row.
 			label.size = rects[i].size
-			if i==2:
+			if i==blank:
 				label.add_theme_constant_override("shadow_offset_x",0)
 				label.add_theme_constant_override("shadow_offset_y",0)
 		button.button_down.connect(_cue)

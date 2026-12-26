@@ -652,6 +652,94 @@ for a longer initiation. Executable providers remain outside these data
 permissions, including for trusted scripts. Restricted Luau has no owner
 or file capability here. IMP-050/051 retain provider qualification.
 
+### Configure Talk
+
+A data-only package can patch `world.arrivals` at `packs/ph#entrance`
+with capability `data.dungeon-crossing-v1`. See the executable
+[folder, Night.zip and Overrides example](../../tests/talk_mod_cases.gd).
+It creates only disposable files. Enable the provider before the dependent
+archive. Loose files apply last. An example patch follows.
+
+```json
+{
+  "domain": "world.arrivals",
+  "path": "packs/ph",
+  "operation": "patch",
+  "entries": [{
+    "id": "entrance",
+    "value": {
+      "talk": {
+        "pause": false,
+        "allowance": 2,
+        "practice": 2,
+        "topics": {
+          "packs/night.streets#west": {
+            "kind": "place",
+            "label": "Old Gate",
+            "context": "West",
+            "region": "packs/classic#region-17",
+            "answer": "The western gate is open."
+          }
+        }
+      }
+    }
+  }]
+}
+```
+
+Use the [policy and complete stock tables](../data/talk_policy.gd) for the
+defaults. Patches replace individual options and whole topic rows by stable
+ID. Set an optional topic to JSON `null` in a patch to withdraw it. Never
+reuse its ID for a different subject. Duplicate captions retain different
+identities and use public context and a stable ordinal. Supply distinct
+context strings. Use `place`, `person`, `item` or `organization` for an
+about question, or `news` for a spoken rumor. Label and answer are required,
+literal and 1–512 characters. The optional region and faction are qualified
+DATA references. Organizations require a faction. For rumors the faction
+restricts the audience and `common: true` opts into the suppression check
+when a faction is present. Optional `expires` is an absolute calendar
+millisecond, zero for no deadline. Region and expiry restrictions also
+apply to specialists.
+
+* `categories` is a nonempty unique subset of `general`, `place` and
+  `person`. `local_news` enables the public local lead. The stock rumor
+  weights are `quest_weight` 50 and `ambient_weight` 1. Each accepts 1–100.
+  `suppress` and `mark` are percentages. `regional` accepts `uniform` or
+  `nearest` (squared map pixel distance, first eligible record breaks ties).
+* `pause` defaults on, subject to the existing global UI pause preference.
+  `return_menu` defaults off. Back revalidates the original menu.
+  `allowance` and `practice` take 0–100. A zero disables useful nonexempt
+  replies or linked practice respectively. `cadence` takes 1–100 and counts
+  committed options starting with the first. Only a linked tone can earn
+  practice. `same_building`, `related` and `spymaster` are boolean exceptions.
+* `hard` is the exclusive refusal boundary. `bands` is three increasing
+  inclusive greeting boundaries. `duration` takes 1–31536000000 game ms.
+  `groups` maps social IDs −1 through 10 to columns 0–4. The columns in
+  `polite`, `blunt` and each of eight `knowledge` rows are Commoners,
+  Merchants, Scholars, Nobility and Underworld. `questions` has eight
+  entries. Signed modifiers and greeting boundaries take −100 through 100.
+  Replace entire tables. Do not rely on a partial array being padded.
+
+For text, add HUD CSV keys with the existing text-token codec. Examples are
+`talk.here`, `talk.record.7205`, `talk.location` (plain string placeholders
+`where` and `region`), and `talk.ask.general.normal` (`subject`). Use
+`talk.packs_snight.streets_hwest.label` and the corresponding `.answer`
+for this example. Escape underscores as two underscores before mapping slash
+to `_s` and hash to `_h`. Long names use [the shared encoder](../ui/talk_words.gd).
+A translated locale needs a published font profile. The classic frame has
+baked captions. For those replace the image together with its highlights.
+Use explicit image targets `talk.window`, `talk.options`, `talk.categories`,
+`talk.up`, `talk.down` and `talk.merchant` with the ordinary media export contract. Keep the
+320×200 composition, two option strips, four category strips and 9×152
+arrow proportions. No executable hooks are needed.
+
+The loader rejects malformed records or unresolved required references
+before publication. Repair the named contribution and prepare again.
+An older candidate cannot be committed after rescan. Locked gameplay uses
+the published snapshot. Restart for loose changes and keep matching content
+for saved actors, refusals and marks. This supplies no script privileges,
+quest offer or service authority. IMP-050/051 remain open.
+
 ### Configure guild services and recovery
 
 Include this `benefits` object inside the complete three-rank northern

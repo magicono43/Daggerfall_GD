@@ -626,8 +626,10 @@ The user accepted [IMP-028](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptan
 on 2026-12-24 and [IMP-029](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance)
 on 2026-12-25. The user also accepted [IMP-032 Increment 1](evidence/IMP-032-1-STANDING-2026-12-25.md#user-acceptance)
 through `ab3fc2b7` and [Increment 2, membership](evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md#user-acceptance)
-through `16563406` on December 25. [Benefits and persistence](evidence/IMP-032-3-BENEFITS-2026-12-26.md) is implemented for user review.
-IMP-030 still requires parent IMP-032.
+through `16563406` on December 25. On December 26 the user accepted
+[Increment 3 and parent IMP-032](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance)
+through `7eeaff85`. [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT-2026-12-26.md)
+is under review. M3 remains open.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **Playable locations and maps.** Use a created character in ordinary play.

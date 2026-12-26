@@ -316,7 +316,7 @@ func creation_image(file: String, record := 0) -> Dictionary:
 	# Optional interface originals, requested only through the active DATA source.
 	# This bounded owner table is not a wildcard path/format interface. Absence or
 	# malformed optional art does not invalidate required startup or gameplay data.
-	const NAMES = ["GILD00I0.IMG","GILD01I0.IMG","AMAP00I0.IMG","AMAP01I0.IMG","SPBK00I0.IMG","ICON00I0.IMG","MASK04I0.IMG","CHAR00I0.IMG","CHAR01I0.IMG","CHAR02I0.IMG","CHAR03I0.IMG","CHAR04I0.IMG","CHAR05I0.IMG","CHAR03I1.IMG","CHAR05I1.IMG","TMAP00I0.IMG","CUST00I0.IMG","CUST08I0.IMG","CHGN00I0.IMG","BIOG00I0.IMG","COMPASS.IMG","COMPBOX.IMG","MAIN03I0.IMG","MAIN04I0.IMG","MAIN05I0.IMG"]
+	const NAMES = ["GNRC01I0.IMG","TALK01I0.IMG","TALK02I0.IMG","TALK03I0.IMG","GILD00I0.IMG","GILD01I0.IMG","AMAP00I0.IMG","AMAP01I0.IMG","SPBK00I0.IMG","ICON00I0.IMG","MASK04I0.IMG","CHAR00I0.IMG","CHAR01I0.IMG","CHAR02I0.IMG","CHAR03I0.IMG","CHAR04I0.IMG","CHAR05I0.IMG","CHAR03I1.IMG","CHAR05I1.IMG","TMAP00I0.IMG","CUST00I0.IMG","CUST08I0.IMG","CHGN00I0.IMG","BIOG00I0.IMG","COMPASS.IMG","COMPBOX.IMG","MAIN03I0.IMG","MAIN04I0.IMG","MAIN05I0.IMG"]
 	if not ready() or (file not in NAMES and file not in _map_files and file not in ["BOOK00I0.IMG","LGBK00I0.IMG","INFO00I0.IMG","REST00I0.IMG","REST01I0.IMG","REST02I0.IMG","INVE00I0.IMG","INVE01I0.IMG","INVE06I0.IMG","INVE07I0.IMG","INVE16I0.CIF","BUTN01I0.IMG","BUTN02I0.IMG","PICK00I0.IMG","CHAR02I1.IMG","CUST03I0.IMG","CUST01I0.IMG","CUST02I0.IMG"]): return {"ok":false,"reason":"Published interface-art source binding unavailable."}
 	if record < 0 or record > 9 or (file != "INVE16I0.CIF" and record != 0): return {"ok":false,"reason":"Unsupported interface-art record."}
 	var reader := MediaReader.new("classic-cif-v1" if file == "INVE16I0.CIF" else "classic-img-v1")
@@ -397,6 +397,20 @@ func civilian_portrait(record: int) -> Dictionary:
 	var decoded := preload("res://scripts/data/classic_image.gd").new().decode(_civilian_faces.bytes,PEOPLE_FACES,record,0)
 	if not decoded.ok: return decoded
 	return {"ok":true,"file":PEOPLE_FACES,"record":record,"sha256":_civilian_faces.sha256}
+
+func talk_portrait(index: int, special: bool) -> Dictionary:
+	if not ready() or index<0 or index>=(61 if special else 503): return {"ok":false}
+	var file := "FACES.CIF" if special else PEOPLE_FACES
+	if not special and _civilian_faces.is_empty() and not civilian_portrait(0).ok: return {"ok":false}
+	var bytes: PackedByteArray = FileAccess.get_file_as_bytes(_active_source.path_join(file)) if special else _civilian_faces.bytes
+	var codec := preload("res://scripts/data/classic_image.gd").new()
+	var pixels := codec.decode(bytes,file,index,0)
+	if not pixels.ok: return pixels
+	var palette := codec.palette(FileAccess.get_file_as_bytes(_active_source.path_join("ART_PAL.COL")))
+	if not palette.ok: return palette
+	var color := codec.rgba(pixels,palette,-1)
+	if not color.ok: return color
+	return {"ok":true,"image":Image.create_from_data(64,64,false,Image.FORMAT_RGBA8,color.rgba),"file":file,"index":index}
 
 var _mobile_palette := {}
 var _weapon_sources := {}

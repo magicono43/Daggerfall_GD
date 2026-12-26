@@ -266,6 +266,44 @@ func movement_capabilities(scope: String, actor: String) -> Dictionary:
 	facts.speed = _actors[actor].derived.attributes.speed.live
 	return facts
 
+func can_converse(scope: String, actor: String) -> bool:
+	return _current_actor(scope,actor) and _actors[actor].record.current.health>0
+
+func talk_inputs(scope: String, skill: String) -> Dictionary:
+	var actor: String = _core.get_ref().player_actor
+	if skill not in ["","streetwise","etiquette"] or not _current_actor(scope,actor): return fail("Current speaker required.")
+	var entry: Dictionary = _actors[actor]
+	if entry.record.current.health<=0 or (skill!="" and not entry.derived.skills.has(skill)): return fail("Dialogue skill unavailable.")
+	return {"ok":true,"personality":entry.derived.attributes.personality.live,"skill":0 if skill=="" else entry.derived.skills[skill].live}
+
+# CHAR holds only the unacknowledged result of NPC's current option.
+var _talk_pending := {}
+
+func talk_practice(owner: RefCounted, request: Dictionary, acknowledge := false) -> Dictionary:
+	var c: SessionLifecycle = _core.get_ref()
+	if owner!=c.conversation or not owner.practice_current(request) or request.actor!=c.player_actor or request.session!=c.gates.session:
+		return fail("Stale question.","stale")
+	if not _talk_pending.is_empty():
+		if _talk_pending.request!=request: return fail("Unsettled question.","busy")
+		var result: Dictionary = _talk_pending.result.duplicate(true)
+		if acknowledge: _talk_pending.clear()
+		return result
+	if _motion_custody.has(request.actor): return fail("Finish motion before dialogue practice.","busy")
+	if acknowledge or request.skill not in ["etiquette","streetwise"] or not _number(request.amount,1,100): return fail("Invalid dialogue practice.")
+	var begun := _begin(request.session,{},request.actor)
+	if not begun.ok: return begun
+	var record: Dictionary = _actors[request.actor].record
+	if record.current.health<=0: return _end(fail("Living player required."))
+	var prepared: Dictionary = activity.prepare()
+	if not prepared.ok: return _end(prepared)
+	var award := preload("res://scripts/char/activity_math.gd").practice(record.progression.practice[request.skill],request.amount,int(activity._policy.activity.practice_cap))
+	if not award.ok: return _end(award)
+	var credited := advancement.credit(record,{request.skill:award})
+	if not credited.ok: return _end(credited)
+	record.revision += 1
+	_talk_pending = {"request":request.duplicate(),"result":{"ok":true,"award":award}}
+	return _end(_talk_pending.result.duplicate(true))
+
 ## Read current skill and Personality once, when NPC accepts first detection.
 func language_inputs(scope: String, skill: String) -> Dictionary:
 	var actor: String = _core.get_ref().player_actor
@@ -1199,6 +1237,7 @@ func retire_scope(scope: String) -> void:
 	advancement.retire(scope)
 	rewards.retire(scope)
 	if _lockpick_pending.get("request",{}).get("session") == scope: _lockpick_pending.clear()
+	if _talk_pending.get("request",{}).get("session")==scope: _talk_pending.clear()
 	if _perception_pending.get("request",{}).get("session") == scope: _perception_pending.clear()
 	for actor in _enemy_candidates.keys():
 		if _enemy_candidates[actor].entry.record.session == scope: _enemy_candidates.erase(actor)
@@ -1218,6 +1257,7 @@ func dispose() -> void:
 	_combat_reflexes = {}
 	_retire_runtime_reads()
 	_perception_pending.clear()
+	_talk_pending.clear()
 	activity.pending.clear(); activity.episodes.clear()
 	_enemy_candidates.clear()
 	protection._actors.clear()

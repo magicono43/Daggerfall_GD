@@ -43,7 +43,25 @@ func read_hall(h,course) -> void:
 	var after: Dictionary = c.actors.vital_projection(scope,c.player_actor)
 	h.check("only missing and released",true,after.current.magicka==before.current.magicka+3 and after.pending_outcomes==0)
 	h.check("duplicate denied",false,m.benefits.enter(visit).ok)
-	if not await course.press(h,KEY_ENTER,"menu") or not await course.press(h,KEY_G,"technical") or not await course.press(h,KEY_ENTER,""): return
+	if not await course.press(h,KEY_ENTER,"menu"): return
+	if FileAccess.file_exists(h.sandbox.path_join("talk")):
+		var original: Dictionary = visit.claim.duplicate(true)
+		var revision: int = m.revision
+		await course.use._press(h,KEY_T)
+		await h.frames(5)
+		var talk: RefCounted = c.conversation
+		h.observations.hall = [original,talk.speaker,h.shell.windows.top(),talk.menu]
+		h.check("Talk to quest representative",true,talk.window!="" and talk.speaker.actor==original.actor and c.placed_people.live.rows["record-00230"].actor==original.actor)
+		if not h.result().ok: return
+		if h.rendered: await h.capture(h.host,"hall-talk")
+		for k in [KEY_A,KEY_DOWN,KEY_DOWN,KEY_O]: await course.use._press(h,k)
+		h.check("Where am I in hall",true,talk.count==1 and h.shell.talk_view.transcript.back().result.answer.kind=="here")
+		if not await course.press(h,KEY_ESCAPE,"menu","back"): return
+		h.check("same visit no second recharge review or quest",true,visit.claim==original and m.revision==revision and c.actors.vital_projection(scope,c.player_actor).current.magicka==after.current.magicka and not m.benefits.enter(visit).ok and not c.quests.capture_blocked())
+		if not await course.press(h,KEY_G,"technical") or not await course.press(h,KEY_ENTER,""): return
+		h.check("separate quest service returns to play",true,not visit.opened() and c.gates.gameplay_input())
+		return
+	if not await course.press(h,KEY_G,"technical") or not await course.press(h,KEY_ENTER,""): return
 	var row: Dictionary = c.placed_people.live.rows[CLERK]
 	h.observations.enchanter = [row.point,row.faction,row.service]
 	h.check("enchanter",802,row.faction)

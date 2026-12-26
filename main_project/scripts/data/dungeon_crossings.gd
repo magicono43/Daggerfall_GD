@@ -25,6 +25,8 @@ const Travel = preload("res://scripts/data/travel_policy.gd")
 var _travel := {}
 const Civilians = preload("res://scripts/data/civilian_policy.gd")
 var _civilians := {}
+const Talk = preload("res://scripts/data/talk_policy.gd")
+var _talk := {}
 const Placed = preload("res://scripts/data/placed_policy.gd")
 var _placed := {}
 const Names = preload("res://scripts/data/placed_name_compatibility.gd")
@@ -77,6 +79,8 @@ func patch_record(previous: Dictionary, fields: Dictionary) -> Dictionary:
 	if previous.has("dungeon_rules") and fields.get("dungeon_rules") is Dictionary:
 		value.dungeon_rules = Dungeons.patch(previous.dungeon_rules,fields.dungeon_rules)
 	var leaves: Array = fields.keys()
+	if fields.get("talk") is Dictionary:
+		value.talk = Talk.merge(previous.get("talk",{}),fields.talk,leaves)
 	if fields.get("placed") is Dictionary:
 		leaves.erase("placed")
 		value.placed = Placed.patch(previous.get("placed",{}),fields.placed,leaves)
@@ -103,6 +107,9 @@ static func _keys(value: Variant, fields: Array) -> bool:
 func validate_record(_id: String, v: Dictionary) -> String:
 	if v.get("schema") == Areas.VERSION: return Areas.validate(v)
 	if not v.get("classic_locations",false) is bool: return "Expected a classic location switch."
+	if v.has("talk"):
+		var invalid := Talk.validate(v.talk)
+		if invalid!="": return invalid
 	if v.has("civilians"):
 		var error := Civilians.validate(v.civilians)
 		if not error.is_empty(): return error
@@ -118,7 +125,7 @@ func validate_record(_id: String, v: Dictionary) -> String:
 	if v.has("building_rules") or v.get("classic_locations",false):
 		var issue := preload("res://scripts/data/classic_building_policy.gd").validate(v.get("building_rules"))
 		if not issue.is_empty(): return issue
-	if not _keys(v,["schema","site","dungeon","exterior","doorway","arrival","tile_origin","exit","entrance","outside_offset","retention","fade","blocked","provenance"]+(["placed"] if v.has("placed") else [])+(["civilians"] if v.has("civilians") else [])+(["travel"] if v.has("travel") else [])+(["classic_locations"] if v.has("classic_locations") else [])+(["building_rules"] if v.has("building_rules") else [])+(["dungeon_rules"] if v.has("dungeon_rules") else [])) or v.schema != VERSION:
+	if not _keys(v,["schema","site","dungeon","exterior","doorway","arrival","tile_origin","exit","entrance","outside_offset","retention","fade","blocked","provenance"]+(["talk"] if v.has("talk") else [])+(["placed"] if v.has("placed") else [])+(["civilians"] if v.has("civilians") else [])+(["travel"] if v.has("travel") else [])+(["classic_locations"] if v.has("classic_locations") else [])+(["building_rules"] if v.has("building_rules") else [])+(["dungeon_rules"] if v.has("dungeon_rules") else [])) or v.schema != VERSION:
 		return "Complete versioned crossing required."
 	if not Geo.valid_ref(v.site) or not Geo.valid_ref(v.dungeon) or not Geo.valid_ref(v.exterior) or not Door.stable_id(v.doorway) or not Door.stable_id(v.arrival):
 		return "Explicit site, layouts, doorway and return route required."
@@ -167,6 +174,9 @@ func reference_targets(domain: String, resources: Dictionary) -> Array:
 				for person: Dictionary in [slot]+slot.get("successors",{}).values():
 					if domain=="media.assets" and person.get("art") is Dictionary:
 						targets["exports/"+person.art.provider+"#"+person.art.key] = true
+		for topic: Dictionary in v.get("talk",{}).get("topics",{}).values():
+			if domain==Geo.DOMAIN and topic.has("region"): targets[topic.region] = true
+			if domain==Factions.DOMAIN and topic.has("faction"): targets[topic.faction] = true
 		if domain in ["media.assets","readables.works"]: continue
 		if domain==Factions.DOMAIN:
 			for id in recipes.get("temples",{}).values(): targets[Factions.BASE_PATH+"#faction-"+str(int(id))] = true
@@ -338,6 +348,12 @@ func validate_references(resources: Dictionary) -> Array:
 			issues.append(error)
 			continue
 		var v: Dictionary = row.value
+		for id: String in v.get("talk",{}).get("topics",{}):
+			var topic: Dictionary = v.talk.topics[id]
+			var field := "talk.topics."+id
+			for pair in [["region",Geo.DOMAIN],["faction",Factions.DOMAIN]]:
+				if topic.has(pair[0]) and _value(resources,pair[1],topic[pair[0]]).get("kind")!=pair[0]:
+					issues.append(_issue(row,field if row.fields.has(field) else "talk","Missing Talk "+pair[0],topic[pair[0]]))
 		if v.has("civilians"):
 			var settings: Dictionary = v.civilians
 			var refs := Civilians.references(settings)
@@ -441,6 +457,7 @@ func begin_candidate(_mods: RefCounted, ticket: int, registry: RefCounted) -> vo
 	_doors.clear()
 	_travel.clear()
 	_civilians.clear()
+	_talk.clear()
 	_placed.clear()
 	_layouts.clear()
 
@@ -467,6 +484,8 @@ func finish_candidate(resources: Dictionary, valid: bool) -> void:
 		var v: Dictionary = row.value
 		if v.schema == Areas.VERSION: continue
 		var route := v.duplicate(true)
+		route.erase("talk")
+		_talk[v.exterior] = Talk.DEFAULTS.merged(v.get("talk",{}),true)
 		route.erase("placed")
 		if v.has("placed"): _placed[v.exterior] = Placed.new(v.placed)
 		route.erase("civilians")
@@ -512,6 +531,8 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 		return _automatic.beds(context.pixel,context.pad,_bounds)
 	if context.get("op")=="placed" and context.get("host") is String and _placed.has(context.host) and Placed.room_key(context.get("room")) and context.get("region") is String:
 		return _placed[context.host].room(context.room,context.region)
+	if context.get("op")=="talk" and _talk.has(context.get("host")):
+		return {"ok":true,"policy":_talk[context.host]}
 	if context.get("op")=="civilians" and context.get("host") is String and _layouts.has("exterior:"+context.host):
 		return {"ok":true,"policy":_civilians.get(context.host,{})}
 	if context.get("op")=="travel" and context.get("host") is String and _layouts.has("exterior:"+context.host):

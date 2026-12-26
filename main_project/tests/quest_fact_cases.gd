@@ -330,6 +330,7 @@ func shop(h,room_case,play,row: Dictionary,other: Dictionary) -> void:
 	if not h.result().ok: return
 	var twin: Dictionary = await room_case._choose(h,other,KEY_4)
 	h.check("no redirect",true,twin.get("actor")==other.actor and twin.route!="quest")
+	if c.conversation.busy(): await room_case.use._press(h,KEY_ESCAPE)
 	await room_case._clear_feedback(h)
 	write(ISSUER,-25)
 	f._magic = weakref(self)

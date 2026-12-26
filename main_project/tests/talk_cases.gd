@@ -1,0 +1,396 @@
+extends RefCounted
+const Policy = preload("res://scripts/data/talk_policy.gd")
+const Reception = preload("res://scripts/fact/talk_reception.gd")
+var use := preload("res://tests/exterior_area_cases.gd").new()
+
+static func vectors(h) -> void:
+	var p := Policy.DEFAULTS
+	var classic: RefCounted = h.host.controller.providers.classic
+	for face in [0,60]:
+		var image: Dictionary = classic.talk_portrait(face,true)
+		h.check("named face "+str(face),true,image.ok and image.image.get_size()==Vector2i(64,64))
+	h.check("face bounds",false,classic.talk_portrait(61,true).ok or classic.talk_portrait(503,false).ok)
+	h.check("stock policy","",Policy.validate(p))
+	h.check("greetings",[7206,7207,7207,7208,7208,7209],[-1,0,9,10,29,30].map(func(x):return Policy.generic(x,p)))
+	for n in [-10,0,5]:
+		h.check("faction equality "+str(n),true,Reception.refused(n-1,n) and not Reception.refused(n,n) and not Reception.refused(n+1,n))
+	for n in [0,20]:
+		h.check("response edges "+str(n),[0,1,1,2],[-1,0,19,20].map(func(x):return Policy.band(x+n,n)))
+	h.check("commoner then merchant",true,Policy.knows(15,0,0,p) and not Policy.knows(16,0,0,p) and Policy.knows(17,0,1,p) and not Policy.knows(18,0,1,p))
+	h.check("zero retained and different question", [0,5,20,20],[Policy.score(25,2,"polite",0,true,p),Policy.score(25,0,"polite",0,true,p),Policy.score(50,2,"polite",1,true,p),Policy.score(50,2,"blunt",1,true,p)])
+	for bad in [{"groups":[0,1,2,3,4]},{"blunt":[1]},{"knowledge":[]},{"regional":"all"},{"bands":[0,0,3]},{"practice":-1},{"topics":{"packs/x#p":{"kind":"organization","label":"x","answer":"x"}}}]:
+		h.check("invalid policy "+str(bad.keys()),true,Policy.validate(bad)!="")
+
+func practice(c: RefCounted) -> int:
+	return int(c.actors.projection(c.gates.session,c.player_actor).record.progression.practice.etiquette)
+
+func draws(c: RefCounted) -> int:
+	return c.randomness.snapshot().sources["npc-dialogue"].logical_count
+
+func _lookup(h) -> void:
+	var c: RefCounted = h.core
+	var npc: RefCounted = c.civilians
+	var talk: RefCounted = c.conversation
+	var n: int = npc.actors.size()
+	var token: Dictionary = npc.actors.values().back().token
+	var rows: Array = talk.topics.values()
+	var last: String = rows.back().id
+	var samples := []
+	for i in 3:
+		var t := Time.get_ticks_usec()
+		for k in 500: npc.current(token)
+		var indexed := Time.get_ticks_usec()-t
+		t = Time.get_ticks_usec()
+		for k in 500:
+			for id in npc.actors:
+				if npc.actors[id].token==token: break
+		var scan := Time.get_ticks_usec()-t
+		t = Time.get_ticks_usec()
+		for k in 500: talk.topics.get(last)
+		var lookup := Time.get_ticks_usec()-t
+		t = Time.get_ticks_usec()
+		for k in 500:
+			for row in rows:
+				if row.id==last: break
+		samples.append([indexed,scan,lookup,Time.get_ticks_usec()-t])
+	h.observations["lookup_"+str(n)] = [rows.size(),samples]
+
+func _click(h,label: String) -> Dictionary:
+	var duration := 0
+	var delta := 0
+	var art: RefCounted = h.host.controller.providers.creation_art
+	var start: Dictionary = art.measurements.duplicate()
+	var opened := [0]
+	var edge := func(): opened[0] = Time.get_ticks_usec()
+	h.shell.windows.changed.connect(edge)
+	for down: bool in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		event.position = h.host.controller.providers.view_composition.world_center()
+		var memory := OS.get_static_memory_usage()
+		var t := Time.get_ticks_usec()
+		h.host.get_viewport().push_input(event)
+		h.shell.deliver_input()
+		if opened[0]>=t: h.observations[label+"_to_stack_us"] = opened[0]-t
+		duration += Time.get_ticks_usec()-t
+		delta += OS.get_static_memory_usage()-memory
+		await h.frames(2)
+	h.shell.windows.changed.disconnect(edge)
+	if is_instance_valid(h.shell.talk_view): h.observations[label+"_cost"] = [h.core.conversation.places.build_us,h.shell.talk_view.art_us]
+	h.observations[label+"_dispatch"] = [duration,delta,art.measurements.textures-start.textures,art.measurements.rgba_bytes-start.rgba_bytes]
+	return h.core.interactions.last_result.duplicate(true)
+
+func _reach(h,course,terrain) -> String:
+	var c: RefCounted = h.core
+	var npc: RefCounted = c.civilians
+	if c.player_combat.drawn_intent(): c.player_combat.request_ready()
+	for id in npc.actors.keys():
+		if not npc.actors.has(id): continue
+		var pose: Dictionary = npc.motion.poses[id]
+		for dir: Vector3 in npc.motion.DIRECTIONS:
+			var at: Vector3 = npc.motion.support(pose.foot+dir*2.15)
+			if not at.is_finite() or not npc.motion.clear_segment(id,pose.foot,at): continue
+			if not await terrain._place(h,at.x,at.z,0): return ""
+			if not npc.actors.has(id): break
+			course._target(h,id)
+			await h.frames(4)
+			if course._target(h,id).get("actor")==id: return id
+			break
+	return ""
+
+func street(h,course,loaded: bool) -> void:
+	var c: RefCounted = h.core
+	var npc: RefCounted = c.civilians
+	var talk: RefCounted = c.conversation
+	var terrain := preload("res://tests/terrain_play_cases.gd").new()
+	if loaded:
+		h.check("closed fresh reader",true,not talk.busy() and h.shell.windows.top().is_empty() and draws(c)==0 and practice(c)==h.expected.practice)
+		h.check("restored speaker memory",h.expected.talk,talk.memory)
+		h.check("no leases",false,npc.actors.values().any(func(r):return r.hold))
+		if not h.result().ok: return
+		h.observations.placements = []
+		if not await course._settle_streets(h,"reader"): return
+	else:
+		if not await course._fill(h,24): return
+	await sample(h,"closed")
+	var id := await _reach(h,course,terrain)
+	h.check("reachable pedestrian",true,id!="")
+	if not h.result().ok: return
+	var token: Dictionary = npc.actors[id].token
+	await use._press(h,KEY_3)
+	course._target(h,id)
+	var info: Dictionary = await use._click_entrance(h)
+	h.check("descriptive Info",true,info.ok and not npc.actors[id].hold and info.reason.contains(npc.subject(token).name) and draws(c)==0)
+	if not h.result().ok: return
+	await use._press(h,KEY_4)
+	course._target(h,id)
+	h.observations.speaker = npc.subject(token)
+	var t := Time.get_ticks_usec()
+	var activation: Dictionary = await _click(h,"open")
+	h.observations.open_us = Time.get_ticks_usec()-t
+	h.observations.activation = [activation,h.shell.windows.top(),talk.speaker]
+	h.check("live Talk",true,activation.ok and talk.speaker.get("actor")==id and npc.actors[id].hold and npc.actors.values().filter(func(r):return r.hold).size()==1)
+	if not h.result().ok: return
+	_lookup(h)
+	await sample(h,"open")
+	await exercise(h,"street")
+	if not h.result().ok: return
+	h.check("no motion recovery",true,h.shell.ground.recovery_kind()=="" and h.observations.diagnostics.is_empty())
+	h.check("hold released",true,not npc.actors[id].hold and c.gates.gameplay_input())
+	var memory: Dictionary = talk.memory.duplicate(true)
+	course._target(h,id)
+	t = Time.get_ticks_usec()
+	await _click(h,"second")
+	h.observations.second_us = Time.get_ticks_usec()-t
+	h.check("new conversation",true,talk.speaker.get("actor")==id and talk.count==0 and talk.spent==0 and talk.rolls.is_empty() and talk.memory==memory)
+	if not h.result().ok: return
+	if not talk.policy.pause:
+		var view: Control = h.shell.talk_view
+		for k in [KEY_A,KEY_DOWN,KEY_O,KEY_O]: await use._press(h,k)
+		var spoken: Dictionary = view.transcript.back().result.answer
+		h.observations.spoken = [talk.news,spoken]
+		h.check("same spoken rumor across uses",true,spoken==view.transcript[-2].result.answer and talk.spent==2 and not talk.news.is_empty())
+	if loaded:
+		for key in npc.actors.keys():
+			if key!=id: npc._remove(key)
+		_lookup(h)
+	await use._press(h,KEY_ESCAPE)
+	if loaded:
+		course._target(h,id)
+		await use._click_entrance(h)
+		npc._remove(id)
+		await h.frames(3)
+		h.check("removed speaker closes without transferring hold",true,not npc.current(token) and not talk.memory.has(id) and not talk.busy() and c.gates.gameplay_input())
+		return
+	await _map(h)
+	h.expected.practice = practice(c)
+	h.expected.talk = talk.memory.duplicate(true)
+	if h.result().ok: await h._save("outside")
+
+func directions(h,view: Control) -> void:
+	var c: RefCounted = h.core
+	var talk: RefCounted = c.conversation
+	var discovery: RefCounted = c.world.discovery
+	var revision: int = discovery.revision
+	var marked := []
+	for i in mini(22,view.ids.size()-2):
+		await use._press(h,KEY_DOWN)
+		h.check("hover is inert "+str(i),revision,discovery.revision)
+		await use._press(h,KEY_O)
+		var a: Dictionary = view.transcript.back().result.answer
+		if a.kind!="marked": continue
+		marked = talk.topics[view.selected].key
+		h.observations.marked = marked
+		var after: int = discovery.revision
+		var n := draws(c)
+		await use._press(h,KEY_O)
+		h.check("exact mark once",true,after==revision+1 and discovery.revision==after and draws(c)==n)
+		break
+	h.check("outdoor hint on real sign",false,marked.is_empty())
+	if not h.result().ok: return
+	for i in view.ids.find(view.selected): await use._press(h,KEY_UP)
+	var t := Time.get_ticks_usec()
+	await use._press(h,KEY_O)
+	h.observations.bank_us = Time.get_ticks_usec()-t
+	var bank: Dictionary = view.transcript.back().result.answer
+	h.observations.bank = [view.selected,bank]
+	var source: Dictionary = c.actors.definitions.point_query("layout.inputs",{"op":"regional-banks","region":talk.speaker.region})
+	h.observations.banks = source if not source.ok else [source.records.size(),source.records.slice(0,2)]
+	h.check("regional service settlement only",true,bank.get("kind")=="regional" and bank.size()==3 and not bank.name.is_empty() and discovery.revision==revision+1)
+	if h.rendered: await h.capture(h.host,"local-directions")
+
+func _map(h) -> void:
+	var maps := preload("res://tests/map_cases.gd").new()
+	if not await maps._open(h,KEY_V,"talk"): return
+	var marks: Array = h.shell.place_map.model.marks
+	h.observations.marks = marks
+	h.check("visible on local map",true,marks.any(func(m):return m.building==h.observations.marked and m.name!=""))
+	if h.rendered: await h.capture(h.host,"talk-mark")
+	await maps._close(h,KEY_V)
+
+func sample(h,label: String) -> void:
+	var t := Time.get_ticks_usec()
+	var memory := OS.get_static_memory_usage()
+	var c: RefCounted = h.core
+	var n := draws(c)
+	var ticket: int = c.conversation.revision
+	var art: Dictionary = h.host.controller.providers.creation_art.measurements.duplicate()
+	await h.frames(12)
+	h.observations[label] = [Time.get_ticks_usec()-t,OS.get_static_memory_usage()-memory,Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),c.conversation.places.builds]
+	h.check(label+" idle",true,draws(c)==n and c.conversation.revision==ticket and art==h.host.controller.providers.creation_art.measurements)
+
+func _merchant(h,course,row: Dictionary) -> bool:
+	var offer: Dictionary = await course._choose(h,row,KEY_4)
+	var talk: RefCounted = h.core.conversation
+	h.check("mixed provider "+row.actor,true,offer.get("route")=="service" and offer.actor==row.actor and talk.menu==offer)
+	if not h.result().ok: return false
+	if h.rendered and not h.observations.has("merchant"):
+		h.observations.merchant = offer
+		await h.capture(h.host,"merchant")
+	await use._press(h,KEY_T)
+	await h.frames(3)
+	h.observations.last_menu = [talk.speaker,talk.menu,h.shell.windows.top()]
+	h.check("resolved original provider",row.actor,talk.speaker.get("actor",talk.menu.get("actor","")))
+	return h.result().ok
+
+func shop(h,course,loaded: bool) -> void:
+	var c: RefCounted = h.core
+	var npc: RefCounted = c.placed_people
+	var talk: RefCounted = c.conversation
+	var clerk: Dictionary = npc.live.rows[course.CLERK]
+	var twin: Dictionary = npc.live.rows[course.EXTRA_PERSON]
+	var f := preload("res://tests/quest_fact_cases.gd").new()
+	f.c = c
+	f.f = c.factions
+	f.scope = c.gates.session
+	var actor: String = clerk.actor
+	var r := Reception.resolve(f.f,f.scope,clerk.affiliation)
+	h.observations.opening = r
+	h.check("applicable reception",true,r.get("faction",false) and r.target==f.ISSUER and r.organization!=r.target)
+	if not h.result().ok: return
+	if loaded:
+		h.check("fresh closed refusal",true,draws(c)==0 and not talk.busy() and talk.memory==h.expected.talk and practice(c)==h.expected.practice)
+		if not h.result().ok: return
+		var expiry: int = talk.memory[actor].refusal.until
+		if not await _merchant(h,course,clerk): return
+		h.check("short repeat after reload",true,talk.window=="" and draws(c)==0 and expiry==talk.memory[actor].refusal.until)
+		if h.rendered: await h.capture(h.host,"short-refusal")
+		await use._press(h,KEY_ENTER)
+		if not h.result().ok: return
+		if not course._advance(h,expiry-talk.now(),"expiry"): return
+		h.check("expired at equality",true,talk.now()==expiry and not talk.memory[actor].has("refusal"))
+		f.write(f.ISSUER,50)
+		if not await _merchant(h,course,clerk): return
+		h.check("new after expiry",true,talk.window!="" and draws(c)==1 and talk.count==0)
+		if not h.result().ok: return
+		await exercise(h,"restored")
+		return
+	await course._choose(h,clerk,KEY_4)
+	var prior_draws := draws(c)
+	npc.changed(clerk)
+	await use._press(h,KEY_T)
+	h.check("stale menu cannot open Talk",true,not talk.busy() and c.gates.gameplay_input() and draws(c)==prior_draws)
+	if not h.result().ok: return
+	f.write(f.ISSUER,50)
+	f.write(f.OTHER,50)
+	if not await _merchant(h,course,clerk): return
+	var old: Dictionary = talk.request("here","normal")
+	await exercise(h,"clerk")
+	if not h.result().ok: return
+	var first: Dictionary = talk.memory[actor].duplicate(true)
+	if not await _merchant(h,course,twin): return
+	h.check("lookalike separate",true,talk.speaker.get("actor")==twin.actor and talk.speaker.reaction.target==f.OTHER and not talk.submit(old).ok)
+	if not h.result().ok: return
+	await exercise(h,"assistant")
+	if not h.result().ok: return
+	var sibling: Dictionary = talk.memory[twin.actor].duplicate(true)
+	if not await _merchant(h,course,clerk): return
+	h.check("A B A fresh",true,talk.count==0 and talk.spent==0 and talk.rolls.is_empty() and talk.memory[actor]==first and not talk.submit(old).ok)
+	await use._press(h,KEY_ESCAPE)
+	h.check("back one menu",true,talk.window=="" and talk.menu.get("actor")==actor and talk.prompt!="")
+	await use._press(h,KEY_ESCAPE)
+	if not h.result().ok: return
+	var boundary: int = -20-r.social-r.biography-r.live
+	f.write(f.ISSUER,boundary-1)
+	var n := draws(c)
+	if not await _merchant(h,course,clerk): return
+	h.check("below hard",true,draws(c)==n and talk.window=="" and not talk.memory[actor].has("refusal"))
+	await use._press(h,KEY_ENTER)
+	f.write(f.ISSUER,boundary)
+	for i in 2:
+		if not await _merchant(h,course,clerk): return
+		h.check("at hard, faction check",true,draws(c)==n+1 and talk.window=="" and talk.memory[actor].has("refusal"))
+		if not h.result().ok: return
+		var stamp: Dictionary = talk.memory[actor].refusal.duplicate(true)
+		if h.rendered and i==0: await h.capture(h.host,"faction-refusal")
+		await use._press(h,KEY_ENTER)
+		f.write(f.OTHER,i)
+		if not await _merchant(h,course,clerk): return
+		h.check("unrelated change no reroll",true,draws(c)==n+1 and talk.window=="" and talk.memory[actor].refusal==stamp and talk.memory[twin.actor]==sibling)
+		await use._press(h,KEY_ENTER)
+		if i==0:
+			f.write(f.ISSUER,boundary+1)
+			h.check("relevant change clears",false,talk.memory[actor].has("refusal"))
+			n = draws(c)
+	h.expected.practice = practice(c)
+	h.expected.talk = talk.memory.duplicate(true)
+
+func exercise(h,label: String) -> void:
+	var c: RefCounted = h.core
+	var talk: RefCounted = c.conversation
+	var view: Control = h.shell.talk_view
+	h.check("window "+label,true,is_instance_valid(view) and view.layer==talk.window and c.gates.simulation()!=talk.policy.pause)
+	if not h.result().ok: return
+	h.check("capture waits","conversation",c.saves.capture(c.saves.save_request({})).get("blocker"))
+	if talk.speaker.name=="Éloi": h.check("extended speaker name",true,view._face(talk.speaker.name).has_char(201))
+	h.check("art and actual named signs",true,view.art.size()==5 and view.portrait!=null and talk.places.signs.size()>1)
+	h.observations[label+"_facts"] = [view.art.keys(),talk.places.signs.keys(),talk.speaker,talk.greeting,talk.topics.keys()]
+	if not h.result().ok: return
+	if h.rendered: await h.capture(h.host,label+"-greeting")
+	var before := draws(c)
+	var start := practice(c)
+	if label=="street":
+		var handler: RefCounted = h.shell.action_input
+		var prior_controller: int = handler.selected_controller
+		handler._connected[77] = true
+		handler.selected_controller = 77
+		var pad := InputEventJoypadButton.new()
+		pad.device = 77
+		pad.button_index = JOY_BUTTON_DPAD_DOWN
+		pad.pressed = true
+		h.host.get_viewport().push_input(pad)
+		await h.frames(2)
+		pad.pressed = false
+		h.host.get_viewport().push_input(pad)
+		handler._connected.erase(77)
+		handler.selected_controller = prior_controller
+		h.check("controller focus inert",true,view.selected=="bank" and h.shell.windows.top().focus=="bank" and draws(c)==before and talk.count==0)
+	for code in [KEY_A,KEY_DOWN,KEY_DOWN,KEY_F1]: await use._press(h,code)
+	var prior: Dictionary = talk.request(view.selected,view.tone)
+	var t := Time.get_ticks_usec()
+	view.refresh()
+	h.observations[label+"_refresh"] = Time.get_ticks_usec()-t
+	h.check("selection inert",true,view.selected=="here" and view.tone=="polite" and before==draws(c) and start==practice(c) and talk.count==0)
+	if not h.result().ok: return
+	if h.rendered: await h.capture(h.host,label+"-selected")
+	await use._press(h,KEY_O)
+	h.observations[label+"_answer"] = view.transcript.duplicate(true)
+	h.check("where am I",true,talk.count==1 and view.transcript.back().result.answer.kind=="here" and talk.spent==0 and draws(c)==before+1)
+	if not h.result().ok: return
+	h.check("no duplicate",false,talk.submit(prior).ok)
+	await use._press(h,KEY_ENTER)
+	h.check("practice each, one skill check",true,practice(c)==start+int(talk.policy.practice)*(1+int(talk.policy.cadence==1)) and draws(c)==before+1 and c.actors._talk_pending.is_empty())
+	if not h.result().ok: return
+	if h.rendered: await h.capture(h.host,label+"-answer")
+	for key in [KEY_L,KEY_DOWN,KEY_DOWN,KEY_F2,KEY_O]: await use._press(h,key)
+	h.observations[label+"_local"] = view.transcript.back()
+	h.check("real directions",true,view.selected.begins_with("building/") and talk.count==3 and talk.spent==0)
+	if not h.result().ok: return
+	before = draws(c)
+	await use._press(h,KEY_O)
+	h.check("stable knowledge and hints",true,before==draws(c) and view.transcript.back().result==view.transcript[-2].result)
+	if label=="street" and not h.expected.has("talk"): await directions(h,view)
+	if not talk.speaker.mobile:
+		await use._press(h,KEY_A)
+		await use._press(h,KEY_L)
+		var inside: String = "building/"+JSON.stringify(talk.speaker.building)
+		var i: int = view.ids.find(inside)
+		h.check("current room in public list",true,i>=0)
+		if not h.result().ok: return
+		for step in i+1: await use._press(h,KEY_DOWN)
+		await use._press(h,KEY_O)
+		h.check("already here",true,view.transcript.back().result.answer.kind=="inside" and talk.spent==0)
+	var lost: Dictionary = talk.request("here","polite")
+	var reply: Dictionary = talk.submit(lost)
+	var after := [talk.count,draws(c),practice(c),talk.spent,c.world.discovery.revision]
+	h.check("lost response retry",true,reply.ok and talk.submit(lost)==reply and not talk.submit(prior).ok and after==[talk.count,draws(c),practice(c),talk.spent,c.world.discovery.revision] and talk.acknowledge(lost) and not talk.submit(lost).ok and talk._delivery.is_empty())
+	if label=="street":
+		var streetwise: int = c.actors.projection(c.gates.session,c.player_actor).record.progression.practice.streetwise
+		var at := draws(c)
+		for button in [KEY_A,KEY_DOWN,KEY_DOWN,KEY_F3,KEY_O,KEY_O]: await use._press(h,button)
+		h.check("blunt practice on both, one roll",true,talk.rolls.has("blunt") and draws(c)==at+1 and c.actors.projection(c.gates.session,c.player_actor).record.progression.practice.streetwise==streetwise+2*talk.policy.practice)
+	if FileAccess.file_exists(h.sandbox.path_join("talk-mod")) and h.result().ok: await load("res://tests/talk_mod_cases.gd").exercise(h,view)
+	h.observations[label+"_memory"] = talk.memory.duplicate(true)
+	await use._press(h,KEY_G)
+	h.check("goodbye returns to play",[false,true,{}],[talk.busy(),c.gates.gameplay_input(),h.shell.windows.top()])

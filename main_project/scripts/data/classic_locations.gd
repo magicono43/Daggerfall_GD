@@ -31,6 +31,38 @@ func maps_current(owner: RefCounted) -> bool:
 	_maps_stamp = stamp
 	return true
 
+# On demand only. One regional MAPS read per source region, no RMB
+# geometry. Keep duplicate banks in a town as distinct opportunities.
+var _bank_region := ""
+var _banks := []
+
+func regional_banks(owner: RefCounted, registry: RefCounted, region: Variant) -> Dictionary:
+	if not Geo.valid_ref(region) or not maps_current(owner): return {"ok":false}
+	if region==_bank_region: return {"ok":true,"records":_banks}
+	var places: Dictionary = registry.point_query(Geo.DOMAIN,{"op":"quest-sites","regions":[region],"settlement":true})
+	if not places.ok: return places
+	var records := []
+	var files := {}
+	for place in places.ids:
+		var id: String = place.id.get_slice("#",1)
+		if not owner._locations.has(id) or place.id!=owner.BASE_PATH+"#"+id: continue
+		var read: Dictionary = owner.lookup(registry,place.id)
+		if not read.ok or read.record.value.data.get("mode")!="classic-source" or read.record.value.data.get("mapping")!=id: continue
+		var mapping: Dictionary = owner._locations[id]
+		var ordinal := int(mapping.region)*4
+		if not files.has(ordinal):
+			var file: Dictionary = owner.classic.read_record("MAPS.BSA",{"ordinal":ordinal})
+			if not file.ok: return file
+			files[ordinal] = file
+		var raw: Dictionary = files[ordinal]
+		var ext := Placement.bank_records(raw.bytes,int(mapping.pitem_offset),raw.source)
+		if not ext.ok: return ext
+		for i in ext.matches:
+			records.append({"site":place.id,"pixel":place.pixel,"record":i})
+	_bank_region = region
+	_banks = records
+	return {"ok":true,"records":records}
+
 func query(owner: RefCounted, registry: RefCounted, request: Dictionary) -> Dictionary:
 	var site: Variant = request.get("site")
 	if not Geo.valid_ref(site) or not owner._locations.has(site.get_slice("#",1)) or site.get_slice("#",0) != owner.BASE_PATH:
@@ -78,6 +110,19 @@ func query(owner: RefCounted, registry: RefCounted, request: Dictionary) -> Dict
 					unit.issues.append({"entrance":gate.id,"reason":"Unresolved dungeon start or exit."})
 		remember(_units,key,unit,24)
 	var resolved: Dictionary = _units[key]
+	if request.get("op")=="classic-unit" and request.get("signs_only",false)==true:
+		# Keep the normal doorway qualification but leave model, person,
+		# portal and full entrance graphs behind the DATA boundary.
+		var linked := {}
+		for link in resolved.doorways.links:
+			if link.has("interior") and not link.get("return_only",false): linked[link.interior] = true
+		var rooms := []
+		var metadata := {}
+		for room in resolved.doorways.interiors:
+			if room.placement!=placement or not linked.has(room.id): continue
+			rooms.append({"building":room.building,"parent":room.parent})
+			if resolved.metadata.has(room.building): metadata[room.building] = resolved.metadata[room.building]
+		return {"ok":true,"rooms":rooms,"metadata":metadata}
 	if request.get("op") == "street-input":
 		var input: Dictionary = plan.input.duplicate(true)
 		var a: Dictionary = input.data.location_assembly
