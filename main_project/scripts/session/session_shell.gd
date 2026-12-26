@@ -1390,6 +1390,7 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 	host = shell
 	core.civilians.bind(self)
 	core.placed_people.shell = weakref(self)
+	core.factions.membership.recruitment.notice.connect(_guild_notice)
 	core.quests.ports.shell = weakref(self)
 	recovery = preload("res://scripts/session/gameplay_recovery.gd").new(self)
 	core.completion.presentation_owner = weakref(self)
@@ -1513,11 +1514,26 @@ func _init(shell: Control, material_provider: Callable = Callable()) -> void:
 		var layers := windows.layers()
 		first_person_visuals.spellbook_open = not windows.no_ui_pause and layers.any(func(layer: Dictionary): return layer.window == "spellbook")
 		var active := layers.map(func(layer: Dictionary): return layer.id)
+		var guild: RefCounted = core.placed_people.guild
+		if not guild.prompt.is_empty() and not active.has(guild.prompt):
+			guild.prompt = ""
+			guild.close()
 		for id: String in _prompt_owners.keys():
 			if not active.has(id):
 				_prompt_owners.erase(id))
 	core.diagnostic.connect(func(reason: String): host.controller.logger.message("WARNING", reason))
 	core.retiring.connect(func(_scope: String): _prompt_owners.clear())
+
+func _guild_notice(scope: String, id: String, kind: String) -> void:
+	if not core.factions.current(scope) or gameplay_hud==null: return
+	var definition: Dictionary = core.factions._read("organization",id)
+	if not definition.ok: return
+	var messages := {"initiated":"You have been admitted to {guild:string:plain}.",
+		"blocked":"The invitation from {guild:string:plain} could not be delivered. Its quest is unavailable.",
+		"failed":"Your invitation from {guild:string:plain} has ended."}
+	var providers: RefCounted = host.controller.providers
+	var text := preload("res://scripts/save/presentation.gd").text(providers.definitions,providers.presentation.locale,"guild."+kind,messages[kind],{"guild":definition.name},"hud")
+	gameplay_hud.notify(scope,{"key":"guild.recruitment","context":id,"text":text})
 
 func show_prompt(data: Dictionary, owner: Callable) -> String:
 	var opening := data.duplicate(true)
@@ -1829,6 +1845,8 @@ func dispose() -> void:
 	_prompt_owners.clear()
 	for connection: Dictionary in windows.changed.get_connections():
 		windows.changed.disconnect(connection.callable)
+	var notice: Signal = core.factions.membership.recruitment.notice
+	if notice.is_connected(_guild_notice): notice.disconnect(_guild_notice)
 	core.dispose()
 
 func _controller_changed() -> void:

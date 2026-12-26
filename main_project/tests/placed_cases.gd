@@ -433,6 +433,12 @@ func outside(h) -> void:
 	if h.stage=="town-placed-hours":
 		await _hours(h)
 		return
+	if FileAccess.file_exists(h.sandbox.path_join("membership")):
+		if not await visit(h,CLERK,"clerk",true) or not await visit(h,EXTRA_PERSON,"assistant",true): return
+		var merchant: Dictionary = room.rows[CLERK]
+		var assistant: Dictionary = room.rows[EXTRA_PERSON]
+		h.check("510 and lookalike give no guild access",true,merchant.faction==510 and merchant.actor!=assistant.actor and merchant.art==assistant.art and npc.people[merchant.actor].name==npc.people[assistant.actor].name and h.core.factions.membership.members.is_empty())
+		return
 	if not await _occupied_cost(h): return
 	if h.stage=="town-placed-quest":
 		if FileAccess.file_exists(h.sandbox.path_join("standing")):

@@ -583,6 +583,75 @@ profile. Enable the folder before the dependent ZIP. Content stays locked
 during play. Replacing a definition does not reset saved facts. No Luau or
 trusted script receives write authority through a data declaration.
 
+### Configure a hall and initiations
+
+To use the chapter above at a real hall, enable Lantern first. In a ZIP
+depending on `lantern.pack`, patch the provider. This deliberately changes
+the Mages Guild hall organization in this profile. Leave the hall's opening
+hours, attendant assignments and underlying service restrictions intact.
+
+```json
+{
+  "domain":"faction-quest.inputs", "path":"packs/dfu", "operation":"patch",
+  "entries":[{"id":"faction-40","value":{"fact_v1":{"provider":"packs/lantern.pack#chapter"}}}]
+}
+```
+
+To target one authorized placed representative instead, use a placed
+`service` with capability `guild`, explicit contexts and providers, and
+an exact affiliation mapping to the organization. Changing a merchant's
+display name or affiliation alone never creates a representative.
+
+A loose patch to the chapter can supply the following complete `fact_v1`.
+Also define a neighbor guild with group scribes, variant south, capacity 2
+and the same rank IDs. The eligibility check uses permanent skills. The
+north chapter starts a new member at Copyist. At review, a member without
+the neighbor's Illuminator rank can still qualify for the top row under
+highest selection. Use contiguous to require every intermediate row.
+
+```json
+{
+  "guild":{
+    "group":"scribes", "variant":"north",
+    "skills":["illusion","mysticism"], "rows":[[0,22,4],[1,25,10],[2,30,15]],
+    "rules":{
+      "base":"membership-v1", "admit":[3,43,34], "entry":1,
+      "review":2, "select":"highest", "retain":0, "capacity":2,
+      "resign":true, "cooldown":2,
+      "ranks":[["novice","Novice"],["copyist","Copyist"],["illuminator","Illuminator"]],
+      "requires":{"admit":["packs/lantern.pack#neighbor","novice"],
+                  "copyist":["packs/lantern.pack#neighbor","illuminator"]}
+    }
+  }
+}
+```
+
+The [installed example](../../tests/guild_overlay.gd) also sets the
+neighbor's `resign` to false. Translate titles with HUD keys such as
+`guild.north.copyist`. When group and variant differ, confirmations
+also show the variant. Translate it with `guild.variant.north`.
+Retain IDs across renames. For a separate secret
+guild, use the following rules with a [supported initiation](../../tests/fixtures/quest/child.txt)
+published as `invite` in the folder. One exterior lock earns three points.
+Two reach the threshold. After a minute the initiation can start even
+indoors. A failure or authored abandonment allows fresh deeds two minutes
+later. Set retry to −1 for a single opportunity.
+
+```json
+{
+  "base":"membership-v1", "retain":0,
+  "recruit":{"weights":{"exterior-lock":3}, "threshold":6, "minutes":1,
+             "context":"anywhere", "quest":"packs/lantern.pack#invite", "retry":2}
+}
+```
+
+See [all fields](../data/FACTION_QUEST_INPUTS.md#membership-rules) and
+[delivery and recovery](../quest/EXECUTION.md#guild-initiations). The
+example quest ends immediately. Author a playable task and its own prompts
+for a longer initiation. Executable providers remain outside these data
+permissions, including for trusted scripts. Restricted Luau has no owner
+or file capability here. IMP-050/051 retain provider qualification.
+
 ### Make quest recovery readable
 
 An authored failure follows its ending even if a required message needs

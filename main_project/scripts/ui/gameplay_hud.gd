@@ -263,7 +263,7 @@ func notify(session: String, descriptor: Dictionary) -> String:
 	if not descriptor.get("key") is String: return "invalid"
 	var fallback := "off"
 	if descriptor.key in ["character.skills","combat.equipping","combat.equipped","encounter.pacified","interaction.building","interaction.person"]: fallback = "routine"
-	elif descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected"]: fallback = "announcement"
+	elif descriptor.key in ["magic.door","magic.choice","interaction.mechanism.protected","guild.recruitment"]: fallback = "announcement"
 	var route: String = profile.notices.routes.get(descriptor.key,fallback)
 	if route == "off": return "filtered"
 	descriptor = descriptor.duplicate(true); descriptor.channel = route

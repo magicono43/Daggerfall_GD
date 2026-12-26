@@ -19,7 +19,7 @@ func _layout_input(request: Dictionary) -> Dictionary:
 	if generated or street.get("automatic",false):
 		if request.content_ticket != registry.content_ticket() or (not street.is_empty() and request.layout != street.layout): return _result("stale")
 		var placement: String = area.placement if generated else street.placement
-		var input: Dictionary = registry.point_query("layout.inputs",{"op":"street-input","site":request.layout,"placement":placement})
+		var input: Dictionary = registry.point_query("layout.inputs",{"op":"street-input","site":request.layout,"placement":placement,"interior":area.instance if generated else ""})
 		if generated and input.get("kind") == "not_classic": return super._layout_input(request)
 		if not input.ok or not generated: return input
 		var doors: Dictionary = input.data.location_assembly.doorways

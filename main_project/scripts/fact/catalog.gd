@@ -10,6 +10,8 @@ var roles := {}
 var aliases := {}
 var defaults := {}
 var exempt := {}
+const Rules = preload("res://scripts/fact/guild_rules.gd")
+var deeds := {}
 var guilds := {}
 var providers := {}
 var region_sources := {}
@@ -31,7 +33,7 @@ static func policy_error(p: Variant) -> String:
 				var g: Variant = p.guild
 				if not g is Dictionary: return "Expected guild policy."
 				if g.is_empty(): continue
-				if g.size()!=4 or not g.get("skills") is Array or not g.get("rows") is Array or g.skills.size()<2 or g.rows.is_empty(): return "Incomplete guild inputs."
+				if g.size()!=4+int(g.has("rules")) or not g.get("skills") is Array or not g.get("rows") is Array or g.skills.size()<2 or g.rows.is_empty(): return "Incomplete guild inputs."
 				for id in [g.get("group"),g.get("variant")]:
 					if not preload("res://scripts/mod/package_library.gd").valid_id(id): return "Stable guild group and variant required."
 				var seen := {}
@@ -45,6 +47,9 @@ static func policy_error(p: Variant) -> String:
 						if not Numbers.integer(row[i],int(prior[i]),100): return "Invalid or unordered guild threshold."
 					if row[1]<row[2]: return "Second skill exceeds high."
 					prior = row
+				if g.has("rules"):
+					var problem := Rules.check(g,g.rules)
+					if problem!="": return problem
 			_: return "Unknown fact_v1 field "+k
 	return ""
 
@@ -96,6 +101,7 @@ func build(records: Dictionary, graph: Dictionary, required: Dictionary) -> Arra
 		var guild: Dictionary = p.get("guild",{})
 		if not guild.is_empty():
 			guilds[id] = guild.duplicate(true)
+			Rules.prepare(guilds[id])
 			for row in guilds[id].rows:
 				for i in 3: row[i] = int(row[i])
 		var provider: String = p.get("provider",id if not guild.is_empty() else "")
@@ -153,11 +159,18 @@ func query(q: Dictionary) -> Dictionary:
 			for id in nodes:
 				if key.keys().all(func(k): return nodes[id][k]==key[k]): ids.append(id)
 			return {"ok":true,"ids":ids}
+		"deed": return {"ok":true,"ids":deeds.get(key,[])}
+		"recruit":
+			var g: Dictionary = guilds.get(key,{})
+			if not g.is_empty() and not g.rules.recruit.is_empty():
+				return {"ok":true,"variant":g.variant,"group":g.group,"rule":g.rules.recruit,"capacity":g.rules.capacity,"rank_id":g.rules.ranks[0][0]}
+		"organization":
+			if guilds.has(key): return {"ok":true,"policy":guilds[key],"name":nodes[key].name}
 		"guild":
 			if not nodes.has(key): return invalid()
 			if not providers.has(key): return {"ok":true,"kind":"no_provider"}
 			var target: String = providers[key]
-			return {"ok":true,"kind":"nonmember","provider":key,"guild":target,"target":target,"policy":guilds[target]}
+			return {"ok":true,"kind":"nonmember","provider":key,"name":nodes[target].name,"guild":target,"target":target,"policy":guilds[target]}
 		"exists": return {"ok":key is String and nodes.has(key)}
 		"identity","reaction":
 			if not nodes.has(key): return invalid()

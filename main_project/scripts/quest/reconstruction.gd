@@ -31,6 +31,11 @@ static func capture(r: RefCounted) -> Dictionary:
 			var name: String = q.definition.model.tasks[q.state.resume].id
 			if q.state.tasks[name].has("retry"): return {}
 		data.active.append({"state":q.state.duplicate(true),"signature":fingerprint(q.definition)})
+	# A controlled reconstruction may resume only the live FACT binding.
+	# Neither a standalone runtime nor a fresh branch can supply a substitute.
+	if r==r.core().quests:
+		var binding: Dictionary = r.core().factions.membership.recruitment.unfinished()
+		if not binding.is_empty(): data["invitations"] = binding
 	data.coherence = Hash.digest(data)
 	return data
 
@@ -158,6 +163,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 	if data.timestamp!=r.now() or data.coherence!=Hash.digest(plain): return false
 	var live: bool = r._serial!=0 or r._order!=0
 	if live and data!=existing: return false
+	if not live and data.has("invitations"): return false
 	if data.serial<0 or data.sequence<0 or data.order<data.serial or data.order<data.sequence or data.elapsed<0 or data.elapsed>=r.PERIOD_NS: return false
 	data = data.duplicate(true)
 	for field in ["outcomes","cleanup"]:
@@ -181,6 +187,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		if row.order<=last or row.order>data.order or row.get("status") not in ["queued","waiting"]: return false
 		var input: Dictionary = row.input.duplicate(true)
 		input.session = session
+		if input.get("offer") is Dictionary and input.offer.has("invitation") and not data.has("invitations"): return false
 		if not r._shape(input) or input.sequence>data.sequence or not row.get("depends") is int or row.depends< -1: return false
 		var delivered := input.duplicate(true)
 		if input.giver!="":

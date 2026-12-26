@@ -6,6 +6,8 @@ Open the feature ID for its full record. Check the [decision log](../design/GAME
 for amendments and cross-references. The IMP identifies the backlog owner.
 [Direct standing and owner contracts](../development/tasks/IMP-032.md#increment-1-evidence) · [IMP-032 Increment 1 evidence](../development/evidence/IMP-032-1-STANDING-2026-12-25.md)
 
+[Membership contracts](../development/tasks/IMP-032.md#increment-2-evidence) · [IMP-032 Increment 2 evidence](../development/evidence/IMP-032-2-MEMBERSHIP-2026-12-25.md)
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [FACT-001](../design/systems/FACT/FACT-001.md) | Faction identity and hierarchy | [Decisions](../design/GAMEPLAY_DECISIONS.md#fact-001-interview-decisions) | [IMP-032](../development/tasks/IMP-032.md) |

@@ -81,6 +81,15 @@ func query(owner: RefCounted, registry: RefCounted, request: Dictionary) -> Dict
 	if request.get("op") == "street-input":
 		var input: Dictionary = plan.input.duplicate(true)
 		var a: Dictionary = input.data.location_assembly
+		# The small authored Gothway volume describes its listed rooms. An
+		# additional generated RMB uses the ordinary classic local envelope.
+		# Keep authored rooms and custom environment declarations intact.
+		var room: String = request.get("interior","")
+		if room!="" and a.has("doorways") and not a.doorways.interiors.any(func(row):return row.id==room):
+			var env: Dictionary = a.actor_environment
+			if env.provenance.get("source")=="Dry interior metres. Block grounds fit separately." and preload("res://scripts/data/actor_input_formats.gd").equal_input(env.bounds,{"minimum":[-6,-2,-6],"maximum":[6,6,6]}):
+				env.bounds = {"minimum":[-128,-128,-128],"maximum":[128,128,128]}
+				env.provenance = {"source":VERSION}
 		a.doorways = resolved.doorways
 		input.automatic = true
 		input.portals = resolved.portals

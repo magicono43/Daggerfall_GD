@@ -50,6 +50,8 @@ func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 			var declaration: Dictionary = spec.get("affiliation",{})
 			if declaration.get("mode")=="exact" and not _facts.nodes.has(declaration.id):
 				issues.append({"source":key,"provider":source,"target":declaration.id,"reason":"Missing explicit faction."})
+			if slot.get("service",{}).get("capability")=="guild" and declaration.get("mode")=="exact" and not _facts.providers.has(declaration.id):
+				issues.append({"source":key,"provider":source,"target":declaration.id,"reason":"Missing guild provider for explicit representative."})
 			if declaration.get("mode") in ["people","court"]:
 				var site: String = slot.room[0]
 				var place: Dictionary = read.query("geography.inputs",site.get_slice("#",0),site.get_slice("#",1))
@@ -365,6 +367,7 @@ func validate_references(resources: Dictionary) -> Array:
 	_facts = Facts.new()
 	if checked.ok: checked.issues.append_array(_facts.build(records,checked,_required))
 	checked.issues.append_array(_quests.prepare(records,resources,_shipped_lists))
+	if checked.issues.is_empty(): checked.issues.append_array(Facts.Rules.links(_facts,records,_quests))
 	_index.ok = checked.issues.is_empty()
 	return checked.issues
 

@@ -4,6 +4,7 @@ extends "res://scripts/session/session_prompt.gd"
 const Message = preload("res://scripts/ui/status_view.gd")
 var _shell: WeakRef
 var _pressed := ""
+var _guild_key := 0
 var _scroll: ScrollContainer
 var picker: Control
 var _pages: Array[String] = []
@@ -23,6 +24,10 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 	canvas.custom_minimum_size = size
 	canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(canvas)
+	if layer.data.kind=="guild" and layer.data.stage=="menu":
+		_guild(canvas,shell.host.controller.providers)
+		_process(0)
+		return
 	if layer.data.kind=="quest-choice":
 		_choices(canvas,shell.host.controller.providers)
 		_process(0)
@@ -35,7 +40,7 @@ func open(shell: RefCounted, ticket: Dictionary, callback: Callable) -> void:
 		return
 	var parts := Message.parchment(canvas,shell.host.controller.providers,layer.data.text,"DungeonText")
 	_scroll = parts.scroll
-	if layer.data.kind=="private": _private(parts.panel)
+	if layer.data.kind=="private" or layer.data.get("stage")=="confirm": _private(parts.panel)
 	if layer.data.kind == "text": _question(parts.panel)
 	_process(0)
 
@@ -158,6 +163,24 @@ func route(event: InputEvent) -> bool:
 	if not visible or not shell.quit_phase.is_empty() or windows.top().get("id") != layer.id: return false
 	var value: Dictionary = shell.action_input.physical_binding(event)
 	if value.is_empty(): return false
+	if layer.data.kind=="guild":
+		if value.kind=="key" and value.code==KEY_ESCAPE:
+			if value.pressed and not value.echo: submit("cancel")
+			return true
+		if layer.data.stage=="menu":
+			var resign := KEY_S if layer.data.shortcut==KEY_R else KEY_R
+			var keys := [resign if layer.data.member else KEY_J,KEY_T,layer.data.shortcut,KEY_E]
+			if value.kind!="key" or value.code not in keys: return false
+			var action: String = layer.data.responses[keys.find(value.code)]
+			if value.pressed and not value.echo:
+				if action=="join": _answer(action)
+				else:
+					_guild_key = value.code
+					_cue()
+			elif not value.pressed and _guild_key==value.code:
+				_guild_key = 0
+				submit(action)
+			return true
 	if picker!=null:
 		if value.kind=="key" and value.code in [KEY_ENTER,KEY_KP_ENTER]:
 			if value.pressed and not value.echo: submit(layer.data.responses[picker.selected])
@@ -169,7 +192,7 @@ func route(event: InputEvent) -> bool:
 	if value.kind == "mouse" and value.code in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 		if value.pressed: _scroll.scroll_vertical += -_scroll_step if value.code == MOUSE_BUTTON_WHEEL_UP else _scroll_step
 		return true
-	if layer.data.kind=="private":
+	if layer.data.kind=="private" or layer.data.get("stage")=="confirm":
 		if value.kind=="key" and value.code in [KEY_Y,KEY_N]:
 			if value.pressed and not value.echo: _answer("yes" if value.code==KEY_Y else "no")
 			return true
@@ -185,6 +208,73 @@ func route(event: InputEvent) -> bool:
 		_pressed = ""
 		submit("ok")
 	return true
+
+func _guild(canvas: Control, providers: RefCounted) -> void:
+	var art: RefCounted = providers.creation_art
+	var member: bool = layer.data.member
+	var image: Dictionary = art.resolve("guild.member" if member else "guild.applicant")
+	var panel := TextureRect.new()
+	# DFU BaseScreenComponent applies Middle after Position (0,50).
+	panel.position = (Vector2(320,200)-Vector2(130,51))/2
+	panel.size = Vector2(130,51)
+	panel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	panel.texture = image.get("texture")
+	canvas.add_child(panel)
+	var rects := [Rect2(5,5,120,7),Rect2(5,14,120,7),Rect2(5,23,120,7),Rect2(44,33,43,15)]
+	for i in rects.size():
+		var key: String = layer.data.responses[i]
+		var button := Button.new()
+		button.name = key
+		button.flat = true
+		button.clip_text = true
+		button.position = rects[i].position
+		for state in ["normal","hover","pressed","disabled","focus"]: button.add_theme_stylebox_override(state,StyleBoxEmpty.new())
+		button.add_theme_font_size_override("font_size",1)
+		button.size = rects[i].size
+		panel.add_child(button)
+		var caption: String = layer.data.labels[i]
+		if not image.ok or i==2 or (member and i==0) or caption!=["Join Guild","Talk","","Exit"][i]:
+			# Reuse the blank service strip from the selected skin so a
+			# translated row never draws over baked-in lettering.
+			if image.ok and i!=2:
+				var backing := TextureRect.new()
+				var atlas := AtlasTexture.new()
+				atlas.atlas = panel.texture
+				var source := Vector2(atlas.atlas.get_size())/Vector2(130,51)
+				atlas.region = Rect2(rects[2].position*source,rects[2].size*source)
+				backing.texture = atlas
+				backing.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				backing.size = button.size
+				backing.mouse_filter = MOUSE_FILTER_IGNORE
+				button.add_child(backing)
+			var label := Label.new()
+			label.text = caption
+			var font: Font = art.popup_font(ThemeDB.fallback_font)
+			for n in caption.length():
+				if not font.has_char(caption.unicode_at(n)):
+					var localized: Dictionary = providers.presentation.literal(caption,"small-ui")
+					font = localized.font
+					label.text = localized.text
+					break
+			if font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,7).x>button.size.x:
+				font = art.small_font(font)
+				button.tooltip_text = caption
+			label.add_theme_font_override("font",font)
+			label.add_theme_font_size_override("font_size",7)
+			label.add_theme_color_override("font_color",Color("f3ef2c"))
+			label.add_theme_color_override("font_shadow_color",Color("322b18"))
+			label.add_theme_constant_override("shadow_offset_x",1)
+			label.add_theme_constant_override("shadow_offset_y",1)
+			label.position.y = 1
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.clip_text = true
+			label.size = button.size
+			label.mouse_filter = MOUSE_FILTER_IGNORE
+			button.add_child(label)
+		button.button_down.connect(_cue)
+		button.pressed.connect(submit.bind(key))
+		answers[key] = button
+	call_deferred("focus_current",answers.cancel)
 
 func _private(panel: Panel) -> void:
 	var art: RefCounted = _shell.get_ref().host.controller.providers.creation_art
@@ -204,8 +294,11 @@ func _private(panel: Panel) -> void:
 		answers[key] = button
 	call_deferred("focus_current",answers.no)
 
-func _answer(key: String) -> void:
-	if windows.top().get("id")!=layer.id: return
+func _cue() -> void:
 	var shell: RefCounted = _shell.get_ref()
 	shell.host.controller.providers.creation_art.play_dialog_click(shell.host)
+
+func _answer(key: String) -> void:
+	if windows.top().get("id")!=layer.id: return
+	_cue()
 	submit(key)

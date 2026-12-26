@@ -39,7 +39,10 @@ func faction_input(request: Dictionary, reaction: bool) -> Dictionary:
 	return c.factions.standing(c.gates.session,target)
 
 func context(request: Dictionary, policy: Dictionary, now: int) -> String:
-	# No authority for offers or external prerequisites until their owners bind.
+	if request.offer.has("invitation") and policy.giver=="giverless" and request.giver=="" and request.faction==0 and request.prerequisites.is_empty():
+		var c: RefCounted = core.get_ref()
+		return "ready" if c.factions.membership.recruitment.authorized(c.quests,request,false) else "invitation_deferred"
+	# Other offers and prerequisites require their own bindings.
 	if not request.offer.is_empty() or not request.prerequisites.is_empty(): return "unavailable_context"
 	if request.giver.is_empty():
 		return "ready" if policy.giver=="giverless" and request.faction is int and request.faction==0 else "missing_giver"

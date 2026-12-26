@@ -31,14 +31,51 @@ the semantics. Missing biography targets reject entry. AE and AF stay inert.
   current signed integer total via `reaction_group(scope, group)`. Read it
   anew on each query. Expiry is the provider's responsibility. No dialogue,
   threshold roll or effect is issued here.
-* `qualify(scope, provider, set)` consumes a resolved provider key and
-  explicit ordinary or vampire context. The default player uses ordinary.
-  A hall maps to one exact guild. Select the top two distinct permanent
-  skills and pass consecutive rows until the first failure. −1 means no
-  row passed. This is a nonmember projection, with no authority over
-  services, rank, membership or transformations. `qualification_current`
-  compares against a fresh read including session, CHAR and FACT revisions.
-  Increment 2 still needs active set ownership and revalidation at commitment.
+* `qualify(scope, provider)` resolves the provider, guild, standing target,
+  group and variant. Only a ready session MAGIC service declaring
+  `membership_set` supplies `membership_context(scope, actor)` with
+  `set` (ordinary or vampire) and a nonnegative integer revision. No
+  service means ordinary. A lost or invalid bound service fails closed.
+  Signal `membership_context_changed` to wake deferred delivery.
+* Results distinguish unavailable, no provider, nonmember and member.
+  `earned` is current rank, `qualified` the highest passing permanent row
+  and −1 means none. `admission` and `reason` are separate. Group queries
+  return detached matches sorted by stable key in the current set.
+  `qualification_current` compares the entire read including CHAR revision.
+
+## Membership and recruitment
+
+Only a current placed representative authorizes a visit. Recheck MOVE
+ray, reach, service, actor, access and activation after the prompt releases
+its input gate. The approach may settle unrelated CHAR activity after the
+menu opens. Confirmation reads the full permanent skill map again and
+compares all other terms including FACT, policy, set revision and instance.
+A changed CHAR revision invalidates a cached read but identical permanent
+skills remain eligible. The prompt and claim expire together. A consuming
+quest replaces a visit. An observer retains its own claim while the speaker
+publishes fresh service terms. Application never sets qualification flags.
+
+Review on a due visit before the menu. Only changes renew the rank day.
+`membership.changed` publishes detached facts synchronously after commitment
+with previous and current rank, instance, cause and day. Rejoining takes a
+fresh serial. Departure expires on the first permitted day. No reward,
+standing change, training or service entitlement follows automatically.
+
+A session LAW service declaring `recruitment_deeds` supplies the sole ordered
+feed. Until LAW lands, CORE's provider is the controlled source. Call
+`membership.recruitment.deed(source,event)` with session, character, player
+actor, committed true, outcome success, [deed](../data/FACTION_QUEST_INPUTS.md#membership-rules)
+and the next positive sequence for this feed. Use one sequence per settled
+action including multi-item theft. Only acceptance advances the cursor.
+
+TIME takes the earliest normalization, cooldown or invitation. At equality
+remove due rows from TIME even indoors. Gate release and completed crossings
+wake delivery after the initiating stack unwinds. Technical failures retain
+their claims until explicit `recover(provider,scope)`. The original set
+and location must still qualify at activation. [QUEST](../quest/EXECUTION.md#guild-initiations)
+owns its pending and active work. Receipts expire on instance removal.
+Closed opportunities govern future eligibility. A failure cooldown instead
+expires to fresh deeds. Retirement clears providers and transient work.
 
 ## Direct consequence delivery
 
@@ -69,10 +106,8 @@ order. A qualified LAW sentence consumes each multiple without an adjustment.
 Its separate release duration is ordinary elapsed time.
 
 The ordinary local profile requires `base/standing`, schema
-`standing-native-v1`. Capture only settled values, social inputs, biography
-reaction and processed multiple. The required stable key set must match.
-Preflight verifies bounds, CHAR origin targets and social consistency and
-the committed TIME endpoint. Restore in publication order, deriving exemption
-and deadline again. Never issue changes or rerun grants. Direct delivery
-and unqualified live reaction sources block capture. No old-save migration,
-membership restore, native QUEST progress or propagation is supplied.
+`standing-native-v2`. Capture settled values, social inputs, biography
+reaction, processed multiple and [supported membership facts](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).
+Restore never replays changes, awards or visits. Outstanding delivery and
+unsupported live reaction providers block capture. No migration, native
+QUEST progress, full FACT restore or propagation is supplied.

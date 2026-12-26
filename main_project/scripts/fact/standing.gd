@@ -5,7 +5,8 @@ const Clock = preload("res://scripts/time/calendar.gd")
 const N = preload("res://scripts/data/actor_input_formats.gd")
 const INTERVAL := 112*Clock.DAY
 const GROUPS := ["commoners","merchants","scholars","nobility","underworld"]
-const VERSION := "standing-native-v1"
+const VERSION := "standing-native-v2"
+const Native = preload("res://scripts/fact/membership_native.gd")
 const RECORD := "base/standing"
 signal changed(result: Dictionary)
 var _core: WeakRef
@@ -23,7 +24,10 @@ var _magic: WeakRef
 var _law: WeakRef
 var revision := 0
 var boundary := 0
-var next_ms := Clock.MAX
+var membership := preload("res://scripts/fact/membership.gd").new(self)
+var normalization := Clock.MAX
+var next_ms: int:
+	get: return mini(normalization,mini(membership.expires,membership.recruitment.next_ms))
 
 func _init(core: RefCounted) -> void: _core = weakref(core)
 
@@ -40,7 +44,8 @@ func retire(_session: String) -> void:
 	_busy = false
 	revision = 0
 	boundary = 0
-	next_ms = Clock.MAX
+	normalization = Clock.MAX
+	membership.retire()
 	_magic = null
 	_law = null
 	for link in changed.get_connections(): changed.disconnect(link.callable)
@@ -57,7 +62,7 @@ func _read(kind: String, key: Variant = "") -> Dictionary:
 
 func _schedule(count: int) -> void:
 	boundary = count
-	next_ms = (count+1)*INTERVAL if count<Clock.MAX/INTERVAL else Clock.MAX
+	normalization = (count+1)*INTERVAL if count<Clock.MAX/INTERVAL else Clock.MAX
 
 static func creation(choices: Dictionary, aliases: Dictionary) -> Dictionary:
 	var origin: Dictionary = choices.get("origin",{})
@@ -85,6 +90,7 @@ func bind(scope: String, restoring: bool, services: Array) -> Dictionary:
 		if service.get("owner")=="LAW" and service.get("calendar_activity")=="sentence":
 			if _law!=null: return fail()
 			_law = weakref(service.provider)
+	if not membership.bind(services): return fail("Missing or ambiguous membership context.")
 	if restoring:
 		return {"ok":true} if current(scope) and boundary==int(c.calendar.query().timestamp)/INTERVAL else fail("Incoherent restored standing.")
 	if _scope!="": return fail()
@@ -121,7 +127,7 @@ func _commit(id: String, amount: int, absolute: bool) -> Dictionary:
 ## and serial identify a single consequence until its consumer acknowledges.
 func change(owner: Object, request: Dictionary) -> Dictionary:
 	var c: RefCounted = _core.get_ref()
-	if owner==null or owner!=c.provider or _busy or not current(request.get("session","") if request.get("session") is String else "") or not c.gates.ready or c.busy() or c._save_capture or c.calendar.committing() or c.calendar.pending(): return fail()
+	if owner==null or owner!=c.provider or _busy or membership.busy or not current(request.get("session","") if request.get("session") is String else "") or not c.gates.ready or c.busy() or c._save_capture or c.calendar.committing() or c.calendar.pending(): return fail()
 	if request.size()!=6 or not request.get("amount") is int or not request.get("revision") is int or not request.get("sequence") is int or not request.get("target") is String or request.get("mode") not in ["delta","set"]: return fail()
 	var n: int = request.sequence
 	if _pending.has(n):
@@ -147,8 +153,11 @@ func apply_due(p: Dictionary) -> bool:
 	var operation: Dictionary = c.calendar.scheduler.operation
 	var skip: bool = _law!=null and _law.get_ref()!=null and operation.owner.get_ref()==_law.get_ref() and operation.request.get("owner")=="sentence" and operation.reason=="sentence"
 	_busy = true
-	_schedule(boundary+1)
-	if not skip:
+	var instant: int = p.timestamp
+	membership.expire(instant)
+	membership.recruitment.due(instant)
+	if normalization==instant: _schedule(boundary+1)
+	if instant==boundary*INTERVAL and not skip:
 		for id in _values:
 			if _values[id]==0 or _exempt.has(id): continue
 			var change_result := _commit(id,-signi(_values[id]),false)
@@ -177,36 +186,22 @@ func reaction(scope: String, speaker: Dictionary) -> Dictionary:
 		"standing":base,"social":social,"biography":_reaction,"live":live,
 		"value":base+_reaction+social+live,"revision":revision}
 
-func qualify(scope: String, provider: String, membership_set := "ordinary") -> Dictionary:
-	if not current(scope) or membership_set not in ["ordinary","vampire"]: return fail()
-	var result := _read("guild",provider)
-	if not result.ok or result.kind=="no_provider": return result
-	var c: RefCounted = _core.get_ref()
-	var inputs: Dictionary = c.actors.standing_inputs(scope,c.player_actor,result.policy.skills)
-	if not inputs.ok: return fail()
-	var skills: Array = inputs.values.values()
-	skills.sort()
-	var value: int = _values[result.target]
-	var rank := -1
-	for row in result.policy.rows:
-		if value<row[0] or skills[-1]<row[1] or skills[-2]<row[2]: break
-		rank += 1
-	return result.merged({"session":scope,"set":membership_set,"revision":revision,"actor_revision":inputs.revision,
-		"standing":value,"skills":inputs.values,"qualified":rank,"group":result.policy.group,"variant":result.policy.variant})
+func qualify(scope: String, provider: String) -> Dictionary:
+	return membership.qualify(scope,provider)
 
 func qualification_current(result: Dictionary) -> bool:
-	if result.get("kind")!="nonmember" or not result.get("provider") is String or not result.get("set") is String: return false
-	return result==qualify(_scope,result.provider,result.set)
+	return result.get("kind") in ["member","nonmember"] and result.get("provider") is String and result==qualify(_scope,result.provider)
 
 func capture_blocked() -> bool:
-	return _busy or not _pending.is_empty() or _magic!=null
+	var r: RefCounted = membership.recruitment
+	return _busy or not _pending.is_empty() or _magic!=null or membership.busy or r._dispatching or not r.queued.is_empty() or not r.active.is_empty()
 
 func save_revision(_session: String) -> String:
-	return str([revision,boundary,_serial,_pending.size(),_busy])
+	return str([revision,boundary,_serial,_pending.size(),_busy,membership.revision,membership.recruitment.version])
 
 func save_capture(request: Dictionary) -> Dictionary:
 	if not current(request.session) or not _core.get_ref()._save_capture or capture_blocked(): return fail("Unsettled standing or unsupported live reaction provider.")
-	return {"ok":true,"payload":{"schema":VERSION,"values":_values.duplicate(),"social":_social.duplicate(),"reaction":_reaction,"boundary":boundary}}
+	return {"ok":true,"payload":{"schema":VERSION,"values":_values.duplicate(),"social":_social.duplicate(),"reaction":_reaction,"boundary":boundary,"membership":Native.capture(membership)}}
 
 func save_validate(p: Dictionary) -> Dictionary:
 	var result := _validate_payload(p)
@@ -214,9 +209,10 @@ func save_validate(p: Dictionary) -> Dictionary:
 	return result
 
 func _validate_payload(p: Dictionary) -> Dictionary:
-	if p.size()!=5 or p.get("schema")!=VERSION or not p.get("values") is Dictionary or not p.get("social") is Dictionary or not N.integer(p.get("reaction"),-1000000,1000000) or not N.integer(p.get("boundary"),0,Clock.MAX/INTERVAL): return fail("Invalid standing payload.")
+	if p.size()!=6 or p.get("schema")!=VERSION or not p.get("values") is Dictionary or not p.get("social") is Dictionary or not N.integer(p.get("reaction"),-1000000,1000000) or not N.integer(p.get("boundary"),0,Clock.MAX/INTERVAL): return fail("Invalid standing payload.")
 	var defs: RefCounted = _core.get_ref().actors.definitions
 	var data := Catalog.read(defs,defs.content_ticket(),"initial")
+	if not Native.valid(defs,p.get("membership")): return fail("Invalid membership or invitation.")
 	if not data.ok or p.values.size()!=data.values.size(): return fail("Incompatible faction set.")
 	for id in data.values:
 		if not N.integer(p.values.get(id),-100,100): return fail("Missing or invalid standing for "+id)
@@ -236,6 +232,7 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 	var defs: RefCounted = _core.get_ref().actors.definitions
 	var data := Catalog.read(defs,defs.content_ticket(),"initial")
 	if not data.ok: return fail()
+	if not Native.valid(defs,saved.membership,int(time)): return fail("Inconsistent membership dates.")
 	var inputs := creation(player.choices,data.aliases)
 	if not inputs.ok or inputs.reaction!=saved.reaction or not N.equal_input(inputs.social,saved.social): return fail("Incompatible character standing inputs.")
 	return {"ok":true}
@@ -260,6 +257,7 @@ func save_reconstruct(packet: Dictionary) -> Dictionary:
 		for k in packet.payload.social: _social[k] = int(packet.payload.social[k])
 		_reaction = int(packet.payload.reaction)
 		_schedule(int(packet.payload.boundary))
+		Native.hydrate(membership,packet.payload.membership)
 		revision = 1
 		_restoring = packet.ticket.duplicate(true)
 		return {"ok":true,"request":packet,"identities":[]}

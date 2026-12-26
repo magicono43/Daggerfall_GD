@@ -217,8 +217,9 @@ IMP-038. Never clear history to make a save succeed. Ordinary quest-free
 saves and `base/dungeon-flags` keep their schema and restoration path.
 See [committed time and outcomes](#committed-time-and-outcomes) below.
 See [death and ending](#death-and-ending) for bound actors. Offers,
-rewards and guild membership changes remain open. IMP-032 Increment 1
-supplies [standing and reaction reads](../fact/STANDING.md).
+general rewards and benefits remain open. IMP-032 supplies
+[standing and reaction reads](../fact/STANDING.md) and the narrowly
+bound [initiation consequence](#guild-initiations).
 
 ## Committed time and outcomes
 
@@ -431,3 +432,31 @@ links and divergent owner state are rejected before replacement. This
 projection cannot restore a new process. Native capture continues to
 refuse active QUEST, unsupported history, detached remains and unfinished
 work. IMP-038 owns durable quest bindings.
+
+## Guild initiations
+
+FACT owns a stable per-character invitation. Only the current recruitment
+owner can use `initiate` during its own dispatch. External `start` calls
+cannot attach invitation claims. Scheduled sequence zero leaves the CORE
+request cursor intact. The input binds character, session, original set,
+guild, variant, invitation serial and exact definition. Recheck the
+pending order, eligible set and delivery context at activation. The same
+ordered drain and presentation gates apply as for other scheduled starts.
+
+Guild references require a giverless scheduled definition with an authored
+end or failure. No implicit issuer, faction predicates, unavailable foreign
+commands or giver selector. Runtime admission still checks resources and
+providers. The stock O0A0AL00 and L0A01L00 remain unavailable for execution.
+No partial start, translated prefix or name-based award is supported.
+
+Activation transfers the pending order to the committed instance before
+observer callbacks. A lost set defers the consequence. At finalization
+FACT must acknowledge the instance's actual authored status before QUEST
+removes it. Success grants a missing membership at rank zero. An existing
+member keeps rank and dates. Failure and authorized abandonment (refusal)
+settle distinct closed outcomes or the configured retry delay. A missed
+reply retries the settled receipt without another grant or notice. QUEST
+then acknowledges removal. Unconditional release cannot drop the claim.
+Same-owner reconstruction requires the current binding in the coherence
+check. This is not native persistence. The ordinary QUEST capture refusal
+still takes precedence over an unsettled FACT participant.

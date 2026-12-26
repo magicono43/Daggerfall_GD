@@ -707,14 +707,32 @@ loss of residency or session, as applicable.
 ## IMP-032 direct standing
 
 The ordinary local game requires FACT `base/standing` /
-`standing-native-v1` even with untouched defaults. See
+`standing-native-v2` even with untouched defaults. See
 [FACT ownership and delivery](../../main_project/scripts/fact/STANDING.md).
 Reject an incompatible required key set, malformed values or inconsistent
 CHAR and TIME links in preflight. Do not rerun creation on load. The
 processed boundary reconstructs the next deadline. Capture rejects outstanding
 delivery acknowledgments and unsupported live group providers with
 `blocker=standing` after the QUEST guard. No migration or fallback to
-defaults. Membership, full restoration and joint qualification stay open.
+defaults. Membership is limited to the settled subset below. Full FACT
+restoration and joint qualification stay open.
+
+Store current memberships in both sets keyed by set and organization, with
+variant, group, branch-local instance, rank ID and index, join and last
+change days. Retain only still-needed departure days and rejoin deadlines,
+partial points, scheduled, due or technically blocked invitations, retry
+deadlines and closed opportunities. Keep the membership and invitation
+serials and the ordered deed cursor. Exact millisecond values use decimal
+strings. For each candidate check policy, stable identities, uniqueness,
+rank ranges, capacity, chronology, due arithmetic and the current time
+before replacement. Rebuild group and deadline indexes on hydration.
+Unconfirmed choices never resume. No review, contact, award or time advance
+is a restore action. A ready session may subsequently process eligible work.
+
+Pending admissions, active initiations and unacknowledged awards are
+unsupported. Native QUEST history still blocks the whole capture even
+after an award. An isolated FACT round trip of a closed opportunity does
+not establish joint support. Old required schemas are incompatible.
 
 ## IMP-029 quest refusal
 

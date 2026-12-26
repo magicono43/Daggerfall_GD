@@ -20,6 +20,9 @@ var settings: Dictionary
 
 func _init(policy: Dictionary) -> void:
 	settings = policy.duplicate()
+	# JSON numbers are floats. Array membership requires the same Variant
+	# type as the integral faction IDs decoded from RMB records.
+	settings.guilds = policy.get("guilds",[]).map(func(id):return int(id))
 	settings.furniture = preload("res://scripts/char/creation_values.gd").exact_numbers(policy.get("furniture",{}))
 	for id: String in policy.get("fixtures",{}):
 		var f: Dictionary = policy.fixtures[id]
@@ -273,3 +276,12 @@ static func classify(rules: Dictionary, model: int, building: int) -> String:
 	elif model/100 in rules.groups or model-41000 in rules.household:
 		return "private"
 	return "decoration"
+
+## Only assigned guild representatives have this route. Explicit services
+## can use the placed actor's stable affiliation, including alias-free mods.
+static func guild_provider(registry: RefCounted, rule: Dictionary, row: Dictionary) -> Dictionary:
+	if row.service.get("capability")!="guild" or not row.provider or not row.active: return {"ok":false}
+	if row.spec.has("service") and row.spec.get("affiliation",{}).get("mode")=="exact":
+		return row.affiliation
+	if rule.type not in [11,14] or rule.faction in [0,510]: return {"ok":false}
+	return preload("res://scripts/fact/catalog.gd").read(registry,registry.content_ticket(),"alias",int(rule.faction))

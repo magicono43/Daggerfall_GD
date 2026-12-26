@@ -17,6 +17,20 @@ static func read(registry: RefCounted, ticket: int, kind: String, id: String) ->
 static func pool(registry: RefCounted, ticket: int, eligible: Array) -> Dictionary:
 	return registry.point_query(DOMAIN,{"ticket":ticket,"eligible":eligible})
 
+# Only a validated, self-contained scheduled entry can be an initiation.
+# Dynamic resource availability remains under runtime admission.
+func initiation_compatible(id: String, retry: bool) -> bool:
+	var model: Dictionary = _definitions.get(id,{}).get("model",{})
+	if model.is_empty() or model.policy.giver!="giverless" or "scheduled" not in model.starts or (retry and model.policy.once): return false
+	if model.resources.values().any(func(v):return v.get("selector")=="giver"): return false
+	var terminal := false
+	for task: Dictionary in model.tasks:
+		if task.mode=="event" and not task.has("interaction") and not task.has("crossing") and not task.has("item_event"): return false
+		for cmd: Dictionary in task.commands:
+			if cmd.provider!="@quest" or cmd.version!=1 or cmd.id in ["@quest:standing","@quest:reaction"]: return false
+			if cmd.id in ["@quest:end","@quest:fail"]: terminal = true
+	return terminal
+
 func query(request: Dictionary) -> Dictionary:
 	if request.has("eligible") and request.eligible is Array and request.size() == 2:
 		return _pool(request.eligible)

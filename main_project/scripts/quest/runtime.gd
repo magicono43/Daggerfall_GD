@@ -429,7 +429,12 @@ func _shape(r: Dictionary) -> bool:
 	if not r.get("sequence") is int or r.sequence<0 or not r.get("after") is int or r.after<0: return false
 	return core()._plain_data(r,true)
 
+func initiate(owner: RefCounted, request: Dictionary) -> Dictionary:
+	if owner!=core().factions.membership.recruitment or not _shape(request) or request.sequence!=0 or request.mode!="scheduled" or not owner.authorized(self,request,true): return refused("unauthorized")
+	return _submit(request)
+
 func start(owner: Object, request: Dictionary) -> Dictionary:
+	if request.get("offer") is Dictionary and request.offer.has("invitation"): return refused("unauthorized")
 	if not request.get("session") is String or not _bind(owner,request.session) or not _shape(request) or request.sequence<1: return refused("unauthorized")
 	if _deliveries.has(request.sequence):
 		var old: Dictionary = _deliveries[request.sequence]
@@ -530,6 +535,8 @@ func _finish(order: int, kind: String, instance := 0) -> void:
 			else:
 				episodes.resolve(ref.parent)
 				_wake(ref.parent)
+	if _pending[order].input.offer.has("invitation"):
+		core().factions.membership.recruitment.activation(self,order,instance,kind)
 	var waiting: Array = _pending[order].children
 	_pending.erase(order)
 	for child: int in waiting: _pending[child].depends = 0 if instance>0 else -1
@@ -545,6 +552,9 @@ func _activate(order: int) -> void:
 	var policy: Dictionary = p.source.model.policy
 	var now: Dictionary = core().calendar.query()
 	if not now.ok or now.session!=scope or not now.settled: return
+	if r.offer.has("invitation") and (self!=core().quests or core().factions.membership.recruitment.queued.get(order)!=r.offer.get("key")):
+		_finish(order,"invalid_invitation")
+		return
 	var status: String = ports.context(r.duplicate(true),policy.duplicate(),now.timestamp)
 	if scope!=r.session or not _eligible(): return
 	if status=="waiting" and policy.attachment=="wait" and r.wait:
@@ -723,6 +733,7 @@ func drop(owner: Object, session: String, id: int, task: String) -> bool:
 
 ## End-of-lifetime handoff only. No completion, rewards or tombstone implied.
 func release(owner: Object, session: String, id: int) -> bool:
+	if core().factions.membership.recruitment.active.has(id): return false
 	if not _can_remove(owner,session,id): return false
 	var q: RefCounted = _instances[id]
 	if not q.state.fault.is_empty() or q.state.resume>=0 or not q.state.closing.is_empty() or not q.state.links.is_empty() or _parents.has(id): return false
@@ -838,6 +849,10 @@ func _commit_end(q: RefCounted) -> void:
 	var id: int = s.instance
 	var model: Dictionary = q.definition.model
 	var status: String = s.closing.status
+	var contact: RefCounted = core().factions.membership.recruitment
+	if not contact.settle(self,q):
+		_awake.erase(id)
+		return
 	var msg: String = model.get("endings",{}).get(status,{}).get("message","")
 	var title: String = q.definition.metadata.title
 	if title.is_empty(): title = q.definition.metadata.name
@@ -857,6 +872,7 @@ func _commit_end(q: RefCounted) -> void:
 	core().placed_people.release_generated(q)
 	sites.remove(id)
 	_instances.erase(id)
+	contact.acknowledge(self,id,status)
 	_awake.erase(id)
 	if _parents.has(id):
 		var ref: Dictionary = _parents[id]

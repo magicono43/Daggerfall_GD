@@ -25,6 +25,7 @@ var _incarnation := ""
 var _scope := ""
 var _consumer: WeakRef
 var _choice := {}
+var guild := preload("res://scripts/npc/guild_visit.gd").new(self)
 var _sequence := 0
 var _dispatching := false
 var _time_dirty := false
@@ -54,6 +55,7 @@ func retire(_session: String) -> void:
 	persistence.retire()
 
 func _clear() -> void:
+	guild.close()
 	live = null
 	_ticket = {}
 	_choice = {}
@@ -560,13 +562,18 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 	var row: Dictionary = _by_actor[t.actor]
 	if action=="info": return move.result("handled",_line("info",{"name":row.spec.get("successors",{}).get(people[row.actor].role,row.spec).get("name",people[row.actor].name)}),"person")
 	if action not in ["talk","grab"] or mapping=="unavailable": return _refusal("unavailable")
-	if not _choice.is_empty(): return _refusal("busy")
+	if not _choice.is_empty() or guild.opened(): return _refusal("busy")
 	_sequence += 1
 	var offer := _offer(row,action,mapping)
 	if row.flags.get("hidden",false): return _refusal("unstaffed",offer)
 	var denied: String = offer.service.get("reason","") if offer.route=="service" else ""
 	var consumer: Object = _consumer.get_ref() if _consumer!=null else null
 	if offer.route=="dialogue" and not offer.dialogue: return _refusal("muted",offer)
+	# QUEST retains first refusal and its sole participant binding. Observation
+	# may accompany the hall menu even when the underlying service is locked.
+	var hall: bool = offer.route=="service" and offer.service.get("capability")=="guild" and (consumer==null or consumer==c.quests)
+	if hall and (consumer==null or not offer.has("candidates")):
+		return _visit(row,offer)
 	if consumer==null or (consumer==c.quests and not offer.has("candidates")):
 		return _refusal("reserved" if not offer.reservation.is_empty() else ("unavailable" if denied.is_empty() else denied),offer)
 	_dispatching = true
@@ -578,7 +585,7 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 	var response: Variant = consumer.placed_request(offer.duplicate(true))
 	_dispatching = false
 	if not current(t) or not move._current(t) or offer!=_offer(row,action,mapping): return _refusal("stale")
-	if not denied.is_empty() and (not offer.dialogue or response!="dialogue"): return _refusal(denied,offer)
+	if not hall and not denied.is_empty() and (not offer.dialogue or response!="dialogue"): return _refusal(denied,offer)
 	if response!=offer.route and (response!="dialogue" or not offer.dialogue or offer.route=="quest"): return _refusal("unavailable",offer)
 	_choice = offer.merged({"selected":response})
 	if consumer==c.quests:
@@ -586,13 +593,23 @@ func request(move: RefCounted, t: Dictionary, action: String, mapping: String) -
 			_choice = {}
 			return _refusal("stale")
 		# Observation leaves the ordinary dialogue/service result intact.
+		if hall:
+			# QUEST consumed its observer claim. Only the remaining live
+			# service terms are confirmable by FACT.
+			var current_offer := _offer(row,action,mapping)
+			if current_offer.route!="service": return _refusal("stale")
+			return _visit(row,current_offer)
 		if offer.route!="quest": return _refusal("unavailable",offer)
 		return move.result("handled").merged({"interaction":offer})
 	return move.result("handled",_line(denied) if not denied.is_empty() else "","mode_unavailable").merged({"interaction":_choice.duplicate(true)})
 
 func delivery_current(owner: RefCounted, claim: Dictionary) -> bool:
 	var c: RefCounted = _core.get_ref()
-	if owner!=c.quests or claim.incarnation!=_incarnation or claim.action!=c.interactions.mode: return false
+	return owner==c.quests and _speaker_current(claim)
+
+func _speaker_current(claim: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if claim.incarnation!=_incarnation or claim.action!=c.interactions.mode: return false
 	var row: Dictionary = _by_actor.get(claim.actor,{})
 	if row.is_empty() or not row.active or row.revision!=claim.revision or not bound(row): return false
 	if claim.access!=c.world.interaction_revision() or claim.activation!=c.world._assembly()._committed.activation_version: return false
@@ -609,10 +626,29 @@ func confirm(owner: Object, offer: Dictionary) -> Dictionary:
 	var row: Dictionary = _by_actor[offer.actor]
 	var policy: Dictionary = move.policy("npc-visible").record.value.placed
 	if t.distance>policy.reach or offer!=_offer(row,offer.action,policy[offer.action]).merged({"selected":offer.selected}): return _refusal("stale")
-	if offer.selected=="service" and not offer.service.reason.is_empty(): return _refusal(offer.service.reason)
+	var observing_hall: bool = owner==_core.get_ref().quests and offer.reservation.get("mode")=="observe" and offer.service.get("capability")=="guild"
+	if offer.selected=="service" and not offer.service.reason.is_empty() and not observing_hall: return _refusal(offer.service.reason)
 	# Consume before calling the sole effect owner. Neither reopening nor
 	# repeated confirmation can replay this handoff.
 	_dispatching = true
 	var accepted: Variant = owner.placed_confirm(offer.duplicate(true))
 	_dispatching = false
 	return move.result("handled") if accepted==true else _refusal("unavailable")
+
+func _visit(row: Dictionary, offer: Dictionary) -> Dictionary:
+	var c: RefCounted = _core.get_ref()
+	var access := Access.resolve(live,row,true)
+	if access.get("reason","unstaffed")!="": return _refusal(access.get("reason","unstaffed"),offer)
+	var mapping := Policy.guild_provider(c.actors.definitions,live.rule,row)
+	if not mapping.ok or not guild.begin(offer.merged({"organization":mapping.id})): return _refusal("unavailable")
+	return c.interactions.result("handled").merged({"interaction":offer})
+
+func guild_current(owner: RefCounted, claim: Dictionary) -> bool:
+	var c: RefCounted = _core.get_ref()
+	if owner!=c.factions.membership or guild.claim.is_empty() or guild.claim!=claim or claim.session!=_scope or live==null: return false
+	if not _speaker_current(claim): return false
+	var row: Dictionary = _by_actor[claim.actor]
+	var policy: Dictionary = c.interactions.policy("npc-visible").record.value.placed
+	if Access.resolve(live,row,true).get("reason","unstaffed")!="": return false
+	var mapping := Policy.guild_provider(c.actors.definitions,live.rule,row)
+	return mapping.ok and claim==_offer(row,claim.action,policy[claim.action]).merged({"organization":mapping.id})

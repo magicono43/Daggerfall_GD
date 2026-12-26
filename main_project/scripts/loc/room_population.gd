@@ -59,6 +59,7 @@ func prepare(loc: Node, stage: Dictionary, area: Dictionary, records: Dictionary
 	building_key = ((ordinal%int(grid.width))<<16)+((ordinal/int(grid.width))<<8)+area.building.trim_prefix("building-").to_int()
 	if building_key==0: building_key = 1<<24
 	_images.classic = loc.layouts.classic
+	_images.automatic = stage.materials.automatic
 	_images.media = loc.layouts.media
 	_images.ticket = loc.registry.content_ticket()
 	var owner: RefCounted = loc.core.placed_people

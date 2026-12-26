@@ -18,6 +18,16 @@ const GROUPS := {
 	35:["kynareth","archery climbing daedric destruction dodging dragonish harpy illusion jumping running stealth"]
 }
 
+# DFU Internal_Strings.csv, ordered from rank zero.
+const TITLES := {
+	"fighters":"Apprentice|Journeyman|Swordsman|Protector|Defender|Warder|Guardian|Champion|Warrior|Master",
+	"mages":"Apprentice|Journeyman|Evoker|Conjurer|Magician|Enchanter|Warlock|Wizard|Master Wizard|Archmage",
+	"thieves":"Apprentice|Journeyman|Filcher|Crook|Robber|Bandit|Thief|Ringleader|Mastermind|Master Thief",
+	"dark-brotherhood":"Apprentice|Journeyman|Operator|Slayer|Executioner|Punisher|Terminator|Assassin|Dark Brother|Master Assassin",
+	"temple":"Novice|Initiate|Acolyte|Adept|Curate|Disciple|Brother|Diviner|Master|Patriarch",
+	"knightly-order":"Aspirant|Squire|Gallant|Chevalier|Keeper|Knight Brother|Commander|Marshall|Seneschal|Paladin"
+}
+
 static func apply(record: Dictionary, legacy: int, path: String) -> void:
 	if HALLS.has(legacy):
 		record.fact_v1 = {"provider":path+"#faction-"+str(HALLS[legacy])}
@@ -33,4 +43,39 @@ static func apply(record: Dictionary, legacy: int, path: String) -> void:
 		guild.variant = GROUPS[legacy][0]
 		guild.group = "temple" if legacy<40 else guild.variant
 		guild.skills = Array(GROUPS[legacy][1].split(" "))
+	var ranks := []
+	for title in TITLES[guild.group].split("|"): ranks.append(["rank-"+str(ranks.size()),title])
+	guild.rules = {"base":"membership-v1","ranks":ranks}
+	if legacy in [42,108]:
+		guild.rules.retain = 0
+		guild.rules.recruit = {"threshold":10 if legacy==42 else 15,"minutes":4320,"context":"outside","retry":-1,
+			"weights":{"exterior-lock":1,"pickpocket":1,"theft":1} if legacy==42 else {"civilian-murder":5,"watch-kill":1},
+			"quest":Catalog.Rules.PINNED[path+"#faction-"+str(legacy)]}
 	record.fact_v1 = {"guild":guild}
+
+static func denial(id: String, reason: String) -> int:
+	if id=="packs/dfu#faction-40": return 612 if reason=="standing" else 611
+	return 0
+
+static func label(service: String) -> Array:
+	match int(service.trim_prefix("guild-")) if service.begins_with("guild-") else -1:
+		63,851,804,807,240,846: return ["quests","Get Quest",KEY_G]
+		61,849,803,839,247,241,250,249,254,245,252,243: return ["training","Training",KEY_R]
+		60,496: return ["spells","Buy Spells",KEY_B]
+		64,497: return ["make","Make Spells",KEY_M]
+		62: return ["teleport","Teleportation",KEY_L]
+		65,480: return ["items","Buy Magic Items",KEY_B]
+		802,481: return ["enchant","Make Magic Items",KEY_M]
+		66,475,456,488,482,498,470,492,464: return ["summon","Daedra Summoning",KEY_D]
+		801: return ["identify","Identify",KEY_I]
+		850: return ["repairs","Repairs",KEY_R]
+		810: return ["donate","Make Donation",KEY_D]
+		813: return ["cure","Cure Disease",KEY_C]
+		805: return ["sell","Sell Magic Items",KEY_S]
+		806,842: return ["spy","Spymaster",KEY_S]
+		843,455: return ["souls","Buy Soulgems",KEY_B]
+		841,473,453,485,468,490,462: return ["potions","Buy Potions",KEY_B]
+		840,474,454,487,469,491,463: return ["mix","Make Potions",KEY_M]
+		845: return ["armor","Receive Armor",KEY_R]
+		848: return ["house","Receive House",KEY_R]
+	return ["other","Service",KEY_S]

@@ -153,7 +153,7 @@ func _sync() -> void:
 	if eligible != _eligible:
 		_eligible = eligible
 		clear_pending()
-		if eligible and cursor_mode: _center_cursor()
+		if eligible and cursor_mode and not input.core.placed_people.guild.opened(): _center_cursor()
 	var mode := Input.MOUSE_MODE_CAPTURED if eligible and not cursor_mode else Input.MOUSE_MODE_VISIBLE
 	if not eligible and input.windows.top().get("data",{}).get("cursor") == "hidden": mode = Input.MOUSE_MODE_HIDDEN
 	requested_mouse_mode = mode

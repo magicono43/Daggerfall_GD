@@ -73,7 +73,18 @@ var timing: RefCounted
 var clue := 0
 
 static func install(h) -> bool:
-	if h.stage.begins_with("town-fast-quest"): return load("res://tests/quest_play_cases.gd").install(h)
+	if h.stage.begins_with("town-fast-quest"):
+		if not load("res://tests/quest_play_cases.gd").install(h): return false
+		if not FileAccess.file_exists(h.sandbox.path_join("standing")) or h.stage.ends_with("-stop"): return true
+		# Both exact organizations, with supported authored initiations.
+		var policy := preload("res://scripts/data/faction_guild_policy.gd")
+		var edits := []
+		for id in [42,108]:
+			var record := {}
+			policy.apply(record,id,"packs/dfu")
+			record.fact_v1.guild.rules.recruit.quest = "packs/lantern.pack#child"
+			edits.append({"id":"faction-"+str(id),"value":record})
+		return Mods._put(h.host.controller.mods.root.path_join("Overrides/oaths.json"),Mods.envelope(policy.Catalog.DOMAIN,"packs/dfu","patch",edits))
 	if h.stage not in ["town-fast-mod","town-fast-mod-read","town-fast-invalid"]: return true
 	var mods: RefCounted = h.host.controller.mods
 	var root: String = mods.root.path_join("Mods/Roads")
@@ -264,8 +275,16 @@ func outside(h, loaded: bool) -> void:
 			var standing: RefCounted = h.core.factions
 			var lead := 2400000 if h.stage.ends_with("-stop") else 600000
 			var setup_clock := preload("res://tests/placed_cases.gd").new()
-			if not setup_clock._advance(h,standing.next_ms-lead-clock.committed_ms(w._scope),"travel-standing"): return
-			h.observations.travel_boundary = standing.next_ms
+			var threshold: int = standing.next_ms-lead+600000
+			if not setup_clock._advance(h,threshold-259200000-clock.committed_ms(w._scope),"deed-time"): return
+			var contacts: RefCounted = standing.membership.recruitment
+			for i in 13:
+				var packet := {"session":w._scope,"actor":h.core.player_actor,"character":h.core.saves.current_character(),"sequence":i+1,"deed":"theft" if i<10 else "civilian-murder","outcome":"success","committed":true}
+				h.check("committed crime "+str(i),true,contacts.deed(h.core.provider,packet).ok)
+			if not h.result().ok: return
+			if not setup_clock._advance(h,threshold-600000-clock.committed_ms(w._scope),"travel-standing"): return
+			h.observations.travel_boundary = standing.normalization
+			h.check("both due at ten minutes",true,contacts.records.size()==2 and contacts.next_ms==threshold)
 			h.check("chapter before departure",-1,standing.standing(w._scope,"packs/lantern.pack#chapter").get("value"))
 			if not h.result().ok: return
 		timing = load("res://tests/quest_time_cases.gd").new()
@@ -632,7 +651,11 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	var now: int = c.calendar.committed_ms(w._scope)
 	var source_people: Dictionary = c.civilians.persistence.snapshot()
 	var depart := func(e): events.append(e)
-	var finish := func(e): finished.append([e,facts(h),c.calendar.committed_ms(w._scope),w.spatial.point(),c.actors.vital_projection(w._scope,c.player_actor)])
+	var finish := func(e):
+		finished.append([e,facts(h),c.calendar.committed_ms(w._scope),w.spatial.point(),c.actors.vital_projection(w._scope,c.player_actor)])
+		if h.observations.has("travel_boundary"):
+			var invitations: RefCounted = c.factions.membership.recruitment
+			h.check("gate still held before arrival release",true,not c.gates.simulation() and invitations.waiting.size()==2 and invitations.queued.is_empty() and invitations.records.values().all(func(row):return row.status=="due"))
 	t.departed.connect(depart,CONNECT_ONE_SHOT)
 	t.finished.connect(finish,CONNECT_ONE_SHOT)
 	var interrupt: bool = h.stage in ["town-fast-interrupt","town-fast-quest-stop"]
@@ -769,6 +792,20 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 			var endpoint: int = c.calendar.committed_ms(w._scope)
 			h.observations.travel_endpoint = endpoint
 			h.check("only crossed boundary applies",true,(endpoint<h.observations.travel_boundary)==interrupt and c.factions.standing(w._scope,"packs/lantern.pack#chapter").value==(-1 if interrupt else 0))
+			var contacts: RefCounted = c.factions.membership.recruitment
+			for i in 90:
+				if contacts.records.values().all(func(row):return row.status in ["closed","blocked"]): break
+				await h.frames(1)
+			h.observations.invitations = contacts.records.duplicate(true)
+			h.check("pair after gate release",true,contacts.records.size()==2 and contacts.records.values().all(func(row):return row.status==("blocked" if interrupt else "closed")))
+			if interrupt:
+				var current: int = contacts.version
+				await h.frames(6)
+				h.check("no blocked retries",true,current==contacts.version and contacts.queued.is_empty() and contacts.recover(c.provider,w._scope))
+				await h.frames(4)
+				h.check("explicit recovery keeps exact claims",h.observations.invitations,contacts.records)
+			else:
+				h.check("two independent admissions",true,c.factions.membership.members.size()==2 and contacts.active.is_empty() and contacts.queued.is_empty() and contacts.waiting.is_empty())
 		if clue:
 			await h.frames(10)
 			var state: Dictionary = c.quests.view(clue)

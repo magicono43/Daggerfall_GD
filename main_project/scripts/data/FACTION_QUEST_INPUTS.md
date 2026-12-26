@@ -170,6 +170,44 @@ holds derived indexes only for its DATA lifetime. Rejected candidates drop
 them. A structural index never supplies runtime authorization.
 [Owner contract](../fact/STANDING.md) covers session and native state.
 
+## Membership rules
+
+Preserve the four existing guild fields. Optional `rules` must declare
+`"base":"membership-v1"`. Unspecified fields inherit the defaults below,
+including when the entire rules object is absent. A patch replaces the
+whole `fact_v1` field. Supply the complete intended policy.
+
+| Field | Default and validation |
+| --- | --- |
+| ranks | One pair per row. Stable ID and nonempty title. Default IDs are rank-0, rank-1 and so on, with numeric titles. IDs must be unique. |
+| admit, entry | [0,22,4] and index 0. Admission is independent of advancement. Standing ranges from −100 to 100. High and second use distinct permanent skills, both 0–100. |
+| review, select, retain | 28 positive whole world days. contiguous stops at first failure, highest permits a later passing row. −1 expels, a valid row index floors rank. |
+| requires | Empty. Map admit or an individual rank ID to [exact guild key, minimum stable rank ID]. Dependencies must resolve without cycles. |
+| capacity | One per group per set. Use the same positive integer across a group. |
+| resign, cooldown | true and zero. A positive integer holds reapplication until departure day plus this many days. |
+| recruit | Empty for ordinary admission. Otherwise declare all fields below. |
+
+Recruitment weights map one or more of `exterior-lock`, `pickpocket`,
+`theft`, `civilian-murder`, `watch-kill` to positive integers. `threshold`
+and `minutes` are positive integers. `context` accepts outside, town or
+anywhere. `quest` is the exact scheduled, giverless initiation definition.
+`retry` is −1 for permanent closure on failure or refusal, otherwise the
+nonnegative delay in game minutes before fresh deeds count. Use repeatable
+quests with retries. Authored success always closes the opportunity.
+Entry rank for this route is always zero. Whole-number policy limits are
+signed 32-bit except bounded rows and rank indices.
+
+DATA prepares guild, provider, rank and deed indexes on the final candidate.
+A policy conflict, broken exact reference, circular requirement or
+incompatible initiation prevents publication. The two pinned, hash-checked
+stock bindings are inspection-only exceptions. See
+[the author example](../mod/README.md#configure-a-hall-and-initiations).
+Classic membership policy is applied before overrides by
+`faction_guild_policy.gd`. Fighters 41, Mages 40, Thieves 42 and Brotherhood
+108 use their own faction. Halls 82 and 92 map to 21 and 26. Other temples
+and the ten knightly orders follow the adapter tables. Faction 510 has no
+stock guild authority.
+
 ## Access, validation and unavailable owners
 
 `lookup(registry,path,id)` returns detached structural records only after actual

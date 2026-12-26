@@ -66,7 +66,9 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		check("installed gates and loose offset",true,load("res://tests/classic_dungeon_cases.gd").install(self))
 		if not result().ok: return result()
 	if stage.begins_with("town-"):
-		if stage.begins_with("town-placed") and stage!="town-placed-inputs":
+		if FileAccess.file_exists(sandbox.path_join("membership")):
+			check("membership setup",true,load("res://tests/membership_cases.gd").install_membership(self))
+		elif stage.begins_with("town-placed") and stage!="town-placed-inputs":
 			check("placed package setup",true,load("res://tests/placed_cases.gd").setup(self))
 			if stage.begins_with("town-placed-quest"):
 				check("quest setup",true,load("res://tests/quest_play_cases.gd").install(self))
@@ -215,7 +217,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if result().ok: await _play()
 	elif stage == "remains-read":
 		await disposition.read_back(self)
-	elif FileAccess.file_exists(sandbox.path_join("standing-mismatch")):
+	elif FileAccess.file_exists(sandbox.path_join("standing-mismatch")) or (FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges()=="mismatch"):
 		if start_scenario():
 			await wait_entry()
 			await frames(6)
@@ -229,7 +231,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 	else:
 		var lights := case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")
 		var opened: bool
-		if stage=="town-placed-quest" and FileAccess.file_exists(sandbox.path_join("standing")):
+		if stage=="town-placed-quest" and (FileAccess.file_exists(sandbox.path_join("standing")) or FileAccess.file_exists(sandbox.path_join("membership")) and FileAccess.get_file_as_string(sandbox.path_join("membership")).strip_edges()=="write"):
 			var course = load("res://tests/created_entry_cases.gd").new()
 			course.host = host
 			course.core = core
@@ -242,7 +244,7 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 			course.creator.sandbox = sandbox
 			host.controller.settings.effective["media/creation_videos"] = false
 			await course.settle()
-			opened = await course.build("list","class-16") and await course.submit_game()
+			opened = await course.build("list","class-00" if FileAccess.file_exists(sandbox.path_join("membership")) else "class-16") and await course.submit_game()
 			check("created applicant",true,opened)
 		else: opened = start_scenario("","ph-portable-lights" if lights else "")
 		if opened:
@@ -431,10 +433,12 @@ func _approach(opening := false, checkpoint := Vector3.INF) -> bool:
 	if stage == "journey": return await _journey()
 	var loc: Node = shell.dungeon_assembly
 	var scope: String = core.snapshot().session
-	var door := _door()
-	if not door.ok: return false
-	var point: Vector3 = door.position-core.world.spatial.translation+door.normal*1.45
-	point.y = 39.32
+	var point := checkpoint
+	if not point.is_finite():
+		var door := _door()
+		if not door.ok: return false
+		point = door.position-core.world.spatial.translation+door.normal*1.45
+		point.y = 39.32
 	if stage == "origin-physical": point = Vector3(42.25,26.52,-27.86)
 	if opening: point = Vector3(12.75,0.91,-41.8)
 	if checkpoint.is_finite(): point = checkpoint
@@ -638,6 +642,9 @@ func _play() -> void:
 			return
 		if stage.begins_with("town-crowd"):
 			await load("res://tests/civilian_cases.gd").new().outside(self)
+			return
+		if FileAccess.file_exists(sandbox.path_join("membership")):
+			await load("res://tests/membership_cases.gd").new().hall(self)
 			return
 		if stage.begins_with("town-placed"):
 			await load("res://tests/placed_cases.gd").new().outside(self)
@@ -1190,6 +1197,9 @@ func _reader() -> void:
 			if result().ok: await load("res://tests/civilian_cases.gd").new().restored(self)
 			return
 		if stage=="town-placed-quest-read":
+			if FileAccess.file_exists(sandbox.path_join("membership")):
+				if result().ok: await load("res://tests/membership_cases.gd").new().reader(self)
+				return
 			if result().ok: await load("res://tests/quest_play_cases.gd").new().play(self,load("res://tests/placed_cases.gd").new())
 			return
 		if stage=="town-placed-drain" and result().ok:
@@ -1265,7 +1275,11 @@ func _incompatible() -> void:
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
 	if stage=="town-placed-quest-read":
 		check("missing exact standing rejected","invalid_standing",observations.incompatible.get("result",{}).get("failure_kind"))
-		check("failure preserves current world and character",true,before==_facts() and random==core.randomness.snapshot().sources and core.factions.standing(scope,"packs/lantern.pack#unrelated").get("value")==4)
+		check("failure preserves current world and character",true,before==_facts() and random==core.randomness.snapshot().sources)
+		if FileAccess.file_exists(sandbox.path_join("membership")):
+			check("no imported memberships",true,core.factions.membership.members.is_empty())
+		else:
+			check("prior standing intact",4,core.factions.standing(scope,"packs/lantern.pack#unrelated").get("value"))
 		return
 	if stage in ["rdb-changed","town-changed"]:
 		check("changed required binding refused at preflight",true,observations.incompatible.get("result",{}).get("failure_kind") in ["unavailable_content","invalid_local_world"])

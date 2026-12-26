@@ -332,6 +332,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	placed_people = preload("res://scripts/npc/placed_people.gd").new(self)
 	factions = preload("res://scripts/fact/standing.gd").new(self)
 	retiring.connect(factions.retire)
+	gates.changed.connect(factions.membership.recruitment.wake)
+	world.crossing.finished.connect(factions.membership.recruitment.wake)
 	quests = preload("res://scripts/quest/runtime.gd").new(self)
 	retiring.connect(quests.retire)
 	quest_members = preload("res://scripts/loc/quest_members.gd").new(self)

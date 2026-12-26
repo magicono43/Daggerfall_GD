@@ -111,7 +111,8 @@ func exercise(a,play) -> void:
 	a.check("optional","unaffiliated",query("affiliation",{"mode":"none"}).kind)
 	a.check("broken speaker",false,f.reaction(scope,{"ok":true,"kind":"unaffiliated","id":"broken"}).ok)
 	a.check("missing explicit reference",false,query("affiliation",{"mode":"exact","id":true}).ok)
-	var saved := {"schema":f.VERSION,"values":f._values.duplicate(),"boundary":f.boundary,"social":f._social.duplicate(),"reaction":f._reaction}
+	var saved := {"schema":f.VERSION,"values":f._values.duplicate(),"boundary":f.boundary,"social":f._social.duplicate(),"reaction":f._reaction,
+		"membership":F.Native.capture(f.membership)}
 	a.check("complete payload",true,f.save_validate(saved).ok)
 	saved.values.erase(ISSUER)
 	a.check("removed target refused",false,f.save_validate(saved).ok)
@@ -161,7 +162,7 @@ func exercise(a,play) -> void:
 			write(pair[0],n)
 			var status: Dictionary = f.qualify(scope,pair[0])
 			a.check("permanent thresholds %s %d"%[pair[0],n],-1 if n<0 else pair[1] if n>=10 else 0,status.get("qualified"))
-	a.check("separate contexts",true,f.qualify(scope,OTHER).variant=="west" and f.qualify(scope,ISSUER,"vampire").set=="vampire" and f.qualify(scope,ISSUER).kind=="nonmember")
+	a.check("separate contexts",true,f.qualify(scope,OTHER).variant=="west" and f.qualify(scope,ISSUER).set=="ordinary" and f.qualify(scope,ISSUER).kind=="nonmember")
 	if not a.result().ok: return
 	a.check("settled movement for skill source",true,play.shell.ground.retry_activity().ok)
 	if not a.result().ok or not _boost(a): return

@@ -12,3 +12,23 @@ text-catalog-v1,text-token-v1,hud,en,placed.muted,add,en,false,false,,false,This
 text-catalog-v1,text-token-v1,hud,en,placed.reserved,add,en,false,false,,false,This person is occupied.
 text-catalog-v1,text-token-v1,hud,en,placed.busy,add,en,false,false,,false,Finish your current conversation.
 text-catalog-v1,text-token-v1,hud,en,placed.stale,add,en,false,false,,false,This offer has changed. Speak to the person again.
+text-catalog-v1,text-token-v1,hud,en,guild.apply,add,en,false,false,,false,Join Guild
+text-catalog-v1,text-token-v1,hud,en,guild.leave,add,en,false,false,,false,Resign
+text-catalog-v1,text-token-v1,hud,en,guild.talk,add,en,false,false,,false,Talk
+text-catalog-v1,text-token-v1,hud,en,guild.exit,add,en,false,false,,false,Exit
+text-catalog-v1,text-token-v1,hud,en,guild.join,add,en,false,false,guild:string:plain,false,Are you interested in joining {guild:string:plain}?
+text-catalog-v1,text-token-v1,hud,en,guild.resign,add,en,false,false,guild:string:plain,false,Resign from {guild:string:plain}? You will lose member access. Your standing and accepted quests will remain.
+text-catalog-v1,text-token-v1,hud,en,guild.conflict,add,en,false,false,guild:string:plain,false,You must resign from your current order before joining {guild:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,guild.cooldown,add,en,false,false,guild:string:plain,false,It is too soon to rejoin {guild:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,guild.standing,add,en,false,false,,false,Your reputation is too low.
+text-catalog-v1,text-token-v1,hud,en,guild.skills,add,en,false,false,,false,Your skills do not yet qualify you.
+text-catalog-v1,text-token-v1,hud,en,guild.prerequisite,add,en,false,false,,false,You do not meet the other requirements for membership.
+text-catalog-v1,text-token-v1,hud,en,guild.resigned,add,en,false,false,guild:string:plain,false,You have resigned from {guild:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,guild.expelled,add,en,false,false,guild:string:plain,false,You no longer meet the requirements of {guild:string:plain}. You have been expelled.
+text-catalog-v1,text-token-v1,hud,en,guild.joined,add,en,false,false,guild:string:plain|rank:string:plain,false,Welcome to {guild:string:plain}. Your rank is {rank:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,guild.promoted,add,en,false,false,guild:string:plain|rank:string:plain,false,Congratulations. You have been promoted to {rank:string:plain} in {guild:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,guild.demoted,add,en,false,false,guild:string:plain|rank:string:plain,false,You have been demoted to {rank:string:plain} in {guild:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,guild.exception,add,en,false,false,,false,This order does not permit resignation.
+text-catalog-v1,text-token-v1,hud,en,guild.blocked,add,en,false,false,guild:string:plain,false,The invitation from {guild:string:plain} could not be delivered. Its quest is unavailable.
+text-catalog-v1,text-token-v1,hud,en,guild.initiated,add,en,false,false,guild:string:plain,false,You have been admitted to {guild:string:plain}.
+text-catalog-v1,text-token-v1,hud,en,guild.failed,add,en,false,false,guild:string:plain,false,Your invitation from {guild:string:plain} has ended.

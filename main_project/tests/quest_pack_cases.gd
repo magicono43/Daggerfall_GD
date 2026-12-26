@@ -227,9 +227,13 @@ func exercise(audit: RefCounted) -> void:
 	var repair: bool = audit.fixture.stage == "quest-repair"
 	var before := facts(core)
 	var path := install(c.mods.root,repair)
+	var guild_repair: bool = audit.fixture.stage=="quest-membership-repair"
+	if guild_repair: load("res://tests/guild_repair.gd").install(self,c.mods.root,path,true)
+	elif audit.fixture.stage.begins_with("quest-membership"): load("res://tests/membership_owner_cases.gd").install_guilds(self,c.mods.root,path,audit.fixture.stage.ends_with("-growth"))
 	if audit.fixture.stage in ["quest-fact","quest-fact-growth"]: load("res://tests/quest_fact_cases.gd").install(self,c.mods.root,path,audit.fixture.stage=="quest-fact-growth")
 	if audit.fixture.stage in ["quest-execute","quest-time"]: runnable(c.mods.root,false)
 	if not press("Rescan Mods") or not press("Enable · lantern.pack"): return
+	if guild_repair and not press("Enable · night.pack"): return
 	if repair:
 		if not press("Enable · night.pack"): return
 		if not press("Disable · lantern.pack"): return
@@ -243,6 +247,7 @@ func exercise(audit: RefCounted) -> void:
 	c.select_folder(audit.fixture.classic_source)
 	await audit.wait_route()
 	audit.observations.setup_preparation = _registry.timings.duplicate(true)
+	if guild_repair and not await load("res://tests/guild_repair.gd").recover(self,c,path): return
 	if repair:
 		if not await _recover(c,path): return
 	check("setup prepared","optional_setup",c.route)
@@ -307,6 +312,9 @@ func exercise(audit: RefCounted) -> void:
 		check("session query inert",session,facts(core))
 		if audit.fixture.stage in ["quest-fact","quest-fact-growth"] and audit.result().ok:
 			load("res://tests/quest_fact_cases.gd").new().exercise(audit,play)
+		if guild_repair: load("res://tests/guild_repair.gd").validate(audit,core)
+		elif audit.fixture.stage.begins_with("quest-membership") and audit.result().ok:
+			load("res://tests/membership_owner_cases.gd").new().exercise(audit,play)
 		if audit.fixture.stage=="quest-time" and audit.result().ok:
 			load("res://tests/quest_time_cases.gd").new().exercise(audit,play)
 		if audit.fixture.stage=="quest-execute":
