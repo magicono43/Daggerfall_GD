@@ -30,6 +30,10 @@ Use these repository skills over same-named profile copies. Combine applicable
 workflows, reading each skill or shared section once while current. Skills
 grant no extra scope. Shared rules apply even outside IMP assignments.
 
+Default to one agent. For explicitly requested delegation, follow the
+[coordination guide](design_docs/development/AGENT_DELEGATION.md).
+Parallel tool calls and handoff preparation grant no delegation authority.
+
 | Work | Read when applicable |
 | --- | --- |
 | Increment delivery or authorized checkpoint | [implement-increment](.agents/skills/implement-increment/SKILL.md) |

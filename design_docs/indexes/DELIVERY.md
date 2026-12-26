@@ -13,6 +13,7 @@ user acceptance are separate.
 | --- | --- |
 | Which slice comes next? | [Roadmap](../development/ROADMAP.md) · [Critical path](../development/ROADMAP.md#critical-path) · [Implementation sequence](../development/IMPLEMENTATION_READINESS.md#implementation-sequence) |
 | What does this task cover? | [Backlog](../development/TASK_BACKLOG.md) · [Scope and handoff](../development/TASK_BACKLOG.md#scope-and-task-handoff) · [Exclusions](../development/TASK_BACKLOG.md#recorded-exclusions) |
+| How should delegated work be coordinated? | [Agent delegation](../development/AGENT_DELEGATION.md) |
 | What must already work? | [Dependency graph](../development/DEPENDENCY_GRAPH.md) · [Direct prerequisites](../development/DEPENDENCY_GRAPH.md#direct-task-prerequisites) · [Cycles and staged checks](../development/DEPENDENCY_GRAPH.md#runtime-cycles-and-staged-checks) |
 | Which gates remain? | [Readiness](../development/IMPLEMENTATION_READINESS.md) · [Per-task review](../development/IMPLEMENTATION_READINESS.md#per-task-review) · [Acceptance and execution gates](../development/IMPLEMENTATION_READINESS.md#acceptance-and-execution-gates) |
 | Which milestone applies? | [Milestones](../development/MILESTONES.md) · [M1](../development/MILESTONES.md#m1) · [M2](../development/MILESTONES.md#m2) · [M3](../development/MILESTONES.md#m3) · [M4](../development/MILESTONES.md#m4) · [M5](../development/MILESTONES.md#m5) |
