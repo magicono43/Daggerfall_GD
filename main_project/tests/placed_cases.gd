@@ -281,6 +281,10 @@ static func setup(h, repair := false) -> bool:
 	var content := file_input("InnStaff/staff.json")
 	var policy: Dictionary = content.entries[0].value.placed
 	var loose := file_input("inn_staff_loose.json")
+	if FileAccess.file_exists(h.sandbox.path_join("standing")):
+		policy.slots[CLERK_OVERRIDE].affiliation = {"mode":"exact","id":"packs/lantern.pack#neighbor"}
+		policy.slots[EXTRA_PERSON].affiliation = {"mode":"exact","id":"packs/lantern.pack#neighbor"}
+		loose.entries[0].value.placed.slots[CLERK_OVERRIDE].affiliation = {"mode":"exact","id":"packs/lantern.pack#chapter"}
 	if h.stage=="town-placed-invalid" and not repair:
 		var clash: Dictionary = policy.slots[CLERK_OVERRIDE].duplicate(true)
 		clash.erase("service")
@@ -431,6 +435,10 @@ func outside(h) -> void:
 		return
 	if not await _occupied_cost(h): return
 	if h.stage=="town-placed-quest":
+		if FileAccess.file_exists(h.sandbox.path_join("standing")):
+			if not load("res://tests/quest_fact_cases.gd").new().writer(h,self): return
+			await h._save("occupied")
+			return
 		if await h._save("occupied"): await load("res://tests/quest_play_cases.gd").new().play(h,self)
 		return
 	if h.stage in ["town-placed-property","town-placed-mod"]:

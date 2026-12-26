@@ -49,6 +49,8 @@ func install(root: String, repair: bool) -> String:
 	write(root.path_join("Overrides/night.json"),patch([edit({"notes":"Loose"})]))
 	return path
 
+var standing := false
+var fixed_id := "fixed"
 var deaths := false
 var group := false
 func runnable(root: String, overlays: bool, sites := false, travel := false, resources := "") -> void:
@@ -61,6 +63,12 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 	for id: String in ["errand","return","modes","monitor","hats","courier","receipt","crossing","closing","hourglass","parent","child","route"]:
 		var text := FileAccess.get_file_as_string(ROOT+"../"+id+".txt").strip_edges()
 		body.entries.append({"id":id,"value":Inputs.from_text("quest",text).value})
+	if standing:
+		var added: Array = load("res://tests/quest_fact_cases.gd").additions()
+		added[2].id = fixed_id
+		added[2].value.fact_v1.normalize = true
+		added.reverse()
+		body.entries.append_array(added)
 	if sites:
 		for id in ["gate","threshold","scout","member"]:
 			var script := FileAccess.get_file_as_string(ROOT+"../"+id+".txt").strip_edges()
@@ -108,6 +116,18 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 	var night_pack := {"domain":Inputs.DOMAIN,"path":ZIP,"operation":"add","entries":[{"id":"night","value":night.value}]}
 	var installed := []
 	var loose := []
+	if standing:
+		var facts = load("res://tests/quest_fact_cases.gd")
+		var chapter: Dictionary = facts.entry("chapter",facts.FIGHTERS,-1).value.data
+		chapter.metadata.name = "Guild clerks"
+		installed.append({"id":"chapter","value":{"data":chapter}})
+		var custom: Dictionary = facts.Catalog.Guild.duplicate(true)
+		custom.group = "clerks"
+		custom.skills = ["long-blade","axe","archery","short-blade","blunt-weapon","dodging","critical-strike","hand-to-hand"]
+		custom.variant = "east"
+		custom.rows = [[-1,10,10],[0,11,10]]
+		loose.append({"id":"chapter","value":{"fact_v1":{"guild":custom}}})
+		loose.append({"id":fixed_id,"value":{"fact_v1":{"normalize":false}}})
 	if source.has("tower"):
 		var castle: String = source.tower.text.replace("32.6,-42.2","32.6,-42.3")
 		castle = castle.replace('"credit":"any"','"credit":"player"')
@@ -207,6 +227,7 @@ func exercise(audit: RefCounted) -> void:
 	var repair: bool = audit.fixture.stage == "quest-repair"
 	var before := facts(core)
 	var path := install(c.mods.root,repair)
+	if audit.fixture.stage in ["quest-fact","quest-fact-growth"]: load("res://tests/quest_fact_cases.gd").install(self,c.mods.root,path,audit.fixture.stage=="quest-fact-growth")
 	if audit.fixture.stage in ["quest-execute","quest-time"]: runnable(c.mods.root,false)
 	if not press("Rescan Mods") or not press("Enable · lantern.pack"): return
 	if repair:
@@ -284,6 +305,8 @@ func exercise(audit: RefCounted) -> void:
 		audit.measure_quest_reads(core.actors.definitions)
 		check("ordinary session same definition",definition,Q.read(core.actors.definitions,_ticket,"definition",ID).value)
 		check("session query inert",session,facts(core))
+		if audit.fixture.stage in ["quest-fact","quest-fact-growth"] and audit.result().ok:
+			load("res://tests/quest_fact_cases.gd").new().exercise(audit,play)
 		if audit.fixture.stage=="quest-time" and audit.result().ok:
 			load("res://tests/quest_time_cases.gd").new().exercise(audit,play)
 		if audit.fixture.stage=="quest-execute":

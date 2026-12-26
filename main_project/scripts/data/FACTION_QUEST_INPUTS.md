@@ -136,6 +136,40 @@ policy is selected. Shared p1/p2/p3/id references remain source parameters until
 the real table consumers validate them; in particular spell index 58 never picks
 one accepted spell collision arbitrarily.
 
+## FACT gameplay publication
+
+IMP-032 adds one optional top-level `fact_v1` object to faction records only.
+The eight-field `data` object and structural APIs are unchanged. A patch
+replaces the entire policy. Omitted fields have the defaults below.
+[Examples](../mod/README.md#attach-a-faction-to-a-clerk) use the same
+envelope as other DATA contributions.
+
+| Field | Meaning |
+| --- | --- |
+| normalize | Boolean, default true. False exempts this entry from calendar drift. |
+| region | Exact geography region key, or empty for no region. Otherwise use the one-based source value. Missing and −1 have no region. 63–71 on vampire records are source territories outside MAPS. |
+| guild | Empty or complete object with stable group and variant, at least two distinct permanent skill IDs, and nonempty ordered rows of [minimum standing, high skill, second skill]. Component thresholds cannot decrease. Skills are 0–100 and high ≥ second. |
+| provider | Exact faction key with guild policy, by default self for a guild and empty otherwise. Empty explicitly disables provision. No name, parent, shop class or first-child selection. |
+
+The gameplay index checks the final directed graph, defaults −100…100,
+social group −1…10 and positive canonical integer aliases. Stock regional
+requirements come from the source tuples (type, social, guild) (15,0,4)
+and (14,3,15), independently of winning display names. Each required key
+has exactly one candidate. Additional roles must also be unambiguous.
+Map-eligible settlement regions need both roles. Authored regional slots
+need a matching role for the location. Missing
+affiliation closes the affected interaction or room. The raw placement and
+the separate building and service authorizations remain unchanged.
+
+Use `fact/catalog.gd::read(defs,ticket,kind,key)` for detached alias,
+existence (`exists`), narrow reaction targets (`reaction`),
+identity (including sorted children and the immediate-parent-first walk),
+filter (region/type/social/group), affiliation or guild results. Only the
+standing owner needs the initial defaults projection. The registered adapter
+holds derived indexes only for its DATA lifetime. Rejected candidates drop
+them. A structural index never supplies runtime authorization.
+[Owner contract](../fact/STANDING.md) covers session and native state.
+
 ## Access, validation and unavailable owners
 
 `lookup(registry,path,id)` returns detached structural records only after actual

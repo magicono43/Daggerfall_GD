@@ -47,7 +47,7 @@ func _reason(f: Dictionary) -> String:
 		"activation_failed": return "child"
 		"cancel_refused": return "cancel"
 		"inventory_unavailable": return "inventory"
-		"resource_unavailable","global_unavailable": return "resource"
+		"resource_unavailable","global_unavailable","faction_unavailable": return "resource"
 	if f.phase=="cleanup": return "cleanup"
 	if f.get("command")=="@quest:say": return "message"
 	return "closing" if f.phase=="finalization" else "action"

@@ -452,6 +452,9 @@ func _bind(call: Dictionary) -> void:
 			"place-type":
 				value = number(token)
 				valid = i==1 and value>=0 and value<={"settlement":31,"exterior":31,"building":255,"dungeon":254}.get(call.args[0],-1)
+			"minimum":
+				valid = token.is_valid_int() and token==str(int(token)) and int(token)>=-2147483648 and int(token)<=2147483647
+				value = int(token) if valid else 0
 			"quantity":
 				value = number(token,1)
 				valid = value > 0
@@ -591,6 +594,10 @@ func _validate_bindings() -> void:
 			var cmd: Dictionary = task.commands[n]
 			_span = _spans["command:%s:%d"%[task.id,n]]
 			if cmd.id=="@quest:clicked": clicked = cmd.args[0].value
+			if cmd.id in ["@quest:standing","@quest:reaction"]:
+				if _model.policy.giver!="required" or task.mode not in ["event","rising","continuous"]: _error("unsupported",cmd.id,"required issuer and leading condition")
+				if cmd.id=="@quest:reaction" and (task.mode!="event" or _model.resources.get(clicked,{}).get("selector")!="giver"):
+					_error("unsupported",cmd.id,"preceding click on giver")
 			if cmd.id in ["@quest:used","@quest:recovered","@quest:dropped"]:
 				var role: String = cmd.args[0].value
 				var binding: Dictionary = _model.resources[role].get("bound",{})

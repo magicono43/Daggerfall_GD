@@ -1,6 +1,6 @@
-**2026-12-24 · [IMP-029 Increment 2 accepted](evidence/IMP-029-2-RESOURCES-2026-12-24.md#user-acceptance).**
-[Increment 3](handoffs/IMP-029-INCREMENT-3-PROMPT.md) connects confirmed
-deaths to quest credit, corpse readiness and cleanup. Parent IMP-029 and M3 remain open.
+**2026-12-25 · [IMP-029 Increment 3 and parent accepted](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance).**
+[IMP-032 Increment 1](evidence/IMP-032-1-STANDING-2026-12-25.md) is implemented for user review.
+IMP-030 still requires parent IMP-032. M3 remains open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
 Quest resource binding has its listed prerequisites.
@@ -847,7 +847,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-028 Increment 4 and parent | User accepted [fault recovery and IMP-028](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance) through `a3c543cf`. Later providers and native QUEST restore remain open. |
 | IMP-029 Increment 1 | User accepted [sites and markers](evidence/IMP-029-1-SITES-2026-12-24.md#user-acceptance) through `aefd4d49`. The [listed prerequisites](tasks/IMP-029.md#prerequisites-and-proposed-integration) are satisfied. |
 | IMP-029 Increment 2 | User accepted [resources and owners](evidence/IMP-029-2-RESOURCES-2026-12-24.md#user-acceptance) through `bf9e5ffd`. |
-| IMP-029 Increment 3 | [Death and cleanup](handoffs/IMP-029-INCREMENT-3-PROMPT.md) is [implemented for user review](evidence/IMP-029-3-DEATH-2026-12-24.md). Native quest restore remains with IMP-038. |
+| IMP-029 Increment 3 and parent | User accepted [death and cleanup and IMP-029](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance) through `8370db61`. Native quest restore remains with IMP-038. |
+| IMP-032 Increment 1 | [Identity and standing](evidence/IMP-032-1-STANDING-2026-12-25.md) implemented. Acceptance pending. The [four listed prerequisites](tasks/IMP-032.md#prerequisites-and-proposed-integration) are accepted. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

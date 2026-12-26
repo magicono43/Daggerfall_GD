@@ -622,6 +622,10 @@ On 2026-12-24 the user accepted [IMP-026 Increment 3](evidence/IMP-026-3-NOTES-2
 at `cf7b9993`, then [Increment 4 and IMP-026](evidence/IMP-026-4-WORLD-2026-12-24.md#user-acceptance)
 through `2eeae8da`. [IMP-038](tasks/IMP-038.md) retains the combined
 quest, faction and world restore checks.
+The user accepted [IMP-028](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance)
+on 2026-12-24 and [IMP-029](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance)
+on 2026-12-25. [IMP-032 Increment 1](evidence/IMP-032-1-STANDING-2026-12-25.md)
+is implemented for user review. IMP-030 still requires parent IMP-032.
 The full [campaign opening](tasks/IMP-036.md) depends on later M3 work.
 
 **Playable locations and maps.** Use a created character in ordinary play.

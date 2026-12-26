@@ -215,13 +215,37 @@ func run(h: Control, fixture: Dictionary) -> Dictionary:
 		if result().ok: await _play()
 	elif stage == "remains-read":
 		await disposition.read_back(self)
+	elif FileAccess.file_exists(sandbox.path_join("standing-mismatch")):
+		if start_scenario():
+			await wait_entry()
+			await frames(6)
+			player = core.saves.current_character()
+			check("live session for rejection",true,core.snapshot().ready)
+			if result().ok: await _incompatible()
 	elif stage=="town-placed-quest-read" or (stage.begins_with("area-") and stage != "area-policy") or stage in ["rdb-markers","rdb-markers-read","rdb-markers-mod","rdb-markers-repair","town-world-read","town-world-grab","town-world-guard","town-world-many","town-world-away","town-world-picked","town-world-expire","town-notes-read","rdb-read","rdb-actions","rdb-strike","rdb-continue","rdb-outside","town-auto-read","town-map-read","town-map-mod-read","town-fast-reader","town-fast-mod-read","town-crowd-reader","town-crowd-inside","town-placed-recovery","town-placed-drain","town-placed-empty","town-placed-read","town-crowd-mod-read","town-street","town-room","town-failure","town-effect","town-loss","reader","outside","returned","origin-view","origin-reload"]:
 		var restore_started := Time.get_ticks_usec()
 		await _reader()
 		observations.reader_usec = Time.get_ticks_usec()-restore_started
 	else:
 		var lights := case_mode.begins_with("lights-") or case_mode.begins_with("expiry-")
-		if start_scenario("","ph-portable-lights" if lights else ""):
+		var opened: bool
+		if stage=="town-placed-quest" and FileAccess.file_exists(sandbox.path_join("standing")):
+			var course = load("res://tests/created_entry_cases.gd").new()
+			course.host = host
+			course.core = core
+			course.shell = shell
+			course.sandbox = sandbox
+			course.stage = stage
+			course.checks = checks
+			course.observations = observations
+			core.terminal.connect(func(_result): course.ready_at = Time.get_ticks_usec(),CONNECT_ONE_SHOT)
+			course.creator.sandbox = sandbox
+			host.controller.settings.effective["media/creation_videos"] = false
+			await course.settle()
+			opened = await course.build("list","class-16") and await course.submit_game()
+			check("created applicant",true,opened)
+		else: opened = start_scenario("","ph-portable-lights" if lights else "")
+		if opened:
 			await wait_entry()
 			await frames(6)
 			check("ordinary usable entry",true,core.snapshot().ready and core.gates.simulation())
@@ -1233,12 +1257,16 @@ func _incompatible() -> void:
 	var before := _facts()
 	var random: Dictionary = core.randomness.snapshot().sources
 	if stage == "rdb-changed": await load_slot(expected["rdb-read"].identity)
-	elif stage == "town-changed": await load_slot(expected.occupied.identity)
+	elif stage in ["town-changed","town-placed-quest-read"]: await load_slot(expected.occupied.identity)
 	elif stage in ["quick-changed","lights-changed"]: await load_slot(expected.reader.identity)
 	else: await load_slot(expected.returned.identity if stage in ["high-changed","poison-changed"] else expected.outside.identity)
 	check("changed return binding refused before replacing live world",true,core.snapshot().ready and core.snapshot().session == scope and root == shell.dungeon_assembly._live)
 	check("incompatible recovery preserves source and pause",true,pose == shell.placement.snapshot().position and not core.gates.simulation())
 	observations.incompatible = core._receipts.get(core.last_intent.id,{})
+	if stage=="town-placed-quest-read":
+		check("missing exact standing rejected","invalid_standing",observations.incompatible.get("result",{}).get("failure_kind"))
+		check("failure preserves current world and character",true,before==_facts() and random==core.randomness.snapshot().sources and core.factions.standing(scope,"packs/lantern.pack#unrelated").get("value")==4)
+		return
 	if stage in ["rdb-changed","town-changed"]:
 		check("changed required binding refused at preflight",true,observations.incompatible.get("result",{}).get("failure_kind") in ["unavailable_content","invalid_local_world"])
 		check("refusal keeps original facts",true,before == _facts() and random == core.randomness.snapshot().sources)

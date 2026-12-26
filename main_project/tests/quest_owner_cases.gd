@@ -70,12 +70,63 @@ func exercise(audit: RefCounted) -> void:
 	check("malformed predicate rejected",false,parse("Quest: Bad\nQRC:\nQBN:\nvariable x\nwhen x and").ok)
 	check("forward message and variable",true,parse("Quest: Wait\nQRC:\nMessage: 5\n ready\n\nQBN:\nsetvar later\nsay 5\nvariable later").ok)
 	check("native explicit role required",false,parse(text.replace("operation @quest:give@1 reward","give pc reward")).ok)
+	_factions(audit.host.controller.providers.definitions)
 	_resource_cases()
 	_sites()
 	_providers()
 	_lists(audit.host.controller.providers.definitions,body)
 	_story_cases(audit.host.controller.providers.definitions)
 	audit.observations.quest_complete = true
+
+func _factions(registry: RefCounted) -> void:
+	var cases = load("res://tests/quest_fact_cases.gd")
+	var text := FileAccess.get_file_as_string(ROOT+"standing.txt")
+	check("standing script",true,parse(text).ok)
+	for swap in [["standing@1 0","standing@1 2.5"],["reaction@1 -20","reaction@1 -2147483649"],["required deferred","giverless deferred"],["Person sender giver",'Person sender bound {"slot":"packs/inn.staff#assistant"}']]:
+		check("reject "+swap[1],false,parse(text.replace(swap[0],swap[1])).ok)
+	var zip := {"provider":"night.pack","file":"rules.json","version":"1.0.0"}
+	var patch := {"domain":Inputs.DOMAIN,"path":PACK,"operation":"patch","entries":[{"id":"chapter","value":{"fact_v1":{"normalize":false}}}]}
+	var source := {"domain":Inputs.DOMAIN,"path":PACK,"operation":"add","entries":cases.additions()}
+	for target in ["absent","standing","neighbor"]:
+		source.entries[1].value.data.parent.id = target
+		var initial := _apply(registry,{},source)
+		if not initial.ok:
+			check("valid envelope",true,false)
+			return
+		var edited: Dictionary = registry.apply_contribution(initial.resources,JSON.stringify(patch).to_utf8_buffer(),zip)
+		check("dependent policy",true,edited.ok)
+		if not edited.ok: return
+		var graph := Inputs.graph(edited.resources)
+		if target!="neighbor":
+			check("original reference source "+target,true,not graph.ok and graph.issues[0].provider.provider=="lantern.pack" and graph.issues[0].field=="data" and graph.issues[0].code==("missing" if target=="absent" else "wrong_kind"))
+			continue
+		var index := preload("res://scripts/fact/catalog.gd").new()
+		var records := Inputs.catalog(edited.resources)
+		check("repair preserves override",true,graph.ok and index.build(records,graph,{}).is_empty() and index.exempt.has(cases.ISSUER) and records[cases.ISSUER].fields.fact_v1.provider=="night.pack")
+		var removal := {"domain":Inputs.DOMAIN,"path":PACK,"operation":"replace","entries":[source.entries[1]]}
+		var replacement: Dictionary = registry.apply_contribution(initial.resources,JSON.stringify(removal).to_utf8_buffer(),zip)
+		check("broken target tracked",true,replacement.ok and Inputs.graph(replacement.resources).issues[0].target_provider.get("provider")=="night.pack")
+		for invalid in [{"normalize":0},{"guild":{"group":"a","variant":"b","skills":["axe","axe"],"rows":[[0,22,4]]}},{"guild":{"group":"a","variant":"b","skills":["axe","archery"],"rows":[[0,22,4],[-1,23,5]]}},{"unknown":true}]:
+			var bad := patch.duplicate(true)
+			bad.entries.append({"id":"neighbor","value":{"fact_v1":invalid}})
+			check("late invalid policy atomic",true,not registry.apply_contribution(initial.resources,JSON.stringify(bad).to_utf8_buffer(),zip).ok and not Inputs.catalog(initial.resources)[cases.ISSUER].value.fact_v1.has("normalize"))
+	for problem in ["alias","cycle","roles","missing","bounds","provider"]:
+		var rows: Array = cases.additions().slice(0,2)
+		var required := {}
+		match problem:
+			"alias":
+				for row in rows: row.value.mappings = ["faction:10"]
+			"cycle": rows[0].value.data.parent = Inputs.ref(PACK,"chapter")
+			"roles","missing":
+				required["people/"+cases.REGION] = cases.ISSUER
+				if problem=="roles":
+					for row in rows: row.value.data.metadata = {"type":15,"name":"Same","sgroup":0,"ggroup":4,"region":18}
+			"bounds": rows[0].value.data.defaults.rep = -101
+			"provider": rows[0].value.fact_v1 = {"provider":PACK+"#absent"}
+		var input := _apply(registry,{},source.merged({"entries":rows},true))
+		var graph := Inputs.graph(input.resources)
+		var issues: Array = graph.issues if not graph.ok else preload("res://scripts/fact/catalog.gd").new().build(Inputs.catalog(input.resources),graph,required)
+		check("reject "+problem,true,not issues.is_empty() and (problem!="roles" or issues.size()==2))
 
 func _resource_cases() -> void:
 	var text := FileAccess.get_file_as_string(ROOT+"dispatch.txt")

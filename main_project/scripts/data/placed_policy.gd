@@ -13,7 +13,7 @@ const VERSION := "rmb-person-v1"
 const CAPABILITIES := ["sell","sell-repair","bank","inn","guild","train","dialogue"]
 const FLAGS := ["ownership","faction","quest","permission"]
 const PARTS := ["slots","regions","banks","merchants","fixtures","furniture"]
-const LOOK := ["name","bank","art","dialogue","faction"]
+const LOOK := ["name","bank","art","dialogue","faction","affiliation"]
 var furniture := {}
 var rooms := {}
 var settings: Dictionary
@@ -79,6 +79,17 @@ static func _look(v: Dictionary) -> bool:
 	if v.has("name") and (not v.name is String or v.name.strip_edges().is_empty() or v.name.length()>256 or v.name.contains("\n") or v.name.contains("\r")): return false
 	if v.has("bank") and (not v.bank is String or (not v.bank in Civil.PEOPLE and not Civil.bank_id(v.bank))): return false
 	if v.has("faction") and not N.integer(v.faction,0,65535): return false
+	if v.has("affiliation"):
+		var a: Variant = v.affiliation
+		if not a is Dictionary: return false
+		match a.get("mode"):
+			"exact":
+				if a.size()!=2 or not Geo.valid_ref(a.get("id")): return false
+			"none":
+				if a.size()!=1+int(a.has("social")) or not N.integer(a.get("social",-1),-1,10): return false
+			"people","court","building","classic":
+				if a.size()!=1: return false
+			_: return false
 	return v.get("dialogue",true) is bool and (not v.has("art") or art(v.art))
 
 static func _hours(v: Variant) -> bool:

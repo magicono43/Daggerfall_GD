@@ -332,7 +332,10 @@ func current(token: Dictionary) -> bool:
 
 func subject(token: Dictionary) -> Dictionary:
 	if not current(token): return {}
-	return actors[token.actor].person.duplicate(true).merged(token).merged({"town":town,"region":site.region})
+	var defs: RefCounted = _core.get_ref().actors.definitions
+	var affiliation := preload("res://scripts/fact/catalog.gd").read(defs,defs.content_ticket(),"affiliation",{"mode":"people","region":site.region})
+	if not affiliation.ok: return {}
+	return actors[token.actor].person.duplicate(true).merged(token).merged({"town":town,"region":site.region,"affiliation":affiliation})
 
 func interact(owner: RefCounted, token: Dictionary, mode: String) -> bool:
 	if owner!=_core.get_ref().interactions or mode not in ["info","grab","talk"] or not current(token) or _provider==null: return false

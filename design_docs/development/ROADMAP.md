@@ -64,8 +64,10 @@ on 2026-12-24 through `a3c543cf`, clearing the remaining prerequisite for
 [quest resource binding](tasks/IMP-029.md). The user accepted
 [IMP-029 Increment 1, sites and markers](evidence/IMP-029-1-SITES-2026-12-24.md#user-acceptance)
 through `aefd4d49` and [Increment 2, resources and owners](evidence/IMP-029-2-RESOURCES-2026-12-24.md#user-acceptance)
-through `bf9e5ffd` on the same day. [Increment 3, death and cleanup](handoffs/IMP-029-INCREMENT-3-PROMPT.md)
-is [implemented for user review](evidence/IMP-029-3-DEATH-2026-12-24.md).
+through `bf9e5ffd` on the same day. On 2026-12-25 the user accepted
+[Increment 3, death and cleanup, and parent IMP-029](evidence/IMP-029-3-DEATH-2026-12-24.md#user-acceptance)
+through `8370db61`. [IMP-032 Increment 1, identity and standing](evidence/IMP-032-1-STANDING-2026-12-25.md) awaits user review.
+[Dialogue and social offers](tasks/IMP-030.md) require the full faction task.
 Complete the remaining [climate and light](tasks/IMP-035.md) work in M3.
 Keep the quest, faction, spell, [opening](tasks/IMP-036.md) and restore
 obligations in M3. [M4](MILESTONES.md#m4) retains the wider

@@ -124,6 +124,22 @@ remain. Diagnostics never invoke a mutator to inspect its result.
 
 ## Chronology, budgets and recovery
 
+IMP-032 keeps one continuous registration. Its earliest-deadline calculation
+compares the existing minimum and QUEST plan against FACT's scalar next
+multiple of 112 days. The ordinary direct-commit shortcut uses this same
+decision. At equal instants preserve the prior source order, then QUEST,
+then FACT. The delivered occurrence includes session, boundary ordinal and
+exact timestamp. TIME commits the instant first. The facade holds just the
+assigned result through reconciliation and release. A later failure cannot
+reapply standing. Interruption discards future deadlines in the abandoned
+tail. Starting exactly on a processed multiple does no further work.
+
+A sentence needs a session LAW service bound to activity `sentence`, its
+current request and reason `sentence`. Only that provider can consume the
+interval with normalization suppressed. The distinct four-hour release
+interval dispatches normally. [Standing](../fact/STANDING.md) owns the
+values and cursor. The LAW provider remains a controlled integration.
+
 The default processing budget is **64 work units per pass**, configurable to a
 positive integer up to 1,000,000; the fixture uses one. One unit performs either
 one owner next-index query, one selected dispatch (bounded owner selection,

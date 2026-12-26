@@ -259,6 +259,15 @@ func outside(h, loaded: bool) -> void:
 	h.check("activity binding",true,h.core.calendar._activities.has("fast-travel"))
 	if not h.result().ok: return
 	if h.stage.begins_with("town-fast-quest"):
+		if FileAccess.file_exists(h.sandbox.path_join("standing")):
+			var clock: RefCounted = h.core.calendar
+			var standing: RefCounted = h.core.factions
+			var lead := 2400000 if h.stage.ends_with("-stop") else 600000
+			var setup_clock := preload("res://tests/placed_cases.gd").new()
+			if not setup_clock._advance(h,standing.next_ms-lead-clock.committed_ms(w._scope),"travel-standing"): return
+			h.observations.travel_boundary = standing.next_ms
+			h.check("chapter before departure",-1,standing.standing(w._scope,"packs/lantern.pack#chapter").get("value"))
+			if not h.result().ok: return
 		timing = load("res://tests/quest_time_cases.gd").new()
 		if not timing.start_activity(h): return
 		if FileAccess.file_exists(h.sandbox.path_join("quest-sites")):
@@ -756,6 +765,10 @@ func _ride(h, v: Control, target: String, loaded: bool) -> void:
 	h.check("ready",true,c.gates.simulation() and w.playable(w._scope))
 	if timing!=null:
 		timing.finish_activity(h,interrupt)
+		if h.observations.has("travel_boundary"):
+			var endpoint: int = c.calendar.committed_ms(w._scope)
+			h.observations.travel_endpoint = endpoint
+			h.check("only crossed boundary applies",true,(endpoint<h.observations.travel_boundary)==interrupt and c.factions.standing(w._scope,"packs/lantern.pack#chapter").value==(-1 if interrupt else 0))
 		if clue:
 			await h.frames(10)
 			var state: Dictionary = c.quests.view(clue)

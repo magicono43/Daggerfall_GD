@@ -9,17 +9,49 @@ func _init(owner: RefCounted) -> void:
 func issuer(giver: String) -> Dictionary:
 	return core.get_ref().placed_people.quest_person(giver)
 
+## A stable request explicitly names the issuer. Legacy zero remains unset.
+func authorized(person: Dictionary, faction: Variant) -> bool:
+	if person.is_empty(): return false
+	if faction is int:
+		if person.get("faction")!=faction: return false
+		if not person.has("affiliation"): return true
+		if faction==0: return person.affiliation.get("classic_unset",false)
+		var defs: RefCounted = core.get_ref().actors.definitions
+		var mapped := preload("res://scripts/fact/catalog.gd").read(defs,defs.content_ticket(),"alias",faction)
+		return mapped.ok and mapped.id==person.affiliation.id
+	var binding: Dictionary = person.get("affiliation",{})
+	return binding.get("ok",false) and binding.id==faction
+
+func faction_input(request: Dictionary, reaction: bool) -> Dictionary:
+	var c: RefCounted = core.get_ref()
+	var person := issuer(request.giver)
+	if not authorized(person,request.faction): return {"ok":false}
+	if reaction:
+		if not person.get("loaded",false): return {"ok":false}
+		return c.factions.reaction(c.gates.session,person.get("affiliation",{}))
+	var target: Variant = request.faction
+	if target is int:
+		var defs: RefCounted = c.actors.definitions
+		var mapped := preload("res://scripts/fact/catalog.gd").read(defs,defs.content_ticket(),"alias",target)
+		if not mapped.ok: return {"ok":false}
+		target = mapped.id
+	if target=="": return {"ok":false}
+	return c.factions.standing(c.gates.session,target)
+
 func context(request: Dictionary, policy: Dictionary, now: int) -> String:
 	# No authority for offers or external prerequisites until their owners bind.
 	if not request.offer.is_empty() or not request.prerequisites.is_empty(): return "unavailable_context"
 	if request.giver.is_empty():
-		return "ready" if policy.giver=="giverless" and request.faction==0 else "missing_giver"
+		return "ready" if policy.giver=="giverless" and request.faction is int and request.faction==0 else "missing_giver"
 	var person := issuer(request.giver)
-	if person.get("faction") != request.faction: return "invalid_giver"
+	if not authorized(person,request.faction): return "invalid_giver"
 	if person.loaded or policy.attachment=="deferred": return "ready"
 	return "waiting" if policy.attachment=="wait" and request.wait else "unloaded"
 
 func supports(command: String) -> bool:
+	if command in ["@quest:standing","@quest:reaction"]:
+		var c: RefCounted = core.get_ref()
+		return c.factions!=null and c.factions.current(c.gates.session)
 	if command=="cleanup-members": return core.get_ref().quest_members!=null and core.get_ref().quests.sites.participant()==core.get_ref().quest_members
 	if command in ["@quest:give","@quest:deliver","cleanup-item"]: return core.get_ref().items!=null and core.get_ref().items.quest!=null
 	if command in ["cleanup-site","@quest:reveal"]: return core.get_ref().world.discovery!=null

@@ -20,6 +20,8 @@ static func capture(r: RefCounted) -> Dictionary:
 	for order: int in r._pending:
 		var p: Dictionary = r._pending[order]
 		var input: Dictionary = p.input.duplicate(true)
+		# Preserve the caller's exact legacy request for an outstanding delivery.
+		if r._deliveries.has(input.sequence): input.faction = r._deliveries[input.sequence].input.faction
 		input.erase("session")
 		data.pending.append({"order":order,"input":input,"origin":p.origin.duplicate(true),"depends":p.depends,"status":p.result.kind,"signature":fingerprint(p.source)})
 	for q: RefCounted in r._instances.values():
@@ -61,13 +63,13 @@ static func _valid(r: RefCounted, q: RefCounted, value: Dictionary, claims: Dict
 				var pair: Dictionary = npc._replacements.get(value.instance,{})
 				if pair.get("actor")!=actor or pair.get("role")!=name or npc.changes.get(pair.original,{}).get("actor")!=actor: return false
 			elif person.bound.has("slot") and actor not in npc.quest_people(person.bound): return false
-			if person.bound.has("faction") and npc.quest_person(actor).get("faction")!=person.bound.faction: return false
+			if person.bound.has("faction") and not r.ports.authorized(npc.quest_person(actor),person.bound.faction): return false
 	if count!=value.actors.size(): return false
 	if not _resources(r,q.definition.model,value): return false
 	var tasks: Array = q.definition.model.tasks
 	if value.activated<0 or value.activated>r.core().calendar.query().timestamp or value.resume< -1 or value.resume>=tasks.size(): return false
 	if value.terminal or not _timing(r,q,value): return false
-	if not value.fault.is_empty() and value.fault.get("kind") not in ["rejected","uncertain","resource_unavailable","global_unavailable","inventory_unavailable","activation_failed","cancel_refused"]: return false
+	if not value.fault.is_empty() and value.fault.get("kind") not in ["rejected","uncertain","resource_unavailable","global_unavailable","inventory_unavailable","faction_unavailable","activation_failed","cancel_refused"]: return false
 	if value.fault.get("kind") in ["rejected","uncertain"] and not value.fault.has("operation"): return false
 	if value.fault.get("kind") in ["activation_failed","cancel_refused"] and not value.links.has(value.fault.get("operation")): return false
 	if value.fault.get("kind") in ["uncertain","rejected"] and (value.resume<0 or not value.tasks[tasks[value.resume].id].has("retry")): return false
@@ -180,6 +182,11 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		var input: Dictionary = row.input.duplicate(true)
 		input.session = session
 		if not r._shape(input) or input.sequence>data.sequence or not row.get("depends") is int or row.depends< -1: return false
+		var delivered := input.duplicate(true)
+		if input.giver!="":
+			var issuer: Dictionary = r.ports.issuer(input.giver)
+			if not r.ports.authorized(issuer,input.faction): return false
+			if input.faction is int and input.faction>0 and issuer.has("affiliation"): input.faction = issuer.affiliation.id
 		var source: Dictionary = r._resolve(input.definition)
 		if not source.ok or fingerprint(source.value)!=row.get("signature"): return false
 		if input.mode not in source.value.model.starts or (input.wait and source.value.model.policy.attachment!="wait"): return false
@@ -191,10 +198,10 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		if row.status=="waiting" and (not input.wait or source.value.model.policy.attachment!="wait"): return false
 		var result := {"ok":true,"kind":row.status,"order":row.order}
 		if not row.get("origin") is Dictionary or row.origin.has("error") or row.origin!=r.sites.origin(input,source.value.model): return false
-		queue[row.order] = {"input":input,"origin":row.origin,"source":source.value,"result":result,"depends":row.depends,"children":[]}
+		queue[row.order] = {"input":input,"origin":row.origin,"source":source.value,"result":result,"depends":row.depends,"children":[],"needs":source.needs}
 		if input.sequence>0:
 			if deliveries.has(input.sequence): return false
-			deliveries[input.sequence] = {"input":input,"result":result}
+			deliveries[input.sequence] = {"input":delivered,"result":result}
 		last = row.order
 	last = 0
 	var occupied := []
@@ -203,7 +210,7 @@ static func restore(r: RefCounted, owner: Object, session: String, data: Diction
 		var v: Dictionary = row.state
 		if not v.get("instance") is int or v.instance<=last or v.instance>data.serial: return false
 		if not v.get("definition") is String or not v.get("activated") is int: return false
-		if not v.get("giver") is String or not v.get("faction") is int or v.faction<0: return false
+		if not v.get("giver") is String or not r.valid_faction(v.get("faction")): return false
 		var source: Dictionary = r._resolve(v.definition)
 		if not source.ok or fingerprint(source.value)!=row.get("signature"): return false
 		var policy: Dictionary = source.value.model.policy
@@ -283,7 +290,7 @@ static func _fault(r: RefCounted,q: RefCounted) -> bool:
 	var phase := "execution" if s.closing.is_empty() else "finalization"
 	if f.kind=="activation_failed": phase = "activation"
 	if f.get("phase")!=phase or not f.get("operation") is String: return false
-	if f.has("blocked") and f.blocked not in ["resource_unavailable","inventory_unavailable","global_unavailable"]: return false
+	if f.has("blocked") and f.blocked not in ["resource_unavailable","inventory_unavailable","global_unavailable","faction_unavailable"]: return false
 	for key in f:
 		if key not in ["phase","operation","episode","revision","delivered","kind","command","span","ordinal","reason","blocked"]: return false
 	match f.kind:
@@ -302,12 +309,13 @@ static func _fault(r: RefCounted,q: RefCounted) -> bool:
 	if not q.allowed(t) or f.ordinal<0 or f.ordinal>t.commands.size() or s.resume not in q.wake: return false
 	if f.ordinal<t.commands.size():
 		if f.get("command")!=t.commands[f.ordinal].id or f.get("span")!=q.definition.spans["command:%s:%d"%[t.id,f.ordinal]]: return false
-	if f.kind in ["inventory_unavailable","global_unavailable"]:
+	if f.kind in ["inventory_unavailable","global_unavailable","faction_unavailable"]:
 		if f.operation!=q.operation_id(t.id,cursor.run,cursor.next)+"/read" or cursor.has("retry"): return false
 		if f.ordinal==t.commands.size(): return t.mode=="monitor" and cursor.next==f.ordinal and f.kind=="global_unavailable"
 		if cursor.next!=f.ordinal and not (cursor.next==0 and t.mode in ["rising","continuous","event"]): return false
+		if f.kind=="faction_unavailable": return f.command in ["@quest:standing","@quest:reaction"]
 		return f.command in ["@quest:has-item","@quest:has-category"] if f.kind=="inventory_unavailable" else f.command=="@quest:when"
-	if f.get("reason") not in ["rejected","uncertain","invalid_clock_start","ending_conflict","circular_wait","consumed","unavailable_child","unavailable_handler","invalid_policy","unavailable_cleanup","unavailable_resource","unavailable_event","missing","unavailable"]: return false
+	if f.get("reason") not in ["rejected","uncertain","invalid_clock_start","ending_conflict","circular_wait","consumed","unavailable_child","unavailable_handler","invalid_policy","unavailable_cleanup","unavailable_resource","unavailable_event","unavailable_faction","missing","unavailable"]: return false
 	if not cursor.on or f.kind=="uncertain" and f.command not in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"]: return false
 	if f.command in ["@quest:give","@quest:deliver","@quest:say","@quest:reveal"] and f.reason!=f.kind: return false
 	return r.ports.compatible_work(f.duplicate(true))
@@ -380,8 +388,9 @@ static func _facts(r: RefCounted,data: Dictionary,instances: Dictionary,queue: D
 	for id in data.outcomes:
 		var o: Variant = data.outcomes[id]
 		if not id is int or id<1 or id>data.serial or instances.has(id): return false
-		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","title":"","entries":[],"summary":"","journal":[],"giver":"","faction":0,"activated":0,"signature":""}): return false
-		if o.instance!=id or o.status not in ["success","failure","abandoned"] or o.activated<0 or o.timestamp<o.activated or o.timestamp>data.timestamp or o.timestamp<last or o.faction<0: return false
+		if not o is Dictionary or not r.valid_faction(o.get("faction")): return false
+		if not _keys(o,{"instance":0,"definition":"","status":"","timestamp":0,"message":"","title":"","entries":[],"summary":"","journal":[],"giver":"","faction":o.faction,"activated":0,"signature":""}): return false
+		if o.instance!=id or o.status not in ["success","failure","abandoned"] or o.activated<0 or o.timestamp<o.activated or o.timestamp>data.timestamp or o.timestamp<last: return false
 		var read: Dictionary = r._resolve(o.definition)
 		if not read.ok or fingerprint(read.value)!=o.signature: return false
 		var model: Dictionary = read.value.model

@@ -526,6 +526,63 @@ select or cancel, then return to the same recipient. A disabled dependency
 or broken reference must be repaired before publication. These definitions
 grant neither Luau nor trusted GDScript an executable owner capability.
 
+### Attach a faction to a clerk
+
+Use the folder's existing `data.faction-quest-inputs-v1` permission. Add this
+entry to the Lantern pack at `packs/lantern.pack`. Keep the key unchanged on
+rename or reorder. No numeric ID is required.
+
+```json
+{
+  "id": "chapter",
+  "value": {
+    "schema": "faction-quest-inputs-v1",
+    "kind": "faction",
+    "mappings": [],
+    "data": {
+      "metadata": {"type": 4, "name": "Clerks", "sgroup": 1},
+      "defaults": {"rep": -2},
+      "parent": {}, "allies": [], "enemies": [], "flats": [],
+      "line": 0, "field_lines": {}
+    },
+    "fact_v1": {
+      "normalize": true,
+      "guild": {
+        "group": "clerks", "variant": "east",
+        "skills": ["medical", "etiquette"],
+        "rows": [[0, 22, 4], [10, 23, 5]]
+      }
+    }
+  }
+}
+```
+
+* In a dependent ZIP, patch the complete `data` field. Set `defaults.rep` to
+  −1 and `parent` to `{"path":"packs/dfu","id":"faction-41"}`. Preserve
+  unrelated fields. A later `fact_v1` patch cannot repair a bad parent.
+* A loose patch may replace the whole policy. Try rows
+  `[[-1,10,10],[0,11,10]]` with the applicant's permanent skills. Give a
+  second faction `{"normalize":false}` to keep its value across a boundary.
+  A separate provider may set `{"provider":"packs/lantern.pack#chapter"}`.
+  See [policy fields](../data/FACTION_QUEST_INPUTS.md#fact-gameplay-publication).
+* In the arrival policy, set the [InnStaff](../../tests/fixtures/InnStaff/staff.json)
+  clerk slot's `affiliation` to
+  `{"mode":"exact","id":"packs/lantern.pack#chapter"}`. Keep the other
+  clerk on a different key. Other modes are `classic`, `building` (the
+  authorized room's faction), `people`, `court` and `none` (optional numeric
+  `social`). Give successors their own bindings. This grants no service role.
+* Add [Standing](../../tests/fixtures/quest/standing.txt) as a complete
+  quest. Use a trusted start with that exact actor and chapter. At −1 the
+  ordinary minimum fails. A reaction of at least −20 permits the refusal.
+  After one normalization the issuer can sign. The fixture uses
+  [these winners](../../tests/quest_pack_cases.gd) and
+  [this occupied route](../../tests/quest_fact_cases.gd).
+
+Repair missing targets at the contributing source before restarting the
+profile. Enable the folder before the dependent ZIP. Content stays locked
+during play. Replacing a definition does not reset saved facts. No Luau or
+trusted script receives write authority through a data declaration.
+
 ### Make quest recovery readable
 
 An authored failure follows its ending even if a required message needs

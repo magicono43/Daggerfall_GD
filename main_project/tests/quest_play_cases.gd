@@ -14,6 +14,8 @@ var sequence := 0
 static func install(h) -> bool:
 	var mods: RefCounted = h.host.controller.mods
 	var author := Pack.new()
+	author.standing = FileAccess.file_exists(h.sandbox.path_join("standing"))
+	if FileAccess.file_exists(h.sandbox.path_join("standing-mismatch")): author.fixed_id = "unrelated"
 	author.deaths = FileAccess.file_exists(h.sandbox.path_join("quest-deaths"))
 	if author.deaths:
 		author.group = FileAccess.get_file_as_string(h.sandbox.path_join("quest-deaths")).strip_edges()=="group"
@@ -122,7 +124,22 @@ func play(h,room_case) -> void:
 	h.check("two identical unrelated clerks",true,other.actor!=actor and npc.people[actor].name==npc.people[other.actor].name and row.art==other.art)
 	h.check("scope observer",true,runtime.observe(c.provider,session,self))
 	if not h.result().ok: return
+	var began := Time.get_ticks_usec()
+	var initial: Dictionary = npc._offer(row,"talk","dialogue")
+	var costs := {"offer":Time.get_ticks_usec()-began}
+	var packet := {"endpoint":c.calendar.query().timestamp,"reason":"eligible-simulation"}
+	began = Time.get_ticks_usec()
+	for i in 1000: c.timed_effects.calendar_next_due(packet)
+	costs.idle = Time.get_ticks_usec()-began
+	began = Time.get_ticks_usec()
+	for i in 1000: defs.point_query("faction-quest.inputs",{"mapping":"faction:518"})
+	costs.mapping = Time.get_ticks_usec()-began
+	h.observations.fact_costs = costs
+	h.check("first offer",actor,initial.actor)
 	await _sample(h,"idle")
+	if FileAccess.file_exists(h.sandbox.path_join("standing")):
+		await load("res://tests/quest_fact_cases.gd").new().shop(h,room_case,self,row,other)
+		return
 	if not h.result().ok: return
 	if FileAccess.file_exists(h.sandbox.path_join("quest-recovery")):
 		await _recover(h,room_case,row,other)
@@ -135,6 +152,8 @@ func play(h,room_case) -> void:
 		else: await _sites(h,room_case)
 		return
 	var demo := _start(h,Cases.STOCK)
+	if demo>0 and faction>0:
+		h.check("legacy request keeps stable authority",row.affiliation.id,runtime.view(demo).faction)
 	if not h.result().ok or not await _wait(h,"information"): return
 	h.check("one actual stock popup",true,h.shell.windows.top().data.text=="Wearing hat and shades" and runtime.view(demo).locals=={"hat":true,"shades":true})
 	if h.rendered: await h.capture(h.host,"hats")

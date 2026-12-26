@@ -704,6 +704,18 @@ an exterior clock. Empty unleased piles, targets and clocks end together
 after delivery. Pile indexes, contact proofs and terrain tickets end on
 loss of residency or session, as applicable.
 
+## IMP-032 direct standing
+
+The ordinary local game requires FACT `base/standing` /
+`standing-native-v1` even with untouched defaults. See
+[FACT ownership and delivery](../../main_project/scripts/fact/STANDING.md).
+Reject an incompatible required key set, malformed values or inconsistent
+CHAR and TIME links in preflight. Do not rerun creation on load. The
+processed boundary reconstructs the next deadline. Capture rejects outstanding
+delivery acknowledgments and unsupported live group providers with
+`blocker=standing` after the QUEST guard. No migration or fallback to
+defaults. Membership, full restoration and joint qualification stay open.
+
 ## IMP-029 quest refusal
 
 Preflight preserves `kind=unsettled` and adds `blocker=quest_state`

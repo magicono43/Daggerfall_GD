@@ -160,7 +160,7 @@ func origin(request: Dictionary, model: Dictionary) -> Dictionary:
 	var host := ""
 	if not request.giver.is_empty():
 		var person: Dictionary = r.ports.issuer(request.giver)
-		if person.get("faction")!=request.faction or person.get("room",[]).size()!=5: return {"error":"invalid_giver"}
+		if not r.ports.authorized(person,request.faction) or person.get("room",[]).size()!=5: return {"error":"invalid_giver"}
 		room = person.room
 		key = room[0]
 		host = person.host

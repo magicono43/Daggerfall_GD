@@ -381,12 +381,13 @@ func capability(owner: Object, session: String, id: String) -> Dictionary:
 	if not found.ok: return found
 	return {"ok":true,"runtime_available":true,"policy":found.value.model.policy.duplicate(),"ticket":_ticket}
 
-func _resolve(id: String) -> Dictionary:
+func _resolve(id: String, request := {}) -> Dictionary:
 	var result := Catalog.read(_registry,_ticket,"definition",id)
 	if not result.ok: return refused(result.kind)
 	# Traverse the validated acyclic chain once per admission. No catalog polling.
 	var todo := [result.value]
 	var seen := {id:true}
+	result.needs = {}
 	while not todo.is_empty():
 		var d: Dictionary = todo.pop_back()
 		for step in d.model.get("cleanup",[]):
@@ -398,6 +399,9 @@ func _resolve(id: String) -> Dictionary:
 				var cmd: Dictionary = t.commands[n]
 				if cmd.provider!="@quest" or cmd.version!=1 or (cmd.id not in BUILTIN and not ports.supports(cmd.id)):
 					return refused("unavailable_handler").merged({"definition":d.id,"provider":cmd.provider,"command":cmd.id,"version":cmd.version,"span":d.spans["command:%s:%d"%[t.id,n]]})
+				if cmd.id in ["@quest:standing","@quest:reaction"] and not result.needs.has(cmd.id):
+					result.needs[cmd.id] = true
+					if not request.is_empty() and not ports.faction_input(request,cmd.id=="@quest:reaction").ok: return refused("unavailable_faction")
 				if cmd.id in ["@quest:schedule","@quest:link","@quest:follow"]:
 					var child: String = cmd.args[0].value
 					if seen.has(child): continue
@@ -410,11 +414,16 @@ func _resolve(id: String) -> Dictionary:
 				return refused("unavailable_resource").merged({"definition":d.id,"resource":key,"span":d.spans["resource:"+key]})
 	return result
 
+func valid_faction(value: Variant) -> bool:
+	if value is int: return value>=0
+	if not value is String: return false
+	return value=="" or preload("res://scripts/fact/catalog.gd").read(_registry,_ticket,"exists",value).ok
+
 func _shape(r: Dictionary) -> bool:
 	if r.has("settlement") and (not r.settlement is String or r.get("giver")!=""): return false
 	if r.size()!=12+int(r.has("settlement")) or r.get("session")!=scope or r.get("character")!=_character: return false
 	if not r.get("definition") is String or not r.get("origin") is String or r.origin.is_empty(): return false
-	if not r.get("giver") is String or not r.get("faction") is int or r.faction<0: return false
+	if not r.get("giver") is String or not valid_faction(r.get("faction")): return false
 	if not r.get("offer") is Dictionary or not r.get("prerequisites") is Array: return false
 	if not r.get("wait") is bool or r.get("mode") not in ["immediate","scheduled"]: return false
 	if not r.get("sequence") is int or r.sequence<0 or not r.get("after") is int or r.after<0: return false
@@ -427,7 +436,20 @@ func start(owner: Object, request: Dictionary) -> Dictionary:
 		return old.result.duplicate(true) if old.input==request else refused("conflict")
 	if request.sequence!=_sequence+1: return refused("obsolete")
 	if not _eligible(): return refused("ineligible")
-	return _submit(request.duplicate(true))
+	var input := request.duplicate(true)
+	if input.faction is int and input.faction>0:
+		var person: Dictionary = ports.issuer(input.giver)
+		if person.has("affiliation"):
+			# Legacy numeric authority must name this actor's explicit faction.
+			# Never turn classic unset, a Court fallback or a new affiliation
+			# into authority for an existing offer.
+			var mapped := preload("res://scripts/fact/catalog.gd").read(_registry,_ticket,"alias",input.faction)
+			if not mapped.ok or person.faction!=input.faction or not ports.authorized(person,mapped.id): return refused("invalid_giver")
+			input.faction = mapped.id
+	var result := _submit(input)
+	if _deliveries.has(request.sequence) and typeof(input.faction)!=typeof(request.faction):
+		_deliveries[request.sequence].input = request.duplicate(true)
+	return result
 
 func acknowledge(owner: Object, session: String, sequence: int) -> bool:
 	if not _bind(owner,session) or not _deliveries.has(sequence): return false
@@ -456,7 +478,7 @@ func chain(parent: Dictionary, id: String, operation: String, call: Dictionary) 
 
 func _submit(request: Dictionary, inherited := {}) -> Dictionary:
 	if request.giver.is_empty() and inherited.has("id"): request.settlement = inherited.id
-	var found := _resolve(request.definition)
+	var found := _resolve(request.definition,request)
 	if not found.ok:
 		var target: String = found.get("definition",request.definition)
 		var info := Catalog.read(_registry,_ticket,"inspect",target)
@@ -471,7 +493,7 @@ func _submit(request: Dictionary, inherited := {}) -> Dictionary:
 	_order += 1
 	var order := _order
 	var result := {"ok":true,"kind":"queued","order":order}
-	_pending[order] = {"input":request,"depends":request.after,"source":found.value,"origin":geographic,"result":result,"children":[]}
+	_pending[order] = {"input":request,"depends":request.after,"source":found.value,"origin":geographic,"result":result,"children":[],"needs":found.needs}
 	if request.after: _pending[request.after].children.append(order)
 	if request.sequence>0:
 		_sequence = request.sequence
@@ -533,6 +555,10 @@ func _activate(order: int) -> void:
 	if status!="ready" or core().saves.current_character()!=_character or (policy.once and taken(r.definition)):
 		_finish(order,status if status!="ready" else "eligibility_lost")
 		return
+	for condition in p.needs:
+		if not ports.faction_input(r,condition=="@quest:reaction").ok:
+			_finish(order,"unavailable_faction")
+			return
 	var q := Pass.new(p.source,r,_serial+1,now.timestamp)
 	if p.origin!=sites.origin(r,p.source.model):
 		_finish(order,"origin_changed")

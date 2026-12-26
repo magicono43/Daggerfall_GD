@@ -19,6 +19,9 @@ class Candidate:
 	var ticket: int
 	var routes := {}
 	var slots := {}
+	var slot_sources := {}
+	var geography := false
+	var settlements := []
 	func content_ticket() -> int: return ticket
 	func query(domain: String, path: String, key: String) -> Dictionary:
 		return read.call(domain,path,key)

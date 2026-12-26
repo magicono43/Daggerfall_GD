@@ -29,10 +29,19 @@ uses exactly this operation.
 | sequence | Next positive requester sequence for this scope, starting at 1 |
 | origin, definition | Requesting operation and stable path#key |
 | settlement | Optional stable geography key from CORE for a giverless request. Required when a relative selector or site clock needs an origin |
-| giver, faction | Explicit placed actor and integer faction, including 0 for factionless actors |
+| giver, faction | Explicit placed actor and stable faction key. Empty string requires intentional absence. Integer zero preserves classic unset or a giverless request. Positive legacy aliases must match both raw and effective authority. |
 | mode, wait | immediate or scheduled, plus an explicit boolean authorizing the declared wait |
 | after | Earlier pending order or 0. A failed dependency blocks activation |
 | offer, prerequisites | Original dictionary and array. Live admission requires empty values until offer and eligibility owners bind |
+
+Admission checks the reachable [conditions](DEFINITIONS.md#command-contracts)
+before an effect can run. The pending plan retains its input needs and
+rechecks availability on activation. A mapped positive request carries
+its stable target into tasks, children, outcomes and controlled restore.
+Retry compares the original request. No current town, reaction score,
+organization or equally named substitute can redirect that target.
+Standing is read at evaluation. Reaction additionally requires the
+authorized live giver. A failed read never substitutes a zero.
 
 Pre-admission refusal leaves the sequence available. A queued, waiting,
 committed or failed result carries its order. Repeat the identical request
@@ -208,7 +217,8 @@ IMP-038. Never clear history to make a save succeed. Ordinary quest-free
 saves and `base/dungeon-flags` keep their schema and restoration path.
 See [committed time and outcomes](#committed-time-and-outcomes) below.
 See [death and ending](#death-and-ending) for bound actors. Offers,
-rewards and faction qualification await IMP-030 through IMP-032.
+rewards and guild membership changes remain open. IMP-032 Increment 1
+supplies [standing and reaction reads](../fact/STANDING.md).
 
 ## Committed time and outcomes
 

@@ -94,6 +94,10 @@ Faction obligations bind actual resolved DATA identities/winners through the
 existing faction index's narrow point projection. Missing or ambiguous targets
 fail preparation; no live standing service or grant is created. The complete
 faction/quest graph is not copied for each target lookup.
+On fresh session entry [FACT](../fact/STANDING.md#creation-and-queries)
+consumes custom career reputation, additive social amounts and the assigned
+reaction modifier. CHAR retains propagated faction intent until IMP-062.
+Loading checks consistency without repeating the effects.
 FT retains the assigned field; the pinned DFU inspection found no active fatigue
 formula consumer beyond storage. No total-fatigue change is invented here.
 Gold intent uses ordered signed additions with a zero floor: an explicit routine

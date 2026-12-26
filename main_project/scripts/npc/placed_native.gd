@@ -105,14 +105,16 @@ func save_validate_links(payloads: Dictionary) -> Dictionary:
 			var records := {}
 			for guard: Dictionary in plan.streets.people:
 				if guard.interior==room[4]: records[guard.record] = guard
-			rooms[key] = {"source":Policy.source(blocks[0]),"records":records,"profile":profile,"host":fact.host,"rule":Buildings.Areas.building_policy(town,room[2],room[3]).get("access",{})}
+			rooms[key] = {"region":town.region,"source":Policy.source(blocks[0]),"records":records,"profile":profile,"host":fact.host,"rule":Buildings.Areas.building_policy(town,room[2],room[3]).get("access",{})}
 		var context: Dictionary = rooms[key]
 		var spec: Dictionary = context.profile.slots.get(fact.key,{})
 		if fact.source!=context.source+fact.record or context.host!=fact.host or context.rule.is_empty() or not context.records.has(fact.record) or fact.record!=spec.get("record",fact.key) or (fact.role!="original" and not spec.get("successors",{}).has(fact.role)):
 			return failure("Missing actor definition "+id)
 		if not fact.offset.is_empty() and not spec.get("poses",[]).any(func(point):return Policy.N.equal_input(point,fact.offset)): return failure("Assigned pose unavailable "+id)
+		var look: Dictionary = spec if fact.role=="original" else spec.successors[fact.role]
+		var faction := int(look.get("faction",context.records[fact.record].faction if fact.role=="original" else 0))
+		if not Policy.Rules.affiliation(registry,context,look,faction).ok: return failure("Missing affiliation "+id)
 		if fact.role!="original": continue
-		var faction := int(spec.get("faction",context.records[fact.record].faction))
 		var meta := Policy.Rules._faction(registry,faction) if faction>0 else {}
 		var service := Policy.service(context.profile,context.rule,meta,faction,spec,registry)
 		var assignment := {}

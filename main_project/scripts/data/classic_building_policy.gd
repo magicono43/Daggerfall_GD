@@ -69,6 +69,10 @@ static func pattern_for(v: Dictionary, kind: int) -> String:
 static func _unavailable(reason: String) -> Dictionary:
 	return {"ok":false,"kind":"unavailable_name","reason":reason}
 
+static func affiliation(registry: RefCounted, room: Variant, spec: Dictionary, raw: int) -> Dictionary:
+	var context: Dictionary = spec.get("affiliation",{}).merged({"raw":raw,"region":room.region,"type":room.rule.type,"building":int(room.rule.faction)})
+	return preload("res://scripts/fact/catalog.gd").read(registry,registry.content_ticket(),"affiliation",context)
+
 static func _faction(registry: RefCounted, id: int) -> Dictionary:
 	var target: Dictionary = registry.point_query(Factions.DOMAIN,{"mapping":"faction:"+str(id)})
 	if not target.ok: return {}

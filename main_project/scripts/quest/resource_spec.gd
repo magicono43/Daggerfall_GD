@@ -27,8 +27,10 @@ static func validate(kind: String, b: Dictionary, indexes: Dictionary) -> String
 				fields.append_array(["room","key"])
 			elif b.has("faction"):
 				fields = ["faction"]
-				if not integer(b.faction,0): return "faction"
-				b.faction = int(b.faction)
+				if b.faction is String:
+					if not b.faction.contains("#"): return "stable faction"
+				elif integer(b.faction,0): b.faction = int(b.faction)
+				else: return "faction"
 				if not indexes.get("factions",{}).has(str(b.faction)): return "faction mapping "+str(b.faction)
 			else: return "person selector"
 		"item":

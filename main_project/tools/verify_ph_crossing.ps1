@@ -9,12 +9,15 @@ param(
     [switch]$QuestReview,
     [switch]$QuestSites,
     [switch]$QuestResources,
+    [switch]$Standing,
+    [switch]$StandingMismatch,
     [ValidateSet('clean','recovery','group')][string]$QuestDeaths='',
     [switch]$QuestKnowledge,
     [switch]$QuestRecovery,
     [switch]$VerboseEngine
 )
 if($Focus -eq 'origin-view' -and $Mode -ne 'rendered'){throw 'Use rendered mode for the hands-on check.'}
+if($Standing -and ($Focus -notin @('town-placed-quest','town-placed-quest-read','town-fast-quest','town-fast-quest-stop') -or $QuestReview -or $QuestRecovery -or $QuestResources -or $QuestKnowledge)){throw 'Choose standing in the occupied writer/reader or short travel course.'}
 if($QuestDeaths){
     if($Focus -ne 'rdb-gate'){throw 'Use Castle gate for quest deaths.'}
     $QuestResources=$true
@@ -56,6 +59,11 @@ if($QuestDeaths -and $ReadRun){
     Copy-Item -LiteralPath (Join-Path $sourceRun 'quest-generation.json') -Destination $run
 }
 if($QuestDeaths){Set-Content -LiteralPath (Join-Path $run 'quest-deaths') -Value $QuestDeaths -Encoding ascii}
+if($StandingMismatch){
+    if(!$Standing -or $Focus -ne 'town-placed-quest-read'){throw 'Use -StandingMismatch only with -Standing in a fresh occupied reader.'}
+    New-Item -ItemType File -Path (Join-Path $run 'standing-mismatch') | Out-Null
+}
+if($Standing){New-Item -ItemType File -Path (Join-Path $run 'standing') | Out-Null}
 if($QuestResources){New-Item -ItemType File -Path (Join-Path $run 'quest-resources') | Out-Null}
 if($QuestSites){
     if($Focus -notin @('town-placed-quest-read','town-fast-quest','town-fast-quest-stop','rdb-gate')){throw 'Choose the occupied reader, short travel or gate for sites.'}
@@ -77,6 +85,7 @@ if($Focus -in @('special','special-mod','special-powers','outside','returned','r
 if($Focus -like 'rdb-*'){$extra+=@('tests/classic_dungeon_cases.gd','tests/dungeon_action_cases.gd','tests/terrain_play_cases.gd','tests/exterior_area_cases.gd')}
 if($Focus -in @('town-crowd-mod','town-crowd-mod-read','town-crowd-invalid')){$extra+=@('tests/civilian_mod_cases.gd','tests/fixtures/NightStreets/mod.json','tests/fixtures/NightStreets/people.json','tests/fixtures/night_streets_loose.json')}
 if($QuestDeaths){$extra+=@('tests/ph_visit_checks.gd','tests/magic_casting_cases.gd')}
+if($Standing){$extra+=@('tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd','tests/fixtures/quest/standing.txt')}
 if($QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
     $extra+=@('tests/quest_time_cases.gd','tests/quest_link_cases.gd')
     $extra+=@('tests/quest_execution_cases.gd','tests/quest_play_cases.gd','tests/quest_pack_cases.gd','tests/mod_cases.gd')

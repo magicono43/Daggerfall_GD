@@ -87,6 +87,7 @@ func suspend(q: RefCounted, work: Dictionary) -> void:
 			work.span = q.definition.spans["command:%s:%d"%[t.id,work.ordinal]]
 	if not work.has("operation"): work.operation = "resources-"+str(s.instance)
 	if work.get("command") in ["@quest:give","@quest:deliver"] or work.kind=="inventory_unavailable": context.owner = "ITEM"
+	elif work.kind=="faction_unavailable": context.owner = "FACT"
 	elif work.get("command")=="@quest:say": context.owner = "UI"
 	# A prerequisite read failing during retry cannot replace the original
 	# owner decision or its operation key.

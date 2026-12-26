@@ -107,6 +107,8 @@ func plan(room: RefCounted, key: String, spec: Dictionary, record: Dictionary) -
 	var faction_id := int(spec.get("faction",record.faction_id))
 	var faction := Policy.Rules._faction(registry,faction_id) if faction_id>0 else {}
 	if faction.is_empty() and faction_id>0: return room.failure(key,"missing faction "+str(faction_id))
+	var affiliation := Policy.Rules.affiliation(registry,room,spec,faction_id)
+	if not affiliation.ok: return room.failure(key,"missing affiliation")
 	var seed := -1
 	if record.has("address") and room.location_index>=0:
 		seed = (int(record.address) ^ (room.building_key+room.location_index)) & 0xffffffff
@@ -117,12 +119,13 @@ func plan(room: RefCounted, key: String, spec: Dictionary, record: Dictionary) -
 		"faction":faction_id,"dialogue":spec.get("dialogue",true),"revision":0}
 	var service := Policy.service(room.profile,room.rule,faction,faction_id,spec,registry)
 	row.service = service
+	row.affiliation = affiliation
 	var principal := _assign(room,row,"original",spec,faction)
 	if not principal.ok: return principal
 	row.original = principal.actor
 	row.actor = principal.actor
 	row.provider = "original" in service.get("providers",[])
-	row.baseline = {"actor":row.original,"art":row.art,"faction":row.faction,"dialogue":row.dialogue}
+	row.baseline = {"actor":row.original,"art":row.art,"faction":row.faction,"dialogue":row.dialogue,"affiliation":affiliation}
 	room.allocated[row.actor] = principal.fact
 	if changes.has(row.actor):
 		var change: Dictionary = changes[row.actor]
@@ -142,11 +145,13 @@ func _successor(room: RefCounted, row: Dictionary, role: String) -> Dictionary:
 	var id := int(spec.get("faction",0))
 	var faction := Policy.Rules._faction(_core.get_ref().actors.definitions,id) if id>0 else {}
 	if id>0 and faction.is_empty(): return room.failure(row.key,"successor faction unavailable")
+	var affiliation := Policy.Rules.affiliation(_core.get_ref().actors.definitions,room,spec,id)
+	if not affiliation.ok: return room.failure(row.key,"successor affiliation unavailable")
 	var next := _assign(room,row,role,spec,faction)
 	room.stock_parts = {}
 	if not next.ok: return next
 	next.update = {"actor":next.actor,"art":spec.get("art",row.source_art),"dialogue":spec.get("dialogue",true),
-		"faction":id,"flags":_flags(next.actor)}
+		"faction":id,"affiliation":affiliation,"flags":_flags(next.actor)}
 	return next
 
 func recheck(ticket: Dictionary) -> Dictionary:
@@ -196,7 +201,7 @@ func arrive(ticket: Dictionary, kind: String, restored := false) -> Dictionary:
 	room.allocated = {}
 	for row: Dictionary in room.rows.values():
 		_by_actor[row.actor] = row
-		_factions[row.actor] = row.faction
+		_factions[row.actor] = {"faction":row.faction,"affiliation":row.affiliation}
 	revision += 1
 	return {"ok":true}
 
@@ -347,7 +352,8 @@ func quest_people(selector: Dictionary) -> Array:
 		if not quest_person(id).is_empty(): result.append(id)
 	elif selector.has("faction") and live!=null:
 		for row: Dictionary in live.rows.values():
-			if row.faction==selector.faction and row.active and bound(row): result.append(row.actor)
+			var matches: bool = row.affiliation.id==selector.faction if selector.faction is String else row.faction==selector.faction
+			if matches and row.active and bound(row): result.append(row.actor)
 		result.sort()
 	return result
 
@@ -355,7 +361,7 @@ func quest_person(actor: String) -> Dictionary:
 	if not people.has(actor) or not _factions.has(actor) or changes.has(actor): return {}
 	var row: Dictionary = _by_actor.get(actor,{})
 	var fact: Dictionary = people[actor]
-	return {"room":fact.room.duplicate(),"host":fact.host,"faction":_factions[actor],"loaded":not row.is_empty() and row.active and bound(row)}
+	return _factions[actor].duplicate(true).merged({"room":fact.room.duplicate(),"host":fact.host,"loaded":not row.is_empty() and row.active and bound(row)})
 
 ## Stage the whole reservation set before binding. Competing task identities
 ## remain with QUEST. NPC owns one reservation per actual actor and action.
@@ -496,11 +502,12 @@ func _substitute(target_ref: Dictionary, next: String, disposition: String, prov
 	if returning: changes.erase(original)
 	else: changes[original] = {"actor":candidate.actor,"role":next,"disposition":disposition,"provider":provide}
 	_by_actor.erase(row.actor)
+	_factions.erase(row.actor)
 	row.merge(candidate.update,true)
 	row.provider = provide
 	row.offset = proposed.offset
 	_by_actor[row.actor] = row
-	_factions[row.actor] = row.faction
+	_factions[row.actor] = {"faction":row.faction,"affiliation":row.affiliation}
 	row.sprite.texture = texture
 	live.apply(row,true,placement.point)
 	serial = live.next_serial
@@ -528,6 +535,7 @@ func _offer(row: Dictionary, action: String, mapping: String) -> Dictionary:
 		"route":route,"service":service,"dialogue":dialogue,"reservation":claim.duplicate(),
 		"incarnation":_incarnation,"revision":row.revision,"access":w.interaction_revision(),"activation":w._assembly()._committed.activation_version,
 		"sequence":_sequence}
+	if row.has("affiliation"): offer.affiliation = row.affiliation.duplicate()
 	if not candidates.is_empty(): offer.candidates = candidates
 	return offer
 

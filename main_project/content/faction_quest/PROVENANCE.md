@@ -45,6 +45,16 @@ line counts and changed tag names, without copying original classic payloads.
 The comparison algorithm is recorded there. It does not assert that every change
 has the same mechanical significance.
 The coherent DFU baseline deliberately adopts these packaged changes together.
+IMP-032 adds derived policy before overlays. The original profile and
+source bytes remain pinned. [Guild translations](../../scripts/data/faction_guild_policy.gd)
+use the DFU 1.1.1 MIT Guilds classes' exact deity, order and ordinary IDs
+and guild skill lists. [FACT](../../scripts/fact/catalog.gd) supplies the
+approved FACT-011 threshold rows. A temple hall names its exact deity.
+No first-child selection, generic shop 510 membership or inferred service.
+The published interpretation converts one-based geography once. It keeps
+vampire territories separately in raw metadata. The original classic
+comparison above remains historical. See [Increment 1 evidence](../../../design_docs/development/evidence/IMP-032-1-STANDING-2026-12-25.md).
+
 No further faction value correction or script rewriting is applied. Case-folded
 tags and repeated-flag OR are documented format interpretation, with original
 tag values/lines preserved in receipts.

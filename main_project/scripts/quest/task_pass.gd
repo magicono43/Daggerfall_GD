@@ -93,6 +93,12 @@ func _condition(runtime: RefCounted, call: Dictionary, clicked: bool) -> bool:
 		"@quest:latest":
 			return runtime.latest(arg.value).get("status")==call.args[1].value
 		"@quest:clicked","@quest:used","@quest:recovered","@quest:dropped": return clicked
+		"@quest:standing","@quest:reaction":
+			var fact: Dictionary = runtime.ports.faction_input(state,call.id=="@quest:reaction")
+			if not fact.ok:
+				_read_error = "faction_unavailable"
+				return false
+			return fact.value>=arg.value
 		"@quest:carrying": return runtime.core().items.quest.carrying(self,arg.value)
 		"@quest:when":
 			var result := false
@@ -296,7 +302,7 @@ func _earlier(a: String,b: String) -> bool:
 	return due<state.clocks[b].due or (due==state.clocks[b].due and a<b)
 
 func _read_ok(runtime: RefCounted) -> void:
-	if state.fault.get("kind") in ["inventory_unavailable","global_unavailable"]:
+	if state.fault.get("kind") in ["inventory_unavailable","global_unavailable","faction_unavailable"]:
 		runtime.episodes.resolve(state.instance)
 
 func _visit(runtime: RefCounted, t: Dictionary, s: Dictionary) -> bool:

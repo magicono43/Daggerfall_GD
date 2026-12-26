@@ -2,6 +2,9 @@ extends RefCounted
 ## DATA structural publication and the separate QUEST static validator.
 const Quests = preload("res://scripts/quest/definition_catalog.gd")
 const Edits = preload("res://scripts/quest/list_edits.gd")
+const Facts = preload("res://scripts/fact/catalog.gd")
+var _facts: RefCounted
+var _required := {}
 var _quests: RefCounted
 var _shipped_lists := {}
 const Formats = preload("res://scripts/data/faction_quest_formats.gd")
@@ -19,14 +22,48 @@ func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> v
 	_index_ticket = ticket
 	_index.clear()
 	_quests = null
+	_facts = null
 
 func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
-	return _quests.validate_places(read,layouts)
+	var issues: Array = _quests.validate_places(read,layouts)
+	if read.geography:
+		var regions := {}
+		for id in _facts.nodes:
+			var area: String = _facts.nodes[id].region
+			if area=="": continue
+			if not regions.has(area):
+				var found: Dictionary = read.query("geography.inputs",area.get_slice("#",0),area.get_slice("#",1))
+				regions[area] = found.ok and found.record.value.kind=="region"
+			if not regions[area]:
+				issues.append({"source":id,"target":area,"provider":_facts.region_sources[id],"reason":"Missing faction region."})
+		for area in read.settlements:
+			for role in ["people","court"]:
+				if not _facts.roles.has(role+"/"+area):
+					issues.append({"source":area,"target":role,"reason":"Missing required settlement role."})
+	_facts.region_sources.clear()
+	for key in read.slots:
+		var slot: Dictionary = read.slots[key]
+		var sources: Dictionary = read.slot_sources[key]
+		for spec in [slot]+slot.get("successors",{}).values():
+			var original := is_same(slot,spec)
+			var source: Dictionary = sources.affiliation if original else sources.successors
+			var declaration: Dictionary = spec.get("affiliation",{})
+			if declaration.get("mode")=="exact" and not _facts.nodes.has(declaration.id):
+				issues.append({"source":key,"provider":source,"target":declaration.id,"reason":"Missing explicit faction."})
+			if declaration.get("mode") in ["people","court"]:
+				var site: String = slot.room[0]
+				var place: Dictionary = read.query("geography.inputs",site.get_slice("#",0),site.get_slice("#",1))
+				if not place.ok or not _facts.roles.has(declaration.mode+"/"+place.record.value.data.region):
+					issues.append({"source":key,"provider":source,"target":site,"reason":"Missing required regional role."})
+			if spec.get("faction",0)>0 and not _facts.aliases.has(str(int(spec.faction))):
+				issues.append({"source":key,"provider":sources.faction if original else source,"target":str(spec.faction),"reason":"Missing placed faction alias."})
+	return issues
 
 func finish_candidate(_resources: Dictionary, valid: bool) -> void:
 	if not valid:
 		_index.clear()
 		_quests = null
+		_facts = null
 
 func read_only_index(ticket: int) -> Dictionary:
 	if ticket != _index_ticket or not _index.get("ok",false): return Formats.fail("before_readiness","Exact committed faction index required.")
@@ -38,6 +75,7 @@ func point_query(ticket: int, context: Dictionary) -> Dictionary:
 	if ticket != _index_ticket or not _index.get("ok",false): return Formats.fail("before_readiness","Exact committed faction index required.")
 	if context.has("ticket"):
 		if context.ticket != ticket or _quests == null: return {"ok":false,"kind":"stale"}
+		if context.has("fact") and _facts!=null: return _facts.query(context)
 		return _quests.query(context)
 	if context.size() != 1 or not context.get("mapping") is String: return Formats.fail("invalid_mapping","One explicit mapping required.")
 	var matches: Array = _index.mappings.get(context.mapping,[])
@@ -79,6 +117,7 @@ func bundled_contributions() -> Array:
 	return _generate_baseline(false)
 
 func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
+	_required.clear()
 	_receipts.clear()
 	_shipped_lists.clear()
 	_mappings.clear()
@@ -118,6 +157,9 @@ func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 						# Explicit zero means an unused relationship slot, not faction zero.
 						if target != 0: data[field].append(ref(BASE_PATH,"faction-"+str(target)))
 				var record := value("faction",data,["faction:"+legacy])
+				var tag := Facts.role(metadata)
+				if tag!="": _required[tag+"/"+Facts.region(int(metadata.region))] = BASE_PATH+"#faction-"+legacy
+				preload("res://scripts/data/faction_guild_policy.gd").apply(record,int(legacy),BASE_PATH)
 				record.input = receipt.duplicate(true)
 				record.input.record = legacy
 				record.input.original = raw.duplicate(true)
@@ -173,7 +215,10 @@ static func valid_ref(target: Variant) -> bool:
 func validate_record(_id: String, record: Dictionary) -> String:
 	if record.get("schema") != VERSION or record.get("kind") not in ["faction","quest","list","table"]: return "Unsupported faction/quest schema or kind."
 	for field: String in record:
-		if field not in ["schema","kind","data","mappings","input"]: return "Unknown required field: "+field
+		if field=="fact_v1" and record.kind=="faction":
+			var why := Facts.policy_error(record[field])
+			if why!="": return why
+		elif field not in ["schema","kind","data","mappings","input"]: return "Unknown required field: "+field
 	if not record.get("data") is Dictionary or not record.get("mappings") is Array: return "Typed data and explicit mappings required."
 	if record.has("input") and not record.input is Dictionary: return "Input receipt must be an object."
 	var mappings := {}
@@ -254,7 +299,11 @@ static func graph(resources: Dictionary) -> Dictionary:
 			var id: String = candidates.back()
 			conflict.merge(Quests.context(id,records[id].fields.mappings,"mappings"),true)
 			conflict.merge({"code":"duplicate","line":0,"column":0,"expected":"unique legacy mapping"})
-		issues.append(conflict)
+		if mapping.begins_with("faction:"):
+			for id in candidates:
+				issues.append(Facts.issue(records,id,"mappings",mapping,conflict.reason).merged({"candidates":candidates}))
+		else: issues.append(conflict)
+	var visited := {}
 	for key: String in records:
 		var record: Dictionary = records[key]
 		var data: Dictionary = record.value.data
@@ -277,17 +326,28 @@ static func graph(resources: Dictionary) -> Dictionary:
 		for target: Dictionary in targets:
 			var resolved := target_key(target)
 			var line: int = int(data.get("line",0))
-			if not records.has(resolved) or records[resolved].value.kind != "faction": issues.append({"source":key,"referring":key,"target":resolved,"provider":record.winner,"line":line,"reason":"Missing required typed target."})
+			if not records.has(resolved) or records[resolved].value.kind != "faction":
+				var problem := Facts.issue(records,key,"data",resolved,"Missing required typed target.")
+				problem.line = line
+				problem.code = "wrong_kind" if records.has(resolved) else "missing"
+				problem.target_provider = resources.get(DOMAIN+":"+target.path,{}).get("records",{}).get(target.id,{}).get("winner",resources.get(DOMAIN+":"+target.path,{}).get("replacement_source",{}))
+				issues.append(problem)
 		if record.value.kind != "faction": continue
 		if not data.parent.is_empty() and children.has(target_key(data.parent)): children[target_key(data.parent)].append(key)
+		if visited.has(key): continue
 		var path: Array[String] = []
+		var positions := {}
 		var cursor := key
-		while records.has(cursor) and records[cursor].value.kind == "faction":
-			if path.has(cursor):
-				path = path.slice(path.find(cursor))
+		while children.has(cursor):
+			if positions.has(cursor):
+				path = path.slice(positions[cursor])
 				path.append(cursor)
-				issues.append({"source":key,"target":cursor,"provider":record.winner,"reason":"Parent cycle: "+" -> ".join(path),"cycle":path})
+				for i in path.size()-1:
+					issues.append(Facts.issue(records,path[i],"data",path[i+1],"Parent cycle: "+" -> ".join(path)).merged({"cycle":path}))
 				break
+			if visited.has(cursor): break
+			visited[cursor] = true
+			positions[cursor] = path.size()
 			path.append(cursor)
 			var parent: Dictionary = records[cursor].value.data.parent
 			if parent.is_empty(): break
@@ -301,7 +361,10 @@ func validate_references(resources: Dictionary) -> Array:
 	# Lookup keys only; authoritative records stay with DATA.
 	_index = checked.duplicate(true)
 	_quests = Quests.new()
-	checked.issues.append_array(_quests.prepare(catalog(resources),resources,_shipped_lists))
+	var records := catalog(resources)
+	_facts = Facts.new()
+	if checked.ok: checked.issues.append_array(_facts.build(records,checked,_required))
+	checked.issues.append_array(_quests.prepare(records,resources,_shipped_lists))
 	_index.ok = checked.issues.is_empty()
 	return checked.issues
 

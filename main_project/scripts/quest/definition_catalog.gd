@@ -64,6 +64,7 @@ static func _indexes(records: Dictionary, resources: Dictionary) -> Dictionary:
 			indexes.quests[key] = true
 			for mapping: String in value.mappings: indexes.names[mapping.trim_prefix("quest:")] = key
 		elif value.kind=="faction":
+			indexes.factions[key] = true
 			for mapping: String in value.mappings: indexes.factions[mapping.trim_prefix("faction:")] = true
 		elif value.kind == "table":
 			for mapping: String in value.mappings: indexes.tables[mapping.trim_prefix("table:")] = value.data

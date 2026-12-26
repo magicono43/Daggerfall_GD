@@ -2,8 +2,10 @@ extends RefCounted
 ## Pure declarations. The caller supplies an already authorized, ordered plan.
 ## No manifest data is a registration and nothing here invokes provider code.
 const Paths = preload("res://scripts/mod/package_library.gd")
-const TYPES := ["symbol","task","clock","item","person","place","foe","message","quest","quantity","exact","category","predicate","status","policy","minute","flag","branch","place-kind","place-type"]
+const TYPES := ["symbol","task","clock","item","person","place","foe","message","quest","quantity","exact","category","predicate","status","policy","minute","flag","branch","place-kind","place-type","minimum"]
 const BUILTINS := [
+	["standing","condition",["minimum"],[]],
+	["reaction","condition",["minimum"],[]],
 	["set","operation",["symbol"],["setvar","start task"]],
 	["clear","operation",["symbol"],["clear"]],
 	["when","condition",["predicate"],["when"]],

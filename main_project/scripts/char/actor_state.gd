@@ -970,6 +970,17 @@ func _current_actor(scope: String, actor: String) -> bool:
 	var core: SessionLifecycle = _core.get_ref()
 	return core != null and core.session_matches(scope) and _actors.has(actor) and _actors[actor].record.session == scope
 
+## Entry may read choices before gameplay starts. Guild review never sees live boosts.
+func standing_inputs(scope: String, actor: String, skills: Array = []) -> Dictionary:
+	if not _current_actor(scope,actor) or actor!=_core.get_ref().player_actor: return {"ok":false}
+	var record: Dictionary = _actors[actor].record
+	if skills.is_empty(): return {"ok":true,"choices":record.choices.duplicate(true)}
+	var values := {}
+	for id in skills:
+		if not record.skills.has(id) or values.has(id): return {"ok":false}
+		values[id] = record.skills[id]
+	return {"ok":true,"values":values,"revision":record.revision}
+
 func vital_projection(scope: String, actor: String) -> Dictionary:
 	if not _current_actor(scope,actor): return fail("Unknown or retired actor.","stale")
 	var entry: Dictionary = _actors[actor]

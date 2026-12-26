@@ -17,6 +17,10 @@ var _index_ticket := -1
 var _index := {}
 var _tiles := [] # Borrow only validated sample rows, never copy authored arrays into an index.
 var _regions := {}
+var _settlements := {}
+
+func candidate_settlements(ticket: int) -> Array:
+	return _settlements.keys() if ticket==_index_ticket else []
 var _categories := {}
 # Detached column reads avoid duplicating raw site definitions for a list.
 class RegionPlaces:
@@ -52,6 +56,7 @@ func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> v
 	_origins.clear()
 
 func finish_candidate(resources: Dictionary, valid: bool) -> void:
+	_settlements.clear()
 	_tiles.clear()
 	_regions.clear()
 	_categories.clear()
@@ -489,6 +494,7 @@ func _check_initial(packages: Variant, absent: Variant = null) -> bool:
 	return true
 
 func validate_references(resources: Dictionary) -> Array:
+	_settlements.clear()
 	_index = indexes(resources)
 	_index.coverage = []
 	if _index.ok:
@@ -502,6 +508,7 @@ func validate_references(resources: Dictionary) -> Array:
 		var value: Dictionary = _index.records[key].value
 		if not map_eligible(value): continue
 		var region: String = value.data.region
+		if value.data.type<=2: _settlements[region] = true
 		if not _map_sites.has(region): _map_sites[region] = []
 		_map_sites[region].append(key)
 	for sites: Array in _map_sites.values(): sites.sort()

@@ -483,12 +483,19 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 		if quests.has_method("validate_places"):
 			var read := preload("res://scripts/data/quest_site_inputs.gd").Candidate.new()
 			read.ticket = _serial
+			read.geography = _adapters.has("geography.inputs")
+			if read.geography:
+				var geo: RefCounted = _adapters["geography.inputs"].adapter
+				if geo.has_method("candidate_settlements"): read.settlements = geo.candidate_settlements(_serial)
 			for path in resources:
 				if not path.begins_with("world.arrivals:"): continue
 				for record in resources[path].records.values():
 					var route: Dictionary = record.value
 					for key: String in route.get("placed",{}).get("slots",{}):
 						read.slots[key] = route.placed.slots[key].duplicate(true)
+						read.slot_sources[key] = {}
+						for field in ["affiliation","faction","successors"]:
+							read.slot_sources[key][field] = record.fields.get("placed.slots."+key+"."+field,record.fields.get("placed",record.winner))
 					if not route.has("dungeon"): continue
 					read.routes["host/"+route.exterior] = true
 					read.routes[route.site+"/"+route.doorway] = route.dungeon

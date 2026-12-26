@@ -38,6 +38,7 @@ var saves: RefCounted
 var reconstruction: RefCounted
 var completion: RefCounted
 var world: RefCounted # WORLD owns the supported local visit context, not LOC geometry.
+var factions: RefCounted
 var quests: RefCounted
 var quest_members: RefCounted
 var dungeon_flags: RefCounted
@@ -329,6 +330,8 @@ func _init(material_provider: Callable = Callable()) -> void:
 	calendar = preload("res://scripts/time/calendar_clock.gd").new(self)
 	retiring.connect(calendar.retire)
 	placed_people = preload("res://scripts/npc/placed_people.gd").new(self)
+	factions = preload("res://scripts/fact/standing.gd").new(self)
+	retiring.connect(factions.retire)
 	quests = preload("res://scripts/quest/runtime.gd").new(self)
 	retiring.connect(quests.retire)
 	quest_members = preload("res://scripts/loc/quest_members.gd").new(self)
@@ -1111,6 +1114,11 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 				return true
 			_prevention_binding = {"id":service.death_prevention,"owner":weakref(service.provider)}
 	if not player_actor.is_empty() and calendar.definitions != null and magic.definitions != null:
+		var standing: Dictionary = factions.bind(_state.session,_operation.has("native_original"),result.services)
+		if not standing.ok:
+			_commit({"ready":false,"phase":"replacement"},standing.reason)
+			_cleanup_scope(_state.session,"failure")
+			return true
 		var passives: Dictionary = timed_effects.career.bind()
 		if not passives.ok:
 			_commit({"ready":false,"phase":"replacement"},passives.get("reason","Career passive activation failed."))

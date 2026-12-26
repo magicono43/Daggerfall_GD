@@ -1,0 +1,25 @@
+QuestFormat: 1
+Quest: Standing
+DisplayName: A letter of credit
+Start: required deferred repeat
+QRC:
+Message: 1
+You have our trust. I will sign the letter.
+
+Message: 2
+I cannot sign your letter yet.
+
+QBN:
+Person sender giver
+variable signed
+variable refused
+task trusted event consume talk
+condition @quest:clicked@1 sender
+condition @quest:standing@1 0
+operation @quest:set@1 signed
+operation @quest:say@1 1
+task declined event consume talk
+condition @quest:clicked@1 sender
+condition @quest:reaction@1 -20
+operation @quest:set@1 refused
+operation @quest:say@1 2

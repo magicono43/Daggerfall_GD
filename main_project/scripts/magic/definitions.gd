@@ -342,7 +342,8 @@ func _convert(id: String, record: Dictionary, index: Dictionary, required: bool)
 	var element := int(data.element)
 	if id == "classic-spell-001" and pinned_buoyancy(data,record.fields.data.provider):
 		element = 4
-		receipt.correction = {"rule":"ph-buoyancy-element-v1","index":2,"original":1,"replacement":element}
+		# Learned settings enter strict native JSON. A new dot key is a StringName.
+		receipt["correction"] = {"rule":"ph-buoyancy-element-v1","index":2,"original":1,"replacement":element}
 	var spell := {"schema":VERSION,"kind":"spell","name":data.name,"variant":"classic","icon":data.icon,"target":TARGETS[int(data.range)],"element":ELEMENTS[element],"effects":[],"provenance":{"source":record.identity,"input":receipt,"raw":data.duplicate(true),"winner":{"provider":winner.provider,"file":winner.file,"version":winner.version}}}
 	for slot in data.effects.size():
 		var raw: Dictionary = data.effects[slot]

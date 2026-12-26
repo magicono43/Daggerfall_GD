@@ -122,6 +122,14 @@ defines interleaving, trigger classification and eligibility. See [timed authori
 
 ### Command contracts
 
+With a required giver, use `condition @quest:standing@1 0` to compare
+the committed issuing faction value against an inclusive signed i32
+minimum. Use `condition @quest:reaction@1 -20` after a clicked giver
+condition for the current speaker's reaction. Neither command opens a
+window or makes a roll. Use the normal Say command for feedback. A bound
+person's faction filter accepts an exact stable key or its legacy form.
+See [Standing](../../tests/fixtures/quest/standing.txt).
+
 Native instructions use `condition @quest:when@1 ready and not prior` or
 `operation @quest:say@1 1010`. Only operations can carry the explicit
 `optional` prefix. This records optional intent for the runner and requires

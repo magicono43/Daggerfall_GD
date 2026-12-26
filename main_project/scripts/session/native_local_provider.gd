@@ -29,6 +29,7 @@ func save_restore_profile(_ticket: Dictionary) -> Dictionary:
 	profile[core.dungeon_flags.RECORD] = {"owner":core.dungeon_flags,"schema":core.dungeon_flags.VERSION,"required":false,"recovery":"","consequence":""}
 	var placed: RefCounted = core.placed_people.persistence
 	owners[placed.RECORD] = [placed,placed.VERSION]
+	if core.magic.definitions!=null: owners[core.factions.RECORD] = [core.factions,core.factions.VERSION]
 	owners[core.civilians.persistence.RECORD] = [core.civilians.persistence,core.civilians.persistence.VERSION]
 	owners["base/automap"] = [core.automap,"automap-native-v1"]
 	owners["base/arrows"] = [core.archery.persistence,"physical-arrows-native-v1"]

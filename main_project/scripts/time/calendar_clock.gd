@@ -123,6 +123,7 @@ func bind_activities(services: Array) -> Dictionary:
 		var id: Variant = service.calendar_activity
 		var owner: Variant = service.get("provider")
 		if not id is String or not preload("res://scripts/mod/package_library.gd").valid_id(id) or bindings.has(id) or not is_instance_valid(owner) or not owner.has_method("calendar_activity_current") or service.get("lifetime") != "session" or service.get("ready") != true: return _failure("Current declared calendar activity provider required.")
+		if id=="sentence" and service.get("owner")!="LAW": return _failure("Sentence requires LAW.")
 		bindings[id] = weakref(owner)
 	_activities = bindings
 	_required_work = required
@@ -233,6 +234,9 @@ func activity(owner: RefCounted, request: Dictionary) -> Dictionary:
 		if not Calendar.integer(request.get("start"),0,Calendar.MAX) or not Calendar.integer(request.get("endpoint"),0,Calendar.MAX) or request.endpoint <= request.start or request.endpoint-request.start != request.duration_ms: return _failure("Checked forward native endpoints required.")
 	var binding: WeakRef = _activities.get(request.owner)
 	if binding == null or binding.get_ref() != owner: return _failure("Undeclared activity owner.")
+	if request.reason=="sentence":
+		var law: WeakRef = _core.get_ref().factions._law
+		if request.owner!="sentence" or law==null or law.get_ref()!=owner: return _failure("Unqualified sentence exemption.")
 	var key: String = "activity:"+request.owner+":"+request.operation
 	if _scheduled_receipts.has(key): return _scheduled_retry(key,request)
 	if scheduler.active(): return scheduler.progress(key,request)

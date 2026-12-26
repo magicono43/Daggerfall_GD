@@ -29,11 +29,16 @@ func next_due(packet: Dictionary) -> Dictionary:
 	var quests: RefCounted = a._core.get_ref().quests
 	var book: RefCounted = quests.book
 	if not quests._probe.is_empty(): quests.count("lookups")
-	# All existing sources precede QUEST on a tie. Never skip a quest-only
+	# Preserve the existing tie order. FACT follows QUEST at the same instant.
+	var fact: RefCounted = a._core.get_ref().factions
+	var first := mini(career.next_ms,mini(due,drop))
+	# Never skip a quest-only
 	# instant on the ordinary direct-commit path.
 	if mini(book.earliest,book.next_repeat)<=packet.endpoint:
 		var planned: Dictionary = book.plan(packet)
-		if planned.kind=="due" and planned.timestamp<mini(career.next_ms,mini(due,drop)): return planned
+		if planned.kind=="due" and planned.timestamp<first and planned.timestamp<=fact.next_ms: return planned
+	if fact.next_ms<first and fact.next_ms<=packet.endpoint:
+		return {"kind":"due","timestamp":fact.next_ms,"occurrence":"fact-"+str(fact.next_ms),"revision":fact.boundary+1}
 	if career.next_ms < mini(due,drop) and career.next_ms <= packet.endpoint:
 		return {"kind":"due","timestamp":career.next_ms,"occurrence":"career-"+str(career.next_ms)+"-"+str(career.revision),"revision":career.revision}
 	if drop < due and drop <= packet.endpoint:
@@ -43,11 +48,14 @@ func next_due(packet: Dictionary) -> Dictionary:
 	var revision: int = a._revision if kind == "timed" else conditions()._revision if kind == "condition" else _object_revision()
 	return {"kind":"due","timestamp":due,"occurrence":kind+"-"+str(due)+"-"+str(revision),"revision":revision}
 func _kind(packet: Dictionary) -> String:
+	if str(packet.get("occurrence","")).begins_with("fact-"): return "fact"
 	if str(packet.get("occurrence","")).begins_with("quest-"): return "quest"
 	if str(packet.get("occurrence","")).begins_with("career-"): return "career"
 	if str(packet.get("occurrence","")).begins_with("outdoor-"): return "outdoor"
 	return "object" if str(packet.get("occurrence","")).begins_with("object-") else "condition" if str(packet.get("occurrence","")).begins_with("condition-") else "timed"
 func due_current(packet: Dictionary) -> Dictionary:
+	if _kind(packet)=="fact":
+		return {"kind":"current","revision":packet.revision} if _owner.get_ref()._core.get_ref().factions.matches(packet) else {"kind":"stale"}
 	if _kind(packet)=="quest":
 		return {"kind":"current","revision":packet.revision} if _owner.get_ref()._core.get_ref().quests.book.matches(packet) else {"kind":"stale"}
 	if _kind(packet) == "career":
@@ -63,13 +71,15 @@ func apply_due(packet: Dictionary) -> Dictionary:
 	if not a._due_authorized(packet,false) or not a.ready() or packet.session != a._scope: return a.fail("Exact current TIME source dispatch required.")
 	if _route.is_empty(): _route = {"packet":packet.duplicate(true),"kind":_kind(packet)}
 	elif _route.packet != packet: return a.fail("Finish the assigned source dispatch first.")
-	if _route.kind=="quest":
+	if _route.kind in ["quest","fact"]:
 		if not _route.has("outcome"):
-			if _route.get("applying",false): return a.fail("Unresolved quest occurrence.")
+			if _route.get("applying",false): return a.fail("Unresolved calendar occurrence.")
 			_route.applying = true
-			if not a._core.get_ref().quests.book.apply(packet):
+			var c: RefCounted = a._core.get_ref()
+			var applied: bool = c.factions.apply_due(packet) if _route.kind=="fact" else c.quests.book.apply(packet)
+			if not applied:
 				_route.applying = false
-				return a.fail("Stale quest occurrence.")
+				return a.fail("Stale calendar occurrence.")
 			_route.outcome = packet.merged({"kind":"completed"},true)
 		return _route.outcome.duplicate(true)
 	if _route.kind == "career": return a.career.apply_due(packet,_route)
@@ -103,9 +113,9 @@ func due_outcome(packet: Dictionary) -> Dictionary:
 	if _route.is_empty():
 		var result: Dictionary = packet.duplicate(true); result.kind = "not-applied"; result["retry_authorized"] = true; return result
 	if _route.packet != packet: return a.fail("The assigned source dispatch differs.")
-	if _route.kind=="quest":
+	if _route.kind in ["quest","fact"]:
 		if _route.has("outcome"): return _route.outcome.duplicate(true)
-		if _route.applying: return a.fail("Unresolved quest occurrence.")
+		if _route.applying: return a.fail("Unresolved calendar occurrence.")
 		return packet.merged({"kind":"not-applied","retry_authorized":true},true)
 	if _route.kind == "career": return a.career.apply_due(packet,_route)
 	if _route.kind == "outdoor": return _apply_outdoor(packet)
@@ -114,8 +124,8 @@ func due_outcome(packet: Dictionary) -> Dictionary:
 func release_due(packet: Dictionary) -> Dictionary:
 	var a: RefCounted = _owner.get_ref()
 	if not a._due_authorized(packet,true) or _route.get("packet") != packet: return a.fail("Fulfilled exact source dispatch required.")
-	if _route.kind=="quest":
-		if not _route.has("outcome"): return a.fail("Unsettled quest occurrence.")
+	if _route.kind in ["quest","fact"]:
+		if not _route.has("outcome"): return a.fail("Unsettled calendar occurrence.")
 		_route.clear()
 		return {"ok":true}
 	if _route.kind == "career":
