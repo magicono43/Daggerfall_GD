@@ -5,8 +5,9 @@ through `16563406`. On December 26 the user accepted [Increment 3 and parent IMP
 through `7eeaff85` and [IMP-030 Increment 1, context](evidence/IMP-030-1-CONTEXT-2026-12-26.md#user-acceptance)
 through `08052584`. The user accepted [Increment 2, text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance)
 through `b4400318` and [Increment 3, offers and authored dialogue](evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance)
-through `87c46474` that day. [Increment 4, journal and restoration](handoffs/IMP-030-INCREMENT-4-PROMPT.md)
-is [implemented for user review](evidence/IMP-030-4-JOURNAL-2026-12-26.md). Parent IMP-030 and M3 remain open.
+through `87c46474` that day. The user accepted [Increment 4 and parent IMP-030](evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance)
+through `378836e2` on December 26. [IMP-062 Increment 1, relationships and propagation](handoffs/IMP-062-INCREMENT-1-PROMPT.md)
+is [implemented and awaiting acceptance](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md). Native quest restore remains with IMP-038. M3 remains open.
 
 **2026-12-24 · [IMP-028 Increment 4 and parent accepted](evidence/IMP-028-4-QUEST-2026-12-24.md#user-acceptance).**
 Quest resource binding has its listed prerequisites.
@@ -21,8 +22,8 @@ The [world persistence assignment](handoffs/IMP-026-INCREMENT-4-PROMPT.md)
 builds on the accepted notes and teleporter markers.
 
 **2026-12-24 · [IMP-027 Increment 3 and parent accepted](evidence/IMP-027-3-NAMES-PROPERTY-2026-12-24.md#user-acceptance).**
-The population prerequisite is satisfied. [Trade](tasks/IMP-037.md) still needs
-[factions](tasks/IMP-032.md) and [regional politics](tasks/IMP-062.md).
+The population prerequisite is satisfied. With [factions](evidence/IMP-032-3-BENEFITS-2026-12-26.md#user-acceptance) accepted,
+[trade](tasks/IMP-037.md) still needs [regional politics](tasks/IMP-062.md).
 
 **2026-12-23 · IMP-027 Increment 1 accepted.** The user confirmed
 [discovery](evidence/IMP-026-1-DISCOVERY-2026-12-22.md),
@@ -858,7 +859,8 @@ Every [task card](TASK_BACKLOG.md) records planning and execution readiness sepa
 | IMP-030 Increment 1 | The [four prerequisites](tasks/IMP-030.md#prerequisites-and-proposed-integration) and [conversation context](evidence/IMP-030-1-CONTEXT-2026-12-26.md#user-acceptance) are accepted. Ordinary Talk restores closed. |
 | IMP-030 Increment 2 | [Text and choices](evidence/IMP-030-2-TEXT-2026-12-26.md#user-acceptance) accepted through `b4400318`, including targeted live IMP-007 integration. |
 | IMP-030 Increment 3 | [Offers and authored dialogue](evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance) accepted through `87c46474`. Native saves cover closed work visits. |
-| IMP-030 Increment 4 | [Journal and restoration evidence](evidence/IMP-030-4-JOURNAL-2026-12-26.md) ready for user review. Parent open. Joint native QUEST restore stays with IMP-038. |
+| IMP-030 Increment 4 and parent | [User acceptance](evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance) covers journal, restoration and parent IMP-030 through `378836e2`. Joint native QUEST restore stays with IMP-038. |
+| IMP-062 Increment 1 | [Relationships and propagation](evidence/IMP-062-1-RELATIONSHIPS-2026-12-26.md) awaits acceptance. [Both prerequisite contributions](tasks/IMP-062.md#prerequisites-and-proposed-integration) are accepted. |
 
 The remaining IMP-059 provider checks are [scheduled for M4](tasks/IMP-059.md#m4-integrations).
 Earlier dated readiness statements describe their original scopes.

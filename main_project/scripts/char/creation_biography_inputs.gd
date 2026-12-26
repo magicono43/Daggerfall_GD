@@ -49,6 +49,7 @@ func prepare_biography() -> Dictionary:
 			read = definitions.query("actor.inputs","catalog",id)
 			if not read.ok: return read
 			var template: Dictionary = exact_numbers(read.record.value.data)
+			template.imported = read.record.fields.data.provider=="@shipped/actor-inputs-v1"
 			template.provenance = exact_numbers({"identity":read.record.identity,"winner":read.record.winner,"contributors":read.record.contributors,"input":read.record.value.input})
 			templates[id] = template
 			wanted["text-"+str(template.backstory_text_id) if template.backstory_text_id != null else biography_policy.narratives[id]] = true
@@ -89,6 +90,7 @@ func evaluate_biography(value: Dictionary, race: String) -> Dictionary:
 		var target: String = obligation.effect.target
 		if not biography_factions.has(target): return Draft.failure("faction","Required biography faction binding unavailable: "+target)
 		obligation.definition = biography_factions[target].duplicate(true)
+		obligation.policy = obligation.effect.get("policy","dfu" if templates[value.template].imported else "direct")
 	return evaluated
 
 func bindings() -> Dictionary:

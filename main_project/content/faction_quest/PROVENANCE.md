@@ -91,3 +91,31 @@ Read them via Godot `FileAccess` at `res://content/faction_quest/`, never throug
 the absolute-filesystem contribution reader. Later package/loose JSON envelopes
 can replace declared data through the normal checked DATA/MOD pipeline; shipped
 fingerprints never override a validated later contribution.
+
+## Province borders
+
+2026-12-26, PROJECT-DATA-D01. The
+[WORLD baseline](../../scripts/world/province_borders.gd) is a derived
+table from the same MIT-licensed DFU release, Assets/Scripts/Game/Player/
+PersistentFactionData.cs lines 43–114, with the license above. No new
+external bytes. It is the 648th record under packs/dfu. The script is
+the generator and later winners replace the pair list normally.
+
+The 62 rows contain eleven bytes each. DFU compares a zero-based faction
+region directly with those bytes and indexes by the region. The source
+warns of an order mismatch. That access would also compare trailing
+padding with region zero. Correct it as follows. Retain 45 populated
+rows. Sort the distinct positive targets numerically. In raw units they
+are 1, 2, 6, 10, 12, 16–24, 27 and 33–62. Pair rows with that list in
+order and discard zero padding. All 208 directed entries then match
+their reverse with no self-edge. Deduplicate to 104 pairs. Subtract one
+from both keys per API/FactionFile.cs region conversion (1083–1088).
+This mapping is inferred from those checks. Comments and proximity
+are not joins. Raw 16 is the unused river with no stock province.
+
+Daggerfall (201) has raw 18, geography 17. Row 7 maps to 18, with
+neighbors 20, 59, 19, 43 and 61. Thus Betony (203, geography 19) and
+Glenpoint (202, geography 18) qualify. Wayrest (207, geography 23) and
+Alik'ra (508, geography 0) do not. A rivalry and both province types
+are separately required. This is a corrected project baseline, with
+no claim of original executable parity.

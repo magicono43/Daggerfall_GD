@@ -716,6 +716,36 @@ profile. Enable the folder before the dependent ZIP. Content stays locked
 during play. Replacing a definition does not reset saved facts. No Luau or
 trusted script receives write authority through a data declaration.
 
+For a propagated example, keep the ZIP parent at 41. An authorized
+`dfu` delta of +2 to Fighters now adds +1 to the chapter, moving the
+clerk from refusal to signing and qualifying the next row. With the
+original independent parent this route misses the clerk. A direct
+change to 41 still affects only Fighters.
+
+To give another faction (`fixed`) a separate policy, let the folder put
+neighbor first in `data.allies`. Replace its complete data in Night with
+allies `[{},{"path":"packs/lantern.pack","id":"chapter"},{"path":"packs/dfu","id":"faction-201"}]`.
+In a loose JSON file under Overrides use this patch.
+
+```json
+{
+  "domain":"faction-quest.inputs", "path":"packs/lantern.pack",
+  "operation":"patch", "entries":[{"id":"fixed","value":{
+    "politics_v1":{"capacity":4,"policies":{"patron":[
+      {"path":["allies"],"weight":1,"divisor":2,"round":"nearest","repeat":false}
+    ]}}
+  }}]
+}
+```
+
+Once the third slot expires, +1 to fixed via `patron` gives just the
+chapter +1, including after load. To preserve self add a second route
+with empty path and weight and divisor both 1. See
+[political inputs](../data/FACTION_QUEST_INPUTS.md#political-inputs) for
+capacity, ordered holes, biography selection and border replacement.
+This content supplies rules. Only a trusted gameplay owner can cause
+a transition or submit the actual consequence.
+
 ### Configure a hall and initiations
 
 To use the chapter above at a real hall, enable Lantern first. In a ZIP

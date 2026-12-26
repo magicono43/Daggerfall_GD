@@ -17,6 +17,7 @@ static func install(h) -> bool:
 	author.journal_mod = FileAccess.file_exists(h.sandbox.path_join("quest-recovery"))
 	author.work = FileAccess.file_exists(h.sandbox.path_join("work"))
 	author.standing = FileAccess.file_exists(h.sandbox.path_join("standing"))
+	author.politics = FileAccess.file_exists(h.sandbox.path_join("politics"))
 	if FileAccess.file_exists(h.sandbox.path_join("standing-mismatch")): author.fixed_id = "unrelated"
 	author.deaths = FileAccess.file_exists(h.sandbox.path_join("quest-deaths"))
 	if author.deaths:
@@ -300,7 +301,11 @@ func work_writer(h,course) -> void:
 	var callback: Callable = view.resolve
 	var token: String = view.layer.id
 	if h.rendered: await h.capture(h.host,"work-stale")
-	f.write(f.ISSUER,19)
+	if FileAccess.file_exists(h.sandbox.path_join("politics")):
+		var draws: Dictionary = c.randomness.snapshot()
+		var loss: Dictionary = f.propagate(f.FIGHTERS,-62)
+		h.check("indirect loss before Yes",true,loss.ok and loss.results[f.ISSUER].new==19 and c.randomness.snapshot()==draws and runtime.social.offers.values()[0].input.giver==row.actor)
+	else: f.write(f.ISSUER,19)
 	await _key(h,KEY_Y)
 	if not await _wait(h,"information"): return
 	h.check("standing rejected before activation",true,h.shell.windows.top().data.text.contains("qualify") and not callback.call({"prompt":token,"response":"yes"}).ok and runtime._serial==0 and runtime.social.offers.is_empty() and runtime._history.is_empty())

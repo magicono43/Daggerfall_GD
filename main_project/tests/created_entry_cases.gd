@@ -17,6 +17,7 @@ var lights := false
 var expected_weapon := ""
 var submitted_at := 0
 var ready_at := 0
+var biography_case := ""
 
 func exercise(audit: RefCounted) -> void:
 	if not await prepare_title(audit): return
@@ -24,11 +25,22 @@ func exercise(audit: RefCounted) -> void:
 
 func prepare_title(audit: RefCounted) -> bool:
 	bind_title(audit)
+	biography_case = audit.fixture.get("biography_case","")
 	creator.sandbox = sandbox
 	var c: RefCounted = host.controller
 	if stage not in ["created-read","traits-read"]:
 		if c.route != "mandatory_setup": return false
 		c.settings.effective["startup/show_setup"] = true
+		if biography_case in ["direct","split"]:
+			var formats = preload("res://scripts/data/actor_input_formats.gd")
+			var bytes := FileAccess.get_file_as_bytes(audit.fixture.classic_source.path_join("BIOG00T0.TXT"))
+			var template: Dictionary = formats.biography(bytes,"BIOG00T0.TXT").records.biography
+			template.erase("kind")
+			if biography_case=="split":
+				var part: Dictionary = formats.effect("rf82 +1").value
+				part.policy = "dfu"
+				template.questions[10].answers[1].effects = [part,part]
+			patch(c.mods.root.path_join("Overrides/arkay.json"),{"data":template},"actor.inputs","biog00t0")
 		if stage == "created-mod":
 			if not await install(audit): return false
 		else:
@@ -65,6 +77,9 @@ func prepare_title(audit: RefCounted) -> bool:
 	return true
 
 func created_course() -> void:
+	if biography_case!="":
+		await arkay()
+		return
 	if stage == "created-read":
 		await read_character()
 		return
@@ -90,6 +105,49 @@ func created_course() -> void:
 		if not await submit_game(): return
 		if stage == "created-clips" and not await quit_during_intro(): return
 		if stage == "created-smoke" and not await history_keys(): return
+	observations.created_complete = true
+
+func arkay() -> void:
+	var file := sandbox.path_join("created-save.json")
+	var f: RefCounted = core.factions
+	var saved := {}
+	if stage=="created-read":
+		saved = Plain.new().decode(FileAccess.get_file_as_bytes(file)).value
+		var started := Time.get_ticks_usec()
+		await load_slot(saved.identity)
+		observations.load_us = Time.get_ticks_usec()-started
+		check("fresh loaded",true,core.snapshot().ready and f._values==saved.values and f.revision==1 and core.creation.token().is_empty())
+		if not core.snapshot().ready: return
+	else:
+		visible_course = true
+		if not await build("list"): return
+		var active := preload("res://scripts/char/created_player.gd").faction_effects(expected)
+		observations.effects = active
+		check("isolated Arkay obligations",true,active.size()==(2 if biography_case=="split" else 1) and active.all(func(e): return e.target=="classic.faction:82" and e.policy==("direct" if biography_case=="direct" else "dfu")))
+		if not await submit_game(): return
+	var vector := [[98,-2],[21,5],[82,5],[83,2],[453,2],[454,2],[456,2],[455,2],[241,2],[450,5],[240,5],[810,2],[813,2],[811,2]]
+	var data: Dictionary = f._read("initial")
+	var writes := []
+	for item in vector:
+		var id: String = data.aliases[str(item[0])]
+		writes.append([id,item[1]])
+		var delta: int = item[1]
+		if biography_case=="direct": delta = 5 if item[0]==82 else 0
+		if biography_case=="split": delta = 2 if item[1]==5 else 0
+		data.values[id] += delta
+	var order: Array = f.Routes.legacy_writes(f._links,data.aliases["82"],5)
+	observations.arkay = order
+	check("ordered compatibility contributions",writes,order)
+	check("all standing values match exactly",true,f._values==data.values)
+	check("one +2 differs from two +1",true,f.Routes.plan(f._links,data.values,data.aliases["82"],2,"dfu").results[data.aliases["98"]].actual==-1)
+	if stage!="created-read":
+		var started := Time.get_ticks_usec()
+		var identity := await save_named("Arkay")
+		observations.save_us = Time.get_ticks_usec()-started
+		if identity.is_empty(): return
+		write(file,Bundle.json_bytes({"identity":identity,"values":f._values}).get_string_from_utf8())
+	await return_title()
+	check("retire political state",true,f._links.graph.is_empty() and f._values.is_empty() and f._pending.is_empty())
 	observations.created_complete = true
 
 func history_keys() -> bool:
@@ -262,6 +320,15 @@ func submit_game(retry := false) -> bool:
 	check("confirmed name",s.name,actor.identity.name)
 	var biography: Dictionary = s.biography.intent
 	var origin: Dictionary = actor.choices.origin
+	if stage=="created-recovery":
+		var active := preload("res://scripts/char/created_player.gd").faction_effects(expected)
+		observations.automatic_factions = active
+		var f: RefCounted = core.factions
+		var initial: Dictionary = f._read("initial")
+		for e in active:
+			for pair in f.Routes.legacy_writes(f._links,e.id,e.amount):
+				initial.values[pair[0]] = clampi(initial.values[pair[0]]+pair[1],-100,100)
+		check("automatic retry applies active effects once",true,not active.is_empty() and f._values==initial.values)
 	check("active modifiers and deferred facts",true,origin.modifiers == biography.modifiers_last_assignment and origin.declarations == biography.nonexecuting_declarations and origin.social == biography.social_additions and origin.factions == biography.faction_additions)
 	check("confirmed portrait",s.face.id,actor.identity.portrait)
 	check("same history",true,actor.identity.biography == expected.draft.validated.biography.provenance.resolved_history)
@@ -295,6 +362,10 @@ func manual_biography() -> bool:
 		for answer in q.answers:
 			for effect in answer.effects:
 				if effect.type == "item_grant" and effect.parameters.group in [2,3,7]: choice = answer.id
+		if biography_case!="" and q.id=="q11":
+			if not await press_creation("biography-answer/q11/c") or not await press_creation("biography-previous"): return false
+			check("revision and redraw still private",true,core.factions._values.is_empty() and state.template=="biog00t0")
+			choice = "b"
 		if not await press_creation("biography-answer/"+q.id+"/"+choice): return false
 	if not await press_creation("notice/dismiss"): return false
 	return view.navigation.step().hook == "name"
@@ -650,6 +721,7 @@ func recovery() -> bool:
 	await wait_entry()
 	await settle()
 	observations.failure = [outcomes.duplicate(true),view.notice,view._buttons.keys()]
+	check("failed grants release staged standing",true,core.factions._values.is_empty() and core.factions._links.graph.is_empty())
 	check("required grant refused after commitment",true,provider.refusals == 1 and outcomes.back().kind == "Failed" and not view.notice.is_empty())
 	check("cleanup precedes retry",true,not core.busy() and core.snapshot().session.is_empty() and core.actors._actors.is_empty() and core.items._fresh_inventory.is_empty() and provider._entry.is_empty() and core.saves.current_character().is_empty() and core.last_intent.is_empty() and not core._receipts.has(trial.id))
 	check("owner reason without an internal status prefix",true,view.notice.begins_with("Could not prepare starting items."))

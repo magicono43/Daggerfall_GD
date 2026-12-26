@@ -14,10 +14,12 @@ CHAR retains the immutable [created origin](../char/CREATION_STARTING.md).
 For a fresh character use defaults once, map the custom career fields by
 name to commoners, merchants, scholars, nobility and underworld (0 through 4),
 add the resolved social amounts, and use the last assigned reaction modifier.
-Keep the resolved faction additions on the original CHAR record. Those are
-propagated consequences. IMP-062 must settle the entire effect including
-its initiating node. Applying even the first leg directly now would change
-the semantics. Missing biography targets reject entry. AE and AF stay inert.
+Keep resolved faction sums for CHAR origin checks. Only the authenticated
+fresh baseline hands off active obligations. FACT stages each complete
+effect against the preceding result before starting grants, verifies
+the sums and binds the values once before play. A failed baseline or
+grant retires the entire attempt. Missing targets reject entry. AE and
+AF stay inert. Preview and load never invoke these writes.
 
 * `standing(scope, key)` reads committed standing. Empty key indicates
   intentional absence. A real zero is neutral. Missing definitions,
@@ -142,6 +144,60 @@ cursor and outstanding pairs. Reusing a released sequence is obsolete.
 QUEST retains its own operation state. The [execution contract](../quest/EXECUTION.md#admission)
 covers the separate immutable issuer binding.
 
+## Propagated consequences
+
+Add **both** `policy` and `graph_revision` to the direct packet for a
+versioned route. Only direct allows absolute sets. The exact target's
+[final DATA policy](../data/FACTION_QUEST_INPUTS.md#political-inputs) governs
+the request. Validate both revisions for a fresh request. A matching
+outstanding packet bypasses freshness and returns its original detached
+result. Conflicts fail. Preserve the initiating fields even if a native
+policy omits self. `results` maps each affected ID to its previous, new and
+actual values, including zero. [QUEST consumption](../quest/EXECUTION.md#faction-consequences)
+must finish before acknowledgment. There is no durable pending queue here.
+
+DFU writes visit indexed ally then enemy for each pair at ±half, truncating
+toward zero. Group 9 gets full self then invokes 844. Others ascend to a
+root or 108. Traverse that subtree preorder with full amounts for the
+initiator, actual roots and questors 63/851/804/807/240/846, half elsewhere.
+A leaf selection writes full self. A deity invokes 450 afterward. Each
+generic call starts at its own slots. Clamp each write, including repeats.
+Native paths combine before a single clamp. Commit all final values before
+invalidating NPC refusals in one memory pass. Notify once per nonzero final
+change in first-visit order for DFU and stable key order for native.
+Reentrant requests cannot enter during notification.
+
+## Relationships
+
+Use `relationship(scope,first,second)` for detached outgoing booleans,
+capacity per side, graph revision, effective slots and reciprocal war.
+`common` counts distinct shared outgoing allies and enemies separately.
+Each slot is empty `[]` or `[target, bits]` with authored 1, simulated 2
+and war 4. Definitions remain immutable. The session overrides just the
+changed endpoints and releases rows when they match defaults again.
+
+The installed CORE provider submits `transition(provider,packet)` with
+exactly session, revision (graph), first, second, action and cause.
+The following operations are synchronous and draw no random numbers.
+
+| Action | Cause | Result |
+| --- | --- | --- |
+| ally, rival | simulation | Both directions or neither. Reuse existing slots, otherwise fill first vacancies. |
+| end_alliance, end_rivalry | expiry | Remove the reciprocal simulation source only. |
+| end_alliance, end_rivalry | authored_expiry | Release just the first endpoint's authored direction. |
+| declare | simulation | A province's outgoing rivalry with a bordering province starts one reciprocal war with a branch-local ID and beginning phase. |
+| peace | native, dfu | End the active war. Native removes bit 4. Explicit DFU removes all matching enemy slots both ways. |
+
+Fresh satisfied operations return unchanged. Stale or foreign requests
+fail. Only committed changes publish `relationship_changed`, once for the
+pair. No standing, rumors, political calendar or combat effect is implicit.
+At each new opening Talk resolves the current standing target and compares
+the greeting organization to each active guild. Direct ally/enemy categories
+check either direction. Shared and two-hop categories follow outgoing links.
+The refusal context includes the resulting category. An unrelated link
+change alone never clears another speaker's temporary refusal.
+Increment 2 owns progression. No active war survives its peace operation.
+
 ## Time and native state
 
 One boundary is 9,676,800,000 game milliseconds from the preceding multiple
@@ -152,8 +208,9 @@ order. A qualified LAW sentence consumes each multiple without an adjustment.
 Its separate release duration is ordinary elapsed time.
 
 The ordinary local profile requires `base/standing`, schema
-`standing-native-v3`. Capture settled values, social inputs, biography
+`standing-native-v4`. Capture effective relationship overrides and active
+wars alongside settled values, social inputs, biography
 reaction, processed multiple and [supported membership facts](../../../design_docs/development/SAVE_NATIVE_OWNER_CONTRACT.md#imp-032-direct-standing).
 Restore never replays changes, awards or visits. Outstanding delivery and
 unsupported live reaction providers block capture. No migration, native
-QUEST progress, full FACT restore or propagation is supplied.
+QUEST progress or timed politics is supplied.

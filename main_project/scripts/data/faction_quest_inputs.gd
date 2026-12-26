@@ -2,6 +2,8 @@ extends RefCounted
 ## DATA structural publication and the separate QUEST static validator.
 const Quests = preload("res://scripts/quest/definition_catalog.gd")
 const Edits = preload("res://scripts/quest/list_edits.gd")
+const Borders = preload("res://scripts/world/province_borders.gd")
+const Routes = preload("res://scripts/fact/propagation.gd")
 const Facts = preload("res://scripts/fact/catalog.gd")
 var _facts: RefCounted
 var _required := {}
@@ -24,6 +26,23 @@ func begin_candidate(_mods: RefCounted, ticket: int, _registry: RefCounted) -> v
 	_quests = null
 	_facts = null
 
+func validate_biographies(actors: Dictionary) -> Array:
+	var issues := []
+	for id in actors:
+		var row: Dictionary = actors[id]
+		if row.value.kind!="biography": continue
+		for q in row.value.data.questions:
+			for answer in q.answers:
+				for e in answer.effects:
+					if e.type!="faction_reputation": continue
+					var alias: String = e.target.trim_prefix("classic.faction:")
+					var target: String = _facts.aliases.get(alias,"")
+					var policy: String = e.get("policy","direct")
+					if target!="" and (policy in ["direct","dfu"] or _facts.politics.graph[target].policies.has(policy)): continue
+					issues.append({"source":"actor.inputs:catalog#"+id,"provider":row.fields.data,"target":e.target,
+						"reason":"Unknown faction or propagation policy "+policy+" at "+q.id+"/"+answer.id})
+	return issues
+
 func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 	var issues: Array = _quests.validate_places(read,layouts)
 	if read.geography:
@@ -36,6 +55,13 @@ func validate_places(read: RefCounted, layouts: RefCounted) -> Array:
 				regions[area] = found.ok and found.record.value.kind=="region"
 			if not regions[area]:
 				issues.append({"source":id,"target":area,"provider":_facts.region_sources[id],"reason":"Missing faction region."})
+		for area in _facts.borders.neighbors:
+			if not regions.has(area):
+				var found: Dictionary = read.query("geography.inputs",area.get_slice("#",0),area.get_slice("#",1))
+				regions[area] = found.ok and found.record.value.kind=="region"
+			if not regions[area]:
+				issues.append({"source":Borders.KEY,"target":area,"provider":_facts.border_source,"reason":"Unknown border region."})
+		_facts.borders.regions = regions
 		for area in read.settlements:
 			for role in ["people","court"]:
 				if not _facts.roles.has(role+"/"+area):
@@ -161,8 +187,7 @@ func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 				var data := {"metadata":metadata,"defaults":defaults,"parent":{} if raw.parent.is_empty() else ref(BASE_PATH,"faction-"+raw.parent),"allies":[],"enemies":[],"flats":raw.flats,"line":raw.line,"field_lines":raw.field_lines}
 				for field in ["allies","enemies"]:
 					for target: int in raw[field]:
-						# Explicit zero means an unused relationship slot, not faction zero.
-						if target != 0: data[field].append(ref(BASE_PATH,"faction-"+str(target)))
+						data[field].append({} if target==0 else ref(BASE_PATH,"faction-"+str(target)))
 				var record := value("faction",data,["faction:"+legacy])
 				var tag := Facts.role(metadata)
 				if tag!="": _required[tag+"/"+Facts.region(int(metadata.region))] = BASE_PATH+"#faction-"+legacy
@@ -184,6 +209,7 @@ func _generate_baseline(direct: bool, _cache: RefCounted = null) -> Array:
 			record.input = receipt
 			entries.append({"id":descriptor.id,"value":record})
 	# Local originals stay outside the pinned DFU receipt inventory.
+	entries.append({"id":"province-borders","value":value("borders",Borders.baseline())})
 	var watch := from_text("quest",FileAccess.get_file_as_string(ROOT+"StreetWatch.txt"))
 	if not watch.ok: return bundle_failure(watch)
 	entries.append({"id":"street-watch","value":watch.value})
@@ -229,10 +255,13 @@ static func valid_ref(target: Variant) -> bool:
 	return target is Dictionary and target.size() == 2 and target.get("path") is String and Paths.relative_path(target.path).ok and Paths.valid_id(target.get("id"))
 
 func validate_record(_id: String, record: Dictionary) -> String:
-	if record.get("schema") != VERSION or record.get("kind") not in ["faction","quest","list","table"]: return "Unsupported faction/quest schema or kind."
+	if record.get("schema") != VERSION or record.get("kind") not in ["faction","quest","list","table","borders"]: return "Unsupported faction/quest schema or kind."
 	for field: String in record:
 		if field=="social_v1" and record.kind=="list":
 			var why := Edits.validate_social(record)
+			if why!="": return why
+		elif field=="politics_v1" and record.kind=="faction":
+			var why := Routes.validate(record[field])
 			if why!="": return why
 		elif field=="fact_v1" and record.kind=="faction":
 			var why := Facts.policy_error(record[field])
@@ -245,6 +274,9 @@ func validate_record(_id: String, record: Dictionary) -> String:
 		if not mapping is String or not mapping.begins_with(str(record.kind)+":") or mapping.length() <= str(record.kind).length()+1 or mappings.has(mapping): return "Invalid, wrong-kind or duplicate mapping."
 		mappings[mapping] = true
 	var data: Dictionary = record.data
+	if record.kind=="borders":
+		if not mappings.is_empty(): return "Borders cannot supply aliases."
+		return Borders.new().build(data)
 	if record.kind != "faction":
 		if not data.get("text") is String: return "Complete source text required."
 		var decoded := Formats.decode(record.kind,data.text.to_utf8_buffer())
@@ -281,6 +313,7 @@ func validate_record(_id: String, record: Dictionary) -> String:
 		if not data.get(field) is Array: return "Faction arrays required."
 	for field in ["allies","enemies"]:
 		for target in data[field]:
+			if target is Dictionary and target.is_empty(): continue
 			if not valid_ref(target): return "Invalid directional faction target."
 	for flat in data.flats:
 		if not flat is Array: return "Invalid appearance reference."
@@ -328,7 +361,7 @@ static func graph(resources: Dictionary) -> Dictionary:
 		var data: Dictionary = record.value.data
 		var targets: Array = []
 		if record.value.kind == "faction":
-			targets = data.allies + data.enemies
+			targets = (data.allies + data.enemies).filter(func(t): return not t.is_empty())
 			if not data.parent.is_empty(): targets.append(data.parent)
 		elif record.value.kind == "list":
 			for row: Dictionary in data.rows:
@@ -382,7 +415,13 @@ func validate_references(resources: Dictionary) -> Array:
 	_quests = Quests.new()
 	var records := catalog(resources)
 	_facts = Facts.new()
-	if checked.ok: checked.issues.append_array(_facts.build(records,checked,_required))
+	if checked.ok:
+		checked.issues.append_array(_facts.build(records,checked,_required))
+		if not records.has(Borders.KEY) or records[Borders.KEY].value.kind!="borders":
+			checked.issues.append({"source":Borders.KEY,"reason":"Required province borders missing."})
+		for id in records:
+			if records[id].value.kind=="borders" and id!=Borders.KEY:
+				checked.issues.append(Facts.issue(records,id,"data",id,"Patch the shared WORLD border record."))
 	checked.issues.append_array(_quests.prepare(records,resources,_shipped_lists))
 	if checked.issues.is_empty(): checked.issues.append_array(Facts.Rules.links(_facts,records,_quests))
 	if checked.issues.is_empty() and resources.has("item.construction:profiles"):

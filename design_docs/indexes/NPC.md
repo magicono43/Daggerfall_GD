@@ -9,6 +9,8 @@ for amendments and cross-references. The IMP identifies the backlog owner.
 
 [IMP-030 Increment 2 evidence for text and choices](../development/evidence/IMP-030-2-TEXT-2026-12-26.md)
 
+[Social offers](../development/evidence/IMP-030-3-OFFERS-2026-12-26.md#user-acceptance) · [Journal, restoration and parent acceptance](../development/evidence/IMP-030-4-JOURNAL-2026-12-26.md#user-acceptance)
+
 | Feature | Subject | Decision log | Task or exclusion |
 | --- | --- | --- | --- |
 | [NPC-001](../design/systems/NPC/NPC-001.md) | Outdoor civilian pool | [Decisions](../design/GAMEPLAY_DECISIONS.md#npc-001-interview-decisions) | [IMP-027](../development/tasks/IMP-027.md) |

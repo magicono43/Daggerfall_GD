@@ -36,6 +36,9 @@ func install(root: String, repair: bool) -> String:
 	var work: Dictionary = Inputs.from_text("list","schema: "+Inputs.Formats.LIST_SCHEMA+"\nLocal,Merchants,F,0,0,").value
 	work.data.targets = {"Local":Inputs.ref("packs/dfu","street-watch")}
 	broken.entries.append({"id":"work","value":work})
+	var branch: Dictionary = load("res://tests/quest_fact_cases.gd").entry("branch","",0)
+	branch.value.data.enemies = [Inputs.ref(PACK,"lost")]
+	broken.entries.append(branch)
 	write(path,JSON.stringify(broken))
 	var zip := manifest("night.pack")
 	zip.dependencies = [{"id":"lantern.pack"}]
@@ -47,6 +50,9 @@ func install(root: String, repair: bool) -> String:
 	var body := {"domain":Inputs.DOMAIN,"path":ZIP,"operation":"add","entries":[{"id":"offers","value":list},{"id":"lantern","value":quest}]}
 	var replace: Dictionary = Inputs.from_text("quest","Quest: LanternFollowup\nQRC:\nMessage: 77\nNight\n\nQBN:\nsay 77").value.data
 	var overlay := patch([{"id":"work","value":{"list_edit_v1":[{"id":"Local","op":"patch","fields":{"minimum":-40}}]}},edit({"minReq":4,"notes":"Night"}),{"id":"lantern","value":{"mappings":[]}},{"id":"after","value":{"data":replace}}])
+	var later: Dictionary = JSON.parse_string(overlay)
+	later.entries.append({"id":"branch","value":{"politics_v1":{"capacity":4}}})
+	overlay = JSON.stringify(later)
 	var csv := "schema,codec,collection,locale,key,operation,base,optional,essential,placeholders,suppress,value\ntext-catalog-v1,text-token-v1,recovery,zz-Test,quest.missing,add,en,false,false,,false,Missing lantern reference"
 	archive(root.path_join("Mods/Night.zip"),{"mod.json":JSON.stringify(zip),"quests.json":JSON.stringify(body),"z-override.json":overlay,"labels.csv":csv})
 	write(root.path_join("Overrides/night.json"),patch([edit({"notes":"Loose"}),{"id":"work","value":{"list_edit_v1":[{"id":"Local","op":"patch","fields":{"maximum":-10,"notes":"Late"}}]}}]))
@@ -55,6 +61,7 @@ func install(root: String, repair: bool) -> String:
 var journal_mod := false
 var work := false
 var standing := false
+var politics := false
 var fixed_id := "fixed"
 var deaths := false
 var group := false
@@ -75,6 +82,8 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 		var added: Array = load("res://tests/quest_fact_cases.gd").additions()
 		added[2].id = fixed_id
 		added[2].value.fact_v1.normalize = true
+		if politics:
+			added[2].value.data.allies = [Inputs.ref(PACK,"neighbor")]
 		added.reverse()
 		body.entries.append_array(added)
 	if work:
@@ -146,6 +155,15 @@ func runnable(root: String, overlays: bool, sites := false, travel := false, res
 		custom.rows = [[-1,10,10],[0,11,10]]
 		loose.append({"id":"chapter","value":{"fact_v1":{"guild":custom}}})
 		loose.append({"id":fixed_id,"value":{"fact_v1":{"normalize":false}}})
+		if politics:
+			var changed: Dictionary = source[fixed_id].duplicate(true)
+			changed.allies = [{},Inputs.ref(PACK,"chapter"),Inputs.ref("packs/dfu","faction-201")]
+			installed.append({"id":fixed_id,"value":{"data":changed}})
+			var route := {"path":["allies"],"weight":1,"divisor":2,"round":"nearest","repeat":false}
+			loose.append({"id":fixed_id,"value":{"politics_v1":{"capacity":4,"policies":{"patron":[route]}}}})
+			var borders := preload("res://scripts/world/province_borders.gd").baseline()
+			borders.pairs.append(["packs/classic#region-17","packs/classic#region-23"])
+			write(root.path_join("Overrides/borders.json"),JSON.stringify({"domain":Inputs.DOMAIN,"path":"packs/dfu","operation":"patch","entries":[{"id":"province-borders","value":{"data":borders}}]}))
 	if source.has("tower"):
 		var castle: String = source.tower.text.replace("32.6,-42.2","32.6,-42.3")
 		castle = castle.replace('"credit":"any"','"credit":"player"')
@@ -393,7 +411,8 @@ func _recover(c: RefCounted, path: String) -> bool:
 	_audit.observations.rejected = issues
 	check("rejected before commit",true,c.route == "package_recovery" and not c.menu_entered and _registry.content_ticket() < 0 and not c.mods.locked)
 	if c.route != "package_recovery" or issues.is_empty(): return false
-	check("three independent errors",3,issues.size())
+	check("four independent errors",4,issues.size())
+	check("bad edge predates ZIP policy",true,issues.any(func(e):return e.get("target")==PACK+"#lost" and e.provider.provider=="lantern.pack" and e.field=="data"))
 	var report := preload("res://scripts/quest/recovery.gd").application.report()
 	check("detached validation without a live episode",true,_host.session_shell.core.quests.episodes.notices.is_empty() and report.rows.any(func(row):
 		return row.phase=="validation" and row.definition==ID and row.line==24 and row.provider=="lantern.pack" and row.requester=="DATA" and row.instance==0))
@@ -445,6 +464,9 @@ func _recover(c: RefCounted, path: String) -> bool:
 	await _host.get_tree().process_frame
 	check("dismissal leaves setup and no menu",true,not is_instance_valid(dialog) and not c.menu_entered)
 	var repair: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT+"quests.json"))
+	var branch: Dictionary = load("res://tests/quest_fact_cases.gd").entry("branch","",0)
+	branch.value.data.enemies = [Inputs.ref("packs/dfu","faction-41")]
+	repair.entries.append(branch)
 	var good := FileAccess.get_file_as_string(ROOT+"../gate.txt").strip_edges()
 	var invalid := repair.duplicate(true)
 	var tower := FileAccess.get_file_as_string(ROOT+"../remains.txt").strip_edges()
@@ -532,6 +554,8 @@ func _stock() -> void:
 	_audit.observations.catalog = {"validated":index._definitions.keys(),"inspected":index._inspection.size(),"commands":index._commands.declarations.size()}
 
 func _overlays() -> void:
+	var branch: Dictionary = _registry.query(Inputs.DOMAIN,PACK,"branch")
+	check("corrected direction and preserved ZIP capacity",true,branch.ok and branch.record.value.politics_v1.capacity==4 and branch.record.value.data.enemies[0].id=="faction-41" and branch.record.fields.politics_v1.provider=="night.pack")
 	var work: Dictionary = read("list",PACK+"#work").value
 	_audit.observations.repaired_social = work
 	check("repaired signed social row",true,work.entries.Local.values.membership=="F" and work.entries.Local.social.get("minimum")==-40 and work.fields.get("entry/Local/maximum",{}).get("provider")=="@loose" and work.fields.get("entry/Local/minimum",{}).get("provider")=="night.pack")

@@ -34,6 +34,20 @@ uses exactly this operation.
 | after | Earlier pending order or 0. A failed dependency blocks activation |
 | offer, prerequisites | External calls supply empty values. Only the owning internal entry points may supply social decisions or guild invitations. |
 
+### Faction consequences
+
+Bind the issuer or person at the specified execution boundary and keep
+that stable ID with the ordered QUEST-019 entry. Use the
+[FACT delivery contract](../fact/STANDING.md#propagated-consequences)
+for the requested signed delta. Preserve the initiating ID, policy and
+each resolved recipient's previous, new and actual standing, even at zero.
+Recover an uncertain delivery using the identical packet. Release the
+FACT pair after the consequence owner takes the result. Do not plan
+again from a later graph, speaker, region or reaction ancestor. Distinct
+effects require distinct sequences. The installed provider exercises this
+interface. Real reward bundles and durable QUEST retries remain with
+IMP-031/038. Native QUEST refusal still applies.
+
 ### Social decisions
 
 [Social offers](social_offers.gd) settle a negative presentation identity

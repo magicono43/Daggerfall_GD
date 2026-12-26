@@ -62,8 +62,9 @@ No directory discovery or source switching occurs.
 ## Identity and operations
 
 Domain `faction-quest.inputs`, schema/capability `faction-quest-inputs-v1` /
-`data.faction-quest-inputs-v1`. Required baseline resource `packs/dfu` has 643
-records: 366 factions, 265 quests, two lists, ten shared tables. Each registry key
+`data.faction-quest-inputs-v1`. Required baseline resource `packs/dfu` has 648
+records including 366 factions, 266 quests, five lists, ten shared tables
+and [one border definition](#political-inputs). Each registry key
 retains domain, originating package and `packs/<origin>#local-record`.
 
 Shipped origin is `@shipped/faction-quest-inputs-v1`. Its explicit profile assigns
@@ -117,9 +118,9 @@ classification, reference requiredness, region mapping and appearance selection.
 An absent field is distinct from explicit zero or `-1`.
 
 Raw allies/enemies retain source integer slots including zero in original receipts.
-Adapted positive targets are explicit faction path/ID references; zero is an unused
-source slot. No reciprocal edge or fixed extension capacity is imposed. Relationship
-cycles, overlapping allies/enemies and self-relations await FACT policy; parent
+Adapted positive targets are explicit faction path/ID references. Zero becomes
+an unused slot `{}`. See [political inputs](#political-inputs) for direction,
+overlap and capacity. Parent
 cycles always fail with complete paths. Each validated parent yields fresh sorted
 children; reparenting removes old edges. Appearance preserves `[-1]` or
 `[archive,record]` (archive 0..16,777,215; record 0..127), not random face selection
@@ -169,6 +170,55 @@ standing owner needs the initial defaults projection. The registered adapter
 holds derived indexes only for its DATA lifetime. Rejected candidates drop
 them. A structural index never supplies runtime authorization.
 [Owner contract](../fact/STANDING.md) covers session and native state.
+
+## Political inputs
+
+Only the final `data` field supplies parent, allies and enemies. Replace it
+in full, including any holes. The adapter pads omitted trailing positions.
+No lookup back into original edges occurs. Ordinary children remain sorted
+by stable ID. For compatibility use the original physical faction header
+line as the sort key for shipped identities, including overrides and
+reparenting. Append additions by stable key regardless of their supplied
+line. Build both lists from final parents. Resolve special IDs by the
+validated aliases and reject cycles in generic invocations.
+
+Optional top-level `politics_v1` on faction records replaces as one object.
+Its supported fields follow.
+
+* `legacy` defaults true on shipped factions and false on additions.
+  Compatibility preserves three ordered slots per side including repeats,
+  overlaps and holes. Native forbids duplicates and same-direction conflicts.
+  Both forbid self-links. Opposite directions and ordinary cycles are legal.
+* `capacity` defaults to three. Native accepts 0 through 2147483647 per
+  side without reserving unused space. All declared positions must fit.
+  Compatibility requires three and DFU effects read only the first three.
+* `policies` maps a local policy ID to a nonempty list of routes. Reserve
+  `direct` and `dfu`. A route requires `path` (a finite array of `parent`,
+  `children`, `allies`, `enemies`), signed 32-bit `weight`, positive signed
+  32-bit `divisor`, `round` (`zero`, `floor`, `nearest` with ties away
+  from zero), and a boolean `repeat`. The length is the exact depth.
+  Empty path means self. Missing optional paths yield no contribution.
+  Round amount × weight / divisor for each endpoint. Count all walks if
+  repeat is true, otherwise count a destination once within that route.
+  Separate routes contribute independently. Reject unsafe products, path
+  counts and per-target sums of absolute contributions above 2⁶³−1.
+  Neither registration order nor intermediate caps influence the sum.
+
+In `actor.inputs:catalog`, a faction effect still needs a checked
+`classic_command` and matching typed fields. Optional sibling `policy`
+selects direct, DFU (`dfu`) or one named policy on the exact alias target.
+Unmodified imported biography data defaults to DFU. Replacing that data
+defaults each unmarked effect to direct. Unrelated patches preserve the
+data contributor. Unknown policies and targets fail candidate validation.
+
+Patch `packs/dfu#province-borders` in this domain with the entire
+`data.pairs` array. Each pair contains two distinct stable geography
+region keys and authorizes both directions. Duplicate or reversed pairs
+and missing regions fail publication. The ticket-bound
+[WORLD query](../world/province_borders.gd) answers province geography
+and declared endpoints. It rejects unknown inputs. See
+[mapping evidence](../../content/faction_quest/PROVENANCE.md#province-borders)
+and [clerk example](../mod/README.md#attach-a-faction-to-a-clerk).
 
 ## Membership rules
 

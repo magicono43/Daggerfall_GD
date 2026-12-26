@@ -52,8 +52,8 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 		return terminal(fixture)
 	check("normal pre-menu setup reachable","optional_setup",controller.route)
 	var records: Dictionary = candidate.resources[Inputs.DOMAIN+":"+Inputs.BASE_PATH].records
-	check("complete catalog count",647,records.size())
-	for pair in [["faction",366],["quest",266],["list",5],["table",10]]:
+	check("complete catalog count",648,records.size())
+	for pair in [["faction",366],["quest",266],["list",5],["table",10],["borders",1]]:
 		check("complete source family "+pair[0],pair[1],records.values().filter(func(r: Dictionary): return r.value.kind == pair[0]).size())
 	check("actor baseline retained",true,candidate.resources.has("actor.inputs:catalog"))
 	check("item spell baseline retained",436,candidate.resources["item-spell.inputs:catalog"].records.size())

@@ -198,6 +198,9 @@ func validate_biography(data: Dictionary, id: String) -> String:
 				if not effect is Dictionary or not effect.get("classic_command") is String: return "Typed effect needs checked command mapping."
 				var decoded := Formats.effect(effect.classic_command)
 				if not decoded.ok: return id + "/" + q.id + "/" + a.id + ": " + decoded.reason
+				if effect.has("policy") and decoded.value.type=="faction_reputation":
+					if not Paths.valid_id(effect.policy): return "Invalid faction consequence policy."
+					decoded.value["policy"] = effect.policy
 				if not Formats.equal_input(decoded.value,effect): return id + "/" + q.id + "/" + a.id + ": Effect fields disagree with checked command declaration for target " + str(effect.get("target","missing"))
 	return ""
 

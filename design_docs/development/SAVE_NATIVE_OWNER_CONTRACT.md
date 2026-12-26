@@ -797,7 +797,7 @@ loss of residency or session, as applicable.
 ## IMP-032 direct standing
 
 The ordinary local game requires FACT `base/standing` /
-`standing-native-v3` even with untouched defaults. See
+`standing-native-v4` even with untouched defaults. See
 [FACT ownership and delivery](../../main_project/scripts/fact/STANDING.md).
 Reject an incompatible required key set, malformed values or inconsistent
 CHAR and TIME links in preflight. Do not rerun creation on load. The
@@ -806,6 +806,21 @@ delivery acknowledgments and unsupported live group providers with
 `blocker=standing` after the QUEST guard. No migration or fallback to
 defaults. Membership is limited to the settled subset below. Full FACT
 restoration and joint qualification stay open.
+
+IMP-062 adds required `politics` with policy `directional-v1`. A sorted
+content fingerprint binds authored directional slots and nonstandard
+capacities. Reject changes to that baseline. Keep complete replaced
+endpoint rows and their count, including empty positions after removal.
+Untouched rows come only from the matching baseline. Preserve source
+bits per occupied slot, current graph revision, branch-local war serial
+and active wars keyed by canonical participant pair. Validate ordered
+capacity, known IDs, authored positions, reciprocal simulation sources,
+war IDs and phase, WAR bits on both endpoints and current WORLD borders.
+Rebuild the live index during hydration without invoking transitions.
+Standing revisions and delivery sequences are scoped to the new session.
+The capture revision covers both standing and relationships. No settled
+effect list, biography replay, rumors or pending reward bundle is stored.
+Unconfirmed or unacknowledged work retains the existing refusal rules.
 
 Store current memberships in both sets keyed by set and organization, with
 variant, group, branch-local instance, rank ID and index, join and last

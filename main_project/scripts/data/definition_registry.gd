@@ -504,6 +504,8 @@ func _prepare(mods: RefCounted, include_resources: bool, cache: RefCounted) -> D
 			var started_sites := Time.get_ticks_usec()
 			var errors: int = _validation_monitor.error_count()
 			var sites: Variant = quests.validate_places(read,_adapters.get("layout.inputs",{}).get("adapter"))
+			if sites is Array and quests.has_method("validate_biographies"):
+				sites.append_array(quests.validate_biographies(resources.get("actor.inputs:catalog",{}).get("records",{})))
 			read.read = Callable()
 			if sites is Array and errors==_validation_monitor.error_count():
 				for reference: Dictionary in sites:

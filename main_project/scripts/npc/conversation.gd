@@ -65,9 +65,10 @@ func retire_quest(id: int) -> void:
 				m.knowledge.erase(key)
 				revision += 1
 
-func standing_changed(change: Dictionary) -> void:
+func standing_changed(targets: Dictionary) -> void:
+	if memory.is_empty(): return
 	for m in memory.values():
-		if m.get("refusal",{}).get("target")==change.target:
+		if m.has("refusal") and targets.has(m.refusal.target):
 			m.erase("refusal")
 			revision += 1
 

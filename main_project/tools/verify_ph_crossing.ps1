@@ -15,12 +15,17 @@ param(
     [switch]$Talk,
     [switch]$TalkMod,
     [switch]$Standing,
+    [switch]$Politics,
     [switch]$StandingMismatch,
     [ValidateSet('clean','recovery','group')][string]$QuestDeaths='',
     [switch]$QuestKnowledge,
     [switch]$QuestRecovery,
     [switch]$VerboseEngine
 )
+if($Politics){
+    if($Focus -notin 'town-placed-quest','town-placed-quest-read'){throw 'Use -Politics with the occupied quest writer or reader.'}
+    $Standing=$true
+}
 if($Membership){
     $course=if($Membership -in 'read','reload','mismatch','visit','claim','blocked','retry','used','inactive','return','services'){'town-placed-quest-read'}else{'town-placed-quest'}
     if($Focus -ne $course -or $Standing -or $StandingMismatch -or $QuestSites -or $QuestReview -or $QuestRecovery -or $QuestResources -or $QuestKnowledge -or $QuestDeaths){throw "Use -Membership $Membership with -Focus $course alone."}
@@ -75,6 +80,9 @@ if($QuestDeaths -and $ReadRun){
     Copy-Item -LiteralPath (Join-Path $sourceRun 'quest-generation.json') -Destination $run
 }
 if($QuestDeaths){Set-Content -LiteralPath (Join-Path $run 'quest-deaths') -Value $QuestDeaths -Encoding ascii}
+if($Politics){
+    New-Item -ItemType File -Path (Join-Path $run 'politics') | Out-Null
+}
 if($StandingMismatch){
     if(!$Standing -or $Focus -ne 'town-placed-quest-read'){throw 'Use -StandingMismatch only with -Standing in a fresh occupied reader.'}
     New-Item -ItemType File -Path (Join-Path $run 'standing-mismatch') | Out-Null
@@ -124,6 +132,7 @@ if($Membership){
     $extra+=@('tests/membership_cases.gd','tests/benefit_cases.gd','tests/guild_service_cases.gd','tests/fast_travel_cases.gd','tests/guild_overlay.gd','tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd')
 }
 if($Standing){$extra+=@('tests/quest_fact_cases.gd','tests/created_entry_cases.gd','tests/creation_identity_ui_cases.gd','tests/title_cases.gd','tests/fixtures/quest/standing.txt')}
+if($Standing -or $Membership){$extra+='tests/quest_politics_cases.gd'}
 if($Work -or $QuestSites -or $Focus -like 'town-placed-quest*' -or $Focus -like 'town-fast-quest*'){
     $extra+=@('tests/quest_time_cases.gd','tests/quest_link_cases.gd')
     $extra+=@('tests/quest_execution_cases.gd','tests/quest_play_cases.gd','tests/quest_pack_cases.gd','tests/mod_cases.gd')

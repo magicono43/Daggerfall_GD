@@ -33,7 +33,9 @@ static func additions() -> Array:
 
 static func install(author,root: String,path: String,growth: bool) -> void:
 	var body: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(path))
-	body.entries.append_array(additions())
+	var rows := additions()
+	preload("res://tests/quest_politics_cases.gd").setup(rows)
+	body.entries.append_array(rows)
 	var script := "QuestFormat: 1\nQuest: Equal\nStart: giverless deferred repeat\nQRC:\nQBN:\nvariable late\nClock first 00:10 activation\ntask first deadline\noperation @quest:set@1 late"
 	body.entries.append({"id":"equal","value":Inputs.from_text("quest",script).value})
 	if growth:
@@ -111,9 +113,11 @@ func exercise(a,play) -> void:
 	a.check("optional","unaffiliated",query("affiliation",{"mode":"none"}).kind)
 	a.check("broken speaker",false,f.reaction(scope,{"ok":true,"kind":"unaffiliated","id":"broken"}).ok)
 	a.check("missing explicit reference",false,query("affiliation",{"mode":"exact","id":true}).ok)
-	var saved := {"schema":f.VERSION,"values":f._values.duplicate(),"boundary":f.boundary,"social":f._social.duplicate(),"reaction":f._reaction,
-		"membership":F.Native.capture(f.membership)}
+	var saved := {"schema":f.VERSION,"actor":c.player_actor,"values":f._values.duplicate(),"boundary":f.boundary,"social":f._social.duplicate(),"reaction":f._reaction,
+		"membership":F.Native.capture(f.membership),"politics":f._links.capture()}
+	t = Time.get_ticks_usec()
 	a.check("complete payload",true,f.save_validate(saved).ok)
+	profile.validate_us = Time.get_ticks_usec()-t
 	saved.values.erase(ISSUER)
 	a.check("removed target refused",false,f.save_validate(saved).ok)
 	saved.values[ISSUER] = 101
@@ -128,6 +132,15 @@ func exercise(a,play) -> void:
 	a.check("missing propagation target",false,F.creation(choices,{}).ok)
 	if not a.result().ok: return
 	f.changed.connect(listen)
+	t = Time.get_ticks_usec()
+	var direct := write(ISSUER,-1)
+	profile.direct_us = Time.get_ticks_usec()-t
+	t = Time.get_ticks_usec()
+	for i in 100: write(ISSUER,-1 if i%2 else -2)
+	profile.direct_100_us = Time.get_ticks_usec()-t
+	write(ISSUER,-2)
+	a.check("direct delivery and release",true,direct.get("actual")==1 and events.size()==102 and f._pending.is_empty())
+	events.clear()
 	var bad := request(ISSUER,95)
 	for delta in [{"amount":1.0},{"amount":true},{"target":""},{"session":"gone"},{"mode":"grant"},{"target":"missing"},{"revision":0},{"sequence":-1}]:
 		a.check("reject "+str(delta),false,f.change(c.provider,bad.merged(delta,true)).ok)
@@ -173,6 +186,7 @@ func exercise(a,play) -> void:
 	if not a.result().ok: return
 	_calendar(a)
 	if a.result().ok: _growth(a)
+	if a.result().ok: preload("res://tests/quest_politics_cases.gd").new().exercise(a,self)
 
 func _boost(a) -> bool:
 	var actors: RefCounted = c.actors
@@ -294,6 +308,31 @@ func prepare(h) -> void:
 	h.check("DATA stale ticket blocked",false,Catalog.read(c.actors.definitions,f._ticket-1,"identity",ISSUER).ok)
 	h.check("live placement",true,c.placed_people.live!=null and c.placed_people.live.rows["record-00661"].affiliation.id==ISSUER and c.placed_people.live.rows["packs/inn.staff#assistant"].affiliation.id==OTHER)
 
+func propagate(id: String, amount: int, policy := "dfu") -> Dictionary:
+	var packet := request(id,amount,"delta").merged({"policy":policy,"graph_revision":f._links.revision})
+	var result: Dictionary = f.change(c.provider,packet)
+	if result.ok: f.acknowledge(c.provider,scope,packet.sequence)
+	return result
+
+func political_shop(h, loaded: bool) -> void:
+	var politics := preload("res://tests/quest_politics_cases.gd").new()
+	politics.bind(self)
+	var fixed := PACK+"fixed"
+	var west := DFU+"201"
+	var east := DFU+"207"
+	if not loaded:
+		h.check("modded province border war",true,politics.transition("rival",west,east).ok and politics.transition("declare",west,east).ok and politics.transition("end_rivalry",west,east,"expiry").changed)
+		h.check("expire authored position",true,politics.transition("end_alliance",fixed,west,"authored_expiry").changed)
+		h.expected.war = f.relationship(scope,west,east).war
+	var rel: Dictionary = f.relationship(scope,fixed,ISSUER)
+	h.check("ZIP slot winner and loose capacity",true,rel.capacity==4 and rel.slots.allies==[[],[ISSUER,1],[]] and not f.relationship(scope,ISSUER,fixed).ally)
+	h.check("reciprocal single war",true,h.expected.war.get("id")==1 and F.N.equal_input(f.relationship(scope,east,west).war,h.expected.war) and f.relationship(scope,west,east).slots.enemies[0]==[east,4])
+	if loaded and h.result().ok:
+		h.check("loaded war-only hostility expires at peace",true,politics.transition("peace",west,east,"native").changed and not f.relationship(scope,east,west).enemy)
+		var plus := propagate(fixed,1,"patron")
+		h.check("next native route rounds to chapter only",true,plus.ok and plus.results.keys()==[ISSUER] and plus.results[ISSUER].new==0 and f.standing(scope,OTHER).value==0)
+		propagate(fixed,-1,"patron")
+
 func writer(h,room_case) -> bool:
 	prepare(h)
 	if not h.result().ok: return false
@@ -307,6 +346,7 @@ func writer(h,room_case) -> bool:
 	h.check("effective and opted out",[0,-7],[f.standing(scope,ISSUER).value,f.standing(scope,PACK+"fixed").value])
 	h.check("new consequence",-1,write(ISSUER,-1,"delta").get("new"))
 	h.expected.standing = {"actor":c.placed_people.live.rows[room_case.CLERK].actor,"boundary":f.boundary}
+	if FileAccess.file_exists(h.sandbox.path_join("politics")): political_shop(h,false)
 	return h.result().ok
 
 func shop(h,room_case,play,row: Dictionary,other: Dictionary) -> void:
@@ -315,6 +355,9 @@ func shop(h,room_case,play,row: Dictionary,other: Dictionary) -> void:
 	var r: RefCounted = c.quests
 	var npc: RefCounted = c.placed_people
 	h.check("loaded change without replay",true,h.expected.standing.actor==row.actor and h.expected.standing.boundary==f.boundary and f.standing(scope,PACK+"fixed").value==-7 and f.revision==1 and f.qualify(scope,ISSUER).qualified==0)
+	var political := FileAccess.file_exists(h.sandbox.path_join("politics"))
+	if political: political_shop(h,true)
+	if not h.result().ok: return
 	var req := preload("res://tests/quest_execution_cases.gd").request(c,1,PROGRAM,row.actor)
 	req.faction = ISSUER
 	var wrong: Dictionary = r.start(c.provider,req.merged({"giver":other.actor},true))
@@ -356,11 +399,19 @@ func shop(h,room_case,play,row: Dictionary,other: Dictionary) -> void:
 	if not h.result().ok: return
 	f.changed.connect(listen)
 	var boundary: int = f.next_ms
-	if not room_case._advance(h,boundary-1-c.calendar.committed_ms(scope),"before-standing"): return
-	h.check("not early",-1,f.standing(scope,ISSUER).value)
-	for i in 40:
-		await h.frames(1)
-		if c.calendar.committed_ms(scope)>=boundary and not c.calendar.pending(): break
+	if political:
+		var old: Dictionary = f.qualify(scope,ISSUER)
+		var result := propagate(FIGHTERS,2)
+		var now: Dictionary = f.qualify(scope,ISSUER)
+		h.observations.indirect = result
+		h.check("only half on ZIP child",true,result.ok and result.results[ISSUER].actual==1 and not result.results.has(OTHER))
+		h.check("qualification changes without rank",true,not f.qualification_current(old) and old.qualified==0 and now.qualified==1 and now.earned==-1 and c.calendar.committed_ms(scope)<boundary)
+	else:
+		if not room_case._advance(h,boundary-1-c.calendar.committed_ms(scope),"before-standing"): return
+		h.check("not early",-1,f.standing(scope,ISSUER).value)
+		for i in 40:
+			await h.frames(1)
+			if c.calendar.committed_ms(scope)>=boundary and not c.calendar.pending(): break
 	h.observations.standing = [boundary,c.calendar.committed_ms(scope),events]
 	h.check("ordinary crosses once",true,f.standing(scope,ISSUER).value==0 and f.standing(scope,OTHER).value==0 and f.standing(scope,PACK+"fixed").value==-7 and events.count([ISSUER,1,0])==1)
 	if not h.result().ok: return
@@ -390,7 +441,8 @@ func shop(h,room_case,play,row: Dictionary,other: Dictionary) -> void:
 	if not await play._wait(h,"quest-choice"): return
 	var stale: Dictionary = r._choice.offer.duplicate(true)
 	var before: Dictionary = r.view(id).tasks
-	h.check("change before confirmation",-1,write(ISSUER,-1).get("new"))
+	if political: h.check("indirect change before confirmation",-1,propagate(FIGHTERS,-2).results[ISSUER].new)
+	else: h.check("change before confirmation",-1,write(ISSUER,-1).get("new"))
 	await play._key(h,KEY_ENTER)
 	await h.frames(8)
 	h.check("stale confirmation has no effect",true,not npc.held(row.actor) and h.shell.windows.top().is_empty() and before==r.view(id).tasks and not r.view(2).locals.signed and not r.view(2).locals.refused and not npc.confirm(r,stale).ok)

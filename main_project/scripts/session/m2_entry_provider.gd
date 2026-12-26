@@ -175,6 +175,11 @@ func initialize_baseline(ticket: Dictionary) -> Dictionary:
 	var actor: Dictionary = core.actors.fresh(ticket.scope,ticket,captured,now.clock,[],core.calendar.query().timestamp)
 	_mark("player")
 	if not actor.ok: return actor
+	if _entry.has("player"):
+		var selected: Dictionary = core.last_intent.selection.creation
+		var effects := preload("res://scripts/char/created_player.gd").faction_effects(selected)
+		var standing: Dictionary = core.factions.initialize_created(self,ticket,captured.choices,effects)
+		if not standing.ok: return standing
 	return {"ok":true,"services":[core.actors.service_binding(ticket.scope)]}
 
 func initialize(ticket: Dictionary, prepared: Dictionary) -> Dictionary:

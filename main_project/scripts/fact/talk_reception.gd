@@ -10,16 +10,20 @@ static func related(a: Dictionary, b: Dictionary) -> bool:
 static func category(f: RefCounted, org: Dictionary, member: Dictionary) -> int:
 	if org.id==member.id: return 0
 	if related(org,member): return 1
-	if org.id in member.allies or member.id in org.allies: return 2
-	if org.id in member.enemies or member.id in org.enemies: return 3
-	for id in org.enemies:
-		if id in member.enemies: return 4
-	for id in org.allies:
-		if id in member.allies: return 5
-	for id in org.enemies:
-		if member.id in f._read("identity",id).get("allies",[]): return 6
-	for id in org.allies:
-		if member.id in f._read("identity",id).get("enemies",[]): return 7
+	# Talk explicitly tests both directions for direct relationships. Shared
+	# and two-hop checks follow outgoing slots only, including live changes.
+	var links: RefCounted = f._links
+	var speaker: Dictionary = links.slots(org.id)
+	var guild: Dictionary = links.slots(member.id)
+	if links.source(guild.allies,org.id,7) or links.source(speaker.allies,member.id,7): return 2
+	if links.source(guild.enemies,org.id,7) or links.source(speaker.enemies,member.id,7): return 3
+	var shared: Dictionary = links.common(org.id,member.id)
+	if shared.enemies>0: return 4
+	if shared.allies>0: return 5
+	for id in links.targets(org.id,"enemies"):
+		if links.source(links.slots(id).allies,member.id,7): return 6
+	for id in links.targets(org.id,"allies"):
+		if links.source(links.slots(id).enemies,member.id,7): return 7
 	return 8
 
 static func resolve(f: RefCounted, scope: String, speaker: Dictionary) -> Dictionary:

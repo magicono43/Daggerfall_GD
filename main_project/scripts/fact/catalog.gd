@@ -5,6 +5,9 @@ const Numbers = preload("res://scripts/data/actor_input_formats.gd")
 const Skills = preload("res://scripts/data/actor_baseline.gd")
 const Guild := {"group":"fighters","variant":"fighters","skills":["archery","axe","blunt-weapon","giantish","long-blade","orcish","short-blade"],
 	"rows":[[0,22,4],[10,23,5],[20,31,9],[30,39,13],[40,47,17],[50,55,21],[60,63,25],[70,71,29],[80,79,33],[90,87,37]]}
+var borders := preload("res://scripts/world/province_borders.gd").new()
+var border_source := {}
+var politics := {}
 var nodes := {}
 var roles := {}
 var aliases := {}
@@ -143,6 +146,13 @@ func build(records: Dictionary, graph: Dictionary, required: Dictionary) -> Arra
 			var problem := issue(records,id,"fact_v1" if records[id].value.get("fact_v1",{}).has("region") else "data",key,"Exactly one regional role required.")
 			problem.candidates = matches
 			issues.append(problem)
+	if records.has(borders.KEY) and records[borders.KEY].value.kind=="borders":
+		var record: Dictionary = records[borders.KEY]
+		border_source = record.fields.get("data",record.winner)
+		var why := borders.build(record.value.data)
+		if why!="": issues.append(issue(records,borders.KEY,"data","",why))
+	if issues.is_empty():
+		issues.append_array(preload("res://scripts/fact/propagation.gd").build(self,records,not required.is_empty()))
 	return issues
 
 func affiliation(spec: Dictionary) -> Dictionary:
@@ -168,6 +178,16 @@ func affiliation(spec: Dictionary) -> Dictionary:
 func query(q: Dictionary) -> Dictionary:
 	var key: Variant = q.get("key")
 	match q.fact:
+		"border": return borders.query(key)
+		"politics": return {"ok":true,"rules":politics}
+		"relationship-defaults":
+			if not key is Array: return invalid()
+			var endpoints := {}
+			for id in key:
+				if not politics.graph.has(id): return invalid()
+				var node: Dictionary = politics.graph[id]
+				endpoints[id] = {"province":node.province,"capacity":node.capacity,"slots":node.slots}
+			return {"ok":true,"rules":{"graph":endpoints,"baseline":politics.baseline}}
 		"initial": return {"ok":true,"values":defaults,"exempt":exempt,"aliases":aliases,"initialize":initialize}
 		"recovery": return {"ok":true,"rule":recovery.get(key,{}),"dependent":dependents.has(key)}
 		"affiliation":

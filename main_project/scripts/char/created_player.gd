@@ -12,6 +12,14 @@ const MODIFIERS := ["poison_modifier","fatigue_modifier","reaction_modifier","di
 static func fail(reason: String) -> Dictionary:
 	return {"ok":false,"kind":"invalid_created_player","reason":reason}
 
+static func faction_effects(submission: Dictionary) -> Array:
+	var active := []
+	for obligation in submission.draft.selections.biography.intent.obligations:
+		var effect: Dictionary = obligation.effect
+		if effect.type=="faction_reputation":
+			active.append({"id":obligation.definition.identity.local,"target":effect.target,"amount":effect.parameters.amount,"policy":obligation.policy})
+	return active
+
 static func capture(submission: Dictionary) -> Dictionary:
 	var draft: Dictionary = submission.draft
 	var s: Dictionary = draft.selections

@@ -96,8 +96,14 @@ fail preparation; no live standing service or grant is created. The complete
 faction/quest graph is not copied for each target lookup.
 On fresh session entry [FACT](../fact/STANDING.md#creation-and-queries)
 consumes custom career reputation, additive social amounts and the assigned
-reaction modifier. CHAR retains propagated faction intent until IMP-062.
-Loading checks consistency without repeating the effects.
+reaction modifier. For each active faction obligation CHAR passes the
+resolved identity, alias, policy and signed amount in question/effect order
+to FACT during fresh baseline initialization. A shipped biography data field
+retains imported `rf` intent. Whole-data replacements default to direct,
+even with a retained source receipt. See [policy selection](../data/FACTION_QUEST_INPUTS.md#political-inputs).
+Loading checks consistency without repeating the effects. The social report
+still covers only the five social categories. Review shows the named
+initiator and requested amount, before propagation and caps.
 FT retains the assigned field; the pinned DFU inspection found no active fatigue
 formula consumer beyond storage. No total-fatigue change is invented here.
 Gold intent uses ordered signed additions with a zero floor: an explicit routine

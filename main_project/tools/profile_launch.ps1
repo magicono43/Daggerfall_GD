@@ -8,11 +8,13 @@ param(
     [switch]$CountInputs,
     [switch]$VerboseEngine,
     [string]$TitleSeed,
+    [ValidateSet('arkay','direct','split')][string]$Biography,
     [ValidateSet('Summary','Detailed','Full')][string]$OutputLevel='Summary'
 )
 # The first two timing launches preserve the original setup and direct-menu pair.
 # Two fresh processes then isolate each route with the opposite cache state.
 $ErrorActionPreference='Stop'
+if($Biography -and $Stage -ne 'created-write'){throw 'Use -Biography with -Stage created-write.'}
 if($CountInputs -and $Stage -ne 'stock'){throw 'Use -CountInputs with -Stage stock for a separate diagnostic run.'}
 if($Stage -eq 'compatibility' -and $Mode -ne 'headless'){throw 'Use -Mode headless for fixture compatibility.'}
 if($Stage -eq 'capture' -and $Mode -ne 'rendered'){throw 'INCOMPLETE play capture needs rendered mode.'}
@@ -167,6 +169,7 @@ try {
         $fixture=@{sandbox=$caseRoot.Replace('\','/');mode='m2-entry';fixture='launch-audit-v1';stage=$course;scripts=$scripts;classic_source=[IO.Path]::GetFullPath($ClassicSource).Replace('\','/');inputs=@{seed='fixed-32-zero-bytes';clock='DATA opening';input_sequence=$sequence}}
         if($Stage -eq 'created-mod' -or ($Stage -eq 'created-read' -and (Test-Path -LiteralPath "$TitleSeed/created-mod-result.json"))){$fixture.created_mod=$true}
         $fixturePath=Join-Path $run ($course+'-fixture.json')
+        if($Biography){$fixture.biography_case=$Biography}
         if($Stage -eq 'capture'){$fixture.play_control=$true}
         if($Stage -eq 'setup' -and !$CapturePerformance){$fixture.quest_reads=$true}
         if($CountInputs){$fixture.count_inputs=$true}

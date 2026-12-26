@@ -38,7 +38,7 @@ func run(shell: Control, fixture: Dictionary) -> Dictionary:
 	check("baseline complete record count",15325,records.size())
 	for pair in [["region",62],["location",15251],["climate",10],["context",1],["classic_samples",1]]:
 		check("complete family "+pair[0],pair[1],records.values().filter(func(r: Dictionary): return r.value.kind == pair[0]).size())
-	check("accepted faction catalog composed",647,candidate.resources["faction-quest.inputs:packs/dfu"].records.size())
+	check("accepted faction catalog composed",648,candidate.resources["faction-quest.inputs:packs/dfu"].records.size())
 	check("profile PCK intake",Inputs.PROFILE_HASH,FileAccess.get_sha256(Inputs.ROOT+"profile.json"))
 	check("DFU license PCK intake","6e5e22fa760938ab398743150787896bd20fcf4936aad0122704700bad1e669a",FileAccess.get_sha256(Inputs.ROOT+"DFU_LICENSE.txt"))
 	var observation: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/geography_source_observation.json"))

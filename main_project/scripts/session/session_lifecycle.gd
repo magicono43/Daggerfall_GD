@@ -338,7 +338,6 @@ func _init(material_provider: Callable = Callable()) -> void:
 	placed_people = preload("res://scripts/npc/placed_people.gd").new(self)
 	factions = preload("res://scripts/fact/standing.gd").new(self)
 	retiring.connect(factions.retire)
-	factions.changed.connect(conversation.standing_changed)
 	gates.changed.connect(factions.membership.recruitment.wake)
 	world.crossing.finished.connect(factions.membership.recruitment.wake)
 	quests = preload("res://scripts/quest/runtime.gd").new(self)
@@ -1131,6 +1130,7 @@ func complete_readiness(value: Dictionary, result: Dictionary) -> bool:
 			_commit({"ready":false,"phase":"replacement"},standing.reason)
 			_cleanup_scope(_state.session,"failure")
 			return true
+		factions.reaction_targets.connect(conversation.standing_changed)
 		var passives: Dictionary = timed_effects.career.bind()
 		if not passives.ok:
 			_commit({"ready":false,"phase":"replacement"},passives.get("reason","Career passive activation failed."))
