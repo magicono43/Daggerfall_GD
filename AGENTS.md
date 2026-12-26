@@ -64,6 +64,11 @@ that leave the indexes unaffected.
   `-Refs name` or `-Links path` (literal resources). It reads current files
   on disk. Use `-Under scripts` to narrow, `-Skip N` or `-All` to expand.
   Treat lexical matches as leads. See `Get-Help ./tools/gd_index.ps1 -Full`.
+- For pinned DFU use `& ./tools/dfu_index.ps1` with `-Find name`, `-File path`,
+  `-Read Type.Member` (`-Line N` for overloads), `-Refs text` or `-Key name`
+  (Unity strings). Run `-Build` if the local C# index is missing or stale.
+  Declarations use default preprocessor symbols. Check other branches,
+  resource sources and actual calls. See `Get-Help ./tools/dfu_index.ps1 -Full`.
 - Read complete affected operations with surrounding guards and state. Trace
   actual callers, owners and consumers, including indirect paths such as scene
   bindings, signals and overrides. Follow relevant rejection, recovery, mod,

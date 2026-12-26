@@ -3,6 +3,7 @@
 /android/
 /base_data_files/
 /reference_material/
+/tools/.dfu-index.tsv
 main_project/tools/.toolchain/
 main_project/tests/.runs/
 main_project/tests/.checks/
